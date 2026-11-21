@@ -1,0 +1,98 @@
+    /* The calm side panel of the games from Station 17 on (hub/js/calm-panel.js). Only panels with data-calm get it. */
+    .chasm3d-panel.calm-panel { gap: 0; padding: 0 0 14px; }
+    .calm-panel .calm-now, .calm-panel .calm-notes { display: flex; flex-direction: column; gap: 14px; padding: 14px 18px 0; }
+    .calm-panel .calm-now > *, .calm-panel .calm-notes > * { flex-shrink: 0; }
+    .calm-panel [hidden] { display: none !important; }
+
+    /* the tabs */
+    .calm-tabs { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px 18px 10px;
+      background: linear-gradient(rgba(22, 16, 10, 0.97) 80%, rgba(22, 16, 10, 0)); }
+    .calm-tab { position: relative; min-height: 44px; border-radius: 22px; border: 1px solid rgba(212, 168, 83, 0.22); background: transparent;
+      color: #b9a47a; font-family: 'Cinzel', serif; font-size: 0.82rem; letter-spacing: 0.08em; cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+    .calm-tab:hover { color: #f3e2b8; border-color: rgba(212, 168, 83, 0.45); }
+    .calm-tab.is-on { background: rgba(212, 168, 83, 0.16); border-color: rgba(212, 168, 83, 0.6); color: #fde68a; }
+    .calm-tab:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
+    @media (max-width: 980px) { .calm-tabs { position: static; background: none; } }   /* on a phone the panel is not its own scroller */
+
+    /* Hermes in a bubble */
+    .calm-bubble { position: relative; display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start;
+      padding: 12px 44px 12px 12px; border-radius: 16px; background: rgba(36, 26, 15, 0.85); border: 1px solid rgba(212, 168, 83, 0.25); }
+    .calm-bubble.is-new { animation: calm-glow 1.2s ease; }
+    @keyframes calm-glow { 0% { border-color: rgba(253, 230, 138, 0.9); box-shadow: 0 0 0 3px rgba(253, 230, 138, 0.12); } 100% { border-color: rgba(212, 168, 83, 0.25); box-shadow: none; } }
+    .calm-medal { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 1.15rem;
+      background: radial-gradient(circle at 35% 30%, #5b4423, #241709 70%); border: 1.5px solid rgba(212, 168, 83, 0.6); box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.6); }
+    .calm-bubble-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .calm-bubble .chasm3d-voice-label { font-size: 0.68rem; }
+    .calm-bubble .chasm3d-voice { min-height: 0; font-size: 1.05rem; line-height: 1.45; }
+    .calm-bubble .chasm3d-voice.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+    .calm-more { align-self: flex-start; min-height: 44px; min-width: 64px; margin: -6px 0 -8px; padding: 0; text-align: left; border: 0; background: none; color: #d4a853; font-size: 0.82rem; cursor: pointer; }
+    .calm-more:hover, .calm-more:focus-visible { color: #fde68a; text-decoration: underline; }
+    .calm-bubble .calm-book { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; min-width: 0; padding: 0; margin: 0;
+      display: grid; place-items: center; border-radius: 50%; font-size: 1rem; }
+    .calm-bubble .calm-book::after { content: ''; position: absolute; inset: -5px; }   /* a 44px target around the 34px button */
+
+    /* the parts as chips */
+    .calm-track { display: flex; gap: 6px; flex-wrap: wrap; }
+    .calm-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 22px; max-width: 100%;
+      border: 1px solid rgba(212, 168, 83, 0.22); background: transparent; color: #8f7d5c; font-family: 'EB Garamond', Georgia, serif; font-size: 0.98rem; cursor: default; }
+    .calm-chip-num { font-family: 'Cinzel', serif; letter-spacing: 0.06em; }
+    .calm-chip-name { display: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .calm-chip-mark::before { content: '○'; }
+    .calm-chip.is-ahead { opacity: 0.55; }
+    .calm-chip.is-ahead .calm-chip-mark::before { content: '🔒'; font-size: 0.7rem; }
+    .calm-chip.is-done { color: #a7d7a0; border-color: rgba(167, 215, 160, 0.35); cursor: pointer; }
+    .calm-chip.is-done .calm-chip-mark::before { content: '✓'; }
+    .calm-chip.is-done:hover, .calm-chip.is-done[aria-expanded="true"] { background: rgba(167, 215, 160, 0.1); }
+    .calm-chip.is-now { flex: 1 1 auto; min-width: 0; color: #fde68a; border-color: rgba(253, 230, 138, 0.55); background: rgba(212, 168, 83, 0.12); }
+    .calm-chip.is-now .calm-chip-mark::before { content: '●'; font-size: 0.7rem; }
+    .calm-chip.is-now .calm-chip-name { display: inline; }
+    .calm-chip:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
+    .calm-peek { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; font-size: 0.9rem; line-height: 1.4;
+      background: rgba(167, 215, 160, 0.07); border: 1px solid rgba(167, 215, 160, 0.25); color: #d9ead3; animation: chasm-rise 0.3s ease both; }
+    .calm-peek b { color: #a7d7a0; font-weight: 600; }
+
+    /* the part she is in, as a card */
+    .calm-panel .calm-off { display: none !important; }
+    .calm-panel .calm-step { padding: 16px; border-radius: 16px; background: rgba(28, 20, 12, 0.7); border: 1px solid rgba(212, 168, 83, 0.3); animation: chasm-rise 0.4s ease both; }
+    .calm-panel .chasm3d-where.calm-head { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; border-left: 0; padding: 0 0 4px; color: #c9b48a; }
+    .calm-head-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 1.35rem;
+      background: rgba(212, 168, 83, 0.12); border: 1px solid rgba(212, 168, 83, 0.35); }
+    .calm-head-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .calm-kicker { font-style: normal; font-family: 'Cinzel', serif; font-size: 0.66rem; letter-spacing: 0.12em; color: #a8894f; text-transform: uppercase; }
+    .calm-head-title { font-family: 'Cinzel', serif; font-weight: 600; font-size: 1.02rem; line-height: 1.25; color: #fde68a; }
+    .calm-head-desc { font-size: 0.95rem; line-height: 1.45; color: #e8d9b5; }
+    .calm-panel .monolith-lock-note { display: none; }
+    .calm-panel .calm-sr { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important;
+      overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; border: 0 !important; }
+    .calm-panel.calm-won .calm-track { opacity: 0.85; }
+    .calm-panel .chasm3d-help { align-self: center; opacity: 0.8; }
+    .calm-panel .chasm3d-help:hover { opacity: 1; }
+
+    /* Notes */
+    .calm-notes-head .station-page-pill { margin: 0; }
+    .calm-notes .chasm3d-laws { background: rgba(28, 20, 12, 0.55); border-radius: 12px; padding: 4px 12px 10px; }
+    .calm-notes-title { font-family: 'Cinzel', serif; font-size: 0.72rem; letter-spacing: 0.1em; color: #d4a853; text-transform: uppercase; margin-top: 4px; }
+    .calm-log-empty { margin: 0; color: #8f7d5c; font-style: italic; font-size: 0.9rem; }
+    .calm-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 8px; }
+    .calm-log li { font-size: 0.9rem; line-height: 1.45; color: #d8c8a2; padding: 8px 10px; border-radius: 10px; background: rgba(28, 20, 12, 0.5); }
+    .calm-log .calm-log-hermes { font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1rem; color: #f3e2b8; }
+    .calm-log .calm-log-hermes::before { content: '📻 '; font-style: normal; }
+    .calm-log .calm-log-ok { color: #a7d7a0; }
+    .calm-log .calm-log-error { color: #f0a58f; }
+
+    /* the notice on the scene */
+    .calm-toast { position: absolute; left: 50%; bottom: 24%; z-index: 7; transform: translate(-50%, 8px); max-width: min(86%, 560px);
+      padding: 10px 18px; border-radius: 12px; background: rgba(10, 6, 3, 0.86); border: 1px solid rgba(212, 168, 83, 0.45); color: #fde68a;
+      font-size: 1rem; line-height: 1.4; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.35s ease, transform 0.35s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
+    .calm-toast.is-on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; cursor: pointer; }
+    .calm-toast.is-ok { border-color: rgba(167, 215, 160, 0.6); color: #d9f2d2; }
+    .calm-toast.is-ok::before { content: '✓ '; color: #a7d7a0; }
+    .calm-toast.is-error { border-color: rgba(240, 165, 143, 0.6); color: #fbd5c8; }
+    .chasm3d-stage.is-cine .calm-toast { display: none; }
+    @media (min-width: 1100px) { .calm-toast { font-size: 1.08rem; } }
+    @media (max-width: 600px) { .calm-toast { bottom: auto; top: 12px; font-size: 0.92rem; } }
+    @media (prefers-reduced-motion: reduce) {
+      .calm-toast, .calm-tab { transition: none; }
+      .calm-bubble.is-new, .calm-panel .calm-step, .calm-peek { animation: none; }
+    }

@@ -1103,11 +1103,13 @@ def test_polybius_stele(browser):
     for words in wrong:
         page.fill("#stele-key-input", words); page.click("#btn-stele-speak"); page.wait_for_timeout(120)
     check(get("order_stele_hint") == "true" and get("order_stele_awake") is None, "6 wrong proverbs unlock the older hint, the stele stays still")
-    page.fill("#stele-key-input", "stars, guide those who seek truth!"); page.click("#btn-stele-speak"); page.wait_for_timeout(300)
+    page.fill("#stele-key-input", "stars, guide those who seek truth!"); woke = time.time(); page.click("#btn-stele-speak")
+    until(page, "localStorage.getItem('order_stele_awake') === 'true'", 8)
+    w = js("window.__stele.world()"); held = time.time() - woke
     check(get("order_stele_awake") == "true" and "348" in js("document.getElementById('stele-key-feedback').innerText"),
           "the proverb (any case and punctuation) turns the stele: 348° NNW")
-    w = js("window.__stele.world()")
-    check(w["gl"] and w["post"] and w["phase"] == "stele" and w["fire"] == 0 and w["ash"] == 0 and not w["servant"],
+    # the camera holds on the stele for 3.4 s after it wakes, then turns to the knocks: a busy machine may only look later
+    check(w["gl"] and w["post"] and (w["phase"] == "stele" or (w["phase"] == "knocks" and held > 3.2)) and w["fire"] == 0 and w["ash"] == 0 and not w["servant"],
           "3D: the burning atrium stands, the camera on the stele, the mats not yet alight", str(w))
 
     # The knocks, decoded here from the grid of Sheet 17A and the Law of the Inverted Mirage
@@ -1126,7 +1128,8 @@ def test_polybius_stele(browser):
 
     check(js("window.__stele.knocksOf('ASH', true)") == knocks("ASH", True) == [3, 2, 4, 4, 2, 1],
           "the page knocks ASH as the mirage says: column first in an even stanza")
-    page.wait_for_timeout(1800)
+    # his first stanza starts 1.8 s after the stele turns (a timer in the page): polled, so a slow machine is not a false alarm
+    until(page, "window.__stele.state().playing === true || window.__stele.state().knocks > 0", 12)
     check(js("window.__stele.state().playing") is True, "the Servant starts knocking as soon as the stele turns")
     for _ in range(40):
         if not js("window.__stele.state().playing"):
@@ -1158,8 +1161,8 @@ def test_polybius_stele(browser):
             break
         page.wait_for_timeout(500)
     check(js("window.__stele.state().knocks") == 2, "SEEK knocked on the pad, column first: Hermes knocks it, and he understood")
-    js("window.__stele.stop()")
-    page.wait_for_timeout(2500)
+    # no stop() here: Hermes has finished his knocks, and on a slow machine the Servant's WELL may already have begun (a stop would cut it for good)
+    until(page, "window.__stele.state().playing === true", 12)   # his next stanza starts 1.6 s later, on a timer: polled, not waited
     check(js("window.__stele.state().playing") is True, "the Servant knocks WELL on his own")
     js("window.__stele.read('WELL')")   # read before he has finished: the next stanza still starts by itself
     for _ in range(12):   # ASH starts 1.6 s later (polled: a busy machine can delay the timer)
@@ -3133,6 +3136,14 @@ OFFLINE_BASE = f"http://127.0.0.1:{OFFLINE_PORT}"
 OFFLINE_GAME = "constellation/celestial-flower/index.html"
 
 
+# Remembers every title card an in-engine film puts on screen (window.__cineTitles), so a check can ask "was it shown"
+# instead of "is it on now": the films run on real time, and a busy machine can carry one past a shot before the test looks.
+CINE_TITLE_SPY = """() => { if (window.__cineSpy) return; window.__cineTitles = [];
+  const look = () => document.querySelectorAll('.cine-title strong').forEach(e => { const t = e.textContent.trim();
+    if (t && e.getClientRects().length && window.__cineTitles[window.__cineTitles.length - 1] !== t) window.__cineTitles.push(t); });
+  window.__cineSpy = new MutationObserver(look); window.__cineSpy.observe(document.body, { subtree: true, childList: true, characterData: true }); look(); }"""
+
+
 def until(page, expr, seconds):
     """Polls a page expression (wait_for_function evaluates through eval, which the CSP blocks)."""
     end = time.time() + seconds
@@ -4032,8 +4043,8 @@ def test_salt_playa(browser):
     m0 = st()["min"]
     js("window.__playa.pick(4)")
     js("window.__playa.lean(0.99)")
-    for _ in range(15):
-        if "groan" in voice():
+    for _ in range(50):   # up to 10 s: the groan comes from the scene's own clock
+        if "groan" in voice() and st()["phase"] == "heavy":
             break
         page.wait_for_timeout(200)
     s = st()
@@ -4583,13 +4594,16 @@ def test_cinematic(browser):
     js("window.activateHubView('view-field-wire')"); page.wait_for_timeout(2500)
     label = js("(b => b ? b.innerText : '')(document.querySelector('#wire-completed-bar .cine-btn'))")
     check("The Road of Salt" in label and "2:40" in label and "Watch:" in label, "with the films there, the wire bar offers The Road of Salt while Hermes walks", label)
-    js("document.querySelector('#wire-completed-bar .cine-btn').click()"); page.wait_for_timeout(700)
+    js("document.querySelector('#wire-completed-bar .cine-btn').click()")
     shown = lambda: js("(l => !!l && !l.hidden)(document.getElementById('cinematic-layer'))")
+    until(page, "(l => !!l && !l.hidden && !!l.querySelector('video') && /road_of_salt_1080/.test(l.querySelector('video').src) && l.querySelector('.cine-title').innerText === 'The Road of Salt')(document.getElementById('cinematic-layer'))", 8)
     check(shown() and js("document.querySelector('#cinematic-layer video').src").endswith("road_of_salt_1080.mp4") and js("document.querySelector('#cinematic-layer track').default")
           and js("document.querySelector('#cinematic-layer .cine-title').innerText") == "The Road of Salt", "the player opens on the 1080 file, with its subtitle track on")
-    page.keyboard.press("Escape"); page.wait_for_timeout(300)
+    page.keyboard.press("Escape")
+    until(page, "(l => !l || l.hidden)(document.getElementById('cinematic-layer')) && document.activeElement && document.activeElement.className === 'cine-btn'", 6)
     check(not shown() and js("localStorage.getItem('order_cinematic_road_of_salt_seen')") is None and js("document.activeElement.className") == "cine-btn",
-          "Escape closes it without marking it as watched, and the focus goes back to the button")
+          "Escape closes it without marking it as watched, and the focus goes back to the button",
+          js("[String(!!document.getElementById('cinematic-layer') && !document.getElementById('cinematic-layer').hidden), String(localStorage.getItem('order_cinematic_road_of_salt_seen')), document.activeElement && (document.activeElement.tagName + '.' + document.activeElement.className)].join(' | ')"))
     js("document.querySelector('#wire-completed-bar .cine-btn').click()"); page.wait_for_timeout(500)
     js("document.querySelector('#cinematic-layer video').dispatchEvent(new Event('ended'))"); page.wait_for_timeout(300)
     check(not shown() and js("localStorage.getItem('order_cinematic_road_of_salt_seen')") == "true"
@@ -4608,7 +4622,8 @@ def test_cinematic(browser):
     js("window.selectMapNode(11, false)"); page.wait_for_timeout(600)
     label = js("(b => b ? b.innerText : '')(document.querySelector('#star-inspector .inspector-actions-row .cine-btn'))")
     check("The Night of the Steles" in label, "the done card of the Desert Lexicon offers The Night of the Steles", label)
-    js("document.querySelector('#star-inspector .inspector-actions-row .cine-btn').click()"); page.wait_for_timeout(600)
+    js("document.querySelector('#star-inspector .inspector-actions-row .cine-btn').click()")
+    until(page, "(l => !!l && !l.hidden && !!l.querySelector('video') && /night_720/.test(l.querySelector('video').src))(document.getElementById('cinematic-layer'))", 8)
     check(shown() and js("document.querySelector('#cinematic-layer video').src").endswith("night_720.mp4"), "on a phone the player picks the 720 file")
     over = js("(() => { const c = document.querySelector('#cinematic-layer .cine-card').getBoundingClientRect(); return c.right > innerWidth + 1 || c.left < -1; })()")
     check(not over, "and it fits the screen at 390 px")
@@ -5101,15 +5116,22 @@ def test_game_cinematics(browser):
     page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
     js = page.evaluate
     st = lambda: js("window.__playa.state()")
+    js(CINE_TITLE_SPY)
     js("window.openSaltPlayaModal()"); page.wait_for_timeout(700)
     gl = st()["gl"]
     if gl:
         check(js("window.__playa.cine()") and st()["phase"] == "cine" and js("!document.querySelector('#playa3d-stage .chasm3d-cine').hidden")
               and js("document.querySelector('#playa3d-stage .cine-skip') !== null"), "the first time on the salt, the opening plays: the bars are down and Hermes waits", st()["phase"])
-        js("window.__playa.frames(150)")
-        title = js("document.querySelector('#playa3d-stage .cine-title strong').innerText")
-        check(title and js("window.__playa.cine()"), "its shots follow one another, each with its title", title)
-        page.keyboard.press("Escape"); page.wait_for_timeout(700)
+        for _ in range(12):   # stepped until a second title has shown: the film's clock is real time, and a busy machine ticks slower
+            js("window.__playa.frames(30)")
+            if len(js("window.__cineTitles")) >= 2 or not js("window.__playa.cine()"):
+                break
+            page.wait_for_timeout(250)
+        titles = js("window.__cineTitles")
+        check(len(titles) >= 2, "its shots follow one another, each with its title", " / ".join(titles))
+        if js("window.__playa.cine()"):   # a slow machine may have let the film end on its own: Escape would then close the game
+            page.keyboard.press("Escape")
+        until(page, "!window.__playa.cine() && window.__playa.state().phase === 'edge'", 8)
         check(not js("window.__playa.cine()") and st()["phase"] == "edge" and js("localStorage.getItem('order_playa_cine_intro')") == "seen" and js("document.getElementById('modal-salt-playa').style.display !== 'none'"),
               "Escape skips it (not the whole game) and the first choice is there", st()["phase"])
         js("window.closeSaltPlayaModal()"); page.wait_for_timeout(400)
@@ -5127,11 +5149,16 @@ def test_game_cinematics(browser):
     page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
     js = page.evaluate
     st = lambda: js("window.__lexicon.state()")
+    js(CINE_TITLE_SPY)
     js("window.openDesertLexiconModal()"); page.wait_for_timeout(700)
     if st()["gl"]:
         check(js("window.__lexicon.cine()") and st()["phase"] == "cine", "the first night at Camp VII, the opening plays", st()["phase"])
-        js("window.__lexicon.frames(60)")
-        check("CAMP VII" in js("document.querySelector('#lex3d-stage .cine-title strong').innerText") and "riders" in js("document.getElementById('lex3d-subtitle').innerText"),
+        for _ in range(12):
+            js("window.__lexicon.frames(20)")
+            if "CAMP VII" in " ".join(js("window.__cineTitles")).upper() and "riders" in js("document.getElementById('lex3d-subtitle').innerText"):
+                break
+            page.wait_for_timeout(250)
+        check("CAMP VII" in " ".join(js("window.__cineTitles")).upper() and "riders" in js("document.getElementById('lex3d-subtitle').innerText"),
               "with its title and the line of the subtitle")
         js("document.querySelector('#lex3d-stage .cine-skip').click()"); page.wait_for_timeout(500)
         s = st()
@@ -5157,11 +5184,14 @@ def test_game_cinematics(browser):
             page.wait_for_timeout(200)
             if st()["phase"] == "hearth":
                 break
+        opening = js("window.__cineTitles")   # the ending's first card is the first title that the opening did not show
         js("document.querySelector('#lex3d-controls button').click()"); page.wait_for_timeout(500)
         check(st()["phase"] == "done" and js("window.__lexicon.cine()") and js("localStorage.getItem('order_desert_lexicon_completed')") == "true", "reading the hearth stone starts the ending, and the station is already done", st()["phase"])
         check(not js("(r => !!r && !r.hidden)(document.querySelector('#modal-desert-lexicon .chasm3d-reward'))"), "the reward waits for the ending")
         # read the first card as soon as the ending starts: stepping frames here, on top of the engine's own clock, could carry a busy machine past the 5-second first shot
-        check("BC ASHES" in js("document.querySelector('#lex3d-stage .cine-title strong').textContent").upper(), "its first card is the name: The BC Ashes")
+        until(page, "window.__cineTitles.length > %d" % len(opening), 6)
+        first = next((t for t in js("window.__cineTitles")[len(opening):] if t not in opening), "")
+        check("BC ASHES" in first.upper(), "its first card is the name: The BC Ashes", first)
         js("window.__lexicon.skipCine()"); page.wait_for_timeout(4200)
         check(not js("window.__lexicon.cine()") and js("(r => !!r && !r.hidden)(document.querySelector('#modal-desert-lexicon .chasm3d-reward'))"), "when the ending is over (or skipped), the reward rises")
     else:
@@ -5828,7 +5858,11 @@ def main():
     # Measured on the Operator's Mac (8 cores, Playwright's Chromium, 20-10-2026): --quick takes 259 s with 1 job,
     # 190 s with 2; with 3 the 3D map's WebGL shaders fail under load, and the desktop Chrome can stall for minutes
     parser.add_argument("--jobs", type=int, default=2, help="sections run at the same time (default 2; 1 = in this process)")
+    parser.add_argument("--no-retry", action="store_true",
+                        help="do not run a section that failed in parallel a second time on its own")
     args = parser.parse_args()
+    if args.jobs > 2:
+        print(f"⚠ --jobs {args.jobs}: more than 2 at once starves the 3D scenes and their timers; a section that fails will be run again alone.")
 
     keys = args.only.split(",") if args.only else QUICK if args.quick else list(SECTIONS)
     unknown = [k for k in keys if k not in SECTIONS]
@@ -5850,14 +5884,33 @@ def main():
                 result = future.result()
                 print(result["output"], end="", flush=True)
                 results.append(result)
+    # A section that failed while others ran beside it gets one more run, alone. Only a pass on its own clears it, and the
+    # report keeps the first failure in view: a load-only failure is a fact about the machine, a repeated one is a bug.
+    flaky = []
+    if args.jobs > 1 and not args.no_retry:
+        for i, r in enumerate(results):
+            if r["ok"]:
+                continue
+            print(f"\n↻ {r['section']} failed beside other sections; running it again on its own…", flush=True)
+            again = run_section(r["section"], args.chromium)
+            if again["ok"]:
+                print(f"  ✓ {r['section']} passes on its own ({again['checks']} checks)", flush=True)
+                flaky.append({"section": r["section"], "first_failures": r["failures"]})
+                results[i] = dict(again, flaky=r["failures"])
+            else:
+                print(again["output"], end="", flush=True)
+                results[i] = again
     server.shutdown()
 
     failed = [f"{r['section']}: {f}" for r in results for f in r["failures"]]
     total = round(time.time() - start, 1)
     print("\nSeconds per section: " + " · ".join(f"{r['section']} {r['seconds']}" for r in results) + f" · total {total}")
     with open(REPORT, "w", encoding="utf-8") as f:
-        json.dump({"ok": not failed, "seconds": total, "checks": sum(r["checks"] for r in results),
+        json.dump({"ok": not failed, "seconds": total, "checks": sum(r["checks"] for r in results), "flaky_under_load": flaky,
                    "sections": [{k: v for k, v in r.items() if k != "output"} for r in results]}, f, indent=2)
+    if flaky:
+        print("\n⚠ failed only beside other sections, green on their own: " + "; ".join(
+            f"{x['section']} ({len(x['first_failures'])}: {x['first_failures'][0][:70]})" for x in flaky))
     partial = len(keys) < len(SECTIONS)
     if failed:
         print(f"\n❌ {len(failed)} FAILED: do not deploy yet.")
