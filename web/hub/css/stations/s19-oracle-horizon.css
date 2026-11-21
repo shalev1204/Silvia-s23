@@ -33,6 +33,13 @@
       letter-spacing: 0.08em;
     }
     .oracle-when strong { display: block; font-size: 1.35rem; letter-spacing: 0.12em; margin-top: 4px; }
+    .oracle-when small { display: block; margin-top: 2px; font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1rem; letter-spacing: 0.04em; color: #f3d9a4; }
+    .oracle-when small[hidden] { display: none; }
+    /* the hour, after the date: one line of her song, three answers (s19-oracle-horizon.js pickHour) */
+    .oracle-hour { margin-top: 10px; padding: 10px 12px; border-radius: 8px; border: 1px dashed rgba(253, 230, 138, 0.45); text-align: center; }
+    .oracle-hour[hidden] { display: none; }
+    .oracle-hour-ask { margin: 0 0 8px; font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1.05rem; color: #f3e3bd; }
+    .oracle-hour .chasm3d-btn { min-height: 44px; }
     .oracle-tiles, .oracle-said { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; min-height: 44px; align-items: center; }
     .oracle-said { padding: 8px; border-radius: 8px; border: 1px dashed rgba(212, 168, 83, 0.4); }
     .oracle-said:empty::before { content: attr(data-empty); color: #7a6a52; font-size: 0.8rem; }

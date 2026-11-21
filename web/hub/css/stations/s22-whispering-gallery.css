@@ -46,3 +46,5 @@
     .gallery-played-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px dashed rgba(201, 154, 59, 0.6); }
     .gallery-played-dot.is-on { border-style: solid; border-color: #f7dc8c; background: #f7dc8c; }
     @media (prefers-reduced-motion: reduce) { .gallery-bell { transition: none; } .gallery-bell.is-ringing { transform: none; } }
+    /* the reward (hub/js/reward-screen.js): the raiders' six bells, then the same six in the mirror, ringing in one by one */
+    .chasm3d-reward.is-on .gallery-rw-bell { animation: chasm-rise 0.45s ease var(--t) both; }

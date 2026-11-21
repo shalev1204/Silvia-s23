@@ -7,7 +7,7 @@
 // - The cloud save (Supabase) and anything else outside the site are never touched.
 'use strict';
 // <offline-list> written by scripts/web/offline_list.py; do not edit by hand
-var VERSION = '3d894669d76a';  // 245 files, 54.8 MB
+var VERSION = '56d18c885e3c';  // 262 files, 56.3 MB
 var PRECACHE = [
   "./",
   "./assets/branding/favicon-192.png",
@@ -70,6 +70,7 @@ var PRECACHE = [
   "./assets/items/item_servant_coin.jpg",
   "./assets/items/item_servant_coin.png",
   "./assets/items/item_servant_key.webp",
+  "./assets/items/item_servant_spectacles.svg",
   "./assets/items/item_signal_mirror.webp",
   "./assets/items/item_spyglass_lens.png",
   "./assets/items/item_statue_seal.jpg",
@@ -78,8 +79,16 @@ var PRECACHE = [
   "./assets/items/item_tuning_pebble.jpg",
   "./assets/items/item_tuning_pebble.png",
   "./assets/items/item_tuning_pebble.webp",
+  "./assets/items/item_watch_page.svg",
   "./assets/items/item_water_skins.jpg",
   "./assets/items/item_water_skins.png",
+  "./assets/journal_pages/page_08a_the_desert.webp",
+  "./assets/journal_pages/page_09b_whispering_chasm.webp",
+  "./assets/journal_pages/page_10a_salt_playa.webp",
+  "./assets/journal_pages/page_10b_salt_playa_study.webp",
+  "./assets/journal_pages/page_11a_desert_lexicon.webp",
+  "./assets/journal_pages/page_12b_oasis_clepsydra.webp",
+  "./assets/journal_pages/page_13a_gates_tower_ii.webp",
   "./assets/journal_pages/page_13b_sun_monolith.webp",
   "./assets/journal_pages/page_14a_five_cairns.webp",
   "./assets/journal_pages/page_14b_sandstone_labyrinth.webp",
@@ -88,7 +97,9 @@ var PRECACHE = [
   "./assets/journal_pages/page_16a_eastern_buttress.webp",
   "./assets/journal_pages/page_16b_solstice_arch.webp",
   "./assets/journal_pages/page_17a_polybius_stele.webp",
+  "./assets/journal_pages/page_17b_desert_oracle.webp",
   "./assets/journal_pages/page_18a_oracle_horizon.webp",
+  "./assets/journal_pages/page_18b_desert_to_stage.webp",
   "./assets/js/camera-city-data.js",
   "./assets/js/desert-map-3d.js",
   "./assets/js/stage-mirror-data.js",
@@ -106,6 +117,7 @@ var PRECACHE = [
   "./assets/maps/grand_desert_map_spread2.webp",
   "./assets/radio_station_bg.jpg",
   "./assets/silvia_navigator_avatar.jpg",
+  "./assets/thumbnails/bridge_spyglass_preview.webp",
   "./assets/thumbnails/cairn_iv_preview.webp",
   "./assets/thumbnails/camera_obscura_preview.webp",
   "./assets/thumbnails/celestial_flower_preview.webp",
@@ -125,6 +137,7 @@ var PRECACHE = [
   "./assets/thumbnails/severed_sky.webp",
   "./assets/thumbnails/solstice_arch_preview.webp",
   "./assets/thumbnails/stage_mirror_preview.webp",
+  "./assets/thumbnails/stones_dream_preview.webp",
   "./assets/thumbnails/sun_monolith_preview.webp",
   "./assets/thumbnails/tower2_gates_preview.webp",
   "./assets/thumbnails/transceiver_offline_preview.webp",
@@ -146,6 +159,7 @@ var PRECACHE = [
   "./hub/css/desert-farewell.css",
   "./hub/css/desert-map.css",
   "./hub/css/field-journal.css",
+  "./hub/css/game-radio.css",
   "./hub/css/gate-profiles.css",
   "./hub/css/hint-ladder.css",
   "./hub/css/layout.css",
@@ -207,6 +221,7 @@ var PRECACHE = [
   "./hub/js/engine/story-chat.js",
   "./hub/js/field-journal.js",
   "./hub/js/game-frame.js",
+  "./hub/js/game-radio.js",
   "./hub/js/gates-road.js",
   "./hub/js/hide-solve-shortcuts.js",
   "./hub/js/hint-ladder.js",
@@ -220,6 +235,7 @@ var PRECACHE = [
   "./hub/js/previously.js",
   "./hub/js/profiles.js",
   "./hub/js/relic-use.js",
+  "./hub/js/reward-screen.js",
   "./hub/js/sandstorm-lockdown.js",
   "./hub/js/satchel-and-cairn-one.js",
   "./hub/js/sheet-seals.js",
@@ -252,6 +268,7 @@ var PRECACHE = [
   "./hub/js/wire-script-monolith.js",
   "./hub/js/wire-script-stage.js",
   "./hub/js/wire-script-tower.js",
+  "./hub/js/wire-show.js",
   "./shared/navigator.css",
   "./shared/navigator.js"
 ];

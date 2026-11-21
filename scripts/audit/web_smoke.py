@@ -1592,6 +1592,21 @@ def test_oracle_horizon(browser):
           "ERA weighs the month: from FEAR to LUX in the twelfth month, the WHEN is 18 – 20 December")
     w = js("window.__oracle.world()")
     check(w.get("phase") == "vow", "3D: the camera leaves the balance for the two of them", w)
+    # the hour (sheet 18A, "the hour and season"): dawn is the Servant's lie, noon the falcon's; the lintel says dusk
+    hour_on = lambda: js("!document.getElementById('oracle-hour').hidden")
+    tiles_shut = lambda: js("[...document.querySelectorAll('#oracle-tiles button')].every(b => b.disabled)")
+    check(hour_on() and tiles_shut() and "at what hour" in feedback("oracle-dispatch-text") and js("document.getElementById('oracle-when-hour').hidden"),
+          "the date is the season: she raises one finger and asks the hour, and the vow waits")
+    js("window.__oracle.hour('dawn')")
+    check("Servant’s lie" in feedback("oracle-disc-feedback") and get("order_oracle_hour_fails") == "1" and hour_on() and tiles_shut(),
+          "dawn: she laughs, it is her keeper's lie")
+    js("window.__oracle.hour('noon')")
+    check("falcon" in feedback("oracle-disc-feedback") and "words over the bronze doors" in feedback("oracle-dispatch-text") and get("order_oracle_hour_fails") == "2",
+          "noon belongs to the falcon; after two misses Hermes remembers the words over the doors")
+    js("window.__oracle.hour('dusk')"); page.wait_for_timeout(200)
+    check(get("order_oracle_hour") == "dusk" and not hour_on() and not tiles_shut()
+          and "at the setting of the sun" in js("document.getElementById('oracle-when').innerText") and "whispering" in feedback("oracle-dispatch-text"),
+          "at the setting of the sun: the first truth is whole, and the vow opens")
     # the pebble she once hid in the pillar goes back to her, and brings one word of the song
     check(js("!document.getElementById('btn-oracle-pebble').hidden"), "Hermes carries something of hers")
     js("document.getElementById('btn-oracle-pebble').click()"); page.wait_for_timeout(300)
@@ -2296,6 +2311,27 @@ NOTEBOOK_JS = """() => [...document.querySelectorAll('#field-notebook .notebook-
     id: p.dataset.game, text: p.textContent.replace(/\\s+/g, ' ') }))"""
 
 
+DESERT_SHEETS = ["8A", "9B", "10A", "10B", "11A", "12B", "13A", "13B", "14A", "14B", "15A", "15B", "16A", "16B", "17A", "17B", "18A", "18B"]
+
+
+def test_sheet_pages(browser):
+    print("\n19b. The printed pages of the Desert Path: every face opens in the 📖 viewer, whole and sharp")
+    ctx, page, errors = new_page(browser, DESERT_BASE)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    js = page.evaluate
+    bad = []
+    for key in DESERT_SHEETS:
+        got = js("""async (key) => { document.querySelectorAll('.journal-page-viewer').forEach(v => v.remove());
+          window.openJournalPage(key); const img = document.querySelector('.journal-page-viewer .jpv-page');
+          if (!img) return null; if (!img.complete) await new Promise(r => { img.onload = img.onerror = r; });
+          const out = [img.naturalWidth, img.naturalHeight, img.alt]; document.querySelector('.journal-page-viewer .jpv-close').click(); return out; }""", key)
+        if not got or got[0] != 1100 or got[1] != 1561 or "The printed page" not in got[2]:
+            bad.append((key, got))
+    check(not bad, "all %d faces of the Desert Path open as a printed page of 1100 × 1561" % len(DESERT_SHEETS), str(bad))
+    check(not errors, "no JS errors in the page viewer", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
 def test_notebook(browser):
     print("\n19. Hermes's Field Notebook in Chronicles: a dated page the moment a game is solved")
     hours_ago = lambda h: str(int(time.time() * 1000) - h * 3600 * 1000)
@@ -2320,6 +2356,31 @@ def test_notebook(browser):
     mono = next((p["text"] for p in js(NOTEBOOK_JS) if p["id"] == "s14"), "")
     check("Seal of Cairn II" in mono and "first try" in mono and ("1 h 59 min after I got there" in mono or "2 h after I got there" in mono),
           "Station 14: the seal, the first try, and the two hours since Hermes arrived", mono[:240])
+
+    # the scenes between the games get pages of their own, written from what she chose in them
+    js("""() => { const s = (k, v) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+      s('order_gates_scene_completed', 'true'); s('order_gates_path', 'observer');
+      s('order_gates_flags', { testPassed: true, lieCaught: true, coin: true, statues: 'riddle' });
+      s('order_night_erg', { done: true, kind: 'dark', choice: 'right', boons: ['s14-sigil'] }); }""")
+    page.wait_for_timeout(2500)
+    nb = {p["id"]: p["text"] for p in js(NOTEBOOK_JS)}; ids = [p["id"] for p in js(NOTEBOOK_JS)]
+    gates, erg = nb.get("gates", ""), nb.get("erg", "")
+    check(ids.index("gates") == ids.index("clepsydra") + 1 and ids.index("erg") == ids.index("gates") + 1
+          and "look before I spoke" in gates and "bronze coin" in gates and "The Servant’s coin" in gates and "falcon and an ibis" in gates
+          and "first try" not in gates and "Pole Star" in erg and "the sigil of the seven noons" in erg
+          and (js("JSON.parse(localStorage.getItem('order_journal')).erg") or {}).get("at", 0) > 0,
+          "the gates and the night on the Erg: their pages, from her road, after Station 13", str(ids) + " " + gates[:120] + " | " + erg[:120])
+    js("""() => { const s = (k, v) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+      s('order_sandstone_labyrinth_completed', 'true');
+      s('order_stones_dream', { done: true, why: 'grief', radio: 'under', end: 'finish', found: ['stones', 'radio', 'hands'] });
+      s('order_bridge_spyglass', { done: true, seen: ['pillars', 'hairpin'], choice: 'hide' }); }""")
+    page.wait_for_timeout(2500)
+    nb = {p["id"]: p["text"] for p in js(NOTEBOOK_JS)}; ids = [p["id"] for p in js(NOTEBOOK_JS)]
+    dream, spy = nb.get("dream", ""), nb.get("spyglass", "")
+    check(ids[-3:] == ["s15", "dream", "spyglass"] and "marker for Aurelia" in dream and "look under the stones" in dream
+          and "3 of the 10 pieces" in dream and "lie under the lip" in spy and "the song of the pillars" in spy
+          and "the sigil of the seven echoes" in spy and "blue" not in spy,
+          "the dream and the spyglass: their pages after Cairn III, with her answers and the notes they gave", str(ids[-3:]) + " " + dream[:120] + " | " + spy[:160])
 
     js("TesterDesert.replayFrom('s14')"); page.wait_for_timeout(2500)
     ids = [p["id"] for p in js(NOTEBOOK_JS)]
@@ -3292,9 +3353,26 @@ def test_camera_obscura(browser):
             break
         page.wait_for_timeout(500)
     check(w.get("phase") == "end" and w.get("ghost") and not w.get("picture"), "3D: the camera turns to the dark glass, where the Mirror Speaker shows for a moment", w)
-    page.click("#btn-camera-finish-station"); page.wait_for_timeout(1200)
+    for _ in range(40):   # after the closing scene the reward rises by itself
+        if js("window.__camera.rewardOpen()"):
+            break
+        page.wait_for_timeout(500)
+    reward = lambda: js("(r => r && !r.hidden ? r.innerText : '')(document.querySelector('#modal-camera-obscura .chasm3d-reward'))")
+    rw = reward()
+    check("The Hideout Is Found" in rw and "Fragment II" in rw and "sooty cloth" in rw and "A flag" in rw and "Sheet" not in rw
+          and js("document.activeElement && document.activeElement.classList.contains('chasm3d-reward-wire')")
+          and not js("document.getElementById('btn-camera-finish-station')"),
+          "the reward rises by itself: the four changes, the numbers of her game, Fragment II and what lay under the house", rw[:200].replace("\n", " "))
+    page.keyboard.press("Escape"); page.wait_for_timeout(300)
+    check(not reward() and modal_open() and js("document.activeElement && document.activeElement.id") == "btn-camera-reward",
+          "Escape puts the reward away: the room stays open, the focus on See your reward")
+    page.click("#btn-camera-reward"); page.wait_for_timeout(400)
+    page.click("#modal-camera-obscura .chasm3d-reward-wire"); page.wait_for_timeout(900)
+    check(js("document.getElementById('modal-item-acquired').style.display") == "flex", "the reward's Field Wire button shows Fragment II's card first")
+    js("window.closeItemAcquiredModal()"); page.wait_for_timeout(1200)
     st = js(MIRROR_JS)
-    check(not modal_open() and st["set"] == 2 and st["next"] == "42", "closing the room sets Fragment II and the mirror points at the Whispering Gallery", str(st)[:160])
+    check(not modal_open() and st["set"] == 2 and st["next"] == "42" and js("document.getElementById('view-field-wire').classList.contains('active')"),
+          "then to the Field Wire: Fragment II is set and the mirror points at the Whispering Gallery", str(st)[:160])
 
     # the debrief on the wire, and the next door
     open_wire()
@@ -3446,9 +3524,20 @@ def test_whispering_gallery(browser):
     check(js("window.EclipseAmbience.state().hushed") is False, "with the niche open the music comes back")
     check(js("document.getElementById('gallery-fragment-svg').childNodes.length") > 3 and "Listen, and answer" in text("gallery-victory"),
           "Fragment III and Aurelia's three words are in the victory card")
-    page.click("#btn-gallery-finish-station"); page.wait_for_timeout(1200)
+    for _ in range(40):   # after the closing scene the reward rises by itself
+        if js("window.__gallery.rewardOpen()"):
+            break
+        page.wait_for_timeout(500)
+    rw = js("(r => r && !r.hidden ? r.innerText : '')(document.querySelector('#modal-whispering-gallery .chasm3d-reward'))")
+    check("The Niche Is Open" in rw and "Fragment III" in rw and "Listen, and answer." in rw and "tunes that stayed shut" in rw
+          and js("document.querySelectorAll('#modal-whispering-gallery .gallery-rw-bell').length") == 12 and "Sheet" not in rw,
+          "the reward rises by itself: the tune and its mirror, two tunes that stayed shut, Fragment III and Aurelia's words", rw[:200].replace("\n", " "))
+    page.click("#modal-whispering-gallery .chasm3d-reward-wire"); page.wait_for_timeout(900)
+    check(js("document.getElementById('modal-item-acquired').style.display") == "flex", "the reward's Field Wire button shows Fragment III's card first")
+    js("window.closeItemAcquiredModal()"); page.wait_for_timeout(1200)
     st = js(MIRROR_JS)
-    check(not modal_open() and st["set"] == 3 and st["next"] == "43", "closing the room sets Fragment III and the mirror points at the Automaton Orchestra", str(st)[:160])
+    check(not modal_open() and st["set"] == 3 and st["next"] == "43" and js("document.getElementById('view-field-wire').classList.contains('active')"),
+          "then to the Field Wire: Fragment III is set and the mirror points at the Automaton Orchestra", str(st)[:160])
     js("document.querySelector('[data-view=\"view-cipher\"]').click()"); page.wait_for_timeout(500)
     ids = js("[...document.querySelectorAll('.clue-equation-item')].map(e => e.id)")
     check("eq-item-gallery-jt" not in ids, "the Stage Path adds no equation to the Ledger")
@@ -4611,6 +4700,395 @@ def test_gates_march(browser):
     ctx.close()
 
 
+def hanoi(n, a, b, c):
+    """The fewest lifts that carry n stones from foundation a to c (b is the spare): 2**n - 1 of them."""
+    return [] if n == 0 else hanoi(n - 1, a, c, b) + [(a, c)] + hanoi(n - 1, b, a, c)
+
+
+def test_cairn_one(browser):
+    print("\n51. Cairn I, played stone by stone: the law of the stones, a stone set back, reset, the hint, fifteen lifts and the seal")
+    # dawn step 2: Hermes has reached the dry river; the old waypoint migration has run (it would put the dawn back at 0)
+    seed = dict(SILVIA, order_field_wire_step="4", order_dawn_step="2", order_dawn_choices="[1,1]", order_silvia_waypoint_v2="done")
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
+    js = page.evaluate
+    get = lambda key: js("k => localStorage.getItem(k)", key)
+    peg = lambda i: page.click(f"#cairn1-pegs .c1-peg >> nth={i}")
+    said = lambda: js("document.getElementById('cairn1-dispatch-text').textContent")
+    piles = lambda: js("[...document.querySelectorAll('#cairn1-pegs .c1-peg')].map(p => [...p.querySelectorAll('.c1-stone')].map(s => +s.dataset.size))")
+    js("window.openCairnOneModal()"); page.wait_for_timeout(400)
+    check(piles() == [[4, 3, 2, 1], [], []] and "arms are tired" in said(), "four stones on the first foundation, and Hermes waits for her word", str(piles()))
+    peg(1)
+    check("no stone on that foundation" in said() and piles()[1] == [], "an empty foundation has nothing to lift")
+    peg(0); peg(1)
+    check(piles() == [[4, 3, 2], [1], []] and js("document.getElementById('cairn1-telem-moves').textContent") == "1", "a lift and a set-down: the smallest goes to the middle")
+    peg(0); peg(1)
+    check(piles() == [[4, 3, 2], [1], []] and "law of the stones forbids" in said() and get("order_hint_cairn1-stones_fails") == "1",
+          "a bigger stone on a smaller one is refused, and counts as a miss")
+    peg(0)   # put it back down where it was
+    check(piles() == [[4, 3, 2], [1], []] and "Back it goes" in said() and js("document.getElementById('cairn1-telem-moves').textContent") == "1",
+          "the lifted stone can be set back where it was, without costing a lift")
+    peg(1); peg(2); js("document.getElementById('btn-cairn1-reset').click()")
+    check(piles() == [[4, 3, 2, 1], [], []] and "start again" in said(), "Reset puts all four back on the first foundation")
+    js("document.getElementById('btn-cairn1-hint').click()")
+    check("smallest stone went to the second foundation" in said(), "the hint thinks out loud about the one right lift", said())
+    for a, c in hanoi(4, 0, 1, 2):
+        peg(a); peg(c)
+    page.wait_for_timeout(300)
+    victory = js("document.getElementById('cairn1-victory-card').innerText")
+    check(piles() == [[], [], [4, 3, 2, 1]] and "fifteen lifts" in victory.lower() and get("order_cairn1_optimal") == "true"
+          and get("order_cairn1_completed") == "true", "fifteen lifts, the fewest there are: the Order's own path", victory[:90])
+    check(get("order_seal_cairn_1") == "true" and get("order_dawn_step") == "3" and get("order_chasm_march_start")
+          and js("!!window.__dawnFinaleLive") and js("[...document.querySelectorAll('#cairn1-pegs .c1-peg')].every(b => b.disabled)"),
+          "the seal goes in the satchel, the dawn ends, the walk to the North Portal begins, and the stones are still",
+          json.dumps([get("order_seal_cairn_1"), get("order_dawn_step"), get("order_chasm_march_start"), js("!!window.__dawnFinaleLive")]))
+    js("window.closeCairnOneModal()"); page.wait_for_timeout(600)
+    wire = ""
+    for _ in range(60):
+        wire = js("document.getElementById('view-field-wire').innerText")
+        if "SEAL OF CAIRN I SECURED" in wire:
+            break
+        page.wait_for_timeout(300)
+    check(js("document.getElementById('view-field-wire').classList.contains('active')") and "SEAL OF CAIRN I SECURED" in wire,
+          "closing the cairn takes her back to the chat, where Hermes tells what he found",
+          "active=%s tail=%r" % (js("document.getElementById('view-field-wire').classList.contains('active')"), wire[-160:]))
+    js("window.openCairnOneModal()"); page.wait_for_timeout(400)
+    check(piles() == [[], [], [4, 3, 2, 1]] and "safe in my satchel" in said(), "opened again, the cairn stands finished")
+    check(not errors, "no JS errors in Cairn I", "; ".join(errors[:2]))
+    ctx.close()
+
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
+    js = page.evaluate
+    js("window.openCairnOneModal()"); page.wait_for_timeout(400)
+    for a, c in [(0, 2), (2, 1), (1, 0)] + hanoi(4, 0, 1, 2):   # the smallest wanders for three lifts, then the fifteen
+        page.click(f"#cairn1-pegs .c1-peg >> nth={a}"); page.click(f"#cairn1-pegs .c1-peg >> nth={c}")
+    page.wait_for_timeout(300)
+    victory = js("document.getElementById('cairn1-victory-card').innerText")
+    check(js("localStorage.getItem('order_cairn1_completed')") == "true" and js("localStorage.getItem('order_cairn1_optimal')") is None
+          and "fifteen" not in victory.lower() and "Wash River seal" in victory, "eighteen lifts also win the seal, without the praise for the fewest")
+    check(not errors, "no JS errors in a long Cairn I", "; ".join(errors[:2]))
+    ctx.close()
+
+
+# The gates scene, driven through window.__gates: every reply is played in a hurry, and the call returns the stage it leaves
+GATES_SAY = """async id => { const g = window.__gates; let t = 0; while (g.dlg().busy && t++ < 400) { g.fast(); await new Promise(r => setTimeout(r, 50)); }
+  const run = g.pick(id); const tick = setInterval(() => g.fast(), 40);
+  await Promise.race([run, new Promise(r => setTimeout(r, 25000))]); clearInterval(tick);
+  t = 0; while (g.dlg().busy && t++ < 400) { g.fast(); await new Promise(r => setTimeout(r, 50)); }
+  return g.dlg().stage; }"""
+GATES_MENU = "[...document.querySelectorAll('#gates-choices button')].map(b => b.id.replace('choice-', ''))"
+NIGHT_SAY = """async id => { const n = window.__nightErg; n.fast(); const run = n.pick(id);
+  await Promise.race([run, new Promise(r => setTimeout(r, 25000))]); return n.state().stage; }"""
+
+
+WIRE_SHOW_STREAM = "(document.getElementById('wire-inquiries-stream') || {}).innerText || ''"
+
+
+def test_wire_show(browser):
+    print("\nShow Hermes: she hands him anything from the satchel, and he answers by the story (H-07 #7)")
+    relics = json.dumps(["spyglass_lens", "red_cord", "raiders_survey"])
+    desert = dict(DESERT_BASE, **DESERT_DONE, **WIRE_PASSED, order_field_wire_step="22", order_inventory_relics=relics,
+                  order_seal_cairn_2="true", order_seal_cairn_3="true", order_seal_cairn_4="true", order_cairn_iv_completed="true",
+                  order_gates_path="humble", order_gates_flags='{"blessing":true,"secret":true,"regard":5}',
+                  order_night_erg='{"done":true,"kind":"traveller","choice":"share","boons":["s14-shadow"]}',
+                  order_stones_dream='{"done":true,"end":"hands"}')
+
+    def open_ask(seed):
+        ctx, page, errors = new_page(browser, seed)
+        page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
+        page.evaluate("document.querySelector('[data-view=\\\"view-field-wire\\\"]').click()"); page.wait_for_timeout(1500)
+        page.evaluate("document.getElementById('tab-wire-inquiries').click()"); page.wait_for_timeout(600)
+        return ctx, page, errors
+
+    def show(page, rid):
+        page.click("#btn-wire-show"); page.wait_for_timeout(400)
+        page.click('#relic-tray .rt-item[data-relic="%s"]' % rid); page.wait_for_timeout(2500)
+        return page.evaluate(WIRE_SHOW_STREAM)
+
+    ctx, page, errors = open_ask(desert)
+    btn = page.evaluate("(() => { const b = document.getElementById('btn-wire-show'); return b ? [!b.hidden, b.getBoundingClientRect().height, b.innerText] : null })()")
+    check(btn and btn[0] and btn[1] >= 44 and "0 /" in btn[2], "the Show Hermes button is in Ask Hermes, 44 px high, with nothing shown yet", str(btn))
+    page.evaluate("window.__shows = []; window.addEventListener('wire-show', e => window.__shows.push(e.detail))")
+    page.click("#btn-wire-show"); page.wait_for_timeout(400)
+    tray = page.evaluate("(() => { const t = document.getElementById('relic-tray'); return t && !t.hidden ? t.querySelector('.rt-who').textContent + '|' + t.querySelectorAll('.rt-item').length + '|' + t.querySelector('.rt-cancel').textContent : '' })()")
+    check(tray.startswith("Show Hermes|") and tray.endswith("|Never mind") and int(tray.split("|")[1]) >= 8, "the satchel tray opens with every relic she owns", tray)
+    page.click("#relic-tray .rt-cancel"); page.wait_for_timeout(300)
+    check(page.evaluate("document.getElementById('relic-tray').hidden") and "Hermes, look" not in page.evaluate(WIRE_SHOW_STREAM), "Never mind closes it and says nothing")
+    text = show(page, "tuning_pebble")
+    check("Hermes, look what I have: The Tuning Pebble." in text and "The pebble is not." in text and "tuned it for me" in text and "Forty-five autumns" not in text,
+          "before the Oracle remembers, the pebble keeps its secret", text[-300:])
+    text = show(page, "spyglass_lens")
+    check("cut to follow one thing across the sky" in text and "who ground it" in text and "your observatory" not in text, "the scorched lens: ground for the Grand Eclipse", text[-200:])
+    text = show(page, "lamp_oil")
+    check("lit a stranger to a well" in text, "the lamp oil remembers the oil she shared on the Erg", text[-200:])
+    text = show(page, "seal_cairn_4")
+    check("The Seal of Cairn IV." in text and "4 of five" in text, "a seal counts the seals in the satchel", text[-200:])
+    text = show(page, "tuning_pebble")
+    check(text.count("The pebble is not.") == 1 and ("already" in text[-200:] or "twice" in text[-200:] or "remember" in text[-200:]), "a relic shown twice gets a short line, not the story again", text[-200:])
+    shown = page.evaluate("JSON.parse(localStorage.getItem('order_wire_shown') || '[]')")
+    check(shown == ["tuning_pebble", "spyglass_lens", "lamp_oil", "seal_cairn_4"], "every first showing is remembered once", str(shown))
+    evs = page.evaluate("window.__shows.map(d => d.id + ':' + d.first).join(',')")
+    check(evs == "tuning_pebble:true,spyglass_lens:true,lamp_oil:true,seal_cairn_4:true,tuning_pebble:false", "each showing is announced to later rooms (wire-show)", evs)
+    check("4 /" in page.evaluate("document.getElementById('btn-wire-show').innerText"), "the button counts what he has seen")
+    check(page.evaluate("document.getElementById('wire-messages-stream').innerText.indexOf('The pebble is not.') < 0"), "the expedition stream is left alone")
+    check(not errors, "no JS errors in Show Hermes (desert)", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+    stage = dict(desert, order_oracle_horizon_completed="true", order_desert_farewell='{"done":true}', order_masks_gate_completed="true",
+                 order_seal_cairn_5="true", order_arch_solstice_completed="true", order_polybius_stele_completed="true")
+    ctx, page, errors = open_ask(stage)
+    text = show(page, "tuning_pebble")
+    check("Forty-five autumns" in text and "In case you ever came that way" in text, "after the Oracle remembers, he tells how she tuned the pillar", text[-300:])
+    text = show(page, "gilded_star")
+    check("For the navigator who brought him back" in text and "ended in hands" in text, "the Gilded Star remembers how her dream ended", text[-200:])
+    text = show(page, "gilded_feather")
+    check("Its twin." in text, "on the Stage, the feather points at its twin on the mirror", text[-200:])
+    text = show(page, "raiders_survey")
+    check("know that walk anywhere" in text, "on the Stage, the raiders' copy brings back their leader (D-22)", text[-200:])
+    check(not errors, "no JS errors in Show Hermes (stage)", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+
+def test_game_radio(browser):
+    print("\nHermes on the radio inside the games: greeting, misses, notes, silence, and the switch (H-07 #5)")
+    seed = dict(SILVIA, order_field_wire_step="4", order_dawn_step="2", order_dawn_choices="[1,1]", order_silvia_waypoint_v2="done")
+    ctx, page, errors = new_page(browser, seed)
+    page.add_init_script("window.__radioFast = true")
+    page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
+    js = page.evaluate
+    lines = lambda: js("window.__radioLines || []")
+    peg = lambda i: page.click(f"#cairn1-pegs .c1-peg >> nth={i}")
+    tog = js("(() => { const b = document.querySelector('#modal-cairn-one .gr-toggle'); return b ? [b.getAttribute('aria-pressed'), b.getBoundingClientRect().width] : null })()")
+    check(tog is not None and tog[0] == "true", "every game has the radio switch in its header, on", str(tog))
+    check(js("document.querySelectorAll('.gr-toggle').length") >= 15 and not js("!!document.querySelector('#modal-gates-tower-ii .gr-toggle, #modal-night-erg .gr-toggle, #modal-stones-dream .gr-toggle')"),
+          "the station games have it, the story scenes do not")
+    js("window.openCairnOneModal()"); page.wait_for_timeout(900)
+    got = lines()
+    check(len(got) >= 1 and "foundations" in got[0], "opening Cairn I, Hermes greets her from the river", str(got))
+    strip = js("(() => { const s = document.querySelector('#modal-cairn-one .game-radio'); return s ? [s.classList.contains('is-on'), s.getAttribute('aria-live'), Math.round(s.getBoundingClientRect().top), Math.round(document.querySelector('#modal-cairn-one .chasm-header-bar').getBoundingClientRect().bottom)] : null })()")
+    check(strip and strip[0] and strip[1] == "polite" and strip[2] >= strip[3], "the line shows under the header, read out politely", str(strip))
+    page.wait_for_timeout(2000)
+    check(len(lines()) == 2 and "big stone on a small one" in lines()[1], "a second greeting line follows, then he is quiet", str(lines()))
+    n0 = len(lines())
+    peg(0); peg(1); page.wait_for_timeout(500); peg(0); peg(1); page.wait_for_timeout(500)   # a big stone on a small one: the first miss
+    check(len(lines()) == n0 + 1, "the first miss gets a word from him", str(lines()[n0:]))
+    peg(0); page.wait_for_timeout(500); peg(0); peg(1); page.wait_for_timeout(500)          # the second miss: he keeps quiet
+    check(len(lines()) == n0 + 1, "the second miss does not (not a nag)", str(lines()[n0:]))
+    peg(0); page.wait_for_timeout(500); peg(0); peg(1); page.wait_for_timeout(700)          # the third: the first note under the puzzle
+    got = lines()[n0 + 1:]
+    check(any("note under the puzzle" in l for l in got), "when a note is written under the puzzle, he says so", str(got))
+    check(not any(w in " ".join(lines()).lower() for w in ("second foundation", "middle", "fifteen", "smallest")), "nothing he says on the radio gives the puzzle away")
+    n1 = len(lines())
+    for _ in range(40):   # 2.5 s of quiet in the fast radio; a loaded machine runs its timers late
+        if len(lines()) > n1:
+            break
+        page.wait_for_timeout(250)
+    check(len(lines()) == n1 + 1 and any(w in lines()[-1] for w in ("Still with me", "No rush")), "if she goes quiet, he speaks once", str(lines()[n1:]))
+    page.wait_for_timeout(3000)
+    check(len(lines()) == n1 + 1, "and only once")
+    page.click("#modal-cairn-one .gr-toggle"); page.wait_for_timeout(200)
+    check(js("localStorage.getItem('order_radio_quiet')") == "true" and js("document.querySelector('#modal-cairn-one .gr-toggle').getAttribute('aria-pressed')") == "false"
+          and not js("document.querySelector('#modal-cairn-one .game-radio').classList.contains('is-on')"), "the switch turns him off, and says so")
+    n2 = len(lines())
+    peg(0); page.wait_for_timeout(500); peg(0); peg(1); page.wait_for_timeout(600)
+    check(len(lines()) == n2, "off means off: a miss brings no word")
+    page.click("#modal-cairn-one .gr-toggle"); page.wait_for_timeout(300)
+    check(js("localStorage.getItem('order_radio_quiet')") == "false" and "back on the wire" in lines()[-1], "on again, he says he is back")
+    js("window.closeCairnOneModal()"); page.wait_for_timeout(600)
+    n3 = len(lines()); js("window.openCairnOneModal()"); page.wait_for_timeout(900)
+    check(len(lines()) == n3, "the greeting is not repeated on the same visit")
+    check(not errors, "no JS errors with the radio", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+
+def test_farewell_gifts(browser):
+    print("\nThe farewell at the gates: what came out of the fire of Station 18 earns two gifts (D-23)")
+    seed = dict(DESERT_BASE, **DESERT_DONE, **WIRE_PASSED, order_field_wire_step="32", order_desert_farewell_pending="true",
+                order_seal_cairn_2="true", order_seal_cairn_3="true", order_seal_cairn_4="true", order_seal_cairn_5="true",
+                order_sun_monolith_completed="true", order_sandstone_labyrinth_completed="true", order_cairn_iv_completed="true",
+                order_arch_solstice_completed="true", order_polybius_stele_completed="true", order_oracle_horizon_completed="true",
+                order_gates_path="humble", order_gates_return='{"ending":"humble"}', order_stele_finds='["glasses","watchbook"]')
+    ctx, page, errors = new_page(browser, seed)
+    js = lambda expr, arg=None: page.evaluate(expr, arg) if arg is not None else page.evaluate(expr)
+    page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
+    js("window.__wireFast = true; window.DesertFarewell.open()"); page.wait_for_timeout(2500)
+    check(js("window.__gates && window.__gates.dlg().mode") == "farewell", "the farewell opens in the scene of the gates")
+
+    def wait_for(cid):
+        for _ in range(90):
+            if js("(id => !!document.getElementById(id))", "choice-" + cid):
+                return True
+            js("window.__gates.fast()")
+            if js("document.getElementById('modal-item-acquired').style.display") == "flex":
+                js("window.closeItemAcquiredModal()")
+            page.wait_for_timeout(300)
+        return False
+    def pick(cid):
+        ok = wait_for(cid)
+        if ok:
+            js("(id => document.getElementById(id).click())", "choice-" + cid); page.wait_for_timeout(400)
+        return ok
+    menu = lambda: js("[...document.querySelectorAll('[id^=\"choice-\"]')].map(b => b.id.slice(7))")
+    wait_for("fw_go")
+    first = menu()
+    check(first == ["fw_veil", "fw_book", "fw_specs", "fw_compass", "fw_go"],
+          "she found the watch-book and the spectacles: both gestures are offered, four at a time plus the road", str(first))
+    pick("fw_book")
+    wait_for("fwb_two")
+    three = menu()
+    log = js("document.getElementById('gates-log').innerText")
+    check(three == ["fwb_plain", "fwb_late", "fwb_two"] and "He did not come down. He will." in log and "Write the rest" in log,
+          "the Servant reads the entry of October 1998 and hands Hermes the pen: three last lines to choose from", str(three))
+    pick("fwb_two")
+    item = ""
+    for _ in range(60):
+        if js("document.getElementById('modal-item-acquired').style.display") == "flex":
+            item = js("document.getElementById('iac-title').textContent"); break
+        js("window.__gates.fast()"); page.wait_for_timeout(300)
+    check("Last Line of the Watch" in item, "the page is torn out and given: its card pops up", item)
+    js("window.closeItemAcquiredModal()"); page.wait_for_timeout(400)
+    log = js("document.getElementById('gates-log').innerText")
+    check("He came down, and he was not alone." in log and "fw_book" not in menu() and "fw_cord" not in menu(), "Hermes writes the line she chose, and the gesture is not offered again")
+    pick("fw_specs")
+    item = ""
+    for _ in range(60):
+        if js("document.getElementById('modal-item-acquired').style.display") == "flex":
+            item = js("document.getElementById('iac-title').textContent"); break
+        js("window.__gates.fast()"); page.wait_for_timeout(300)
+    check("Spectacles" in item and "look twice at everything" in js("document.getElementById('gates-log').innerText"),
+          "the Servant gives Hermes his spectacles: look twice at everything", item)
+    js("window.closeItemAcquiredModal()"); page.wait_for_timeout(400)
+    owned = js("window.getOwnedRelicIds ? window.getOwnedRelicIds() : []") or []
+    check("watch_page" in owned and "servant_spectacles" in owned, "both gifts are in the satchel", str(owned[-6:]))
+    pick("fw_go")
+    for _ in range(100):
+        if js("getComputedStyle(document.getElementById('gates-decree-card')).display") != "none":
+            break
+        js("window.__gates.fast()"); page.wait_for_timeout(300)
+    card = js("document.getElementById('gates-decree-card').innerText")
+    check("He came down" in card and "spectacles" in card.lower(), "the goodbye card names both gifts", card[:200].replace("\n", " "))
+    js("document.getElementById('btn-gates-depart').click()"); page.wait_for_timeout(1200)
+    recap = js("(b => b && !b.hidden ? b.innerText : '')(document.getElementById('desert-farewell'))")
+    check("“He came down, and he was not alone.”" in recap and "cracked lens and all" in recap, "The Desert Path, walked, remembers the line and the spectacles", recap[-260:].replace("\n", " "))
+    js("document.querySelector('#desert-farewell .dfw-go').click()"); page.wait_for_timeout(2500)
+    saved = json.loads(js("localStorage.getItem('order_desert_farewell')") or "{}")
+    check(saved.get("done") and saved.get("book") == "two" and saved.get("specs") is True, "the save keeps which line and the spectacles", str(saved))
+    lines = " ".join(js("window.WireShow.linesFor('watch_page')") or [])
+    specs = " ".join(js("window.WireShow.linesFor('servant_spectacles')") or [])
+    check("not alone" in lines and "“The Desert Oracle”" in lines and "twice" in specs,
+          "Show Hermes: the page brings back the line and its twin page in the journal; the spectacles split a flame", lines[:160])
+    check(not errors, "no JS errors in the farewell gifts", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+    # the bold road: the coin spent in the slab at Station 19 comes back, its token for the sixth door; nothing came out of the fire
+    bold = dict(seed, order_gates_path="bold", order_gates_return='{"ending":"bold"}', order_stele_finds='[]',
+                order_inventory_relics='["servant_coin"]', order_relics_spent='["servant_coin"]', order_oracle_coin="set")
+    ctx, page, errors = new_page(browser, bold)
+    page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
+    js("window.__wireFast = true; window.DesertFarewell.open()"); page.wait_for_timeout(2500)
+    wait_for("fw_go")
+    first = menu()
+    check("fw_coin" in first and "fw_book" not in first and "fw_specs" not in first and "servant_coin" not in (js("window.getOwnedRelicIds()") or []),
+          "bold road, nothing found in the fire: the coin is offered, the fire's gestures are not", str(first))
+    pick("fw_coin")
+    for _ in range(60):
+        if js("document.getElementById('modal-item-acquired').style.display") == "flex":
+            break
+        js("window.__gates.fast()"); page.wait_for_timeout(300)
+    js("window.closeItemAcquiredModal()"); page.wait_for_timeout(400)
+    check("servant_coin" in (js("window.getOwnedRelicIds()") or []) and "Only lent" in js("document.getElementById('gates-log').innerText"),
+          "the Servant gives the coin back from the slab: lent, not spent")
+    check(not errors, "no JS errors on the bold road's farewell", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+
+def test_gates_tree(browser):
+    print("\n52. The gates of Tower II, three roads to the end: what each one opens, what it costs, and the night it leaves on the Erg")
+    seed = dict(DESERT_BASE, order_desert_lexicon_completed="true", order_oasis_clepsydra_completed="true",
+                order_gates_march_bypassed="true", order_field_wire_step="9")
+    # [road, its replies with the menu each one must find first, then what is stored, the hours, the satchel, the night and its replies]
+    roads = [
+        ("humble: a bow, his name, the fire fed, the cord and the secret",
+         [("greet", None), ("name", None), ("memory", None), ("look_more", None), ("look_fire", None), ("look_done", "oil"),
+          ("oil", None), ("seal", None), ("blessing", "secret"), ("secret", None), ("go", None)],
+         dict(path="humble", regard=6, has=["gaveOil", "blessing", "secret", "recognized"], hasnt=["coin", "lieHeard"]),
+         10, ["red_cord"], "dark", [("cord", "right"), ("right", None)], ["s14-sigil"]),
+        ("bold: the riddle duel won, the lie caught in its last round, the raiders named",
+         [("demand", "duel_open"), ("duel_open", None), ("duel_yes", None), ("d1_4", None), ("d2_2", None), ("d3_b", "dp_raiders"),
+          ("dp_raiders", None), ("seal", None), ("go", None)],
+         dict(path="bold", regard=3, has=["coin", "lieCaught", "warned", "testPassed"], hasnt=["blessing", "lostOil"], duel="won"),
+         9, ["servant_coin"], "traveller", [("ask", "share"), ("all", None)], ["s14-shadow", "s14-sigil"]),
+        ("observer: three things seen, the stone keepers answered, the lie heard and the wrong challenge",
+         [("study", None), ("look_tracks", None), ("look_statues", None), ("look_arch", None), ("look_done", "statue_read"),
+          ("statue_read", None), ("sr_ss", None), ("sr_fi", None), ("name", None), ("seal", None), ("goal", "lie_catch"),
+          ("lie_catch", "lc_dusk"), ("lc_servant", None), ("go", None)],
+         dict(path="observer", regard=-1, has=["angered", "lieHeard"], hasnt=["coin", "lieCaught"], statues="riddle"),
+         12, [], "ghost", [("watch", None)], ["s14-sigil"]),
+    ]
+    for label, replies, want, hours, relics, night, night_replies, boons in roads:
+        ctx, page, errors = new_page(browser, seed)
+        page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
+        js = page.evaluate
+        get = lambda key: js("k => localStorage.getItem(k)", key)
+        js("window.openGatesTowerIIModal()")
+        for _ in range(120):
+            if js("window.__gates && window.__gates.dlg().stage") == "approach" and not js("window.__gates.dlg().busy"):
+                break
+            js("window.__gates && window.__gates.fast()"); page.wait_for_timeout(250)
+        check(js(GATES_MENU) == ["greet", "demand", "study"], f"{label.split(':')[0]}: the old man on the step, and three ways to meet him", str(js(GATES_MENU)))
+        missing = []
+        for rid, must in replies:
+            if rid not in js(GATES_MENU):
+                missing.append(rid + " (not offered: " + ",".join(js(GATES_MENU)) + ")"); break
+            js(GATES_SAY, rid)
+            js("window.closeItemAcquiredModal && window.closeItemAcquiredModal()")
+            if must and must not in js(GATES_MENU):
+                missing.append(f"{must} after {rid} (menu: {','.join(js(GATES_MENU))})"); break
+        f = js("JSON.parse(localStorage.getItem('order_gates_flags') || '{}')")
+        check(not missing and get("order_gates_scene_completed") == "true", f"{label}: every reply is on offer when it should be, and the road ends at the march", "; ".join(missing))
+        stored = (get("order_gates_path") == want["path"] and f.get("regard") == want["regard"]
+                  and all(f.get(k) for k in want["has"]) and not any(f.get(k) for k in want["hasnt"])
+                  and all(f.get(k) == want[k] for k in ("duel", "statues") if k in want))
+        check(stored, f"{want['path']}: the road is remembered as it was walked", json.dumps({k: f.get(k) for k in ["regard", *want["has"], *want["hasnt"], "duel", "statues"]}))
+        owned = js("JSON.parse(localStorage.getItem('order_inventory_relics') || '[]')")
+        check(js("window.GatesRoad.marchHours()") == hours and all(r in owned for r in relics) and not any(r in owned for r in {"red_cord", "servant_coin"} - set(relics)),
+              f"{want['path']}: {hours} hours to Cairn II, and the satchel holds {', '.join(relics) or 'nothing new'}", f"{js('window.GatesRoad.marchHours()')} h, {owned}")
+        check("Go. The desert is patient." in js("document.getElementById('gates-log').innerText")
+              and js("getComputedStyle(document.getElementById('gates-decree-card')).display") != "none", f"{want['path']}: the Servant sends Hermes off, and the decree is shown")
+        js("document.getElementById('btn-close-gates-tower-ii').click()"); page.wait_for_timeout(600)
+
+        # the night on the Erg that this road leaves behind
+        js("window.openNightErgModal()")
+        for _ in range(120):
+            if js("window.__nightErg.state().stage") == "asking":
+                break
+            js("window.__nightErg.fast()"); page.wait_for_timeout(250)
+        st = js("window.__nightErg.state()")
+        check(st["kind"] == night, f"{want['path']}: the night on the Erg is {night}", str(st))
+        log = js("document.getElementById('night-log') ? document.getElementById('night-log').innerText : document.getElementById('modal-night-erg').innerText")
+        if want["path"] == "humble":
+            check("red cord is still on my wrist" in log and "storm" not in log.lower(), "the cord comes along, and the Servant's channel saved two hours")
+        missing = []
+        for rid, must in night_replies:
+            menu = js("[...document.querySelectorAll('#night-choices button')].map(b => b.id.replace('night-choice-', ''))")
+            if rid not in menu:
+                missing.append(f"{rid} not offered ({','.join(menu)})"); break
+            js(NIGHT_SAY, rid)
+            if must and must not in js("[...document.querySelectorAll('#night-choices button')].map(b => b.id.replace('night-choice-', ''))"):
+                missing.append(f"{must} after {rid}"); break
+        n = js("JSON.parse(localStorage.getItem('order_night_erg') || '{}')")
+        check(not missing and n.get("done") and n.get("kind") == night and n.get("choice") == night_replies[-1][0] and sorted(n.get("boons") or []) == sorted(boons)
+              and all(get(f"order_hint_{b}_level") == "1" for b in boons), f"{want['path']}: the night ends, and its gifts wait in the Monolith: {', '.join(boons)}", "; ".join(missing) + " " + json.dumps(n))
+        if night == "traveller":
+            owned = js("JSON.parse(localStorage.getItem('order_inventory_relics') || '[]')")
+            check("lamp_oil" not in owned and js("window.GatesRoad.flags().nightOil") == "all" and not js("window.GatesRoad.hasLantern()"),
+                  "all the oil given: the flask leaves the satchel, and the lantern is dark")
+        check(js("getComputedStyle(document.getElementById('night-finish-card')).display") != "none", f"{want['path']}: the finish card")
+        check(not errors, f"no JS errors on the {want['path']} road", "; ".join(errors[:2]))
+        ctx.close()
+
+
 def test_game_cinematics(browser):
     print("\n41. The openings and endings of Stations 11 and 12 play in the engine: bars, titles, subtitles, a Skip button, and a camera that ends where the game begins")
     hour = 3600 * 1000
@@ -5302,7 +5780,7 @@ SECTIONS = {
     "s18": test_polybius_stele, "s19": test_oracle_horizon, "profiles": test_profiles, "tester": test_tester_play,
     "mirror": test_stage_mirror, "s20": test_masks_gate, "cloud": test_cloud_save,
     "hints": test_hint_ladder, "early": test_early_hints, "previously": test_previously,
-    "notebook": test_notebook, "pause": test_stage_pause, "ashes": test_ashes,
+    "notebook": test_notebook, "sheets": test_sheet_pages, "pause": test_stage_pause, "ashes": test_ashes,
     "ambience": test_ambience, "speaker": test_speaker, "letters": test_letters,
     "journey": test_journey, "seals": test_seals, "a11y": test_a11y, "offline": test_offline,
     "camera": test_camera_obscura, "gallery": test_whispering_gallery,
@@ -5316,10 +5794,11 @@ SECTIONS = {
     "gamecine": test_game_cinematics,
     "visions": test_clepsydra_visions, "gatesmarch": test_gates_march, "testerworld": test_tester_world,
     "balance": test_balance,
+    "cairn1": test_cairn_one, "gatestree": test_gates_tree, "wireshow": test_wire_show, "radio": test_game_radio, "fwgifts": test_farewell_gifts,
     "dream": test_stones_dream, "spyglass": test_bridge_spyglass, "wirechat": test_wire_chapters, "wiremarch": test_wire_march_events, "wireux": test_wire_ux,
 }
 # The short pass skips the long desert games; keep the newest built station at the end of this list
-QUICK = ["pages", "views", "wire", "ledger", "profiles", "tester", "cloud", "hints", "early", "previously", "notebook", "pause", "ambience", "ashes", "speaker", "letters", "journey", "seals", "a11y", "offline", "mirror", "gallery", "chasm", "veil", "portal", "playahold", "playa", "balance", "lexicon", "reduced", "cinematic", "road", "gamecine"]
+QUICK = ["pages", "views", "wire", "ledger", "cairn1", "profiles", "tester", "cloud", "hints", "early", "previously", "notebook", "sheets", "pause", "ambience", "ashes", "speaker", "letters", "journey", "seals", "a11y", "offline", "mirror", "gallery", "chasm", "veil", "portal", "playahold", "playa", "balance", "lexicon", "reduced", "cinematic", "road", "gamecine"]
 REPORT = os.path.join(ROOT, "scripts", "audit", "smoke_report.json")
 
 

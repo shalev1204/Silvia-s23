@@ -46,6 +46,40 @@
           quote: 'The basins went out like a lamp. The cleft under the beak is cold.',
           earned: ['The four water skins', 'The falcon weight'], ledger: ['The Falcon Inscription', 'The Line of the Cleft'], sketch: T + 'oasis_clepsydra_preview.webp'
         },
+        // the gates: what was said on the steps, from the road she took (gates-road.js keeps the flags)
+        gates: {
+          get note() {
+            var f = jsonOf('order_gates_flags'), tone = get('order_gates_path') || 'humble', out = [];
+            out.push('The gates of Tower II, at last light. ' + ({
+              bold: 'Silvia sent me up the steps hard, and the old Servant of the Oracle made me earn every one of them.',
+              observer: 'Silvia had me look before I spoke, and the old Servant of the Oracle took note of it.'
+            }[tone] || 'Silvia sent me up the steps with my hat in my hand, and the old Servant of the Oracle answered in kind.'));
+            if (f.recognized) out.push('He remembered me: the boy with the star-charts and lamp oil on his sleeves.');
+            if (f.testPassed) out.push(f.tlook ? 'He asked how many points the star on his staff had. I could not be sure in that light; Silvia counted eight.' : 'He asked how many points the star on his staff had, and Silvia counted eight before I had even looked.');
+            else if (f.stumbled) out.push('He asked how many points the star on his staff had, and we missed it twice.');
+            if (f.duel === 'won') out.push('Silvia beat him at his own riddles. He asked us to tell no one, and I have written it only here.');
+            else if (f.duel === 'lost') out.push('He beat us at his riddles, and took my lamp oil for it.');
+            if (f.gaveOil) out.push('My lamp oil went into the fire dying by his column.');
+            if (f.lieCaught) out.push('Silvia caught him in his one lie, and he paid it with a bronze coin.');
+            else if (f.angered) out.push('Silvia called a true word of his a lie. He has not forgotten it.');
+            else if (f.lieHeard) out.push('He told us the bronze doors open at dawn. I have written it down as he said it.');
+            if (f.warned) out.push('He told us of the riders who climbed his stairs two nights before, asking after his charts and his well.');
+            if (f.statues) out.push('The two stone keepers in the niches are owed a falcon and an ibis.');
+            if (f.blessing) out.push('He tied a red cord round my wrist for the road.');
+            if (f.secret) out.push('And because Silvia had earned it, he told us what the Oracle values most: she listens longer than she speaks.');
+            out.push('The first seal sits in the arch. The bronze doors stay shut until all five are home.');
+            return out.join(' ');
+          },
+          quote: 'Go. The desert is patient.', quoteSrc: ' (the Servant, on the steps)',
+          get earned() {
+            var f = jsonOf('order_gates_flags'), out = ['The first seal, set in the arch', 'The road to Cairn II: 14° NNE'];
+            if (f.blessing) out.push('The red cord');
+            if (f.coin) out.push('The Servant’s coin');
+            if (f.secret) out.push('What the Oracle values most');
+            return out;
+          },
+          sketch: T + 'tower2_gates_preview.webp', scene: true   // a meeting, not a puzzle: no misses to count
+        },
         s14: {
           note: 'The Sun Monolith, Cairn II. The sun walked across the dial and the lid gave way. On the rim of the niche, a smear of cobalt blue. I know that blue.',
           quote: 'Someone who did not force the stone. Someone who knew how to wait for the sun.',
@@ -102,7 +136,76 @@
         }
       };
 
+      // The scenes between the games (not puzzles, so not on the tester's list of games): a page after the game they
+      // follow, written from what Silvia chose in them. No misses or notes to count: the page tells her choices instead.
+      var HINT_TITLE = { 's14-shadow': 'the walking sun', 's14-sigil': 'the sigil of the seven noons', 's16-song': 'the song of the pillars', 's16-sigil': 'the sigil of the seven echoes' };
+      function noteFor(id) { return 'A note waiting at the next cairn: “' + HINT_TITLE[id] + '”'; }
+      var SCENES = [
+        {
+          id: 'erg', after: 'gates', key: 'order_night_erg', tag: 'Station 13B', label: 'The Night on the Erg', hour: 'The Great Erg, 02:40',
+          page: function (s) {
+            var open = {
+              ghost: 'Deep in the night a camel made of moonlight crossed my road, and its prints glowed in the sand behind it.',
+              dark: 'No lamp and no oil: only the Pole Star, and Silvia on the wire.'
+            }[s.kind] || 'Deep in the night a nomad came out of the dark. His lamp had died, and he asked me for oil.';
+            var how = {
+              share: 'Silvia had me share half of mine. He walked on with a light, and told me how to read the first mark of the Monolith.',
+              all: 'Silvia had me give him all of it. I walked the rest of the night with no lamp at all, and he left me two clues for the Monolith.',
+              refuse: 'Silvia kept every drop for us. He walked on alone into the dark. I still think of him.',
+              follow: 'Silvia had me follow it, slowly, and it led me to a carved stone.',
+              watch: 'Silvia had me keep still, and it drew a straight line in the sand toward the dawn.',
+              call: 'Silvia had me call out to it. At the sound of a voice it was gone, and I walked the rest of the night alone.',
+              right: 'Silvia put the Pole Star at my left shoulder, 14° to the right of it, and I walked true until dawn.',
+              keep: 'We walked straight at the Pole Star, true north instead of north-north-east, and the night cost me half a skin of water.',
+              left: 'We walked west of north, and the night cost me half a skin of water.'
+            }[s.choice] || '';
+            return { note: open + (how ? ' ' + how : ''), earned: (s.boons || []).filter(function (b) { return HINT_TITLE[b]; }).map(noteFor) };
+          }
+        },
+        {
+          id: 'dream', after: 's15', key: 'order_stones_dream', tag: 'Station 15', label: 'The Memory of the Stones', hour: 'The night after Cairn III',
+          page: function (s) {
+            var out = ['I slept by the third cairn and dreamed the autumn of 1998 from end to end: the Wash, the ridge, the plateau, and three mounds of mine raised on the Order’s own foundations.'];
+            var why = { seeker: 'for whoever would come after me', thread: 'so that I could find my own way back', grief: 'because I could not leave that gorge without a marker for Aurelia' }[s.why];
+            if (why) out.push('Silvia told me why I built the first one: ' + why + '.');
+            var radio = { alone: 'that I was not alone out there', under: 'to look under the stones', walk: 'to keep walking, because someone would follow' }[s.radio];
+            if (radio) out.push('In the dream, a voice on the old receiver told me ' + radio + '.');
+            var end = { hands: 'my hands remembered before I did', never: 'I was never lost: I was surveying for the Order the whole time', finish: 'I must finish what I began' }[s.end];
+            if (end) out.push('And when I asked what to do with all of it, she said ' + end + '.');
+            var n = Array.isArray(s.found) ? s.found.length : 0;
+            return {
+              note: out.join(' '), quote: 'I was never marking my own trail.', quoteSrc: ' (when he woke)',
+              earned: ['A copper plate at 112°', 'A watcher on the ridge'].concat(n >= 10 ? ['Every piece of the memory, all ten'] : n ? [n + ' of the 10 pieces of the memory'] : []),
+              sketch: T + 'stones_dream_preview.webp'
+            };
+          }
+        },
+        {
+          id: 'spyglass', after: 's15', key: 'order_bridge_spyglass', tag: 'Station 15', label: 'The Spyglass on the Natural Bridge', hour: 'Dawn, on the Natural Bridge',
+          page: function (s) {
+            var SEEN = { wagons: 'the wagon wedged on the terraces', oilcloth: 'the burned mark of the Ashes on the oilcloth', stone: 'the survey stone 980', boulders: 'the boulders of 1971', tower: 'the far speck of Tower II on the horizon', pillars: 'the singing pillars of Cairn IV', hairpin: 'four men leaving the wagons on foot' };
+            var seen = Array.isArray(s.seen) ? s.seen : [];
+            var list = ['wagons', 'oilcloth', 'hairpin', 'stone', 'boulders', 'tower', 'pillars'].filter(function (k) { return seen.indexOf(k) >= 0; }).map(function (k) { return SEEN[k]; });
+            var out = ['At dawn I lay on the Natural Bridge with my spyglass, and Silvia read the gorge with me' + (list.length ? ': ' + (list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0]) + '.' : '.')];
+            if (seen.indexOf('blue') >= 0) out.push('She found what I had missed: on the western survey stone, a smear of blue no wider than my thumb. Somebody crossed this bridge before me, and wanted it known.');
+            out.push({
+              cross: 'Then she sent me across in the open while the four were still climbing. They are behind me now, on my tracks.',
+              hide: 'Then she had me lie under the lip of the bridge while the four walked over my head. One of them limps. Now I walk behind them.',
+              trail: 'Then she had me lay a false trail toward stone 980, and I crossed behind their backs. My cloak owes me a patch.'
+            }[s.choice] || '');
+            var earned = [];
+            if (seen.indexOf('pillars') >= 0) earned.push(noteFor('s16-song'));
+            if (s.choice === 'hide') earned.push(noteFor('s16-sigil'));
+            return { note: out.join(' ').trim(), earned: earned, sketch: T + 'bridge_spyglass_preview.webp' };
+          }
+        }
+      ];
+
       function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      function jsonOf(k) {
+        try { var o = JSON.parse(get(k) || 'null'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; }
+      }
+      function sceneDone(sc) { return !!jsonOf(sc.key).done; }
       function load() {
         var j = null;
         try { j = JSON.parse(get(KEY) || 'null'); } catch (e) { j = null; }
@@ -138,9 +241,10 @@
         return start > 1e12 ? start + hours * 3600 * 1000 : null;   // the tester's "complete" writes a start of 1
       }
 
-      // ---- Watching for games that become solved (and for tester resets that unsolve them)
+      // ---- Watching for games that become solved (and for tester resets that unsolve them), and for scenes lived
       var seenDone = {};
       games().forEach(function (g) { seenDone[g.id] = isDone(g.id); });
+      SCENES.forEach(function (sc) { seenDone[sc.id] = sceneDone(sc); });
       function watch() {
         var j = load(), changed = false;
         games().forEach(function (g) {
@@ -154,6 +258,12 @@
             changed = true;
           }
           seenDone[g.id] = done;
+        });
+        SCENES.forEach(function (sc) {
+          var done = sceneDone(sc);
+          if (done && !seenDone[sc.id] && !(j[sc.id] && j[sc.id].at)) { j[sc.id] = { at: Date.now() }; changed = true; }
+          else if (!done && j[sc.id]) { delete j[sc.id]; changed = true; }
+          seenDone[sc.id] = done;
         });
         if (changed) save(j);
         if (changed || !rendered) render();
@@ -192,6 +302,40 @@
       }
 
       var rendered = false;
+      // One page: a sketch, the date (or, for a scene she lived before the notebook saw it, the hour of the story),
+      // the title, Hermes's note, a line he said, what it gave and, for a game, how she solved it.
+      function page(id, tag, label, p, r, hour) {
+        var art = el('article', 'notebook-page' + (p.sketch ? '' : ' notebook-page--plain'));
+        art.setAttribute('data-game', id);
+        if (p.sketch) {
+          var fig = el('div', 'notebook-sketch');
+          var img = el('img');
+          img.src = p.sketch;
+          img.alt = 'Hermes’s sketch: ' + label;
+          img.loading = 'lazy';
+          fig.appendChild(img);
+          art.appendChild(fig);
+        }
+        var body = el('div', 'notebook-body');
+        body.appendChild(el('div', 'notebook-date', r && r.at ? when(r.at) : hour || 'Before this notebook was opened'));
+        body.appendChild(el('h3', 'notebook-title', tag + ' · ' + label));
+        if (p.note) body.appendChild(el('p', 'notebook-note', p.note));
+        if (p.quote) {
+          var q = el('blockquote', 'notebook-quote', '“' + p.quote + '”');
+          q.appendChild(el('span', 'notebook-quote-src', p.quoteSrc || ' (on the Field Wire)'));
+          body.appendChild(q);
+        }
+        var gains = (p.earned || []).slice();
+        if (p.ledger) gains.push('Cipher Ledger: ' + p.ledger.join(' · '));
+        if (gains.length) {
+          var ul = el('ul', 'notebook-earned');
+          gains.forEach(function (x) { ul.appendChild(el('li', null, x)); });
+          body.appendChild(ul);
+        }
+        if (!hour && !p.scene && r && r.at) body.appendChild(el('p', 'notebook-how', how(r)));
+        art.appendChild(body);
+        return art;
+      }
       function render() {
         var box = document.getElementById('field-notebook');
         if (!box) return;
@@ -202,38 +346,16 @@
         var count = 0;
         games().forEach(function (g) {
           if (!isDone(g.id)) return;
-          var p = PAGES[g.id] || {}, r = j[g.id];
-          var page = el('article', 'notebook-page');
-          page.setAttribute('data-game', g.id);
-          if (p.sketch) {
-            var fig = el('div', 'notebook-sketch');
-            var img = el('img');
-            img.src = p.sketch;
-            img.alt = 'Hermes’s sketch: ' + g.label;
-            img.loading = 'lazy';
-            fig.appendChild(img);
-            page.appendChild(fig);
-          }
-          var body = el('div', 'notebook-body');
-          body.appendChild(el('div', 'notebook-date', r && r.at ? when(r.at) : 'Before this notebook was opened'));
-          body.appendChild(el('h3', 'notebook-title', g.tag + ' · ' + g.label));
-          if (p.note) body.appendChild(el('p', 'notebook-note', p.note));
-          if (p.quote) {
-            var q = el('blockquote', 'notebook-quote', '“' + p.quote + '”');
-            q.appendChild(el('span', 'notebook-quote-src', ' (on the Field Wire)'));
-            body.appendChild(q);
-          }
-          var gains = (p.earned || []).slice();
-          if (p.ledger) gains.push('Cipher Ledger: ' + p.ledger.join(' · '));
-          if (gains.length) {
-            var ul = el('ul', 'notebook-earned');
-            gains.forEach(function (x) { ul.appendChild(el('li', null, x)); });
-            body.appendChild(ul);
-          }
-          if (r && r.at) body.appendChild(el('p', 'notebook-how', how(r)));
-          page.appendChild(body);
-          list.appendChild(page);
+          list.appendChild(page(g.id, g.tag, g.label, PAGES[g.id] || {}, j[g.id], null));
           count++;
+          SCENES.forEach(function (sc) {
+            if (sc.after !== g.id || !sceneDone(sc)) return;
+            var p = null;
+            try { p = sc.page(jsonOf(sc.key)); } catch (e) { p = null; }   // a damaged save loses one page, not the notebook
+            if (!p) return;
+            list.appendChild(page(sc.id, sc.tag, sc.label, p, j[sc.id], sc.hour));
+            count++;
+          });
         });
         box.querySelector('.notebook-empty').style.display = count ? 'none' : '';
       }

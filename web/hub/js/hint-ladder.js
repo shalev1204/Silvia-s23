@@ -19,6 +19,10 @@
       function key(id, part) { return 'order_hint_' + id + '_' + part; }
 
       function level(id) { return Math.max(0, Math.min(3, num(key(id, 'level')))); }
+      // every miss and every new note is announced ('eclipse-hint'), for Hermes's voice on the radio (game-radio.js)
+      function announce(d, kind, n) {
+        try { window.dispatchEvent(new CustomEvent('eclipse-hint', { detail: { id: d.id, station: d.station, kind: kind, n: n } })); } catch (e) {}
+      }
       function due(d) {
         var f = num(key(d.id, 'fails')), s = num(key(d.id, 'secs')) + d.unsaved, n = 0;
         for (var i = 0; i < 3; i++) if (f >= FAILS[i] || s >= SECS[i]) n = i + 1;
@@ -31,6 +35,7 @@
         if (next >= 2 && d.legacyKey) set(d.legacyKey, 'true');   // the station's older help opens at level 2
         if (d.onLevel) { try { d.onLevel(next); } catch (e) {} }
         draw(d, true);
+        announce(d, 'level', next);
       }
 
       function visible(node) { return !!node && document.contains(node) && node.getClientRects().length > 0; }
@@ -103,7 +108,7 @@
         if (d.legacyKey && get(d.legacyKey) === 'true' && level(d.id) < 2) set(key(d.id, 'level'), '2');
         draw(d, false);
         return {
-          fail: function () { set(key(d.id, 'fails'), String(num(key(d.id, 'fails')) + 1)); climb(d); },
+          fail: function () { var f = num(key(d.id, 'fails')) + 1; set(key(d.id, 'fails'), String(f)); announce(d, 'fail', f); climb(d); },
           level: function () { return level(d.id); },
           refresh: function () { draw(d, false); }
         };

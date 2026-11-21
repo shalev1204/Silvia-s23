@@ -1732,6 +1732,9 @@
     if (fw && fw.cord) tags.push('🧶 A thirteenth knot');
     if (fw && fw.compass) tags.push('🧭 Two degrees east');
     if (fw && fw.flint) tags.push('🔥 A flint for his lamp');
+    if (fw && fw.book) tags.push('📓 He came down');
+    if (fw && fw.specs) tags.push('👓 The Servant’s spectacles');
+    if (fw && fw.coin) tags.push('🪙 The coin, lent again');
     if (tagsEl) tagsEl.innerHTML = '<span class="gpt-label">YOUR GOODBYE</span>' + tags.concat(['☀ Five seals burning']).map(function (x) { return '<span class="gpt-tag">' + x + '</span>'; }).join('');
     var icon = decreeCard.querySelector('.gates-decree-title span:first-child');
     if (icon) icon.textContent = '🌅';

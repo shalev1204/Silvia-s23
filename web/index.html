@@ -106,6 +106,7 @@
   <link rel="stylesheet" href="./hub/css/sandstorm.css">
   <link rel="stylesheet" href="./hub/css/stations/desert-reward.css">
   <link rel="stylesheet" href="./hub/css/relic-use.css">
+  <link rel="stylesheet" href="./hub/css/game-radio.css">
   <link rel="stylesheet" href="./hub/css/desert-farewell.css">
   <link rel="stylesheet" href="./hub/css/a11y.css">
 </head>
@@ -2233,6 +2234,10 @@
                     <span class="inquiry-progress" id="inquiry-progress"></span>
                     <button type="button" class="btn-inquiry-clear" id="btn-inquiry-clear" hidden title="Clear displayed answers in the stream above">Clear Log</button>
                   </div>
+                  <!-- Show Hermes: hand him anything from the satchel (wire-show.js) -->
+                  <button type="button" class="btn-wire-show" id="btn-wire-show" hidden title="Hand Hermes something from the satchel and hear what he remembers">
+                    <span aria-hidden="true">🎒</span> <span>Show Hermes something from the satchel</span> <span class="wsh-count"></span>
+                  </button>
                   <div class="inquiry-filter-bar" id="inquiry-filter-bar"></div>
                   <div class="messenger-faq-grid" id="inquiries-questions-grid">
                     <!-- Category questions injected here -->
@@ -4217,7 +4222,15 @@
                   <button type="button" class="chasm3d-btn is-way" id="btn-oracle-weigh">⚖ Weigh it</button>
                 </div>
               </div>
-              <div class="oracle-when" id="oracle-when" style="display: none;">The First Truth · the WHEN<strong>18 – 20 December</strong></div>
+              <div class="oracle-when" id="oracle-when" style="display: none;">The First Truth · the WHEN<strong>18 – 20 December</strong><small id="oracle-when-hour" hidden>at the setting of the sun</small></div>
+              <div class="oracle-hour" id="oracle-hour" hidden>
+                <p class="oracle-hour-ask">“And at what hour do my doors open?”</p>
+                <div class="pillars-row" role="group" aria-label="The hour her doors open">
+                  <button type="button" class="chasm3d-btn" data-hour="dawn">🌅 At dawn</button>
+                  <button type="button" class="chasm3d-btn" data-hour="noon">☀️ At noon</button>
+                  <button type="button" class="chasm3d-btn" data-hour="dusk">🌇 At the setting of the sun</button>
+                </div>
+              </div>
               <div class="monolith-feedback" id="oracle-disc-feedback" role="status" aria-live="polite"></div>
             </div>
             <div class="monolith-lock-note">Speak the sigil of the Oracle first.</div>
@@ -4241,7 +4254,7 @@
 
           <div class="drw-done" id="oracle-victory" style="display: none;">
             <div class="drw-done-title">✦ She remembers</div>
-            <div class="oracle-when">The First Truth · the WHEN<strong>18 – 20 December</strong></div>
+            <div class="oracle-when">The First Truth · the WHEN<strong>18 – 20 December</strong><small>at the setting of the sun</small></div>
             <button type="button" class="chasm3d-btn chasm3d-again" id="btn-oracle-reward">🏆 See your reward</button>
           </div>
           <!-- the two glyphs she wins here, drawn once: the reward screen shows them (s19-oracle-horizon.js showReward) -->
@@ -4508,7 +4521,7 @@
                 <span>Two ninths of the mirror of Tower III. Seven pieces are still hidden in the house.</span>
               </div>
             </div>
-            <button type="button" class="btn-chasm-finish" id="btn-camera-finish-station"><span>✦ Set Fragment II in the Mirror ➔</span></button>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-camera-reward">🏆 See your reward</button>
           </div>
           <button type="button" class="chasm3d-btn chasm3d-help" id="btn-camera-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
 
@@ -4633,7 +4646,7 @@
               </div>
             </div>
             <p class="gallery-letter-note">✉ And one more thing came back to Aurelia tonight: her first letter is waiting, sealed, in the Chronicles.</p>
-            <button type="button" class="btn-chasm-finish" id="btn-gallery-finish-station"><span>✦ Set Fragment III in the Mirror ➔</span></button>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-gallery-reward">🏆 See your reward</button>
           </div>
           <button type="button" class="chasm3d-btn chasm3d-help" id="btn-gallery-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
 
@@ -5177,6 +5190,7 @@
   <script src="./hub/js/wire-ceremony.js"></script>
   <script src="./hub/js/hub-core.js"></script>
   <script src="./hub/js/relic-use.js"></script>
+  <script src="./hub/js/wire-show.js"></script>
   <script src="./hub/js/desert-farewell.js"></script>
   <script src="./hub/js/stations/s10-desert-map-and-chasm.js"></script>
   <script src="./hub/js/stations/s10-whispering-chasm.js"></script>
@@ -5204,6 +5218,7 @@
   <script src="./hub/js/stations/s17-solstice-arch.js"></script>
   <script src="./hub/js/stations/s18-polybius-stele.js"></script>
   <script src="./hub/js/stations/s19-oracle-horizon.js"></script>
+  <script src="./hub/js/reward-screen.js"></script>
   <script src="./hub/js/stations/s20-masks-gate.js"></script>
   <script src="./hub/js/stations/s21-camera-obscura.js"></script>
   <script src="./hub/js/stations/s22-whispering-gallery.js"></script>
@@ -5213,6 +5228,7 @@
   <script src="./hub/js/music-composer.js"></script>
   <script src="./hub/js/ambience.js"></script>
   <script src="./hub/js/game-frame.js"></script>
+  <script src="./hub/js/game-radio.js"></script>
   <script src="./hub/js/cinematic.js"></script>
   <script src="./hub/js/mirror-speaker.js"></script>
   <script src="./hub/js/aurelia-letters.js"></script>

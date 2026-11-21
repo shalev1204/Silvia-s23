@@ -63,6 +63,8 @@
       color: #fde68a;
     }
     .notebook-how { margin: 10px 0 0; font-size: 0.92rem; color: #b9a47c; }
+    /* a scene with no sketch of its own: the words take the whole page */
+    .notebook-page--plain { grid-template-columns: 1fr; }
     @media (max-width: 640px) {
       .notebook-page { grid-template-columns: 1fr; gap: 12px; padding: 14px; }
       .notebook-sketch img { aspect-ratio: 16 / 9; }

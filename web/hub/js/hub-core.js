@@ -420,7 +420,7 @@
               g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
               osc.connect(g); g.connect(this.ctx.destination);
               osc.start(now); osc.stop(now + 0.13);
-            } else if (/^surveyor_compass$|^falcon_weight$|^ibis_figure$|^servant_coin$|^servant_key$|^signal_mirror$|^spyglass_lens$|^flint_tinder$/.test(relicId)) {
+            } else if (/^surveyor_compass$|^falcon_weight$|^ibis_figure$|^servant_coin$|^servant_key$|^signal_mirror$|^spyglass_lens$|^flint_tinder$|^servant_spectacles$/.test(relicId)) {
               const partials = relicId === 'surveyor_compass' ? [980, 1520, 2340] : [760, 1180, 1890];
               partials.forEach((f, idx) => {
                 const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
@@ -1214,7 +1214,7 @@
           },
           {
             id: 's19', tag: 'Station 19', label: "The Oracle's Horizon · Aurelia", flag: 'order_oracle_horizon_completed', built: true,
-            complete() { set('order_oracle_stair_start', '1'); set('order_oracle_awake', 'true'); set('order_oracle_disc', '000'); set('order_oracle_when_read', 'true'); set('order_oracle_horizon_completed', 'true'); },
+            complete() { set('order_oracle_stair_start', '1'); set('order_oracle_awake', 'true'); set('order_oracle_disc', '000'); set('order_oracle_when_read', 'true'); set('order_oracle_hour', 'dusk'); set('order_oracle_horizon_completed', 'true'); },
             reset() {
               const RU = window.RelicUse;
               if (RU) {
@@ -1228,11 +1228,11 @@
                 if (get('order_oracle_coin') === 'set') RU.unspend('servant_coin', true);
                 if (/"flint":true/.test(get('order_desert_farewell') || '')) RU.unspend('flint_tinder', true);
               }
-              dels(['order_oracle_horizon_completed', 'order_oracle_awake', 'order_oracle_key_fails', 'order_oracle_hint', 'order_oracle_disc', 'order_oracle_disc_turns', 'order_oracle_disc_hint', 'order_oracle_when_read', 'order_oracle_read_fails', 'order_oracle_vow_fails', 'order_oracle_vow_hint', 'order_oracle_stair_start', 'order_oracle_stair_bypassed', 'order_stage_passage_seen', 'order_gates_return',
+              dels(['order_oracle_horizon_completed', 'order_oracle_awake', 'order_oracle_key_fails', 'order_oracle_hint', 'order_oracle_disc', 'order_oracle_disc_turns', 'order_oracle_disc_hint', 'order_oracle_when_read', 'order_oracle_hour', 'order_oracle_hour_fails', 'order_oracle_read_fails', 'order_oracle_vow_fails', 'order_oracle_vow_hint', 'order_oracle_stair_start', 'order_oracle_stair_bypassed', 'order_stage_passage_seen', 'order_gates_return',
                 'order_oracle_howto', 'order_oracle_cine_intro', 'order_oracle_cine_outro', 'order_oracle_key', 'order_oracle_lamp', 'order_oracle_coin', 'order_oracle_pebble',
                 'order_desert_farewell', 'order_desert_farewell_pending',
                 'order_oracle_weigh_step', 'order_oracle_weigh_word', 'order_oracle_word_fails', 'order_oracle_weigh_fails', 'order_oracle_weigh_hint', 'order_oracle_beams_lost']);
-              dropRelic('gilded_star'); dropRelic('statue_seal');
+              dropRelic('gilded_star'); dropRelic('statue_seal'); dropRelic('watch_page'); dropRelic('servant_spectacles');
             }
           },
           {
@@ -2493,7 +2493,7 @@
               thumb: './assets/thumbnails/oracle_horizon_preview.webp',
               lore: 'Silvia sealed the horizon on the page “The Oracle\'s Horizon”, set the brass disc of 24 sightings to the sky and weighed three words on the Oracle’s balance: FEAR, LUX and ERA gave the first truth, the WHEN. Then she gave the vow back to the Oracle, and the Oracle lifted her veil. She was Aurelia.',
               rewards: [
-                { icon: '📅', label: 'The WHEN', desc: '18 – 20 December' },
+                { icon: '📅', label: 'The WHEN', desc: '18 – 20 December, at the setting of the sun' },
                 { icon: '⭐', label: 'The Gilded Star', desc: 'Painted for the navigator' },
                 { icon: '🧮', label: '2 New Equations', desc: '[I] + [E] = 12 · [I] + [J] = 18' },
                 { icon: '🔣', label: '2 New Glyphs', desc: 'I and J, for the Order’s alphabet' }
@@ -6809,17 +6809,17 @@
         '7': { title: 'The Celestial Cipher', note: 'The coordinate dial that hides the old vow of the Order.', path: 'constellation', node: 9, nodeLabel: 'Station 09 · The Celestial Cipher' },
         '7A': { title: 'The Celestial Cipher', note: 'The coordinate dial that hides the old vow of the Order.', path: 'constellation', node: 9, nodeLabel: 'Station 09 · The Celestial Cipher' },
         '7B': { title: 'Field Log: The Desert Frontier', note: "Hermes's survey notes from 1998: the Three Cairns along the canyon wash, the copper benchmark plate beneath Cairn III, and the 112° E bearing to Outer Watchtower VI." },
-        '8A': { title: 'The Desert', note: 'Sun, silence and buried stone. The Three Laws of the Waste: the Meridian Shadow, the Dry Wash and the Benchmark Plate.' },
+        '8A': { title: 'The Desert', note: 'Sun, silence and buried stone. The Three Laws of the Waste: the Meridian Shadow, the Dry Wash and the Benchmark Plate.', page: './assets/journal_pages/page_08a_the_desert.webp' },
         '8B': { title: 'Grand Desert Map · North-West', note: 'The first quarter of the Grand Desert Map.', thumb: './assets/maps/desert_quadrant_1_nw.webp', path: 'desert', mapOnly: true, nodeLabel: 'Open the Grand Desert Map' },
         '9A': { title: 'Grand Desert Map · North-East', note: 'The second quarter of the Grand Desert Map.', thumb: './assets/maps/desert_quadrant_2_ne.webp', path: 'desert', mapOnly: true, nodeLabel: 'Open the Grand Desert Map' },
-        '9B': { title: 'The Whispering Chasm', note: 'The 25×25 canyon labyrinth and the Law of the Canyon Walkers.', thumb: './assets/thumbnails/whispering_chasm_preview.webp', path: 'desert', node: 10, nodeLabel: 'Station 10 · The Whispering Chasm' },
-        '10A': { title: 'The Salt Playa (Dry Basin)', note: 'A 7×7 field of salt slabs. Read the facets and the letters along a safe path.', thumb: './assets/thumbnails/salt_playa_preview.webp', path: 'desert', node: 21, nodeLabel: 'Station 11 · The Salt Playa' },
-        '10B': { title: 'Study on the Dry Salt Playa', note: 'The Architect\'s study of the salt: the signs of brine, ridges and sinkholes that form unseen, Fig. I of the crust, and the warning to walk with measured footsteps.', thumb: './assets/thumbnails/salt_playa_preview.webp', path: 'desert', node: 21, nodeLabel: 'Station 11 · The Salt Playa' },
-        '11A': { title: 'The Desert Lexicon & Al-Qibla', note: 'The nomad crossword and the sun compass.', thumb: './assets/thumbnails/desert_lexicon_preview.webp', path: 'desert', node: 11, nodeLabel: 'Station 12 · The Desert Lexicon' },
+        '9B': { title: 'The Whispering Chasm', note: 'The 25×25 canyon labyrinth and the Law of the Canyon Walkers.', page: './assets/journal_pages/page_09b_whispering_chasm.webp', thumb: './assets/thumbnails/whispering_chasm_preview.webp', path: 'desert', node: 10, nodeLabel: 'Station 10 · The Whispering Chasm' },
+        '10A': { title: 'The Salt Playa (Dry Basin)', note: 'A 7×7 field of salt slabs. Read the facets and the letters along a safe path.', page: './assets/journal_pages/page_10a_salt_playa.webp', thumb: './assets/thumbnails/salt_playa_preview.webp', path: 'desert', node: 21, nodeLabel: 'Station 11 · The Salt Playa' },
+        '10B': { title: 'Study on the Dry Salt Playa', note: 'The Architect\'s study of the salt: the signs of brine, ridges and sinkholes that form unseen, Fig. I of the crust, and the warning to walk with measured footsteps.', page: './assets/journal_pages/page_10b_salt_playa_study.webp', thumb: './assets/thumbnails/salt_playa_preview.webp', path: 'desert', node: 21, nodeLabel: 'Station 11 · The Salt Playa' },
+        '11A': { title: 'The Desert Lexicon & Al-Qibla', note: 'The nomad crossword and the sun compass.', page: './assets/journal_pages/page_11a_desert_lexicon.webp', thumb: './assets/thumbnails/desert_lexicon_preview.webp', path: 'desert', node: 11, nodeLabel: 'Station 12 · The Desert Lexicon' },
         '11B': { title: 'Grand Desert Map · South-West', note: 'The third quarter of the Grand Desert Map.', thumb: './assets/maps/desert_quadrant_3_sw.webp', path: 'desert', mapOnly: true, nodeLabel: 'Open the Grand Desert Map' },
         '12A': { title: 'Grand Desert Map · South-East', note: 'The fourth quarter of the Grand Desert Map.', thumb: './assets/maps/desert_quadrant_4_se.webp', path: 'desert', mapOnly: true, nodeLabel: 'Open the Grand Desert Map' },
-        '12B': { title: 'The Oasis Clepsydra', note: 'The logic grid of the four seekers at the Four Wells.', thumb: './assets/thumbnails/oasis_clepsydra_preview.webp', path: 'desert', node: 12, nodeLabel: 'Station 13 · The Oasis Clepsydra' },
-        '13A': { title: 'At the Gates of Tower II', note: 'The Sandstone Sanctuary, its Servant, and the demand of the five seals. The great circuit begins north-north-east.' },
+        '12B': { title: 'The Oasis Clepsydra', note: 'The logic grid of the four seekers at the Four Wells.', page: './assets/journal_pages/page_12b_oasis_clepsydra.webp', thumb: './assets/thumbnails/oasis_clepsydra_preview.webp', path: 'desert', node: 12, nodeLabel: 'Station 13 · The Oasis Clepsydra' },
+        '13A': { title: 'At the Gates of Tower II', note: 'The Sandstone Sanctuary, its Servant, and the demand of the five seals. The great circuit begins north-north-east.', thumb: './assets/thumbnails/tower2_gates_preview.webp', page: './assets/journal_pages/page_13a_gates_tower_ii.webp' },
         '13B': { title: 'The Sun Monolith & Cairn II', note: 'Seven noons, seven shadows, seven rings of the dial: the sigil of Cairn II.', thumb: './assets/thumbnails/sun_monolith_preview.webp', page: './assets/journal_pages/page_13b_sun_monolith.webp', path: 'desert', node: 23, nodeLabel: 'Station 14 · The Sun Monolith' },
         '14A': { title: 'The Five Geodetic Cairns', note: 'The markers of the Order, the words of the Servant, and the survey of Cairn III: 112° to Watchtower VI, 348° to the Sun Monolith.', page: './assets/journal_pages/page_14a_five_cairns.webp', scene: 'dream', sceneLabel: 'Dream the autumn of 1998 again' },
         '16A': { title: 'The Eastern Buttress & Lower Wash', note: 'The right half of the Natural Bridge zoom: the eastern pier, the switchbacks and the boulders of the 1971 quake.', page: './assets/journal_pages/page_16a_eastern_buttress.webp', scene: 'bridge', sceneLabel: 'Take the spyglass again' },
@@ -6828,9 +6828,9 @@
         '15B': { title: 'The Natural Bridge of the Sentinel Mesa', note: 'The stone span, the old cart track and the switchbacks too tight for a loaded wagon (continues on the page “The Eastern Buttress & Lower Wash”).', page: './assets/journal_pages/page_15b_natural_bridge.webp', scene: 'bridge', sceneLabel: 'Take the spyglass again' },
         '14B': { title: 'The Sandstone Labyrinth & Cairn III', note: 'One true road from the Southern Mouth to the cairn, and eight arches upon it: the sigil of Cairn III.', thumb: './assets/thumbnails/sandstone_labyrinth_preview.webp', page: './assets/journal_pages/page_14b_sandstone_labyrinth.webp', path: 'desert', node: 24, nodeLabel: 'Station 15 · The Sandstone Labyrinth' },
         '18A': { title: "The Oracle's Horizon", note: 'Eight beacons sent east across the three mirrors of the horizon: the sigil of the Oracle, and the first truth.', page: './assets/journal_pages/page_18a_oracle_horizon.webp', thumb: './assets/thumbnails/oracle_horizon_preview.webp', path: 'desert', node: 14, nodeLabel: "Station 19 · The Oracle's Horizon" },
-        '18B': { title: 'From the Desert to the Stage', note: 'Curtains, columns and the floor of a stage: the passage to the third tower.' },
+        '18B': { title: 'From the Desert to the Stage', note: 'Curtains, columns and the floor of a stage: the passage to the third tower.', page: './assets/journal_pages/page_18b_desert_to_stage.webp' },
         '17A': { title: 'The Polybius Stele', note: "The Servant's trial: the founders' 5 × 5 grid, keyed with PHOENIX, and six stanzas carved in the atrium of Tower II.", page: './assets/journal_pages/page_17a_polybius_stele.webp', thumb: './assets/thumbnails/polybius_stele_preview.webp', path: 'desert', node: 13, nodeLabel: 'Station 18 · The Polybius Stele' },
-        '17B': { title: 'The Desert Oracle', note: 'An audience with the Oracle of Tower II, and the Servant Hermes once watched from a ridge in 1998.' },
+        '17B': { title: 'The Desert Oracle', note: 'An audience with the Oracle of Tower II, and the Servant Hermes once watched from a ridge in 1998.', page: './assets/journal_pages/page_17b_desert_oracle.webp' },
         '19A': { title: 'The Unsent Letter', note: 'A letter written backwards and never sent. Read it in a mirror.' },
         '19B': { title: 'The Gate of a Thousand Masks', note: 'A thousand faces guard the theatre of the Order, and six of them lie.', path: 'stage', node: 40, nodeLabel: 'Station 20 · The Gate of a Thousand Masks' },
         '20A': { title: 'The Camera Obscura', note: 'A dark room where the whole city appears upside down on the wall.', path: 'stage', node: 41, nodeLabel: 'Station 21 · The Camera Obscura' },
@@ -7264,6 +7264,25 @@
           summary: "An eight-pointed star of gold leaf on a small card of lapis blue.",
           lore: "Painted by Aurelia while Hermes told her of the road: lapis, then gold, then a touch of white on every point. “For the navigator who brought him back.”"
         },
+        // the two gifts of the farewell at the gates (s13b-gates-extras.js fw_book / fw_specs, GAME_MASTER_GUIDE D-23)
+        watch_page: {
+          id: "watch_page",
+          name: "The Last Line of the Watch",
+          category: "Road Gift",
+          image: "assets/items/item_watch_page.svg",
+          origin: "The Gates of Tower II · the farewell",
+          summary: "A page torn from the Servant's watch-book: one entry in a tiny, patient hand, and a new line under it in Hermes's.",
+          lore: "October 1998: “A surveyor on the north ridge at dusk. He did not come down. He will.” Twenty-eight years later Hermes finished the line, and the Servant tore it out for him."
+        },
+        servant_spectacles: {
+          id: "servant_spectacles",
+          name: "The Servant's Spectacles",
+          category: "Road Gift",
+          image: "assets/items/item_servant_spectacles.svg",
+          origin: "The Gates of Tower II · the farewell",
+          summary: "Round wire spectacles with a bent bridge. The left lens is cracked clean across, and shows every light twice.",
+          lore: "Found on the bare stone of the burning atrium, given back at the well, and given away at the gates. “In a theatre, surveyor, look twice at everything.”"
+        },
         servant_key: {
           id: "servant_key",
           name: "The Servant's Key",
@@ -7526,7 +7545,7 @@
       }
       const INVENTORY_ORDER = ['gilded_feather', 'order_wax_seal', 'surveyor_compass', 'flint_tinder', 'spyglass_lens', 'seal_cairn_1', 'water_skins', 'falcon_weight', 'lamp_oil',
         'red_cord', 'servant_coin', 'statue_seal', 'ibis_figure', 'seal_cairn_2', 'seal_cairn_3', 'founders_lamp', 'raiders_survey', 'tuning_pebble', 'seal_cairn_4', 'signal_mirror', 'seal_cairn_5',
-        'servant_key', 'gilded_star', 'mirror_fragment_1', 'mirror_fragment_2', 'mirror_fragment_3'];
+        'servant_key', 'gilded_star', 'watch_page', 'servant_spectacles', 'mirror_fragment_1', 'mirror_fragment_2', 'mirror_fragment_3'];
 
       // Hermes finds the flask in the nomads' cache at Camp VIII and says so on the Field Wire (step 7). A save that is
       // already past that step has it too. It stays until the oil is spent on the road (the fire, the duel, the night).
@@ -7811,7 +7830,9 @@
           filterGroup: 'relic',
           nodeId: 27,
           inscription: "Half light, half shadow, and a keyhole at the heart.",
-          hermesNote: () => "If fire ever rises over his tower, show this coin to whoever finds the Servant."
+          hermesNote: () => /"coin":true/.test(localStorage.getItem('order_desert_farewell') || '')
+            ? "He prised it out of the slab and gave it back at the gates. “Never spent, only lent. One more door will ask for it.”"
+            : "If fire ever rises over his tower, show this coin to whoever finds the Servant."
         },
         ibis_figure: {
           filterGroup: 'relic',
@@ -7878,6 +7899,22 @@
           nodeId: 14,
           inscription: "Gold leaf on lapis, a breath of white on every point.",
           hermesNote: () => "She painted the tips holding her breath. Keep it beside your compass, Silvia: it is yours."
+        },
+        watch_page: {
+          filterGroup: 'relic',
+          nodeId: 14,
+          inscription: "October 1998, in the Servant's hand · one line under it, in mine.",
+          hermesNote: () => {
+            let line = '';
+            try { line = { plain: 'He came down.', late: 'He came down. It took him twenty-eight years.', two: 'He came down, and he was not alone.' }[(JSON.parse(localStorage.getItem('order_desert_farewell') || '{}') || {}).book] || ''; } catch (e) {}
+            return (line ? "“" + line + "” You chose it, I wrote it. " : '') + "Lay it beside my own note of that autumn, the page called “The Desert Oracle”: two men on two ridges, each writing the other down.";
+          }
+        },
+        servant_spectacles: {
+          filterGroup: 'tool',
+          nodeId: 14,
+          inscription: "Round wire frames · a crack across the left lens, edge to edge.",
+          hermesNote: () => "Hold the cracked lens to a candle and the flame splits in two, a hair apart. He said to look twice at everything in a theatre. I mean to."
         },
         mirror_fragment_1: {
           filterGroup: 'relic',
@@ -9157,7 +9194,7 @@
         26: () => '✦ SEALS ' + sealsAtAltar() + ' / 5 · TO TOWER II, TOWARD THE SMOKE (6 H) · ARRIVAL AFTER DARK ✦',
         28: () => '✦ THE SERVANT IS SAFE · [H] − [U] = 16 · [M] + [T] = 25 RECORDED · BEARING 348° NNW · SEALS ' + sealsAtWell() + ' / 5 ✦',
         30: () => '✦ SEALS 5 / 5 · DOWN THE INNER STAIR OF TOWER II · AUDIENCE WITH THE ORACLE ✦',
-        32: () => '✦ THE FIRST TRUTH · WHEN: 18 – 20 DECEMBER · [I] + [E] = 12 · [I] + [J] = 18 RECORDED · THE DESERT PATH IS COMPLETE ✦',
+        32: () => '✦ THE FIRST TRUTH · WHEN: 18 – 20 DECEMBER, AT SUNSET · [I] + [E] = 12 · [I] + [J] = 18 RECORDED · THE DESERT PATH IS COMPLETE ✦',
         34: () => '✦ EIGHT NEW JOURNAL PAGES RECEIVED · EAST ACROSS THE PLATEAU TO TOWER III (18 H) · KEEP “THE GATE OF A THOUSAND MASKS” CLOSE ✦',
         36: () => '✦ THE GATE OPENED · SILVER · FRAGMENT I SET · 1 / 9 · A NOTE SEALED IN ASH ✦',
         38: () => '✦ THE DARK ROOM · A HOLE IN THE WALL · “THE CAMERA OBSCURA” READY · FOUR CHANGES TO FIND ✦',
@@ -12006,6 +12043,46 @@
           if (aEl) aEl.dataset.inquiryId = inq.id;
         }, 550);
       }
+
+      // A free exchange in the Ask Hermes stream, for modules outside this file (wire-show.js):
+      // Silvia's line, then Hermes's lines one after another, each typed live. Returns false while one is still running.
+      let wireTalkBusy = false;
+      window.WireTalk = {
+        busy: () => wireTalkBusy,
+        exchange(silviaText, hermesLines, opts = {}) {
+          if (wireTalkBusy || !wireInquiriesStream) return false;
+          const lines = [].concat(hermesLines || []).filter(Boolean);
+          wireTalkBusy = true;
+          // the hour on each bubble is remembered per text (wireTimeOf): a step of its own keeps a line he repeats from borrowing an older hour
+          const meta = { type: 'inquiry', step: opts.step != null ? String(opts.step) : String(Date.now()) };
+          if (currentWireTab !== 'inquiries' && typeof window.switchWireTab === 'function') window.switchWireTab('inquiries');
+          if (sfx && sfx.playSilviaDispatch) sfx.playSilviaDispatch();
+          if (silviaText) {
+            const q = appendWireMessage('SILVIA · NAVIGATOR', silviaText, false, false, null, wireInquiriesStream, meta);
+            if (q && opts.tag) q.dataset.showId = opts.tag;
+          }
+          const clearBtn = document.getElementById('btn-inquiry-clear');
+          if (clearBtn) clearBtn.hidden = false;
+          let i = 0;
+          const next = () => {
+            if (i >= lines.length) {
+              wireTalkBusy = false;
+              if (typeof opts.onDone === 'function') { try { opts.onDone(); } catch (e) { console.warn('WireTalk onDone', e); } }
+              return;
+            }
+            showTyping(true);
+            setTimeout(() => {
+              showTyping(false);
+              if (sfx) sfx.playChimeHover();
+              const a = appendWireMessage('HERMES · CARTOGRAPHER', lines[i++], false, true, next, wireInquiriesStream, meta);
+              if (a && opts.tag) a.dataset.showId = opts.tag;
+              if (!a) next();
+            }, window.__wireFast ? 0 : (i ? 900 : 650));
+          };
+          next();
+          return true;
+        }
+      };
 
       if (btnWireReplay) {
         btnWireReplay.addEventListener('click', () => {

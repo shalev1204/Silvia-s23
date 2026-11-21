@@ -53,7 +53,7 @@
         bellsCard: $('gallery-bells-card'), bells: $('gallery-bells'), played: $('gallery-played'), again: $('btn-gallery-again'),
         restart: $('btn-gallery-restart'), echoFeedback: $('gallery-echo-feedback'), sound: $('gallery-sound'), hint: $('gallery-hint'),
         victory: $('gallery-victory'), victoryText: $('gallery-victory-text'), fragment: $('gallery-fragment-svg'),
-        done: $('btn-gallery-finish-station'), dispatch: $('gallery-dispatch-text'),
+        done: $('btn-gallery-reward'), dispatch: $('gallery-dispatch-text'),
         stage: $('gallery3d-stage'), stage3d: $('gallery3d-canvas'), subtitle: $('gallery3d-subtitle'), fade: $('gallery3d-fade'),
         status: $('gallery3d-status'), howto: $('gallery3d-howto'), help: $('btn-gallery-howto')
       };
@@ -397,12 +397,69 @@
         if (modal.style.display !== 'none') {
           justSet = true;   // the mirror is refreshed once the modal closes, so its flash is seen
           if (el.done) setTimeout(() => el.done.focus({ preventScroll: true }), 60);
+          // once the Ashes have slipped away and Aurelia has traced her three words, the reward rises by itself
+          clearTimeout(rewardTimer);
+          rewardTimer = setTimeout(showReward, W && !reduced() ? 15800 : 900);
         } else {
           showMirror();
         }
+        justWon = true;
         say("It opened, Silvia. Backwards, the way a mirror would sing it. In the niche, on a bed of velvet gone grey with dust, lay Fragment III. In it there is an arch, and the edge of a balcony, and nothing in this tower looks like either. And scratched into the inside of the little door, in Aurelia's old hand, three words: ‘Listen, and answer.’ She traced them with her finger and did not say a word.");
       }
       let justSet = false;
+
+      // ---- The reward (hub/js/reward-screen.js): the tune and its mirror, Fragment III, Aurelia's three words ----
+      let justWon = false, rewardTimer = 0;
+      const reward = window.EclipseReward ? window.EclipseReward.create({
+        modal, label: 'Your reward for the Whispering Gallery', className: 'gallery-reward',
+        back: () => el.done, onRelic: () => { justWon = false; },
+        cue: () => { if (!cue('shimmer', { deg: 23 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime(); },
+        onWire: () => leaveForWire()
+      }) : null;
+      // the six bells the raiders played, and under them the same six from the last to the first: what opened the niche
+      function rewardTune() {
+        const row = (list, y, gold, t0) => list.map((b, i) => {
+          const x = 16 + i * 26, r = 10.5 - b * 1.2;
+          return '<g style="--t:' + (t0 + i * 0.16).toFixed(2) + 's" class="gallery-rw-bell"><circle cx="' + x + '" cy="' + y + '" r="' + r.toFixed(1) + '" fill="' + (gold ? '#b7791f' : '#3b2a1a') + '" stroke="' + (gold ? '#fde68a' : '#a8987f') + '" stroke-width="1.2"/>'
+            + '<text x="' + x + '" y="' + (y + 3.2) + '" text-anchor="middle" font-size="8.5" font-family="Cinzel, serif" fill="' + (gold ? '#2a1a0c' : '#e8dcc0') + '">' + (b + 1) + '</text></g>';
+        }).join('');
+        return '<svg viewBox="0 0 162 92" style="width:100%;max-width:340px;display:block;margin:0 auto" role="img" aria-label="The raiders played the bells ' + TUNE.map((b) => b + 1).join(', ')
+          + '; played back from the last to the first, ' + MIRROR.map((b) => b + 1).join(', ') + ', they opened the niche">'
+          + '<text x="4" y="10" font-size="7" fill="#a8987f" font-family="Cinzel, serif" letter-spacing="0.8">THE RAIDERS, NOTE FOR NOTE</text>' + row(TUNE, 26, false, 1.2)
+          + '<text x="4" y="58" font-size="7" fill="#fde68a" font-family="Cinzel, serif" letter-spacing="0.8">SILVIA, IN THE MIRROR</text>' + row(MIRROR, 74, true, 2.4) + '</svg>';
+      }
+      function showReward() {
+        clearTimeout(rewardTimer);
+        if (!reward || !isDone() || modal.style.display === 'none') return;
+        const num = (k) => parseInt(get(k) || '0', 10) || 0;
+        const pins = num('order_hint_s22-focus_fails'), tunes = num('order_hint_s22-echo_fails'), notes = focusHints.level() + echoHints.level();
+        reward.show({
+          kicker: 'Station 22 · The Whispering Gallery', title: 'The Niche Is Open',
+          sub: 'Silvia found where the pins had stood, heard every word the Ashes whispered, and played their tune back the way a mirror would.',
+          mapLabel: 'The tune of the niche', map: rewardTune(),
+          stats: [[pins, 'step off the pin', 'steps off the pin'], [tunes, 'tune that stayed shut', 'tunes that stayed shut'], [notes, 'note from Aurelia', 'notes from Aurelia']],
+          flawless: pins === 0 && tunes === 0 && notes === 0 ? '✦ The pin found and the tune turned at the first try ✦' : '',
+          relics: [{ id: 'mirror_fragment_3', img: './assets/items/item_mirror_fragment_3.svg', name: 'Fragment III', desc: 'Three ninths of the mirror of Tower III', isNew: justWon }],
+          blocks: [
+            { label: 'In the niche', lines: ['On a bed of velvet gone grey with dust, a piece of mirror with an arch in it, and the edge of a balcony.', 'Nothing in this tower looks like either.'] },
+            { label: 'Inside the little door, in Aurelia’s old hand', lines: ['“Listen, and answer.”', 'Her first letter is waiting, sealed, in the Chronicles.'] }
+          ],
+          next: 'Next · Hermes on the Field Wire', stay: 'Stay in the gallery'
+        });
+      }
+      function leaveForWire() {
+        justSet = false;
+        closeGalleryModal();
+        const go = () => {
+          if (typeof window.switchMapPath === 'function') window.switchMapPath('stage', true);
+          else if (window.StageMirror && typeof window.StageMirror.refresh === 'function') window.StageMirror.refresh();
+          const wireTab = document.querySelector('[data-view="view-field-wire"]');
+          if (wireTab) wireTab.click();
+          if (typeof window.showDesertToast === 'function') window.showDesertToast('✦ Fragment III is in the mirror of Tower III ✦ Hermes is waiting for you on the Field Wire.');
+        };
+        if (justWon && typeof window.openItemAcquiredModal === 'function') { justWon = false; setTimeout(() => window.openItemAcquiredModal({ id: 'mirror_fragment_3' }, go), 260); }
+        else go();
+      }
       function drawFragment() {
         const D = window.STAGE_MIRROR;
         if (!el.fragment || !D || el.fragment.childNodes.length) return;
@@ -1146,6 +1203,8 @@
         if (cine && cine.active) cine.skip();
         hush();
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
+        clearTimeout(rewardTimer);
+        if (reward) reward.hide(true);
         if (el.fade) el.fade.classList.remove('is-on');
         modal.classList.add('closing');
         modal.removeEventListener('wheel', stopHubScroll);
@@ -1163,21 +1222,18 @@
         const wrap = document.getElementById('stage-map-canvas-wrap');
         if (wrap && wrap.offsetParent) setTimeout(() => wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }), 260);
       }
-      function finishStation() {
-        justSet = true;
-        closeGalleryModal();
-      }
       window.openWhisperingGalleryModal = openGalleryModal;
       window.closeWhisperingGalleryModal = closeGalleryModal;
       window.STAGE_OPENERS = window.STAGE_OPENERS || {};
       window.STAGE_OPENERS[NODE] = openGalleryModal;
       if (el.close) el.close.addEventListener('click', closeGalleryModal);
-      if (el.done) el.done.addEventListener('click', finishStation);
+      if (el.done) el.done.addEventListener('click', showReward);
       modal.addEventListener('click', (e) => { if (e.target === modal) closeGalleryModal(); });
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape' || modal.style.display === 'none') return;
         if (cine && cine.active) { e.stopImmediatePropagation(); e.preventDefault(); cine.skip(); return; }
         if (el.howto && !el.howto.hidden) { e.stopImmediatePropagation(); hideHowto(); return; }
+        if (reward && reward.isOpen()) { if (reward.escape()) e.stopImmediatePropagation(); return; }
         closeGalleryModal();
       }, true);
 
@@ -1227,6 +1283,7 @@
         clarity, atFocus, tune: TUNE.slice(), mirror: MIRROR.slice(), listenAt: listenAt.slice(), raidersAt: raidersAt.slice(),
         gfx: () => W,
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
+        showReward: () => showReward(), rewardOpen: () => !!(reward && reward.isOpen()),
         world: () => {
           if (!W) return { gl: false };
           const r2 = (v) => +v.toFixed(2);

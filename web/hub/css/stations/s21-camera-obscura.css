@@ -38,3 +38,6 @@
     .camera-change { padding: 3px 10px; border-radius: 999px; border: 1px dashed rgba(201, 154, 59, 0.45); font-size: 0.76rem; color: #b8a07a; }
     .camera-change.is-found { border-style: solid; border-color: #f7dc8c; color: #f7dc8c; background: rgba(247, 220, 140, 0.08); }
     @media (prefers-reduced-motion: reduce) { .camera-smoke { animation: none; } .camera-city { transition: none; } }
+    /* the reward (hub/js/reward-screen.js): the four changes on the wall, the fire last */
+    .camera-rw-changes { font-style: normal; text-align: left; }
+    .camera-rw-changes .is-missed { color: #a8987f; }

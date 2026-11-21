@@ -1,0 +1,47 @@
+/* Hermes on the radio inside the games (game-radio.js): one short line at the top of the game window,
+   centred, away from the subtitles at the bottom of the scenes; it lets every click through. */
+.game-radio {
+  position: absolute;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: max-content;   /* left: 50% alone would squeeze it into half the window */
+  max-width: min(92%, 560px);
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 168, 83, 0.5);
+  background: rgba(14, 9, 5, 0.9);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  color: #f3e2b8;
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: 1rem;
+  line-height: 1.35;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -8px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.game-radio.is-on { opacity: 1; transform: translate(-50%, 0); }
+/* the 3D windows lift every child into the flow (.chasm3d-window > :not(.chasm3d-ambient)): the line stays on top of the scene */
+.chasm3d-window > .game-radio.game-radio, .chasm3d-stage > .game-radio { position: absolute; z-index: 40; }
+.game-radio .gr-ico { flex: 0 0 auto; }
+.game-radio .gr-who { flex: 0 0 auto; font-family: 'Cinzel', serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #d4a853; }
+.game-radio .gr-text { font-style: italic; }
+.is-stage-room .game-radio, #modal-masks-gate .game-radio, #modal-camera-obscura .game-radio, #modal-whispering-gallery .game-radio {
+  background: rgba(26, 7, 20, 0.92); border-color: rgba(201, 154, 59, 0.55);
+}
+/* the switch in the header: off reads as off */
+.gr-toggle.is-off { opacity: 0.55; filter: grayscale(1); }
+.gr-toggle { flex: 0 0 auto; margin-right: 8px; }
+.gf-tools .gr-toggle { margin-right: 0; }
+/* the switch never squeezes the ✕ of a game (on a phone the title wraps instead) */
+[class*="header-bar"] > [class*="close-btn"] { flex-shrink: 0; }
+@media (max-width: 600px) {
+  .game-radio { font-size: 0.92rem; padding: 7px 11px; }
+  .game-radio .gr-who { display: none; }
+  /* on a phone the top of the scene holds the compass and the maps: the line sits low, where the subtitles go (it waits for them) */
+  .chasm3d-stage > .game-radio { top: auto !important; bottom: 58px; }
+}
+@media (prefers-reduced-motion: reduce) { .game-radio { transition: opacity 0.2s linear; transform: translate(-50%, 0); } }

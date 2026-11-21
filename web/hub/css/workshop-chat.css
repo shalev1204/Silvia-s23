@@ -1026,3 +1026,31 @@
     .wire-intercept-tag { font-size: 0.68rem; letter-spacing: 1.5px; color: #8e8994; }
     .wire-intercept-text { font-style: italic; opacity: 0.9; }
     .wire-intercept-seal { font-size: 1.5rem; line-height: 1; color: #6f6a73; }
+
+/* Show Hermes (wire-show.js): one wide button under the archive search */
+.btn-wire-show {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 10px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 167, 106, 0.55);
+  background: linear-gradient(180deg, rgba(58, 40, 22, 0.92), rgba(34, 24, 16, 0.92));
+  color: #f3e3bd;
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: 1.02rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+.btn-wire-show:hover:not(:disabled) { border-color: #fde68a; transform: translateY(-1px); }
+.btn-wire-show:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
+.btn-wire-show:disabled { opacity: 0.55; cursor: progress; }
+.btn-wire-show[hidden] { display: none !important; }
+.btn-wire-show .wsh-count { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 0.08em; color: #c9b49f; }
+.btn-wire-show .wsh-count:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .btn-wire-show { transition: none; } .btn-wire-show:hover:not(:disabled) { transform: none; } }

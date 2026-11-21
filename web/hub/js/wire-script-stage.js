@@ -17,6 +17,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
       const c = W.choice(31);
       return clean([
         "Dawn at the Sanctuary, Silvia. Boots on, coat buttoned, and behind me the best day I have had since 1971.",
+        "I slept eleven hours, in a real bed. I feel indecently young.",
         c === 0 ? "You told me to stay, so I stayed. She showed me her charts, and I watched her hands."
           : c === 1 ? "I watched her remember, a little more each hour: cedar smoke, a tune, my voice. Not the bridge, and I do not push."
           : c === 2 ? "You wanted us on the raiders’ road. Aurelia kept me one more day, and I was glad of it."
@@ -26,7 +27,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         "The raiders have a day’s start and the Astrolabe, and their ruts run east, to Tower III: the Stage Tower, and the Mirror Speaker’s truth. The WHERE.",
         { ask: [
           { text: "Did you sleep at all?", silviaMsg: "Did you actually sleep, old man, or did you stare at charts all night?",
-            reply: ["Eleven hours, in a real bed. I feel indecently young.", "Aurelia says she has never seen me so quiet before midnight."] },
+            reply: ["Like a stone. Aurelia says she has never seen me so quiet before midnight.", "The Servant says I snore like a camel with a grievance. He would know: he sat up with the charts."] },
           { text: "Can we catch the raiders?", silviaMsg: "Can we catch them, Hermes? They have a day’s start.",
             reply: (W) => clean([
               "A heavy prize slows even villains. If they stop to quarrel over it, we gain an hour.",

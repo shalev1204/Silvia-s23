@@ -99,6 +99,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
   window.WIRE_SCRIPT[27] = {
     hermesInitial: (W) => keep([
       "Silvia, he is alive. He is sitting next to me on the rim of the well, with a wet cloth round his hands.",
+      "His first words to me were 'You are late.' Then he gave me his own cup of water, with hands that would not stop shaking.",
       [
         "The dark did its work. The side door in the cliff let me in, and nobody saw me.",
         "I found a side door in the cliff and slipped in. After that it was your work and his: you read that stele like a Servant yourself.",
@@ -115,7 +116,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         { text: "Is he badly hurt?", silviaMsg: "Is he badly hurt, Hermes? Tell me the truth.",
           reply: ["Burnt palms and a cough. He says he has had worse from a bad stew.", "That is why the wet cloth."] },
         { text: "What did he say when he saw you?", silviaMsg: "What did he say when he saw you?",
-          reply: ["'You are late.' Then he gave me his own cup of water, with hands that would not stop shaking."] },
+          reply: ["Nothing more, for a long while. He held on to my sleeve, as if the smoke might take me too.", "Then: 'Twenty-eight years. You took the long road.'"] },
         { text: "Did he ask for his seals back?", silviaMsg: "Did he ask for his seals back? I would have.",
           reply: ["He counted them first. Of course he did.", "Then he said nothing, which is his way of saying well done."] }
       ] },
@@ -294,10 +295,12 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         { text: "Does she remember you?", silviaMsg: "Does she remember you, Hermes?",
           reply: ["Pieces: the fire in the observatory, the cold of the terrace, my voice. Not the bridge. Not yet.", "She says my name carefully, the way you carry something full to the brim."] },
         { text: "What is she like?", silviaMsg: "What is she like, Hermes? Truly.",
-          reply: ["Small, straight-backed, hands stained blue to the wrist. Dry as sand, and kind under it.", "She corrected my star chart within a minute."] },
+          reply: ["She hums when she thinks, and she thinks all the time.", "And she laughs at my jokes a breath late, as if she had to fetch the laugh from somewhere far away."] },
         { text: "Does she know about me?", silviaMsg: "Does she know about me?",
           reply: ["She calls you 'the navigator'. She said it before I said a word about you.", "I did not ask how."] }
       ] },
+      "She is small and straight-backed, with hands stained blue to the wrist.",
+      "Dry as sand, and kind under it. She corrected my star chart within a minute.",
       (ls('order_oracle_pebble') === 'given'
         ? "The gold stars, the lapis blue, the pebble you gave back to her: all hers."
         : "The gold stars, the lapis blue, the pebble in the pillar: hers too.") + " I waited fifty-five years for this hour, and I do not know what to do with it."
@@ -356,7 +359,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
       (W.choice(31) === 0
         ? "Staying a day, as you said, then east at dawn with her. "
         : "One day of rest, then east at dawn, Aurelia and I. ") +
-        "The Desert Path is done. The WHEN is yours: the eighteenth to the twentieth of December."
+        "The Desert Path is done. The WHEN is yours: the eighteenth to the twentieth of December, at the setting of the sun."
     ]
   };
 })();

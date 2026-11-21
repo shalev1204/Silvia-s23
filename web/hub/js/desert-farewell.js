@@ -58,6 +58,8 @@
       }
       function count(list) { return list.filter(function (k) { return get(k) === 'true'; }).length; }
       function len(key) { var l = json(key, []); return Array.isArray(l) ? l.length : 0; }
+      // the last line Hermes wrote under the Servant's entry of October 1998 (s13b-gates-extras.js WATCH_LINES)
+      var WATCH = { plain: 'He came down.', late: 'He came down. It took him twenty-eight years.', two: 'He came down, and he was not alone.' };
       function choiceLines() {
         var out = [], R = window.GatesRoad, fw = state();
         var tone = R && R.tone ? R.tone() : null, ret = R && R.returnState ? R.returnState() : {};
@@ -76,6 +78,9 @@
         if (fw.cord) out.push('The Servant tied a thirteenth knot in the red cord.');
         if (fw.compass) out.push('Aurelia set the compass true: two degrees east.');
         if (fw.flint) out.push('The flint stayed with the Servant, for his lamp.');
+        if (WATCH[fw.book]) out.push('Hermes finished a line in the Servant’s watch-book: “' + WATCH[fw.book] + '”');
+        if (fw.specs) out.push('The Servant gave Hermes his spectacles, cracked lens and all.');
+        if (fw.coin) out.push('The Servant’s coin came back from the slab: lent, he said, not spent.');
         return out;
       }
 
@@ -118,7 +123,7 @@
           + '<div style="--t:5.0s"><b>' + finds + '/6</b><span>hidden finds</span></div>'
           + '<div style="--t:5.2s"><b>' + gave + '</b><span>things the satchel gave</span></div>'
           + '</div>'
-          + '<div class="dfw-truth"><span>The First Truth · the WHEN</span><strong>18 – 20 December</strong></div>'
+          + '<div class="dfw-truth"><span>The First Truth · the WHEN</span><strong>18 – 20 December</strong><small>at the setting of the sun</small></div>'
           + '<div class="dfw-label">How you walked it</div>'
           + '<ul class="dfw-lines">' + lines + '</ul>'
           + '<p class="dfw-motto">“The road ends where the curtain rises.”</p>'
@@ -173,7 +178,11 @@
           // what she chose at the gates travels with the save
           try {
             var d = window.__gates && window.__gates.dlg ? window.__gates.dlg() : null, s = state();
-            if (d && d.fw) { ['veil', 'cord', 'compass', 'flint'].forEach(function (k) { if (d.fw[k]) s[k] = true; }); set(KEY, JSON.stringify(s)); }
+            if (d && d.fw) {
+              ['veil', 'cord', 'compass', 'flint', 'specs', 'coin'].forEach(function (k) { if (d.fw[k]) s[k] = true; });
+              if (WATCH[d.fw.book]) s.book = d.fw.book;   // which of the three last lines she chose
+              set(KEY, JSON.stringify(s));
+            }
           } catch (e) {}
           showRecap(finish);
         };

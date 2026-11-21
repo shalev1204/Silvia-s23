@@ -38,7 +38,9 @@
         tuning_pebble: 'Not the pebble. That one I keep for someone.',
         signal_mirror: 'A mirror needs a sun or a signal. Not this.',
         servant_key: 'A key for a door we have not reached.',
-        gilded_star: 'Not the star. That one is for the very end.'
+        gilded_star: 'Not the star. That one is for the very end.',
+        watch_page: 'That page is a man’s word about me. I will not spend it here.',
+        servant_spectacles: 'His spectacles show everything twice. Here, once is enough.'
       };
       var NOT_YET = {
         order_wax_seal: 'Not yet. The Order’s seal opens one door only, and we are far from it.',

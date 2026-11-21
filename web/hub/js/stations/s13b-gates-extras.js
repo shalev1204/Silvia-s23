@@ -285,6 +285,7 @@
       if (stage === 'ret') return returnMenu();
       if (stage === 'ret_done' || stage === 'fw_done') return [];
       if (stage === 'fw') return farewellMenu();
+      if (stage === 'fw_book') return ['fwb_plain', 'fwb_late', 'fwb_two'];
       if (stage === 'duel_pact') return ['duel_yes', 'duel_no'];
       if (stage === 'statue') return ['sr_fj', 'sr_fi', 'sr_ss', 'statue_back'];
       if (stage === 'duel_prize') return ['dp_raiders', 'dp_oracle'];
@@ -541,6 +542,61 @@
         H('For your lamp, elder. Mine has had its share of fire.'),
         S('I will light it at dusk. Every dusk, until you are back.')];
     }
+    // What Hermes carried out of the fire of Station 18 (order_stele_finds): the Servant's watch-book and his spectacles.
+    // Each gives one more gesture here, and the Servant answers it with a gift for the road (GAME_MASTER_GUIDE D-23).
+    function steleFound(id) { try { var l = JSON.parse(localStorage.getItem('order_stele_finds') || '[]'); return Array.isArray(l) && l.indexOf(id) >= 0; } catch (e) { return false; } }
+    // the last line of the October 1998 entry, in Hermes's hand: Silvia chooses it
+    var WATCH_LINES = {
+      fwb_plain: 'He came down.',
+      fwb_late: 'He came down. It took him twenty-eight years.',
+      fwb_two: 'He came down, and he was not alone.'
+    };
+    function bookLines() {
+      return [
+        nar('Hermes takes a small book from his coat, its corners black with soot, and holds it out to the old man.', { fx: function () { react('hermes', 'offer'); if (c.handOver) c.handOver(); } }),
+        H('Your watch-book, elder. It was in an iron box under the ash. I read one page. Only one.'),
+        nar('The Servant turns the pages without looking, the way a man finds a room in his own house in the dark, and stops.', { hold: 1600, fx: function () { react('servant', 'nod'); } }),
+        S('October, 1998. “A surveyor on the north ridge at dusk. He did not come down. He will.”'),
+        S('A watch-book is not finished while a line in it is waiting. Write the rest, surveyor. You are the only one who can.'),
+        H('He is giving me his pen, Silvia. What do I write?')];
+    }
+    function bookEndLines(line) {
+      return [
+        nar('Hermes writes on the step, slowly, under the old entry. The pen scratches in the quiet.', { hold: 1800, fx: function () { react('hermes', 'kneel'); if (c.cue) c.cue('click'); } }),
+        H('“' + line + '”'),
+        nar('The old man reads it twice. Then he tears the page out along the spine, carefully, the way one takes a splinter from a hand.', { hold: 1700, fx: function () { react('servant', 'offer'); c.giveRelic('watch_page'); if (c.handOver) c.handOver(); } }),
+        S('A watch-book keeps what happened at its door. This happened to you. Take it with you.'),
+        H('Twenty-eight years ago he wrote me down, Silvia. Now I am the one who keeps the page.')];
+    }
+    function specsLines() {
+      return [
+        nar('The old man takes off his round spectacles, the ones Hermes found on the bare stone, and folds them in his burnt fingers.', { hold: 1500, fx: function () { react('servant', 'offer'); } }),
+        S('My eyes have read enough of this road. Yours have further to go.'),
+        H('One lens is cracked, elder.'),
+        S('Then it shows you everything twice. In a theatre, surveyor, look twice at everything.', { fx: function () { c.giveRelic('servant_spectacles'); if (c.handOver) c.handOver(); } }),
+        H('His spectacles, Silvia. “Older,” he said at the well. He is giving away the last thing he looked through.')];
+    }
+    // The bold road's token for the sixth door (the Vault's Book of Seekers): the coin, spent in the slab of the inner stair at
+    // Station 19, comes back. Each road keeps one token: humble the red cord, bold the coin, observer the keepers' seal.
+    function coinBack() {
+      var ru = RU(), road = window.GatesRoad;
+      return !!ru && ru.isSpent('servant_coin') && !!road && road.tone && road.tone() === 'bold';
+    }
+    function coinLines() {
+      return [
+        nar('The old man opens his burnt hand. In it lies the bronze coin with the keyhole, the one Hermes set in the slab of the inner stair.', { hold: 1500, fx: function () { react('servant', 'offer'); } }),
+        S('The slab has read it. It does not need to keep it.'),
+        S('A coin like this is never spent, surveyor. Only lent. One more door will ask for it, a long way from here.', { fx: function () { var ru = RU(); if (ru) ru.unspend('servant_coin', true); c.giveRelic('servant_coin'); if (c.handOver) c.handOver(); } }),
+        H('The coin again, Silvia, still warm from the stone. He says another door wants it. He would not say which.')];
+    }
+    function bookChoice(id) {
+      var line = WATCH_LINES[id];
+      return {
+        icon: '✒️', label: '“' + line + '”', say: 'Write this, Hermes: “' + line + '”',
+        lines: function () { return bookEndLines(line); },
+        after: function () { ds.fw.book = id.slice(4); ds.stage = 'fw'; c.setMission('Say goodbye at the gates'); }
+      };
+    }
     function eastLines() {
       var fw = ds.fw || {};
       var out = [
@@ -578,6 +634,21 @@
         lines: flintLines,
         after: function () { ds.fw.flint = true; var ru = RU(); if (ru) ru.spend('flint_tinder', { silent: true }); }
       },
+      fw_book: {
+        icon: '📓', label: 'Give the Servant back his watch-book.', say: 'Hermes, the watch-book from the fire. Give it back to him.',
+        lines: bookLines, after: function () { ds.stage = 'fw_book'; c.setMission('The last line of the watch'); }
+      },
+      fwb_plain: bookChoice('fwb_plain'),
+      fwb_late: bookChoice('fwb_late'),
+      fwb_two: bookChoice('fwb_two'),
+      fw_specs: {
+        icon: '👓', label: 'Ask the Servant about his spectacles.', say: 'His spectacles, Hermes. Did they survive the fire?',
+        lines: specsLines, after: function () { ds.fw.specs = true; }
+      },
+      fw_coin: {
+        icon: '🪙', label: 'Ask the Servant about the coin in the slab.', say: 'Hermes, the coin you left in the slab. Ask him if it stays there.',
+        lines: coinLines, after: function () { ds.fw.coin = true; }
+      },
       fw_go: {
         icon: '🌅', label: 'East, Hermes. The road is waiting.', say: 'East, Hermes. Both of you. The road is waiting, and so am I.',
         lines: eastLines,
@@ -588,10 +659,15 @@
     function farewellMenu() {
       var fw = ds.fw || {}, out = [];
       if (!fw.veil) out.push('fw_veil');
+      // what came out of the fire first: these two are only on offer to whoever found them, and they are gone with the dawn
+      if (!fw.book && steleFound('watchbook')) out.push('fw_book');
+      if (!fw.specs && steleFound('glasses')) out.push('fw_specs');
+      if (!fw.coin && coinBack()) out.push('fw_coin');
       if (!fw.cord && fwHas('red_cord')) out.push('fw_cord');
       if (!fw.compass && fwHas('surveyor_compass')) out.push('fw_compass');
       if (!fw.flint && fwHas('flint_tinder')) out.push('fw_flint');
-      return out.concat(['fw_go']);
+      // four at a time, like every other menu of the gates: the next gesture takes the place of the one she has made
+      return out.slice(0, 4).concat(['fw_go']);
     }
 
     var returnChoices = {

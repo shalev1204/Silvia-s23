@@ -31,6 +31,8 @@
         turns: 'order_oracle_disc_turns',
         discHint: 'order_oracle_disc_hint',
         when: 'order_oracle_when_read',
+        hour: 'order_oracle_hour',              // 'dusk' once she has told the Oracle the hour her doors open (sheet 18A: "the hour and season")
+        hourFails: 'order_oracle_hour_fails',
         readFails: 'order_oracle_read_fails',
         vowFails: 'order_oracle_vow_fails',
         vowHint: 'order_oracle_vow_hint',
@@ -102,7 +104,7 @@
         weightRow: $('oracle-weight-row'), weightInput: $('oracle-weight-input'), weighBtn: $('btn-oracle-weigh'), moonBtn: $('btn-oracle-moon'),
         lightBox: $('oracle-light'), lightBar: $('oracle-light-bar'), lightLabel: $('oracle-light-label'),
         dateBox: $('oracle-date'), dateSlots: Array.from(document.querySelectorAll('#oracle-date .oracle-date-slot')),
-        when: $('oracle-when'), discFeedback: $('oracle-disc-feedback'), vowGame: $('oracle-vow-game'), vowInner: document.querySelector('#oracle-vow-game .monolith-game-inner'),
+        when: $('oracle-when'), whenHour: $('oracle-when-hour'), hourBox: $('oracle-hour'), discFeedback: $('oracle-disc-feedback'), vowGame: $('oracle-vow-game'), vowInner: document.querySelector('#oracle-vow-game .monolith-game-inner'),
         said: $('oracle-said'), tiles: $('oracle-tiles'), unsay: $('btn-oracle-unsay'), vow: $('btn-oracle-vow'), vowFeedback: $('oracle-vow-feedback'),
         hint: $('oracle-hint'), victory: $('oracle-victory'), dispatch: $('oracle-dispatch-text'),
         rewardBtn: $('btn-oracle-reward'), coinBtn: $('btn-oracle-coin'), pebbleBtn: $('btn-oracle-pebble'), stairBtn: $('btn-oracle-stair'),
@@ -115,6 +117,9 @@
       const isAwake = () => get(KEYS.awake) === 'true';
       const isDone = () => get(KEYS.done) === 'true';
       const whenRead = () => isDone() || get(KEYS.when) === 'true';
+      // the date alone is the season; the hour comes after it, from Silvia: the vow waits for both
+      const hourRead = () => isDone() || get(KEYS.hour) === 'dusk';
+      const vowOpen = () => whenRead() && hourRead();
       // Hints climb three levels (hub/js/hint-ladder.js); level 2 is the older help of each part
       const hints = window.EclipseHints;
       const sigilHints = hints.define({
@@ -456,10 +461,58 @@
         set(KEYS.when, 'true');
         stopPulse();
         sceneRead(true);
-        feedback(el.discFeedback, 'From FEAR to LUX, in the twelfth month: 18 – 20 December. The first truth: the WHEN.', 'ok');
-        say("Twelve, Silvia: the twelfth month. From fear to light, the eighteenth to the twentieth of December. The first truth, and you carried every weight across this desert yourself. Now she is whispering through her veil, like someone looking for a song. Help me. I think I know the words." + (pebbleWaits() ? " And I am carrying something of hers." : ''));
+        if (hourRead()) { toVow(); return; }   // (a save that told her the hour before the date was weighed again)
+        feedback(el.discFeedback, 'From FEAR to LUX, in the twelfth month: 18 – 20 December. She is not finished: she raises one finger.', 'ok');
+        say("Twelve, Silvia: the twelfth month. From fear to light, the eighteenth to the twentieth of December. And you carried every weight across this desert yourself. But she is not done. One finger up, one line more: at what hour do her doors open? What do I tell her?");
+        // (after the memory the last weight brought back, which is still on screen)
+        setTimeout(() => { if (modalOpen() && !hourRead()) subtitle('She raises one finger, and sings one line more: “And at what hour do my doors open?”', 7, 'act'); }, reduced() ? 600 : 7200);
         render();
-        const first = el.tiles && el.tiles.querySelector('button');
+        const first = el.hourBox && el.hourBox.querySelector('button');
+        if (first) setTimeout(() => first.focus({ preventScroll: true }), 60);
+      }
+      // ---- The hour (sheet 18A promises "the hour and season"): the lintel of the bronze doors, OPEN AT THE SETTING OF THE SUN ----
+      // Dawn is the Servant's one lie at the gates; noon belongs to the falcon of the stone keepers. A miss costs nothing but a line.
+      function pickHour(h) {
+        if (!whenRead() || hourRead() || isDone()) return;
+        const Road = window.GatesRoad, f = Road ? Road.flags() : {};
+        // she has heard the lintel read aloud: Hermes looked at the arch, she caught the lie, or the Servant confessed it at the return
+        const knowsLintel = !!((f.seen && f.seen.arch) || f.lieCaught || (f.lieHeard && Road && Road.returnState().asked));
+        if (h !== 'dusk') {
+          const fails = numOf(KEYS.hourFails) + 1;
+          set(KEYS.hourFails, String(fails));
+          cue('wrong'); react('worry');
+          if (h === 'dawn') {
+            oracleDoes('nod');
+            subtitle('A soft laugh under the veil, the first one. “My keeper’s lie. He tells it to every traveller at the gates.”', 7, 'act');
+            feedback(el.discFeedback, 'She laughs softly: dawn is the Servant’s lie, the one he tells everyone. Not the hour.', 'error');
+            say(f.lieCaught ? "Dawn was his lie, Silvia. We caught him telling it, and he gave us a coin for it. She knows."
+              : f.lieHeard ? "He told me dawn, on the steps, and I wrote it down as he said it. He lied to me, Silvia. She is laughing at me, kindly."
+                : "Not dawn, then. She says her keeper tells that one to everybody.");
+          } else {
+            oracleDoes('shake');
+            subtitle('She shakes her head. “Noon is for the falcon, who weighs the shortest shadow. Not for my doors.”', 7, 'act');
+            feedback(el.discFeedback, 'She shakes her head: noon belongs to the falcon, not to her doors.', 'error');
+            say("Not noon. Noon is for the stone keepers and their falcon.");
+          }
+          if (fails >= 2) say(knowsLintel ? "Silvia, the words over the bronze doors. We heard them read aloud at the gates, in worn capitals."
+            : "Silvia, there were words over the bronze doors, in worn capitals. I never read them to you: I was watching the old man. But I remember they began with OPEN, and ended with the sun.");
+          render();
+          return;
+        }
+        set(KEYS.hour, 'dusk');
+        if (!cue('scaleChime', { settled: true, step: 2 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
+        cue('reveal');
+        oracleDoes('nod'); react('wonder');
+        subtitle('“At the setting of the sun,” she sings, “when the light is half and half.” Like the sign of the Order: ◐.', 8, 'act');
+        toVow((knowsLintel ? "The lintel said it, Silvia: OPEN AT THE SETTING OF THE SUN. " : "At the setting of the sun, Silvia: half light, half shadow, like the sign of the Order. ")
+          + (f.lieHeard && !f.lieCaught && !knowsLintel ? "So the Servant’s dawn was a lie after all. " : ''));
+      }
+      // the WHEN is whole: the season and the hour. Then the vow.
+      function toVow(lead) {
+        feedback(el.discFeedback, 'From FEAR to LUX, in the twelfth month, at the setting of the sun: 18 – 20 December. The first truth: the WHEN.', 'ok');
+        say((lead || '') + "The first truth, whole. Now she is whispering through her veil, like someone looking for a song. Help me. I think I know the words." + (pebbleWaits() ? " And I am carrying something of hers." : ''));
+        render();
+        const first = el.tiles && el.tiles.querySelector('button:not([disabled])');
         if (first) setTimeout(() => first.focus({ preventScroll: true }), 60);
         // on a short screen the words she half remembers are below the fold: bring them up
         const vowEnd = el.vowGame && el.vowGame.querySelector('.pillars-row');   // (its buttons: the words above them come too)
@@ -476,7 +529,7 @@
             b.className = 'chasm3d-btn oracle-tile' + (w === 'ALWAYS' && get(KEYS.pebble) === 'given' && !isDone() ? ' is-recalled' : '');
             b.textContent = w;
             b.setAttribute('aria-pressed', String(said.includes(i)));
-            b.disabled = !whenRead() || isDone() || said.includes(i);
+            b.disabled = !vowOpen() || isDone() || said.includes(i);
             b.addEventListener('click', () => sayWord(i));
             el.tiles.appendChild(b);
           });
@@ -492,7 +545,7 @@
         }
       }
       function sayWord(i) {
-        if (!whenRead() || isDone() || said.includes(i) || said.length >= TILES.length) return;
+        if (!vowOpen() || isDone() || said.includes(i) || said.length >= TILES.length) return;
         said.push(i);
         sceneWord(TILES[i]);
         // each word sung a step higher, like the song she is trying to remember
@@ -508,7 +561,7 @@
         render();
       }
       function speakVow() {
-        if (!whenRead() || isDone()) return;
+        if (!vowOpen() || isDone()) return;
         if (!said.length) { feedback(el.vowFeedback, 'Choose the words first.', 'error'); return; }
         const words = said.map((i) => TILES[i]);
         if (words.join(' ') !== VOW.join(' ')) {
@@ -555,7 +608,7 @@
           { from: { p: [2.7, 1.9, 2.5], l: [0, 1.5, 0.1] }, to: { p: [1.8, 1.75, 1.7], l: [0, 1.55, -0.2] }, dur: 5.5,
             kicker: 'STATION 19', title: 'THE FIRST TRUTH', line: 'Fifty-five years. For a long time, neither of them says a word.' },
           { from: { p: [0.4, 1.4, 3.6], l: [0, 2.2, ALTAR[1]] }, to: { p: [0.2, 2.5, 2.7], l: [0, WALL_H + 2, ALTAR[1]] }, dur: 6,
-            line: 'Above the altar the grey light turns to gold. The first truth is told: the eighteenth to the twentieth of December.' },
+            line: 'Above the altar the grey light turns to gold. The first truth is told: the eighteenth to the twentieth of December, at the setting of the sun.' },
           { from: { p: [0, 2.1, -1.4], l: [0, 1.6, RAD] }, to: { p: [0, 2.5, 0.5], l: [0, 1.5, RAD + 2] }, dur: 5.5,
             line: 'At the top of the inner stair the Servant puts out his lamp. In the east, the ruts of the wagons run toward the Stage.' }
         ];
@@ -741,7 +794,7 @@
           + '<section class="rw-map oracle-rw-map" aria-label="The disc of 24 sightings, set true">'
           + '<div class="rw-label">The disc of 24 sightings</div>'
           + rewardDisc()
-          + '<div class="oracle-rw-when">The First Truth · the WHEN<strong>18 – 20 December</strong></div>'
+          + '<div class="oracle-rw-when">The First Truth · the WHEN<strong>18 – 20 December</strong><small>at the setting of the sun</small></div>'
           + '<div class="drw-words oracle-rw-weighed" aria-label="Weighed on the balance: FEAR, LUX, ERA">' + RIDDLES.map((r, i) => '<span class="drw-word" style="--t:' + (3.5 + i * 0.2).toFixed(2) + 's">' + r.word + '</span>').join('<u aria-hidden="true">·</u>') + '</div>'
           + '<div class="drw-words" aria-label="You were always the treasure">' + words + '</div>'
           + '<div class="chasm3d-reward-stats">'
@@ -853,22 +906,25 @@
         }
         if (el.dateSlots) el.dateSlots.forEach((n, k) => { const ok = wRead || weighStep() > k; n.textContent = ok ? String(RIDDLES[k].weight) : '?'; n.classList.toggle('is-set', ok); });
         if (el.dateBox) el.dateBox.style.display = awake && dTrue && !wRead ? '' : 'none';
+        const hRead = hourRead(), vOpen = wRead && hRead;
         if (el.when) el.when.style.display = wRead ? '' : 'none';
-        if (el.unsay) el.unsay.disabled = !wRead || done || !said.length;
-        if (el.vow) el.vow.disabled = !wRead || done;
+        if (el.whenHour) el.whenHour.hidden = !hRead;
+        if (el.hourBox) el.hourBox.hidden = !(awake && wRead && !hRead && !done);
+        if (el.unsay) el.unsay.disabled = !vOpen || done || !said.length;
+        if (el.vow) el.vow.disabled = !vOpen || done;
         if (el.status) {
           const n = rot.filter((r) => r === 0).length;
-          el.status.textContent = done ? '✦ She remembers' : !awake ? 'The door is shut' : wRead ? 'The vow' : dTrue ? 'The weighing · ' + weighStep() + ' of 3 words' : n + ' of 3 stars true';
+          el.status.textContent = done ? '✦ She remembers' : !awake ? 'The door is shut' : wRead ? (hRead ? 'The vow' : 'The hour') : dTrue ? 'The weighing · ' + weighStep() + ' of 3 words' : n + ' of 3 stars true';
         }
         if (el.discGame) el.discGame.classList.toggle('is-locked', !awake);
         if (el.discInner) el.discInner.inert = !awake;
-        if (el.vowGame) el.vowGame.classList.toggle('is-locked', !wRead);
-        if (el.vowInner) el.vowInner.inert = !wRead;
+        if (el.vowGame) el.vowGame.classList.toggle('is-locked', !vOpen);
+        if (el.vowInner) el.vowInner.inert = !vOpen;
         if (el.sigilCard) el.sigilCard.classList.toggle('is-collapsed', awake);
         if (awake && el.keyFeedback && !el.keyFeedback.textContent) feedback(el.keyFeedback, 'Sigil spoken: ' + SIGIL + ' ✓', 'ok');
         if (el.hint) {
           let hint = '';
-          if (!done && wRead && get(KEYS.vowHint) === 'true') hint = '✦ Hermes: they are the words you sent me from the cliffs, the night the storm began. Only the last five.';
+          if (!done && vOpen && get(KEYS.vowHint) === 'true') hint = '✦ Hermes: they are the words you sent me from the cliffs, the night the storm began. Only the last five.';
           else if (!done && awake && !wRead && get(KEYS.discHint) === 'true') hint = '✦ Hermes: turn each ring until its little star points the same way as that star in the sky beside it. Then read north first, rim to heart, and go clockwise.';
           el.hint.style.display = hint ? '' : 'none';
           el.hint.textContent = hint;
@@ -1538,6 +1594,7 @@
       if (el.weighBtn) el.weighBtn.addEventListener('click', tryWeight);
       if (el.weightInput) el.weightInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryWeight(); });
       if (el.moonBtn) el.moonBtn.addEventListener('click', lightBack);
+      if (el.hourBox) el.hourBox.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-hour]'); if (b) pickHour(b.getAttribute('data-hour')); });
       if (el.unsay) el.unsay.addEventListener('click', unsay);
       if (el.vow) el.vow.addEventListener('click', speakVow);
       if (el.coinBtn) el.coinBtn.addEventListener('click', askCoin);
@@ -1580,6 +1637,7 @@
         if (isDone()) return el.rewardBtn;
         if (!isAwake()) return el.keyInput;
         if (!whenRead()) return discTrue() ? (light.gone ? el.moonBtn : wordFound() ? el.weightInput : el.wordInput) : el.ringBtns[0][1];
+        if (!hourRead()) return el.hourBox && el.hourBox.querySelector('button');
         return el.tiles && el.tiles.querySelector('button:not([disabled])');
       }
       function hideHowto() {
@@ -1662,6 +1720,7 @@
         else if (!isAwake()) say(ARRIVE + (RU() ? coinLine() : coinNote()));
         else if (!whenRead() && !discTrue()) say("She is still holding the disc up for us, Silvia, patient as stone. Set the rings by the sky.");
         else if (!whenRead()) { startWeighing(); singRiddle(); }
+        else if (!hourRead()) say("The eighteenth to the twentieth of December, Silvia. And she is still holding up one finger: at what hour do her doors open?");
         else say("She is waiting, Silvia, with her lips moving on words she cannot quite find. Give them back to her.");
         render();
         setTimeout(mood, 700);   // the bed starts on its next poll (600 ms) and resets the intensity to 0.5
@@ -1744,6 +1803,7 @@
         expireLight: () => { if (weighing() && !light.gone) { light.left = 0; light.last = 0; lightGone(); } },
         moon: () => lightBack(),
         say: (i) => sayWord(i),
+        hour: (h) => pickHour(h),
         vow: () => speakVow(),
         gfx: () => G,
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },

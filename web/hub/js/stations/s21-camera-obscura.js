@@ -46,7 +46,7 @@
         close: $('btn-close-camera'), speaker: $('camera-speaker'), svg: $('camera-city'), ring: $('camera-ring'), knob: $('camera-ring-knob'),
         ringHelp: $('camera-ring-help'), feedback: $('camera-feedback'), changes: $('camera-changes'), hint: $('camera-hint'),
         victory: $('camera-victory'), victoryText: $('camera-victory-text'), fragment: $('camera-fragment-svg'),
-        done: $('btn-camera-finish-station'), dispatch: $('camera-dispatch-text'),
+        done: $('btn-camera-reward'), dispatch: $('camera-dispatch-text'),
         stage: $('camera3d-stage'), stage3d: $('camera3d-canvas'), subtitle: $('camera3d-subtitle'), fade: $('camera3d-fade'),
         status: $('camera3d-status'), howto: $('camera3d-howto'), help: $('btn-camera-howto'), picture: $('camera3d-picture')
       };
@@ -241,12 +241,63 @@
         if (modal.style.display !== 'none') {
           justSet = true;   // the mirror is refreshed once the modal closes, so its flash is seen
           if (el.done) setTimeout(() => el.done.focus({ preventScroll: true }), 60);
+          // once Aurelia's hand and the Mirror Speaker's line have been seen, the reward rises by itself
+          clearTimeout(rewardTimer);
+          rewardTimer = setTimeout(showReward, G && !reduced() ? 15500 : 900);
         } else {
           showMirror();
         }
+        justWon = true;
         say("The narrow house behind the market, Silvia. Cold yesterday, smoking today. Aurelia laid her hand flat on the wall where its chimney was, and the whole picture trembled. The raiders were not in the house: only a fire still warm in the cellar, and on the hearth, wrapped in a sooty cloth, a piece of mirror the size of my hand. Fragment II. There is a window in it, with a candle in the window, and no window in this city has a candle like it. In the dark glass behind us a woman in a grey gown tilted her head and drew her straight line in the air.");
       }
       let justSet = false;
+
+      // ---- The reward (hub/js/reward-screen.js): the four changes on the wall, Fragment II, what lay under the house ----
+      let justWon = false, rewardTimer = 0;
+      const reward = window.EclipseReward ? window.EclipseReward.create({
+        modal, label: 'Your reward for the Camera Obscura', className: 'camera-reward',
+        back: () => el.done, onRelic: () => { justWon = false; },
+        cue: () => { if (!cue('shimmer', { deg: 22 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime(); },
+        onWire: () => leaveForWire()
+      }) : null;
+      function showReward() {
+        clearTimeout(rewardTimer);
+        if (!reward || !isDone() || modal.style.display === 'none') return;
+        const list = found(), seen = list.filter((c) => c !== 'smoke').length, notes = cityHints.level(), misses = fails();
+        let t = 1.4;
+        const map = '<ul class="drw-lines camera-rw-changes">' + CHANGE_ORDER.map((c) => {
+          const has = list.indexOf(c) >= 0, v = (t += 0.3).toFixed(2);
+          return '<li class="' + (has ? 'is-found' : 'is-missed') + '" style="--t:' + v + 's">' + (has ? '✓ ' : '· ') + CHANGES[c].chip
+            + (c === 'smoke' ? ', above the narrow house behind the market' : has ? '' : ': not seen') + '</li>';
+        }).join('') + '</ul>';
+        reward.show({
+          kicker: 'Station 21 · The Camera Obscura', title: 'The Hideout Is Found',
+          sub: 'The city hung upright on the wall, and a third chimney breathed fire where none should burn.',
+          mapLabel: 'The city on the wall', map,
+          stats: [[seen, 'change seen on the wall', 'changes seen on the wall'], [misses, 'place that hid nobody', 'places that hid nobody'], [notes, 'note from Hermes', 'notes from Hermes']],
+          flawless: misses === 0 && notes === 0 ? '✦ Straight to the smoke, not one wrong place ✦' : '',
+          relics: [{ id: 'mirror_fragment_2', img: './assets/items/item_mirror_fragment_2.svg', name: 'Fragment II', desc: 'Two ninths of the mirror of Tower III', isNew: justWon }],
+          blocks: [
+            { label: 'Under the narrow house', lines: ['A fire still warm in the cellar, and on the hearth, wrapped in a sooty cloth, a piece of mirror the size of a hand.', 'In it, a window with a candle, and no window in this city has a candle like it.'] },
+            { label: 'In the dark glass', lines: ['A woman in a grey gown tilts her head, and draws her straight line in the air.'] }
+          ],
+          next: 'Next · Hermes on the Field Wire', stay: 'Stay in the dark room'
+        });
+      }
+      // as at the Gate of Masks: the new relic's card first, then straight to Hermes on the Field Wire (Fragment II already in the mirror)
+      function leaveForWire() {
+        justSet = false;
+        closeCameraModal();
+        const go = () => {
+          if (typeof window.switchMapPath === 'function') window.switchMapPath('stage', true);
+          else if (window.StageMirror && typeof window.StageMirror.refresh === 'function') window.StageMirror.refresh();
+          const wireTab = document.querySelector('[data-view="view-field-wire"]');
+          if (wireTab) wireTab.click();
+          if (typeof window.showDesertToast === 'function') window.showDesertToast('✦ Fragment II is in the mirror of Tower III ✦ Hermes is waiting for you on the Field Wire.');
+        };
+        if (justWon && typeof window.openItemAcquiredModal === 'function') { justWon = false; setTimeout(() => window.openItemAcquiredModal({ id: 'mirror_fragment_2' }, go), 260); }
+        else go();
+      }
       function drawFragment() {
         const D = window.STAGE_MIRROR;
         if (!el.fragment || !D || el.fragment.childNodes.length) return;
@@ -823,6 +874,8 @@
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         if (cine && cine.active) cine.skip();
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
+        clearTimeout(rewardTimer);
+        if (reward) reward.hide(true);
         if (el.fade) el.fade.classList.remove('is-on');
         modal.classList.add('closing');
         modal.removeEventListener('wheel', stopHubScroll);
@@ -840,21 +893,18 @@
         const wrap = document.getElementById('stage-map-canvas-wrap');
         if (wrap && wrap.offsetParent) setTimeout(() => wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }), 260);
       }
-      function finishStation() {
-        justSet = true;
-        closeCameraModal();
-      }
       window.openCameraObscuraModal = openCameraModal;
       window.closeCameraObscuraModal = closeCameraModal;
       window.STAGE_OPENERS = window.STAGE_OPENERS || {};
       window.STAGE_OPENERS[NODE] = openCameraModal;
       if (el.close) el.close.addEventListener('click', closeCameraModal);
-      if (el.done) el.done.addEventListener('click', finishStation);
+      if (el.done) el.done.addEventListener('click', showReward);
       modal.addEventListener('click', (e) => { if (e.target === modal) closeCameraModal(); });
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape' || modal.style.display === 'none') return;
         if (cine && cine.active) { e.stopImmediatePropagation(); e.preventDefault(); cine.skip(); return; }
         if (el.howto && !el.howto.hidden) { e.stopImmediatePropagation(); hideHowto(); return; }
+        if (reward && reward.isOpen()) { if (reward.escape()) e.stopImmediatePropagation(); return; }
         closeCameraModal();
       }, true);
 
@@ -902,6 +952,7 @@
         places: () => CITY.places.map((p) => ({ id: p.id, change: p.change, box: p.box })),
         gfx: () => G,
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
+        showReward: () => showReward(), rewardOpen: () => !!(reward && reward.isOpen()),
         world: () => {
           if (!G) return { gl: false };
           const r = el.picture ? el.picture.getBoundingClientRect() : null;

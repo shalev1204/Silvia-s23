@@ -104,6 +104,7 @@
 .chasm3d-reward.is-on .oracle-rw-jewel { animation: rw-pop 0.6s cubic-bezier(.2, .9, .3, 1.6) 3.1s both; }
 .oracle-rw-when { margin: 6px 0 2px; text-align: center; font: 700 0.74rem 'Cinzel', serif; letter-spacing: 0.14em; text-transform: uppercase; color: #7a4a18; }
 .oracle-rw-when strong { display: block; font-size: 1.5rem; letter-spacing: 0.1em; text-transform: none; color: #7c2d12; }
+.oracle-rw-when small { display: block; margin-top: 2px; font: italic 400 1rem 'EB Garamond', Georgia, serif; letter-spacing: 0.02em; text-transform: none; color: #7a4a18; }
 .chasm3d-reward.is-on .oracle-rw-when strong { animation: chasm-stamp 0.6s cubic-bezier(.2, .9, .3, 1.5) 3.4s both; }
 .oracle-rw-glyphs { display: flex; justify-content: center; gap: 10px; }
 /* the star and the two glyphs share one row, so the whole reward fits a laptop screen */
