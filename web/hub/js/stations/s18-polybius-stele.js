@@ -1066,9 +1066,11 @@
         renderer.shadowMap.type = T.PCFSoftShadowMap;
         const scene = new T.Scene();
         scene.background = new T.Color(0x070405);
-        scene.fog = new T.Fog(0x120806, 26, 72);
+        const HORIZON = 0x161c3a;   // the night's own horizon: the far dunes melt into it
+        scene.fog = new T.Fog(HORIZON, 30, 110);
         const camera = new T.PerspectiveCamera(50, 16 / 10, 0.2, 400);
         const paint = SC.paint();
+        const live = [];   // what moves in the scenery, frame by frame: (t, dt, still), still for reduced motion
         const glowTex = P.canvasTex(64, 64, (g, w) => {
           const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
           gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -1109,6 +1111,44 @@
         for (let i = 0; i < groundUv.count; i++) groundUv.setXY(i, groundUv.getX(i) / 300 + 0.5, groundUv.getY(i) / 300 + 0.5);
         const ground = new T.Mesh(groundGeo, paint({ map: sandMap, bumpMap: sandBump, bumpScale: 0.6, color: 0x4a3a32 }));
         ground.position.y = -0.04; ground.receiveShadow = true; scene.add(ground);
+
+        // ---- The night outside: the sky and its stars, real dunes, the far mesas, the red cliff Tower II is built against ----
+        let land = null;
+        try {
+          const sky = SC.sky(scene, { zenith: 0x03061a, mid: 0x0b1535, horizon: HORIZON, glow: 0x3d5aa8, sun: [0.56, 0.8, -0.2], cloudA: new T.Color(0.16, 0.2, 0.34), cloudB: new T.Color(0.3, 0.36, 0.52), cloudK: 0.35, disc: new T.Color(0.86, 0.92, 1.0) });
+          live.push((t, dt, still) => { if (!still) sky.uniforms.uTime.value = t; });
+          const sr = P.rng(77), starN = lowPower ? 420 : 800, starAt = new Float32Array(starN * 3), starCol = new Float32Array(starN * 3);
+          for (let i = 0; i < starN; i++) {
+            const y = 0.035 + Math.pow(sr(), 0.8) * 0.96, ph = sr() * Math.PI * 2, rr = Math.sqrt(1 - y * y), b = 0.3 + 0.7 * Math.pow(sr(), 3);
+            starAt.set([Math.cos(ph) * rr * 112, y * 112, Math.sin(ph) * rr * 112], i * 3); starCol.set([b * 0.92, b * 0.96, b], i * 3);
+          }
+          const starGeo = new T.BufferGeometry();
+          starGeo.setAttribute('position', new T.BufferAttribute(starAt, 3)); starGeo.setAttribute('color', new T.BufferAttribute(starCol, 3));
+          const stars = new T.Points(starGeo, new T.PointsMaterial({ size: 1.8, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, fog: false }));
+          stars.frustumCulled = false; stars.renderOrder = -90; scene.add(stars);
+          // the dunes lie over the old flat sand (which still shows in the thin ring under the walls); the fire's glow dies away over them
+          land = SC.terrain(scene, paint, { seed: 44, flatRadius: 21, size: 190, segments: lowPower ? 64 : 96 });
+          land.mesh.material.color.setHex(0x4a3a32);
+          land.mesh.material.bumpScale = 0.45;
+          land.mesh.receiveShadow = false;
+          {
+            // no dune under the atrium: the well goes down through its floor
+            const lg = land.mesh.geometry, lp = lg.attributes.position, lc = lg.attributes.color, li = lg.index.array, keep = [];
+            const under = (i) => Math.abs(lp.getX(i)) < HALF + 0.5 && Math.abs(lp.getZ(i)) < HALF + 0.5;
+            for (let i = 0; i < li.length; i += 3) if (!under(li[i]) && !under(li[i + 1]) && !under(li[i + 2])) keep.push(li[i], li[i + 1], li[i + 2]);
+            lg.setIndex(keep);
+            for (let i = 0; i < lp.count; i++) {
+              const k = 1 - SC.util.smooth(11, 36, Math.hypot(lp.getX(i), lp.getZ(i)));
+              lc.setXYZ(i, lc.getX(i) * (0.014 + 0.54 * k * k), lc.getY(i) * (0.02 + 0.53 * k * k), lc.getZ(i) * (0.05 + 0.5 * k * k));
+            }
+          }
+          SC.ridges(scene, { horizon: HORIZON, rings: [{ R: 88, h: 10, seed: 6, col: SC.util.hex(0x1a2347), haze: 0.5 }, { R: 106, h: 17, seed: 13, col: SC.util.hex(0x121a38), haze: 0.7 }] });
+          scene.add(SC.cliffWall(paint, { width: 170, height: 30, z: -16.5, flat: 13, curve: 0.005, seed: 17, tint: 0x2a1c22, rim: 0x4a4a7a, minTop: 17, cols: lowPower ? 80 : 124, rows: lowPower ? 24 : 36 }));
+          try {
+            SC.scatter(scene, paint, land.heightAt, { cx: 0, cz: 6, clear: 19, pebbles: lowPower ? 110 : 220, tufts: lowPower ? 120 : 260, scrub: 14, seed: 12 })
+              .forEach((m) => { m.castShadow = false; m.material.color.setHex(0x12121c); });
+          } catch (e) {}
+        } catch (e) {}   // without it the atrium still stands, under a black sky
         // worn flagstones: a mottled face, darker at the joints (each stone tints it with its own colour)
         const flagTex = P.canvasTex(128, 128, (g, w) => {
           g.fillStyle = '#bdb2a4'; g.fillRect(0, 0, w, w);
@@ -1134,39 +1174,178 @@
         });
         scene.add(floor);
 
-        // ---- The walls of the atrium: tall on three sides, the south wall fallen low, the side door in its middle ----
+        // ---- The walls of the atrium: dressed sandstone, tall on three sides, the south wall fallen low, the side door in its middle ----
+        // (the masonry is laid in metres, so a wall, a pier and a merlon all carry the same courses)
         const mas = SC.tex.masonry(5, 6, 4), wallMap = mas.map.clone(), wallBump = mas.bump.clone();
-        [wallMap, wallBump].forEach((t) => { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(7, 2.2); });
+        [wallMap, wallBump].forEach((t) => { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / 3.2, 1 / 2.8); });
         const wallMat = paint({ map: wallMap, bumpMap: wallBump, bumpScale: 0.9, color: 0x5e4a3e }, 0xff9a5a, 0.08);
+        const trimMat = paint({ map: wallMap, bumpMap: wallBump, bumpScale: 0.9, color: 0x7a5c4c }, 0xff9a5a, 0.1);
         const stoneMat = paint({ map: SC.tex.strata(9), color: 0x7a6452 }, 0xff9a5a, 0.1);
+        const bronze = paint({ color: 0x8a6430, metalness: 0.45, roughness: 0.42, emissive: 0x1a0e04 }, 0xffd08a, 0.4);
+        const darkMat = new T.MeshBasicMaterial({ color: 0x050302 });
         const solid = (w, h, d, x, y, z, mat) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat || wallMat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; };
-        solid(HALF * 2 + 1.2, WALL_H, 0.6, 0, WALL_H / 2, -HALF - 0.3);
-        solid(0.6, WALL_H, HALF * 2, HALF + 0.3, WALL_H / 2, 0);
-        solid(0.6, WALL_H, HALF * 2, -HALF - 0.3, WALL_H / 2, 0);
-        const wr = P.rng(77);
+        // the dark under the flagstones, open over the well: the joints between them must not show the sky
+        const bedShape = new T.Shape();
+        bedShape.moveTo(-HALF - 0.3, -HALF - 0.3); bedShape.lineTo(HALF + 0.3, -HALF - 0.3); bedShape.lineTo(HALF + 0.3, HALF + 0.3); bedShape.lineTo(-HALF - 0.3, HALF + 0.3); bedShape.lineTo(-HALF - 0.3, -HALF - 0.3);
+        const bedHole = new T.Path(); bedHole.absarc(HATCH.x, -HATCH.z, 0.93, 0, Math.PI * 2, true); bedShape.holes.push(bedHole);
+        const bed = new T.Mesh(new T.ShapeGeometry(bedShape, 24), darkMat);
+        bed.rotation.x = -Math.PI / 2; bed.position.y = -0.03; scene.add(bed);
+        // the room she plays in, and the tower around it (too far off to shade her floor); each becomes one draw per stone at the end
+        const shell = new T.Group(), around = new T.Group();
+        scene.add(shell, around);
+        const box = (x0, x1, y0, y1, z0, z1, mat, into) => {
+          const w = x1 - x0, h = y1 - y0, d = z1 - z0, geo = new T.BoxGeometry(w, h, d), uv = geo.attributes.uv;
+          // for each face (+x, -x, +y, -y, +z, -z): how far u and v run, and where they start, so the courses run on from block to block
+          const run = [[d, h, -z1, y0], [d, h, z0, y0], [w, d, x0, -z1], [w, d, x0, z0], [w, h, x0, y0], [w, h, -x1, y0]];
+          for (let i = 0; i < uv.count; i++) { const q = run[i >> 2]; uv.setXY(i, q[2] + uv.getX(i) * q[0], q[3] + uv.getY(i) * q[1]); }
+          const m = new T.Mesh(geo, mat || wallMat), room = (into || shell) === shell;
+          m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = room; m.receiveShadow = room; (into || shell).add(m);
+          return m;
+        };
+        // a block standing against the north, east or west wall: from u0 to u1 along it, from d0 to d1 out of it
+        const off = (wall, u0, u1, y0, y1, d1, mat, d0) => (wall === 'n' ? box(u0, u1, y0, y1, -HALF + (d0 || 0), -HALF + d1, mat)
+          : wall === 'e' ? box(HALF - d1, HALF - (d0 || 0), y0, y1, u0, u1, mat) : box(-HALF + (d0 || 0), -HALF + d1, y0, y1, u0, u1, mat));
+        const N0 = -HALF - 0.6, WIN = [-6, 0, 6], GATE = 1.4, GATE_H = 3.5, SIDE_END = 8.2;
+        // the north wall, with three narrow windows cut right through it
+        box(N0, -N0, 0, 2.7, N0, -HALF);
+        box(N0, -N0, 4.9, WALL_H, N0, -HALF);
+        [N0, -6, 0, 6, -N0].forEach((x, i, a) => { if (i) box(a[i - 1] + (i > 1 ? 0.35 : 0), x - (i < 4 ? 0.35 : 0), 2.7, 4.9, N0, -HALF); });
+        // the east and west walls break off in steps where the south wall fell; the east one opens for the great doors
+        [-1, 1].forEach((sd) => {
+          const x0 = sd < 0 ? N0 : HALF, x1 = x0 + 0.6;
+          if (sd < 0) box(x0, x1, 0, WALL_H, -HALF, SIDE_END);
+          else { box(x0, x1, 0, WALL_H, -HALF, -GATE); box(x0, x1, 0, WALL_H, GATE, SIDE_END); box(x0, x1, GATE_H, WALL_H, -GATE, GATE); }
+          [[SIDE_END, 9.4, 4.7], [9.4, 10.3, 3.2], [10.3, HALF, 2.0]].forEach(([a, b, h]) => box(x0, x1, 0, h, a, b));
+        });
+        const wr = P.rng(77), wr2 = P.rng(78);
         [[-HALF - 0.6, -1.15], [1.15, HALF + 0.6]].forEach(([a, b]) => {
           const n = 5;
           for (let i = 0; i < n; i++) {
             const u0 = a + (b - a) * i / n, u1 = a + (b - a) * (i + 1) / n, h = 0.6 + wr() * 1.1;
-            solid(u1 - u0 + 0.02, h, 0.6, (u0 + u1) / 2, h / 2, HALF + 0.3);
+            box(u0, u1 + 0.02, 0, h, HALF, HALF + 0.6);
+            // a loose course left on the lower stretches (never higher than the wall was: the crossing is watched over it)
+            if (h < 1.3) { const s = u0 + 0.2 + wr2() * 0.7; box(s, s + 0.7 + wr2() * 0.5, h, h + 0.34, HALF + 0.05, HALF + 0.52); }
           }
         });
-        // the side door: two jambs and a lintel, nothing more
+        // the side door: two jambs and a lintel, nothing more (and the worn slab of its threshold)
         [-1.05, 1.05].forEach((x) => solid(0.42, 3.1, 0.74, x, 1.55, HALF + 0.3, stoneMat));
+        box(-0.86, 0.86, -0.07, 0.05, HALF - 0.02, HALF + 0.66, trimMat);
         solid(2.6, 0.42, 0.8, 0, 3.3, HALF + 0.3, stoneMat);
-        // three narrow windows in the north wall, the night blue behind them
-        const winMat = new T.MeshBasicMaterial({ color: 0x04060c, fog: false });
-        [-6, 0, 6].forEach((x) => { const m = new T.Mesh(new T.PlaneGeometry(0.7, 2.2), winMat); m.position.set(x, 3.8, -HALF + 0.005); scene.add(m); });
+        // pilasters with a foot and a head, a plinth, a cornice, and the same merlons as over the gates
+        const pilaster = (wall, u) => { off(wall, u - 0.45, u + 0.45, 0, 5.9, 0.26, trimMat); off(wall, u - 0.56, u + 0.56, 0, 0.62, 0.34, trimMat); off(wall, u - 0.58, u + 0.58, 5.5, 5.9, 0.36, trimMat); };
+        [-9, -3, 3, 9].forEach((u) => pilaster('n', u));
+        [-7.6, -3.1, 3.1, 7.2].forEach((u) => pilaster('e', u));
+        [-9.1, 0.7, 5.6].forEach((u) => pilaster('w', u));
+        [['n', -HALF, -0.95], ['n', 0.95, HALF], ['e', -HALF, -GATE - 0.5], ['e', GATE + 0.5, SIDE_END], ['w', -HALF, -8.5], ['w', 0.1, SIDE_END]].forEach(([wall, a, b]) => off(wall, a, b, 0, 0.42, 0.1, trimMat));
+        ['n', 'e', 'w'].forEach((wall) => off(wall, -HALF, wall === 'n' ? HALF : SIDE_END, 5.9, WALL_H, 0.16, trimMat));
+        for (let u = N0; u < HALF; u += 1.8) {
+          box(u, u + 0.95, WALL_H, WALL_H + 0.75, N0, -HALF);
+          if (u > -HALF && u + 0.95 < SIDE_END) [N0, HALF].forEach((x) => box(x, x + 0.6, WALL_H, WALL_H + 0.75, u, u + 0.95));
+        }
+        // the windows: a sill and a head of dressed stone, and the night blue behind them
+        const nightTex = P.canvasTex(8, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#02040a'); gr.addColorStop(1, '#0a1022'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+        const winMat = new T.MeshBasicMaterial({ map: nightTex, fog: false });
+        WIN.forEach((x) => {
+          const m = new T.Mesh(new T.PlaneGeometry(0.7, 2.2), winMat); m.position.set(x, 3.8, N0 + 0.05); scene.add(m);
+          off('n', x - 0.6, x + 0.6, 2.52, 2.7, 0.14, trimMat); off('n', x - 0.6, x + 0.6, 4.9, 5.08, 0.12, trimMat);
+        });
+        // the door of the inner stair, under the middle window: plain stone in a plain frame, easy to miss behind the stele
+        off('n', -0.62, 0.62, 0, 2.2, 0.05, paint({ map: wallMap, bumpMap: wallBump, bumpScale: 0.5, color: 0x493a30 }, 0xff9a5a, 0.08));
+        [-1, 1].forEach((sd) => off('n', sd * 0.74 - 0.12, sd * 0.74 + 0.12, 0, 2.2, 0.12, trimMat));
+        off('n', -0.95, 0.95, 2.2, 2.46, 0.15, trimMat);
+        off('n', 0.38, 0.5, 1.02, 1.2, 0.075, bronze, 0.05);
         // the roof burnt away long ago: the night is open over the atrium
         const woodTex = SC.tex.wood(0x3a2414, 5);
+        // the great doors to the gate hall, in the east wall under the half sun of the gates: bronze, shut, and barred from inside
+        const leafTex = P.canvasTex(128, 256, (g, w, h) => {
+          g.fillStyle = '#6b4a24'; g.fillRect(0, 0, w, h);
+          const r = P.rng(303);
+          for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(' + (r() < 0.5 ? '30,18,8' : '120,150,120') + ',' + (0.04 + r() * 0.1) + ')'; g.fillRect(r() * w, r() * h, 2 + r() * 10, 6 + r() * 40); }
+          // three sunk panels a leaf, a raised rail between them, a stud at every corner
+          [0, 1, 2].forEach((k) => {
+            const y = 14 + k * 80;
+            g.fillStyle = 'rgba(24,14,6,0.45)'; g.fillRect(16, y, w - 32, 68);
+            g.strokeStyle = 'rgba(255,214,150,0.5)'; g.lineWidth = 2; g.strokeRect(15, y - 1, w - 30, 70);
+            g.strokeStyle = 'rgba(20,10,4,0.8)'; g.strokeRect(18, y + 2, w - 36, 64);
+            [[8, y - 6], [w - 8, y - 6], [8, y + 74], [w - 8, y + 74]].forEach(([x, yy]) => { g.fillStyle = 'rgba(20,10,4,0.7)'; g.beginPath(); g.arc(x, yy + 1.5, 4, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c9a060'; g.beginPath(); g.arc(x, yy, 3.2, 0, Math.PI * 2); g.fill(); });
+          });
+        });
+        leafTex.wrapS = leafTex.wrapT = T.RepeatWrapping; leafTex.repeat.set(1 / GATE, 1 / GATE_H);
+        const leafMat = paint({ map: leafTex, color: 0x9a7c58 }, 0xffb870, 0.12);
+        [-1, 1].forEach((sd) => {
+          off('e', sd * (GATE + 0.18) - 0.18, sd * (GATE + 0.18) + 0.18, 0, GATE_H, 0.22, trimMat);
+          box(HALF + 0.3, HALF + 0.42, 0, GATE_H, sd < 0 ? -GATE : 0.012, sd < 0 ? -0.012 : GATE, leafMat);
+          box(HALF + 0.09, HALF + 0.3, 1.3, 1.7, sd * 0.78 - 0.09, sd * 0.78 + 0.09, bronze);
+        });
+        box(HALF + 0.43, HALF + 0.6, 0, GATE_H, -GATE, GATE, darkMat);
+        box(HALF + 0.12, HALF + 0.26, 1.39, 1.61, -GATE, GATE, paint({ map: woodTex, color: 0x7a5636 }, 0xff9a5a, 0.12));
+        off('e', -GATE - 0.5, GATE + 0.5, GATE_H, GATE_H + 0.42, 0.3, trimMat);
+        const archShape = new T.Shape();
+        archShape.absarc(0, 0, GATE + 0.5, 0, Math.PI, false); archShape.absarc(0, 0, GATE + 0.05, Math.PI, 0, true);
+        const arch = new T.Mesh(new T.ExtrudeGeometry(archShape, { depth: 0.26, bevelEnabled: false, curveSegments: 20 }), trimMat);
+        arch.rotation.y = -Math.PI / 2; arch.position.set(HALF, GATE_H + 0.42, 0); arch.castShadow = arch.receiveShadow = true; shell.add(arch);
+        const sunTex = P.canvasTex(256, 128, (g, w, h) => {
+          g.fillStyle = '#b79a80'; g.fillRect(0, 0, w, h);
+          const cut = (fn) => { g.strokeStyle = 'rgba(255,236,200,0.4)'; fn(2); g.strokeStyle = 'rgba(40,22,12,0.85)'; fn(0); };
+          cut((dy) => {
+            g.lineWidth = 4;
+            g.beginPath(); g.arc(w / 2, h + dy, 30, Math.PI, 0); g.stroke();
+            g.beginPath(); g.arc(w / 2, h + dy, 112, Math.PI, 0); g.stroke();
+            for (let i = 1; i < 12; i++) { const a = Math.PI + i * Math.PI / 12, r0 = 40, r1 = i % 2 ? 84 : 104; g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * r0, h + Math.sin(a) * r0 + dy); g.lineTo(w / 2 + Math.cos(a) * r1, h + Math.sin(a) * r1 + dy); g.stroke(); }
+          });
+        });
+        const sunR = GATE + 0.05;
+        sunTex.repeat.set(1 / (sunR * 2), 1 / sunR); sunTex.offset.set(0.5, 0);
+        const sunShape = new T.Shape(); sunShape.moveTo(sunR, 0); sunShape.absarc(0, 0, sunR, 0, Math.PI, false); sunShape.lineTo(sunR, 0);
+        const halfSun = new T.Mesh(new T.ShapeGeometry(sunShape, 20), paint({ map: sunTex, color: 0x7a5c4c, polygonOffset: true, polygonOffsetFactor: -2 }, 0xff9a5a, 0.1));
+        halfSun.rotation.y = -Math.PI / 2; halfSun.position.set(HALF - 0.004, GATE_H + 0.42, 0); halfSun.receiveShadow = true; scene.add(halfSun);
+        // stone benches against the walls, and south of the fire the old pigeonholes that never held anything to burn
+        off('e', 4.0, 6.6, 0, 0.46, 0.42, trimMat);
+        off('n', -8.35, -3.65, 0, 0.46, 0.42, trimMat);
+        for (let k = 0; k <= 3; k++) off('w', 1.28 + k * 1.2, 1.42 + k * 1.2, 0, 2.5, 0.42, trimMat);
+        [0, 0.85, 1.7, 2.5].forEach((y) => off('w', 1.28, 5.02, y, y + 0.1, 0.44, trimMat));
+
+        // ---- Tower II round the atrium: the gate hall to the east, the tower itself over the library, buttresses, what fell from the south wall ----
+        // (out of the fire's reach its stone is the colour of the night)
+        const nightMat = paint({ map: wallMap, bumpMap: wallBump, bumpScale: 0.9, color: 0x080a14 }, 0x6a6a9a, 0.12);
+        const nightTrim = paint({ map: wallMap, bumpMap: wallBump, bumpScale: 0.9, color: 0x0c0e1a }, 0x6a6a9a, 0.14);
+        const far = (x0, x1, y0, y1, z0, z1, mat) => box(x0, x1, y0, y1, z0, z1, mat === trimMat ? nightTrim : mat || nightMat, around);
+        const crown = (x0, x1, z0, z1, y) => {
+          // merlons along the four edges of a roof
+          for (let u = x0; u + 0.95 <= x1 + 0.01; u += 1.8) { far(u, u + 0.95, y, y + 0.8, z0, z0 + 0.6); far(u, u + 0.95, y, y + 0.8, z1 - 0.6, z1); }
+          for (let u = z0 + 1.8; u + 0.95 <= z1 - 0.6; u += 1.8) { far(x0, x0 + 0.6, y, y + 0.8, u, u + 0.95); far(x1 - 0.6, x1, y, y + 0.8, u, u + 0.95); }
+        };
+        far(HALF + 0.6, HALF + 7.8, 0, 8.6, -5.6, 5.6);
+        far(HALF + 0.45, HALF + 7.95, 8.6, 8.9, -5.75, 5.75, trimMat);
+        crown(HALF + 0.45, HALF + 7.95, -5.75, 5.75, 8.9);
+        const TW = { x0: N0 - 8.6, x1: N0 - 0.02, z0: N0, z1: -1.9, h: 20 };
+        far(TW.x0, TW.x1, 0, TW.h, TW.z0, TW.z1);
+        [9.6, 15.2].forEach((y) => far(TW.x0 - 0.14, TW.x1 + 0.14, y, y + 0.34, TW.z0 - 0.14, TW.z1 + 0.14, trimMat));
+        far(TW.x0 - 0.36, TW.x1 + 0.36, TW.h - 0.8, TW.h, TW.z0 - 0.36, TW.z1 + 0.36, trimMat);
+        crown(TW.x0 - 0.36, TW.x1 + 0.36, TW.z0 - 0.36, TW.z1 + 0.36, TW.h);
+        // its slit windows are dark: the Oracle is deeper in the rock than any fire can reach
+        [[11.4, -8.6], [11.4, -4.7], [16.6, -6.65]].forEach(([y, z]) => far(TW.x1, TW.x1 + 0.02, y, y + 1.6, z - 0.19, z + 0.19, darkMat));
+        [[12.2, -17.6], [12.2, -14.2], [16.9, -15.9]].forEach(([y, x]) => far(x - 0.19, x + 0.19, y, y + 1.6, TW.z1, TW.z1 + 0.02, darkMat));
+        [-9, -3, 3, 9].forEach((x) => { far(x - 0.6, x + 0.6, 0, 4.4, N0 - 1.0, N0, wallMat); far(x - 0.6, x + 0.6, 4.4, 5.3, N0 - 0.5, N0, wallMat); });
+        [[N0 - 1.0, N0, 1.2], [N0 - 1.0, N0, 6.2], [-N0, -N0 + 1.0, 7.4]].forEach(([x0, x1, z]) => { far(x0, x1, 0, 4.4, z - 0.6, z + 0.6, wallMat); far(x0 < 0 ? x0 + 0.5 : x0, x0 < 0 ? x1 : x1 - 0.5, 4.4, 5.3, z - 0.6, z + 0.6, wallMat); });
+        const rr = P.rng(909);
+        for (let i = 0; i < (lowPower ? 14 : 26); i++) {
+          const x = (rr() - 0.5) * 25, z = HALF + 1.0 + rr() * 3.4, s = 0.22 + rr() * 0.42, h = s * (0.7 + rr() * 0.6);
+          if (Math.abs(x) < 1.7 && z < HALF + 2.6) continue;   // the way to the side door stays clear
+          const m = far(-s, s, 0, h, -s * 0.62, s * 0.62, wallMat);
+          m.position.set(x, h * 0.36, z); m.rotation.set((rr() - 0.5) * 0.5, rr() * 3, (rr() - 0.5) * 0.4);
+        }
 
         // ---- The columns of the atrium (fluted, the founders' way) ----
+        const capitalGeo = new T.CylinderGeometry(0.6, 0.4, 0.74, 20);
         for (let y = 0; y < ROWS; y++) {
           for (let x = 0; x < COLS; x++) {
             if (cellAt(x, y) !== '#' || (x === ATRIUM.stele[0] && y === ATRIUM.stele[1])) continue;
             const col = SC.props.column(paint, stoneMat, { height: WALL_H - 0.7, seed: x * 9 + y });
             col.children.slice(2).forEach((ch) => col.remove(ch));   // no loose chunks on the flagstones she walks
             const cap = new T.Mesh(new T.BoxGeometry(1.0, 0.36, 1.0), stoneMat); cap.position.y = WALL_H - 0.32; cap.castShadow = true; col.add(cap);
+            // a capital carries it: the worn top of the shaft ends inside it
+            const capital = new T.Mesh(capitalGeo, stoneMat); capital.position.y = WALL_H - 0.86; capital.castShadow = true; col.add(capital);
             col.position.set(wx(x), 0, wz(y)); col.rotation.y = (x + y) * 0.7;
             scene.add(col);
           }
@@ -1233,6 +1412,19 @@
         const libCells = [];
         for (let y = 0; y < ROWS; y++) if (cellAt(0, y) === 'L') libCells.push(y);
         const libFlames = libCells.map((y) => [0, 1, 2].map((k) => { const s = new T.Sprite(new T.SpriteMaterial({ map: SC.tex.flame(), color: 0xffb070, transparent: true, opacity: 0.78, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); s.position.set(libX + 0.3, 1.3 + k * 1.1, wz(y) + (k - 1) * 0.6); s.userData.ph = y * 3 + k; scene.add(s); return s; })).flat();
+        // the fire climbs out of the shelves: tongues over their top, its glow on the wall and on the tower above
+        const lt = P.rng(31);
+        for (let i = 0; i < (lowPower ? 10 : 18); i++) {
+          const s = new T.Sprite(new T.SpriteMaterial({ map: SC.tex.flame(), color: 0xffa860, transparent: true, opacity: 0.62, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+          s.userData.k = 0.26 + lt() * 0.22; s.userData.tall = 1.5 + lt() * 0.8; s.userData.ph = 40 + i * 1.7;
+          s.position.set(libX + 0.3 + lt() * 0.3, 3.75 + 1.1 * s.userData.k * s.userData.tall + lt() * 0.3, libZ0 + 0.4 + lt() * (libLen - 0.8)); scene.add(s); libFlames.push(s);
+        }
+        const washes = [[13, 7.5, -HALF + 0.015, 3.9, 0.5], [14, 17, TW.x1 + 0.03, 9.5, 0.34]].map(([w, h, x, y, op]) => {
+          const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: glowTex, color: 0xff6a22, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, fog: false }));
+          m.position.set(x, y, (libZ0 + libZ1) / 2); m.rotation.y = Math.PI / 2; m.userData.op = op; m.renderOrder = 1; scene.add(m);
+          return m;
+        });
+        live.push((t, dt, still) => washes.forEach((m, i) => { m.material.opacity = m.userData.op * (still ? 1 : 0.86 + 0.1 * Math.sin(t * 5.1 + i) + 0.07 * Math.sin(t * 13 + i * 2)); }));
 
         // ---- The fuel on the floor: rush mats, fallen scrolls, beams down from the roof; each burns, then is ash ----
         const matTex = P.canvasTex(128, 128, (g, w) => {
@@ -1288,6 +1480,80 @@
           }
         }
 
+        // ---- What stands in the atrium and round it: all of it against the walls or outside them (the flagstones are hers) ----
+        // kit props are taken apart into one group, so those of one kind become a single draw at the end
+        const dress = new T.Group(), looks = {};
+        scene.add(dress);
+        try {
+          const put = (prop, look, x, y, z, ry, s, shade) => {
+            prop.position.set(x, y, z); prop.rotation.y = ry || 0; if (s) prop.scale.multiplyScalar(s);
+            prop.updateMatrixWorld(true);
+            const meshes = [], mats = [];
+            prop.traverse((o) => { if (o.isMesh) meshes.push(o); });
+            meshes.forEach((m) => {
+              if (mats.indexOf(m.material) < 0) mats.push(m.material);
+              const id = look + mats.indexOf(m.material);
+              m.material = looks[id] || (looks[id] = m.material);
+              m.matrixWorld.decompose(m.position, m.quaternion, m.scale); m.castShadow = shade !== false; dress.add(m);
+            });
+          };
+          const W0 = -HALF + 0.34, E0 = HALF - 0.34;
+          // amphorae in the corners, along the east wall and on the benches; small ones in the pigeonholes
+          [[E0, 0, -HALF + 0.36, 0.95], [E0, 0, -5.35, 1.05], [E0 + 0.04, 0, -4.6, 0.8], [W0, 0, -HALF + 0.36, 1], [E0, 0, HALF - 0.45, 0.9], [HALF - 0.21, 0.46, 4.5, 0.7], [-6.5, 0.46, -HALF + 0.21, 0.66],
+            [-HALF + 0.22, 0.1, 1.95, 0.5], [-HALF + 0.22, 0.95, 3.15, 0.5], [-HALF + 0.22, 1.8, 1.9, 0.46], [-HALF + 0.22, 0.1, 4.3, 0.52]]
+            .forEach(([x, y, z, sc], i) => put(SC.props.amphora(paint, { seed: 3 }), 'amphora', x, y, z, i * 1.3, sc));
+          [[HALF - 0.22, 0.46, 5.9, 0.78], [-7.6, 0.46, -HALF + 0.22, 0.8], [W0 + 0.02, 0.46, HALF - 0.42, 0.74]].forEach(([x, y, z, sc], i) => put(SC.props.sack(paint), 'sack', x, y, z, i * 2.1, sc));
+          [[W0 + 0.02, 0, HALF - 0.42, 0.2, 1], [-4.5, 0.46, -HALF + 0.22, 0.1, 0.8]].forEach(([x, y, z, ry, sc]) => put(SC.props.crate(paint), 'crate', x, y, z, ry, sc));
+          // unburnt scrolls in the pigeonholes
+          const spareScrolls = new T.InstancedMesh(new T.CylinderGeometry(0.05, 0.05, 0.36, 7), scrollMat, 16);
+          const sq = P.rng(64);
+          for (let i = 0; i < 16; i++) {
+            dummy.position.set(-HALF + 0.2 + sq() * 0.06, [0.15, 1.0, 1.85][i % 3] + Math.floor(sq() * 2) * 0.1, 1.55 + Math.floor(sq() * 3) * 1.2 + sq() * 0.75);
+            dummy.rotation.set(0, (sq() - 0.5) * 0.5, Math.PI / 2); dummy.updateMatrix();
+            spareScrolls.setMatrixAt(i, dummy.matrix);
+          }
+          scene.add(spareScrolls);
+          // outside: crags under the cliff and off to the sides (never south, where she may swing the camera low), and a column lying where it fell
+          [[-21, 3.5, 1.7, 21], [21.5, 8.5, 1.9, 8], [-26, 9, 2.6, 5], [27, 15, 2.3, 6], [-6, -14.4, 1.3, 9], [7.5, -14.8, 1.7, 12], [25, -10, 3.2, 3]]
+            .forEach(([x, z, sc, seed]) => put(SC.props.rocks(paint, { seed, scale: sc, count: 4 }), 'rock', x, land ? land.heightAt(x, z) : 0, z, seed, 0, false));
+          if (looks.rock0) looks.rock0.color.setHex(0x0c0c16);
+          const fallen = SC.props.column(paint, stoneMat, { height: 3.4, seed: 5 });
+          fallen.children.slice(2).forEach((ch) => fallen.remove(ch));
+          fallen.rotation.z = Math.PI / 2;
+          put(fallen, 'column', -3.2, 0.36, HALF + 3.4, 0.28, 0, false);
+
+          // ---- Lamps the Servant left burning on the pilasters: a bronze cup on its bracket, a flame, a pool of light on the stone ----
+          // (none on the pilaster behind the well: in the closing film the Servant's staff stands against that one)
+          const lamps = [['n', -9], ['e', -7.6], ['e', -3.1], ['e', 3.1]].map(([wall, u], i) => {
+            off(wall, u - 0.035, u + 0.035, 2.62, 2.68, 0.6, bronze, 0.26);
+            off(wall, u - 0.12, u + 0.12, 2.68, 2.8, 0.66, bronze, 0.42);
+            const at = wall === 'n' ? [u, -HALF + 0.54] : [HALF - 0.54, u];
+            const flame = new T.Sprite(new T.SpriteMaterial({ map: SC.tex.flame(), color: 0xffb070, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+            flame.position.set(at[0], 3.02, at[1]); flame.scale.set(0.26, 0.46, 1); scene.add(flame);
+            const halo = glow(0xff9a40); halo.material.opacity = 0.34; halo.position.set(at[0], 3.0, at[1]); halo.scale.set(1.5, 1.5, 1); scene.add(halo);
+            const pool = new T.Mesh(new T.PlaneGeometry(3.2, 3.6), new T.MeshBasicMaterial({ map: glowTex, color: 0xff8a3a, transparent: true, opacity: 0.3, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+            pool.position.set(wall === 'n' ? u : HALF - 0.275, 3.1, wall === 'n' ? -HALF + 0.275 : u); pool.rotation.y = wall === 'n' ? 0 : -Math.PI / 2; pool.renderOrder = 1; scene.add(pool);
+            return { flame, halo, pool, ph: i * 2.3 };
+          });
+          live.push((t, dt, still) => { if (!still) lamps.forEach((l) => {
+            const f = 1 + Math.sin(t * 9 + l.ph) * 0.1 + Math.sin(t * 23 + l.ph * 2) * 0.05;
+            l.flame.scale.set(0.26 * (2 - f), 0.46 * f, 1); l.halo.material.opacity = 0.34 * f; l.pool.material.opacity = 0.3 * f;
+          }); });
+
+          // ---- The Order's banners on the north wall, as over the gates, stirring in the heat ----
+          const banners = [-3, 3].map((x) => { const b = SC.props.banner(paint, { width: 0.9, height: 2.5, wind: [0.25, 0, 0.45] }); b.position.set(x, 5.44, -HALF + 0.44); scene.add(b); return b; });
+          live.push((t, dt, still) => { if (!still) banners.forEach((b) => b.userData.update(t)); });
+
+          // ---- The moon comes in over the east wall, where the roof was: cold shafts through the smoke (fainter while she steers the crossing) ----
+          const shafts = SC.beams(scene, { count: lowPower ? 2 : 3, x0: 1.5, dx: 3.3, y: 5.2, z: 0, tilt: -0.62, opacity: 0.1, seed: 5 });
+          shafts.meshes.forEach((m, i) => { m.material.color.setHex(0x9fb6ff); m.scale.y = 0.5; m.position.z = [-7.6, -2.2, 3.4][i]; });
+          live.push((t, dt, still) => {
+            const k = fireOpen() && !over() ? 0.4 : 1;
+            shafts.meshes.forEach((m) => { m.userData.base = 0.1 * k; if (still) m.material.opacity = m.userData.base; });
+            if (!still) shafts.update(t);
+          });
+        } catch (e) {}   // the game needs none of it
+
         // ---- The hatch of the well in the far corner: a bronze lid on a stone ring, the dark under it ----
         const well = new T.Group();
         const slabShape = new T.Shape();
@@ -1300,7 +1566,6 @@
         const shaft = new T.Mesh(new T.CylinderGeometry(0.92, 0.92, 3.4, 28, 1, true), new T.MeshStandardMaterial({ color: 0x2a1c14, roughness: 1, side: T.BackSide }));
         shaft.position.y = -1.66; well.add(shaft);
         const wellFloor = new T.Mesh(new T.CircleGeometry(0.92, 28), new T.MeshBasicMaterial({ color: 0x050302 })); wellFloor.rotation.x = -Math.PI / 2; wellFloor.position.y = -3.3; well.add(wellFloor);
-        const bronze = paint({ color: 0x8a6430, metalness: 0.45, roughness: 0.42, emissive: 0x1a0e04 }, 0xffd08a, 0.4);
         const hinge = new T.Group(); hinge.position.set(0, 0.12, -0.92); well.add(hinge);
         const lid = new T.Group(); lid.position.z = 0.92; hinge.add(lid);
         const lidDisc = new T.Mesh(new T.CylinderGeometry(0.94, 0.94, 0.08, 32), bronze); lidDisc.castShadow = true; lid.add(lidDisc);
@@ -1348,10 +1613,25 @@
             });
             flames = window.EclipseFX.particles(scene, { max: lowPower ? 700 : 1400, additive: true, wind: [0.2, 0, -0.12] });
             smoke = window.EclipseFX.particles(scene, { max: lowPower ? 320 : 600, wind: [0.35, 0, -0.25], renderOrder: 4 });
+            // the smoke that stood over Tower II like a black tree: it climbs the tower's face and leans away north, never over her floor
+            const plume = window.EclipseFX.particles(scene, { max: lowPower ? 60 : 110, wind: [0.03, 0, -0.3], renderOrder: 4 });
+            let plumeAcc = 0;
+            live.push((t, dt, still) => {
+              plumeAcc += dt * (lowPower || still ? 3 : 5);
+              while (plumeAcc >= 1) {
+                plumeAcc -= 1;
+                const z = libZ0 + Math.random() * libLen;
+                plume.emit({ x: -HALF + 0.3, y: 5.4, z }, 1, { color: 0x0e0b0a, size: [2.6, 4], grow: 3, speed: [0.05, 0.3], up: [1.6, 2.4], gravity: 0.22, drag: 0.1, life: [10, 14], alpha: 0.6, fadeIn: 0.12, spread: 1.4 });
+                flames.emit({ x: -HALF + 0.7, y: 4.4, z }, 1, { color: 0xffa040, size: [0.05, 0.11], grow: 1, speed: [0.1, 0.5], up: [1.8, 3.2], gravity: 0.15, drag: 0.35, life: [3, 5.5], alpha: 0.95, fadeIn: 0.05, spread: 0.8 });
+              }
+              plume.update(dt, camera, renderer);
+            });
           }
         } catch (e) { fx = null; }
+        // every block of one stone becomes one draw
+        try { [shell, around, dress].forEach((g) => SC.bake(g, { shallow: true })); } catch (e) {}
 
-        return { T, renderer, scene, camera, lowPower, hemi, fireKey, libLight, fireLights, floor, stele, pivot, frontFace, backFace, crack, chalk, chalkCv, chalkTex, knockRings, knockNext: 0,
+        return { T, renderer, scene, camera, lowPower, live, hemi, fireKey, libLight, fireLights, floor, stele, pivot, frontFace, backFace, crack, chalk, chalkCv, chalkTex, knockRings, knockNext: 0,
           libFlames, libScrolls, emberWood, charMat, ashMat, cells, numTex, well, hinge, wellGlow, wellLight, servant, H, hermes: H && H.hermes, lamp, rings, fx, flames, smoke,
           ray: new T.Raycaster(), floorPlane: new T.Plane(new T.Vector3(0, 1, 0), -0.06), hMove: null, hGoal: null, steleAngle: 0, lidOpen: 0, servantRise: 0, chalkKey: null, libAcc: 0,
           cam: { yaw: 0, pitch: 0.9, dist: 18, tYaw: 0, tPitch: 0.9, tDist: 18, yaw0: 0, dist0: 18, p: null, l: null } };
@@ -1656,7 +1936,8 @@
         // the library: tall flames that never die down, embers flying up the wall
         G.libFlames.forEach((s) => {
           const fl = rm ? 1 : 1 + Math.sin(t * 8 + s.userData.ph) * 0.12 + Math.sin(t * 21 + s.userData.ph * 3) * 0.06;
-          s.scale.set(1.5 * (2 - fl), 2.4 * fl, 1);
+          const k = s.userData.k || 1;
+          s.scale.set(1.5 * (2 - fl) * k, 2.4 * fl * k * (s.userData.tall || 1), 1);
         });
         G.emberWood.emissiveIntensity = rm ? 0.7 : 0.6 + 0.2 * Math.sin(t * 3.1) + 0.1 * Math.sin(t * 11);
         G.charMat.emissiveIntensity = rm ? 0.6 : 0.5 + 0.2 * Math.sin(t * 5.3);
@@ -1670,6 +1951,8 @@
           }
           if (G.fx && Math.random() < dt * 3) G.fx.sparks.emit({ x: -HALF + 1, y: 1 + Math.random() * 2.5, z: wz(1) + Math.random() * S * 3 }, 2, { color: 0xffb050, size: [0.04, 0.08], speed: [0.2, 0.8], up: [1.2, 2.6], life: [1.2, 2.2], alpha: 0.95, gravity: 0.15, drag: 0.6, spread: 0.6 });
         }
+        // the scenery round the game: the sky, the lamps, the banners, the shafts of the moon, the smoke over the tower
+        G.live.forEach((fn) => fn(t, dt, rm));
         // the light of the fire: the library always, and three lights that follow the flagstones burning nearest Hermes
         G.libLight.intensity = rm ? 3.2 : 3.0 + Math.sin(t * 13) * 0.25 + Math.sin(t * 5.1) * 0.3;
         G.fireKey.intensity = rm ? 0.85 : 0.8 + Math.sin(t * 9.7) * 0.06 + Math.sin(t * 3.3) * 0.06;
@@ -1905,6 +2188,8 @@
         }
       }
       function stopHubScroll(e) {
+        // the reward card may scroll (it is taller than the screen on a laptop); the stage and the map behind must not
+        if (e.target.closest && e.target.closest('.chasm3d-reward')) return;
         const panel = el.dispatch && el.dispatch.closest('.chasm3d-panel');
         if (panel && panel.contains(e.target) && (panel.scrollHeight > panel.clientHeight + 1 || panel.parentElement.scrollHeight > panel.parentElement.clientHeight + 1)) return;
         if (el.howto && el.howto.contains(e.target)) return;

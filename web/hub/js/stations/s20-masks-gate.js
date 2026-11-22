@@ -704,25 +704,35 @@
         const flameMap = SC.tex.flame();
         const flame = (x, y, z, s) => { const f = new T.Sprite(new T.SpriteMaterial({ map: flameMap, color: 0xffc070, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); f.scale.set(0.09 * s, 0.18 * s, 1); f.position.set(x, y, z); scene.add(f); return f; };
 
-        // ---- Night on the plateau: a cold moon, the gate's two braziers ----
-        const hemi = new T.HemisphereLight(0x6a72a8, 0x1a0c10, 0.22);
-        scene.add(hemi);
-        const moon = new T.DirectionalLight(0xaab8ff, 0.45);
-        moon.position.set(-6, 12, 10); moon.target.position.set(0, 0, 0);
-        moon.castShadow = true; moon.shadow.mapSize.set(lowPower ? 1024 : 2048, lowPower ? 1024 : 2048);
-        Object.assign(moon.shadow.camera, { left: -9, right: 9, top: 9, bottom: -3, near: 1, far: 40 });
-        moon.shadow.bias = -0.0005;
-        scene.add(moon); scene.add(moon.target);
+        // ---- Night on the plateau: a cold moon high behind thin cloud, the gate's two braziers ----
+        // The moon gives its light but shows no disc: the only moon to be seen here is the one in Fragment I.
+        const NIGHT = 0x1b1b44;   // the sky's horizon as it shows: outside, the plateau melts into it
+        const sky = SC.sky(scene, { zenith: 0x04041a, mid: 0x11123c, horizon: NIGHT, glow: 0x2a3474, sun: [-0.36, 0.72, 0.6],
+          cloudA: new T.Color(0.16, 0.17, 0.34), cloudB: new T.Color(0.38, 0.4, 0.62), cloudK: 0.55, disc: new T.Color(0.19, 0.23, 0.45) });
+        // the fill and the rim belong to the open night: drawFrame raises them outside and puts them out in the corridor
+        const lit = SC.lights(scene, { key: 0xaab8ff, keyI: 0.45, kx: -6, ky: 12, kz: 10, tx: 0, tz: 0, fill: 0x5660b4, fillI: 0, back: 0x7484e6, backI: 0,
+          sky: 0x6a72a8, ground: 0x1a0c10, hemi: 0.22, amb: 0, shadowExtent: 11, shadowSize: lowPower ? 1024 : 2048 });
         const stars = new T.BufferGeometry(), sp = [], sr = P.rng(2020);
-        for (let i = 0; i < 900; i++) { const u = sr() * Math.PI * 2, v = sr() * 1.2; sp.push(Math.sin(v) * Math.cos(u) * 80, 10 + Math.cos(v) * 60, Math.sin(v) * Math.sin(u) * 80); }
+        for (let i = 0; i < 1300; i++) { const u = sr() * Math.PI * 2, v = sr() * 1.42; sp.push(Math.sin(v) * Math.cos(u) * 100, 6 + Math.cos(v) * 78, Math.sin(v) * Math.sin(u) * 100); }
         stars.setAttribute('position', new T.Float32BufferAttribute(sp, 3));
         scene.add(new T.Points(stars, new T.PointsMaterial({ color: 0xe6e8ff, size: 0.3, sizeAttenuation: true, fog: false })));
 
-        // the plateau before the gate, and the stage floor of the corridor
-        const sand0 = SC.tex.sand(20), sand = { map: sand0.map.clone(), bump: sand0.bump.clone() };   // the textures are shared: clone before repeating
-        [sand.map, sand.bump].forEach((t) => { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(10, 10); });
-        const ground = new T.Mesh(new T.PlaneGeometry(60, 40), paint({ map: sand.map, bumpMap: sand.bump, bumpScale: 0.6, color: 0x2e262c }));
-        ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, 18); ground.receiveShadow = true; scene.add(ground);
+        // the plateau: low swells of wind-packed sand round a level shelf that carries the gate and all that stands behind it
+        const LAND_Z = -1, LAND_K = 0.5;
+        const land = SC.terrain(scene, paint, { seed: 20, flatRadius: 15.5, size: 200, segments: lowPower ? 96 : 128 });
+        land.mesh.position.z = LAND_Z; land.mesh.scale.y = LAND_K;
+        land.mesh.material.color.setHex(0x3a3858); land.mesh.material.bumpScale = 0.6;   // packed hard: the wind leaves little ripple on it
+        const coldRim = (mat, k) => { if (mat.userData.rim) mat.userData.rim.value.set(0x8088d0).multiplyScalar(k); };   // the kit's rim is the desert sun's
+        coldRim(land.mesh.material, 0.1);
+        const groundAt = (x, z) => land.heightAt(x, z - LAND_Z) * LAND_K;
+        // under the tower the land is let down a little: seen from the gate, the corridor's boards must never flicker against it
+        const lp = land.mesh.geometry.attributes.position;
+        for (let i = 0; i < lp.count; i++) if (lp.getZ(i) + LAND_Z < -0.05 && Math.abs(lp.getX(i)) < 6.5) lp.setY(i, -1.2);
+        SC.ridges(scene, { horizon: NIGHT, rings: [
+          { R: 86, h: 9, seed: 20, col: SC.util.hex(0x1d1c46), haze: 0.5 },
+          { R: 106, h: 16, seed: 27, col: SC.util.hex(0x141434), haze: 0.7 }
+        ] });
+        // and the stage floor of the corridor
         const wood = SC.tex.wood(0x5a3424, 20).clone();
         wood.needsUpdate = true; wood.wrapS = wood.wrapT = T.RepeatWrapping; wood.repeat.set(2, 9);
         const boards = new T.Mesh(new T.PlaneGeometry(COR_W, -COR_END - 0.2), paint({ map: wood, color: 0x4a3028 }));
@@ -733,12 +743,175 @@
         [-1, 1].forEach((sd) => {
           const col = SC.props.column(paint, stoneMat, { height: GATE_H - 0.2, seed: 20 + sd });
           col.position.set(sd * (GATE_W / 2 + 0.45), 0, 0.2); col.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(col);
-          // the wall goes on beyond the arch, out of the light
-          solid(new T.BoxGeometry(12, GATE_H + 2.2, 1.2), stoneMat, sd * (GATE_W / 2 + 6.9), (GATE_H + 2.2) / 2, -0.4);
         });
         const lintel = solid(new T.TorusGeometry(GATE_W / 2 + 0.45, 0.32, 10, 40, Math.PI), stoneMat, 0, GATE_H - 1.2, 0.2);
         lintel.scale.y = 0.45;
-        solid(new T.BoxGeometry(GATE_W + 3, 1.4, 1.2), stoneMat, 0, GATE_H + 0.9, -0.4);
+
+        // ---- The foot of Tower III round the arch: cut stone, a pier and a hanging cloth on each side, a carved band, a cornice ----
+        const rep = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry); return c; };   // the textures are shared: clone before repeating
+        // the broad walls are of large cut stone with fine joints (the kit's coursed masonry reads as brick at this size)
+        const cutStone = (relief) => {
+          const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+          const g = cv.getContext('2d'), r = P.rng(2026);
+          g.fillStyle = relief ? '#2c2c2c' : '#4c4654'; g.fillRect(0, 0, 512, 512);
+          for (let row = 0; row < 8; row++) for (let k = -1; k < 4; k++) {
+            const x = k * 128 + (row & 1) * 64, y = row * 64, tone = r();
+            const draw = (dx) => {
+              if (relief) { const v = 176 + Math.round(tone * 40); g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; }
+              else g.fillStyle = 'rgb(' + Math.round(178 + tone * 34) + ',' + Math.round(168 + tone * 32) + ',' + Math.round(160 + tone * 30) + ')';
+              g.fillRect(x + dx + 2, y + 2, 124, 60);
+              g.fillStyle = relief ? 'rgba(255,255,255,0.35)' : 'rgba(255,250,240,0.16)'; g.fillRect(x + dx + 2, y + 2, 124, 3);
+              g.fillStyle = relief ? 'rgba(0,0,0,0.35)' : 'rgba(40,30,40,0.2)'; g.fillRect(x + dx + 2, y + 58, 124, 4);
+            };
+            draw(0); if (x + 128 > 512) draw(-512);   // a block that runs off the right edge comes back on the left, so the wall tiles
+          }
+          for (let i = 0; i < 2600; i++) { g.fillStyle = (r() < 0.5 ? 'rgba(0,0,0,' : 'rgba(255,255,255,') + (0.03 + r() * 0.06) + ')'; g.fillRect(r() * 512, r() * 512, 1 + r() * 2, 1 + r() * 2); }
+          if (!relief) for (let i = 0; i < 9; i++) {   // old rain has left its stains
+            const x = r() * 512, y = r() * 512, rad = 40 + r() * 70, gr = g.createRadialGradient(x, y, 2, x, y, rad);
+            gr.addColorStop(0, 'rgba(40,34,50,0.2)'); gr.addColorStop(1, 'rgba(40,34,50,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+          }
+          const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8;
+          if (!relief) t.encoding = T.sRGBEncoding;
+          return t;
+        };
+        const ashlar = { map: cutStone(false), bump: cutStone(true) }, rough = SC.tex.masonry(20, 6, 4), long = SC.tex.masonry(22, 1, 3);
+        const coursed = (ms, rx, ry, color) => paint({ map: rep(ms.map, rx, ry), bumpMap: rep(ms.bump, rx, ry), bumpScale: 1.1, color }, 0xb8c0ff, 0.1);
+        const FRONT_W = 11.6, FRONT_H = 8.2, PIER_X = 5.72, BAY_X = 9.4;   // half the width of the front, its height, the middle of a pier and of the bay beyond it
+        const wallMat = coursed(ashlar, 1.9, 2.3, 0x5a5674), pierMat = coursed(rough, 1.1, 3.1, 0x5e5878), trimMat = paint({ color: 0x3e3a54 }, 0xb8c0ff, 0.14);
+        const bandMat = coursed(long, 4, 1, 0x646080), flankMat = coursed(ashlar, 7.5, 2.3, 0x46425e);   // the long stones of a plinth or a cornice
+        // The depth buffer behind the post look is coarse (about a hand at twenty paces): whatever lies on a wall stands well clear of it
+        const voidMat = new T.MeshBasicMaterial({ color: 0x0a0814, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -1 });
+        const wingMat = coursed(rough, 0.8, 3.1, 0x545070), turretMat = coursed(ashlar, 2.2, 3.5, 0x545070), roofMat = paint({ color: 0x1c2038 }, 0x8e9cff, 0.25);
+        const stone = (w, h, d, mat, x, y, z) => solid(new T.BoxGeometry(w, h, d), mat, x, y, z);
+        // a mass too far or too high for the moon's shadow map: it neither casts nor takes one
+        const mass = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); scene.add(m); return m; };
+        const put = new T.Object3D();
+        const many = (geo, mat, list, shadow) => {   // list of [x, y, z, yaw]
+          const m = new T.InstancedMesh(geo, mat, list.length);
+          list.forEach((q, i) => { put.position.set(q[0], q[1], q[2]); put.rotation.set(0, q[3] || 0, 0); put.updateMatrix(); m.setMatrixAt(i, put.matrix); });
+          m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; m.castShadow = !!shadow; scene.add(m);
+          return m;
+        };
+        const archGeo = (w, h) => { const s = new T.Shape(), r = w / 2; s.moveTo(-r, 0); s.lineTo(r, 0); s.lineTo(r, h - r); s.absarc(0, h - r, r, 0, Math.PI, false); s.lineTo(-r, 0); return new T.ShapeGeometry(s, 10); };
+        const banners = [];
+        [-1, 1].forEach((sd) => {
+          stone(FRONT_W - 4.8, FRONT_H, 1.2, wallMat, sd * (4.8 + FRONT_W) / 2, FRONT_H / 2, -0.4);
+          // the pier and its wing stand proud of the wall: when the gate is open, the half of the wall of masks that slid aside is behind them
+          stone(2.05, 5.9, 0.3, pierMat, sd * PIER_X, 3.65, 0.35);
+          stone(1.5, 5.9, 0.22, wingMat, sd * 7.495, 3.65, 0.31);
+          stone(FRONT_W + 0.15 - 4.95, 0.7, 0.55, bandMat, sd * (FRONT_W + 0.15 + 4.95) / 2, 0.35, 0.475);
+          stone(FRONT_W + 0.1 - 4.7, 0.3, 0.5, bandMat, sd * (FRONT_W + 0.1 + 4.7) / 2, 6.75, 0.45);
+          // a round stair turret closes each corner of the front and stands up against the stars
+          solid(new T.CylinderGeometry(1.25, 1.32, 12.6, 22, 1, true), turretMat, sd * (FRONT_W + 0.2), 6.3, -0.2);
+          solid(new T.CylinderGeometry(1.5, 1.3, 0.4, 22), bandMat, sd * (FRONT_W + 0.2), 12.6, -0.2);
+          mass(new T.ConeGeometry(1.62, 2.9, 22), roofMat, sd * (FRONT_W + 0.2), 14.25, -0.2);
+          // between the pier and the turret, a blind niche with an urn in it
+          const niche = new T.Mesh(archGeo(1.3, 3.4), voidMat); niche.position.set(sd * BAY_X, 1.7, 0.33); scene.add(niche);
+          const hood = solid(new T.TorusGeometry(0.73, 0.09, 8, 20, Math.PI), trimMat, sd * BAY_X, 4.45, 0.36);
+          hood.scale.z = 2;
+          hood.castShadow = false;
+          [-1, 1].forEach((j) => stone(0.18, 2.75, 0.34, trimMat, sd * BAY_X + j * 0.73, 3.075, 0.37));
+          stone(1.75, 0.14, 0.62, trimMat, sd * BAY_X, 1.63, 0.51);
+          try {
+            const urn = SC.props.amphora(paint, { scale: 1.35, body: 0x6a6480, band: 0x2a2440, seed: 20 });
+            urn.position.set(sd * BAY_X, 1.7, 0.52); urn.rotation.y = sd * 0.7; scene.add(urn);
+          } catch (e) { /* the niche stays empty */ }
+          // a long cloth with the Order's sign hangs on the pier, over the brazier, and takes the wind
+          try {
+            const b = SC.props.banner(paint, { width: 0.9, height: 3.0, color: 0x4a2058, color2: 0x36163f, wind: [0.7, 0, 1.5] });
+            b.position.set(sd * PIER_X, 6.5, 0.72); scene.add(b);
+            banners.push(b);
+          } catch (e) { /* bare stone */ }
+          // the flank of the tower goes back into the dark
+          mass(new T.BoxGeometry(1.2, FRONT_H, 28), flankMat, sd * (FRONT_W - 0.6), FRONT_H / 2, -15);
+        });
+        stone(9.6, FRONT_H - 6.6, 1.2, coursed(ashlar, 2.7, 0.45, 0x5a5674), 0, (FRONT_H + 6.6) / 2, -0.4);
+        stone(0.5, 0.7, 0.45, trimMat, 0, 7.12, 0.45);   // the keystone
+        stone(FRONT_W * 2 + 0.3, 0.12, 0.34, bandMat, 0, 7.46, 0.3);
+        // the band under the cornice: lozenges cut in the stone, one raised and one sunk, like a harlequin's coat
+        const lozenges = (relief) => {
+          const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+          const g = cv.getContext('2d');
+          g.fillStyle = relief ? '#707070' : '#aaa3b8'; g.fillRect(0, 0, 256, 128);
+          for (let i = -1; i <= 8; i++) {
+            const cx = i * 32, up = (i & 1) === 0;
+            g.beginPath(); g.moveTo(cx, 12); g.lineTo(cx + 32, 64); g.lineTo(cx, 116); g.lineTo(cx - 32, 64); g.closePath();
+            g.fillStyle = relief ? (up ? '#d8d8d8' : '#3c3c3c') : (up ? '#d2cbe0' : '#847d98'); g.fill();
+            g.lineWidth = 4; g.strokeStyle = relief ? '#181818' : '#5a5470'; g.stroke();
+          }
+          g.fillStyle = relief ? '#b0b0b0' : '#bcb5ca'; g.fillRect(0, 0, 256, 9); g.fillRect(0, 119, 256, 9);
+          const t = new T.CanvasTexture(cv); t.wrapS = T.RepeatWrapping; t.repeat.set(6, 1); t.anisotropy = 8;
+          if (!relief) t.encoding = T.sRGBEncoding;
+          return t;
+        };
+        stone(FRONT_W * 2, 0.46, 0.12, paint({ map: lozenges(false), bumpMap: lozenges(true), bumpScale: 1.2, color: 0x6a6686 }, 0xb8c0ff, 0.1), 0, 7.75, 0.26);
+        many(new T.BoxGeometry(0.15, 0.17, 0.24), bandMat, Array.from({ length: 72 }, (_, i) => [-FRONT_W + 0.16 + i * (FRONT_W * 2 - 0.32) / 71, FRONT_H - 0.1, 0.32]), true);
+        stone(FRONT_W * 2 + 1, 0.3, 1.05, bandMat, 0, FRONT_H + 0.15, 0.22);
+        // a parapet with a post and an urn every few paces
+        stone(FRONT_W * 2, 0.7, 0.35, coursed(ashlar, 6.4, 0.2, 0x5a5674), 0, FRONT_H + 0.65, 0.1);
+        const posts = Array.from({ length: 9 }, (_, i) => -FRONT_W + 0.26 + i * (FRONT_W * 2 - 0.52) / 8);
+        many(new T.BoxGeometry(0.52, 0.95, 0.52), trimMat, posts.map((x) => [x, FRONT_H + 0.775, 0.1]));
+        many(new T.LatheGeometry([[0.001, 0], [0.13, 0.02], [0.07, 0.1], [0.2, 0.3], [0.21, 0.42], [0.11, 0.54], [0.15, 0.6], [0.001, 0.62]].map((q) => new T.Vector2(q[0], q[1])), 12), trimMat, posts.map((x) => [x, FRONT_H + 1.25, 0.1]));
+
+        // ---- The tower above: a house with a row of blind arches over the gate, then the round tower and its pointed roof ----
+        const TIER_Y = FRONT_H + 1.0, TIER_H = 4.4, DRUM_Y = TIER_Y + TIER_H + 0.3, DRUM_H = 12, DRUM_Z = -10, DRUM_R = 6.6;   // the house is kept low, so that the round tower shows when she looks up
+        const upperMat = coursed(ashlar, 5.6, 1.2, 0x403c58);
+        mass(new T.BoxGeometry(FRONT_W * 2 - 2.8, TIER_H, 26), upperMat, 0, TIER_Y + TIER_H / 2, -15.5);
+        mass(new T.BoxGeometry(FRONT_W * 2 - 2, 0.35, 26.8), bandMat, 0, TIER_Y + TIER_H + 0.17, -15.5);
+        many(archGeo(1.2, 3.2), voidMat, Array.from({ length: 9 }, (_, i) => [-8.8 + i * 2.2, TIER_Y + 0.6, -2.24]));
+        many(new T.CylinderGeometry(0.17, 0.19, 3.3, 10), trimMat, Array.from({ length: 10 }, (_, i) => [-9.9 + i * 2.2, TIER_Y + 2.25, -2.2]));
+        mass(new T.BoxGeometry(17, 24, 11), coursed(ashlar, 4.7, 6.7, 0x343048), 0, 12, -23.5);   // the stage house at the back
+        mass(new T.CylinderGeometry(DRUM_R - 0.2, DRUM_R + 0.2, DRUM_H, 40, 1, true), coursed(ashlar, 11.5, 3.3, 0x3c3854), 0, DRUM_Y + DRUM_H / 2, DRUM_Z);
+        const round = (n, r, y, turn) => Array.from({ length: n }, (_, i) => { const a = (i + (turn || 0)) / n * Math.PI * 2; return [Math.sin(a) * r, y, DRUM_Z + Math.cos(a) * r, a]; });
+        many(new T.BoxGeometry(0.45, DRUM_H, 0.9), trimMat, round(16, DRUM_R + 0.25, DRUM_Y + DRUM_H / 2));
+        many(archGeo(0.8, 3.0), voidMat, round(16, DRUM_R + 0.4, DRUM_Y + 2.2, 0.5));
+        mass(new T.CylinderGeometry(DRUM_R + 0.5, DRUM_R + 0.25, 0.45, 40), trimMat, 0, DRUM_Y + DRUM_H + 0.22, DRUM_Z);
+        const roofTop = DRUM_Y + DRUM_H + 0.45 + 5.2;
+        mass(new T.ConeGeometry(DRUM_R + 0.7, 5.2, 40), roofMat, 0, roofTop - 2.6, DRUM_Z);
+        mass(new T.CylinderGeometry(0.05, 0.09, 3.2, 8), trimMat, 0, roofTop + 1.5, DRUM_Z);
+
+        // ---- Before the gate: a half round of old flagstones, a worn sill, the last slabs of the road, rocks and dry scrub ----
+        const flags = SC.tex.flagDisc(5);
+        const court = new T.Mesh(new T.CircleGeometry(9.6, 48, Math.PI, Math.PI),
+          paint({ map: flags.map, bumpMap: flags.bump, bumpScale: 1.1, alphaTest: 0.5, color: 0x4e4a66, polygonOffset: true, polygonOffsetFactor: -2 }, 0xb8c0ff, 0.08));
+        court.rotation.x = -Math.PI / 2; court.position.set(0, 0.012, 0.2); court.receiveShadow = true; scene.add(court);
+        stone(GATE_W + 1.3, 0.03, 1.5, paint({ color: 0x4a4662, polygonOffset: true, polygonOffsetFactor: -4 }), 0, 0.004, -0.05).castShadow = false;
+        const rr = P.rng(2041), slabs = [];
+        for (let z = 9.6; z < 46; z += 0.98) [-1.15, 0, 1.15].forEach((x) => { if (rr() < 0.82 - z * 0.008) { const sx = x + (rr() - 0.5) * 0.3, sz = z + (rr() - 0.5) * 0.25; slabs.push([sx, groundAt(sx, sz) + 0.02, sz, (rr() - 0.5) * 0.3]); } });
+        many(new T.PlaneGeometry(1.02, 0.8).rotateX(-Math.PI / 2), paint({ color: 0x46425c, polygonOffset: true, polygonOffsetFactor: -3 }, 0xb8c0ff, 0.08), slabs).receiveShadow = true;
+        let rockMat = null;
+        const crag = (x, z, scale, seed, turn) => {
+          const rk = SC.props.rocks(paint, { seed, scale, count: lowPower ? 3 : 5 });
+          rk.traverse((o) => {   // one cold stone for every rock of the plateau
+            if (!o.isMesh) return;
+            if (!rockMat) { rockMat = o.material; rockMat.color.setHex(0x46425e); coldRim(rockMat, 0.14); }
+            o.material = rockMat;
+          });
+          rk.position.set(x, groundAt(x, z) - 0.04, z); rk.rotation.y = turn; scene.add(rk);
+        };
+        // none of them stands where she can bring the camera (see bindPointer), nor between it and the wall of masks
+        [[-6.25, 1.05, 0.42, 3, 1.1], [6.2, 1.0, 0.36, 4, 2.6], [-13.6, 3.2, 1.3, 5, 0.4], [14.2, 3.8, 1.6, 6, 2.2], [-15, 9, 2.3, 7, 1.7], [15.6, 8.4, 2.0, 8, 0.2],
+          [-21, 1.5, 3.6, 9, 3.0], [22.5, 0.5, 3.2, 10, 1.2], [-31, -8, 5, 11, 0.7], [32, -12, 5.5, 12, 2.4],
+          [-7, 24, 2.4, 13, 0.5], [6.5, 30, 3.0, 14, 1.9], [-16, 36, 4, 15, 2.8], [14, 42, 4.5, 16, 0.9]].forEach((c) => crag(c[0], c[1], c[2], c[3], c[4]));
+        // pebbles, dry tufts and scrub over the plateau; whatever falls where the tower stands, or on the ground she can bring the
+        // camera down to (a tuft against the lens would hide the wall of masks), is put out of sight under the land
+        const kept = (x, z) => (z < 0.8 ? Math.abs(x) > FRONT_W + 2.5 : Math.hypot(x, z) > 19.5 || Math.abs(Math.atan2(x, z)) > 0.9);
+        SC.scatter(scene, paint, (x, z) => (kept(x, z) ? groundAt(x, z) : -40),
+          { cx: 0, cz: 6, clear: 6.8, pebbles: lowPower ? 150 : 260, tufts: lowPower ? 200 : 380, scrub: lowPower ? 12 : 22, seed: 20 })
+          .forEach((m) => { m.material.color.setHex(0x8682a6); coldRim(m.material, 0.05); });   // their colours are the day's
+        // the air: dust and blown sand crossing the forecourt, and a low mist lying against the flanks
+        let air = null;
+        try {
+          const n0 = scene.children.length;
+          air = SC.air(scene, { cz: 12, dust: lowPower ? 40 : 70, sand: lowPower ? 60 : 110, birds: 0, seed: 20 });
+          scene.children.slice(n0).forEach((o) => { if (o.isPoints) { o.material.color.set(0xa8a4d0); o.material.opacity *= 0.45; } });   // the kit's motes are lit by day
+        } catch (e) { air = null; }
+        const mistMap = SC.tex.soft();
+        const mist = [[-12, 4, 0], [13, 5, 1.4], [-17, 12, 2.6], [18, 13, 3.9], [-9, 22, 5.1], [10, 26, 0.7], [-24, -2, 2.2], [25, -4, 4.4]].map((q) => {
+          const s = new T.Sprite(new T.SpriteMaterial({ map: mistMap, color: 0x4c4e90, transparent: true, opacity: 0.1, depthWrite: false, fog: false }));
+          s.position.set(q[0], 0.9, q[1]); s.scale.set(11, 2.6, 1); s.userData = { x: q[0], ph: q[2] }; scene.add(s);
+          return s;
+        });
         // two braziers burn before the gate (each has its own fire and light)
         const braziers = [];
         [-1, 1].forEach((sd) => {
@@ -848,6 +1021,17 @@
           (parent || scene).add(g);
           return g;
         }
+        // the corridor is dressed like the house it belongs to: a wine runner on the boards, a skirting, a gilt rail under the ceiling, beams overhead
+        const runner = new T.Mesh(new T.PlaneGeometry(1.5, cLen - 0.7), paint({ map: rep(SC.tex.cloth(0x5a1626, 0x5a1626, 1, 20), 2, 18), color: 0x8a6a70, polygonOffset: true, polygonOffsetFactor: -4 }));
+        runner.rotation.x = -Math.PI / 2; runner.position.set(0, 0.008, cMid - 0.15); runner.receiveShadow = true; corridor.add(runner);
+        const darkWood = paint({ color: 0x24100f });
+        [-1, 1].forEach((sd) => {
+          const edge = new T.Mesh(new T.PlaneGeometry(0.05, cLen - 0.7), paint({ color: 0xb8862e, emissive: 0x1a0e02, polygonOffset: true, polygonOffsetFactor: -8 }));
+          edge.rotation.x = -Math.PI / 2; edge.position.set(sd * 0.66, 0.01, cMid - 0.15); corridor.add(edge);
+          solid(new T.BoxGeometry(0.06, 0.32, cLen), darkWood, sd * (COR_W / 2 - 0.03), 0.16, cMid, corridor).castShadow = false;
+          solid(new T.BoxGeometry(0.1, 0.1, cLen), gilt, sd * (COR_W / 2 - 0.05), COR_H - 0.3, cMid, corridor).castShadow = false;
+        });
+        many(new T.BoxGeometry(COR_W, 0.16, 0.2), darkWood, Array.from({ length: 9 }, (_, k) => [0, COR_H - 0.08, -0.55 - k * 1.75]));
         const candles = [];
         for (let k = 0; k < 8; k++) {
           const z = -1.4 - k * 1.75;
@@ -956,7 +1140,8 @@
           }
         } catch (e) { fx = null; }
 
-        return { T, renderer, scene, camera, lowPower, halves, poseMasks, poseGreat, great, lanterns, inst, stations, candles, corLights, braziers, niche, shard, shardGlow, shardLight,
+        return { T, renderer, scene, camera, lowPower, sky, lit, air, banners, mist, fogIn: new T.Color(0x07050e), fogOut: new T.Color(NIGHT), outK: -1,
+          halves, poseMasks, poseGreat, great, lanterns, inst, stations, candles, corLights, braziers, niche, shard, shardGlow, shardLight,
           speaker, signLine, H: HM, hermes: HM && HM.hermes, aurelia, lampLight, fx, dust, dustAcc: 0, gateOpen: 0, turning: false,
           hMove: null, aMove: null, spot: null, cam: { yaw: 0, pitch: 0, dist: 1, tYaw: 0, tPitch: 0, tDist: 1, p: null, l: null } };
       }
@@ -1189,6 +1374,21 @@
         if (G.fx) G.fx.frame(dt, G.camera);
         if (G.dust) G.dust.update(dt, G.camera, G.renderer);
         placeCamera(dt, now, false);
+        // outside, the night reaches to the far mesas and the moon rims the stone; in the corridor the dark stays close, as it was
+        const out = clamp((G.camera.position.z + 0.5) / 3, 0, 1);
+        if (out !== G.outK) {
+          G.outK = out;
+          G.scene.fog.color.copy(G.fogIn).lerp(G.fogOut, out);
+          G.scene.fog.near = 12 + 14 * out; G.scene.fog.far = 34 + 71 * out;
+          G.lit.fill.intensity = 0.1 * out; G.lit.back.intensity = 0.26 * out;
+        }
+        // the plateau's own life: clouds drift, the cloths take the wind, dust and mist cross the forecourt
+        if (out > 0 && !rm) {
+          G.sky.uniforms.uTime.value = t;
+          G.banners.forEach((b) => b.userData.update(t));
+          if (G.air) G.air.update(t, dt, false);
+          G.mist.forEach((s) => { s.position.x = s.userData.x + Math.sin(t * 0.05 + s.userData.ph) * 3; s.material.opacity = 0.1 + 0.04 * Math.sin(t * 0.21 + s.userData.ph * 2); });
+        }
         if (G.fx) G.fx.render(G.scene, G.camera, dt); else G.renderer.render(G.scene, G.camera);
         if (G.adapt) G.adapt(dt); else if (P.fitSpeed) G.adapt = P.fitSpeed(G.renderer);
       }
@@ -1304,6 +1504,8 @@
         }
       }
       function stopHubScroll(e) {
+        // the reward card may scroll (it is taller than the screen on a laptop); the stage and the map behind must not
+        if (e.target.closest && e.target.closest('.chasm3d-reward')) return;
         const panel = el.dispatch && el.dispatch.closest('.chasm3d-panel');
         if (panel && panel.contains(e.target) && (panel.scrollHeight > panel.clientHeight + 1 || panel.parentElement.scrollHeight > panel.parentElement.clientHeight + 1)) return;
         if (el.howto && el.howto.contains(e.target)) return;

@@ -26,6 +26,47 @@
 #modal-solstice-arch .solstice3d-aim.is-on { opacity: 1; transform: translate(-50%, 0); }
 #modal-solstice-arch .chasm3d-stage.is-night .solstice3d-aim { top: 74px; bottom: auto; white-space: normal; text-align: center; max-width: 86%; }   /* clear of the subtitles */
 
+/* part II: the numbers of the courtyard (columns along the arch, rows down the west wall) and the target over the altar.
+   They are drawn over the scene and follow it as she turns the camera; they never take the pointer. */
+#modal-solstice-arch .solstice-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; --sm: 26px; }
+#modal-solstice-arch .solstice-marks.is-on { opacity: 1; }
+#modal-solstice-arch .solstice-marks > span { position: absolute; left: 0; top: 0; will-change: transform; }
+#modal-solstice-arch .sm-n {
+  width: var(--sm); height: var(--sm); border-radius: 50%; display: grid; place-items: center;
+  font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: calc(var(--sm) * 0.56); line-height: 1; color: #f3d48a;
+  background: radial-gradient(circle at 36% 30%, #6b4418, #2c1a0b 72%); border: 1px solid rgba(236, 202, 125, 0.75);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(0, 0, 0, 0.28);
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+#modal-solstice-arch .sm-row { border-radius: 5px; }   /* rows are square plaques, columns are round: told apart at a glance */
+#modal-solstice-arch .sm-n.is-hot { color: #2c1a0b; background: radial-gradient(circle at 36% 30%, #fff1c4, #ecca7d 70%); box-shadow: 0 0 0 2px rgba(255, 236, 170, 0.5), 0 0 14px rgba(255, 214, 120, 0.9); }
+#modal-solstice-arch .sm-axis {
+  padding: 0 8px 0 0; font-family: 'Cinzel', Georgia, serif; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
+  color: #f3d48a; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.9);
+}
+#modal-solstice-arch .sm-axis-row { padding: 0 0 6px; writing-mode: vertical-rl; }
+#modal-solstice-arch .sm-target {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 12px 6px; border-radius: 10px; white-space: nowrap;
+  font-family: 'Cinzel', Georgia, serif; color: #fff1c4; background: rgba(44, 26, 11, 0.9); border: 1px solid rgba(236, 202, 125, 0.8);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55); transition: background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+#modal-solstice-arch .sm-target::after {
+  content: ''; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px; transform: translateY(-50%) rotate(45deg);
+  background: inherit; border-left: 1px solid rgba(236, 202, 125, 0.8); border-bottom: 1px solid rgba(236, 202, 125, 0.8);
+}
+#modal-solstice-arch .sm-target b { font-size: 0.82rem; letter-spacing: 0.05em; }
+#modal-solstice-arch .sm-target i { font-family: Georgia, serif; font-size: 0.74rem; font-style: italic; color: #ecca7d; }
+#modal-solstice-arch .sm-target.is-lit { color: #2c1a0b; background: #ffe6a0; box-shadow: 0 0 18px rgba(255, 214, 120, 0.95); }
+#modal-solstice-arch .sm-target.is-lit i { color: #5a3a12; }
+#modal-solstice-arch .chasm3d-stage.is-flat .solstice-marks, #modal-solstice-arch .chasm3d-stage.is-cine .solstice-marks { display: none; }
+@media (max-width: 760px) {
+  #modal-solstice-arch .sm-axis { display: none; }
+  #modal-solstice-arch .sm-target { padding: 3px 9px 4px; }
+  #modal-solstice-arch .sm-target b { font-size: 0.72rem; }
+  #modal-solstice-arch .sm-target i { font-size: 0.66rem; }
+}
+@media (prefers-reduced-motion: reduce) { #modal-solstice-arch .solstice-marks, #modal-solstice-arch .sm-n, #modal-solstice-arch .sm-target { transition: none; } }
+
 /* the panel: the sigil, then the part she is in */
 #modal-solstice-arch .laby3d-sigil { display: flex; flex-direction: column; gap: 8px; }
 #modal-solstice-arch .laby3d-sigil.is-collapsed .laby3d-input,

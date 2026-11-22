@@ -65,7 +65,7 @@
     .calm-panel .calm-sr { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important;
       overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; border: 0 !important; }
     .calm-panel.calm-won .calm-track { opacity: 0.85; }
-    .calm-panel .chasm3d-help { align-self: center; opacity: 0.8; }
+    .calm-panel .chasm3d-help { align-self: stretch; width: 100%; opacity: 0.8; }   /* fills the panel from side to side (Operator, 21 Nov 2026) */
     .calm-panel .chasm3d-help:hover { opacity: 1; }
 
     /* Notes */

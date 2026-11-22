@@ -898,10 +898,10 @@
       const S = 2.2, BEAM_Y = 1.2, ARCH_Z = -(COURT.rows / 2) * S - 0.75, ARCH_R = 7.3, PIER_H = 2.4;
       const colX = (x) => (x - (COURT.cols - 1) / 2) * S;
       const rowZ = (y) => (y - (COURT.rows - 1) / 2) * S;
-      const TOWER = { x: 14, z: -125, h: 40 };
+      const TOWER = { x: 14, z: -125, h: 40, base: 6 }, LIGHT_Y = TOWER.base + TOWER.h - 2.1;   // the lantern burns in the open room under the roof
       const faceYaw = (dx, dz) => Math.atan2(-dx, -dz);
       let G = null, raf = 0, lastT = 0, cine = null, howtoPage = 0;
-      const view = { snapNext: true, ending: 0, hover: null, sigilT: 0, sky: 0, spentT: 0, pulseT: 0, lockT: 0, opened: 0, fire: 0, rayCol: -1, endTimer: 0, holdCol: -1, holdT: 0, holdFx: null, rehearse: null, moonBeam: false };
+      const view = { snapNext: true, ending: 0, hover: null, sigilT: 0, sky: 0, spentT: 0, pulseT: 0, lockT: 0, opened: 0, fire: 0, rayCol: -1, endTimer: 0, holdCol: -1, holdT: 0, holdFx: null, rehearse: null, moonBeam: false, fill: 0, deep: 0 };
       const nightMode = () => dawnDone() && view.ending === 0;
 
       function discTex() {
@@ -941,12 +941,15 @@
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = T.PCFSoftShadowMap;
         const scene = new T.Scene();
+        // night, the dawn that warms ray by ray, and plain day: the sky, the haze, the far mesas and the sand all take their colour from here
+        const C = (h) => new T.Color(h);
         const PAL = {
-          night: { top: new T.Color(0x05081a), mid: new T.Color(0x121c44), low: new T.Color(0x26305a), fog: new T.Color(0x0c1230) },
-          dawn: { top: new T.Color(0x23305e), mid: new T.Color(0x8a6a8a), low: new T.Color(0xffa060), fog: new T.Color(0x6a5060) },
-          day: { top: new T.Color(0x3a74c0), mid: new T.Color(0x86b2dc), low: new T.Color(0xf0dcb8), fog: new T.Color(0xc8b8a0) }
+          night: { zenith: C(0x03061a), mid: C(0x0d1a40), horizon: C(0x1c2a58), glow: C(0x3d5aa8), cloudA: new T.Color(0.16, 0.2, 0.34), cloudB: new T.Color(0.3, 0.36, 0.52), disc: new T.Color(0.86, 0.92, 1.0), ridge: C(0x222c5c), land: C(0x56639a), cliff: C(0x565a8c) },
+          dawn: { zenith: C(0x2f3f78), mid: C(0xc8788a), horizon: C(0xf2a878), glow: C(0xff9650), cloudA: new T.Color(1.0, 0.6, 0.5), cloudB: new T.Color(1.0, 0.8, 0.68), disc: new T.Color(1.0, 0.92, 0.8), ridge: C(0xc88c7c), land: C(0xe8a888), cliff: C(0xc07a66) },
+          day: { zenith: C(0x86aecc), mid: C(0xe6d4b6), horizon: C(0xe8cfa8), glow: C(0xffd9a0), cloudA: new T.Color(1.0, 0.86, 0.72), cloudB: new T.Color(1.0, 0.97, 0.9), disc: new T.Color(1.0, 0.97, 0.88), ridge: C(0xffffff), land: C(0xffffff), cliff: C(0xb8786e) }
         };
-        scene.fog = new T.Fog(PAL.night.fog.getHex(), 40, 230);
+        // the haze takes the sky's own horizon colour as it shows, so the dunes melt into it with no seam
+        scene.fog = new T.Fog(PAL.night.horizon.getHex(), 55, 300);
         const camera = new T.PerspectiveCamera(46, 16 / 10, 0.3, 900);
         const paint = SC.paint();
         const glowTex = P.canvasTex(64, 64, (g, w) => {
@@ -956,31 +959,21 @@
         });
         const glow = (color, sx, sy, extra) => new T.Sprite(new T.SpriteMaterial(Object.assign({ map: glowTex, color, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }, extra || {})));
 
-        // ---- The sky: night, then a warm band low in the north at dawn, then plain day ----
-        const skyGeo = new T.SphereGeometry(500, 36, 18);
-        const skyCol = new Float32Array(skyGeo.attributes.position.count * 3);
-        skyGeo.setAttribute('color', new T.BufferAttribute(skyCol, 3));
-        const sky = new T.Mesh(skyGeo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }));
-        sky.renderOrder = -10;
-        scene.add(sky);
-        const ca = new T.Color(), cb = new T.Color(), cc = new T.Color(), lo = new T.Color(), mi = new T.Color(), to = new T.Color();
+        // ---- The sky: the painted dome of the desert walks (zenith to haze, cirrus that drifts, the glow of the moon or the sun) ----
+        const sky = SC.sky(scene, { zenith: 0x03061a, mid: 0x0d1a40, horizon: 0x1c2a58, glow: 0x3d5aa8, sun: [-0.45, 0.55, 0.7], cloudA: PAL.night.cloudA.clone(), cloudB: PAL.night.cloudB.clone(), cloudK: 0.4, disc: PAL.night.disc.clone() });
+        sky.mesh.scale.setScalar(4);
         const mixPal = (key, s, out) => {
           if (s <= 0.5) return out.copy(PAL.night[key]).lerp(PAL.dawn[key], s / 0.5);
           return out.copy(PAL.dawn[key]).lerp(PAL.day[key], (s - 0.5) / 0.5);
         };
+        const tinted = [];   // what takes its colour from the hour: [the colour to set, the key of the palette]
         const paintSky = (s) => {
-          const p = skyGeo.attributes.position;
-          mixPal('low', s, lo); mixPal('mid', s, mi); mixPal('top', s, to);
-          const warm = Math.max(0, 1 - Math.abs(s - 0.5) * 2);
-          for (let i = 0; i < p.count; i++) {
-            const y = p.getY(i) / 500, north = Math.max(0, -p.getZ(i) / 500);
-            const h = Math.max(0, y);
-            ca.copy(lo).lerp(mi, 0.55 * (1 - north) * warm);
-            if (h < 0.22) cc.copy(ca).lerp(mi, h / 0.22); else cc.copy(mi).lerp(to, Math.min(1, (h - 0.22) / 0.6));
-            skyCol[i * 3] = cc.r; skyCol[i * 3 + 1] = cc.g; skyCol[i * 3 + 2] = cc.b;
-          }
-          skyGeo.attributes.color.needsUpdate = true;
-          mixPal('fog', s, scene.fog.color);
+          const U = sky.uniforms;
+          mixPal('zenith', s, U.uZenith.value); mixPal('mid', s, U.uMid.value); mixPal('horizon', s, U.uHorizon.value); mixPal('glow', s, U.uGlow.value);
+          mixPal('cloudA', s, U.uCloudA.value); mixPal('cloudB', s, U.uCloudB.value); mixPal('disc', s, U.uDisc.value);
+          U.uCloudK.value = 0.4 + 0.25 * Math.min(1, s * 2);
+          mixPal('horizon', s, scene.fog.color);
+          tinted.forEach(([col, key]) => mixPal(key, s, col));
         };
         paintSky(0);
         const starsV = new Float32Array(1800 * 3), sr = P.rng(1717);
@@ -1018,20 +1011,31 @@
         key.target.position.set(0, 0, 0);
         scene.add(key); scene.add(key.target);
 
-        // ---- The ground: sand all round, the flagstones of the courtyard, the low broken walls ----
-        const sand = SC.tex.sand(17), sandMap = sand.map.clone(), sandBump = sand.bump.clone();
-        [sandMap, sandBump].forEach((t) => { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(40, 40); });
-        const ground = new T.Mesh(new T.PlaneGeometry(700, 700), paint({ map: sandMap, bumpMap: sandBump, bumpScale: 0.7, color: 0x8a7a6a }));
-        ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-        // low dunes on the horizon, so the sky has an edge
-        const duneMat = paint({ color: 0x6a5a4e });
-        const dr = P.rng(1718);
-        for (let i = 0; i < 22; i++) {
-          const a = (i / 22) * Math.PI * 2 + dr() * 0.2, r = 120 + dr() * 60, s = 18 + dr() * 26;
-          const d = new T.Mesh(new T.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), duneMat);
-          d.scale.set(s * 1.8, s * 0.22, s); d.position.set(Math.cos(a) * r, -0.4, Math.sin(a) * r); d.rotation.y = dr() * 3;
-          scene.add(d);
-        }
+        // ---- The land: real dunes round the flat of the courtyard, far mesas in layers, rocks, dry scrub, dust on the wind ----
+        const sand = SC.tex.sand(17);
+        const land = SC.terrain(scene, paint, { size: 780, segments: lowPower ? 110 : 160, flatRadius: 17.5, seed: 17 });
+        try { const gm = land.mesh.material; [gm.map, gm.bumpMap].forEach((tx) => { if (tx) tx.repeat.set(132, 132); }); gm.bumpScale = 0.75; } catch (e) {}   // fine ripples: under the moon the coarse ones read as furrows
+        tinted.push([land.mesh.material.color, 'land']);
+        const hexc = SC.util.hex;
+        SC.ridges(scene, { horizon: 0xe8cfa8, rings: [{ R: 255, h: 30, seed: 3, col: hexc(0xc88a5e), haze: 0.5 }, { R: 330, h: 48, seed: 9, col: hexc(0xa98a86), haze: 0.7 }] })
+          .forEach((m) => tinted.push([m.material.color, 'ridge']));
+        // rocks outside the walls and out on the way to the tower, so the eye has something to cross
+        [[-17, -24, 31, 2.4], [18.5, -31, 37, 3.0], [-31, -54, 41, 4.4], [36, -66, 43, 5.2], [-21, 17, 47, 2.2], [23, 13, 53, 2.6], [-40, -5, 59, 3.6], [43, -15, 61, 3.4], [7, -47, 67, 2.3], [-9, -78, 71, 3.8]].forEach(([x, z, seed, sc]) => {
+          try {
+            const rk = SC.props.rocks(paint, { seed, scale: sc, count: 4 });
+            rk.position.set(x, land.heightAt(x, z) - 0.1, z); rk.rotation.y = seed;
+            scene.add(rk);
+          } catch (e) {}
+        });
+        try { SC.scatter(scene, paint, land.heightAt, { cx: 0, cz: 0.01, clear: 15.8, pebbles: lowPower ? 160 : 300, tufts: lowPower ? 220 : 460, scrub: 28, seed: 19 }); } catch (e) {}
+        // the air of the place: dust in the light and sand along the ground; birds only once there is a day to fly in
+        let air = null, airBits = [];
+        try {
+          const n0 = scene.children.length;
+          air = SC.air(scene, { cz: 0, dust: lowPower ? 40 : 80, sand: lowPower ? 60 : 120, birds: 3 });
+          airBits = scene.children.slice(n0);
+          airBits.forEach((o) => { o.userData.o0 = o.material.opacity === undefined ? 1 : o.material.opacity; o.material.transparent = true; });
+        } catch (e) { air = null; }
         const stoneMap = sand.map.clone(), stoneBump = sand.bump.clone();
         [stoneMap, stoneBump].forEach((t) => { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(0.18, 0.18); });
         const stoneMat = paint({ bumpMap: stoneBump, bumpScale: 0.25, color: 0x9a8268 }, 0x8ea0ff, 0.1);
@@ -1119,13 +1123,27 @@
           const foot = new T.Mesh(new T.BoxGeometry(1.52, 0.07, 0.14), yokeMat); foot.position.y = -0.74; pivot.add(foot);
           const ang = mirrors[i] === 'f' ? Math.PI / 4 : -Math.PI / 4;
           pivot.rotation.y = ang;
-          const hit = new T.Mesh(new T.BoxGeometry(S * 0.92, 2.4, S * 0.92), new T.MeshBasicMaterial({ visible: false }));
-          hit.position.y = 1.2; hit.userData.i = i; g.add(hit);
+          // the pointer picks the bronze she sees, not a tall invisible box (those overlapped their neighbours in perspective)
+          const pick = [ped, disc, rim];
+          pivot.children.forEach((o) => { if (o.isMesh && pick.indexOf(o) < 0) pick.push(o); });
+          pick.forEach((o) => { o.userData.i = i; });
           const flare = glow(0xffe6a0); flare.scale.set(2.4, 2.4, 1); flare.position.y = BEAM_Y - 0.22; g.add(flare);
           g.position.set(colX(x), 0.22, rowZ(y));
           scene.add(g);
-          return { g, pivot, mat, rim, hit, flare, angle: ang, target: ang, lit: 0, kick: 0 };
+          return { g, pivot, mat, rim, pick, flare, angle: ang, target: ang, lit: 0, kick: 0 };
         });
+        // the square of the mirror under the pointer, outlined on its flagstone
+        const frameTex = P.canvasTex(128, 128, (g, w) => {
+          g.clearRect(0, 0, w, w);
+          g.strokeStyle = 'rgba(255, 226, 150, 1)'; g.lineWidth = 7; g.strokeRect(6, 6, w - 12, w - 12);
+          g.lineWidth = 12; g.lineCap = 'square';
+          [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([cx, cy]) => {
+            const x0 = 8 + cx * (w - 16), y0 = 8 + cy * (w - 16), sx = cx ? -1 : 1, sy = cy ? -1 : 1;
+            g.beginPath(); g.moveTo(x0 + sx * 26, y0); g.lineTo(x0, y0); g.lineTo(x0, y0 + sy * 26); g.stroke();
+          });
+        });
+        const hoverTile = new T.Mesh(new T.PlaneGeometry(S * 0.98, S * 0.98), new T.MeshBasicMaterial({ map: frameTex, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+        hoverTile.rotation.x = -Math.PI / 2; hoverTile.position.y = 0.27; hoverTile.renderOrder = 2; scene.add(hoverTile);
 
         // ---- The Solar Altar: a drum on its terrace, and the brass ring of four locks standing up to face the light ----
         const [ax, ay] = COURT.altar;
@@ -1150,6 +1168,28 @@
         const altarLight = new T.PointLight(0xffc06a, 0, 9, 1.6); altarLight.position.set(0, RING_Y + 0.6, 0.4); altar.add(altarLight);
         const seal = new T.Sprite(new T.SpriteMaterial({ map: sealTex(T), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
         seal.scale.set(1.1, 1.1, 1); seal.position.set(0, RING_Y, 0); altar.add(seal);
+        // the target on the terrace, wider than the drum so it shows round it: it breathes while it waits, and fills when a ray arrives
+        const targetTex = P.canvasTex(256, 256, (g, w) => {
+          g.clearRect(0, 0, w, w);
+          const c = w / 2;
+          g.strokeStyle = 'rgba(255, 214, 120, 1)';
+          [[0.47, 10], [0.36, 6], [0.25, 6]].forEach(([r, lw]) => { g.lineWidth = lw; g.beginPath(); g.arc(c, c, w * r, 0, Math.PI * 2); g.stroke(); });
+          g.lineWidth = 5;
+          for (let k = 0; k < 16; k++) {
+            const a = k * Math.PI / 8, r0 = w * (k % 2 ? 0.4 : 0.38), r1 = w * 0.44;
+            g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); g.stroke();
+          }
+        });
+        const fillTex = P.canvasTex(128, 128, (g, w) => {
+          const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+          gr.addColorStop(0, 'rgba(255,240,190,1)'); gr.addColorStop(0.6, 'rgba(255,200,110,0.75)'); gr.addColorStop(1, 'rgba(255,170,70,0)');
+          g.fillStyle = gr; g.fillRect(0, 0, w, w);
+        });
+        const flatMat = (map) => new T.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
+        const target = new T.Mesh(new T.PlaneGeometry(2.4, 2.4), flatMat(targetTex));
+        target.rotation.x = -Math.PI / 2; target.position.set(0, 0.215, 0); target.renderOrder = 2; altar.add(target);
+        const targetFill = new T.Mesh(new T.PlaneGeometry(2.2, 2.2), flatMat(fillTex));
+        targetFill.rotation.x = -Math.PI / 2; targetFill.position.set(0, 0.22, 0); targetFill.renderOrder = 2; altar.add(targetFill);
         altar.position.set(colX(ax), 0.1, rowZ(ay));
         scene.add(altar);
 
@@ -1168,17 +1208,80 @@
         const entryGlow = glow(0xffd890); entryGlow.scale.set(2.2, 2.2, 1); scene.add(entryGlow);
         const tipGlow = glow(0xfff0c0); tipGlow.scale.set(1.3, 1.3, 1); scene.add(tipGlow);
 
-        // ---- Tower II on the northern horizon, seen through the arch: its light, and later the fire ----
-        const towerMat = paint({ color: 0x241c22 });
+        // ---- Tower II on the northern horizon, seen through the arch: the Sandstone Sanctuary on its rock, its lantern, and later the fire ----
+        const towerMat = paint({ color: 0x2a2230 });
         const tower = new T.Group();
-        [[0, 0, 7, 0.62], [0, 0.62, 4.6, 0.3], [0, 0.92, 2.6, 0.08]].forEach(([x, y0, w, hk]) => {
-          const b = new T.Mesh(new T.BoxGeometry(w, TOWER.h * hk, w), towerMat); b.position.set(x, TOWER.h * (y0 + hk / 2), 0); tower.add(b);
+        const tb = (w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), towerMat); m.position.set(x, y + h / 2, z); tower.add(m); return m; };
+        // the rock it stands on, the curtain wall with its merlons, and a turret at each end
+        tb(32, 2.4, 16, 0, 0, 0); tb(25, 1.6, 12, 1, 2.4, 0);
+        tb(22, 5.5, 1.4, 0, 4, 5);
+        for (let i = 0; i < 11; i++) tb(1.1, 0.9, 1.4, -10 + i * 2, 9.5, 5);
+        [-1, 1].forEach((sd) => {
+          const tr = new T.Mesh(new T.CylinderGeometry(2.1, 2.5, 13, 8), towerMat); tr.position.set(sd * 11.5, 10.5, 4.6); tower.add(tr);
+          const cap = new T.Mesh(new T.ConeGeometry(2.8, 3.4, 8), towerMat); cap.position.set(sd * 11.5, 18.7, 4.6); tower.add(cap);
         });
-        [-1, 1].forEach((s) => { const t = new T.Mesh(new T.BoxGeometry(1.8, TOWER.h * 0.5, 1.8), towerMat); t.position.set(s * 4.4, TOWER.h * 0.25, 0); tower.add(t); });
-        tower.position.set(TOWER.x, 0, TOWER.z); scene.add(tower);
-        const towerLight = glow(0xfff2c0, 1, 1, { fog: false }); towerLight.scale.set(22, 22, 1); towerLight.position.set(TOWER.x, TOWER.h + 1, TOWER.z + 4); scene.add(towerLight);
-        const towerSpark = glow(0xffffff, 1, 1, { fog: false }); towerSpark.scale.set(3, 3, 1); towerSpark.position.copy(towerLight.position); scene.add(towerSpark);
-        const fireGlow = glow(0xff3a1a, 1, 1, { fog: false }); fireGlow.scale.set(60, 18, 1); fireGlow.position.set(TOWER.x, 3, TOWER.z + 4); scene.add(fireGlow);
+        // the keep: three tiers, each with its ledge and its corner merlons
+        let ty0 = 4;
+        const tSpan = TOWER.h - 3.2 - ty0;
+        [[7.4, 0.56], [5.4, 0.24], [3.8, 0.12]].forEach(([w2, k]) => {
+          const h = tSpan * k / 0.92;
+          tb(w2, h, w2, 0, ty0, 0);
+          tb(w2 + 0.9, 0.5, w2 + 0.9, 0, ty0 + h - 0.5, 0);
+          [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => tb(0.8, 0.9, 0.8, sx * (w2 / 2 + 0.05), ty0 + h, sz * (w2 / 2 + 0.05))));
+          ty0 += h;
+        });
+        // the lantern room: four posts, a pointed roof and its finial; the light burns between the posts
+        [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => tb(0.3, 2.3, 0.3, sx * 1.3, ty0, sz * 1.3)));
+        const roof = new T.Mesh(new T.ConeGeometry(2.5, 2.2, 4), towerMat); roof.rotation.y = Math.PI / 4; roof.position.set(0, ty0 + 2.3 + 1.1, 0); tower.add(roof);
+        tb(0.16, 1.5, 0.16, 0, ty0 + 4.3, 0);
+        // lit windows and the gate: someone is awake in there
+        const winMat = new T.MeshBasicMaterial({ color: 0xffb060, fog: false, toneMapped: false, transparent: true, opacity: 0 });
+        const win = (x, y, z, w, h) => { const m = new T.Mesh(new T.PlaneGeometry(w || 0.42, h || 1.2), winMat); m.position.set(x, y, z); tower.add(m); };
+        [[-1.7, 9], [1.5, 13.5], [-0.5, 18], [1.9, 21.5]].forEach(([x, y]) => win(x, y, 3.76));
+        [[-0.9, 26.5], [0.9, 30]].forEach(([x, y]) => win(x, y, 2.76));
+        win(0, 34.6, 1.96); win(-6.2, 7, 5.76); win(5.4, 6.4, 5.76); win(-11.5, 12.5, 7.05); win(11.5, 10.5, 7.05); win(0, 5.4, 5.76, 1.5, 2.6);
+        tower.position.set(TOWER.x, TOWER.base, TOWER.z); scene.add(tower);
+        // the red cliff it rises from (the same rock as at its gates): a bluff that bows toward the courtyard, lower where the tower stands
+        try {
+          const cliff = SC.cliffWall(paint, { width: 190, height: 17, z: 0, flat: 9, curve: 0.0035, seed: 17, tint: 0xb8786e, minTop: 7.6, dip: { x: 30, h: 7.4 }, cols: lowPower ? 90 : 150, rows: lowPower ? 24 : 40 });
+          cliff.position.set(TOWER.x, -0.5, TOWER.z + 9.5); scene.add(cliff);
+          tinted.push([cliff.material.color, 'cliff']);
+        } catch (e) {}
+        // the sky behind it: a pale band low on the horizon that draws its outline, a river of faint stars, and a few bright ones that twinkle
+        const horizonGlow = glow(0x6272d8, 1, 1, { fog: false }); horizonGlow.scale.set(300, 80, 1); horizonGlow.position.set(TOWER.x, 12, TOWER.z - 60); horizonGlow.renderOrder = -8; scene.add(horizonGlow);
+        const riverTex = P.canvasTex(512, 128, (g, w) => {
+          const hh = 128, rr = P.rng(1731);
+          g.clearRect(0, 0, w, hh);
+          for (let i = 0; i < 90; i++) {
+            const x = rr() * w, y = hh / 2 + (rr() - 0.5) * hh * 0.5 * Math.sin(Math.PI * x / w), r = 14 + rr() * 34;
+            const gr = g.createRadialGradient(x, y, 0, x, y, r);
+            gr.addColorStop(0, 'rgba(190,200,255,' + (0.05 + rr() * 0.07).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(190,200,255,0)');
+            g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+          }
+          g.fillStyle = 'rgba(255,255,255,0.8)';
+          for (let i = 0; i < 260; i++) { const x = rr() * w, y = hh / 2 + (rr() - 0.5) * hh * 0.6; g.globalAlpha = 0.25 + rr() * 0.6; g.fillRect(x, y, 1, 1); }
+          g.globalAlpha = 1;
+        });
+        const river = new T.Mesh(new T.PlaneGeometry(760, 190), new T.MeshBasicMaterial({ map: riverTex, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: T.AdditiveBlending, toneMapped: false }));
+        river.position.set(TOWER.x + 30, 105, -400); river.rotation.z = 0.42; river.renderOrder = -9; scene.add(river);
+        const brightStars = [0, 1, 2].map((k) => {
+          const n = 46, v = new Float32Array(n * 3), br = P.rng(1740 + k);
+          for (let i = 0; i < n; i++) {
+            const az = (br() - 0.5) * 1.7, alt = 0.05 + Math.pow(br(), 1.4) * 0.75, R = 410;
+            v.set([Math.sin(az) * Math.cos(alt) * R, Math.sin(alt) * R, -Math.cos(az) * Math.cos(alt) * R], i * 3);
+          }
+          const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(v, 3));
+          const pts = new T.Points(sg, new T.PointsMaterial({ color: k === 1 ? 0xffe9c8 : 0xdfe8ff, size: 3.4 + k * 0.5, sizeAttenuation: false, map: glowTex, transparent: true, opacity: 0, fog: false, depthWrite: false, blending: T.AdditiveBlending }));
+          scene.add(pts);
+          return pts;
+        });
+        const lightAt = [TOWER.x, LIGHT_Y, TOWER.z + 2.7];
+        const towerLight = glow(0xfff2c0, 1, 1, { fog: false }); towerLight.scale.set(24, 24, 1); towerLight.position.set(lightAt[0], lightAt[1], lightAt[2]); scene.add(towerLight);
+        const towerSpark = glow(0xffffff, 1, 1, { fog: false }); towerSpark.scale.set(3.4, 3.4, 1); towerSpark.position.copy(towerLight.position); scene.add(towerSpark);
+        // the flare of the lantern when it flashes: a long thin streak across the lens, and a short one upright
+        const towerStreak = glow(0xffe2a8, 1, 1, { fog: false }); towerStreak.scale.set(90, 2.4, 1); towerStreak.position.copy(towerLight.position); scene.add(towerStreak);
+        const towerStreakV = glow(0xffe2a8, 1, 1, { fog: false }); towerStreakV.scale.set(1.8, 34, 1); towerStreakV.position.copy(towerLight.position); scene.add(towerStreakV);
+        const fireGlow = glow(0xff3a1a, 1, 1, { fog: false }); fireGlow.scale.set(60, 18, 1); fireGlow.position.set(TOWER.x, TOWER.base + 4, TOWER.z + 4); scene.add(fireGlow);
         const smokeTex = P.canvasTex(64, 64, (g, w) => {
           const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
           gr.addColorStop(0, 'rgba(120,112,108,0.75)'); gr.addColorStop(1, 'rgba(120,112,108,0)');
@@ -1211,9 +1314,10 @@
           });
         } catch (e) { fx = null; }
 
-        return { T, renderer, scene, camera, lowPower, sky, paintSky, stars, moon, sun, hemi, key, notches, mirrors: mirrorObjs, altar, lockArcs, ringGlow, altarLight, seal,
-          beam, shaft, entryGlow, tipGlow, pillarSpark, keySun, tower, towerLight, towerSpark, fireGlow, smoke, H, hermes: H && H.hermes, lamp, glare, glareBeam, fx,
-          ray: new T.Raycaster(), hits: mirrorObjs.map((m) => m.hit), skyShown: -1, rayKey: '', reveal: 0, rayLen: 0, rayPts: [],
+        return { T, renderer, scene, camera, lowPower, sky, paintSky, air, airBits, stars, moon, sun, hemi, key, notches, mirrors: mirrorObjs, altar, lockArcs, ringGlow, altarLight, seal,
+          target, targetFill, hoverTile, beam, shaft, entryGlow, tipGlow, pillarSpark, keySun, tower, winMat, horizonGlow, river, brightStars, towerLight, towerSpark, towerStreak, towerStreakV, fireGlow, smoke, H, hermes: H && H.hermes, lamp, glare, glareBeam, fx,
+          ray: new T.Raycaster(), pick: [].concat.apply([], mirrorObjs.map((m) => m.pick)), floor: new T.Plane(new T.Vector3(0, 1, 0), -0.23), tmpV: new T.Vector3(),
+          skyShown: -1, rayKey: '', reveal: 0, rayLen: 0, rayPts: [],
           cam: { yaw: 0, pitch: 0.86, dist: 31, tYaw: 0, tPitch: 0.86, tDist: 31, p: null, l: null }, hermesAt: null };
       }
 
@@ -1341,7 +1445,7 @@
         if (!G || !G.hermes) return;
         let at, face;
         const [ax, ay] = COURT.altar;
-        if (nightMode()) { at = [0.9, 0.2]; face = [TOWER.x - 0.9, TOWER.z - 0.2]; }
+        if (nightMode()) { at = [1.5, -2.6]; face = [TOWER.x - 1.5, TOWER.z + 2.6]; }
         else if (view.ending === 1) { at = [colX(ax) + 2.2, rowZ(ay) - 2.2]; face = [-1, 1]; }   // beside the altar, not between it and the camera
         else if (!isAwake()) { at = [colX(ax) + 1.6, rowZ(ay) + 0.5]; face = [-1.6, -0.5]; }
         else { at = [colX(ax) + 1.25, rowZ(ay) + S * 0.95]; face = [-0.6, -1]; }
@@ -1394,11 +1498,78 @@
         const r = el.canvas.getBoundingClientRect();
         const ndc = new G.T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
         G.ray.setFromCamera(ndc, G.camera);
-        const hit = G.ray.intersectObjects(G.hits, false)[0];
-        return hit ? hit.object.userData.i : null;
+        // first the bronze itself: the mirror she sees under the pointer is the one she gets
+        const hit = G.ray.intersectObjects(G.pick, false)[0];
+        if (hit) return hit.object.userData.i;
+        // then the flagstone under the pointer: each mirror owns its own square and nothing else, and the joint between two stones is no one's
+        const p = G.ray.ray.intersectPlane(G.floor, G.tmpV);
+        if (!p) return null;
+        const cx = p.x / S + (COURT.cols - 1) / 2, cy = p.z / S + (COURT.rows - 1) / 2, x = Math.round(cx), y = Math.round(cy);
+        if (Math.abs(cx - x) > 0.46 || Math.abs(cy - y) > 0.46) return null;
+        const i = mirrorIndex.get(cellKey(x, y));
+        return i === undefined ? null : i;
+      }
+
+      // ---- The courtyard's numbers, columns along the arch and rows down the west wall, and the target over the altar ----
+      let marks = null;
+      function buildMarks() {
+        if (marks || !el.stage) return marks;
+        const hud = el.stage.querySelector('.chasm3d-hud') || el.stage;
+        const box = document.createElement('div');
+        box.className = 'solstice-marks'; box.setAttribute('aria-hidden', 'true');
+        const mk = (cls, html) => { const s = document.createElement('span'); s.className = cls; s.innerHTML = html; box.appendChild(s); return s; };
+        const cols = [], rows = [];
+        for (let x = 0; x < COURT.cols; x++) cols.push(mk('sm-n sm-col', String(x + 1)));
+        for (let y = 0; y < COURT.rows; y++) rows.push(mk('sm-n sm-row', String(y + 1)));
+        const axisC = mk('sm-axis', 'Columns →'), axisR = mk('sm-axis sm-axis-row', 'Rows →');
+        const target = mk('sm-target', '<b>☀ The brass ring</b><i>bring the light here</i>');
+        hud.insertBefore(box, hud.firstChild);
+        marks = { box, cols, rows, axisC, axisR, target, v: null, on: null, hot: [-1, -1], lit: null };
+        return marks;
+      }
+      function placeMarks(on) {
+        const m = buildMarks();
+        if (!m) return;
+        if (on !== m.on) { m.on = on; m.box.classList.toggle('is-on', on); }
+        if (!on) return;
+        const c = el.canvas, w = c.clientWidth, h = c.clientHeight, ox = c.offsetLeft, oy = c.offsetTop;
+        const v = m.v || (m.v = new G.T.Vector3());
+        const at = (x, y, z) => {
+          v.set(x, y, z).project(G.camera);
+          return { x: ox + (v.x + 1) / 2 * w, y: oy + (1 - v.y) / 2 * h, ok: v.z < 1 && Math.abs(v.x) < 1.04 && Math.abs(v.y) < 1.04 };
+        };
+        const put = (node, p, shift) => {
+          node.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) ' + (shift || 'translate(-50%,-50%)');
+          node.style.visibility = p.ok ? '' : 'hidden';
+        };
+        const zc = rowZ(0) - S * 0.66, xr = colX(0) - S * 0.66;
+        // the plaques grow and shrink with the courtyard on the screen, within a size that stays easy to read
+        const a = at(colX(0), 0.25, zc), b = at(colX(COURT.cols - 1), 0.25, zc);
+        const cell = Math.hypot(b.x - a.x, b.y - a.y) / (COURT.cols - 1);
+        m.box.style.setProperty('--sm', Math.max(20, Math.min(34, cell * 0.62)).toFixed(1) + 'px');
+        m.cols.forEach((n, x) => put(n, at(colX(x), 0.25, zc)));
+        // on a narrow screen the west wall falls outside the view: the row plaques then keep to the edge of the screen, each at the height of its row
+        const edge = ox + parseFloat(m.box.style.getPropertyValue('--sm')) / 2 + 4;
+        m.rows.forEach((n, y) => { const q = at(xr, 0.25, rowZ(y)); if (q.x < edge) { q.x = edge; q.ok = v.z < 1 && Math.abs(v.y) < 1.04; } put(n, q); });
+        put(m.axisC, at(colX(0) - S * 1.25, 0.25, zc), 'translate(-100%,-50%)');
+        put(m.axisR, at(xr, 0.25, rowZ(0) - S * 1.0), 'translate(-50%,-100%)');
+        // beside the ring, not over it: the notes of the game come up just above the altar
+        put(m.target, at(colX(COURT.altar[0]) + 0.9, 1.0, rowZ(COURT.altar[1])), 'translate(12px,-50%)');
+        const lit = view.fill > 0.5;
+        if (lit !== m.lit) { m.lit = lit; m.target.classList.toggle('is-lit', lit); }
+      }
+      function markHot(i) {
+        const m = marks;
+        if (!m) return;
+        const [x, y] = i === null ? [-1, -1] : COURT.mirrors[i];
+        if (x === m.hot[0] && y === m.hot[1]) return;
+        if (m.hot[0] >= 0) { m.cols[m.hot[0]].classList.remove('is-hot'); m.rows[m.hot[1]].classList.remove('is-hot'); }
+        if (x >= 0) { m.cols[x].classList.add('is-hot'); m.rows[y].classList.add('is-hot'); }
+        m.hot = [x, y];
       }
       function setHover(i) {
         view.hover = i === null || i === undefined ? null : i;
+        markHot(view.hover);
         if (el.canvas) el.canvas.style.cursor = view.hover !== null ? 'pointer' : (nightMode() && !isDone() ? 'crosshair' : '');
         if (!el.aim) return;
         if (view.hover !== null) {
@@ -1419,9 +1590,11 @@
         else if (!isAwake()) { p = [colX(ax) - 1.8, 3.2, rowZ(ay) + 6.2]; l = [colX(ax) + 0.6, 1.2, rowZ(ay) - 1.4]; }
         else if (view.ending === 1) { p = [colX(ax) + 3.2, 2.9, rowZ(ay) + 4.4]; l = [colX(ax), 1.6, rowZ(ay)]; }
         else if (nightMode()) {
-          // behind Hermes in the middle of the courtyard, the arch framing Tower II far to the north
-          const back = isDone() ? 2.5 : 0;
-          p = [-1.7, 3.9 + back * 0.3, 9.6 + back]; l = [4.6, 6.4, -150];
+          // behind Hermes's shoulder and close to the arch, so the whole of Tower II stands clear inside it, lantern and roof and the sky above
+          // (from further back the top of the arch hid the lantern); the view breathes a little, like someone standing there
+          const back = isDone() ? 2.2 : 0, tt = performance.now() / 1000, sway = reduced() ? 0 : 1;
+          p = [-1.2 + Math.sin(tt * 0.21) * 0.16 * sway, 3.2 + back * 0.25 + Math.sin(tt * 0.33) * 0.05 * sway, 3.5 + back];
+          l = [TOWER.x, TOWER.h * 0.36, TOWER.z];
         } else {
           const k = Math.min(1, dt * 5);
           c.yaw += (c.tYaw - c.yaw) * k; c.pitch += (c.tPitch - c.pitch) * k; c.dist += (c.tDist - c.dist) * k;
@@ -1436,6 +1609,9 @@
         }
         cam.position.set(c.p[0], c.p[1], c.p[2]);
         cam.lookAt(c.l[0], c.l[1], c.l[2]);
+        // a wider lens for the night, so the arch and the tower fit together
+        const fov = nightMode() && !cf ? 54 : 46;
+        if (Math.abs(cam.fov - fov) > 0.02) { cam.fov = snap ? fov : cam.fov + (fov - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); }
       }
       function openingShots() {
         const [ax, ay] = COURT.altar;
@@ -1465,7 +1641,6 @@
           G.paintSky(s);
           G.stars.material.opacity = 0.9 * Math.max(0, 1 - s * 2.2);
           G.moon.material.opacity = Math.max(0, 1 - s * 2);
-          G.hemi.intensity = 0.17 + s * 0.63;   // a real night: the moon draws the stones, it does not light them like a day
           G.hemi.color.setHex(0x6a7cc8).lerp(new G.T.Color(0xffe8c8), Math.min(1, s * 1.4));
           G.hemi.groundColor.setHex(0x1a1626).lerp(new G.T.Color(0x6a5040), s);
           // the lens of the night: the stones and the sand go cool and grey under the moon, and warm again with the dawn
@@ -1474,7 +1649,6 @@
             const n = Math.max(0, 1 - s * 2.2), pp = G.fx.post.params;
             pp.gain = [1.0 - 0.3 * n, 1.0 - 0.2 * n, 1.03 - 0.02 * n];
             pp.sat = 1.04 - 0.34 * n;
-            pp.vignette = 0.34 + 0.14 * n;
           }
         }
         // the sun: low behind the arch, sliding west and climbing with every ray
@@ -1483,11 +1657,25 @@
         const climb = dawn.running ? dawn.step + frac : (view.ending === 1 ? 4 : 5);
         G.sun.position.set(colX(col) * 6 - frac * S * 3, 14 + climb * 16, -300);
         G.sun.material.opacity = Math.min(1, Math.max(0, (s - 0.18) * 3));
+        // the dome: its clouds drift, and its glow sits where the moon is by night and where the sun is once it is up
+        if (!rm) G.sky.uniforms.uTime.value = t;
+        if (s > 0.18) G.sky.uniforms.uSun.value.copy(G.sun.position).normalize(); else G.sky.uniforms.uSun.value.set(-0.45, 0.55, 0.7).normalize();
+        if (G.air) {
+          G.air.update(t, dt, rm);
+          // dust catches the light it is given: faint under the moon, bright in the dawn; the birds wait for the day
+          G.airBits.forEach((o) => { if (o.isSprite) o.material.opacity = Math.max(0, Math.min(1, (s - 0.3) * 4)); else o.material.opacity = o.userData.o0 * (0.22 + 0.78 * Math.min(1, s * 2)); });
+        }
         const kd = Math.min(1, s * 2);
         const moonDir = [-14, 40, 30], sunDir = [G.sun.position.x * 0.12, G.sun.position.y * 0.12, -36];
         G.key.position.set(moonDir[0] + (sunDir[0] - moonDir[0]) * kd, moonDir[1] + (sunDir[1] - moonDir[1]) * kd, moonDir[2] + (sunDir[2] - moonDir[2]) * kd);
         G.key.color.setHex(0xbccbff).lerp(new G.T.Color(s > 0.6 ? 0xfff0dc : 0xffc890), kd);
-        G.key.intensity = 0.34 + kd * (s > 0.6 ? 1.16 : 0.91);
+        // a real night: the moon draws the stones, it does not light them like a day.
+        // And the night of the signal is deeper than the night of the mirrors: the courtyard falls to a silhouette and the far light carries
+        view.deep += ((night ? 1 : 0) - view.deep) * Math.min(1, dt * (rm ? 50 : 1.4));
+        const deep = view.deep * Math.max(0, 1 - s * 2.2);
+        G.key.intensity = (0.34 + kd * (s > 0.6 ? 1.16 : 0.91)) * (1 - 0.42 * deep);
+        G.hemi.intensity = (0.17 + s * 0.63) * (1 - 0.34 * deep);
+        if (G.fx && G.fx.post) G.fx.post.params.vignette = 0.34 + 0.14 * Math.max(0, 1 - s * 2.2) + 0.1 * deep;
         // the mirrors turn on their pivots with a little overshoot, and shine where the ray strikes them
         G.mirrors.forEach((m, i) => {
           const d = m.target - m.angle;
@@ -1505,13 +1693,25 @@
         G.notches.forEach((n, k) => {
           const past = k < locks, cur = dawn.running && k === dawn.step;
           n.material.emissive.setHex(past ? 0x22c55e : cur ? 0xffc040 : 0x000000);
-          n.material.emissiveIntensity = past ? 0.6 : cur ? 0.8 + (rm ? 0 : 0.4 * Math.sin(t * 6)) : 0;
+          n.material.emissiveIntensity = past ? (night ? 0.03 : 0.6) : cur ? 0.8 + (rm ? 0 : 0.4 * Math.sin(t * 6)) : 0;
         });
         // the ring: a lock lights for each ray it took; a fresh lock flares
         const flare = view.lockT ? Math.max(0, 1 - (now - view.lockT) / 900) : 0;
         G.lockArcs.forEach((m, i) => { m.emissiveIntensity = i < locks ? 0.9 + flare * 1.2 : (isAwake() ? 0.12 : 0.03); });
         const ringOn = (dawn.running && G.rayEnd === 'altar' && G.reveal >= G.rayLen - 1e-3) || view.ending === 1;
-        G.ringGlow.material.opacity = Math.min(1, flare + (ringOn ? 0.7 : 0) + (dawnDone() && !night ? 0.4 : 0));
+        // part II: the target on the altar breathes while it waits and fills when a ray (of the dawn or of the moon) reaches it
+        const aiming = isAwake() && !dawnDone() && view.ending === 0;
+        const arrived = aiming && G.beam[0].core.visible && G.rayEnd === 'altar' && G.reveal >= G.rayLen - 1e-3;
+        view.fill += ((arrived ? 1 : 0) - view.fill) * Math.min(1, dt * (rm ? 50 : 4));
+        const breathe = rm ? 0.5 : 0.5 + 0.5 * Math.sin(t * 2.4);
+        G.target.material.opacity = aiming ? 0.45 + 0.3 * breathe * (1 - view.fill) + view.fill * 0.5 : 0;
+        G.target.scale.setScalar(1 + (rm ? 0 : 0.05 * breathe * (1 - view.fill)));
+        G.targetFill.material.opacity = aiming ? view.fill * 0.9 : 0;
+        if (aiming && view.hover !== null) {
+          const [hx, hy] = COURT.mirrors[view.hover];
+          G.hoverTile.position.x = colX(hx); G.hoverTile.position.z = rowZ(hy); G.hoverTile.material.opacity = 0.9;
+        } else G.hoverTile.material.opacity = 0;
+        G.ringGlow.material.opacity = Math.min(1, flare + (ringOn ? 0.7 : 0) + (dawnDone() && !night ? 0.4 : 0) + (aiming && !ringOn ? 0.14 + 0.16 * breathe * (1 - view.fill) : 0));
         G.altarLight.intensity = 2.4 * Math.min(1, flare + (ringOn ? 0.6 : 0)) + (view.opened || 0) * 1.6;
         const opening = dawnDone() ? Math.min(1, (view.opened || 0) + dt / (rm ? 0.01 : 2.4)) : 0;
         view.opened = opening;
@@ -1520,15 +1720,27 @@
         G.keySun.material.emissiveIntensity = 0.1 + (view.sigilT ? Math.max(0, 1 - (now - view.sigilT) / 2200) * 1.4 : 0) + s * 0.3;
         // Tower II: its light when it speaks, the glow of Hermes's mirror when she flashes, the fire at the end
         const lv = towerOn ? 1 : 0;
-        G.towerLight.material.opacity = night ? lv * 1.0 + 0.04 : 0;
-        G.towerSpark.material.opacity = night ? lv : 0;
+        view.lamp2 = (view.lamp2 || 0) + (lv - (view.lamp2 || 0)) * Math.min(1, dt * (rm ? 60 : 26));   // the lantern opens and shuts fast, but not in one frame
+        const lampK = view.lamp2, dark = done || view.burn ? 0 : 1;   // after the fire the lantern is out for good
+        G.towerLight.material.opacity = night ? lampK * 1.0 + 0.05 * dark : 0;
+        G.towerLight.scale.setScalar(24 * (1 + (rm ? 0 : 0.05 * Math.sin(t * 17)) * lampK));
+        G.towerSpark.material.opacity = night ? Math.max(lampK, 0.35 * dark * (0.8 + (rm ? 0 : 0.2 * Math.sin(t * 2.3)))) : 0;
+        G.towerStreak.material.opacity = night ? lampK * 0.55 : 0;
+        G.towerStreakV.material.opacity = night ? lampK * 0.3 : 0;
+        // the sky of the signal and the windows of the Sanctuary
+        const nk = night ? Math.max(0, 1 - s * 2.2) : 0;
+        G.winMat.opacity = nk * (0.8 + (rm ? 0 : 0.12 * Math.sin(t * 1.7) + 0.06 * Math.sin(t * 7.3)));
+        G.winMat.color.setHex(view.fire > 0.3 ? 0xff7040 : 0xffb060);
+        G.horizonGlow.material.opacity = nk * 0.42;
+        G.river.material.opacity = nk * 0.75;
+        G.brightStars.forEach((pts, k) => { pts.material.opacity = nk * (0.62 + (rm ? 0 : 0.32 * Math.sin(t * (0.9 + k * 0.55) + k * 2.1))); });
         const fireOn = done || view.burn ? 1 : 0;
         view.fire += (fireOn - view.fire) * Math.min(1, dt * (rm ? 50 : 0.5));
         G.fireGlow.material.opacity = night ? view.fire * (0.75 + (rm ? 0 : 0.15 * Math.sin(t * 3.3))) : 0;
         G.smoke.forEach((m, i) => {
           m.userData.t = (m.userData.t + dt * 0.05) % 1;
           const u = m.userData.t;
-          m.position.set(TOWER.x + Math.sin(u * 5 + i) * 3 + u * 22, TOWER.h * 0.6 + u * 70, TOWER.z - u * 6);
+          m.position.set(TOWER.x + Math.sin(u * 5 + i) * 3 + u * 22, TOWER.base + TOWER.h * 0.6 + u * 70, TOWER.z - u * 6);
           m.scale.setScalar(10 + u * 40);
           m.material.opacity = night ? view.fire * 0.55 * Math.sin(u * Math.PI) : 0;
         });
@@ -1553,7 +1765,7 @@
           G.glare.position.set(gx, gy, gz);
           G.glare.material.opacity = night && !done ? Math.max(holding, pulse * 0.6) * (0.9 + (rm ? 0 : 0.1 * Math.sin(t * 30))) : 0;
           G.glare.scale.setScalar(1.6 + holding * 1.4);
-          const tx = TOWER.x, ty = TOWER.h + 1, tz = TOWER.z;
+          const tx = TOWER.x, ty = LIGHT_Y, tz = TOWER.z;
           const L = Math.hypot(tx - gx, ty - gy, tz - gz);
           G.glareBeam.position.set((gx + tx) / 2, (gy + ty) / 2, (gz + tz) / 2);
           G.glareBeam.lookAt(tx, ty, tz);
@@ -1563,6 +1775,7 @@
         if (G.fx) G.fx.frame(dt, G.camera);
         placeCamera(dt, false);
         if (G.fx) G.fx.render(G.scene, G.camera, dt); else G.renderer.render(G.scene, G.camera);
+        placeMarks(aiming && !(cine && cine.active) && !(el.howto && !el.howto.hidden));
         if (G.adapt) G.adapt(dt); else if (P.fitSpeed) G.adapt = P.fitSpeed(G.renderer);
       }
       function frame(t) {
@@ -1697,6 +1910,8 @@
         }
       }
       function stopHubScroll(e) {
+        // the reward card may scroll (it is taller than the screen on a laptop); the stage and the map behind must not
+        if (e.target.closest && e.target.closest('.chasm3d-reward')) return;
         const panel = el.dispatch && el.dispatch.closest('.chasm3d-panel');
         if (panel && panel.contains(e.target) && (panel.scrollHeight > panel.clientHeight + 1 || panel.parentElement.scrollHeight > panel.parentElement.clientHeight + 1)) return;
         if (el.howto && el.howto.contains(e.target)) return;
@@ -1862,6 +2077,10 @@
             angles: G.mirrors.map((m) => +m.angle.toFixed(2)), post: !!(G.fx && G.fx.post)
           };
         },
+        pickAt: (x, y) => mirrorUnder({ clientX: x, clientY: y }),
+        marks: () => (marks && marks.on ? { on: true, cols: marks.cols.map((n) => n.getBoundingClientRect()).map((r) => [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2), Math.round(r.width)]),
+          rows: marks.rows.map((n) => n.getBoundingClientRect()).map((r) => [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]),
+          target: (marks.target.getBoundingClientRect()), lit: marks.target.classList.contains('is-lit'), hot: marks.hot.slice() } : { on: false }),
         aimAt: (i) => {
           // where a mirror is on the screen, so a test can click it like she would
           if (!G || !G.mirrors[i]) return null;

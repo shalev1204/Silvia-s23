@@ -2341,16 +2341,26 @@
       modal.addEventListener('click', (e) => { if (e.target === modal) closeChasm(); });
 
       // Keeps the 3D walks smooth on any screen: if the GPU cannot hold the frame rate (a good share of the last 90 frames took
-      // more than 26 ms), the picture is drawn with fewer pixels (never below 0.75 per CSS pixel) until it can. It only ever
-      // steps down, so it never flickers between two sizes; the first two seconds (shaders compiling) say nothing about the GPU.
+      // more than 26 ms), the picture is drawn with fewer pixels (never below 0.75 per CSS pixel) until it can. The first two
+      // seconds (shaders compiling) say nothing about the GPU.
+      // It used to only step down, so one busy minute on the machine (another program, a second tab) left the game blurred for
+      // the rest of the visit. Now, after a long calm stretch, it tries the next size up again; if that size proves too heavy
+      // it comes back down and waits twice as long before the next try, so it never flickers between two sizes.
       function fitSpeed(renderer) {
-        let ratio = renderer.getPixelRatio(), seen = 0, win = 0, slow = 0;
+        const top = renderer.getPixelRatio();
+        let ratio = top, seen = 0, win = 0, slow = 0, calm = 0, wait = 8, sinceUp = 99;
         return function (dt) {
           if (!(dt > 0) || dt >= 0.09) return;   // a pause or a hitch says nothing about the GPU
           if (++seen < 120) return;
           win++; if (dt > 0.026) slow++;
           if (win < 90) return;
-          if (slow >= 22 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.85); renderer.setPixelRatio(ratio); }
+          sinceUp++;
+          if (slow >= 22 && ratio > 0.75) {
+            if (sinceUp <= 4) wait = Math.min(160, wait * 2);   // the size just tried was too much
+            ratio = Math.max(0.75, ratio * 0.85); renderer.setPixelRatio(ratio); calm = 0;
+          } else if (slow <= 2 && ratio < top) {
+            if (++calm >= wait) { ratio = Math.min(top, ratio / 0.85); renderer.setPixelRatio(ratio); calm = 0; sinceUp = 0; }
+          } else calm = 0;
           win = 0; slow = 0;
         };
       }

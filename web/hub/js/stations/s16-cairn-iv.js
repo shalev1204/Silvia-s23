@@ -1472,6 +1472,8 @@
         }
       }
       function stopHubScroll(e) {
+        // the reward card may scroll (it is taller than the screen on a laptop); the stage and the map behind must not
+        if (e.target.closest && e.target.closest('.chasm3d-reward')) return;
         const panel = el.dispatch && el.dispatch.closest('.chasm3d-panel');
         if (panel && panel.contains(e.target) && (panel.scrollHeight > panel.clientHeight + 1 || panel.parentElement.scrollHeight > panel.parentElement.clientHeight + 1)) return;
         if (el.howto && el.howto.contains(e.target)) return;

@@ -7,7 +7,7 @@
 // - The cloud save (Supabase) and anything else outside the site are never touched.
 'use strict';
 // <offline-list> written by scripts/web/offline_list.py; do not edit by hand
-var VERSION = 'b460e523167d';  // 264 files, 56.3 MB
+var VERSION = '969ed866c0da';  // 266 files, 56.4 MB
 var PRECACHE = [
   "./",
   "./assets/branding/favicon-192.png",
@@ -161,6 +161,7 @@ var PRECACHE = [
   "./hub/css/desert-map.css",
   "./hub/css/field-journal.css",
   "./hub/css/game-radio.css",
+  "./hub/css/game-toolbar.css",
   "./hub/css/gate-profiles.css",
   "./hub/css/hint-ladder.css",
   "./hub/css/layout.css",
@@ -224,6 +225,7 @@ var PRECACHE = [
   "./hub/js/field-journal.js",
   "./hub/js/game-frame.js",
   "./hub/js/game-radio.js",
+  "./hub/js/game-toolbar.js",
   "./hub/js/gates-road.js",
   "./hub/js/hide-solve-shortcuts.js",
   "./hub/js/hint-ladder.js",
