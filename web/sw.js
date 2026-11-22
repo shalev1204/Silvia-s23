@@ -7,7 +7,7 @@
 // - The cloud save (Supabase) and anything else outside the site are never touched.
 'use strict';
 // <offline-list> written by scripts/web/offline_list.py; do not edit by hand
-var VERSION = '969ed866c0da';  // 266 files, 56.4 MB
+var VERSION = '05b63b2e3a8a';  // 270 files, 59.7 MB
 var PRECACHE = [
   "./",
   "./assets/branding/favicon-192.png",
@@ -66,11 +66,15 @@ var PRECACHE = [
   "./assets/items/item_seal_cairn_4.jpg",
   "./assets/items/item_seal_cairn_4.png",
   "./assets/items/item_seal_cairn_4.svg",
+  "./assets/items/item_seal_cairn_5.jpg",
+  "./assets/items/item_seal_cairn_5.png",
   "./assets/items/item_seal_cairn_5.svg",
   "./assets/items/item_servant_coin.jpg",
   "./assets/items/item_servant_coin.png",
   "./assets/items/item_servant_key.webp",
   "./assets/items/item_servant_spectacles.svg",
+  "./assets/items/item_signal_mirror.jpg",
+  "./assets/items/item_signal_mirror.png",
   "./assets/items/item_signal_mirror.webp",
   "./assets/items/item_spyglass_lens.png",
   "./assets/items/item_statue_seal.jpg",

@@ -257,34 +257,11 @@
       }
 
       // ---- One bed: every part feeds the bed's own gain, which fades in and out
+      // Continuous white-noise layers (wind, rumble, crackle) are intentionally omitted so the music stays crystal clear.
       function build(def) {
         var out = ctx.createGain(), stops = [], timers = [];
         out.gain.value = 0;
         out.connect(master);
-        if (def.wind) {
-          var w = def.wind, src = noiseSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
-          bp.type = 'bandpass'; bp.frequency.value = w[1]; bp.Q.value = w[2];
-          g.gain.value = w[0];
-          src.connect(bp); bp.connect(g);
-          stops.push(lfo(w[3], w[1] * 0.35, bp.frequency), lfo(w[3] * 0.7, w[0] * 0.4, g.gain));
-          if (w[4]) {
-            var dl = ctx.createDelay(1), fb = ctx.createGain();
-            dl.delayTime.value = 0.42; fb.gain.value = 0.45;
-            g.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(out);
-          }
-          g.connect(out);
-          src.start();
-          stops.push(src);
-        }
-        if (def.rumble) {
-          var r = noiseSource(), lp = ctx.createBiquadFilter(), rg = ctx.createGain();
-          lp.type = 'lowpass'; lp.frequency.value = def.rumble[1];
-          rg.gain.value = def.rumble[0];
-          r.connect(lp); lp.connect(rg); rg.connect(out);
-          stops.push(lfo(0.11, def.rumble[0] * 0.3, rg.gain));
-          r.start();
-          stops.push(r);
-        }
         if (def.drone) {
           var dg = ctx.createGain(), dlp = ctx.createBiquadFilter();
           dlp.type = 'lowpass'; dlp.frequency.value = 900;
@@ -302,7 +279,6 @@
           stops.push(lfo(0.06, def.drone[0] * 0.35, dg.gain));
         }
         if (def.drips) timers.push(every(def.drips[1], function () { drip(out, def.drips[0]); }));
-        if (def.crackle) timers.push(every(def.crackle[1], function () { crackle(out, def.crackle[0]); }));
         var comp = window.EclipseMusicComposer;
         var song = (def.music && comp && comp.has(def.music))
           ? comp.create(def.music, ctx, out, {
@@ -328,14 +304,6 @@
         g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
         o.connect(g); g.connect(out);
         o.start(t); o.stop(t + 0.2);
-      }
-      function crackle(out, level) {
-        var t = ctx.currentTime, s = noiseSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(), len = 0.02 + Math.random() * 0.05;
-        hp.type = 'highpass'; hp.frequency.value = 1500 + Math.random() * 2500;
-        g.gain.setValueAtTime(level * (0.4 + Math.random() * 0.6), t);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-        s.connect(hp); hp.connect(g); g.connect(out);
-        s.start(t); s.stop(t + len + 0.02);
       }
       function fadeOut(b) {
         var t = ctx.currentTime;

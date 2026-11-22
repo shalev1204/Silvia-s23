@@ -7250,7 +7250,7 @@
           id: "signal_mirror",
           name: "The Signal Mirror",
           category: "Order Relic",
-          image: "assets/items/item_signal_mirror.webp",
+          image: "assets/items/item_signal_mirror.png",
           origin: "Courtyard of Rays · Arch of the Solstice",
           summary: "A small bronze hand mirror with a sun-ray rim and an eclipse engraved at the top.",
           lore: "It lay under the Seal of Cairn V, polished by a recent hand. With it Hermes flashed Aurelia's code at Tower II, and the light answered."
@@ -7350,7 +7350,7 @@
           id: "seal_cairn_5",
           name: "The Seal of Cairn V · Arch of the Solstice",
           category: "Sacred Seal",
-          image: "assets/items/item_seal_cairn_5.svg",
+          image: "assets/items/item_seal_cairn_5.png",
           origin: "The Solar Altar · Station 17",
           summary: "A sandstone disc carved with an arch and eight rays that meet under it.",
           lore: "The last of the five, from under the Solar Altar. With it the Cairns are answered, and the Oracle's door can be asked to open."
