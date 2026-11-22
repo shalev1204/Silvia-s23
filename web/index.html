@@ -108,6 +108,7 @@
   <link rel="stylesheet" href="./hub/css/stations/desert-reward.css">
   <link rel="stylesheet" href="./hub/css/relic-use.css">
   <link rel="stylesheet" href="./hub/css/game-radio.css">
+  <link rel="stylesheet" href="./hub/css/game-toolbar.css">
   <link rel="stylesheet" href="./hub/css/desert-farewell.css">
   <link rel="stylesheet" href="./hub/css/a11y.css">
 </head>
@@ -332,17 +333,14 @@
             <span class="btn-icon">📜</span>
             <span>The Archives</span>
           </button>
-          <button type="button" class="nav-menu-btn" data-view="view-chronicles">
+          <!-- Chronicles of the Raid: archived from the menu (Operator, 21 Nov 2026); the view stays, reachable by #chronicles -->
+          <button type="button" class="nav-menu-btn" data-view="view-chronicles" style="display: none;">
             <span class="btn-icon">🏛️</span>
             <span>Chronicles of the Raid</span>
           </button>
           <button type="button" class="nav-menu-btn" data-view="view-cipher">
             <span class="btn-icon">🗝️</span>
             <span>The Cipher Ledger</span>
-          </button>
-          <button type="button" class="nav-menu-btn" data-view="view-astrolabe" id="nav-btn-astrolabe" style="display: none;">
-            <span class="btn-icon">🧭</span>
-            <span>The Brass Astrolabe</span>
           </button>
         </nav>
       </div>
@@ -5231,6 +5229,7 @@
   <script src="./hub/js/ambience.js"></script>
   <script src="./hub/js/game-frame.js"></script>
   <script src="./hub/js/game-radio.js"></script>
+  <script src="./hub/js/game-toolbar.js"></script>
   <script src="./hub/js/cinematic.js"></script>
   <script src="./hub/js/mirror-speaker.js"></script>
   <script src="./hub/js/aurelia-letters.js"></script>

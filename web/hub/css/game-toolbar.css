@@ -1,0 +1,41 @@
+    /* One brass toolbar in every game's header (hub/js/game-toolbar.js; Operator's choice, 21 Nov 2026): the radio, the sound,
+       the panel, the full screen and the ✕ share one size, one brass-and-leather frame and one engraved line drawing.
+       The buttons keep their own words for screen readers; their glyphs are hidden and the drawing is a mask in the gold of the text.
+       !important only where an older, per-station rule (with an id) would otherwise win. */
+    .chasm-header-bar.gt-bar .gf-tools { gap: 8px; margin-right: 8px; }
+    .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn) {
+      position: relative !important; inset: auto !important; z-index: auto !important; flex: 0 0 auto; width: 44px !important; height: 44px !important; margin: 0 !important; padding: 0 !important;
+      border-radius: 10px !important; border: 1px solid rgba(212, 168, 83, 0.55) !important; background: linear-gradient(#4a2e14, #2c1a0b) !important;
+      box-shadow: inset 0 0 0 2px rgba(20, 12, 4, 0.55), inset 0 1px 0 rgba(253, 230, 138, 0.18), 0 2px 8px rgba(0, 0, 0, 0.35) !important;
+      color: #ecca7d !important; font-size: 0 !important; line-height: 0 !important; opacity: 1 !important; filter: none !important; transform: none;
+      display: inline-flex !important; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s ease, color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn)::before {
+      content: ''; position: static !important; transform: none !important; border-radius: 0 !important; width: 22px !important; height: 22px !important; background: currentColor; -webkit-mask: var(--gt-icon) center / contain no-repeat; mask: var(--gt-icon) center / contain no-repeat;
+    }
+    .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn):hover { color: #fff3c4 !important; border-color: rgba(253, 230, 138, 0.85) !important; background: linear-gradient(#5c3a18, #36200d) !important; transform: translateY(-1px); }
+    .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn):focus-visible { outline: 3px solid #fde68a !important; outline-offset: 2px; }
+    .chasm-header-bar.gt-bar .chasm-close-btn:hover { color: #ffc9b8 !important; border-color: rgba(240, 140, 110, 0.8) !important; background: linear-gradient(#5a2414, #34140a) !important; }
+    /* switched off: the same button, dimmer, its drawing crossed out */
+    .chasm-header-bar.gt-bar :is(.gr-toggle.is-off, #ambience-toggle[aria-pressed="true"]) { color: #a48b5c !important; background: linear-gradient(#2f1e0e, #1f1308) !important; }
+    .chasm-header-bar.gt-bar .gf-btn[aria-pressed="true"]:not(.gr-toggle) { background: linear-gradient(#6a4418, #3c240c) !important; }
+    .chasm-header-bar.gt-bar .gr-toggle { --gt-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='9' width='18' height='11' rx='2'/%3E%3Cpath d='M7 9l9-5'/%3E%3Ccircle cx='8.5' cy='14.5' r='2.3'/%3E%3Cpath d='M13.5 13h4M13.5 16h4'/%3E%3C/svg%3E"); }
+    .chasm-header-bar.gt-bar .gr-toggle.is-off { --gt-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='9' width='18' height='11' rx='2'/%3E%3Cpath d='M7 9l9-5'/%3E%3Ccircle cx='8.5' cy='14.5' r='2.3'/%3E%3Cpath d='M13.5 13h4M13.5 16h4'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E"); }
+    .chasm-header-bar.gt-bar #ambience-toggle { --gt-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5h3.5L12 6v12l-4.5-3.5H4z'/%3E%3Cpath d='M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10'/%3E%3C/svg%3E"); }
+    .chasm-header-bar.gt-bar #ambience-toggle[aria-pressed="true"] { --gt-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5h3.5L12 6v12l-4.5-3.5H4z'/%3E%3Cpath d='M16 9.5l5 5M21 9.5l-5 5'/%3E%3C/svg%3E"); }
+    .chasm-header-bar.gt-bar .gf-fold { --gt-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='M15 4v16'/%3E%3Cpath d='M9 9l3 3-3 3'/%3E%3C/svg%3E"); }
+    .chasm-header-bar.gt-bar .gf-fold[aria-pressed="true"] { --gt-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='M15 4v16'/%3E%3Cpath d='M11 9l-3 3 3 3'/%3E%3C/svg%3E"); }
+    .chasm-header-bar.gt-bar .gf-full { --gt-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E"); }
+    .chasm-header-bar.gt-bar .gf-full[aria-pressed="true"] { --gt-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'/%3E%3C/svg%3E"); }
+    .chasm-header-bar.gt-bar .chasm-close-btn { --gt-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E"); }
+    @media (max-width: 760px) { .chasm-header-bar.gt-bar :is(.gf-fold, #gt-none) { display: none !important; } }   /* on a phone the panel sits under the scene */
+    @media (max-width: 520px) {
+      /* on a phone the title takes its own line and the row of buttons sits under it, to the right */
+      .chasm-header-bar.gt-bar { flex-wrap: wrap; row-gap: 8px; }
+      .chasm-header-bar.gt-bar > .chasm-header-title-wrap { flex: 1 1 100%; }
+      .chasm-header-bar.gt-bar > .gf-tools { margin-left: auto; }
+      .chasm-header-bar.gt-bar .gf-tools { gap: 6px; margin-right: 6px; }
+      .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn) { width: 40px !important; height: 40px !important; }
+      .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn)::before { width: 20px !important; height: 20px !important; }
+    }
+    @media (prefers-reduced-motion: reduce) { .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn) { transition: none; transform: none !important; } }
