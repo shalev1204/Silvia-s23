@@ -1,8 +1,51 @@
     /* ===================================================================
        THE LIVING MIRROR · map of the Stage Path (assets/js/stage-mirror.js)
        =================================================================== */
-    #stage-map-canvas-wrap { padding: 18px 12px 22px; background: radial-gradient(ellipse at 50% 30%, #2a0b24 0%, #0b0309 75%); border-radius: 12px; }
-    .stage-mirror { max-width: 560px; margin: 0 auto; outline: none; }
+    #stage-map-canvas-wrap { position: relative; overflow: hidden; padding: 18px 12px 22px; background: radial-gradient(ellipse at 50% 30%, #2a0b24 0%, #0b0309 75%); border-radius: 12px; }
+    /* The mirror on the left and the programme of the night beside it; one column on a narrow screen */
+    .stage-mirror {
+      max-width: 940px; margin: 0 auto; outline: none;
+      display: grid; grid-template-columns: minmax(0, 500px) minmax(250px, 1fr); column-gap: 26px; align-items: start;
+      grid-template-areas: "tabs prog" "glass prog" "caption prog" "speaker prog";
+    }
+    .stage-mirror-tabs { grid-area: tabs; display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
+    .stage-mirror-tabs[hidden] { display: none; }
+    .stage-mirror-tabs button {
+      min-height: 36px; padding: 0 18px; border-radius: 18px; cursor: pointer;
+      border: 1px solid rgba(201, 154, 59, 0.45); background: rgba(30, 8, 24, 0.7);
+      font-family: 'Cinzel', serif; font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--parchment-muted);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .stage-mirror-tabs button.is-on { color: #2a1405; background: linear-gradient(135deg, #f7dc8c, #c99a3b); border-color: #f7dc8c; }
+    .stage-mirror-tabs button:focus-visible { outline: 2px solid var(--brass-bright); outline-offset: 2px; }
+    /* the tower cut open takes the place of the mirror */
+    .stage-tower { grid-area: glass; display: none; position: relative; width: 100%; max-width: 470px; margin: 0 auto; border-radius: 10px; overflow: hidden;
+      border: 3px solid #b8892f; box-shadow: 0 0 0 1px #5a3d12, 0 16px 36px rgba(0, 0, 0, 0.6); }
+    .stage-mirror.is-tower .stage-tower { display: block; }
+    .stage-mirror.is-tower .stage-mirror-glass { display: none; }
+    .st-picture { display: block; width: 100%; height: auto; }
+    .st-rooms { position: absolute; inset: 0; }
+    .st-room { position: absolute; padding: 0; border: 0; border-radius: 3px; cursor: pointer; background: transparent; mix-blend-mode: multiply; transition: background 0.3s ease, box-shadow 0.2s ease; }
+    .st-room.is-dark { background: rgba(38, 24, 44, 0.5); }
+    .st-room.is-set { background: radial-gradient(ellipse at 50% 60%, rgba(255, 190, 80, 0.5), rgba(255, 170, 60, 0.2) 80%); }
+    .st-room.is-next { background: rgba(216, 180, 254, 0.2); box-shadow: inset 0 0 0 2px rgba(120, 60, 170, 0.75); animation: stNext 2s ease-in-out infinite; }
+    .st-room:hover, .st-room:focus-visible { box-shadow: inset 0 0 0 3px rgba(122, 26, 44, 0.85); outline: none; }
+    @keyframes stNext { 50% { box-shadow: inset 0 0 0 2px rgba(120, 60, 170, 0.3); } }
+    .st-tag { position: absolute; left: 4px; top: 3px; min-width: 22px; padding: 1px 5px; border-radius: 3px; background: #3a0d18; color: #f7dc8c;
+      font-family: 'Cinzel', serif; font-size: 0.66rem; font-weight: 700; line-height: 1.5; text-align: center; mix-blend-mode: normal; }
+    .st-room.is-dark .st-tag { background: rgba(40, 26, 44, 0.8); color: rgba(240, 222, 198, 0.75); }
+    .st-lamps { position: absolute; left: 50%; bottom: 8%; display: flex; gap: 9px; transform: translateX(-50%); }
+    .st-lamps i { width: 9px; height: 13px; border-radius: 50% 50% 46% 46%; background: radial-gradient(circle at 50% 70%, #fff6d2, #ffb347 60%, rgba(255, 150, 40, 0) 80%);
+      box-shadow: 0 0 12px 5px rgba(255, 170, 70, 0.75); animation: smFlame 1.7s ease-in-out infinite; }
+    .st-lamps i + i { animation-delay: -0.6s; }
+    .stage-mirror-glass { grid-area: glass; }
+    .stage-mirror-caption { grid-area: caption; }
+    .stage-mirror-speaker { grid-area: speaker; }
+    .stage-mirror-programme { grid-area: prog; align-self: center; }
+    @media (max-width: 1080px) {
+      .stage-mirror { max-width: 560px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "tabs" "glass" "caption" "speaker" "prog"; }
+      .stage-mirror-programme { align-self: start; margin-top: 6px; }
+    }
     .stage-mirror:focus-visible .stage-mirror-glass { box-shadow: 0 0 0 2px var(--brass-bright); }
     .stage-mirror-glass { position: relative; width: 100%; aspect-ratio: 680 / 920; border-radius: 14px; touch-action: pan-y; cursor: grab; }
     .stage-mirror-glass:active { cursor: grabbing; }
@@ -19,18 +62,58 @@
     @keyframes smSheen { 0% { opacity: 0; } 25% { opacity: 0.85; } 100% { opacity: 0; } }
     .stage-mirror.is-complete .stage-mirror-kaleido { opacity: 0.15; transition: opacity 1.6s ease; }
     .stage-mirror-caption { margin: 12px 0 6px; text-align: center; font-family: 'Cinzel', serif; font-size: 0.82rem; letter-spacing: 0.05em; color: var(--parchment-dim); }
-    .stage-mirror-ribbon { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-    .stage-mirror-ribbon .sm-room {
-      min-width: 40px; height: 34px; padding: 0 8px; border-radius: 17px;
-      border: 1px solid rgba(201, 154, 59, 0.4); background: rgba(30, 8, 24, 0.85);
-      font-family: 'Cinzel', serif; font-size: 0.8rem; color: var(--parchment-muted); cursor: pointer;
+    /* The programme of the night: a playbill of nine rooms, printed on its own paper (assets/stage/playbill_paper.webp) */
+    .stage-mirror-programme {
+      padding: 92px 14% 74px; border-radius: 6px;   /* inside the engraved border of the paper */
+      background: #efe4c8 url('../../assets/stage/playbill_paper.webp') center / 100% 100% no-repeat;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(60, 40, 16, 0.5);
     }
-    .stage-mirror-ribbon .sm-room.is-set { color: #2a1405; background: linear-gradient(135deg, #f7dc8c, #c99a3b); border-color: #f7dc8c; }
-    .stage-mirror-ribbon .sm-room.is-next { color: #f3d9ff; border-color: #d8b4fe; box-shadow: 0 0 12px rgba(216, 180, 254, 0.5); }
-    .stage-mirror-ribbon .sm-room.is-next::before { content: '🏮 '; }
-    .stage-mirror-ribbon .sm-room:focus-visible { outline: 2px solid var(--brass-bright); outline-offset: 2px; }
+    .sm-prog-head { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-bottom: 6px; text-align: center; }
+    @media (max-width: 1080px) { .stage-mirror-programme { padding: 100px 13% 84px; } .sm-prog-title { font-size: 0.9rem; } }
+    .sm-prog-kicker { font-family: 'Cinzel', serif; font-size: 0.56rem; letter-spacing: 0.22em; text-transform: uppercase; color: #6a5334; }
+    .sm-prog-title { font-family: 'Cinzel', serif; font-size: 0.98rem; font-weight: 700; letter-spacing: 0.05em; color: #5a0f1c; }
+    .sm-prog-sign { width: 54px; height: 0; border-top: 2px solid rgba(90, 15, 28, 0.55); margin-top: 3px; }
+    .stage-mirror-ribbon { display: flex; flex-direction: column; gap: 1px; }
+    .stage-mirror-ribbon .sm-room {
+      display: grid; grid-template-columns: 30px minmax(0, 1fr) 22px; grid-template-areas: "roman name mark" "roman state mark"; column-gap: 8px; align-items: center;
+      width: 100%; min-height: 44px; padding: 3px 4px; border-radius: 4px; text-align: left;
+      border: 0; border-bottom: 1px dotted rgba(90, 60, 30, 0.35); background: transparent;
+      color: #4a3a22; cursor: pointer; transition: background 0.2s ease, transform 0.15s ease;
+    }
+    .stage-mirror-ribbon .sm-room:last-child { border-bottom: 0; }
+    .stage-mirror-ribbon .sm-room:hover { background: rgba(122, 26, 44, 0.1); transform: translateX(2px); }
+    .sm-room-roman { grid-area: roman; font-family: 'Cinzel', serif; font-size: 0.9rem; font-weight: 700; text-align: center; color: rgba(74, 58, 34, 0.5); }
+    .sm-room-name { grid-area: name; font-family: 'Cinzel', serif; font-size: 0.74rem; letter-spacing: 0.02em; color: rgba(58, 44, 24, 0.6); }
+    .sm-room-state { grid-area: state; font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 0.82rem; color: rgba(74, 58, 34, 0.55); }
+    .sm-room-mark { grid-area: mark; justify-self: center; font-size: 0.9rem; color: rgba(74, 58, 34, 0.4); }
+    .stage-mirror-ribbon .sm-room.is-set .sm-room-roman, .stage-mirror-ribbon .sm-room.is-set .sm-room-mark { color: #8a5d1d; }
+    .stage-mirror-ribbon .sm-room.is-set .sm-room-name { color: #2c2010; }
+    .stage-mirror-ribbon .sm-room.is-set .sm-room-state { color: #6a4a14; }
+    .stage-mirror-ribbon .sm-room.is-next { background: rgba(122, 26, 44, 0.12); box-shadow: inset 3px 0 0 #7a1a2c; }
+    .stage-mirror-ribbon .sm-room.is-next .sm-room-roman, .stage-mirror-ribbon .sm-room.is-next .sm-room-name { color: #5a0f1c; }
+    .stage-mirror-ribbon .sm-room.is-next .sm-room-state { color: #7a1a2c; }
+    .stage-mirror-ribbon .sm-room:focus-visible { outline: 2px solid #7a1a2c; outline-offset: 1px; }
+    /* the candle of the interval: it is as tall as the wait that is left */
+    .sm-room-mark.sm-candle { position: relative; width: 9px; height: 30px; align-self: end; }
+    .sm-room-mark.sm-candle::before {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--left, 1) * 22px + 4px); border-radius: 2px 2px 1px 1px;
+      background: linear-gradient(90deg, #cdb98a, #fff4d6 45%, #b89f6c); transition: height 1s ease;
+    }
+    .sm-room-mark.sm-candle::after {
+      content: ''; position: absolute; left: 50%; bottom: calc(var(--left, 1) * 22px + 5px); width: 6px; height: 9px; margin-left: -3px; border-radius: 50% 50% 46% 46%;
+      background: radial-gradient(circle at 50% 70%, #fff6d2, #ffc35c 60%, rgba(255, 150, 40, 0) 78%); box-shadow: 0 0 10px 4px rgba(255, 176, 80, 0.5);
+      animation: smFlame 1.7s ease-in-out infinite; transition: bottom 1s ease;
+    }
+    @keyframes smFlame { 0%, 100% { transform: scale(1) rotate(-2deg); } 40% { transform: scale(1.12, 1.2) rotate(3deg); } 70% { transform: scale(0.94) rotate(-3deg); } }
+    /* the living glass: snow in every fragment that is set, and the lights of the house once the mirror is whole */
+    .stage-mirror-svg .sm-photo { filter: saturate(1.06) brightness(1.04); }
+    .stage-mirror-svg .sm-snow { fill: #fff; opacity: 0.85; animation: smSnow var(--t, 12s) linear var(--o, 0s) infinite; }
+    @keyframes smSnow { from { transform: translate(0, 0); } to { transform: translate(var(--x, 0px), 700px); } }
+    .stage-mirror-svg .sm-light { mix-blend-mode: screen; animation: smLight var(--d, 4s) ease-in-out infinite; }
+    @keyframes smLight { 0%, 100% { opacity: 0.55; } 45% { opacity: 1; } 70% { opacity: 0.7; } }
     @media (prefers-reduced-motion: reduce) {
-      .stage-mirror-svg .sm-shard.is-next .sm-edge, .stage-mirror-svg .sm-shard.is-new .sm-sheen { animation: none; }
+      .stage-mirror-svg .sm-shard.is-next .sm-edge, .stage-mirror-svg .sm-shard.is-new .sm-sheen, .sm-room-mark.sm-candle::after, .stage-mirror-svg .sm-light, .st-room.is-next, .st-lamps i { animation: none; }
+      .stage-mirror-svg .sm-snow { display: none; }
     }
 
     /* The Journal already prints this map: the Hub shows the 3D unlit version (assets/js/desert-map-3d.js). The flat map is only a no-WebGL fallback. */

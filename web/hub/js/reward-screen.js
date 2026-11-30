@@ -53,6 +53,7 @@
             + '</section>'
             + '<section class="rw-loot">'
             + (relics ? '<div class="drw-relics">' + relics + '</div>' : '')
+            + (c.glyph && window.EclipseGlyphCard ? '<div class="rw-glyphbox"><div class="rw-label">A new glyph</div>' + window.EclipseGlyphCard.html(c.glyph) + '</div>' : '')
             + blocks
             + (c.next ? '<div class="rw-next">' + esc(c.next) + '</div>' : '')
             + '</section></div>'

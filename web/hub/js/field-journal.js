@@ -133,6 +133,36 @@
           note: 'Tower III, the Whispering Gallery. A bronze rose lost in the dark, a string of ten varas, and the Ashes whispering at the far end. Silvia knew where to stand.',
           quote: 'A mirror gives everything back, but the last thing first.',
           earned: ['Fragment III of the mirror', 'Aurelia’s three words: “Listen, and answer.”'], sketch: T + 'whispering_gallery_preview.webp'
+        },
+s23: {
+          note: 'Tower III, the Automaton Orchestra. Three clockwork players on a little stage, a drum with every pin pulled out, and six bolts on the door. Silvia read the old song from the opposite rim.',
+          quote: 'Played the right way round, a song only remembers. Played from the end, it opens.',
+          earned: ['Fragment IV of the mirror', 'The Lutenist’s Key', 'A second note sealed with ash'], sketch: T + 'automaton_orchestra_preview.webp'
+        },
+s24: {
+          note: 'Tower III, the Fly Tower. The Ashes were cutting the lines of the iron curtain over our heads, one by one. Silvia read the arc, settled the bob, and counted out the weight in the old numbers. The curtain went up like a breath.',
+          quote: 'A still bob tells the truth. A swinging one only tells you that you are in a hurry.',
+          earned: ['Fragment V of the mirror', 'The brass plumb-bob', 'Aurelia’s tally on the cradle: III · III · III · V, 1970'], sketch: T + 'fly_tower_preview.webp'
+        },
+s27: {
+          note: 'Tower III, the Kaleidoscope Lantern. A round gallery thirty paces above the stage, eight arches, and Aurelia’s iron pin still in the gears. Silvia rocked it free, found the lily over the north arch, and set the five prisms until the light spelt its word on the passage dial.',
+          quote: 'North. For once, the needle and the light agreed.',
+          earned: ['Fragment VIII of the mirror', 'Aurelia’s iron pin', 'A note under a stone: “The last door does not need me. Walk.”'], sketch: T + 'kaleidoscope_lantern_preview.webp'
+        },
+s28: {
+          note: 'Tower III, the stage at the top. The mirror of the tower in its great gilt frame, broken into nine. Silvia laid the pieces back in the order the rooms gave them, and the ninth came from a woman in grey who was only ever in the glass. The whole mirror showed a house in the snow, and it spoke its name.',
+          quote: 'The mirror never forgets what it has once reflected.',
+          earned: ['Fragment IX of the mirror', 'The Meridian Dial', 'The name the glass spoke'], sketch: T + 'mirror_stage_preview.webp'
+        },
+s25: {
+          note: 'Tower III, the Shadow Theatre. Three lamps on a rail, a linen screen, and brass figures the Ashes had thrown down. Silvia set the stage from the old engraving, and then she played the play in the prompter’s book, scene by scene, until a moon of brass sat its shadow on a tower and the linen wrote with light. ALWAYS. Aurelia did not say a word until the disc turned.',
+          quote: 'A shadow is only light that has been refused. Refuse it carefully and it will write for you.',
+          earned: ['Fragment VI of the mirror', 'The Twin Disc · “A. · Autumn 1970”', 'Aurelia’s second letter'], sketch: T + 'shadow_theatre_preview.webp'
+        },
+s26: {
+          note: 'Tower III, the Hall of Mirrors. Every pane gave me back another Hermes with another candle. Silvia counted me through it in Venetian paces, by lantern and by shadow, and where the raiders had taken the light she folded the hall in half. Twenty paces, and the twentieth on the threshold.',
+          quote: 'Never trust the corridor that shows you your own face.',
+          earned: ['Fragment VII of the mirror', 'The twin of the golden feather', 'A man in the glass, walking ahead, who never turned round'], sketch: T + 'hall_of_mirrors_preview.webp'
         }
       };
 

@@ -14,7 +14,7 @@
       function quiet() { return get(QUIET) === 'true'; }
 
       // The station games, each with how Hermes greets it (he is there; she guides him)
-      var STAGE = { 'modal-masks-gate': 1, 'modal-camera-obscura': 1, 'modal-whispering-gallery': 1 };
+      var STAGE = { 'modal-hall-of-mirrors': 1, 'modal-shadow-theatre': 1, 'modal-mirror-stage': 1, 'modal-kaleidoscope-lantern': 1, 'modal-fly-tower': 1, 'modal-automaton-orchestra': 1, 'modal-masks-gate': 1, 'modal-camera-obscura': 1, 'modal-whispering-gallery': 1 };
       var OPEN = {
         'modal-cairn-one': ['I am at the foundations, Silvia. Three of them, and the stones are heavy. Tell me which one to lift.',
                             'Never a big stone on a small one. I will not argue with the river.'],
@@ -31,7 +31,13 @@
         'modal-oracle-horizon': ['She is right here, Silvia. Speak gently. I will repeat every word you send.'],
         'modal-masks-gate': ['A wall of masks, and every one of them is looking at me. Let us take our time.'],
         'modal-camera-obscura': ['The room is dark, and the city hangs upside down on the wall. Tell me where to look.'],
-        'modal-whispering-gallery': ['Every whisper here comes back from the far side of the room. Careful what we say.']
+        'modal-whispering-gallery': ['Every whisper here comes back from the far side of the room. Careful what we say.'],
+        'modal-automaton-orchestra': ["Three players, and not one pin in their drum. Read me the old song, Silvia, and I will be your hands."],
+        'modal-fly-tower': ["Ropes everywhere, Silvia, and knives somewhere above them. I have my hand on the wheel. Tell me when to stop.", "The curtain is lower than it was a minute ago. Steady. Steady is faster than quick."],
+        'modal-kaleidoscope-lantern': ["We are thirty paces above the stage, Silvia, and the lantern is right in front of me. Guide my hands.", "Eight arches, one light. Aurelia knows which one. So does your page."],
+        'modal-mirror-stage': ["A real stage, Silvia. Boards, footlights, and a mirror taller than me in a gilt frame, broken into nine. Aurelia will not take her eyes off it.", "Eight pieces on the velvet, and I can feel every room we walked through in them. One at a time. The glowing gap first."],
+        'modal-shadow-theatre': ["A little theatre, Silvia, and it smells of lamp oil and dust. I am your stagehand tonight. Tell me where things go.", "Aurelia has sat down on the first bench. She says she will just watch. She is not just watching."],
+        'modal-hall-of-mirrors': ["A hall of glass, Silvia, and a Hermes in every pane. Tell me which one is me.", "Twenty paces, Aurelia says. I am counting every one of them out loud."]
       };
       var MISS = {
         desert: ['Not that one. No harm done. Again.',

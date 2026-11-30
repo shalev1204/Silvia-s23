@@ -1,0 +1,150 @@
+  <!-- ===================================================================
+       STATION 24 · THE FLY TOWER (Tower III, Stage Path · node 44)
+       The page “The Fly Tower” (22A). The raiders cut the east lines one by one, and every cut lowers the iron curtain
+       of the proscenium (the clock; a mode without it). Part I: turn the levelling wheel until the plumb-bob settles
+       on 38° and the brake lets go. Part II: load the west cradle until it weighs what the bronze plate says.
+       Script: hub/js/stations/s24-fly-tower.js · styles: s24-fly-tower.css + s24b-fly-3d.css
+       =================================================================== -->
+  <div class="chasm-modal-backdrop" id="modal-fly-tower" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="fly-modal-title">
+    <div class="chasm-workbench-window chasm3d-window fly3d-window">
+      <div class="map-frame-corner corner-tl"></div>
+      <div class="map-frame-corner corner-tr"></div>
+      <div class="map-frame-corner corner-bl"></div>
+      <div class="map-frame-corner corner-br"></div>
+
+      <div class="chasm-header-bar">
+        <div class="chasm-header-title-wrap">
+          <span class="chasm-header-icon">🪢</span>
+          <div>
+            <div class="chasm-header-title" id="fly-modal-title">The Fly Tower · Station 24</div>
+            <div class="chasm-header-subtitle">Tower III · The Clinometer and the West Cradle · page “The Fly Tower”</div>
+          </div>
+        </div>
+        <button type="button" class="chasm-close-btn" id="btn-close-fly" title="Close" aria-label="Close The Fly Tower">✕</button>
+      </div>
+
+      <div class="chasm3d-body">
+        <div class="chasm3d-stage" id="fly3d-stage" tabindex="-1" aria-label="The stage under the fly tower. Arrow keys turn the levelling wheel; once the brake is off, 1 adds a sandbag, 2 an iron ingot, Backspace takes the last one out.">
+          <canvas id="fly3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
+          <div class="chasm3d-flat" aria-hidden="true"><img src="./assets/thumbnails/fly_tower_preview.webp" alt=""></div>
+          <div class="chasm3d-hud">
+            <div class="fly3d-clock" id="fly3d-clock" aria-hidden="true">
+              <span class="fly3d-clock-label" id="fly3d-clock-label">The Ashes are waiting</span>
+              <span class="fly3d-lines" id="fly3d-lines"></span>
+              <span class="fly3d-next"><i id="fly3d-next-bar"></i></span>
+            </div>
+            <div class="chasm3d-status">
+              <div class="chasm3d-clock" id="fly3d-status">The brake is on</div>
+            </div>
+          </div>
+          <div class="chasm3d-subtitle" id="fly3d-subtitle" role="status" aria-live="polite"></div>
+          <div class="chasm3d-fade" id="fly3d-fade"></div>
+        </div>
+
+        <div class="chasm3d-panel" data-calm="📐|⚖">
+          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice" id="fly-dispatch-text" role="status" aria-live="polite"></div>
+          <div class="fly-speaker" id="fly-speaker"></div>
+
+          <div class="fly-clock-card" id="fly-clock-card">
+            <div class="fly-clock-row">
+              <span class="fly-clock-text" id="fly-clock-text">Up in the grid the Ashes wait with their knives.</span>
+              <button type="button" class="chasm3d-btn fly-calm-btn" id="btn-fly-calm" aria-pressed="false" title="Play without the clock: no line is cut while you play">⏸ Without the clock</button>
+            </div>
+            <button type="button" class="chasm3d-btn is-way fly-chief-btn" id="btn-fly-chief" hidden>🎒 Show their chief something from the satchel</button>
+          </div>
+
+          <div class="laby3d-sigil fly-step" id="fly-level-card">
+            <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="22A" data-open="page" aria-haspopup="dialog" title="See the printed page The Fly Tower"><span class="pill-icon">📖</span> The Fly Tower</span></div>
+            <div class="chasm3d-where">I · The clinometer: turn the levelling wheel until the plumb-bob settles on the right mark of the bronze arc</div>
+            <div class="fly-reading" id="fly-reading" aria-live="off">
+              <span class="fly-reading-num" id="fly-reading-num">64°</span>
+              <span class="fly-reading-state" id="fly-reading-state">the bob hangs still</span>
+            </div>
+            <div class="fly-row">
+              <button type="button" class="chasm3d-btn fly-turn" id="btn-fly-down" aria-label="Turn the levelling wheel back: one degree less">⟲ Turn back</button>
+              <button type="button" class="chasm3d-btn fly-turn" id="btn-fly-up" aria-label="Turn the levelling wheel on: one degree more">Turn on ⟳</button>
+            </div>
+            <div class="monolith-feedback" id="fly-level-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="laby3d-game fly-step is-locked" id="fly-weigh-card">
+            <div class="monolith-game-inner">
+              <div class="chasm3d-where">II · The west cradle: load it until it weighs exactly what the curtain weighs</div>
+              <div class="fly-load" id="fly-load" role="img" aria-label="The cradle is empty"></div>
+              <div class="fly-row fly-row-3">
+                <button type="button" class="chasm3d-btn fly-add" id="btn-fly-sack" aria-label="Put a sandbag in the cradle (stamped III)"><b>＋</b> Sandbag <em>III</em></button>
+                <button type="button" class="chasm3d-btn fly-add" id="btn-fly-ingot" aria-label="Put an iron ingot in the cradle (stamped V)"><b>＋</b> Iron ingot <em>V</em></button>
+                <button type="button" class="chasm3d-btn fly-take" id="btn-fly-take" aria-label="Take the last weight out of the cradle">↶ Take out</button>
+              </div>
+              <div class="monolith-feedback" id="fly-weigh-feedback" role="status" aria-live="polite"></div>
+            </div>
+            <div class="monolith-lock-note">Let the plumb-bob settle on its mark first: while the brake holds, the hemp would snap.</div>
+          </div>
+          <div class="laby-hint" id="fly-hint" style="display: none;"></div>
+
+          <div class="chasm-victory-card" id="fly-victory" style="display: none;">
+            <div class="chasm-victory-title"><span>🪢</span><span>The Curtain Rises</span></div>
+            <div class="chasm-victory-text" id="fly-victory-text"></div>
+            <div class="masks-fragment-row">
+              <svg class="masks-fragment" id="fly-fragment-svg" viewBox="0 0 100 100" role="img" aria-label="Fragment V of the mirror of Tower III, with a stair of white stone under a lamp in it."></svg>
+              <div>
+                <strong class="masks-fragment-name">Fragment V</strong>
+                <span>Five ninths of the mirror of Tower III. And chalked on the oak of the cradle, in Aurelia’s hand, the load she counted out in 1970.</span>
+              </div>
+            </div>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-fly-reward">🏆 See your reward</button>
+          </div>
+          <button type="button" class="chasm3d-btn chasm3d-help" id="btn-fly-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
+
+          <details class="chasm3d-laws">
+            <summary>The Fly Tower</summary>
+            <ul class="laby-rules">
+              <li>The raiders cut the east lines of the rigging to drop the iron curtain across the stage. Each line they cut lets it fall a little lower.</li>
+              <li>Serlio and Sabbatini built a double lock: first the balance, then the weight. The page “The Fly Tower” tells you where the plumb-bob must settle.</li>
+              <li>If the bob drifts two degrees from its mark, the iron teeth bite again and the brake comes back on.</li>
+              <li>The bronze plate on the curtain gives its weight. Every sandbag is stamped with its own, and so is every ingot. When the west cradle weighs the same as the curtain, the curtain rises by itself.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="chasm3d-howto" id="fly3d-howto" hidden role="region" aria-label="How to play">
+        <div class="chasm3d-howto-card">
+          <div class="chasm3d-howto-count" id="fly3d-howto-count">1 of 4</div>
+          <div class="chasm3d-howto-dots" id="fly3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <section class="chasm3d-howto-page" data-page="0">
+            <h3>What you are doing</h3>
+            <p>Hermes and Aurelia stand on the stage of Tower III, under the <strong>fly tower</strong>: the tall shaft of ropes and pulleys that once flew the painted clouds.</p>
+            <p>The raiders have dropped the <strong>iron curtain</strong> halfway across the stage, and up in the grid they are cutting its last lines, one by one. Raise it before it reaches the boards.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="1" hidden>
+            <h3>I · The clinometer</h3>
+            <ol class="chasm3d-howto-steps">
+              <li>Open the page <strong>“The Fly Tower”</strong>: it says on which mark of the bronze arc the plumb-bob must settle.</li>
+              <li><strong>Turn the levelling wheel</strong>: drag it round in the scene, use the two buttons, or the arrow keys. The number over the arc follows the bob.</li>
+              <li>Stop on the mark and let the bob hang still. The brake lets go by itself.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="2" hidden>
+            <h3>II · The west cradle</h3>
+            <ol class="chasm3d-howto-steps">
+              <li>Read the <strong>bronze plate</strong> on the curtain, and the stamp on each sandbag and each iron ingot.</li>
+              <li><strong>Drag</strong> weights from the floor into the cradle (or click them, or use the buttons). Click one in the cradle to take it out.</li>
+              <li>When the cradle weighs exactly what the curtain weighs, the curtain rises.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="3" hidden>
+            <h3>The knives</h3>
+            <p>Every twenty or thirty seconds a line is cut: the curtain drops, and the jolt can knock the bob off its mark. The bar at the top shows the lines left and the next cut.</p>
+            <p>Rather play without the clock? Press <em>⏸ Without the clock</em> in the panel. Hints wait under <em>Ask Hermes</em>.</p>
+          </section>
+          <div class="chasm3d-howto-nav">
+            <button type="button" class="chasm3d-btn" id="btn-fly-howto-back">← Back</button>
+            <button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-fly-howto-next">Next →</button>
+          </div>
+          <button type="button" class="chasm3d-howto-skip" id="btn-fly-howto-skip">Skip, I know how to play</button>
+        </div>
+      </div>
+    </div>
+  </div>

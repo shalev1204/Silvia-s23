@@ -26,6 +26,23 @@
     { station: 27, node: 47, room: 'The Kaleidoscope Lantern', flag: 'order_kaleidoscope_lantern_completed' },
     { station: 28, node: 48, room: 'The Stage of the Mirror Speaker', flag: 'order_mirror_stage_completed' }
   ];
+  // The reflection is a photograph (assets/stage/mirror_reflection.webp, installed by scratch/utils/stage_assets_install.py; that
+  // script cuts the relic pictures with the same numbers, so change both together). A broken mirror never shows one picture:
+  // while a piece is missing, every fragment set in the frame holds its own glimpse of the place. GLIMPSE[i] is the part of the
+  // photograph that fragment shows: [centre x, centre y, width], in fractions of the picture. With the ninth fragment the pieces
+  // agree, and the whole glass shows the whole house. Without the photograph the mirror draws the house in gold lines, as before.
+  var PHOTO = { href: './assets/stage/mirror_reflection.webp', x: 52.5, y: 90, w: 495, h: 660, ready: false };
+  var GLIMPSE = [[0.79, 0.115, 0.30], [0.955, 0.585, 0.16], [0.72, 0.53, 0.24], [0.82, 0.30, 0.16], [0.17, 0.76, 0.32],
+    [0.33, 0.86, 0.36], [0.50, 0.275, 0.52], [0.135, 0.665, 0.22], [0.50, 0.735, 0.22]];
+  // the lights of the house, once the mirror is whole: [x, y, radius, colour] in the mirror's own units
+  var LIGHTS = [[300, 582, 46, '#ffc56b'], [102, 516, 20, '#ffd98f'], [138, 516, 20, '#ffd98f'], [443, 166, 30, '#e8ecff']];
+  // The second view of the map: the tower cut open (assets/stage/tower_cutaway.webp, an engraving). ROOMS_IN_TOWER[i] is where
+  // room i lies in the picture: [left, top, width, height] in hundredths of it. A room that is won is lit; the next one holds the
+  // two lamps of Hermes and Aurelia; the others are dark.
+  var TOWER = { href: './assets/stage/tower_cutaway.webp', ready: false };
+  var ROOMS_IN_TOWER = [[20.8, 82.7, 67, 10.5], [61.4, 71.4, 26.1, 10.5], [20.8, 71.4, 39.3, 10.5], [20.8, 58.6, 39.3, 11.5], [69.6, 26.3, 17.9, 31],
+    [61.4, 58.6, 26.1, 11.5], [20.8, 26.3, 47.3, 12.2], [12.7, 8.1, 56.6, 12.5], [20.8, 39.4, 47.3, 17.9]];
+  var VIEW_KEY = 'order_stage_map_view';
   var SEEN_KEY = 'order_stage_mirror_seen';   // fragments already shown in place (so a new one flashes only once)
   // What the whole mirror shows at the end, kept mirror-written in this source
   var REFLECTED = 'ANNEIV · REPOSTAATS RENEIW';
@@ -49,9 +66,22 @@
       ' L ' + a.right + ' ' + a.bottom + ' L ' + a.left + ' ' + a.bottom + ' Z';
   }
   function reflectedName() { return REFLECTED.split('').reverse().join(''); }
+  // Where the photograph lies for fragment i: over the whole glass, or moved and enlarged so the fragment shows its own glimpse
+  function placeOf(i, whole) {
+    if (whole) return { x: PHOTO.x, y: PHOTO.y, width: PHOTO.w, height: PHOTO.h };
+    var pts = DATA.shards[i].points, xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var g = GLIMPSE[i], ratio = PHOTO.h / PHOTO.w;
+    var w = Math.max((x1 - x0) / g[2], x1 - x0, (y1 - y0) / ratio), h = w * ratio;
+    return {
+      x: Math.min(x0, Math.max(x1 - w, (x0 + x1) / 2 - g[0] * w)),
+      y: Math.min(y0, Math.max(y1 - h, (y0 + y1) / 2 - g[1] * h)),
+      width: w, height: h
+    };
+  }
 
   var VIEW = { x: -40, y: -40, w: 680, h: 920 };   // the SVG viewBox (frame and cartouche around the glass)
-  var root = null, svg = null, canvas = null, ctx = null, ribbon = null, caption = null, speaker = null;
+  var root = null, svg = null, canvas = null, ctx = null, ribbon = null, caption = null, speaker = null, clock = null, tower = null, tabs = null;
   var angle = 0, spin = 0.0016, drag = null, raf = null, visible = true, lastT = 0;
 
   /* ------------------------------------------------------------------ the kaleidoscope */
@@ -205,8 +235,16 @@
       el('path', { d: pathOf(sh.points, true) }, shardClip);
       if (have[i]) {
         el('path', { d: pathOf(sh.points, true), fill: 'url(#sm-warm)' }, g);
-        var lines = el('g', { 'clip-path': 'url(#sm-shard-' + i + ')', fill: 'none', stroke: '#f6e3b0', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.92 }, g);
-        DATA.facade.forEach(function (pl) { el('path', { d: pathOf(pl, false) }, lines); });
+        if (PHOTO.ready) {
+          var at = placeOf(i, done);
+          var pic = el('image', { class: 'sm-photo', x: at.x.toFixed(1), y: at.y.toFixed(1), width: at.width.toFixed(1), height: at.height.toFixed(1), preserveAspectRatio: 'none', 'clip-path': 'url(#sm-shard-' + i + ')' }, g);
+          pic.setAttributeNS('http://www.w3.org/1999/xlink', 'href', PHOTO.href);
+          pic.setAttribute('href', PHOTO.href);
+          el('path', { d: pathOf(sh.points, true), fill: 'rgba(120, 140, 200, 0.09)' }, g);   // old silvered glass: a cool cast
+        } else {
+          var lines = el('g', { 'clip-path': 'url(#sm-shard-' + i + ')', fill: 'none', stroke: '#f6e3b0', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.92 }, g);
+          DATA.facade.forEach(function (pl) { el('path', { d: pathOf(pl, false) }, lines); });
+        }
         el('path', { class: 'sm-sheen', d: pathOf(sh.points, true), fill: 'url(#sm-gold)', opacity: 0 }, g);
       } else {
         el('path', { d: pathOf(sh.points, true), fill: 'rgba(10, 6, 20, 0.35)' }, g);
@@ -215,6 +253,24 @@
       }
       el('path', { class: 'sm-edge', d: pathOf(sh.points, true), fill: 'none' }, g);
     });
+    if (PHOTO.ready && count) {
+      var setClip = el('clipPath', { id: 'sm-set' }, defs);
+      DATA.shards.forEach(function (sh, i) { if (have[i]) el('path', { d: pathOf(sh.points, true) }, setClip); });
+      var live = el('g', { class: 'sm-live', 'clip-path': 'url(#sm-set)', 'aria-hidden': 'true', 'pointer-events': 'none' }, glass);
+      if (done) LIGHTS.forEach(function (l, k) {
+        var grad = el('radialGradient', { id: 'sm-light-' + k }, defs);
+        el('stop', { offset: '0', 'stop-color': l[3], 'stop-opacity': 0.75 }, grad);
+        el('stop', { offset: '1', 'stop-color': l[3], 'stop-opacity': 0 }, grad);
+        el('circle', { class: 'sm-light', cx: l[0], cy: l[1], r: l[2], fill: 'url(#sm-light-' + k + ')', style: '--d:' + (3.2 + k * 0.9).toFixed(1) + 's' }, live);
+      });
+      var r = 7;
+      for (var f = 0; f < 34; f++) {
+        r = (r * 16807) % 2147483647; var u = r / 2147483647;
+        r = (r * 16807) % 2147483647; var v = r / 2147483647;
+        el('circle', { class: 'sm-snow', cx: (70 + 460 * u).toFixed(1), cy: 80, r: (1 + 1.5 * v).toFixed(1),
+          style: '--t:' + (9 + 9 * v).toFixed(1) + 's;--o:-' + (18 * u).toFixed(1) + 's;--x:' + (-18 + 36 * v).toFixed(0) + 'px' }, live);
+      }
+    }
     // the cracks over everything (the mended mirror keeps faint seams of gold)
     var cracks = el('g', { fill: 'none', stroke: done ? 'rgba(247, 220, 140, 0.45)' : 'rgba(235, 228, 255, 0.75)', 'stroke-width': done ? 1 : 1.4 }, glass);
     DATA.cracks.forEach(function (c) { el('path', { d: pathOf(c, false) }, cracks); });
@@ -244,24 +300,78 @@
     }
     root.classList.toggle('is-complete', done);
     renderRibbon(have, next);
+    renderTower(have, next);
+    showView();
     sizeCanvas();
     kick();
   }
 
-  // The nine rooms in order, with Hermes's lantern at the next one
+  // The tower cut open: nine rooms to choose, each in the light it has earned
+  function renderTower(have, next) {
+    if (!tower) return;
+    var rooms = tower.querySelector('.st-rooms');
+    rooms.textContent = '';
+    STATIONS.forEach(function (s, i) {
+      var b = document.createElement('button'), r = ROOMS_IN_TOWER[i];
+      b.type = 'button';
+      b.className = 'st-room' + (have[i] ? ' is-set' : i === next ? ' is-next' : ' is-dark');
+      b.setAttribute('data-node', String(s.node));
+      b.style.left = r[0] + '%'; b.style.top = r[1] + '%'; b.style.width = r[2] + '%'; b.style.height = r[3] + '%';
+      b.title = 'Station ' + s.station + ' · ' + s.room;
+      b.setAttribute('aria-label', 'Station ' + s.station + ' · ' + s.room + (have[i] ? ' · its fragment is set' : i === next ? ' · Hermes and Aurelia are at its door' : ' · the door is closed'));
+      var tag = document.createElement('span'); tag.className = 'st-tag'; tag.textContent = DATA.shards[i].roman;
+      b.appendChild(tag);
+      if (i === next) { var lamps = document.createElement('span'); lamps.className = 'st-lamps'; lamps.setAttribute('aria-hidden', 'true'); lamps.innerHTML = '<i></i><i></i>'; b.appendChild(lamps); }
+      rooms.appendChild(b);
+    });
+  }
+  function view() { return TOWER.ready && ls(VIEW_KEY) === 'tower' ? 'tower' : 'mirror'; }
+  function showView(v, keep) {
+    if (!root) return;
+    if (keep) { try { localStorage.setItem(VIEW_KEY, v); } catch (e) {} }
+    var t = view() === 'tower';
+    root.classList.toggle('is-tower', t);
+    if (tabs) {
+      tabs.hidden = !TOWER.ready;
+      [].forEach.call(tabs.querySelectorAll('button'), function (b) { var on = (b.getAttribute('data-view') === 'tower') === t; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    }
+    if (!t) { sizeCanvas(); kick(); }
+  }
+
+  // The programme of the night: the nine rooms in order, what each one is doing, and the candle of the interval
+  function doorOf(node) {
+    var P = window.EclipseStagePause, S = window.EclipseSheetSeals;
+    var wait = P ? P.opensIn(node) : '';
+    var left = wait && P.HOURS[node] ? Math.max(0.06, Math.min(1, P.remaining(node) / (P.HOURS[node] * 3600000))) : 0;
+    return { wait: wait, left: left, seal: !wait && S && S.missing(node) ? (S.page ? S.page(node) : 'its page') : '' };
+  }
   function renderRibbon(have, next) {
     if (!ribbon) return;
     ribbon.textContent = '';
+    var waiting = false;
     STATIONS.forEach(function (s, i) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'sm-room' + (have[i] ? ' is-set' : '') + (i === next ? ' is-next' : '');
+      var door = i === next && i > 0 ? doorOf(s.node) : { wait: '', left: 0, seal: '' };
+      if (door.wait) waiting = true;
+      var state = have[i] ? 'Set in the mirror' : i !== next ? 'The door is closed'
+        : door.wait ? 'Interval · opens in ' + door.wait : door.seal ? 'Its door wants the seal of ' + door.seal : 'Hermes is at the door';
+      b.className = 'sm-room' + (have[i] ? ' is-set' : '') + (i === next ? ' is-next' : '') + (door.wait ? ' is-interval' : '');
       b.setAttribute('data-node', String(s.node));
       b.title = 'Station ' + s.station + ' · ' + s.room;
-      b.setAttribute('aria-label', 'Station ' + s.station + ' · ' + s.room + (have[i] ? ' · done' : (i === next ? ' · Hermes is heading here' : '')));
-      b.textContent = DATA.shards[i].roman;
+      b.setAttribute('aria-label', 'Station ' + s.station + ' · ' + s.room + ' · ' + state);
+      var roman = document.createElement('span'); roman.className = 'sm-room-roman'; roman.textContent = DATA.shards[i].roman;
+      var name = document.createElement('span'); name.className = 'sm-room-name'; name.textContent = s.room;
+      var st = document.createElement('span'); st.className = 'sm-room-state'; st.textContent = state;
+      var mark = document.createElement('span'); mark.className = 'sm-room-mark'; mark.setAttribute('aria-hidden', 'true');
+      if (door.wait) { mark.className += ' sm-candle'; mark.style.setProperty('--left', door.left.toFixed(2)); }
+      else mark.textContent = have[i] ? '✦' : i === next ? '🏮' : '·';
+      b.appendChild(roman); b.appendChild(name); b.appendChild(st); b.appendChild(mark);
       ribbon.appendChild(b);
     });
+    // an interval counts down by itself, once a minute
+    if (clock) { clearInterval(clock); clock = null; }
+    if (waiting) clock = setInterval(function () { if (root && root.offsetParent && !document.hidden) { var h = owned(); renderRibbon(h, h.indexOf(false)); } }, 60000);
   }
 
   function open(node) {
@@ -286,7 +396,20 @@
     stage.className = 'stage-mirror-glass';
     stage.appendChild(canvas);
     stage.appendChild(svg);
+    // two ways to look at Tower III: its mirror, or the tower cut open (the second one waits for its engraving)
+    tabs = document.createElement('div');
+    tabs.className = 'stage-mirror-tabs';
+    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('aria-label', 'Two views of Tower III');
+    tabs.hidden = true;
+    tabs.innerHTML = '<button type="button" data-view="mirror">The Mirror</button><button type="button" data-view="tower">The Tower</button>';
+    tabs.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-view]'); if (b) { e.stopPropagation(); showView(b.getAttribute('data-view'), true); } });
+    root.appendChild(tabs);
     root.appendChild(stage);
+    tower = document.createElement('div');
+    tower.className = 'stage-tower';
+    tower.innerHTML = '<img class="st-picture" alt="Tower III cut open: nine rooms, from the gate of masks at its foot to the lantern in its dome" src="' + TOWER.href + '"><div class="st-rooms" role="group" aria-label="The nine rooms of Tower III, in the tower"></div>';
+    root.appendChild(tower);
     caption = document.createElement('p');
     caption.className = 'stage-mirror-caption';
     caption.setAttribute('aria-live', 'polite');
@@ -295,11 +418,18 @@
     speaker.className = 'stage-mirror-speaker';
     speaker.hidden = true;
     root.appendChild(speaker);
+    var prog = document.createElement('div');
+    prog.className = 'stage-mirror-programme';
+    var head = document.createElement('div');
+    head.className = 'sm-prog-head';
+    head.innerHTML = '<span class="sm-prog-kicker">Tower III · The Stage Tower</span><span class="sm-prog-title">The programme of the night</span><span class="sm-prog-sign" aria-hidden="true"></span>';
+    prog.appendChild(head);
     ribbon = document.createElement('div');
     ribbon.className = 'stage-mirror-ribbon';
     ribbon.setAttribute('role', 'group');
-    ribbon.setAttribute('aria-label', 'The nine rooms of Tower III');
-    root.appendChild(ribbon);
+    ribbon.setAttribute('aria-label', 'The programme of the night: the nine rooms of Tower III');
+    prog.appendChild(ribbon);
+    root.appendChild(prog);
     container.appendChild(root);
 
     seedChips(26);
@@ -355,5 +485,19 @@
     render(fresh);
   }
 
-  window.StageMirror = { mount: mount, refresh: refresh, stations: STATIONS, reflectedName: reflectedName };
+  // the photograph comes after the page: the mirror draws its gold lines first and takes the picture when it has it
+  (function () {
+    var im = new Image();
+    im.onload = function () { PHOTO.ready = true; if (root) render([]); };
+    im.src = PHOTO.href;
+    var tw = new Image();
+    tw.onload = function () { TOWER.ready = true; if (root) showView(); };
+    tw.src = TOWER.href;
+  })();
+
+  window.StageMirror = {
+    mount: mount, refresh: refresh, stations: STATIONS, reflectedName: reflectedName,
+    // where the photograph lies for fragment i (hub/js/stage-frame.js draws the same mirror in small); null until it has loaded
+    photo: function (i, whole) { if (!PHOTO.ready) return null; var at = placeOf(i, whole); at.href = PHOTO.href; return at; }
+  };
 })();

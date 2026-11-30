@@ -1,0 +1,140 @@
+  <!-- ===================================================================
+       STATION 23: THE AUTOMATON ORCHESTRA (Tower III, Stage Path · node 43)
+       The printed page “The Automaton Orchestra” (21B) gives the rule: the song that opens the gate is the reflection
+       of the melody, read from the opposite rim of the drum, from the last measure to the first. The web gives the drum:
+       six measures, six rows (the bells C D E F G A), the old pins and the rust rings where they stood.
+       Part I: the drum plays as it is. Part II: Silvia moves one pin in each measure until it plays the reflection.
+       =================================================================== -->
+  <div class="chasm-modal-backdrop" id="modal-automaton-orchestra" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="orchestra-modal-title">
+    <div class="chasm-workbench-window chasm3d-window orchestra3d-window">
+      <div class="map-frame-corner corner-tl"></div>
+      <div class="map-frame-corner corner-tr"></div>
+      <div class="map-frame-corner corner-bl"></div>
+      <div class="map-frame-corner corner-br"></div>
+
+      <div class="chasm-header-bar">
+        <div class="chasm-header-title-wrap">
+          <span class="chasm-header-icon">🎼</span>
+          <div>
+            <div class="chasm-header-title" id="orchestra-modal-title">The Automaton Orchestra · Station 23</div>
+            <div class="chasm-header-subtitle">Tower III · The Drum and Its Reflection · page “The Automaton Orchestra”</div>
+          </div>
+        </div>
+        <button type="button" class="chasm-close-btn" id="btn-close-orchestra" title="Close" aria-label="Close The Automaton Orchestra">✕</button>
+      </div>
+
+      <div class="chasm3d-body">
+        <div class="chasm3d-stage" id="orchestra3d-stage" tabindex="-1">
+          <canvas id="orchestra3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
+          <div class="chasm3d-flat" aria-hidden="true"><img src="./assets/thumbnails/automaton_orchestra_preview.webp" alt=""></div>
+          <div class="chasm3d-hud">
+            <div class="orch3d-bolts" id="orchestra3d-bolts" aria-hidden="true">
+              <span class="orch3d-bolts-label">The door</span>
+              <span class="orch3d-bolts-row"><b></b><b></b><b></b><b></b><b></b><b></b></span>
+            </div>
+            <div class="orch3d-score" id="orchestra3d-score" aria-hidden="true"></div>
+            <div class="chasm3d-status">
+              <div class="chasm3d-clock" id="orchestra3d-status">The orchestra is silent</div>
+            </div>
+          </div>
+          <div class="chasm3d-subtitle" id="orchestra3d-subtitle" role="status" aria-live="polite"></div>
+          <div class="chasm3d-fade" id="orchestra3d-fade"></div>
+        </div>
+
+        <div class="chasm3d-panel" data-calm="🎼|📍">
+          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice" id="orchestra-dispatch-text" role="status" aria-live="polite"></div>
+          <div class="orchestra-speaker" id="orchestra-speaker"></div>
+
+          <div class="laby3d-game" id="orchestra-listen-step">
+            <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="21B" data-open="page" aria-haspopup="dialog" title="See the printed page The Automaton Orchestra"><span class="pill-icon">📖</span> The Automaton Orchestra</span></div>
+            <div class="chasm3d-where">I · The old song: put the old pins back in their rust rings, and read the six measures</div>
+            <div class="monolith-game-inner">
+              <p class="orchestra-lead">The raiders pulled every pin out of the drum, but <strong>rust rings</strong> show where the old song stood. Its six measures run from the <strong>left rim</strong> (I) to the <strong>right rim</strong> (VI); its six rows are the six bells, <strong>C D E F G A</strong>.</p>
+              <button type="button" class="chasm3d-btn is-way" id="btn-orchestra-listen">▶ Put the old pins back and turn the drum</button>
+              <div class="monolith-feedback" id="orchestra-listen-feedback" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="laby3d-game is-locked" id="orchestra-pin-step">
+            <div class="chasm3d-where">II · The reflection: move one pin in each measure, so the drum plays the song that opens the gate</div>
+            <div class="monolith-game-inner">
+              <p class="orchestra-sound" id="orchestra-sound"></p>
+              <div class="orchestra-drum-wrap">
+                <div class="orchestra-drum-title">The drum, unrolled</div>
+                <div class="orchestra-drum" id="orchestra-drum" role="grid" aria-label="The drum unrolled: six measures from the left rim to the right rim, six rows from bell A at the top to bell C at the bottom. Arrow keys move, Enter sets the pin of that measure."></div>
+                <div class="orchestra-drum-key" aria-hidden="true"><span><i class="k-pin"></i> a pin</span><span><i class="k-rust"></i> where the old pin stood</span></div>
+              </div>
+              <div class="pillars-row orchestra-play-row">
+                <button type="button" class="chasm3d-btn is-way" id="btn-orchestra-play">🗝 Wind the key and play</button>
+                <button type="button" class="chasm3d-btn" id="btn-orchestra-reset" aria-label="Put every pin back where the old song had it">↺ Old pins</button>
+              </div>
+              <button type="button" class="chasm3d-btn" id="btn-orchestra-again">▶ Hear the old song again</button>
+              <div class="monolith-feedback" id="orchestra-pin-feedback" role="status" aria-live="polite"></div>
+            </div>
+            <div class="monolith-lock-note">Hear the old song first.</div>
+          </div>
+          <div class="laby-hint" id="orchestra-hint" style="display: none;"></div>
+
+          <div class="drw-done" id="orchestra-victory" style="display: none;">
+            <div class="drw-done-title">✦ The orchestra plays</div>
+            <div class="chasm-victory-text" id="orchestra-victory-text"></div>
+            <div class="masks-fragment-row">
+              <img class="orchestra-fragment" src="./assets/items/item_mirror_fragment_4.svg" alt="Fragment IV of the mirror of Tower III, with a winged horse in bronze in it." width="96" height="96">
+              <div>
+                <strong class="masks-fragment-name">Fragment IV</strong>
+                <span>Four ninths of the mirror of Tower III. Inside the drum, in a slanted hand: “You were never only the seeker.”</span>
+              </div>
+            </div>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-orchestra-reward">🏆 See your reward</button>
+          </div>
+          <button type="button" class="chasm3d-btn chasm3d-help" id="btn-orchestra-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
+
+          <details class="chasm3d-laws">
+            <summary>The Orchestra</summary>
+            <ul class="laby-rules">
+              <li>Three clockwork musicians, a lute, a flute and a dulcimer, play whatever the bronze drum under the stage remembers.</li>
+              <li>The drum has six measures, from the left rim (I) to the right rim (VI), and six rows, one for each bell: C, D, E, F, G, A. The letters are cut on both rims.</li>
+              <li>Each measure holds one iron pin. Where the pin sits, that bell rings when the measure comes round.</li>
+              <li>The page “The Automaton Orchestra” says which song opens the door. Each right note slides back one bolt of the door; a wrong note stops the drum.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="chasm3d-howto" id="orchestra3d-howto" hidden role="region" aria-label="How to play">
+        <div class="chasm3d-howto-card">
+          <div class="chasm3d-howto-count" id="orchestra3d-howto-count">1 of 4</div>
+          <div class="chasm3d-howto-dots" id="orchestra3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <section class="chasm3d-howto-page" data-page="0">
+            <h3>What you are doing</h3>
+            <p>Hermes and Aurelia are in the <strong>music room</strong> of Tower III. Three clockwork musicians sit on a little stage, and under it a <strong>bronze drum</strong> of iron pins tells them what to play. The raiders pulled the pins out; Hermes found them in a sack.</p>
+            <p>Their old song does not open the door at the back. You will set the pins for the song that does.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="1" hidden>
+            <h3>Read the drum</h3>
+            <ol class="chasm3d-howto-steps">
+              <li>The drum has <strong>six measures</strong>, numbered I to VI from the left rim to the right rim.</li>
+              <li>It has <strong>six rows</strong>, one for each bell: C at the bottom, A at the top. The letters are cut on both rims.</li>
+              <li>Press <strong>▶ Put the old pins back and turn the drum</strong>: the pins drop into their rust rings and the drum plays the old song, measure by measure.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="2" hidden>
+            <h3>Move the pins</h3>
+            <p>Click or tap a hole on the drum (or on <em>the drum, unrolled</em> in the panel), and the pin of that measure moves there. Each measure holds one pin. With the keyboard, the arrows move and Enter sets the pin.</p>
+            <p>Your page <strong>“The Automaton Orchestra”</strong> says which song opens the gate.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="3" hidden>
+            <h3>Wind and play</h3>
+            <p>Press <strong>🗝 Wind the key and play</strong>. Every right note slides back one of the six bolts of the door; a wrong note stops the drum, and you can try again.</p>
+            <p>With the sound off, each bell glows and its letter lights as it rings. Hints wait under <em>Ask Hermes</em>.</p>
+          </section>
+          <div class="chasm3d-howto-nav">
+            <button type="button" class="chasm3d-btn" id="btn-orchestra-howto-back">← Back</button>
+            <button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-orchestra-howto-next">Next →</button>
+          </div>
+          <button type="button" class="chasm3d-howto-skip" id="btn-orchestra-howto-skip">Skip, I know how to play</button>
+        </div>
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,136 @@
+/* Station 23 · the music room in 3D (the shared look lives in s10-chasm-walk.css; the panel in s23-automaton-orchestra.css) */
+#modal-automaton-orchestra [hidden] { display: none !important; }
+#modal-automaton-orchestra .chasm3d-hud { z-index: 3; }
+#modal-automaton-orchestra .chasm3d-fade { background: #030204; }
+#modal-automaton-orchestra .chasm3d-canvas { touch-action: none; }
+#modal-automaton-orchestra .game-radio { background: rgba(26, 7, 20, 0.92); border-color: rgba(201, 154, 59, 0.55); }
+
+/* the six bolts of the door, top left: each lights as its note rings true */
+#modal-automaton-orchestra .orch3d-bolts {
+  position: absolute; left: 12px; top: 12px; display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+  background: rgba(10, 7, 9, 0.72); border: 1px solid rgba(201, 154, 59, 0.45); border-radius: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+#modal-automaton-orchestra .orch3d-bolts-label { font-family: 'Cinzel', serif; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #d4a853; }
+#modal-automaton-orchestra .orch3d-bolts-row { display: flex; gap: 4px; }
+#modal-automaton-orchestra .orch3d-bolts-row b {
+  width: 18px; height: 8px; border-radius: 4px; background: #2a1e14; border: 1px solid rgba(201, 154, 59, 0.5);
+  transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+}
+#modal-automaton-orchestra .orch3d-bolts-row b.is-on { background: linear-gradient(180deg, #fff1c4, #e0b04a); box-shadow: 0 0 8px rgba(253, 230, 138, 0.8); transform: translateX(-3px); }
+#modal-automaton-orchestra .orch3d-bolts-row b.is-new { animation: orch-bolt 0.6s ease; }
+@keyframes orch-bolt { 0% { transform: translateX(0); box-shadow: 0 0 0 rgba(253, 230, 138, 0); } 50% { box-shadow: 0 0 16px rgba(253, 230, 138, 1); } 100% { transform: translateX(-3px); } }
+
+/* the score over the scene: what the drum rings, measure by measure (the whole song is seen as well as heard) */
+#modal-automaton-orchestra .orch3d-score {
+  position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 12px;
+  background: rgba(10, 7, 9, 0.78); border: 1px solid rgba(201, 154, 59, 0.45); border-radius: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  opacity: 0; transition: opacity 0.35s ease; pointer-events: none;
+}
+#modal-automaton-orchestra .orch3d-score.is-on { opacity: 1; }
+#modal-automaton-orchestra .orch3d-score-label { font-family: 'Cinzel', serif; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #d4a853; white-space: nowrap; }
+#modal-automaton-orchestra .orch3d-score-row { display: flex; gap: 4px; }
+#modal-automaton-orchestra .orch3d-score-row i { display: flex; flex-direction: column; align-items: center; width: 30px; font-style: normal; }
+#modal-automaton-orchestra .orch3d-score-row small { font-size: 0.6rem; color: #8a7a64; font-family: 'Cinzel', serif; }
+#modal-automaton-orchestra .orch3d-score-row b {
+  width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; font-family: 'Cinzel', serif; font-size: 1rem; color: #6a5a44;
+  background: #1a120c; border: 1px solid rgba(201, 154, 59, 0.3); transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+#modal-automaton-orchestra .orch3d-score-row i.is-on b { color: #2c1a0b; background: radial-gradient(circle at 36% 30%, #fff1c4, #ecca7d 70%); transform: translateY(-2px); }
+#modal-automaton-orchestra .orch3d-score-row i.is-ok b { color: #10240f; background: radial-gradient(circle at 36% 30%, #eaffdf, #9fd08a 70%); }
+#modal-automaton-orchestra .orch3d-score-row i.is-bad b { color: #fff; background: radial-gradient(circle at 36% 30%, #f5a3a3, #a83232 70%); animation: orch-bad 0.4s ease; }
+@keyframes orch-bad { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+/* the labels over the drum: the measures (round) above it, the bells' letters (square) at both rims; they follow the camera */
+#modal-automaton-orchestra .orch-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; --om: 24px; }
+#modal-automaton-orchestra .orch-marks.is-on { opacity: 1; }
+#modal-automaton-orchestra .orch-marks > span { position: absolute; left: 0; top: 0; will-change: transform; }
+#modal-automaton-orchestra .om-n {
+  width: var(--om); height: var(--om); border-radius: 50%; display: grid; place-items: center;
+  font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: calc(var(--om) * 0.5); line-height: 1; color: #f3d48a;
+  background: radial-gradient(circle at 36% 30%, #6b4418, #2c1a0b 72%); border: 1px solid rgba(236, 202, 125, 0.75);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(0, 0, 0, 0.28);
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+#modal-automaton-orchestra .om-col { font-size: calc(var(--om) * 0.42); }
+#modal-automaton-orchestra .om-row { border-radius: 5px; width: calc(var(--om) * 0.86); height: calc(var(--om) * 0.86); }
+#modal-automaton-orchestra .om-n.is-hot { color: #2c1a0b; background: radial-gradient(circle at 36% 30%, #fff1c4, #ecca7d 70%); box-shadow: 0 0 0 2px rgba(255, 236, 170, 0.5), 0 0 14px rgba(255, 214, 120, 0.9); }
+#modal-automaton-orchestra .om-rim {
+  padding: 2px 6px; font-family: 'Cinzel', Georgia, serif; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
+  color: #f3d48a; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.9);
+}
+#modal-automaton-orchestra .chasm3d-stage.is-flat .orch-marks, #modal-automaton-orchestra .chasm3d-stage.is-cine .orch-marks,
+#modal-automaton-orchestra .chasm3d-stage.is-cine .orch3d-bolts, #modal-automaton-orchestra .chasm3d-stage.is-cine .orch3d-score { display: none; }
+
+/* the crank of the drum, the room's own gesture: a round button that lies over the brass wheel and follows it; she drags it round */
+#modal-automaton-orchestra .orch-crank {
+  position: absolute; left: 0; top: 0; width: 60px; height: 60px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff1c4;
+  pointer-events: auto; touch-action: none; cursor: grab; will-change: transform; --r: 30px;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+#modal-automaton-orchestra .orch-crank.is-held { cursor: grabbing; }
+#modal-automaton-orchestra .orch-crank.is-busy { pointer-events: none; cursor: default; }
+#modal-automaton-orchestra .orch-crank:focus { outline: none; }
+#modal-automaton-orchestra .orch-crank:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+/* the arrow of light round the wheel: which way it turns. It stays until she has turned the crank herself */
+#modal-automaton-orchestra .orch-crank-arc {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; transition: opacity 0.4s ease;
+  filter: drop-shadow(0 0 5px rgba(255, 214, 120, 0.95)) drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
+#modal-automaton-orchestra .oc-arc { fill: none; stroke: #fff1c4; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 0.5 6.5; }
+#modal-automaton-orchestra .oc-head { fill: #fff1c4; }
+#modal-automaton-orchestra .orch-crank.is-hint .orch-crank-arc { opacity: 1; animation: orch-crank-breathe 2.4s ease-in-out infinite; }
+@keyframes orch-crank-breathe { 50% { opacity: 0.5; } }
+/* the ghost hand: it takes the grip and goes once round the wheel */
+#modal-automaton-orchestra .orch-crank-ghost { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; pointer-events: none; }
+#modal-automaton-orchestra .orch-crank-ghost b { position: absolute; left: 0; top: 0; width: 30px; height: 38px; transform: translate(-50%, -5px) translateY(calc(var(--r) * -1)); }
+#modal-automaton-orchestra .orch-crank-ghost svg { display: block; width: 100%; height: 100%; transform-origin: 50% 13%; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7)); }
+#modal-automaton-orchestra .orch-crank-ghost path { fill: rgba(255, 248, 228, 0.92); stroke: rgba(74, 46, 14, 0.9); stroke-width: 1.3; stroke-linejoin: round; }
+#modal-automaton-orchestra .orch-crank.is-teach .orch-crank-ghost { animation: orch-crank-orbit 3.2s cubic-bezier(0.45, 0.05, 0.4, 1) 0.4s 1 both; }
+#modal-automaton-orchestra .orch-crank.is-teach .orch-crank-ghost svg { animation: orch-crank-upright 3.2s cubic-bezier(0.45, 0.05, 0.4, 1) 0.4s 1 both; }
+@keyframes orch-crank-orbit { 0% { opacity: 0; transform: rotate(0deg); } 14% { opacity: 1; transform: rotate(0deg); } 86% { opacity: 1; transform: rotate(360deg); } 100% { opacity: 0; transform: rotate(360deg); } }
+@keyframes orch-crank-upright { 0%, 14% { transform: rotate(0deg); } 86%, 100% { transform: rotate(-360deg); } }
+/* its name, while she has not used it yet (and what each way plays, once the room is won) */
+#modal-automaton-orchestra .orch-crank-tag {
+  position: absolute; left: 50%; top: calc(100% - 2px); transform: translateX(-50%); padding: 3px 9px; border-radius: 9px; white-space: nowrap; pointer-events: none;
+  font-family: 'Cinzel', Georgia, serif; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #f3d48a;
+  background: rgba(10, 7, 9, 0.8); border: 1px solid rgba(201, 154, 59, 0.45); opacity: 0; transition: opacity 0.3s ease;
+}
+#modal-automaton-orchestra .orch-crank.is-hint .orch-crank-tag, #modal-automaton-orchestra .orch-crank:hover .orch-crank-tag,
+#modal-automaton-orchestra .orch-crank:focus-visible .orch-crank-tag, #modal-automaton-orchestra .orch-crank.is-won .orch-crank-tag { opacity: 1; }
+#modal-automaton-orchestra .orch-crank.is-busy .orch-crank-tag, #modal-automaton-orchestra .orch-crank.is-held .orch-crank-tag { opacity: 0; }
+#modal-automaton-orchestra .orch-crank-tag span + span::before { content: ' · '; }
+/* on a tall screen the wheel stands at the bottom of the scene: its name goes beside it, one line for each way */
+#modal-automaton-orchestra .orch-crank.is-tall .orch-crank-tag { left: auto; right: calc(100% - 6px); top: 4%; transform: none; text-align: right; }
+#modal-automaton-orchestra .orch-crank.is-tall .orch-crank-tag span { display: block; }
+#modal-automaton-orchestra .orch-crank.is-tall .orch-crank-tag span + span::before { content: none; }
+/* the notice of the calm panel sits over the boards of the stage, clear of the drum she is turning */
+@media (min-width: 601px) { #modal-automaton-orchestra .calm-toast { bottom: 49%; } }
+#modal-automaton-orchestra .chasm3d-stage.is-flat .orch-crank { display: none; }
+
+/* the calm panel: a locked step waits, greyed */
+#modal-automaton-orchestra .laby3d-game.is-locked .monolith-game-inner { filter: grayscale(0.9) brightness(0.45); pointer-events: none; }
+#modal-automaton-orchestra .laby3d-game:not(.is-locked) .monolith-lock-note { display: none; }
+
+@media (max-width: 760px) {
+  #modal-automaton-orchestra .orch3d-bolts { left: 8px; top: 8px; padding: 4px 8px; gap: 6px; }
+  #modal-automaton-orchestra .orch3d-bolts-label { display: none; }
+  #modal-automaton-orchestra .orch3d-bolts-row b { width: 12px; }
+  #modal-automaton-orchestra .orch3d-score { left: auto; right: 8px; top: 8px; transform: none; padding: 4px 6px; gap: 6px; }
+  #modal-automaton-orchestra .orch3d-score-label { display: none; }
+  #modal-automaton-orchestra .orch3d-score-row i { width: 22px; }
+  #modal-automaton-orchestra .orch3d-score-row small { display: none; }
+  #modal-automaton-orchestra .orch3d-score-row b { width: 22px; height: 22px; font-size: 0.84rem; }
+  #modal-automaton-orchestra .om-rim { display: none; }
+  /* the crank stands at the bottom right of the scene: the status keeps to the left, and Hermes's line goes to the top */
+  #modal-automaton-orchestra .chasm3d-status { left: 8px; bottom: 8px; max-width: 46%; padding: 5px 8px; }
+  #modal-automaton-orchestra .chasm3d-status .chasm3d-clock { font-size: 0.68rem; line-height: 1.3; }
+  #modal-automaton-orchestra .chasm3d-stage > .game-radio { top: 104px !important; bottom: auto !important; }
+  #modal-automaton-orchestra .orch-crank.is-tall .orch-crank-tag { font-size: 0.6rem; padding: 2px 7px; line-height: 1.5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-automaton-orchestra .orch-marks, #modal-automaton-orchestra .om-n, #modal-automaton-orchestra .orch3d-score,
+  #modal-automaton-orchestra .orch3d-bolts-row b, #modal-automaton-orchestra .orch3d-score-row b { transition: none; animation: none !important; }
+  /* no ghost hand: the arrow of light alone, still, says which way the wheel turns */
+  #modal-automaton-orchestra .orch-crank-ghost { display: none; }
+  #modal-automaton-orchestra .orch-crank-arc, #modal-automaton-orchestra .orch-crank-tag { transition: none; animation: none !important; }
+}

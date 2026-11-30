@@ -1,0 +1,103 @@
+/* Station 26 · the hall in 3D (the shared look lives in s10-chasm-walk.css; the panel and the little plan in s26-hall-of-mirrors.css) */
+#modal-hall-of-mirrors .chasm3d-hud { z-index: 3; }
+#modal-hall-of-mirrors .chasm3d-fade { background: #050308; }
+#modal-hall-of-mirrors .chasm3d-canvas { touch-action: none; }
+#modal-hall-of-mirrors .chasm3d-stage:focus-visible { outline: 3px solid #fde68a; outline-offset: -3px; }
+
+/* the little plan in the corner, like the page */
+#modal-hall-of-mirrors .mirrors3d-map {
+  position: absolute; right: 12px; top: 12px; width: min(34%, 330px);
+  pointer-events: none; line-height: 0; padding: 4px;
+  background: rgba(10, 7, 12, 0.74); border: 1px solid rgba(201, 154, 59, 0.45); border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+#modal-hall-of-mirrors .chasm3d-stage.is-flat .mirrors3d-map { left: 50%; right: auto; top: 44%; width: min(94%, 720px); transform: translate(-50%, -50%); background: #0b0810; }
+
+/* the names over the hall: the alcoves' numerals, the gate, the chamber, the axis */
+#modal-hall-of-mirrors .mirrors3d-labels { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; transition: opacity 0.3s ease; }
+#modal-hall-of-mirrors .mirrors3d-labels.is-off { opacity: 0; }
+#modal-hall-of-mirrors .mirrors3d-label {
+  position: absolute; left: 0; top: 0; white-space: nowrap;
+  padding: 2px 8px; border-radius: 999px; font-family: 'Cinzel', serif; font-size: 0.74rem; letter-spacing: 0.06em;
+  color: #f6e7c2; background: rgba(12, 8, 14, 0.62); border: 1px solid rgba(201, 154, 59, 0.4);
+  text-shadow: 0 1px 2px #000; transition: opacity 0.25s ease;
+}
+#modal-hall-of-mirrors .mirrors3d-label.is-num { font-size: 0.95rem; padding: 1px 9px; color: #fde68a; }
+#modal-hall-of-mirrors .mirrors3d-label.is-axis { color: #e4eaf4; border-color: rgba(220, 228, 240, 0.45); }
+
+/* the pace bar, drawn like the scale bar of the page */
+#modal-hall-of-mirrors .mirrors3d-pace {
+  position: absolute; left: 12px; bottom: 12px; z-index: 3; display: flex; flex-direction: column; gap: 4px;
+  padding: 7px 10px 6px; border-radius: 10px; background: rgba(10, 7, 12, 0.93); border: 1px solid rgba(201, 154, 59, 0.45);
+  pointer-events: none;
+}
+#modal-hall-of-mirrors .mirrors3d-pace-text { font-family: 'Cinzel', serif; font-size: 0.86rem; color: #fde68a; letter-spacing: 0.04em; }
+#modal-hall-of-mirrors .mirrors3d-pace-ticks { display: grid; grid-template-columns: repeat(20, 1fr); width: min(42vw, 300px); height: 10px; border: 1.5px solid #f3e2b8; }
+#modal-hall-of-mirrors .mirrors3d-pace-ticks i { border-right: 1px solid rgba(243, 226, 184, 0.45); transition: background 0.25s ease; }
+#modal-hall-of-mirrors .mirrors3d-pace-ticks i:nth-child(even) { background: rgba(243, 226, 184, 0.12); }
+#modal-hall-of-mirrors .mirrors3d-pace-ticks i.is-on { background: #e8c56a; }
+#modal-hall-of-mirrors .mirrors3d-pace-ticks i.is-last { border-right: 0; }
+#modal-hall-of-mirrors .mirrors3d-pace-scale { font-size: 0.62rem; font-style: italic; color: #b8a07a; letter-spacing: 0.04em; }
+
+/* the pad: four brass buttons, 48 px each */
+#modal-hall-of-mirrors .mirrors3d-pad {
+  position: absolute; right: 12px; bottom: 12px; z-index: 3;
+  display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 3px;
+  grid-template-areas: ". n ." "w . e" ". s .";
+}
+#modal-hall-of-mirrors .mirrors3d-padbtn {
+  min-width: 44px; min-height: 44px; border-radius: 12px; cursor: pointer; font-size: 1rem; line-height: 1;
+  color: #fde68a; background: radial-gradient(circle at 40% 30%, rgba(120, 84, 34, 0.85), rgba(30, 18, 10, 0.9));
+  border: 1px solid rgba(253, 230, 138, 0.55); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+#modal-hall-of-mirrors .mirrors3d-padbtn:hover { background: radial-gradient(circle at 40% 30%, rgba(160, 116, 46, 0.95), rgba(40, 24, 12, 0.95)); }
+#modal-hall-of-mirrors .mirrors3d-padbtn:active { transform: scale(0.93); }
+#modal-hall-of-mirrors .mirrors3d-padbtn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+#modal-hall-of-mirrors .mirrors3d-padbtn.is-n { grid-area: n; }
+#modal-hall-of-mirrors .mirrors3d-padbtn.is-w { grid-area: w; }
+#modal-hall-of-mirrors .mirrors3d-padbtn.is-e { grid-area: e; }
+#modal-hall-of-mirrors .mirrors3d-padbtn.is-s { grid-area: s; }
+#modal-hall-of-mirrors .chasm3d-stage.is-cine .mirrors3d-pad,
+#modal-hall-of-mirrors .chasm3d-stage.is-cine .mirrors3d-pace,
+#modal-hall-of-mirrors .chasm3d-stage.is-cine .mirrors3d-map { opacity: 0; pointer-events: none; }
+
+@media (max-width: 760px) {
+  #modal-hall-of-mirrors .mirrors3d-map { width: 46%; right: 8px; top: 8px; }
+  #modal-hall-of-mirrors .mirrors3d-pace { left: 8px; bottom: 8px; padding: 5px 8px; }
+  #modal-hall-of-mirrors .mirrors3d-pace-ticks { width: 40vw; }
+  #modal-hall-of-mirrors .mirrors3d-pace-scale { display: none; }
+  #modal-hall-of-mirrors .mirrors3d-pad { right: 8px; bottom: 8px; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+  #modal-hall-of-mirrors .mirrors3d-label { font-size: 0.64rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-hall-of-mirrors .mirrors3d-padbtn, #modal-hall-of-mirrors .mirrors3d-pace-ticks i, #modal-hall-of-mirrors .mirrors3d-labels { transition: none; }
+}
+
+/* the shared status line sits where the pace bar is: the bar says the same, so the line stays for screen readers only */
+#modal-hall-of-mirrors .chasm3d-hud .chasm3d-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+/* the gesture of the room (lift the candle): the ghost hand that shows it once, on the scene. Its fingertip is the element's own corner */
+#modal-hall-of-mirrors .mirrors3d-ghost { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 4; pointer-events: none; transform-origin: 0 0; will-change: transform, opacity; }
+#modal-hall-of-mirrors .mirrors3d-ghost[hidden] { display: none; }
+#modal-hall-of-mirrors .mirrors3d-ghost-hand { position: absolute; left: -18px; top: -4px; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65)); }
+#modal-hall-of-mirrors .mirrors3d-ghost-hand path { fill: rgba(253, 236, 170, 0.95); stroke: #2a1a08; stroke-width: 2; stroke-linejoin: round; }
+#modal-hall-of-mirrors .mirrors3d-ghost-ring {
+  position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%;
+  border: 2px solid rgba(253, 230, 138, 0.9); box-shadow: 0 0 14px rgba(253, 230, 138, 0.55);
+  animation: mirrors-ghost-ring 1.15s ease-out infinite;
+}
+#modal-hall-of-mirrors .mirrors3d-ghost-cap {
+  position: absolute; left: 0; top: 62px; transform: translateX(-50%); white-space: nowrap;
+  padding: 3px 10px; border-radius: 999px; font-family: 'Cinzel', serif; font-size: 0.74rem; letter-spacing: 0.05em;
+  color: #fde68a; background: rgba(12, 8, 14, 0.82); border: 1px solid rgba(253, 230, 138, 0.5); text-shadow: 0 1px 2px #000;
+}
+@keyframes mirrors-ghost-ring { 0% { transform: scale(0.55); opacity: 0.95; } 100% { transform: scale(1.25); opacity: 0; } }
+#modal-hall-of-mirrors .mirrors3d-ghost.is-still .mirrors3d-ghost-ring { animation: none; opacity: 0.8; }
+#modal-hall-of-mirrors .chasm3d-stage.is-cine .mirrors3d-ghost { display: none; }
+/* a pad button can be held (he lifts his candle that way): no text selection, no menu under a long press */
+#modal-hall-of-mirrors .mirrors3d-padbtn, #modal-hall-of-mirrors .chasm3d-canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#modal-hall-of-mirrors .mirrors3d-padbtn { touch-action: manipulation; }
+@media (prefers-reduced-motion: reduce) {
+  #modal-hall-of-mirrors .mirrors3d-ghost-ring { animation: none; opacity: 0.8; }
+}

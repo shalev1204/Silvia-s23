@@ -36,9 +36,43 @@
 #modal-whispering-gallery .masks-fragment { width: 96px; height: 96px; }
 #modal-whispering-gallery .gallery-letter-note { margin: 4px 0 8px; font-size: 0.86rem; font-style: italic; color: #f3e2b8; }
 
+/* the listening horn: the hand on it, the chip that listens where it rests, and the ghost hand that slides it the first time */
+#modal-whispering-gallery .chasm3d-canvas.is-grab { cursor: grab; }
+#modal-whispering-gallery .chasm3d-canvas.is-held { cursor: grabbing; }
+#modal-whispering-gallery .gallery3d-listen {
+  position: absolute; left: 0; top: 0; z-index: 2; pointer-events: auto;
+  min-width: 132px; min-height: 44px; padding: 0 16px; border-radius: 22px; white-space: nowrap;
+  border: 1px solid rgba(253, 230, 138, 0.75); background: rgba(22, 13, 7, 0.9); color: #fde68a;
+  font-family: 'Cinzel', serif; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 14px rgba(253, 230, 138, 0.18);
+  animation: gallery-chip-in 0.28s ease both;
+}
+#modal-whispering-gallery .gallery3d-listen:hover { background: rgba(60, 38, 14, 0.95); }
+#modal-whispering-gallery .gallery3d-listen:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+@keyframes gallery-chip-in { from { opacity: 0; } to { opacity: 1; } }
+#modal-whispering-gallery .gallery3d-ghost { --press: 0; position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; will-change: transform, opacity; }
+#modal-whispering-gallery .gallery3d-ghost svg {
+  position: absolute; left: -21px; top: -5px; width: 44px; height: auto; overflow: visible;
+  fill: rgba(255, 248, 230, 0.94); stroke: #2a1a0c; stroke-width: 1.6; stroke-linejoin: round;
+  filter: drop-shadow(0 0 7px rgba(253, 230, 138, 0.75)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.6));
+  transform-origin: 21px 5px; transform: scale(calc(1.1 - 0.12 * var(--press)));
+}
+#modal-whispering-gallery .gallery3d-ghost i {
+  position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid rgba(253, 230, 138, 0.95); background: rgba(253, 230, 138, 0.16);
+  opacity: var(--press); transform: scale(calc(1.5 - 0.5 * var(--press)));
+}
+#modal-whispering-gallery .gallery3d-ghost b {
+  position: absolute; left: 0; top: 56px; transform: translateX(-50%); white-space: nowrap;
+  padding: 4px 10px; border-radius: 10px; background: rgba(10, 7, 9, 0.8); border: 1px solid rgba(201, 154, 59, 0.45);
+  color: #fde68a; font-family: 'Cinzel', serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1.2;
+}
+#modal-whispering-gallery .chasm3d-stage.is-flat .gallery3d-listen, #modal-whispering-gallery .chasm3d-stage.is-flat .gallery3d-ghost { display: none; }
+
 @media (max-width: 760px) {
   #modal-whispering-gallery .gallery3d-map { width: 34%; right: 8px; top: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #modal-whispering-gallery .gallery3d-map { transition: none; }
+  #modal-whispering-gallery .gallery3d-listen { animation: none; }
 }

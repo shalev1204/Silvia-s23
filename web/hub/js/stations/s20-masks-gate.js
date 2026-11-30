@@ -180,6 +180,7 @@
         scale = w / W;
         ctx = el.canvas.getContext('2d');
         draw();
+        hmLayout();
       }
       function path(pts, close) {
         ctx.beginPath();
@@ -254,6 +255,8 @@
         el.canvas.addEventListener('pointerdown', (e) => {
           if (!canDraw() || activePointer !== null) return;   // one finger at a time
           if (e.pointerType === 'mouse' && e.button !== 0) return;
+          if (hm.ptr !== null) return;                         // the hand mirror is in her other hand: the pen rests
+          hmDemoStop(); hmPutBack();
           e.preventDefault();
           activePointer = e.pointerId;
           try { el.canvas.setPointerCapture(e.pointerId); } catch (err) {}
@@ -282,6 +285,7 @@
         const MOVES = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
         const held = new Set();
         el.canvas.addEventListener('keydown', (e) => {
+          if (MOVES[e.key] || e.key === ' ' || e.key === 'Enter') hmDemoStop();
           if (MOVES[e.key]) {
             e.preventDefault();
             if (!canDraw() || (activePointer !== null && activePointer !== 'keys')) return;
@@ -366,6 +370,308 @@
         set(KEYS.helped, String((parseInt(get(KEYS.helped) || '0', 10) || 0) + 1));
         carveTrue();
       }
+
+      // ---- The hand mirror: the gesture of this room ----
+      // A small silver hand mirror rests on the corner of the pane. She lifts it by its handle and passes it over the mask:
+      // in its glass the mask is folded on the dotted line, each half laid over the other (what is reflected is paler than
+      // the thing itself), so she sees where her half and the carved half part. It only shows: nothing in it says right or
+      // wrong, and a face is still closed with "Hold it to the mirror". While the mirror is in her hand the pen rests.
+      // (The twelve great masks of the wall are plain: their flaws are only on the printed page, so the mirror has nothing
+      // true to show there, and it comes with the pane of glass, once the wall has parted.)
+      const GESTURE_KEY = 'order_masks_gesture_seen';
+      const stageSound = (name, o) => { const f = window.StageFrame; return !!(f && f.sound && f.sound(name, o)); };
+      const HM_REST = [31, H - 35], HM_LOOK = [AX, CY - 36];   // where it rests (under the carved half, where no line is ever drawn), and where the keyboard and the ghost hand first hold it
+      const HM_HOLD = -0.38, HM_LEAN = -1.47, HM_SMALL = 0.62, HM_GRIP = 1.9;   // the handle's turn in her hand and lying at rest, its size at rest, hand to glass in radii
+      const hm = { box: null, body: null, lens: null, g: null, finger: null, tip: null, R: 54, k: 1, ox: 0, oy: 0,
+        x: HM_REST[0], y: HM_REST[1], vx: 0, vy: 0, ang: HM_LEAN, lift: 0, aim: HM_REST.slice(), grip: null, ptr: null, keys: false, demo: null,
+        demoed: false, raf: 0, last: 0, travel: 0, moves: 0, over: false, snap: false, dirty: true, armT: 0, ready: 0 };
+      const hmSeen = () => get(GESTURE_KEY) === 'true';
+      const hmHeld = () => hm.ptr !== null || hm.keys || !!(hm.demo && hm.demo.up);
+      const hmOverMask = () => ((hm.x - AX) / 118) ** 2 + ((hm.y - CY) / 150) ** 2 < 1;
+      const HM_EDGE = 24;   // how near the rim of the pane the middle of the glass may come
+      function hmBuild() {
+        if (!el.glass || !el.canvas || hm.box) return;
+        const box = document.createElement('div');
+        box.className = 'masks-hm';
+        box.tabIndex = 0;
+        box.setAttribute('role', 'button');
+        box.setAttribute('aria-label', 'The hand mirror. Drag it over the mask, or move it with the arrow keys: its glass shows the mask folded on the dotted line, one half laid over the other. Escape puts it back.');
+        // silver, beaded round the rim, a turned handle: drawn in units where the glass has a radius of 50
+        box.innerHTML = '<canvas class="masks-hm-lens" aria-hidden="true"></canvas>'
+          + '<svg class="masks-hm-body" viewBox="-66 -74 132 262" aria-hidden="true"><defs>'
+          + '<linearGradient id="masks-hm-silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbfcff"/><stop offset="0.28" stop-color="#c3c9d8"/><stop offset="0.52" stop-color="#737c94"/><stop offset="0.74" stop-color="#dfe4ef"/><stop offset="1" stop-color="#8b93a8"/></linearGradient>'
+          + '<linearGradient id="masks-hm-turned" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5d657c"/><stop offset="0.3" stop-color="#f4f6fb"/><stop offset="0.62" stop-color="#aab1c3"/><stop offset="1" stop-color="#4c5368"/></linearGradient>'
+          + '</defs>'
+          + '<rect class="masks-hm-hit" x="-24" y="50" width="48" height="138"/>'
+          + '<path class="masks-hm-handle" d="M-7 56 L7 56 L8.5 66 L5 72 C10 84 10.5 104 6.5 124 C5.5 138 6 150 8 160 L5 166 C10 170 10 180 0 183 C-10 180 -10 170 -5 166 L-8 160 C-6 150 -5.5 138 -6.5 124 C-10.5 104 -10 84 -5 72 L-8.5 66 Z" fill="url(#masks-hm-turned)" stroke="#3d4458" stroke-width="1.2"/>'
+          + '<path d="M-8.5 66 L8.5 66 M-5 72 L5 72 M-8 160 L8 160 M-5 166 L5 166 M-6.6 124 L6.6 124" stroke="#3d4458" stroke-width="1.1" fill="none"/>'
+          + '<path d="M-4 82 L3 90 M-5 92 L4 102 M-5 104 L4 114 M-4 132 L3 140 M-4 143 L3 151" stroke="rgba(61,68,88,0.55)" stroke-width="0.9" fill="none"/>'
+          + '<circle r="54.5" fill="none" stroke="url(#masks-hm-silver)" stroke-width="9"/>'
+          + '<circle r="59.4" fill="none" stroke="#eef1f8" stroke-width="2.6" stroke-dasharray="0.1 5.24" stroke-linecap="round"/>'
+          + '<circle r="50.4" fill="none" stroke="#2c3244" stroke-width="1.3"/><circle r="58.9" fill="none" stroke="rgba(44,50,68,0.55)" stroke-width="0.8"/>'
+          + '<path d="M0 -59 C-7 -64 -6 -71 0 -73 C6 -71 7 -64 0 -59 Z" fill="url(#masks-hm-silver)" stroke="#3d4458" stroke-width="1"/>'
+          + '<path d="M-35 -26 A44 44 0 0 1 -12 -42" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="3" stroke-linecap="round"/>'
+          + '</svg><i class="masks-hm-finger" aria-hidden="true"></i>';
+        el.glass.appendChild(box);
+        hm.box = box; hm.lens = box.querySelector('.masks-hm-lens'); hm.body = box.querySelector('.masks-hm-body'); hm.finger = box.querySelector('.masks-hm-finger');
+        hm.g = hm.lens.getContext('2d');
+        hm.tip = document.createElement('p');
+        hm.tip.className = 'masks-hm-tip';
+        hm.tip.textContent = 'Drag the mirror over the mask';
+        hm.tip.hidden = hmSeen();
+        el.glass.appendChild(hm.tip);
+        box.classList.toggle('is-new', !hmSeen());
+
+        box.addEventListener('pointerdown', (e) => {
+          if (!canDraw() || hm.ptr !== null || activePointer !== null) return;
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          e.preventDefault(); e.stopPropagation();
+          hmDemoStop();
+          hm.ptr = e.pointerId; hm.keys = false; hm.travel = 0; hm.over = false;
+          try { box.setPointerCapture(e.pointerId); } catch (err) {}
+          hmGrip(e);
+          box.classList.add('is-held');
+          if (!stageSound('mirror_turn', { volume: 0.45, rate: 1.15 })) cue('tick', { f: 2600, v: 0.05 });
+          hmWake();
+        });
+        box.addEventListener('pointermove', (e) => {
+          if (e.pointerId !== hm.ptr) return;
+          const before = hm.grip;
+          hmGrip(e);
+          hm.travel += Math.hypot(hm.grip[0] - before[0], hm.grip[1] - before[1]) / hm.k;
+          hmWake();
+        });
+        const drop = (e) => { if (e.pointerId === hm.ptr) hmPutBack(); };
+        box.addEventListener('pointerup', drop);
+        box.addEventListener('pointercancel', drop);
+        box.addEventListener('lostpointercapture', drop);
+        // the keyboard holds it too: the arrows carry it (Shift for small steps), Enter or Space lifts it and puts it back
+        box.addEventListener('keydown', (e) => {
+          const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+          if (!mv && e.key !== ' ' && e.key !== 'Enter') return;
+          e.preventDefault();
+          if (!canDraw() || hm.ptr !== null) return;
+          hmDemoStop();
+          if (!hm.keys) {
+            hm.keys = true; hm.aim = HM_LOOK.slice(); hm.over = false; hm.moves = 0;
+            box.classList.add('is-held');
+            if (!stageSound('mirror_turn', { volume: 0.45, rate: 1.15 })) cue('tick', { f: 2600, v: 0.05 });
+          } else if (!mv) { hmPutBack(); return; }
+          else {
+            const step = e.shiftKey ? 2 : 8;
+            hm.aim = [clamp(hm.aim[0] + mv[0] * step, HM_EDGE, W - HM_EDGE), clamp(hm.aim[1] + mv[1] * step, HM_EDGE, H - HM_EDGE)];
+            if (++hm.moves >= 3) hmLearnt();
+          }
+          hmWake();
+        });
+        box.addEventListener('blur', () => { if (hm.keys) hmPutBack(); });
+      }
+      // where her hand is, in the pane's own pixels; the glass stands above it, at the other end of the handle
+      function hmGrip(e) {
+        const r = el.canvas.getBoundingClientRect();
+        hm.grip = [e.clientX - r.left, e.clientY - r.top];
+        const d = HM_GRIP * hm.R;
+        hm.aim = [(hm.grip[0] - Math.sin(-HM_HOLD) * d) / hm.k, (hm.grip[1] - Math.cos(HM_HOLD) * d) / hm.k];
+      }
+      function hmLearnt() {
+        if (hmSeen()) return;
+        set(GESTURE_KEY, 'true');
+        if (hm.tip) hm.tip.hidden = true;
+        if (hm.box) hm.box.classList.remove('is-new');
+      }
+      function hmPutBack() {
+        if (!hm.box || (hm.ptr === null && !hm.keys)) return;
+        const id = hm.ptr;
+        hm.ptr = null; hm.keys = false; hm.grip = null; hm.over = false; hm.snap = false;
+        if (id !== null) { try { hm.box.releasePointerCapture(id); } catch (err) {} }
+        hm.box.classList.remove('is-held');
+        if (!stageSound('glass_bump', { volume: 0.22, rate: 1.35 })) cue('tick', { f: 1200, v: 0.05 });
+        hmWake();
+      }
+      function hmLayout() {
+        if (!hm.box || !el.glass || el.glass.hidden) return;
+        const r = el.canvas.getBoundingClientRect(), gr = el.glass.getBoundingClientRect();
+        if (!r.width) return;
+        hm.k = r.width / W;
+        hm.ox = r.left - gr.left - el.glass.clientLeft; hm.oy = r.top - gr.top - el.glass.clientTop;
+        hm.R = clamp(r.width * 0.15, 44, 62);
+        hm.box.style.setProperty('--hm-r', hm.R.toFixed(1) + 'px');
+        const px = Math.round(hm.R * 2 * Math.min(2, window.devicePixelRatio || 1));
+        if (hm.lens.width !== px) { hm.lens.width = px; hm.lens.height = px; }
+        hm.dirty = true;
+        hmPlace(); hmDraw();
+      }
+      // what lies on the pane, and the same folded over the dotted line
+      function hmLayers() {
+        const mask = MASKS[shownIdx()], flip = (st) => st.map((p) => [2 * AX - p[0], p[1]]);
+        return { gold: mask.strokes.map((st) => st.map(toCanvas(-1))), goldFold: mask.strokes.map((st) => st.map(toCanvas(1))), hers: strokes, hersFold: strokes.map(flip) };
+      }
+      function hmDraw() {
+        const g = hm.g;
+        if (!g) return;
+        const S = hm.lens.width, R = S / 2, u = S / (2 * hm.R) * hm.k;   // lens pixels for one unit of the mask
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, S, S);
+        g.save();
+        g.beginPath(); g.arc(R, R, R, 0, Math.PI * 2); g.clip();
+        // silvered glass: clouded while it rests, clear and a little darker than the pane while she looks
+        const back = g.createLinearGradient(0, 0, S, S);
+        back.addColorStop(0, '#cfd5e4'); back.addColorStop(0.45, '#8e96ad'); back.addColorStop(0.55, '#b9c0d2'); back.addColorStop(1, '#6d748c');
+        g.fillStyle = back; g.fillRect(0, 0, S, S);
+        if (hm.lift > 0.02) {
+          g.globalAlpha = Math.min(1, hm.lift * 1.15);
+          const deep = g.createRadialGradient(R * 0.8, R * 0.7, R * 0.1, R, R, R);
+          deep.addColorStop(0, '#2a2648'); deep.addColorStop(1, '#100d1e');
+          g.fillStyle = deep; g.fillRect(0, 0, S, S);
+          g.translate(R - hm.x * u, R - hm.y * u); g.scale(u, u);
+          g.lineCap = 'round'; g.lineJoin = 'round';
+          g.strokeStyle = 'rgba(247, 220, 140, 0.6)'; g.setLineDash([6, 6]); g.lineWidth = 1;
+          g.beginPath(); g.moveTo(AX, 8); g.lineTo(AX, H - 8); g.stroke(); g.setLineDash([]);
+          const L = hmLayers();
+          const lines = (list, color, wd) => {
+            g.strokeStyle = color; g.fillStyle = color; g.lineWidth = wd;
+            list.forEach((st) => {
+              if (st.length === 1) { g.beginPath(); g.arc(st[0][0], st[0][1], wd / 2, 0, Math.PI * 2); g.fill(); return; }
+              g.beginPath(); st.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke();
+            });
+          };
+          // the reflections first, paler; then the things themselves over them
+          lines(L.goldFold, 'rgba(247, 220, 140, 0.6)', 3.2);
+          lines(L.hersFold, 'rgba(214, 208, 240, 0.6)', 3.2);
+          lines(L.gold, '#f7dc8c', 3);
+          lines(L.hers, '#f1edfa', 3);
+        }
+        g.restore();
+        // the light on the glass
+        g.save();
+        g.beginPath(); g.arc(R, R, R, 0, Math.PI * 2); g.clip();
+        const sheen = g.createLinearGradient(0, 0, S, S);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.20)'); sheen.addColorStop(0.3, 'rgba(255,255,255,0.03)'); sheen.addColorStop(0.7, 'rgba(255,255,255,0)'); sheen.addColorStop(1, 'rgba(210,190,255,0.10)');
+        g.fillStyle = sheen; g.fillRect(0, 0, S, S);
+        g.restore();
+        hm.dirty = false;
+      }
+      function hmPlace() {
+        if (!hm.box) return;
+        const s = HM_SMALL + (1 - HM_SMALL) * hm.lift;
+        hm.box.style.transform = 'translate3d(' + (hm.ox + hm.x * hm.k).toFixed(2) + 'px,' + (hm.oy + hm.y * hm.k).toFixed(2) + 'px,0)';
+        hm.box.style.setProperty('--hm-s', s.toFixed(3));
+        hm.box.style.setProperty('--hm-a', hm.ang.toFixed(4) + 'rad');
+        if (hm.finger) {
+          const d = HM_GRIP * hm.R * s * 0.86;
+          hm.finger.style.transform = 'translate(' + (-Math.sin(hm.ang) * d).toFixed(1) + 'px,' + (Math.cos(hm.ang) * d).toFixed(1) + 'px) translate(-50%,-50%) scale(' + (hm.demo ? hm.demo.press : 1).toFixed(2) + ')';
+          hm.finger.style.opacity = hm.demo ? hm.demo.show.toFixed(2) : '0';
+        }
+      }
+      function hmWake() { hm.dirty = true; if (!hm.raf && hm.box) { hm.last = 0; hm.raf = requestAnimationFrame(hmTick); } }
+      function hmTick(t) {
+        hm.raf = 0;
+        if (!hm.box || modal.style.display === 'none' || el.glass.hidden) return;
+        const dt = hm.last ? Math.min(0.05, (t - hm.last) / 1000) : 0.016;
+        hm.last = t;
+        if (hm.demo) hmDemoStep(dt);
+        const up = hmHeld(), rm = reduced();
+        let tx = HM_REST[0], ty = HM_REST[1], free = true;
+        if (up) {
+          tx = clamp(hm.aim[0], HM_EDGE, W - HM_EDGE); ty = clamp(hm.aim[1], HM_EDGE, H - HM_EDGE);
+          free = tx === hm.aim[0] && ty === hm.aim[1];
+          // a soft catch on the dotted line, where the two halves meet in the glass
+          const near = Math.abs(tx - AX) < 6;
+          if (near) { tx = AX; free = false; }
+          if (near && !hm.snap && !hm.demo) cue('tick', { f: 3200, v: 0.03 });
+          hm.snap = near;
+        } else hm.snap = false;
+        const x0 = hm.x, y0 = hm.y;
+        if (rm) { hm.x = tx; hm.y = ty; hm.vx = 0; hm.vy = 0; hm.lift = up ? 1 : 0; }
+        else {
+          // the head of the mirror has weight: it follows the hand a breath behind, and comes to rest with a small swing
+          const K = up ? 680 : 170, C = up ? 43 : 26;
+          hm.vx += ((tx - hm.x) * K - hm.vx * C) * dt; hm.vy += ((ty - hm.y) * K - hm.vy * C) * dt;
+          hm.x += hm.vx * dt; hm.y += hm.vy * dt;
+          hm.lift += ((up ? 1 : 0) - hm.lift) * (1 - Math.exp(-dt * (up ? 15 : 9)));
+        }
+        let want = up ? HM_HOLD - clamp(hm.vx * 0.0012, -0.3, 0.3) : HM_LEAN;
+        if (hm.ptr !== null && hm.grip) {
+          // in her hand the handle is rigid: it always points at her fingers, and (away from the edges) the glass keeps its length from them
+          const gx = hm.grip[0] - hm.x * hm.k, gy = hm.grip[1] - hm.y * hm.k, len = Math.hypot(gx, gy), d = HM_GRIP * hm.R * (HM_SMALL + (1 - HM_SMALL) * hm.lift);
+          if (len > 1) {
+            want = clamp(-Math.atan2(gx, gy), -1.25, 1.25);
+            if (free && !rm && hm.lift > 0.9) { hm.x = clamp((hm.grip[0] - gx / len * d) / hm.k, HM_EDGE, W - HM_EDGE); hm.y = clamp((hm.grip[1] - gy / len * d) / hm.k, HM_EDGE, H - HM_EDGE); }
+          }
+        }
+        hm.ang = rm ? want : hm.ang + (want - hm.ang) * (1 - Math.exp(-dt * 20));
+        if (up && !hm.demo) {
+          if (!hm.over && hmOverMask() && hm.lift > 0.6) { hm.over = true; if (!stageSound('mask_turn', { volume: 0.3, rate: 1.2 })) cue('tick', { f: 1500, v: 0.04 }); }
+          if (hm.ptr !== null && hm.travel > 40 && hm.over) hmLearnt();
+        }
+        const moving = Math.abs(hm.x - x0) + Math.abs(hm.y - y0) > 0.01;
+        hmPlace();
+        if (hm.dirty || moving || (hm.lift > 0.005 && hm.lift < 0.995)) hmDraw();
+        const home = !up && !hm.demo && Math.hypot(hm.x - HM_REST[0], hm.y - HM_REST[1]) < 0.3 && Math.hypot(hm.vx, hm.vy) < 2 && hm.lift < 0.01;
+        if (home) { hm.x = HM_REST[0]; hm.y = HM_REST[1]; hm.vx = 0; hm.vy = 0; hm.lift = 0; hm.ang = HM_LEAN; hmPlace(); hmDraw(); return; }
+        if (up || hm.demo || !rm) hm.raf = requestAnimationFrame(hmTick);
+        else { hm.ang = HM_LEAN; hmPlace(); hmDraw(); }
+      }
+      // the first time, a ghost hand shows the motion once: it takes the handle, carries the glass to the dotted line, looks, and puts it back
+      function hmDemoStep(dt) {
+        const d = hm.demo;
+        d.t += dt;
+        const t = d.t;
+        d.show = clamp(Math.min(t / 0.35, (4.9 - t) / 0.5), 0, 1);
+        d.press = t < 0.6 ? 1.35 - 0.35 * ease(clamp(t / 0.6, 0, 1)) : t > 4.2 ? 1 + 0.35 * ease(clamp((t - 4.2) / 0.5, 0, 1)) : 1;
+        d.up = t >= 0.6 && t < 4.2;
+        if (d.up) {
+          const u = ease(clamp((t - 0.6) / 1.3, 0, 1)), w = ease(clamp((t - 2.3) / 1.3, 0, 1));
+          hm.aim = [HM_REST[0] + (HM_LOOK[0] - HM_REST[0]) * u, HM_REST[1] + (HM_LOOK[1] - HM_REST[1]) * u + 58 * w];
+        }
+        if (hm.box) hm.box.classList.toggle('is-held', d.up);
+        if (t >= 4.9) hmDemoStop();
+      }
+      function hmDemoStop() {
+        if (!hm.demo) return;
+        hm.demo = null;
+        if (hm.box) hm.box.classList.toggle('is-held', hm.ptr !== null || hm.keys);
+        hmWake();
+      }
+      // it waits until the room is hers: no film, no How to play, no curtain, the pane arrived and nothing in her hand
+      function hmArm() {
+        clearInterval(hm.armT);
+        hm.ready = 0;
+        if (hmSeen() || hm.demoed || !hm.box) return;
+        hm.armT = setInterval(() => {
+          if (modal.style.display === 'none' || hmSeen() || hm.demoed) { clearInterval(hm.armT); return; }
+          const ok = !el.glass.hidden && !el.glass.classList.contains('is-arriving') && !busyOverlay() && !modal.querySelector('.stage-curtain')
+            && canDraw() && !hmHeld() && activePointer === null && !rewardOpen();
+          // nor while Hermes's line on the radio lies over the corner where the mirror rests
+          const radio = modal.querySelector('.game-radio.is-on'), rr = radio && radio.getBoundingClientRect(), lr = hm.lens.getBoundingClientRect();
+          const covered = !!(rr && rr.width && rr.left < lr.right && rr.right > lr.left && rr.top < lr.bottom && rr.bottom > lr.top);
+          hm.ready = ok && !covered ? hm.ready + 1 : 0;
+          if (hm.ready < 2) return;
+          clearInterval(hm.armT);
+          hm.demoed = true;
+          if (reduced()) return;   // with reduced motion the still label and the ring teach it
+          hm.demo = { t: 0, show: 0, press: 1.35, up: false };
+          hmWake();
+        }, 700);
+      }
+      // the game changed under it (a face closed, a line rubbed out): put it back if the pane is not hers, show the new lines if it is
+      function hmSync() {
+        if (!hm.box) return;
+        if (!canDraw()) { hmDemoStop(); hmPutBack(); }
+        if (hm.tip) hm.tip.hidden = hmSeen();
+        hm.dirty = true;
+        if (hm.lift > 0.005 || hmHeld()) hmWake(); else if (!el.glass.hidden) hmDraw();
+      }
+      hmBuild();
+      // one line in the How to play, with the other steps of the missing halves
+      (function () {
+        const steps = document.querySelector('#masks3d-howto .chasm3d-howto-page[data-page="2"] ol');
+        if (!steps || steps.querySelector('.masks-hm-step')) return;
+        const li = document.createElement('li');
+        li.className = 'masks-hm-step';
+        li.innerHTML = 'Drag the <strong>hand mirror</strong> over the mask: its glass folds the two halves together, and you see where they part.';
+        steps.insertBefore(li, steps.lastElementChild);
+      })();
 
       function completeStation() {
         set(KEYS.done, 'true');
@@ -480,8 +786,9 @@
           + '</section>'
           + '<section class="rw-loot">'
           + '<div class="drw-relics">'
-          + '<button type="button" class="drw-relic' + (justWon ? ' is-new' : '') + '" data-relic="mirror_fragment_1" aria-label="Fragment I of the mirror: open the card"><span class="drw-pic"><img src="./assets/items/item_mirror_fragment_1.svg" alt="" width="140" height="140"></span><span class="drw-name"><b>Fragment I</b><small>One ninth of the mirror of Tower III</small></span></button>'
+          + '<button type="button" class="drw-relic' + (justWon ? ' is-new' : '') + '" data-relic="mirror_fragment_1" aria-label="Fragment I of the mirror: open the card"><span class="drw-pic"><img src="./assets/items/item_mirror_fragment_1.jpg" alt="" width="140" height="140"></span><span class="drw-name"><b>Fragment I</b><small>One ninth of the mirror of Tower III</small></span></button>'
           + '</div>'
+          + (window.EclipseGlyphCard ? '<div class="rw-glyphbox"><div class="rw-label">A new glyph</div>' + window.EclipseGlyphCard.html('W') + '</div>' : '')
           + '<div class="rw-label drw-label">In the glass, a woman in grey</div>'
           + '<ul class="drw-lines"><li style="--t:4.6s">“You saw what was not equal. Come in, and be patient with this house.”</li><li style="--t:5s">She signs with a straight line.</li></ul>'
           + '<div class="rw-label drw-label">Pinned on the last mask</div>'
@@ -492,6 +799,7 @@
           + '<button type="button" class="chasm3d-reward-wire">📻 Hermes is calling on the Field Wire</button>'
           + '<button type="button" class="chasm3d-btn chasm3d-reward-stay">Stay at the gate</button>'
           + '</div></div>';
+        if (window.EclipseGlyphCard) window.EclipseGlyphCard.grant('W', 's20');
         if (!rewardOpen()) reward.back = document.activeElement;
         reward.box.hidden = false;
         reward.box.scrollTop = 0;
@@ -613,6 +921,7 @@
         }
         if (el.victory) el.victory.style.display = done ? '' : 'none';
         draw();
+        hmSync();
         syncWorld();
         mood();
       }
@@ -1551,8 +1860,11 @@
         if (isDone()) { applyVictory(); say("We sleep tonight behind the gate, Silvia, in the dressing rooms, on piles of old costumes. The masks have all turned back to face the corridor. Every one of them is smiling now."); }
         else if (!isAwake()) say("Silvia, we are at the gate of Tower III, and it is not a door: it is a wall of masks, hundreds of them, all white, all staring. In the middle, twelve great masks carry a letter each on the forehead. Six of them lie, Aurelia says. Find their page in your journal: “The Gate of a Thousand Masks”.");
         else say("The three masks are waiting, Silvia, each carved on one side only. Give each its other half. Aurelia is holding the lamp.");
+        hmDemoStop(); hmPutBack();
+        hm.x = HM_REST[0]; hm.y = HM_REST[1]; hm.vx = 0; hm.vy = 0; hm.lift = 0; hm.ang = HM_LEAN; hm.demoed = false;
         render();
         sizeCanvas();
+        hmArm();
         setTimeout(mood, 700);   // the bed starts on its next poll (600 ms) and resets the intensity to 0.5
         const finishOpen = () => {
           if (get(HOWTO_KEY) !== 'seen' && !isDone()) { showHowto(0); return; }
@@ -1573,6 +1885,7 @@
         if (modal.style.display === 'none') return;
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         current = null;
+        clearInterval(hm.armT); hmDemoStop(); hmPutBack();
         hideReward(true);
         clearTimeout(reward.timer);
         if (cine && cine.active) cine.skip();
@@ -1606,6 +1919,7 @@
         if (e.key !== 'Escape' || modal.style.display === 'none') return;
         if (cine && cine.active) { e.stopImmediatePropagation(); e.preventDefault(); cine.skip(); return; }
         if (el.howto && !el.howto.hidden) { e.stopImmediatePropagation(); hideHowto(); return; }
+        if (hm.keys || hm.ptr !== null) { e.stopImmediatePropagation(); e.preventDefault(); hmPutBack(); return; }
         if (rewardOpen() && (!$('modal-item-acquired') || $('modal-item-acquired').style.display === 'none')) { e.stopImmediatePropagation(); hideReward(); return; }
         closeMasksModal();
       }, true);
@@ -1681,6 +1995,17 @@
           };
         },
         frames: (n) => { for (let i = 0; i < (n || 1); i++) drawFrame(performance.now() + i * 33, 1 / 30); },
+        // the hand mirror: where its glass is (mask units and screen pixels), whether it is in her hand, and how much of each
+        // layer lies inside the glass (points of the carved half, of her half, and of each folded over the dotted line)
+        mirror: () => {
+          const r = el.canvas.getBoundingClientRect(), rad = hm.R / hm.k, L = hmLayers();
+          const inside = (list) => [].concat(...list.map((st) => resample(st, 3))).filter((p) => Math.hypot(p[0] - hm.x, p[1] - hm.y) <= rad).length;
+          return { at: [+hm.x.toFixed(1), +hm.y.toFixed(1)], rest: HM_REST.slice(), look: HM_LOOK.slice(), lift: +hm.lift.toFixed(2), held: hmHeld(), by: hm.ptr !== null ? 'hand' : hm.keys ? 'keys' : hm.demo ? 'ghost' : null,
+            screen: [+(r.left + hm.x * hm.k).toFixed(1), +(r.top + hm.y * hm.k).toFixed(1)], radius: +hm.R.toFixed(1), grip: +(HM_GRIP * hm.R).toFixed(1), hold: HM_HOLD,
+            reach: [+(Math.sin(-HM_HOLD) * HM_GRIP * hm.R).toFixed(1), +(Math.cos(HM_HOLD) * HM_GRIP * hm.R).toFixed(1)],   // from the middle of the glass to the hand that holds it, in pixels
+            seen: hmSeen(), ghost: !!hm.demo, tip: !!(hm.tip && !hm.tip.hidden), snap: hm.snap,
+            sees: hm.lift > 0.5 ? { gold: inside(L.gold), hers: inside(L.hers), goldFold: inside(L.goldFold), hersFold: inside(L.hersFold) } : null };
+        },
         settle: () => { view.wordT = 0; view.endT = 0; view.turnT = [0, 0, 0]; view.snapNext = true; syncWorld(); }
       };
     })();

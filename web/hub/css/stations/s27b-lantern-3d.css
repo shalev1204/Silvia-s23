@@ -1,0 +1,97 @@
+/* Station 27 · the gallery under the dome in 3D (the shared look lives in s10-chasm-walk.css; the panel in s27-kaleidoscope-lantern.css) */
+#modal-kaleidoscope-lantern [hidden] { display: none !important; }
+#modal-kaleidoscope-lantern .chasm3d-hud { z-index: 3; }
+#modal-kaleidoscope-lantern .chasm3d-fade { background: #030205; }
+#modal-kaleidoscope-lantern .chasm3d-canvas { touch-action: none; }
+#modal-kaleidoscope-lantern .game-radio { background: rgba(14, 10, 26, 0.92); border-color: rgba(201, 154, 59, 0.55); }
+
+/* the labels over the scene: the carvings over the arches (part II), the numbers of the rays on the dial (part III) */
+#modal-kaleidoscope-lantern .lantern-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; z-index: 2; }
+#modal-kaleidoscope-lantern .lantern-marks.is-on { opacity: 1; }
+#modal-kaleidoscope-lantern .lantern-marks > span { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity 0.25s ease; }
+#modal-kaleidoscope-lantern .lm-arch {
+  display: flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; border-radius: 999px; white-space: nowrap;
+  background: rgba(10, 7, 12, 0.72); border: 1px solid rgba(201, 154, 59, 0.5); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+  font-family: 'Cinzel', Georgia, serif; color: #f3d48a; transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.25s ease;
+}
+#modal-kaleidoscope-lantern .lm-arch b { font-size: 0.95rem; font-weight: 400; font-family: Georgia, serif; line-height: 1; }
+#modal-kaleidoscope-lantern .lm-arch i { font-style: normal; font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; }
+#modal-kaleidoscope-lantern .lm-arch.is-stair b { font-size: 0.7rem; }
+#modal-kaleidoscope-lantern .lm-arch.is-lit { color: #2c1a0b; background: radial-gradient(circle at 36% 30%, #fff1c4, #ecb85d 75%); box-shadow: 0 0 0 2px rgba(255, 236, 170, 0.45), 0 0 16px rgba(255, 190, 100, 0.85); }
+#modal-kaleidoscope-lantern .lm-arch.is-hover { border-color: #fde68a; }
+#modal-kaleidoscope-lantern .lm-arch.is-compass { box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.8), 0 0 16px rgba(147, 197, 253, 0.8); }
+#modal-kaleidoscope-lantern .lm-track {
+  width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: 0.56rem;
+  color: var(--c); background: rgba(10, 7, 9, 0.8); border: 1px solid var(--c); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+#modal-kaleidoscope-lantern .lm-track.is-sel { box-shadow: 0 0 0 2px var(--c), 0 0 10px var(--c); }
+#modal-kaleidoscope-lantern .lm-track.is-on { color: #10240f; background: #bbf7d0; border-color: #bbf7d0; }
+#modal-kaleidoscope-lantern .chasm3d-stage.is-flat .lantern-marks, #modal-kaleidoscope-lantern .chasm3d-stage.is-cine .lantern-marks { display: none; }
+
+/* the calm panel: a locked step waits, greyed (the shared rules come from the calm panel; these are scoped copies) */
+#modal-kaleidoscope-lantern .laby3d-game { position: relative; display: flex; flex-direction: column; gap: 8px; }
+#modal-kaleidoscope-lantern .laby3d-game.is-locked .monolith-game-inner { filter: grayscale(0.9) brightness(0.45); pointer-events: none; }
+#modal-kaleidoscope-lantern .laby3d-game:not(.is-locked) .monolith-lock-note { display: none; }
+#modal-kaleidoscope-lantern .monolith-game-inner { display: flex; flex-direction: column; gap: 0; }
+#modal-kaleidoscope-lantern .pillars-row { margin-top: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+@media (max-width: 760px) {
+  #modal-kaleidoscope-lantern .lm-arch { padding: 2px 6px; }
+  #modal-kaleidoscope-lantern .lm-arch i { display: none; }
+  #modal-kaleidoscope-lantern .lm-arch.is-stair i, #modal-kaleidoscope-lantern .lm-arch.is-lit i { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-kaleidoscope-lantern .lantern-marks, #modal-kaleidoscope-lantern .lantern-marks > span, #modal-kaleidoscope-lantern .lm-arch { transition: none; }
+}
+
+/* ---- the eye-piece: she looks through the lantern, and the whole window becomes the kaleidoscope ---- */
+#modal-kaleidoscope-lantern .lantern-eye {
+  position: absolute; inset: 0; z-index: 2; overflow: hidden; background: #07050d;
+  opacity: 0; clip-path: circle(6% at 50% 50%); transition: opacity 0.3s ease, clip-path 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#modal-kaleidoscope-lantern .lantern-eye.is-open { opacity: 1; clip-path: circle(82% at 50% 50%); }
+#modal-kaleidoscope-lantern .lantern-eye-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+#modal-kaleidoscope-lantern .lantern-eye-canvas.is-grab { cursor: grabbing; }
+/* the way in and the way back: one brass button on the scene */
+#modal-kaleidoscope-lantern .lantern-eye-toggle {
+  position: absolute; left: 12px; top: 12px; z-index: 5; min-height: 44px; max-width: 190px; padding: 6px 16px; border-radius: 22px; text-align: left; line-height: 1.2;
+  font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.04em; color: #fde68a;
+  background: rgba(14, 9, 5, 0.86); border: 1px solid rgba(201, 154, 59, 0.75); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+#modal-kaleidoscope-lantern .lantern-eye-toggle:hover { background: rgba(40, 26, 12, 0.92); border-color: #fde68a; }
+#modal-kaleidoscope-lantern .lantern-eye-toggle.is-call { animation: lantern-eye-call 1.9s ease-in-out infinite; }
+@keyframes lantern-eye-call { 50% { box-shadow: 0 0 0 3px rgba(253, 230, 138, 0.5), 0 0 22px rgba(255, 190, 100, 0.75); border-color: #fff1c4; } }
+#modal-kaleidoscope-lantern .chasm3d-stage.is-cine .lantern-eye-toggle, #modal-kaleidoscope-lantern .chasm3d-stage.is-cine .lantern-eye { display: none; }
+/* the heart of the rose: lift the pin, or let the light rest */
+#modal-kaleidoscope-lantern .lantern-eye-act {
+  position: absolute; z-index: 1; width: var(--d, 64px); height: var(--d, 64px); min-width: 56px; min-height: 56px; margin: 0; padding: 0; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 50%; cursor: pointer;
+  color: #2c1a0b; background: radial-gradient(circle at 38% 30%, #fff6dc, #f0c060 62%, #b8842c); border: 2px solid #fff1c4;
+  box-shadow: 0 0 0 3px rgba(20, 12, 6, 0.6), 0 0 26px rgba(255, 200, 110, 0.75); animation: lantern-eye-heart 1.8s ease-in-out infinite;
+}
+#modal-kaleidoscope-lantern .lantern-eye-act b { font-size: 1.25rem; line-height: 1; font-weight: 400; filter: grayscale(1) brightness(0.3) contrast(1.6); }
+#modal-kaleidoscope-lantern .lantern-eye-act span { font-family: 'Cinzel', Georgia, serif; font-size: 0.56rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.1; max-width: 90%; text-align: center; }
+#modal-kaleidoscope-lantern .lantern-eye-act:hover { background: radial-gradient(circle at 38% 30%, #ffffff, #ffd67a 62%, #c99a3b); }
+#modal-kaleidoscope-lantern .lantern-eye-act:focus-visible, #modal-kaleidoscope-lantern .lantern-eye-toggle:focus-visible { outline: 3px solid #fde68a; outline-offset: 3px; }
+@keyframes lantern-eye-heart { 50% { box-shadow: 0 0 0 3px rgba(20, 12, 6, 0.6), 0 0 40px rgba(255, 214, 140, 0.95); } }
+/* the one line that goes with the ghost hand */
+#modal-kaleidoscope-lantern .lantern-eye-cap {
+  position: absolute; left: 12px; top: 70px; z-index: 1; max-width: 215px; padding: 8px 14px; border-radius: 14px; text-align: left;
+  background: rgba(10, 6, 3, 0.84); border: 1px solid rgba(212, 168, 83, 0.5); color: #fde68a; font-size: 0.95rem; line-height: 1.35;
+  opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+}
+#modal-kaleidoscope-lantern .lantern-eye-cap.is-on { opacity: 1; }
+#modal-kaleidoscope-lantern .lantern-eye.is-tall .lantern-eye-cap { left: 50%; transform: translateX(-50%); width: max-content; max-width: 86%; text-align: center; font-size: 0.86rem; padding: 6px 12px; }
+#modal-kaleidoscope-lantern .lantern-howto-eye { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(201, 154, 59, 0.3); }
+/* while she looks through the glass, what the scene says keeps clear of the place where the light falls */
+#modal-kaleidoscope-lantern .chasm3d-stage.is-eye .calm-toast { pointer-events: none; bottom: 8%; }   /* her hand goes through it to the glass */
+@media (max-width: 760px) {
+  #modal-kaleidoscope-lantern .lantern-eye-toggle { left: 8px; top: 8px; padding: 6px 12px; font-size: 0.74rem; }
+  #modal-kaleidoscope-lantern .chasm3d-stage.is-eye .chasm3d-subtitle { bottom: auto; top: 30%; }
+  #modal-kaleidoscope-lantern .calm-toast, #modal-kaleidoscope-lantern .chasm3d-stage.is-eye .calm-toast { top: 60px; bottom: auto; width: max-content; }   /* clear of the button that opens the eye-piece, and as wide as the scene lets it be */
+  #modal-kaleidoscope-lantern .chasm3d-stage.is-eye > .game-radio { bottom: auto !important; top: 58px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-kaleidoscope-lantern .lantern-eye, #modal-kaleidoscope-lantern .lantern-eye-cap { transition: none; }
+  #modal-kaleidoscope-lantern .lantern-eye-toggle.is-call, #modal-kaleidoscope-lantern .lantern-eye-act { animation: none; }
+}

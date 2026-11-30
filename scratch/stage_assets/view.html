@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Stage assets · bandeja de Antigravity</title>
+<style>
+  body{background:#140b12;color:#f1e3c8;font:15px/1.45 Georgia,serif;margin:0;padding:24px 28px 60px}
+  h1{font-size:24px;margin:0 0 4px} h2{font-size:18px;color:#e0b667;border-bottom:1px solid #4a3340;padding-bottom:4px;margin:34px 0 12px}
+  p.sub{color:#bda98a;margin:0 0 8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .card{background:#1f121b;border:1px solid #4a3340;border-radius:8px;padding:10px}
+  .card img{width:100%;border-radius:4px;background:#000;display:block}
+  .card b{display:block;font:12px/1.3 ui-monospace,Menlo,monospace;margin:6px 0 2px;word-break:break-all}
+  .card small{color:#bda98a} .missing{opacity:.45;border-style:dashed} .missing b::after{content:"  · falta";color:#e08a6a}
+  audio{width:100%;height:32px;margin-top:4px} .count{color:#bda98a;font-size:13px;margin-left:8px}
+</style></head><body>
+<h1>Stage Path · lo que entrega Antigravity</h1>
+<p class="sub">Abra este fichero en el navegador. Lo que aún no está en la carpeta sale atenuado y con «falta». Los encargos están en ANTIGRAVITY_PROMPTS.md.</p>
+<div id="out"></div>
+<script>
+const N = ['C4','D4','E4','F4','G4','A4'];
+const SETS = [
+  ['1 · El reflejo del espejo', 'img', 'mirror/', ['mirror_reflection.jpg','mirror_reflection_alt1.jpg','mirror_reflection_alt2.jpg','mirror_reflection_alt3.jpg']],
+  ['2 · Objetos del zurrón', 'img', 'objects/', ['lutenist_key.jpg','brass_plumb_bob.jpg','twin_disc.jpg','feather_twin.jpg','aurelia_iron_pin.jpg','meridian_dial_front.jpg','meridian_dial_back.jpg']],
+  ['6 · Los nueve detalles del espejo', 'img', 'mirror/', [1,2,3,4,5,6,7,8,9].map(n => 'glimpse_' + n + '.jpg')],
+  ['6 · Objetos del inventario que aún son dibujos', 'img', 'objects/', ['servant_spectacles.jpg','watch_page.jpg']],
+  ['3 · Grabado de la torre y texturas', 'img', '', ['map/tower_cutaway.png','textures/velvet_curtain.jpg','textures/gold_fringe.png','textures/playbill_paper.jpg','textures/footlight_shell.png']],
+  ['4 · Música', 'audio', 'music/', ['stage_hub','masks_gate','camera_obscura','whispering_gallery','automaton_orchestra','fly_tower','shadow_theatre','hall_of_mirrors','kaleidoscope_lantern','mirror_stage','wire_stage','mirror_whole']],
+  ['5 · Efectos: el marco y el Wire', 'audio', 'sfx/', ['three_knocks','curtain_rise','curtain_fall','footlights_on','interval_bell','candle_snuff','fragment_set','applause_ghost','quill_scratch','mirror_turn','wire_tick_soft']],
+  ['5 · Efectos: las salas', 'audio', 'sfx/', ['rope_creak','pulley_run','counterweight_thud','rope_cut','boards_step_1','boards_step_2','boards_step_3','glass_bump','clockwork_wind','clockwork_run','pin_click','linen_roll','lamp_light','brass_figure_set','prompter_bell','prism_turn','prism_chime','lens_slide','whisper_pass','mask_turn','door_open_stage']],
+  ['5 · Efectos: las seis notas', 'audio', 'sfx/', [].concat(N.map(n => 'musicbox_' + n), N.map(n => 'lute_' + n), N.map(n => 'bell_' + n.replace('4','5')))]
+];
+const out = document.getElementById('out');
+SETS.forEach(([title, kind, dir, files]) => {
+  const h = document.createElement('h2'); h.textContent = title; out.appendChild(h);
+  const count = document.createElement('span'); count.className = 'count'; h.appendChild(count);
+  const g = document.createElement('div'); g.className = 'grid'; out.appendChild(g);
+  let have = 0; const tick = () => { count.textContent = have + ' de ' + files.length; };
+  files.forEach((f) => {
+    const c = document.createElement('div'); c.className = 'card missing'; g.appendChild(c);
+    const ok = () => { if (c.classList.contains('missing')) { c.classList.remove('missing'); have++; tick(); } };
+    if (kind === 'img') {
+      const i = new Image(); i.loading = 'lazy'; i.onload = () => { ok(); s.textContent = i.naturalWidth + ' × ' + i.naturalHeight + ' px'; }; i.src = dir + f; c.appendChild(i);
+      const b = document.createElement('b'); b.textContent = dir + f; c.appendChild(b);
+      const s = document.createElement('small'); c.appendChild(s);
+    } else {
+      const b = document.createElement('b'); b.textContent = dir + f; c.appendChild(b);
+      const s = document.createElement('small'); c.appendChild(s);
+      const a = document.createElement('audio'); a.controls = true; a.preload = 'metadata'; c.appendChild(a);
+      const exts = ['wav', 'mp3', 'm4a', 'ogg']; let k = 0;
+      a.onloadedmetadata = () => { ok(); s.textContent = exts[k] + ' · ' + a.duration.toFixed(1) + ' s'; };
+      a.onerror = () => { k++; if (k < exts.length) a.src = dir + f + '.' + exts[k]; };
+      a.src = dir + f + '.' + exts[0];
+    }
+  });
+  tick();
+});
+</script></body></html>

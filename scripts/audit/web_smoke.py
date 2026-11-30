@@ -175,6 +175,12 @@ def new_page(browser, seed=None, reduced_motion=False, cine_seen=True):
                          "order_oracle_key": "servant", "order_oracle_lamp": "dark",
                          "order_masks_cine_intro": "seen", "order_masks_howto": "seen", "order_masks_cine_outro": "seen",
                          "order_camera_cine_intro": "seen", "order_camera_howto": "seen",
+                         "order_mirrors_cine_intro": "seen", "order_mirrors_howto": "seen", "order_mirrors_cine_outro": "seen",
+                         "order_shadow_theatre_cine_intro": "seen", "order_shadow_theatre_howto": "seen",
+                         "order_mirror_stage_cine_intro": "seen", "order_mirror_stage_howto": "seen",
+                         "order_kaleidoscope_lantern_cine_intro": "seen", "order_kaleidoscope_lantern_howto": "seen", "order_kaleidoscope_lantern_cine_outro": "seen",
+                         "order_fly_tower_cine_intro": "seen", "order_fly_tower_howto": "seen",
+                         "order_orchestra_cine_intro": "seen", "order_orchestra_howto": "seen",
                          "order_gallery_cine_intro": "seen", "order_gallery_howto": "seen"}, **seed)
         if not cine_seen:
             seed = dict(seed, __nostory=1)   # an empty-browser test must hold nothing but the seeker
@@ -1936,9 +1942,9 @@ def test_stage_mirror(browser):
     check("STAATSOPER" not in st["text"] and "Vienna" not in st["text"] and "VIENNA" not in st["text"],
           "the WHERE is never written while the mirror is broken")
     page.click(".stage-mirror-ribbon .sm-room:nth-child(4)"); page.wait_for_timeout(400)
-    check(page.evaluate(MIRROR_JS)["title"] == "The Automaton Orchestra", "the ribbon opens any room's card")
+    check(page.evaluate(MIRROR_JS)["title"].startswith("The Automaton Orchestra"), "the ribbon opens any room's card")
     page.focus(".stage-mirror-svg .sm-shard[data-node='46']"); page.keyboard.press("Enter"); page.wait_for_timeout(400)
-    check(page.evaluate(MIRROR_JS)["title"] == "The Hall of Mirrors", "a fragment opens its room from the keyboard")
+    check(page.evaluate(MIRROR_JS)["title"].startswith("The Hall of Mirrors"), "a fragment opens its room from the keyboard")
     page.click("#btn-tab-path-desert"); page.wait_for_timeout(600)
     st = page.evaluate(MIRROR_JS)
     check(st["path"] == "desert" and not st["shown"], "the desert path still opens, without the mirror")
@@ -2400,6 +2406,14 @@ PAUSE_JS = """() => { const t = (s) => (s || '').replace(/\\u00a0/g, ' ').toLowe
              toast: t((document.getElementById('desert-toast-banner') || {}).textContent) }; }"""
 
 
+def close_stage_rooms(page):
+    """A built room opens at once when its door is open (and always for the tester), with its film and How to play: close it."""
+    for _ in range(4):
+        if not page.evaluate("[...document.querySelectorAll('.chasm-modal-backdrop')].some(m => m.style.display === 'flex')"):
+            return
+        page.keyboard.press("Escape"); page.wait_for_timeout(500)
+
+
 def test_stage_pause(browser):
     print("\n20. Pauses on the Stage Path: after a fragment, the next room opens at its own hour")
     journal = json.dumps({"s22": {"at": int(time.time() * 1000) - 3600 * 1000, "fails": 0, "notes": 0, "arrived": None}})
@@ -2407,8 +2421,9 @@ def test_stage_pause(browser):
             "order_journal": journal}
     ctx, page, errors = stage_page(browser, seed)
     js = page.evaluate
-    room = lambda: (page.click(".stage-mirror-ribbon .sm-room:nth-child(4)"), page.wait_for_timeout(400), js(PAUSE_JS))[2]
-    check("not yet" in room()["status"], "with no hours set for the room, nothing changes")
+    room = lambda: (page.click(".stage-mirror-ribbon .sm-room:nth-child(4)"), page.wait_for_timeout(400), close_stage_rooms(page), js(PAUSE_JS))[3]
+    js("EclipseStagePause.HOURS[43] = null")   # Station 23 is built with its own hours: take them away to see the room as it is
+    check("opens in" not in room()["status"], "with no hours set for the room, nothing changes")
     js("EclipseStagePause.HOURS[43] = 24")
     st = room()
     check("opens in 23 h" in st["status"] and "opens in 23 h" in st["btn"], "a 24-hour pause, one hour after Fragment III: the door opens in 23 h", str(st))
@@ -2426,6 +2441,7 @@ def test_stage_pause(browser):
     js = page.evaluate
     js("EclipseStagePause.HOURS[43] = 24; switchMapPath('stage', false)"); page.wait_for_timeout(600)
     page.click(".stage-mirror-ribbon .sm-room:nth-child(4)"); page.wait_for_timeout(400)
+    close_stage_rooms(page)
     st = js(PAUSE_JS)
     page.click("#insp-btn-primary"); page.wait_for_timeout(300)
     check("tester: open it now" in st["btn"] and js("EclipseStagePause.remaining(43)") == 0,
@@ -2719,9 +2735,16 @@ def test_seals(browser):
     toast = "(document.getElementById('desert-toast-banner') || {}).textContent || ''"
     ctx, page, errors = stage_page(browser, seed)
     js = page.evaluate
-    room = lambda: (page.click(".stage-mirror-ribbon .sm-room:nth-child(4)"), page.wait_for_timeout(400), js(PAUSE_JS))[2]
+    room = lambda: (page.click(".stage-mirror-ribbon .sm-room:nth-child(4)"), page.wait_for_timeout(400), close_stage_rooms(page), js(PAUSE_JS))[3]
     check("seal" not in room()["status"], "with no seal set for the room, nothing changes")
-    js("EclipseSheetSeals.SEALS[43] = EclipseSheetSeals.hash('TESTSEAL')")
+    ctx.close()
+
+    # The seal is part of the room from the start (as SEALS[45] is): with Station 23 built, an open door would let the Wire walk in
+    ctx, page, errors = new_page(browser, {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, "order_field_wire_step": "32", **seed})
+    page.add_init_script("Object.defineProperty(window, 'EclipseSheetSeals', { configurable: true, get() { return this.__seals; },"
+                         " set(v) { v.SEALS[43] = v.hash('TESTSEAL'); this.__seals = v; } })")
+    page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
+    js = page.evaluate
     st = room()
     check("seal of the page “the automaton orchestra”" in st["status"] and "scan the seal on the page “the automaton orchestra”" in st["btn"], "the room asks for the seal of the page “The Automaton Orchestra”", str(st))
     js("selectStageStation(43)"); page.wait_for_timeout(300)
@@ -2753,6 +2776,7 @@ def test_seals(browser):
     js = page.evaluate
     js("EclipseSheetSeals.SEALS[43] = EclipseSheetSeals.hash('TESTSEAL'); switchMapPath('stage', false)"); page.wait_for_timeout(600)
     page.click(".stage-mirror-ribbon .sm-room:nth-child(4)"); page.wait_for_timeout(400)
+    close_stage_rooms(page)
     st = js(PAUSE_JS)
     page.click("#insp-btn-primary"); page.wait_for_timeout(300)
     check("tester: open it now" in st["btn"] and js("localStorage.getItem('order_sheet_seal_43')") == "true", "Carles can open the room at once", str(st))
@@ -5801,6 +5825,1762 @@ def json_has(raw, key, value):
         return False
 
 
+
+def test_automaton_orchestra(browser):
+    print("\n31. Station 23 · The Automaton Orchestra, from the pause to the song in the mirror, Fragment IV and Pope-E's second note")
+    now_ms = int(time.time() * 1000)
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_oracle_horizon_completed": "true", "order_masks_gate_completed": "true",
+            "order_masks_gate_awake": "true", "order_masks_carved": "3", "order_masks_march_bypassed": "true",
+            "order_camera_obscura_completed": "true", "order_sheet_seal_41": "true", "order_whispering_gallery_completed": "true",
+            "order_orchestra_cine_intro": "seen", "order_orchestra_howto": "seen",
+            "order_field_wire_step": "44", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 40), **WIRE_PASSED,
+            "order_journal": json.dumps({"s21": {"at": now_ms - 9 * 3600 * 1000, "fails": 0, "notes": 0},
+                                         "s22": {"at": now_ms - 3600 * 1000, "fails": 0, "notes": 0}})}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    js = page.evaluate
+    modal_open = lambda: js("getComputedStyle(document.getElementById('modal-automaton-orchestra')).display") != "none"
+    text = lambda i: js("document.getElementById('%s').innerText" % i)
+    O = "window.__orchestra"
+
+    def wait_drum():
+        for _ in range(60):
+            if not js(O + ".playing()"):
+                return
+            page.wait_for_timeout(250)
+
+    # 1 hour into the 3-hour pause after the Whispering Gallery: the door stays shut
+    check(js("typeof window.STAGE_OPENERS[43]") == "function" and js("typeof window.STAGE_CARDS[43]") == "function", "Station 23 registers its opener and its card on node 43")
+    check(js("EclipseSheetSeals.SEALS[43]") is None, "the page “The Automaton Orchestra” carries no seal, so its room needs none")
+    js("window.STAGE_OPENERS[43]()"); page.wait_for_timeout(500)
+    check(not modal_open(), "during the pause the music room stays shut")
+
+    # the pause is over
+    js("localStorage.setItem('order_journal', JSON.stringify({s21: {at: %d, fails: 0, notes: 0}, s22: {at: %d, fails: 0, notes: 0}}))" % (now_ms - 12 * 3600 * 1000, now_ms - 4 * 3600 * 1000))
+    page.reload(wait_until="load"); page.wait_for_timeout(2500)
+    js("window.STAGE_OPENERS[43]()"); page.wait_for_timeout(1200)
+    check(modal_open(), "after the pause the music room opens")
+    w3 = js(O + ".world()")
+    check(w3.get("gl") and w3.get("players") == 3 and w3.get("hermes") and w3.get("aurelia") and w3.get("door") == 0,
+          "a 3D music room with three clockwork players, Hermes, Aurelia and a shut door", str(w3)[:160])
+    check(js(O + ".pins()") == [3, 5, 0, 5, 1, 2] and js("document.querySelectorAll('#orchestra-drum .orch-cell.has-pin').length") == 0
+          and js("document.getElementById('orchestra-pin-step').classList.contains('is-locked')"),
+          "the raiders emptied the drum: no pin shows, the old song (F A C A D E) waits in its rust rings, and Part II is locked")
+    check(js(O + ".setPin(0, 2)") is False and js(O + ".pins()")[0] == 3, "no pin moves before the old song is heard")
+    check(js("document.querySelectorAll('#orchestra-drum .orch-cell').length") == 36
+          and js("document.querySelectorAll('#orchestra-drum .orch-cell.has-rust').length") == 6, "the drum, unrolled: 36 holes and 6 rust rings")
+
+    # Part I: the old song
+    page.click("#btn-orchestra-listen"); page.wait_for_timeout(300); wait_drum()
+    check(get("order_orchestra_heard") == "true" and "F · A · C · A · D · E" in text("orchestra-listen-feedback")
+          and not js("document.getElementById('orchestra-pin-step').classList.contains('is-locked')"),
+          "the old song plays, is written out, and unlocks Part II", text("orchestra-listen-feedback"))
+    check(js(O + ".bolts()") == 0 and get("order_automaton_orchestra_completed") is None, "the old song moves no bolt")
+    check(js("document.querySelectorAll('#orchestra-drum .orch-cell.has-pin.has-rust').length") == 6, "the old pins stand back in their six rust rings")
+
+    # a pin moved by a click on the 3D drum
+    pt = js("(() => { const h = %s.holeAt(0, 2); return %s.screenOf(h[0], h[1], h[2]); })()" % (O, O))
+    page.mouse.click(pt[0], pt[1]); page.wait_for_timeout(500)
+    check(js(O + ".pins()")[0] == 2 and json.loads(get("order_orchestra_pins"))[0] == 2, "a click on a hole of the 3D drum moves the pin of measure I onto E", str(js(O + ".pins()")))
+
+    # the old song played as the gate's song: nothing moves
+    js(O + ".reset()"); page.wait_for_timeout(200)
+    page.click("#btn-orchestra-play"); page.wait_for_timeout(300); wait_drum()
+    check("not one bolt stirred" in text("orchestra-pin-feedback").lower() and get("order_hint_s23-score_fails") == "1",
+          "the old song as it stands opens nothing and counts as a miss", text("orchestra-pin-feedback"))
+
+    # two right notes, then a wrong one: two bolts slide, then drop back
+    js(O + ".setPin(0, 2)"); js(O + ".setPin(1, 1)")
+    page.click("#btn-orchestra-play"); page.wait_for_timeout(300); wait_drum()
+    fb = text("orchestra-pin-feedback")
+    check("2 bolts slid" in fb and "measure III" in fb and get("order_automaton_orchestra_completed") is None and get("order_hint_s23-score_fails") == "2",
+          "E and D slide two bolts, then measure III catches the drum", fb)
+
+    # the rest on the panel grid, with the keyboard
+    for m, r in [(2, 5), (3, 0), (4, 5), (5, 3)]:
+        js("document.querySelector('#orchestra-drum .orch-cell[data-m=\"%d\"][data-r=\"%d\"]').focus()" % (m, r))
+        page.keyboard.press("Enter")
+    check(js(O + ".pins()") == [2, 1, 5, 0, 5, 3], "the grid and the keyboard set the reflection, E D A C A F", str(js(O + ".pins()")))
+    page.click("#btn-orchestra-play"); page.wait_for_timeout(300); wait_drum()
+    page.wait_for_timeout(600)
+    check(get("order_automaton_orchestra_completed") == "true" and js(O + ".done()"), "the song in the mirror opens the door of the Orchestra")
+    js(O + ".skipCine()"); page.wait_for_timeout(1500)
+    for _ in range(20):
+        if js(O + ".rewardOpen()"):
+            break
+        page.wait_for_timeout(300)
+    check(js(O + ".rewardOpen()"), "the reward opens after the closing film")
+    rw = js("document.querySelector('.orchestra-reward') ? document.querySelector('.orchestra-reward').innerText : ''")
+    check("Fragment IV" in rw and "You were never only the seeker." in rw and "Lutenist" in rw,
+          "the reward shows Fragment IV, the Lutenist's Key and Pope-E's note", rw[:160])
+    check(get("order_glyph_u") is not None or js("!window.EclipseGlyphCard"), "glyph U is granted with the reward (or the glyph module is absent)")
+    page.wait_for_timeout(600)
+    w3 = js(O + ".world()")
+    check(w3.get("door", 0) > 0.95 and w3.get("note"), "the door stands open and the note lies in the drum", str(w3)[:160])
+
+    # back in the room: the reflection stays pinned
+    page.keyboard.press("Escape"); page.wait_for_timeout(400)
+    page.keyboard.press("Escape"); page.wait_for_timeout(600)
+    check(not modal_open(), "Escape closes the room")
+    js("window.STAGE_OPENERS[43]()"); page.wait_for_timeout(1000)
+    check(modal_open() and js(O + ".pins()") == [2, 1, 5, 0, 5, 3] and js(O + ".setPin(0, 0)") is False, "revisited, the drum keeps the reflection and cannot be changed")
+    ctx.close()
+    check(not [e for e in errors if "automaton_orchestra_preview" not in e], "the Automaton Orchestra raises no console errors", errors[:3])
+
+
+# Station 24 · The Fly Tower: a section for scripts/audit/web_smoke.py, written with its helpers (new_page, check, BASE and the
+# DESERT_* / ORACLE_SEED_EXTRA / WIRE_PASSED seeds). Paste it next to test_whispering_gallery and call it from main().
+# It opens the room through STAGE_OPENERS[44] (the Field Wire beats, the pause and the card on the map are the lead's to test once wired).
+def test_fly_tower(browser):
+    print("\nNN. Station 24 · The Fly Tower: the balance under the knives, the weight of the iron curtain, Fragment V")
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, "order_oracle_horizon_completed": "true",
+            "order_masks_gate_completed": "true", "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true",
+            "order_automaton_orchestra_completed": "true", "order_active_map_path": "stage",
+            "order_fly_tower_cine_intro": "seen", "order_fly_tower_howto": "seen",
+            "order_inventory_relics": json.dumps(["raiders_survey"])}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    js = page.evaluate
+    st = lambda: js("window.__flytower.state()")
+    text = lambda i: js("document.getElementById('%s').innerText" % i)
+    modal_open = lambda: js("getComputedStyle(document.getElementById('modal-fly-tower')).display") != "none"
+
+    check(js("typeof window.STAGE_OPENERS[44]") == "function" and js("typeof window.STAGE_CARDS[44]") == "function", "Station 24 registers its door and its card on node 44")
+    js("window.STAGE_OPENERS[44]()"); page.wait_for_timeout(1500)
+    w3 = js("window.__flytower.world()")
+    check(modal_open() and w3.get("gl") and w3.get("raiders") == 3 and w3.get("curtain") == 1.5, "the stage opens in 3D: the curtain hangs low and three Ashes stand on the gallery", str(w3)[:160])
+    s = st()
+    check(not s["started"] and s["lines"] == 6 and js("document.getElementById('fly-weigh-card').classList.contains('is-locked')"),
+          "the knives wait for the first turn, and the cradle is locked while the brake holds")
+    page.evaluate("document.getElementById('btn-fly-sack').click()"); page.wait_for_timeout(150)   # Part II is folded away by the calm panel
+    check(st()["sum"] == 0, "no weight goes in with the brake on")
+    check("38" not in text("modal-fly-tower").replace("38°", "") and "thirty-eight" not in text("modal-fly-tower").lower(), "the room never prints the mark of the page")
+
+    # I · the clinometer: a still bob near the mark is refused; the keyboard turns the wheel; a still bob on the mark lifts the brake
+    js("window.__flytower.level(43)"); js("window.__flytower.advance(5)")
+    check(not st()["brakeOff"] and "43°" in text("fly-level-feedback") and get("order_hint_s24-level_fails") == "1", "the bob still on 43: the teeth hold, one slip", text("fly-level-feedback"))
+    page.focus("#fly3d-stage")
+    for _ in range(5):
+        page.keyboard.press("ArrowLeft")
+    check(st()["rest"] == 38 and st()["started"], "the arrow keys turn the levelling wheel, and the first turn starts the clock")
+    js("window.__flytower.advance(4)")
+    check(st()["brakeOff"] and not js("document.getElementById('fly-weigh-card').classList.contains('is-locked')"), "the bob hangs still on its mark: the brake lets go and the cradle opens")
+
+    # the knives: a cut drops the curtain a hand and its jolt knocks the bob off; the chief and the survey
+    js("window.__flytower.cutNow()"); page.wait_for_timeout(200)
+    s = st()
+    check(s["lines"] == 5 and s["bottom"] == 1.25 and not s["brakeOff"] and "brake" in text("fly-level-feedback"), "a cut: five lines left, the curtain lower, the brake on again", str(s)[:160])
+    js("window.__flytower.level(38)"); js("window.__flytower.advance(4)")
+    check(st()["brakeOff"] and js("!document.getElementById('btn-fly-chief').hidden"), "levelled again; she holds the survey, so the chief can be shown it")
+    page.click("#btn-fly-chief"); page.wait_for_timeout(500)
+    page.click(".relic-tray [data-relic='raiders_survey']"); page.wait_for_timeout(500)
+    check(get("order_fly_tower_chief") == "shown" and "that walk" in text("fly-dispatch-text"), "the raiders' own survey slows the knives, and Hermes knows that walk")
+
+    # II · the cradle: too heavy groans; out with it; III + III + III + V = XIV raises the curtain
+    for k in ("i", "i", "s", "s"):
+        js("window.__flytower.add('%s')" % k)
+    check(st()["sum"] == 16 and not st()["done"] and "Too heavy" in text("fly-weigh-feedback") and get("order_hint_s24-weigh_fails") == "1", "sixteen is too heavy: a groan and a slip")
+    page.click("#fly-load .fly-chip.is-ingot"); page.wait_for_timeout(150)
+    check(st()["sum"] == 11, "a chip in the cradle takes its weight out")
+    page.click("#btn-fly-sack"); page.wait_for_timeout(1200)
+    check(get("order_fly_tower_completed") == "true" and st()["load"].count("s") == 3 and st()["load"].count("i") == 1, "three sandbags and one ingot: the curtain rises")
+    relics = page.evaluate("window.getOwnedRelicIds ? window.getOwnedRelicIds() : JSON.parse(localStorage.getItem('order_inventory_relics') || '[]')")   # derived from the done flag too
+    check("mirror_fragment_5" in relics and "brass_plumb_bob" in relics, "Fragment V and the brass plumb-bob are in the satchel")
+    check(js("document.getElementById('fly-fragment-svg').childNodes.length") > 2 and "Aurelia" in text("fly-victory"), "the victory card shows Fragment V and Aurelia's tally")
+    for _ in range(60):
+        if js("window.__flytower.rewardOpen()"):
+            break
+        page.wait_for_timeout(500)
+    rw = js("(r => r && !r.hidden ? r.innerText : '')(document.querySelector('#modal-fly-tower .chasm3d-reward'))")
+    check("The Curtain Rises" in rw and "Fragment V" in rw and "Plumb-Bob" in rw and "1970" in rw and "Sheet" not in rw, "the reward: Fragment V, the plumb-bob, the chalk of 1970", rw[:200].replace("\n", " "))
+    page.wait_for_timeout(3000)
+    check(js("window.EclipseGlyphCard && window.EclipseGlyphCard.has('Y')"), "the glyph Y is granted")
+    page.keyboard.press("Escape"); page.wait_for_timeout(400); page.keyboard.press("Escape"); page.wait_for_timeout(600)
+    check(not modal_open(), "Escape closes the reward and the room")
+    check(not errors, "Station 24 runs without errors", "; ".join(errors[:5]))
+    ctx.close()
+
+
+def test_kaleidoscope_lantern(browser):
+    print("\n35. Station 27 · The Kaleidoscope Lantern, from the pause to the word of the light, Fragment VIII and Pope-E's third note")
+    now_ms = int(time.time() * 1000)
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_oracle_horizon_completed": "true", "order_masks_gate_completed": "true",
+            "order_masks_gate_awake": "true", "order_masks_carved": "3", "order_masks_march_bypassed": "true",
+            "order_camera_obscura_completed": "true", "order_sheet_seal_41": "true", "order_whispering_gallery_completed": "true",
+            "order_automaton_orchestra_completed": "true", "order_fly_tower_completed": "true", "order_shadow_theatre_completed": "true",
+            "order_sheet_seal_45": "true", "order_hall_of_mirrors_completed": "true",
+            "order_kaleidoscope_lantern_cine_intro": "seen", "order_kaleidoscope_lantern_cine_outro": "seen", "order_kaleidoscope_lantern_howto": "seen",
+            "order_field_wire_step": "60", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 56), **WIRE_PASSED,
+            "order_journal": json.dumps({"s25": {"at": now_ms - 9 * 3600 * 1000, "fails": 0, "notes": 0},
+                                         "s26": {"at": now_ms - 2 * 3600 * 1000, "fails": 0, "notes": 0}})}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    js = page.evaluate
+    modal_open = lambda: js("getComputedStyle(document.getElementById('modal-kaleidoscope-lantern')).display") != "none"
+    text = lambda i: js("document.getElementById('%s').innerText" % i)
+    L = "window.__lantern"
+
+    # 2 hours into the 6-hour pause after the Hall of Mirrors: the door stays shut
+    check(js("typeof window.STAGE_OPENERS[47]") == "function" and js("typeof window.STAGE_CARDS[47]") == "function", "Station 27 registers its opener and its card on node 47")
+    check(js("EclipseSheetSeals.SEALS[47]") is None, "the page “The Kaleidoscope Lantern” carries no seal, so its room needs none")
+    js("window.STAGE_OPENERS[47]()"); page.wait_for_timeout(500)
+    check(not modal_open(), "during the pause the gallery of the lantern stays shut")
+
+    # the pause is over
+    js("localStorage.setItem('order_journal', JSON.stringify({s25: {at: %d, fails: 0, notes: 0}, s26: {at: %d, fails: 0, notes: 0}}))" % (now_ms - 20 * 3600 * 1000, now_ms - 7 * 3600 * 1000))
+    page.reload(wait_until="load"); page.wait_for_timeout(2500)
+    js("window.STAGE_OPENERS[47]()"); page.wait_for_timeout(1200)
+    check(modal_open(), "after the pause the gallery opens")
+    w3 = js(L + ".world()")
+    check(w3.get("gl") and w3.get("hermes") and w3.get("aurelia") and w3.get("door") == 0 and w3.get("pinUp") == 0,
+          "a 3D gallery with the lantern, Hermes, Aurelia, a shut door and the pin in the gears", str(w3)[:160])
+    s = js(L + ".state()")
+    check(not s["pin"] and s["ring"] == 2 and js("document.getElementById('lantern-angle-step').classList.contains('is-locked')")
+          and js("document.getElementById('lantern-word-step').classList.contains('is-locked')"), "the ring is jammed on the east arch and Parts II and III wait", str(s))
+
+    # Part I: pushing the same way twice wedges the pin; three alternating rocks free it
+    page.click("#btn-lantern-rock-left"); page.click("#btn-lantern-rock-left")
+    check(js(L + ".state()")["rocks"] == 0 and get("order_hint_s27-pin_fails") == "1" and "bites harder" in text("lantern-pin-feedback"),
+          "the same way twice bites harder and counts as a miss", text("lantern-pin-feedback"))
+    page.click("#btn-lantern-lift")
+    check(not js(L + ".state()")["pin"] and get("order_hint_s27-pin_fails") == "2", "a wedged pin will not lift")
+    for b in ("left", "right", "left"):
+        page.click("#btn-lantern-rock-" + b); page.wait_for_timeout(120)
+    check(js(L + ".state()")["loose"], "left, right, left: the pin stands loose")
+    page.click("#btn-lantern-lift"); page.wait_for_timeout(300)
+    s = js(L + ".state()")
+    check(s["pin"] and get("order_kaleidoscope_lantern_pin") == "true" and s["ring"] == 5 and s["prisms"] == [0, 5, 1, 6, 4],
+          "the pin is out, the drum whirls to the south-west, the prisms scatter", str(s))
+    page.wait_for_timeout(3000)
+    check(not js(L + ".state()")["whirl"] and not js("document.getElementById('lantern-angle-step').classList.contains('is-locked')"), "the whirl settles and Part II opens")
+
+    # Part II: a star arch and the cross stay dark; the lily is north
+    page.click("#btn-lantern-rest")
+    check("star" in text("lantern-angle-feedback") and get("order_hint_s27-angle_fails") == "1", "an arch with a star stays dark", text("lantern-angle-feedback"))
+    js(L + ".setRing(2)"); page.wait_for_timeout(900)
+    page.click("#btn-lantern-rest")
+    check(js(L + ".state()")["ring"] == 2 and "cross" in text("lantern-angle-feedback"), "the arch of the cross stays dark", text("lantern-angle-feedback"))
+    check(js("window.RelicUse.offer('surveyor_compass')").get("used"), "the Surveyor's Compass is used here: it points at the lily")
+    page.click("#btn-lantern-turn-left"); page.click("#btn-lantern-turn-left"); page.wait_for_timeout(200)
+    check(js(L + ".state()")["ring"] == 0, "two turns left bring the light to the lily")
+    page.click("#btn-lantern-rest"); page.wait_for_timeout(300)
+    check(get("order_kaleidoscope_lantern_north") == "true" and not js("document.getElementById('lantern-word-step').classList.contains('is-locked')"),
+          "the light rests on the north arch and Part III opens")
+
+    # Part III: the prisms, a wrong word, the spectacles, NORTH
+    for i, n in ((0, 3), (1, -2), (2, 2), (3, -3), (4, -1)):
+        for _ in range(abs(n)):
+            js(L + ".turnPrism(%d, %d)" % (i, 1 if n > 0 else -1))
+    check(js(L + ".state()")["aligned"] and "five letters burn" in text("lantern-word-feedback"), "five rays on the golden band light five letters", text("lantern-word-feedback"))
+    check(json.loads(get("order_kaleidoscope_lantern_prisms")) == [3, 3, 3, 3, 3], "the prisms are saved")
+    page.fill("#lantern-word-input", "south"); page.click("#btn-lantern-speak")
+    check(get("order_kaleidoscope_lantern_completed") is None and get("order_hint_s27-word_fails") == "1", "a wrong word is refused")
+    js(L + ".lookTwice()")
+    check(get("order_kaleidoscope_lantern_answer") == "seen" and "ANSWER" in text("lantern-word-feedback"), "the Servant's Spectacles show the second word, ANSWER (D-24)")
+    page.fill("#lantern-word-input", "answer"); page.click("#btn-lantern-speak")
+    check(get("order_kaleidoscope_lantern_completed") is None, "ANSWER does not open the door: it is for the Vault")
+    page.fill("#lantern-word-input", "North"); page.click("#btn-lantern-speak"); page.wait_for_timeout(600)
+    check(get("order_kaleidoscope_lantern_completed") == "true" and js(L + ".state()")["done"], "NORTH opens the door to the northern terrace")
+    check(get("order_glyph_m") is not None or js("!window.EclipseGlyphCard"), "glyph M is granted (or the glyph module is absent)")
+    check("note3" in (get("order_ashes_clues") or "") or js("!window.EclipseNotebook"), "Pope-E's third note is in the notebook")
+    js(L + ".skipCine()"); page.wait_for_timeout(1500)
+    for _ in range(20):
+        if js(L + ".rewardOpen()"):
+            break
+        page.wait_for_timeout(300)
+    check(js(L + ".rewardOpen()"), "the reward opens")
+    rw = js("document.querySelector('.lantern-reward') ? document.querySelector('.lantern-reward').innerText : ''")
+    check("Fragment VIII" in rw and "The last door does not need me. Walk." in rw and "Iron Pin" in rw and "ANSWER" in rw,
+          "the reward shows Fragment VIII, the iron pin, Pope-E's note and the second word", rw[:160])
+    page.wait_for_timeout(600)
+    check(js(L + ".world()").get("door", 0) > 0.95, "the door to the terrace stands open")
+
+    # back in the room: everything stays set
+    page.keyboard.press("Escape"); page.wait_for_timeout(400)
+    page.keyboard.press("Escape"); page.wait_for_timeout(600)
+    check(not modal_open(), "Escape closes the room")
+    js("window.STAGE_OPENERS[47]()"); page.wait_for_timeout(1000)
+    s = js(L + ".state()")
+    check(modal_open() and s["done"] and s["ring"] == 0 and s["aligned"], "revisited, the lantern stays on the northern angle with its word")
+    js(L + ".turnRing(1)"); js(L + ".turnPrism(0, 1)")
+    check(js(L + ".state()")["ring"] == 0 and js(L + ".state()")["prisms"][0] == 3, "a won lantern cannot be turned again")
+    ctx.close()
+    check(not [e for e in errors if "kaleidoscope_lantern_preview" not in e], "the Kaleidoscope Lantern raises no console errors", errors[:3])
+
+
+def test_kaleidoscope_lantern_key(browser):
+    print("\n35b. Station 27 · the Lutenist's Key frees the gear train at once")
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_oracle_horizon_completed": "true", "order_masks_gate_completed": "true",
+            "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true", "order_automaton_orchestra_completed": "true",
+            "order_fly_tower_completed": "true", "order_shadow_theatre_completed": "true", "order_hall_of_mirrors_completed": "true",
+            "order_stage_pause_skipped_47": "true", "order_inventory_relics": json.dumps(["lutenist_key"]),
+            "order_kaleidoscope_lantern_cine_intro": "seen", "order_kaleidoscope_lantern_howto": "seen", **WIRE_PASSED}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    js = page.evaluate
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    js("window.STAGE_OPENERS[47]()"); page.wait_for_timeout(1200)
+    check(js("getComputedStyle(document.getElementById('btn-lantern-key')).display") != "none", "with the Lutenist's Key in the satchel, the panel offers it")
+    page.click("#btn-lantern-key"); page.wait_for_timeout(400)
+    page.click(".rt-item[data-relic='lutenist_key']")
+    for _ in range(30):  # the satchel plays its spend before the gears turn
+        page.wait_for_timeout(300)
+        s = js("window.__lantern.state()")
+        if s["pin"] and not s["whirl"]:
+            break
+    check(s["pin"] and s["prisms"] == [3, 4, 3, 2, 3] and get("order_kaleidoscope_lantern_key_used") == "true"
+          and "lutenist_key" in js("window.RelicUse.spent()"), "the key frees the pin at once, keeps three prisms on the band, and stays in the lantern", str(s))
+    ctx.close()
+    # item_lutenist_key: the satchel picture of S23's key, until its relic entry lands in hub-core
+    known = [e for e in errors if e.startswith("HTTP 404") and ("item_lutenist_key" in e or "kaleidoscope_lantern_preview" in e)]
+    rest = [e for e in errors if e not in known]
+    echoes = [e for e in rest if "404 (File not found)" in e][:len(known)]  # the browser's own line for each known 404
+    check(not [e for e in rest if e not in echoes], "the Lutenist's Key path raises no console errors", errors[:3])
+
+
+# Station 28 · The Stage of the Mirror Speaker: a section for scripts/audit/web_smoke.py, written with its helpers (new_page, check,
+# BASE, WEB and the DESERT_* / ORACLE_SEED_EXTRA / WIRE_PASSED seeds). Paste it next to the other Stage sections and call it from main().
+# It opens the room through STAGE_OPENERS[48] (the Field Wire beats, the pause, the seal and the card on the map are the lead's to test once wired).
+# The WHERE is checked two ways: its plain spelling is in none of the room's source files, and the room says it only once the five arches are counted.
+def test_mirror_stage(browser):
+    print("\nNN. Station 28 · The Stage of the Mirror Speaker: nine pieces in the order she won them, the five arches, the WHERE")
+    # the room's own files never hold the plain name: it is written reversed and turned round at run time
+    sources = ["hub/js/stations/s28-mirror-stage.js", "hub/css/stations/s28-mirror-stage.css", "hub/css/stations/s28b-mirror-3d.css",
+               "assets/items/item_mirror_fragment_9.svg", "assets/items/item_meridian_dial.svg"]
+    banned = ("staats" + "oper", "vien" + "na", "wie" + "ner")
+    leaks = [f for f in sources if any(b in open(os.path.join(WEB, f), encoding="utf-8").read().lower() for b in banned)]
+    check(not leaks, "the plain name of the WHERE is in none of the room's files", ", ".join(leaks))
+
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, "order_oracle_horizon_completed": "true",
+            "order_masks_gate_completed": "true", "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true",
+            "order_automaton_orchestra_completed": "true", "order_fly_tower_completed": "true", "order_shadow_theatre_completed": "true",
+            "order_hall_of_mirrors_completed": "true", "order_kaleidoscope_lantern_completed": "true", "order_active_map_path": "stage",
+            "order_mirror_stage_cine_intro": "seen", "order_mirror_stage_howto": "seen",
+            "order_inventory_relics": json.dumps(["mirror_fragment_%d" % i for i in range(1, 9)])}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    js = page.evaluate
+    st = lambda: js("window.__mirrorstage.state()")
+    text = lambda i: js("document.getElementById('%s').innerText" % i)
+    modal_open = lambda: js("getComputedStyle(document.getElementById('modal-mirror-stage')).display") != "none"
+    said = lambda: js("document.getElementById('modal-mirror-stage').innerText").lower()
+
+    check(js("typeof window.STAGE_OPENERS[48]") == "function" and js("typeof window.STAGE_CARDS[48]") == "function", "Station 28 registers its door and its card on node 48")
+    js("window.STAGE_OPENERS[48]()"); page.wait_for_timeout(1500)
+    w3 = js("window.__mirrorstage.world()")
+    check(modal_open() and w3.get("gl") and w3.get("onTray") == 8 and w3.get("set") == 0, "the stage opens in 3D: eight pieces on the velvet, nine gaps open", str(w3)[:160])
+    s = st()
+    check(s["part"] == 1 and js("document.getElementById('mstage-ninth-step').classList.contains('is-locked')") and js("document.getElementById('mstage-arches-step').classList.contains('is-locked')"),
+          "Part I is open; the ninth piece and the arches wait")
+    check(js("document.querySelectorAll('#mstage-pieces .mstage-piece').length") == 8 and not any(r in text("mstage-pieces") for r in (" I ", " V ", "IX")),
+          "eight pieces in the panel, each named by its drawing, none by its numeral")
+    check(js("window.__mirrorstage.name()") is None and not any(b in said() for b in ("staats" + "oper", "vien" + "na", "wie" + "ner")), "the room says no name before the glass is whole")
+
+    # I · a wrong piece slides back, no penalty but a miss; the eight in the order she won them
+    check(js("window.__mirrorstage.lay(3)") is False and st()["set"] == 0 and st()["misses"] == 1 and "slides back" in text("mstage-tray-feedback"),
+          "a wrong piece for Gap I slides back onto the velvet")
+    check(js("window.__mirrorstage.lay(8)") is False and st()["set"] == 0, "the ninth piece cannot be laid before the eight")
+    def settle(ms=12000):   # a piece in flight is busy; a slow machine flies it slowly
+        for _ in range(ms // 250):
+            if not st()["busy"]:
+                return
+            page.wait_for_timeout(250)
+    page.click("#mstage-pieces .mstage-piece[aria-label*='moon']"); page.wait_for_timeout(600); settle()
+    check(st()["set"] == 1 and get("order_mirror_stage_set") == "1", "the moon from the panel goes into Gap I", str(st()))
+    for pi in range(1, 8):
+        js("window.__mirrorstage.lay(%d)" % pi)
+    check(st()["set"] == 8 and js("document.querySelectorAll('#mstage-liturgy-lines li:not(.is-veiled)').length") == 8, "eight in the frame, and eight lines of the ceremony read")
+
+    # II · the reflection gives the ninth, laid last
+    page.wait_for_timeout(4200)
+    check(st()["ninth"] and not js("document.getElementById('mstage-ninth-step').classList.contains('is-locked')") and "woman in grey" in text("mstage-ninth-lead"),
+          "the woman in grey in the side mirror lays the ninth piece on the velvet")
+    page.click("#btn-mstage-ninth"); page.wait_for_timeout(600); settle(); page.wait_for_timeout(600)
+    check(st()["set"] == 9 and st()["part"] == 3 and js("window.__mirrorstage.world().set") == 9, "the ninth piece goes in last: the mirror is whole")
+    check(js("window.__mirrorstage.name()") is None, "still no name while the arches are uncounted")
+
+    # III · a door is not an arch of the loggia; the five arches speak the name
+    js("window.__mirrorstage.touchArch(7)")
+    check(st()["arches"] == [] and "doors" in text("mstage-arches-feedback") and get("order_hint_s28-arches_fails") == "1", "a door touched by mistake is not counted, one slip")
+    for i in range(4):
+        js("window.__mirrorstage.touchArch(%d)" % i)
+    js("window.__mirrorstage.touchArch(2)")
+    check(st()["arches"] == [0, 1, 2, 3] and not st()["done"], "an arch counted twice counts once; four of five")
+    page.click("#mstage-facade .mstage-arch:not(.is-door) >> nth=4"); page.wait_for_timeout(1200)
+    check(get("order_mirror_stage_completed") == "true" and st()["done"], "the fifth arch: the mirror speaks")
+    nm = js("window.__mirrorstage.name()") or ""
+    check(nm and nm == nm.upper() and nm.count("·") == 1 and js("document.getElementById('mstage-name').textContent") == nm, "the name is spoken in the panel, read the right way round")
+    relics = page.evaluate("window.getOwnedRelicIds ? window.getOwnedRelicIds() : JSON.parse(localStorage.getItem('order_inventory_relics') || '[]')")   # derived from the done flag too
+    check("mirror_fragment_9" in relics and "meridian_dial" in relics, "Fragment IX and the Meridian Dial are in the satchel")
+    for _ in range(80):   # the closing film starts about 6 s after the name: skip it as soon as it rolls
+        if js("window.__mirrorstage.rewardOpen()"):
+            break
+        if js("window.__mirrorstage.cine()"):
+            js("window.__mirrorstage.skipCine()")
+        page.wait_for_timeout(500)
+    rw = js("(r => r && !r.hidden ? r.innerText : '')(document.querySelector('#modal-mirror-stage .chasm3d-reward'))")
+    check("The Mirror Is Whole" in rw and "Fragment IX" in rw and "Meridian Dial" in rw and "Sheet" not in rw and "theatre" not in rw.lower() and "ballet" not in rw.lower(),
+          "the reward: Fragment IX, the Meridian Dial, the name, no theatre and no ballet named", rw[:200].replace("\n", " "))
+    page.wait_for_timeout(2000)
+    page.keyboard.press("Escape"); page.wait_for_timeout(400); page.keyboard.press("Escape"); page.wait_for_timeout(600)
+    check(not modal_open(), "Escape closes the reward and the room")
+    check(not errors, "Station 28 runs without errors", "; ".join(errors[:5]))
+    ctx.close()
+
+
+# Station 25 · The Shadow Theatre: a section for scripts/audit/web_smoke.py, written with its helpers (new_page, check, BASE and the
+# DESERT_* / ORACLE_SEED_EXTRA / WIRE_PASSED seeds). Paste it next to test_fly_tower and call it from main().
+# It opens the room through STAGE_OPENERS[45] (the Field Wire beats, the pause and the seal scan are the lead's to test once wired;
+# the seal of the page “The Shadow Theatre” is seeded as turned here).
+def test_shadow_theatre(browser):
+    print("\nNN. Station 25 · The Shadow Theatre: the stage as the engraving draws it, the play in three scenes, ALWAYS, Fragment VI")
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, "order_oracle_horizon_completed": "true",
+            "order_masks_gate_completed": "true", "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true",
+            "order_automaton_orchestra_completed": "true", "order_fly_tower_completed": "true", "order_active_map_path": "stage",
+            "order_sheet_seal_41": "true", "order_sheet_seal_45": "true",
+            "order_shadow_theatre_cine_intro": "seen", "order_shadow_theatre_howto": "seen"}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    js = page.evaluate
+    S = "window.__shadow"
+    st = lambda: js(S + ".state()")
+    text = lambda i: js("document.getElementById('%s').innerText" % i)
+    modal_open = lambda: js("getComputedStyle(document.getElementById('modal-shadow-theatre')).display") != "none"
+
+    check(js("typeof window.STAGE_OPENERS[45]") == "function" and js("typeof window.STAGE_CARDS[45]") == "function", "Station 25 registers its door and its card on node 45")
+    js("window.STAGE_OPENERS[45]()"); page.wait_for_timeout(1500)
+    w3 = js(S + ".world()")
+    check(modal_open() and w3.get("gl") and w3.get("figures") == 3 and w3.get("lamps") == 3 and w3.get("unroll") == 0,
+          "the theatre opens in 3D: three lamps, three brass figures, the linen rolled up", str(w3)[:160])
+    s = st()
+    check(not s["set"] and not any(l["lit"] for l in s["stage"]["lamps"]) and not s["stage"]["tower"]["up"]
+          and js("document.getElementById('shadow-play-game').classList.contains('is-locked')"),
+          "the lamps are cold, the figures lie on the boards, and the play is locked")
+    body = text("modal-shadow-theatre").upper()
+    check("ALWAYS" not in body and "SHEET 23" not in body, "the room never prints the word before it is played, nor a sheet number")
+
+    # Part I: a bell rung too soon, then the stage as the engraving draws it
+    js("document.getElementById('btn-shadow-check').click()"); page.wait_for_timeout(200)
+    check("does not stir" in text("shadow-set-feedback") and not st()["set"], "ringing for the linen too soon says how much is right, and nothing moves")
+    check(js(S + ".moveBy('lamp2', 1)") is False and js(S + ".moveBy('lamp1', 1)") is False, "the lamps cannot leave the rail nor pass each other")
+    js(S + ".moveTo('lamp0', 1)"); js(S + ".moveTo('lamp1', 3)"); js(S + ".moveTo('lamp2', 5)")
+    for i in range(3): js(S + ".light(%d, true)" % i)
+    js(S + ".moveTo('moon', 3)"); js(S + ".moveTo('tower', 7)")
+    check(js(S + ".moveTo('tower', 9)") is False and st()["stage"]["tower"]["n"] == 8, "the tower and the stranger share a groove and cannot pass")
+    js(S + ".moveTo('tower', 7)")
+    check(not st()["set"], "with the stranger still lying down the linen stays rolled up")
+    js(S + ".raise('mask')"); page.wait_for_timeout(3200)
+    check(st()["set"] and get("order_shadow_theatre_set") == "true" and js(S + ".world()")["unroll"] > 0.9
+          and not js("document.getElementById('shadow-play-game').classList.contains('is-locked')"),
+          "lamps on hooks II, IV and VI, all lit, the moon left, the tower in the middle, the stranger right: the linen comes down")
+
+    # Part II: the three scenes
+    for k, (moves, letters) in enumerate([
+        (["moveTo('lamp0', 0)", "light(1, false)", "light(2, false)", "moveTo('mask', 14)", "moveTo('moon', 4)", "level(3)", "level(4)"], "AL"),
+        (["moveTo('lamp2', 6)", "light(2, true)", "light(0, false)", "moveTo('tower', 5)", "moveTo('mask', 6)", "moveTo('moon', 9)", "level(3)", "level(2)"], "WA"),
+        (["light(1, true)", "light(2, false)", "moveTo('mask', 14)", "moveTo('tower', 11)", "level(1)", "level(0)"], "YS")]):
+        if k == 2:
+            js(S + ".light(1, true)"); js(S + ".light(2, false)")
+            js("document.getElementById('btn-shadow-prompt').click()"); page.wait_for_timeout(150)
+            check("stranger" in text("shadow-play-feedback") or "tower" in text("shadow-play-feedback"), "the prompter's bell names the first line that is not set", text("shadow-play-feedback"))
+        for m in moves:
+            js(S + "." + m); page.wait_for_timeout(60)
+        check(st()["scenes"] == k + 1 and get("order_shadow_theatre_scenes") == str(k + 1), "scene %s burns two letters into the linen" % ["I", "II", "III"][k], str(st())[:200])
+        page.wait_for_timeout(4000)
+        check(("".join(js("[...document.querySelectorAll('#shadow-strip .shadow-slot.is-on')].map(n => n.textContent)")))[-2:] == letters,
+              "the strip records %s" % letters)
+    check(not js("document.getElementById('shadow-word-game').classList.contains('is-locked')"), "the word unlocks after the third scene")
+
+    # Part III: the word
+    js("document.getElementById('shadow-word-input').value = 'WAYSAL'; document.getElementById('btn-shadow-speak').click()"); page.wait_for_timeout(200)
+    check(not st()["done"] and "order" in text("shadow-word-feedback"), "the right letters in the wrong order are refused, with a word on the order")
+    js("document.getElementById('shadow-word-input').value = ' always '"); page.press("#shadow-word-input", "Enter"); page.wait_for_timeout(600)
+    check(get("order_shadow_theatre_completed") == "true" and st()["done"], "ALWAYS opens the prompter's box")
+    check(get("order_glyph_l") is not None or js("!window.EclipseGlyphCard"), "the glyph L is granted (when the glyph module is there)")
+    js(S + ".skipCine()"); page.wait_for_timeout(2600)
+    for _ in range(12):
+        if js(S + ".rewardOpen()"): break
+        page.wait_for_timeout(500)
+    check(js(S + ".rewardOpen()") and "Fragment VI" in text("modal-shadow-theatre") and "Twin Disc" in text("modal-shadow-theatre"),
+          "the reward shows Fragment VI and the Twin Disc")
+    check(js(S + ".world()")["shard"], "Fragment VI has risen out of the prompter's box")
+    card = js("window.STAGE_CARDS[45]()")
+    check("VOW IS SPOKEN" in card.get("status", ""), "the card on the map says the vow is spoken", card.get("status"))
+
+    # the door closes and reopens on the finished theatre
+    page.keyboard.press("Escape"); page.wait_for_timeout(300); page.keyboard.press("Escape"); page.wait_for_timeout(600)
+    js("window.STAGE_OPENERS[45]()"); page.wait_for_timeout(1200)
+    check(modal_open() and st()["done"] and js("getComputedStyle(document.getElementById('shadow-victory')).display") != "none", "revisited, the theatre stays won")
+    page.keyboard.press("Escape"); page.wait_for_timeout(400)
+    errors = [e for e in errors if "shadow_theatre_preview" not in e]
+    check(not errors, "Station 25 runs without errors", "; ".join(errors[:5]))
+    ctx.close()
+
+
+# Station 26 · The Hall of Mirrors: a section for scripts/audit/web_smoke.py, written with its helpers (new_page, check, BASE and the
+# DESERT_* / ORACLE_SEED_EXTRA / WIRE_PASSED seeds). Paste it next to test_fly_tower and call it from main().
+# It opens the room through STAGE_OPENERS[46] (the Field Wire beats, the pause and the card on the map are the lead's to test once wired).
+def test_hall_of_mirrors(browser):
+    print("\nNN. Station 26 · The Hall of Mirrors: twenty Venetian paces, the man in the glass, Fragment VII")
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, "order_oracle_horizon_completed": "true",
+            "order_masks_gate_completed": "true", "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true",
+            "order_automaton_orchestra_completed": "true", "order_fly_tower_completed": "true", "order_shadow_theatre_completed": "true",
+            "order_active_map_path": "stage",
+            "order_mirrors_cine_intro": "seen", "order_mirrors_cine_outro": "seen", "order_mirrors_howto": "seen"}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    js = page.evaluate
+    M = "window.__mirrors"
+    pos = lambda: js(M + ".pos()")
+    paces = lambda: js(M + ".paces()")
+    step = lambda d: js(M + ".step('%s')" % d)
+    text = lambda i: js("document.getElementById('%s').innerText" % i)
+    locked = lambda: js("document.getElementById('mirrors-east').classList.contains('is-locked')")
+    modal_open = lambda: js("getComputedStyle(document.getElementById('modal-hall-of-mirrors')).display") != "none"
+
+    check(js("typeof window.STAGE_OPENERS[46]") == "function" and js("typeof window.STAGE_CARDS[46]") == "function", "Station 26 registers its door and its card on node 46")
+    js("window.STAGE_OPENERS[46]()"); page.wait_for_timeout(2000)
+    w3 = js(M + ".world()")
+    check(modal_open() and w3.get("gl") and w3.get("hermes") is not None, "the hall opens in 3D with Hermes at the West gate", str(w3)[:160])
+    route = js(M + ".route")
+    bays = js(M + ".routeBays")
+    check(len(route) == 20 and pos() == [-1, 2] and paces() == 0 and locked(), "twenty paces from the gate to the chamber; the east half is locked until the axis")
+    body = text("modal-hall-of-mirrors")
+    check("Sheet" not in body and "Azimuth" not in body, "the room names the page by its title, never a sheet number")
+
+    # stone and glass: stone is a thud and no fail; glass is a bump, no pace lost, one slip on the west ladder
+    check(step("N") is False and paces() == 0, "stone at the gate: Hermes turns back, no pace counted")
+    step(route[0]); step(route[1])
+    glass = js("(() => { const p = %s.pos(); const d = {N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]}; for (const k of ['N','S','E','W']) { if (%s.edge(p, [p[0]+d[k][0], p[1]+d[k][1]]) === 'glass') return k; } return null; })()" % (M, M))
+    check(glass is not None, "a pane of glass stands next to the second bay")
+    if glass:
+        check(step(glass) is False and paces() == 2 and get("order_hall_of_mirrors_bumps") == "1" and get("order_hint_s26-west_fails") == "1",
+              "glass: his twin meets him nose to nose, no pace lost, one slip", text("mirrors-west-feedback"))
+
+    # I · the west half: candle and shadow lead to the silver axis, and the east half opens
+    for d in route[2:10]:
+        step(d)
+    js(M + ".settle()")
+    check(pos() == bays[10] and pos()[0] == 6 and get("order_hall_of_mirrors_axis") == "true" and not locked(), "ten paces bring him onto the silver axis: the east half opens", str(pos()))
+
+    # the count: twenty paces that do not reach the chamber send him back to the gate
+    js(M + ".toGate()")
+    step("E"); step("E")
+    while paces() < 20:
+        step("W" if pos() == [1, 2] else "E")
+    for _ in range(40):
+        if paces() == 0:
+            break
+        page.wait_for_timeout(250)
+    check(paces() == 0 and pos() == [-1, 2] and get("order_hall_of_mirrors_resets") == "1", "twenty paces spent without the chamber: back to the West gate, the count begins again")
+
+    # the compass: where the glass lies, the compass remembers
+    check(js(M + ".useCompass()") and get("order_hall_of_mirrors_compass") == "true" and "one bay lower" in text("mirrors-east-feedback"),
+          "the surveyor's compass names the true door one bay lower", text("mirrors-east-feedback"))
+
+    # II · the east half: the false door is a pane; the twentieth pace is the threshold
+    for d in route[:18]:
+        step(d)
+    js(M + ".settle()")
+    check(pos() == [11, 2] and step("E") is False and "frame" in text("mirrors-east-feedback"), "the bright door at the east end is a pane in a door's frame", str(pos()))
+    for d in route[18:]:
+        step(d)
+    check(get("order_hall_of_mirrors_completed") == "true" and paces() == 20, "the twentieth pace on the threshold: the chamber opens")
+    relics = page.evaluate("window.getOwnedRelicIds ? window.getOwnedRelicIds() : JSON.parse(localStorage.getItem('order_inventory_relics') || '[]')")   # derived from the done flag too
+    check("mirror_fragment_7" in relics and "feather_twin" in relics, "Fragment VII and the feather's twin are in the satchel")
+    check("Fragment VII" in text("mirrors-victory"), "the victory card shows Fragment VII")
+    check("reflection" in json.loads(get("order_ashes_clues") or "{}"), "the man in the glass is noted among the clues of the Ashes (reflection)")
+    for _ in range(80):
+        if js(M + ".rewardOpen()"):
+            break
+        page.wait_for_timeout(500)
+    rw = js("(r => r && !r.hidden ? r.innerText : '')(document.querySelector('#modal-hall-of-mirrors .chasm3d-reward'))")
+    check("The Chamber Is Open" in rw and "Fragment VII" in rw and "feather" in rw.lower() and "Sheet" not in rw, "the reward: the twenty paces, Fragment VII, the feather's twin", rw[:200].replace("\n", " "))
+    check(js("window.EclipseGlyphCard && window.EclipseGlyphCard.has('H')"), "the glyph H is granted")
+    page.keyboard.press("Escape"); page.wait_for_timeout(400); page.keyboard.press("Escape"); page.wait_for_timeout(600)
+    check(not modal_open(), "Escape closes the reward and the room")
+    check(not errors, "Station 26 runs without errors", "; ".join(errors[:5]))
+    ctx.close()
+
+
+# ---- The Stage frame and the voices of the Field Wire inside Tower III (A-61) ----
+STAGE_ROOM_NAMES = ["masks_gate", "camera_obscura", "whispering_gallery", "automaton_orchestra", "fly_tower", "shadow_theatre", "hall_of_mirrors", "kaleidoscope_lantern", "mirror_stage"]
+
+
+def stage_wire_seed(step, rooms, closed):
+    """Her save at a late step of the Field Wire: `rooms` rooms of Tower III won long ago, the chapters in `closed` closed."""
+    old = int(time.time() * 1000) - 90 * 3600 * 1000
+    seed = {"order_oracle_horizon_completed": "true", "order_sheet_seal_45": "true", "order_field_wire_step": str(step),
+            "order_field_wire_choices": json.dumps([1] * step), "order_wire_chapters_closed": json.dumps(closed),
+            "order_journal": json.dumps({"s%d" % (20 + i): {"at": old, "fails": 0, "notes": 0} for i in range(rooms)})}
+    seed.update({"order_%s_completed" % f: "true" for f in STAGE_ROOM_NAMES[:rooms]})
+    return seed
+
+
+def test_stage_frame(browser):
+    print("\n63. The Stage frame: the curtain, the mirror call, and the voices of the Field Wire inside Tower III")
+    ctx, page, errors = stage_page(browser, dict(stage_wire_seed(44, 3, [25, 33, 41]), order_orchestra_cine_intro="", order_orchestra_howto="seen"))
+    js = page.evaluate
+    js("window.STAGE_OPENERS[43]()"); page.wait_for_timeout(350)
+    cur = js("(() => { const c = document.querySelector('#modal-automaton-orchestra .stage-curtain'); if (!c) return null; const r = c.getBoundingClientRect(), w = c.parentNode.getBoundingClientRect();"
+             " return { first: c.classList.contains('is-first'), clicks: getComputedStyle(c).pointerEvents, covers: r.width >= w.width - 12 && r.height >= w.height - 12, lamps: c.querySelectorAll('.sc-foot i').length }; })()")
+    check(bool(cur) and cur["first"] and cur["clicks"] == "none" and cur["covers"] and cur["lamps"] == 9,
+          "a room of Tower III opens behind a velvet curtain with nine footlights, and the curtain never takes a click", str(cur))
+    page.wait_for_timeout(3400)
+    check(js("!document.querySelector('.stage-curtain')"), "the curtain parts and is gone")
+    close_stage_rooms(page)
+    js("window.STAGE_OPENERS[43]()"); page.wait_for_timeout(300)
+    check(js("(() => { const c = document.querySelector('.stage-curtain'); return !!c && c.classList.contains('is-quick'); })()"), "the second time in a visit it only parts, quickly")
+    check(js("window.StageFrame.motif().join('')") == "FACA", "the music box plays one note more for every fragment she holds (three fragments: four notes)", str(js("window.StageFrame.motif()")))
+    close_stage_rooms(page)
+    js("localStorage.setItem('order_automaton_orchestra_completed', 'true'); window.STAGE_OPENERS[43]()"); page.wait_for_timeout(1500)
+    close_cine = "(() => { const b = [...document.querySelectorAll('#modal-automaton-orchestra button')].find(b => b.offsetParent && /skip/i.test(b.textContent)); if (b) b.click(); })()"
+    js(close_cine); page.wait_for_timeout(600)
+    js("window.__orchestra.showReward()"); page.wait_for_timeout(1200)
+    call = js("(() => { const m = document.querySelector('#modal-automaton-orchestra .chasm3d-reward .sf-mirror'); if (!m) return null;"
+              " return { text: m.querySelector('.sf-mirror-cap').innerText.replace(/\\s+/g, ' '), set: m.querySelectorAll('.sf-shard.is-set').length, fresh: m.querySelectorAll('.sf-shard.is-new').length,"
+              " missing: m.querySelectorAll('.sf-shard.is-missing').length, lit: document.querySelector('#modal-automaton-orchestra .chasm3d-reward').classList.contains('sf-stage-call') }; })()")
+    check(bool(call) and "Fragment IV takes its place" in call["text"] and "4 of 9" in call["text"].lower() and call["set"] == 4 and call["fresh"] == 1 and call["missing"] == 5 and call["lit"],
+          "on the reward the mirror of Tower III shows in small, and Fragment IV falls into its place (4 of 9)", str(call))
+    # the recorded score and effects (A-61, block 4): files in web/assets/audio/stage/, played by stage-frame.js and ambience.js
+    page.keyboard.press("Shift"); page.wait_for_timeout(3200)   # the first key lets the browser play sound (a click outside the room would close it)
+    snd = js("({ all: window.StageFrame.sounds.length, loaded: window.StageFrame.sounds.filter(n => window.StageFrame.loaded(n)).length, plays: window.StageFrame.sound('pin_click'),"
+             " none: window.StageFrame.sound('no_such_sound'), track: EclipseAmbience.state().track, music: EclipseAmbience.state().music })")
+    files = [os.path.exists(os.path.join(WEB, "assets/audio/stage/sfx", n + ".mp3")) for n in js("window.StageFrame.sounds")]
+    tracks = ["stage_hub", "masks_gate", "camera_obscura", "whispering_gallery", "automaton_orchestra", "fly_tower", "shadow_theatre", "hall_of_mirrors", "kaleidoscope_lantern", "mirror_stage", "wire_stage", "mirror_whole"]
+    check(snd["all"] == 50 and all(files) and snd["loaded"] == 50 and snd["plays"] is True and snd["none"] is False,
+          "after the first touch the fifty recorded sounds of Tower III are loaded, and a missing one falls back without a fuss", str(snd))
+    check(snd["track"] == "automaton_orchestra" and all(os.path.exists(os.path.join(WEB, "assets/audio/stage/music", t + ".mp3")) for t in tracks),
+          "the music room plays its own recorded piece, and the twelve pieces of the score are in the Hub", str(snd))
+    check(not errors, "no JS errors with the curtain and the mirror call", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+    ctx, page, errors = new_page(browser, {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, **stage_wire_seed(44, 3, [25, 33, 41])}, reduced_motion=True)
+    page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
+    page.evaluate("window.STAGE_OPENERS[43]()"); page.wait_for_timeout(350)
+    check(page.evaluate("!document.querySelector('.stage-curtain')"), "with reduced motion there is no curtain")
+    ctx.close()
+
+    # The map of the Stage Path (block 2): the photograph in the glass, the programme of the night and the candle of the interval
+    seed = stage_wire_seed(44, 3, [25, 33, 41])
+    seed["order_journal"] = json.dumps({"s22": {"at": int(time.time() * 1000) - 3600 * 1000, "fails": 0, "notes": 0}})
+    ctx, page, errors = stage_page(browser, seed)
+    js = page.evaluate
+    cur = js("(() => { const c = document.querySelector('#stage-map-canvas-wrap > .stage-curtain'); return c ? getComputedStyle(c).pointerEvents : null; })()")
+    check(cur == "none", "the curtain parts on the map of the Stage Path too, once in a visit, and never takes a click", str(cur))
+    page.wait_for_timeout(1800)
+    rows = js("[...document.querySelectorAll('.stage-mirror-ribbon .sm-room')].map(b => ({ name: b.querySelector('.sm-room-name').textContent, state: b.querySelector('.sm-room-state').textContent.replace(/\u00a0/g, ' '),"
+              " candle: (() => { const c = b.querySelector('.sm-candle'); return c ? parseFloat(c.style.getPropertyValue('--left')) : null; })(), tall: b.getBoundingClientRect().height >= 44 }))")
+    check(len(rows) == 9 and all(r["tall"] for r in rows) and [r["state"] for r in rows[:3]] == ["Set in the mirror"] * 3 and rows[3]["name"] == "The Automaton Orchestra"
+          and rows[4]["state"] == "The door is closed", "beside the mirror, the programme of the night names the nine rooms and says what each is doing", str(rows[:5]))
+    check(rows[3]["state"].startswith("Interval · opens in 2 h") and rows[3]["candle"] is not None and 0.5 < rows[3]["candle"] < 0.75,
+          "the room that waits shows its interval and a candle as tall as the wait that is left (two of three hours)", str(rows[3]))
+    glass = js("({ photo: document.querySelectorAll('.stage-mirror-svg .sm-photo').length, snow: document.querySelectorAll('.stage-mirror-svg .sm-snow').length, lights: document.querySelectorAll('.stage-mirror-svg .sm-light').length,"
+               " xs: [...new Set([...document.querySelectorAll('.stage-mirror-svg .sm-photo')].map(i => i.getAttribute('x')))].length })")
+    check(glass["photo"] == 3 and glass["xs"] == 3 and glass["snow"] > 20 and glass["lights"] == 0,
+          "each fragment set in the broken mirror holds its own glimpse of the place, and snow falls in the glass", str(glass))
+    check(js("!document.querySelector('.stage-curtain')") and not errors, "the curtain is gone and nothing broke on the map", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+    ctx, page, errors = stage_page(browser, stage_wire_seed(68, 9, [25, 33, 41, 49, 57, 65]))
+    js = page.evaluate
+    page.wait_for_timeout(600)
+    glass = js("({ photo: document.querySelectorAll('.stage-mirror-svg .sm-photo').length, lights: document.querySelectorAll('.stage-mirror-svg .sm-light').length,"
+               " xs: [...new Set([...document.querySelectorAll('.stage-mirror-svg .sm-photo')].map(i => i.getAttribute('x')))].length,"
+               " rows: [...document.querySelectorAll('.stage-mirror-ribbon .sm-room.is-set')].length })")
+    check(glass["photo"] == 9 and glass["xs"] == 1 and glass["lights"] == 4 and glass["rows"] == 9,
+          "with the ninth fragment the pieces agree: the whole glass shows one picture, with its lamps lit", str(glass))
+    ctx.close()
+
+    voices_js = ("[...document.querySelectorAll('#wire-messages-stream .wire-voice')].filter(e => e.offsetParent).map(e => ({ v: [...e.classList].find(c => c.startsWith('wire-voice-')).slice(11),"
+                 " who: e.querySelector('.chat-sender-name').textContent.trim(), shown: getComputedStyle(e.querySelector('.chat-sender-name')).display !== 'none', text: e.querySelector('.chat-bubble-text').innerText }))")
+    open_wire = "document.querySelector('[data-view=\"view-field-wire\"]').click()"
+    mood = "document.querySelector('.messenger-app-window').dataset.mood"
+
+    ctx, page, errors = stage_page(browser, stage_wire_seed(48, 4, [25, 33, 41]))
+    js = page.evaluate
+    js(open_wire); page.wait_for_timeout(2200)
+    tune = js("(() => { const t = [...document.querySelectorAll('#wire-messages-stream .wire-tune')].find(e => e.offsetParent); if (!t) return null; const k = [...t.querySelectorAll('button:not(.wire-tune-play)')];"
+              " k[0].click(); return { keys: k.map(b => b.textContent).join(''), play: !!t.querySelector('.wire-tune-play'), big: k.every(b => b.getBoundingClientRect().height >= 44) }; })()")
+    check(bool(tune) and tune["keys"] == "EDACAF" and tune["play"] and tune["big"], "after the Automaton Orchestra the answer of the orchestra comes down the wire as six keys she can play", str(tune))
+    check(js(mood) == "velvet", "the chat takes the light of the music room", str(js(mood)))
+    ctx.close()
+
+    ctx, page, errors = stage_page(browser, stage_wire_seed(56, 6, [25, 33, 41, 49]))
+    js = page.evaluate
+    js(open_wire); page.wait_for_timeout(2200)
+    v = js(voices_js)
+    aur = [x for x in v if x["v"] == "aurelia"]
+    check(len(aur) == 2 and all(x["who"] == "AURELIA" and x["shown"] for x in aur) and "This is Aurelia" in aur[0]["text"],
+          "in the Shadow Theatre Aurelia writes in her own hand, under her own name", str([(x["v"], x["who"], x["shown"]) for x in v]))
+    check(any(x["v"] == "live" and "Say when" in x["text"] for x in v), "from the fly gallery Hermes reports live, in short lines")
+    quiet = [x for x in v if x["v"] == "quiet"]
+    check(len(quiet) >= 2 and all(x["text"].upper().startswith("INTERVAL") and not x["shown"] for x in quiet), "between two rooms the line marks the interval, with no name on it", str(quiet))
+    check(js(mood) == "linen", "the chat takes the light of the linen screen", str(js(mood)))
+    after = js("(() => { const a = [...document.querySelectorAll('#wire-messages-stream .wire-voice-aurelia')].find(e => e.offsetParent); const n = a && a.nextElementSibling;"
+               " return n ? { voice: n.classList.contains('wire-voice'), shown: getComputedStyle(n.querySelector('.chat-sender-name')).display !== 'none' } : null; })()")
+    check(bool(after) and not after["voice"] and after["shown"], "and when Hermes takes the wire back, his name is said again", str(after))
+    check(not errors, "no JS errors with the voices", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+    ctx, page, errors = stage_page(browser, stage_wire_seed(68, 9, [25, 33, 41, 49, 57, 65]))
+    js = page.evaluate
+    js(open_wire); page.wait_for_timeout(2200)
+    v = js(voices_js)
+    sp = [x for x in v if x["v"] == "speaker"]
+    flipped = "getComputedStyle(document.querySelector('#wire-messages-stream .wire-voice-speaker .chat-bubble-text')).transform"
+    before = js(flipped)
+    page.click("#wire-messages-stream .wire-voice-speaker .chat-bubble"); page.wait_for_timeout(1000)
+    check(len(sp) == 1 and sp[0]["text"].strip() == "Walk into the snow, untroubled." and before.startswith("matrix(-1") and js(flipped) in ("none", "matrix(1, 0, 0, 1, 0, 0)")
+          and any(x["v"] == "quiet" for x in v),
+          "at the end the line goes quiet and the Mirror Speaker writes backwards; a tap turns the glass and it reads the right way", str(sp) + " " + before + " -> " + js(flipped))
+    text = js("document.getElementById('wire-messages-stream').innerText")
+    check("theatre" not in " ".join(x["text"] for x in sp).lower() and "ballet" not in text.lower(), "she never says the two words she must not say")
+    check(js(mood) == "limelight", "the chat takes the light of the great stage", str(js(mood)))
+    check(not errors, "no JS errors at the end of the Stage Path", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+    ctx, page, errors = stage_page(browser, stage_wire_seed(64, 8, [25, 33, 41, 49, 57]))
+    js = page.evaluate
+    js(open_wire); page.wait_for_timeout(2200)
+    v = js(voices_js)
+    echo = [x for x in v if x["v"] == "echo"]
+    check(len(echo) == 1 and echo[0]["text"].strip() == "We are at the West gate of the hall." and js("getComputedStyle(document.querySelector('#wire-messages-stream .wire-voice-echo .chat-bubble-text')).transform").startswith("matrix(-1"),
+          "in the Hall of Mirrors the glass sends one of Hermes's lines back, written backwards", str(echo))
+    check(js(mood) == "prism", "the chat takes the colours of the lantern", str(js(mood)))
+    ctx.close()
+
+
+# Station 24 · The Fly Tower: the gesture of the room (THE HAUL: press and hold), for scripts/audit/web_smoke.py, written with its
+# helpers (new_page, check, BASE and the DESERT_* / ORACLE_SEED_EXTRA / WIRE_PASSED seeds). Paste it next to test_fly_tower and
+# register it in SECTIONS (for example "s24haul"). Everything is done with real mouse events on the scene. The holds wait on the
+# state of the room, not on fixed times, so a slow machine only makes the section slower.
+def test_fly_tower_gesture(browser):
+    print("\nNN. Station 24 · The Fly Tower, the haul: press and hold on the hand-line and on the weights")
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, "order_oracle_horizon_completed": "true",
+            "order_masks_gate_completed": "true", "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true",
+            "order_automaton_orchestra_completed": "true", "order_active_map_path": "stage",
+            "order_fly_tower_cine_intro": "seen", "order_fly_tower_howto": "seen", "order_fly_tower_calm": "true"}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    js = page.evaluate
+    st = lambda: js("window.__flytower.state()")
+    hl = lambda: js("window.__flytower.haul()")
+    leg = lambda d: js("d => { const a = window.__flytower.lineAt(d); return window.__flytower.screenOf(a[0], a[1], a[2]); }", d)
+    weight = lambda k: js("k => { const a = window.__flytower.weightAt(k); return a && window.__flytower.screenOf(a[0], a[1], a[2]); }", k)
+
+    def wait_for(cond, limit=20000, step=100):
+        t = 0
+        while t < limit and not js(cond):
+            page.wait_for_timeout(step); t += step
+        return bool(js(cond))
+
+    def hold(pt, cond, limit=20000):
+        """Press at pt, hold until the room says cond (or the limit), let go."""
+        page.mouse.move(pt[0], pt[1]); page.mouse.down()
+        ok = wait_for(cond, limit)
+        page.mouse.up(); page.wait_for_timeout(150)
+        return ok
+
+    def tap(pt):
+        page.mouse.move(pt[0], pt[1]); page.mouse.down(); page.wait_for_timeout(50); page.mouse.up(); page.wait_for_timeout(180)
+
+    js("window.STAGE_OPENERS[44]()"); page.wait_for_timeout(1500)
+    check(js("typeof window.__flytower.haul") == "function" and hl()["seen"] is None and hl()["line"] == 0, "the room opens with no rope in her hand, and the gesture not yet learnt", str(hl()))
+    check(wait_for("window.__flytower.haul().ghost", 15000), "a ghost hand shows the hold on the hand-line")
+    how = js("document.getElementById('fly3d-howto').textContent")
+    check("press and hold one of its two ropes" in how and "Press and hold a sandbag" in " ".join(how.split()), "the How to play tells the haul, once for each part")
+    check("38" not in js("document.getElementById('modal-fly-tower').innerText").replace("38°", ""), "the room still never prints the mark of the page")
+
+    # I · the hand-line: a short press is one tooth; a hold runs the rope; letting go keeps what was hauled; the other leg goes the other way
+    back, on = leg(-1), leg(1)
+    check(on[0] - back[0] >= 40, "the two legs of the hand-line stand a thumb apart on the screen", "%s %s" % (back, on))
+    tap(back)
+    s = st()
+    check(s["rest"] == 63 and s["started"], "a short press on the back leg is one tooth: 64 to 63, and the first pull starts the room", str(s)[:120])
+    check(hold(back, "window.__flytower.state().rest <= 52") and hl()["line"] == 0, "holding the leg runs the rope, tooth after tooth")
+    r1 = st()["rest"]; page.wait_for_timeout(900); r2 = st()["rest"]
+    check(r1 <= 52 and r1 == r2, "letting go drops the pawl: the arc stays where she left it", "%s then %s" % (r1, r2))
+    check(get("order_fly_tower_gesture_seen") == "line" and not hl()["ghost"], "she hauled by herself: the key is written and the ghost hand is gone", str(hl()))
+    check(hold([on[0] + 18, on[1] + 40], "window.__flytower.state().rest >= %d" % (r2 + 3)), "the other leg hauls the other way, even a little beside the rope")
+    hold(back, "window.__flytower.state().rest <= 41")
+    for _ in range(14):
+        r = st()["rest"]
+        if r == 38:
+            break
+        tap(back if r > 38 else on)
+    check(st()["rest"] == 38, "short presses bring the arc to its mark", str(st())[:100])
+    check(wait_for("window.__flytower.state().brakeOff", 15000), "the bob hangs still on its mark and the brake lets go, as with the wheel")
+
+    # II · the whip by the cradle: a hold hauls a weight up; let go halfway and it hangs; haul again and it lands
+    page.wait_for_timeout(2500)        # the camera walks to the cradle
+    pt = weight("s")
+    page.mouse.move(pt[0], pt[1]); page.mouse.down()
+    half = wait_for("(h => h.hoist && h.hoist.u > 0.15)(window.__flytower.haul())", 15000)
+    page.mouse.up(); page.wait_for_timeout(300)
+    h = hl()
+    check(half and h["hoist"] and h["hoist"]["kind"] == "s" and 0.15 < h["hoist"]["u"] < 1 and not h["hoist"]["hold"] and st()["sum"] == 0,
+          "a sandbag let go halfway hangs on the ratchet: nothing in the cradle yet", str(h))
+    page.wait_for_timeout(700)
+    check(hl()["hoist"] and hl()["hoist"]["u"] == h["hoist"]["u"] and "ratchet" in js("document.getElementById('fly-weigh-feedback').innerText"), "it does not slip, and the room says the ratchet holds it")
+    check(hold(weight("s"), "window.__flytower.state().sum === 3") and hl()["hoist"] is None, "hauled again from where it hangs, it lands in the cradle: III")
+    for n in (6, 9):
+        hold(weight("s"), "window.__flytower.state().sum === %d" % n)
+    check(st()["load"] == ["s", "s", "s"], "three sandbags by three holds", str(st()["load"]))
+    check(hold(weight("i"), "window.__flytower.state().sum === 14") and wait_for("window.__flytower.state().done", 8000), "an iron ingot by a hold: XIV, and the curtain rises")
+    check(get("order_fly_tower_completed") == "true" and st()["load"].count("s") == 3 and st()["load"].count("i") == 1 and get("order_fly_tower_gesture_seen") == "seen",
+          "the room is won by the haul alone: three sandbags and one ingot, the same lock as before")
+    check(not errors, "the haul runs without errors", "; ".join(errors[:5]))
+    ctx.close()
+
+    # the old way still wins the room: the keys alone (arrows for the wheel, 1 and 2 for the weights), with the ghost hand standing by
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    js = page.evaluate
+    js("window.STAGE_OPENERS[44]()"); page.wait_for_timeout(1500)
+    page.focus("#fly3d-stage")
+    for _ in range(5):
+        page.keyboard.press("Shift+ArrowLeft")
+    page.keyboard.press("ArrowLeft")
+    check(js("window.__flytower.state().rest") == 38, "the arrow keys still turn the arc: 64 to 38")
+    ok = False
+    for _ in range(150):
+        if js("window.__flytower.state().brakeOff"):
+            ok = True; break
+        page.wait_for_timeout(100)
+    check(ok, "the bob settles for the keys too")
+    for k in ("1", "1", "1", "2"):
+        page.keyboard.press(k); page.wait_for_timeout(120)
+    page.wait_for_timeout(1200)
+    check(page.evaluate("localStorage.getItem('order_fly_tower_completed')") == "true" and page.evaluate("localStorage.getItem('order_fly_tower_gesture_seen')") is None,
+          "the keyboard alone still finishes the room")
+    check(not errors, "the keyboard path runs without errors", "; ".join(errors[:5]))
+    ctx.close()
+
+
+def test_orchestra_gesture(browser):
+    print("\n31b. Station 23 · the crank of the drum: turned by hand with a circular drag, forward only, at the speed of her hand")
+    import math
+    now_ms = int(time.time() * 1000)
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_oracle_horizon_completed": "true", "order_masks_gate_completed": "true",
+            "order_masks_gate_awake": "true", "order_masks_carved": "3", "order_masks_march_bypassed": "true",
+            "order_camera_obscura_completed": "true", "order_sheet_seal_41": "true", "order_whispering_gallery_completed": "true",
+            "order_orchestra_cine_intro": "seen", "order_orchestra_howto": "seen",
+            "order_field_wire_step": "44", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 40), **WIRE_PASSED,
+            "order_journal": json.dumps({"s21": {"at": now_ms - 12 * 3600 * 1000, "fails": 0, "notes": 0},
+                                         "s22": {"at": now_ms - 4 * 3600 * 1000, "fails": 0, "notes": 0}})}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    js = page.evaluate
+    text = lambda i: js("document.getElementById('%s').innerText" % i)
+    O = "window.__orchestra"
+    crank = lambda: js(O + ".crank()")
+
+    def turn(turns, until=None, per_turn_ms=720, steps=24):
+        """The mouse goes down on the grip of the wheel and is carried round it (clockwise when turns > 0), like a hand on a crank."""
+        c = crank()
+        a = math.atan2(c["gripY"] - c["y"], c["gripX"] - c["x"]); r = max(c["r"], 24)
+        page.mouse.move(c["x"] + math.cos(a) * r, c["y"] + math.sin(a) * r)
+        page.mouse.down(); page.wait_for_timeout(80)
+        for i in range(int(abs(turns) * steps)):
+            a += math.copysign(2 * math.pi / steps, turns)
+            page.mouse.move(c["x"] + math.cos(a) * r, c["y"] + math.sin(a) * r)
+            page.wait_for_timeout(per_turn_ms // steps)
+            if until and i % 6 == 5 and until():
+                break
+        mid = crank()
+        page.mouse.up(); page.wait_for_timeout(250)
+        return mid
+
+    js("window.STAGE_OPENERS[43]()"); page.wait_for_timeout(4300)   # the curtain of the room parts in three seconds
+    c = crank()
+    check(bool(c) and c["free"] and c["size"] >= 44 and not c["seen"], "the crank lies on the scene, free, with a target of at least 44 px", str(c)[:200])
+    check(bool(c) and c["hint"] and js("!!document.querySelector('#orchestra-crank .orch-crank-ghost')"),
+          "the first time, a ghost hand turns the wheel once and an arrow of light stays round it", str(c)[:200])
+    check("crank" in js("document.querySelector('#orchestra3d-howto .chasm3d-howto-page[data-page=\"1\"]').textContent"), "the How to play names the crank")
+    check(js("document.querySelector('#modal-automaton-orchestra .orchestra-fragment').getAttribute('src')").endswith("item_mirror_fragment_4.jpg"),
+          "the fragment at the end is the photograph")
+
+    # backward: the pawl holds, and the drum does not play the answer for her
+    mid = turn(-1.2)
+    check(mid["held"] and mid["pos"] < 0.02 and not js(O + ".playing()") and get("order_orchestra_heard") is None,
+          "turned backward, the wheel does not move and nothing plays", str(mid)[:200])
+    check(js("document.querySelectorAll('#orchestra-drum .orch-cell.has-pin.has-rust').length") == 6, "taking the crank drops the old pins into their six rust rings")
+
+    # forward: one turn, one measure; the old song at the speed of her hand
+    mid = turn(1.6)
+    sc = text("orchestra3d-score")
+    check(mid["hand"] and mid["mode"] == "old" and mid["pos"] > 0.9 and "F" in sc, "a turn and a half forward rings the first bell of the old song under her hand", str(mid)[:160] + " | " + sc)
+    turn(9, until=lambda: js(O + ".heard()"))
+    page.wait_for_timeout(1200)
+    check(get("order_orchestra_heard") == "true" and "F · A · C · A · D · E" in text("orchestra-listen-feedback")
+          and not js("document.getElementById('orchestra-pin-step').classList.contains('is-locked')"),
+          "six turns by hand play the old song, write it out and unlock Part II", text("orchestra-listen-feedback"))
+    c = crank()
+    check(get("order_orchestra_gesture_seen") == "seen" and not c["hint"] and abs(c["pos"]) < 0.02 and not js(O + ".playing()"),
+          "the gesture is learnt: the arrow of light is gone and the wheel rests in its notch", str(c)[:200])
+
+    # every pin still in its rust ring: the crank plays the old song again (no miss); let go in the middle and the drum rolls back
+    mid = turn(2.4)
+    check(mid["hand"] and mid["mode"] == "old" and mid["pos"] > 1.2, "with the old pins the crank plays the old song again", str(mid)[:200])
+    page.wait_for_timeout(1000)
+    c = crank()
+    check(abs(c["pos"] - round(c["pos"])) < 0.03 and c["hand"], "let go in mid-turn, the wheel falls into a notch and the song waits", str(c)[:200])
+    for _ in range(30):
+        if not js(O + ".playing()"):
+            break
+        page.wait_for_timeout(300)
+    page.wait_for_timeout(2400)
+    check(not js(O + ".playing()") and abs(crank()["pos"]) < 0.02 and get("order_hint_s23-score_fails") is None and "let go" in text("orchestra-listen-feedback"),
+          "left alone, the drum rolls back to the left rim, and it is not a miss", text("orchestra-listen-feedback"))
+
+    # her own pins: two right notes slide two bolts, the third catches the drum under her hand
+    js(O + ".setPin(0, 2)"); js(O + ".setPin(1, 1)"); page.wait_for_timeout(300)
+    turn(8, until=lambda: "measure III" in text("orchestra-pin-feedback"))
+    page.wait_for_timeout(1500)
+    fb = text("orchestra-pin-feedback")
+    check("2 bolts slid" in fb and "measure III" in fb and get("order_hint_s23-score_fails") == "1" and get("order_automaton_orchestra_completed") is None,
+          "by hand, E and D slide two bolts, then measure III catches the drum: one miss", fb)
+    check(abs(crank()["pos"]) < 0.02 and crank()["free"], "after the catch the wheel is back in its notch and free again", str(crank())[:200])
+
+    # the song in the mirror, turned by hand, opens the door
+    for m, r in [(2, 5), (3, 0), (4, 5), (5, 3)]:
+        js(O + ".setPin(%d, %d)" % (m, r))
+    page.wait_for_timeout(300)
+    mid = turn(3.4)
+    check(js(O + ".bolts()") >= 2, "the bolts slide back one by one as she turns", str(js(O + ".bolts()")))
+    turn(9, until=lambda: js(O + ".done()"))
+    page.wait_for_timeout(900)
+    check(get("order_automaton_orchestra_completed") == "true" and js(O + ".done()"), "the song in the mirror, turned by hand, opens the door of the Orchestra")
+    js(O + ".skipCine()"); page.wait_for_timeout(1500)
+    for _ in range(20):
+        if js(O + ".rewardOpen()"):
+            break
+        page.wait_for_timeout(300)
+    check(js(O + ".rewardOpen()"), "the reward opens after the closing film")
+    page.keyboard.press("Escape"); page.wait_for_timeout(1200)
+
+    # the room is won: the crank stays as a toy, and plays both songs
+    c = crank()
+    check(bool(c) and c["free"] and not js(O + ".rewardOpen()"), "the room is won and the crank is still there to turn", str(c)[:200])
+    mid = turn(3.4)
+    check(bool(mid["toy"]) and mid["toy"]["dir"] == 1 and mid["toy"]["letters"][:3] == ["E", "D", "A"] and "mirror" in text("orchestra3d-status").lower(),
+          "won, turned forward: the song in the mirror", str(mid["toy"]) + " | " + text("orchestra3d-status"))
+    page.wait_for_timeout(400)
+    mid = turn(-10, until=lambda: (crank()["toy"] or {}).get("letters") == ["F", "A", "C", "A", "D", "E"])
+    check(bool(mid["toy"]) and mid["toy"]["dir"] == -1 and mid["toy"]["letters"] == ["F", "A", "C", "A", "D", "E"],
+          "won, turned backward: the drum gives the old song back, F A C A D E", str(mid["toy"]))
+    check(js(O + ".pins()") == [2, 1, 5, 0, 5, 3] and get("order_hint_s23-score_fails") == "1", "the toy changes nothing: the pins and the count of misses stay")
+    ctx.close()
+    check(not [e for e in errors if "automaton_orchestra_preview" not in e], "the crank raises no console errors", errors[:3])
+
+
+# Station 28 · The Stage of the Mirror Speaker: the gesture of the room, "set the mirror by hand". A section for scripts/audit/web_smoke.py,
+# written with its helpers (new_page, check, BASE and the DESERT_* / ORACLE_SEED_EXTRA / WIRE_PASSED seeds). Paste it next to
+# test_mirror_stage and register it (for example "s28hand": test_mirror_stage_gesture).
+# Everything she does here is done with REAL mouse events on the scene: a piece is picked up from the velvet, carried and let go.
+def test_mirror_stage_gesture(browser):
+    print("\nNN. Station 28 · the gesture: the mirror is set by hand (pick a piece up, carry it, let it go over the gap that glows)")
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, "order_oracle_horizon_completed": "true",
+            "order_masks_gate_completed": "true", "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true",
+            "order_automaton_orchestra_completed": "true", "order_fly_tower_completed": "true", "order_shadow_theatre_completed": "true",
+            "order_hall_of_mirrors_completed": "true", "order_kaleidoscope_lantern_completed": "true", "order_active_map_path": "stage",
+            "order_mirror_stage_cine_intro": "seen", "order_mirror_stage_howto": "seen",
+            "order_inventory_relics": json.dumps(["mirror_fragment_%d" % i for i in range(1, 9)])}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    js = page.evaluate
+    get = lambda key: js("k => localStorage.getItem(k)", key)
+    M = "window.__mirrorstage"
+    st = lambda: js(M + ".state()")
+    hand = lambda: js(M + ".hand()")
+    away = lambda: js("document.querySelector('#modal-mirror-stage .chasm3d-body').classList.contains('is-hands')")
+    def until(expr, ms=12000):   # a busy machine draws slowly: wait for the thing itself, not for a number of milliseconds
+        for _ in range(ms // 200):
+            if js(expr):
+                return True
+            page.wait_for_timeout(200)
+        return False
+    def settle(ms=12000):
+        until("(m => !m.state().busy && !(m.gfx().camera.view && m.gfx().camera.view.enabled))(%s)" % M, ms)
+    def carry(pi, gap, steps=12):
+        """Takes piece pi up from the velvet with the mouse and carries it over the given gap; returns what her hand holds there."""
+        a = js(M + ".grabAt(%d)" % pi)
+        page.mouse.move(a[0], a[1]); page.mouse.down(); page.wait_for_timeout(300)   # (the first time, the panel falls away under her hand)
+        b = js(M + ".gapAt(%d)" % gap)
+        for k in range(1, steps + 1):
+            page.mouse.move(a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps); page.wait_for_timeout(30)
+        page.wait_for_timeout(450)
+        return hand(), js(M + ".heldAt()")
+
+    js("window.STAGE_OPENERS[48]()")
+    check(until(M + ".world().gl && " + M + ".world().photo", 15000) and js(M + ".world().onTray") == 8,
+          "the eight pieces on the velvet are cut from the photograph of the Living Mirror, each in the shape of its own shard", str(js(M + ".world()"))[:200])
+    check(js("document.querySelector('#modal-mirror-stage .mstage-fragment').getAttribute('src')").endswith("item_mirror_fragment_9.jpg")
+          and js("[...document.querySelectorAll('#mstage-pieces img')].every((i) => i.dataset.photo === '1')"),
+          "the panel shows the same glimpses, and Fragment IX of the victory card is its photograph")
+    check(not away() and get("order_mirror_stage_gesture_seen") is None, "the room opens with its side panel, and the gesture not yet done")
+    # the ghost hand shows the motion (after the curtain), and never from one of the eight pieces
+    check(until(M + ".hand().ghost", 12000), "a ghost hand shows on the scene how a piece is carried to the gap that glows", str(hand()))
+    check("carry it to the gap that glows" in js("document.querySelector('#modal-mirror-stage .ms-ghost-cap').textContent"), "its one line says what to do")
+    check("pick it up and carry it" in js("document.querySelector('#mstage3d-howto .chasm3d-howto-page[data-page=\"1\"]').textContent"), "How to play has its line about the gesture")
+
+    # 1 · a piece that Gap I does not want, carried there by hand: it is in her hand, large, turned to fit; the glass does not take it
+    h, held = carry(3, 0)
+    check(h["held"] == 3 and h["gap"] == 0 and held and held["scale"] > 0.85 and held["fit"] > 0.9,
+          "a piece taken up with the mouse follows her hand to Gap I and turns to fit over it", str((h, held))[:260])
+    check(away() and js("!document.querySelector('#modal-mirror-stage .mstage-panel-tab').hidden"), "while she carries it the side panel has fallen away, and a tab can bring it back")
+    page.mouse.up(); page.wait_for_timeout(900); settle()
+    s = st()
+    check(s["set"] == 0 and s["misses"] == 1 and "slides back" in js("document.getElementById('mstage-tray-feedback').textContent") and js(M + ".world().onTray") == 8,
+          "the glass does not take it: the piece slides back to the velvet, one miss, no penalty", str(s))
+    check(get("order_mirror_stage_gesture_seen") == "seen" and not hand()["ghost"], "she has done it herself: the ghost hand rests for good")
+
+    # 2 · the piece Gap I wants: it sets
+    carry(0, 0); page.mouse.up(); page.wait_for_timeout(700); settle()
+    check(st()["set"] == 1 and get("order_mirror_stage_set") == "1" and js(M + ".world().set") == 1, "the moon, carried to Gap I and let go, sets in the frame", str(st()))
+
+    # 3 · a piece offered to a gap before its time goes back, and is not counted
+    carry(1, 4); page.mouse.up(); page.wait_for_timeout(500); settle()
+    check(st()["set"] == 1 and st()["misses"] == 1 and "Not that gap yet" in js("document.getElementById('mstage-tray-feedback').textContent"),
+          "a piece let go over another open gap goes back to the velvet without a miss", str(st()))
+
+    # 4 · a tap takes a piece up and it stays in her hand; Escape puts it down and the room stays open; a tap on the gap sets it
+    a = js(M + ".grabAt(1)"); page.mouse.click(a[0], a[1]); page.wait_for_timeout(500)
+    check(hand()["held"] == 1 and hand()["sticky"], "a tap takes the piece up, and it stays in her hand", str(hand()))
+    page.keyboard.press("Escape"); page.wait_for_timeout(500); settle()
+    check(hand()["held"] == -1 and js("getComputedStyle(document.getElementById('modal-mirror-stage')).display") != "none" and st()["misses"] == 1,
+          "Escape puts the piece back on the velvet, and the room stays open")
+    a = js(M + ".grabAt(1)"); page.mouse.click(a[0], a[1]); page.wait_for_timeout(400)
+    b = js(M + ".gapAt(1)"); page.mouse.move(b[0], b[1], steps=6); page.wait_for_timeout(300); page.mouse.click(b[0], b[1]); page.wait_for_timeout(700); settle()
+    check(st()["set"] == 2, "taken up with a tap and set down with a tap on Gap II, the piece sets", str(st()))
+
+    # 5 · the old ways still lay the pieces: the keyboard on the stage, and the panel when she asks for it back
+    page.focus("#mstage3d-stage")
+    for _ in range(9):   # the arrows walk over the pieces on the velvet, in the order they lie
+        page.keyboard.press("ArrowRight"); page.wait_for_timeout(120)
+        if js("document.querySelector('#modal-mirror-stage .ms-hover b') && document.querySelector('#modal-mirror-stage .ms-hover').style.display !== 'none' && /arch and the edge/i.test(document.querySelector('#modal-mirror-stage .ms-hover b').textContent)"):
+            break
+    page.keyboard.press("Enter"); page.wait_for_timeout(700); settle()
+    check(st()["set"] == 3, "the keyboard on the stage (arrows, Enter) still lays a piece", str(st()))
+    page.click("#modal-mirror-stage .mstage-panel-tab"); page.wait_for_timeout(900); settle()
+    check(not away(), "the tab brings the side panel back")
+    page.click("#mstage-pieces .mstage-piece[aria-label*='winged horse']"); page.wait_for_timeout(700); settle()
+    a = js(M + ".grabAt(4)"); page.mouse.move(a[0], a[1]); page.mouse.down(); page.wait_for_timeout(300); page.mouse.up(); page.wait_for_timeout(700)
+    check(st()["set"] == 4 and not away(), "the pieces in the panel still lay a piece, and the panel she asked for stays when she takes a piece up", str(st()))
+    page.keyboard.press("Escape"); page.wait_for_timeout(400); settle()
+
+    # 6 · the ninth piece by hand, and the healing: the nine glimpses give way, one by one, to one picture
+    for pi in range(4, 8):
+        js(M + ".lay(%d)" % pi)
+    check(until(M + ".state().ninth", 9000), "eight in the frame: the ninth piece lies on the velvet")
+    settle(); page.wait_for_timeout(2500)   # the camera comes back from the side mirror
+    until(M + ".world().phase === 'frame'", 8000); page.wait_for_timeout(1200)
+    carry(8, 8); page.mouse.up(); page.wait_for_timeout(700); settle()
+    check(st()["set"] == 9 and st()["part"] == 3, "the ninth piece, carried to the last gap, makes the mirror whole", str(st()))
+    mid = js("(() => { const W = %s.gfx(); return W.shards.map((s) => +(s.heal.visible ? s.healMat.opacity : 0).toFixed(2)); })()" % M)
+    until("(() => { const W = %s.gfx(); return W.shards[0].heal.visible && W.shards[0].healMat.opacity > 0.5 && W.shards[8].healMat.opacity < 0.2; })()" % M, 6000)
+    step = js("(() => { const W = %s.gfx(); return [W.shards[0].healMat.opacity, W.shards[8].healMat.opacity, %s.world().heal]; })()" % (M, M))
+    check(step[0] > 0.5 and step[1] < 0.2 and step[2] < 1, "the glimpses give way one by one: the first shard already shows the whole picture while the ninth still holds its own", str((mid, step)))
+    check(until(M + ".world().heal === 1", 15000) and js("(W => W.whole.material.map === W.shards[0].setMat.map && W.whole.material.opacity > 0.99)(%s.gfx())" % M),
+          "then the whole glass shows one picture, the photograph of the house")
+    check(until("!document.querySelector('#modal-mirror-stage .chasm3d-body').classList.contains('is-hands')", 8000), "the mirror is whole: the side panel is back")
+
+    # 7 · the five arches are the arches of the photograph, touched in the glass
+    arches = js(M + ".arches()")
+    check(len(arches) == 10 and abs(arches[0][2] - 406) < 1 and abs(arches[5][2] - 542.5) < 1, "the arches to count are those of the photographed house", str(arches[:1]))
+    at = lambda i: js("(() => { const m = %s, a = m.archAt(%d); return m.screenOf(a[0], a[1], a[2]); })()" % (M, i))
+    until(M + ".world().phase === 'glass'", 5000); page.wait_for_timeout(2500)
+    p = at(7); page.mouse.click(p[0], p[1]); page.wait_for_timeout(400)
+    check(st()["arches"] == [], "a door touched in the photograph is not an arch of the loggia")
+    for i in range(5):
+        p = at(i); page.mouse.click(p[0], p[1]); page.wait_for_timeout(350)
+    check(st()["done"] and get("order_mirror_stage_completed") == "true" and js(M + ".name()"), "the five arches touched in the glass: the mirror speaks", str(st()))
+    check(not any(b in open(os.path.join(WEB, "hub/js/stations/s28-mirror-stage.js"), encoding="utf-8").read().lower() for b in ("staats" + "oper", "vien" + "na", "wie" + "ner")),
+          "the plain name of the WHERE is still not written in the room's script")
+    check(not errors, "the gesture runs without errors", "; ".join(errors[:5]))
+    ctx.close()
+
+
+# Station 26 · The Hall of Mirrors, the gesture of the room (lift the candle): a section for scripts/audit/web_smoke.py, written with its
+# helpers (new_page, check, BASE and the DESERT_* / ORACLE_SEED_EXTRA / WIRE_PASSED seeds). Paste it next to test_hall_of_mirrors and call
+# it from main(). Everything here is done with the real mouse and keyboard; the hook is only read (and used to walk two paces).
+def test_hall_of_mirrors_gesture(browser):
+    print("\nNN. Station 26 · The Hall of Mirrors, the candle: press and hold beside Hermes and he lifts it that way")
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, "order_oracle_horizon_completed": "true",
+            "order_masks_gate_completed": "true", "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true",
+            "order_automaton_orchestra_completed": "true", "order_fly_tower_completed": "true", "order_shadow_theatre_completed": "true",
+            "order_active_map_path": "stage", "order_sheet_seal_45": "true",
+            "order_mirrors_cine_intro": "seen", "order_mirrors_cine_outro": "seen", "order_mirrors_howto": "seen"}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    js = page.evaluate
+    M = "window.__mirrors"
+    look = lambda: js(M + ".look()")
+    paces = lambda: js(M + ".paces()")
+    pos = lambda: js(M + ".pos()")
+    STEP = {"N": (0, -1), "E": (1, 0), "S": (0, 1), "W": (-1, 0)}
+    floor = lambda x, y: js("([x, y]) => { const b = %s.bayWorld(x, y); return %s.screenOf(b[0], 0, b[1]); }" % (M, M), [x, y])
+
+    def beside(d):
+        """The screen point of the floor of the bay next to Hermes in direction d."""
+        p = pos()
+        return floor(p[0] + STEP[d][0], p[1] + STEP[d][1])
+
+    def wait_for(cond, limit=12000, step=100):
+        t = 0
+        while t < limit and not js(cond):
+            page.wait_for_timeout(step); t += step
+        return bool(js(cond))
+
+    def hold(d, cond, limit=12000):
+        """Press on the bay beside Hermes in direction d, hold until the room says cond, read the look, let go and wait until the candle is down."""
+        pt = beside(d)
+        page.mouse.move(pt[0], pt[1]); page.mouse.down()
+        ok = wait_for(cond, limit)
+        seen = look()
+        page.mouse.up()
+        wait_for(M + ".look().lift === 0 && " + M + ".look().d === null", 6000)
+        return ok, seen
+
+    def tap(d):
+        pt = beside(d)
+        page.mouse.move(pt[0], pt[1]); page.mouse.down(); page.wait_for_timeout(60); page.mouse.up()
+
+    js("window.STAGE_OPENERS[46]()"); page.wait_for_timeout(1500)
+    check(js("typeof %s.look" % M) == "function" and js(M + ".world().gl") and pos() == [-1, 2], "the hall opens in 3D at the West gate, and the room can say where the candle is")
+    how = js("document.getElementById('mirrors3d-howto').innerText")
+    check("press and hold" in js("document.querySelector('#mirrors3d-howto .mirrors-howto-look').textContent") and "Sheet" not in how, "the How to play has its one line about lifting the candle")
+
+    # the ghost hand: once the curtain has parted it shows the motion on the scene, and Hermes lifts his candle with it
+    check(get("order_hall_of_mirrors_gesture_seen") is None and wait_for(M + ".look().ghost && " + M + ".look().by === 'ghost' && " + M + ".look().lift > 0.9", 15000),
+          "first visit: a ghost hand presses beside Hermes and he lifts his candle that way", str(look()))
+    check(get("order_hall_of_mirrors_gesture_seen") is None, "the ghost hand's turn does not count as hers")
+
+    # at the gate: the way east is open (the light runs on), and the wall to the north is stone (nothing answers)
+    ok, lk = hold("E", M + ".look().by === 'hand' && " + M + ".look().run > 1.5")
+    check(ok and lk["kind"] == "open" and lk["answer"] == 0 and lk["lift"] > 0.9 and not lk["ghost"], "she presses and holds east of him: the ghost hand goes, the candle lifts, the light runs on down the open way", str(lk))
+    check(get("order_hall_of_mirrors_gesture_seen") == "seen" and paces() == 0 and pos() == [-1, 2], "it is marked as learnt, and it cost no pace")
+    ok, lk = hold("N", M + ".look().held > 0.9")
+    check(ok and lk["kind"] == "stone" and lk["answer"] == 0 and lk["run"] == 0 and lk["lift"] > 0.9, "toward stone the candle shows nothing: no second flame, no light running on", str(lk))
+    check(look()["d"] is None and look()["lift"] == 0, "letting go lowers the candle")
+
+    # two paces in: glass to the south answers slowly with a second flame; it is not a bump
+    route = js(M + ".route")
+    js("r => { %s.step(r[0]); %s.step(r[1]); %s.settle(); }" % (M, M, M), route); page.wait_for_timeout(900)
+    glass = next((d for d in "SNEW" if js(M + ".kindOf('%s')" % d) == "glass"), None)
+    way = route[2]
+    check(glass is not None and js(M + ".kindOf('%s')" % way) == "open", "by the second bay there is glass on one side and the true way on another", str([glass, way]))
+    pt = beside(glass)
+    page.mouse.move(pt[0], pt[1]); page.mouse.down(); page.wait_for_timeout(450)
+    early = look()
+    ok = wait_for(M + ".look().answer >= 1", 8000)
+    full = look()
+    page.mouse.up(); wait_for(M + ".look().d === null", 6000)
+    check(early["kind"] == "glass" and early["answer"] < 1 and ok and full["by"] == "hand" and js(M + ".world().gl"),
+          "toward glass a second flame answers, slowly", "after 0.45 s: %s · then: %s" % (early["answer"], full["answer"]))
+    check(paces() == 2 and get("order_hall_of_mirrors_bumps") is None and get("order_hint_s26-west_fails") is None,
+          "lifting the candle is not a bump: no pace, no glass touched, no slip on the hint ladder")
+    check(js(M + ".showGhost('%s')" % glass) is None and not look()["ghost"], "the ghost hand does not come back once she has done it herself")
+
+    # the candle follows the hand: press on Hermes, drag out toward the glass (it rises with the drag), sweep round to the open way
+    here = js("(() => { const p = %s.pos(), b = %s.bayWorld(p[0], p[1]); return %s.screenOf(b[0], 0, b[1]); })()" % (M, M, M))
+    a, b = beside(glass), beside(way)
+    page.mouse.move(here[0], here[1]); page.mouse.down()
+    page.mouse.move(a[0], a[1], steps=10)
+    ok = wait_for(M + ".look().answer > 0.5", 8000)
+    page.mouse.move(b[0], b[1], steps=10)
+    ok2 = wait_for(M + ".look().d === '%s' && %s.look().run > 1" % (way, M), 8000)
+    lk = look()
+    page.mouse.up(); wait_for(M + ".look().d === null", 6000)
+    check(ok and ok2 and lk["answer"] < 0.5 and lk["kind"] == "open" and paces() == 2, "a drag from Hermes lifts it too, and it turns with her hand from the glass to the open way", str(lk))
+
+    # the old ways are whole: a tap is a pace, a tap on glass is a bump, the arrows walk; Shift with an arrow is the look from the keyboard
+    tap(glass); page.wait_for_timeout(900)
+    check(paces() == 2 and get("order_hall_of_mirrors_bumps") == "1" and get("order_hint_s26-west_fails") == "1", "a tap on the glass is still a bump (one slip)")
+    tap(way); page.wait_for_timeout(900)
+    check(paces() == 3 and pos() == js(M + ".routeBays")[3], "a tap on the ring of the open way is still a pace", str(pos()))
+    page.keyboard.down("Shift"); page.keyboard.down("ArrowUp")
+    ok = wait_for(M + ".look().by === 'key' && " + M + ".look().lift > 0.9", 6000)
+    page.keyboard.up("ArrowUp"); page.keyboard.up("Shift")
+    wait_for(M + ".look().d === null", 6000)
+    check(ok and paces() == 3, "Shift with an arrow lifts the candle from the keyboard, and takes no step")
+    page.keyboard.press("ArrowUp"); page.wait_for_timeout(900)
+    check(paces() == 4 and pos() == js(M + ".routeBays")[4], "an arrow alone is still a pace", str(pos()))
+    b = page.locator("#mirrors3d-pad .is-e").bounding_box()
+    page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2); page.mouse.down()
+    ok = wait_for(M + ".look().by === 'pad' && " + M + ".look().lift > 0.9", 6000)
+    page.mouse.up(); wait_for(M + ".look().d === null", 6000)
+    check(ok and paces() == 4 and b["width"] >= 44 and b["height"] >= 44, "a pad button held is the look, and no step (the buttons are 44 px or more)")
+    check(not errors, "the candle of Station 26 runs without errors", "; ".join(errors[:5]))
+    ctx.close()
+
+
+# Station 25 · The Shadow Theatre, its gesture (carry the flame): a section for scripts/audit/web_smoke.py, written with its helpers
+# (new_page, check, BASE and the DESERT_* / ORACLE_SEED_EXTRA / WIRE_PASSED seeds). Paste it next to test_shadow_theatre and call it from main().
+# Everything the taper does is done here with real mouse events on the scene; the hook window.__shadow only sets the stage and reads it back.
+def test_shadow_theatre_gesture(browser):
+    print("\nNN. Station 25 · the gesture: her pointer is a lit taper; held to a wick it lights the lamp, a quick press pinches it out, and its shadows write nothing")
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, "order_oracle_horizon_completed": "true",
+            "order_masks_gate_completed": "true", "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true",
+            "order_automaton_orchestra_completed": "true", "order_fly_tower_completed": "true", "order_active_map_path": "stage",
+            "order_sheet_seal_41": "true", "order_sheet_seal_45": "true",
+            "order_shadow_theatre_cine_intro": "seen", "order_shadow_theatre_howto": "seen"}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    js = page.evaluate
+    S = "window.__shadow"
+    st = lambda: js(S + ".state()")
+    tp = lambda: js(S + ".taper()")
+    lamp = lambda i: st()["stage"]["lamps"][i]
+    wait = page.wait_for_timeout
+    mouse = page.mouse
+
+    def until(cond, ms=8000, step=150):
+        for _ in range(int(ms / step)):
+            if cond(): return True
+            wait(step)
+        return cond()
+
+    js("window.STAGE_OPENERS[45]()"); wait(1500)
+    check(js("typeof %s.taper" % S) == "function" and js("typeof %s.wickOf" % S) == "function", "the hook of the room tells where the taper burns and where each wick is")
+    check("Carry the flame" in js("document.getElementById('shadow3d-howto').textContent"), "the How to play has its one line about the flame")
+    check(get("order_shadow_theatre_gesture_seen") is None and not tp()["flame"], "nothing is remembered yet, and outside the scene there is no flame")
+
+    # the ghost shows the motion once, after the curtain
+    check(until(lambda: tp()["ghost"], 9000), "a ghost of the taper shows the motion by itself, once the curtain is up", str(tp()))
+    check("Hold the flame to a wick" in js("document.querySelector('#shadow3d-stage .shadow-wick.is-ghost').textContent")
+          and js("document.querySelector('#shadow3d-stage .shadow-taper.is-ghost').classList.contains('is-on')"), "the ghost glides to a cold wick, with four words under it")
+
+    # her pointer is the flame, and its light throws the figures' shadows
+    box = js("(() => { const r = document.getElementById('shadow3d-canvas').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()")
+    at = lambda fx, fy: (box[0] + box[2] * fx, box[1] + box[3] * fy)
+    for f in ("moon", "tower", "mask"): js(S + ".raise('%s')" % f)
+    until(lambda: not js("document.querySelector('#shadow3d-stage .calm-toast.is-on')"), 13000)   # the toast that says a figure stood up lies over the boards
+    mouse.move(*at(0.5, 0.2), steps=6); wait(500)
+    t = tp()
+    check(t["flame"] and t["on"] > 0.8 and t["light"] > 0.5 and js("getComputedStyle(document.getElementById('shadow3d-canvas')).cursor") == "none",
+          "inside the scene the arrow gives way to a small flame with a light of its own", str(t))
+    check(abs(t["at"][2] + 2.0) < 0.01 and t["floor"] >= 3 and t["wall"] == 0, "pointed high, it burns in the plane of the lamps, and the figures' shadows fall forward on the boards", str(t))
+    mouse.move(*at(0.35, 0.88), steps=8); wait(500)
+    t = tp()
+    check(t["at"][2] > 0 and t["wall"] >= 3, "carried low and forward, it throws their shadows on the back wall", str(t))
+    x0 = t["at"][0]
+    mouse.move(*at(0.65, 0.88), steps=8); wait(300)
+    check(tp()["at"][0] > x0 + 0.5, "the light goes where her hand goes", str(tp()["at"]))
+
+    # hold it to a wick: the lamp takes after a moment, not before
+    x, y = js(S + ".wickOf(0)")
+    mouse.move(x - 70, y + 60, steps=4); wait(150)
+    mouse.move(x + 2, y + 3, steps=6); wait(180)
+    t = tp()
+    check(t["near"] == 0 and t["ring"] and not lamp(0)["lit"], "held to a wick, a ring begins to fill round it and the lamp is still cold", str(t))
+    check(until(lambda: lamp(0)["lit"], 3000), "after a moment the lamp takes")
+    t = tp()
+    check(t["lit"] == 1 and get("order_shadow_theatre_gesture_seen") == "seen" and not t["ghost"], "she has done it herself: it is remembered, and the ghost is gone", str(t))
+    wait(1300)
+    check(lamp(0)["lit"], "the flame resting on a burning lamp changes nothing")
+    x1, y1 = js(S + ".wickOf(1)")
+    mouse.move(x1 - 220, y1 + 10, steps=3); mouse.move(x1 + 220, y1 + 10, steps=12); wait(300)
+    check(not lamp(1)["lit"], "passing a wick without stopping lights nothing")
+
+    # a quick press pinches it out
+    mouse.move(x, y + 3, steps=6); wait(250); mouse.down(); wait(70); mouse.up(); wait(350)
+    t = tp()
+    check(not lamp(0)["lit"] and t["snuffed"] == 1, "a quick press on the burning lamp pinches it out", str(t))
+    wait(1300)
+    check(not lamp(0)["lit"], "and the flame still resting there does not light it again by itself")
+    mouse.move(x + 160, y + 100, steps=5); wait(250); mouse.move(x + 2, y + 3, steps=6)
+    check(until(lambda: lamp(0)["lit"], 3000), "gone away and come back, it lights it again")
+
+    # nothing she could do before is taken away
+    h0 = lamp(0)["h"]
+    lx, ly = js(S + ".screenOf(...%s.posOf('lamp0'))" % S)
+    mouse.move(lx, ly, steps=4); mouse.down(); mouse.move(lx - 200, ly, steps=12); wait(150); mouse.up(); wait(400)
+    check(lamp(0)["h"] < h0 and lamp(0)["lit"], "a lamp is still dragged along the rail, burning as it goes", str(lamp(0)))
+    mouse.move(*at(0.5, 0.97), steps=4)
+    js("document.querySelector('#shadow-chips [data-id=\"lamp1\"]').click()"); js("document.getElementById('btn-shadow-act').click()"); wait(200)
+    check(lamp(1)["lit"], "the button in the panel still lights a lamp")
+    page.focus("#shadow3d-stage"); page.keyboard.press("3"); page.keyboard.press("Enter"); wait(200)
+    check(lamp(2)["lit"], "and so does the keyboard")
+
+    # the linen down: the taper's shadows fall on it, and write nothing
+    for m in ["moveTo('lamp0', 1)", "moveTo('lamp1', 3)", "moveTo('lamp2', 5)", "moveTo('moon', 3)", "moveTo('tower', 7)"]:
+        js(S + "." + m)
+    check(until(lambda: st()["set"] and not st()["busy"], 9000), "the stage sets and the linen comes down")
+    wait(1200)
+    # Scene I as the book asks, but for its flame: no lamp burns, and none hangs on the first hook
+    for m in ["light(0, false)", "light(1, false)", "light(2, false)", "moveTo('mask', 14)", "moveTo('moon', 4)", "level(3)", "level(4)"]:
+        js(S + "." + m)
+    wait(600)
+    hx, hy = js(S + ".screenOf(-1.8, 2.05, 0)")          # where the flame of the first hook would stand behind the linen
+    mouse.move(hx + 120, hy + 90, steps=4); wait(200); mouse.move(hx, hy, steps=8); wait(1800)
+    t = tp()
+    check(t["hall"] and t["flame"] and abs(t["at"][0] + 1.8) < 0.08 and abs(t["at"][1] - 2.05) < 0.08, "from the house, the taper burns straight behind the linen she points at", str(t))
+    wd = js(S + ".world()")
+    check(st()["scenes"] == 0 and wd["c"] == 0 and js("document.querySelectorAll('#shadow-strip .shadow-slot.is-on').length") == 0
+          and not any(l["lit"] for l in st()["stage"]["lamps"]),
+          "the taper held where the scene wants its lamp throws the same shadows, and no letter comes: only a real lamp writes", str(wd))
+    # a real lamp there, lit by the taper through the linen, does write
+    js(S + ".moveTo('lamp0', 0)"); wait(500)
+    x, y = js(S + ".wickOf(0)")
+    mouse.move(x + 150, y + 120, steps=4); wait(250); mouse.move(x + 1, y + 2, steps=6)
+    check(until(lambda: lamp(0)["lit"], 3000), "a lamp is lit through the linen, by the flame held where it hangs")
+    check(until(lambda: st()["scenes"] == 1, 3000) and get("order_shadow_theatre_scenes") == "1", "and with a real flame on the first hook the scene burns its two letters", str(st())[:200])
+    check(until(lambda: not st()["busy"], 9000), "the book turns its page")
+    # (Scene II begins with the lamp of the first hook still burning) pinched out through the linen
+    until(lambda: js(S + ".phase()") == "hall", 6000); wait(2600)      # the camera comes back from the letters before she points
+    x, y = js(S + ".wickOf(0)")
+    mouse.move(x + 140, y + 110, steps=4); wait(250); mouse.move(x, y, steps=5); wait(200); mouse.down(); wait(60); mouse.up(); wait(350)
+    check(not lamp(0)["lit"] and tp()["snuffed"] == 2, "a quick press on its glow in the linen pinches a lamp out", str(tp()))
+
+    mouse.move(3, 3); wait(1200)
+    t = tp()
+    check(not t["flame"] and t["light"] < 0.05, "outside the scene the flame is gone, and its light with it", str(t))
+    page.keyboard.press("Escape"); wait(500)
+    check(not errors, "the gesture of Station 25 runs without errors", "; ".join(errors[:5]))
+    ctx.close()
+
+
+def test_masks_gesture(browser):
+    print("\nStation 20 · the hand mirror: she drags it over the mask, its glass folds the two halves together, and it never judges")
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_oracle_horizon_completed": "true",
+            "order_masks_gate_awake": "true", "order_masks_march_bypassed": "true",
+            "order_field_wire_step": "34", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 30), **WIRE_PASSED}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    js = page.evaluate
+    get = lambda key: js("k => localStorage.getItem(k)", key)
+    mirror = lambda: js("window.__masks.mirror()")
+    near = lambda m, x, y, tol=3: abs(m["at"][0] - x) <= tol and abs(m["at"][1] - y) <= tol
+    js("window.selectStageStation(40)"); page.wait_for_timeout(1500)
+    m = mirror()
+    check(js("getComputedStyle(document.getElementById('modal-masks-gate')).display") != "none" and js("window.__masks.world().glass") is True
+          and m["at"] == m["rest"] and m["lift"] == 0 and not m["held"] and m["sees"] is None and m["tip"] and get("order_masks_gesture_seen") is None
+          and js("document.querySelector('.masks-hm-tip').innerText") == "Drag the mirror over the mask",
+          "the hand mirror rests on the corner of the pane, its glass clouded, with a short label the first time", m)
+
+    def wait_mirror(ok, secs):
+        for _ in range(int(secs * 4)):
+            if ok(mirror()):
+                return True
+            page.wait_for_timeout(250)
+        return False
+    shown = wait_mirror(lambda m: m["by"] == "ghost" and m["lift"] > 0.9 and abs(m["at"][0] - m["look"][0]) < 3, 30)
+    m = mirror()
+    check(shown and m["sees"] and m["sees"]["gold"] > 0 and m["sees"]["goldFold"] > 0,
+          "the first time a ghost hand lifts it and carries it to the dotted line, and the glass shows the carved half folded over", m)
+    back = wait_mirror(lambda m: not m["ghost"] and m["at"] == m["rest"] and m["lift"] == 0, 12)
+    check(back and get("order_masks_gesture_seen") is None and mirror()["tip"], "the ghost puts it back, and the lesson stays until she does it herself", mirror())
+
+    # a poor half: the outline pushed out and the eye too low
+    js("(() => { const t = window.__masks.targets(); window.__masks.setStrokes([t[0].map(p => [p[0] + 14 * Math.sin((p[1] - 40) / 300 * Math.PI), p[1]]), t[1].map(p => [p[0] + 3, p[1] + 16])]); })()")
+    box = page.locator("#masks-canvas").bounding_box()
+    k = box["width"] / js("window.__masks.size")[0]
+
+    def hand_for(x, y):   # where the hand must be for the glass to stand on that point of the mask
+        m = mirror()
+        return box["x"] + x * k + m["reach"][0], box["y"] + y * k + m["reach"][1]
+    m = mirror()
+    page.mouse.move(*m["screen"]); page.mouse.down(); page.wait_for_timeout(350)
+    m = mirror()
+    check(m["by"] == "hand" and m["lift"] > 0.9 and js("document.querySelector('.masks-hm').classList.contains('is-held')"),
+          "pressed with the real mouse, the mirror comes off its corner and grows to its true size", m)
+    page.mouse.move(*hand_for(196, 166), steps=14); page.wait_for_timeout(500)
+    m = mirror(); s = m["sees"] or {}
+    check(near(m, 196, 166) and s.get("hers", 0) > 0 and s.get("goldFold", 0) > 0 and s.get("gold") == 0 and s.get("hersFold") == 0,
+          "it follows the hand: over her half, the glass shows her eye and the carved eye folded onto it", m)
+    check(get("order_masks_gesture_seen") == "true" and not m["tip"] and not js("document.querySelector('.masks-hm').classList.contains('is-new')"),
+          "she has done it herself: the label and the calling rim go, for good")
+    page.mouse.move(*hand_for(153, 160), steps=8); page.wait_for_timeout(500)
+    m = mirror(); s = m["sees"] or {}
+    check(m["snap"] and m["at"][0] == 150 and s.get("gold", 0) > 0 and s.get("gold") == s.get("goldFold") and s.get("hers", 0) > 0 and s.get("hers") == s.get("hersFold"),
+          "near the dotted line the glass catches on it, and both halves stand folded in it", m)
+    page.mouse.move(*hand_for(104, 164), steps=8); page.wait_for_timeout(500)
+    m = mirror(); s = m["sees"] or {}
+    check(near(m, 104, 164) and s.get("gold", 0) > 0 and s.get("hersFold", 0) > 0 and s.get("hers") == 0 and s.get("goldFold") == 0,
+          "over the carved half, her lines are folded onto the gold", m)
+    check(get("order_masks_draw_fails") is None and get("order_masks_misses") is None and js("window.__masks.carved()") == 0
+          and js("document.getElementById('masks-draw-feedback').innerText") == ""
+          and not js("document.querySelector('#masks-draw-feedback.is-error, #masks-draw-feedback.is-ok')")
+          and js("document.querySelector('.masks-hm').className.replace(/masks-hm|is-held|\\s/g, '')") == "",
+          "looking is not answering: no try counted, no word of right or wrong, no mark on the mirror")
+    page.mouse.up(); page.wait_for_timeout(1500)
+    m = mirror()
+    check(not m["held"] and m["at"] == m["rest"] and m["lift"] == 0 and m["sees"] is None, "let go, it glides back to its corner and its glass clouds", m)
+
+    # the keyboard holds it too, and Escape puts it back without closing the room
+    page.focus(".masks-hm"); page.keyboard.press("ArrowRight"); page.wait_for_timeout(700)
+    m = mirror()
+    check(m["by"] == "keys" and near(m, *m["look"]), "keyboard: an arrow key lifts it to the dotted line", m)
+    for _ in range(4):
+        page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(600)
+    m = mirror()
+    check(near(m, m["look"][0] + 32, m["look"][1]) and m["sees"] and m["sees"]["hers"] > 0, "keyboard: the arrows carry it over her half", m)
+    page.keyboard.press("Escape"); page.wait_for_timeout(1200)
+    m = mirror()
+    check(not m["held"] and m["at"] == m["rest"] and js("getComputedStyle(document.getElementById('modal-masks-gate')).display") != "none",
+          "keyboard: Escape puts the mirror back and the room stays open", m)
+
+    # the old way still answers: the button judges, and a true half closes the face
+    page.click("#btn-masks-hold"); page.wait_for_timeout(200)
+    check(get("order_masks_draw_fails") == "1" and js("window.__masks.carved()") == 0, "the poor half is refused by the button, as before: the judgement is the room's")
+    js("window.__masks.drawTrue()"); page.click("#btn-masks-hold"); page.wait_for_timeout(1800)
+    check(js("window.__masks.carved()") == 1 and not mirror()["held"], "a true half, held to the mirror with the button, makes the first mask whole")
+    check(not errors, "no JS errors with the hand mirror", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+
+# Station 27 · The Kaleidoscope Lantern, the gesture of the room (look through the lantern): a section for scripts/audit/web_smoke.py,
+# written with its helpers (new_page, check, BASE and the DESERT_* / ORACLE_SEED_EXTRA / WIRE_PASSED seeds). Paste it next to
+# test_kaleidoscope_lantern_key and call it from main(). Everything is done with the real mouse and keyboard; the hook is only read
+# (state, and where the heart of the rose and its petals are on the page).
+def test_kaleidoscope_lantern_gesture(browser):
+    print("\nNN. Station 27 · The Kaleidoscope Lantern, the eye-piece: a twist of the hand turns the ring, a drag on a petal turns its prism")
+    import math
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, "order_oracle_horizon_completed": "true",
+            "order_masks_gate_completed": "true", "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true",
+            "order_automaton_orchestra_completed": "true", "order_fly_tower_completed": "true", "order_shadow_theatre_completed": "true",
+            "order_hall_of_mirrors_completed": "true", "order_sheet_seal_45": "true", "order_stage_pause_skipped_47": "true", "order_active_map_path": "stage",
+            "order_kaleidoscope_lantern_cine_intro": "seen", "order_kaleidoscope_lantern_cine_outro": "seen", "order_kaleidoscope_lantern_howto": "seen"}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    js = page.evaluate
+    L = "window.__lantern"
+    st = lambda: js(L + ".state()")
+    eye = lambda: js(L + ".eye()")
+
+    def wait_for(cond, limit=15000, step=150):
+        t = 0
+        while t < limit and not cond():
+            page.wait_for_timeout(step); t += step
+        return bool(cond())
+
+    def arc(frac, a0, a1, hold=False):
+        """The mouse, pressed, along an arc round the heart of the rose: frac of its radius, from a0 to a1 degrees (0 is up, clockwise).
+        It rests before it lets go, so that no flick carries the ring on."""
+        cx, cy = js(L + ".eyeXY(0, 0)")
+        x0, y0 = js(L + ".eyeXY(%f, %f)" % (frac, a0))
+        r = math.hypot(x0 - cx, y0 - cy)
+        n = max(8, int(abs(a1 - a0) / 2.5))
+        page.mouse.move(x0, y0); page.mouse.down()
+        for k in range(1, n + 1):
+            a = math.radians(a0 + (a1 - a0) * k / n - 90)
+            page.mouse.move(cx + math.cos(a) * r, cy + math.sin(a) * r); page.wait_for_timeout(14)
+        if not hold:
+            page.wait_for_timeout(220); page.mouse.up()
+
+    def click(sel):
+        b = page.locator(sel).bounding_box()
+        page.mouse.click(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+        return b
+
+    js("window.STAGE_OPENERS[47]()")
+    check(wait_for(lambda: js("getComputedStyle(document.getElementById('modal-kaleidoscope-lantern')).display") != "none" and js("!!document.getElementById('btn-lantern-eye')")),
+          "the gallery opens with a way to look through the lantern")
+    page.wait_for_timeout(3600)   # the curtain of the Stage Path covers the room for its first three seconds
+    check(js("document.querySelector('img.lantern-fragment').getAttribute('src')") == "./assets/items/item_mirror_fragment_8.jpg", "the fragment at the end is its photograph")
+    check("Look through the lantern" in js("document.querySelector('#lantern3d-howto .chasm3d-howto-page[data-page=\"0\"]').textContent"), "the How to play has its line about the eye-piece")
+    b = page.locator("#btn-lantern-eye").bounding_box()
+    check(b["height"] >= 44 and js("document.getElementById('btn-lantern-eye').classList.contains('is-call')") and not eye()["open"],
+          "the button is 44 px tall and calls her the first time; the room opens on the gallery, as before", str(b))
+
+    # Part I: the pin holds the ring; a twist rocks it
+    click("#btn-lantern-eye")
+    check(wait_for(lambda: eye()["open"]) and eye()["lesson"] == "rock" and js("document.querySelector('.lantern-eye-cap').classList.contains('is-on')"),
+          "a click puts her eye to the glass, and the ghost hand shows the twist", str(eye()))
+    page.wait_for_timeout(600)
+    arc(0.6, 40, 62)
+    check(wait_for(lambda: st()["rocks"] == 1) and get("order_kaleidoscope_lantern_gesture_seen") == "true" and eye()["lesson"] == "",
+          "a twist to the right rocks the ring once; the ghost hand goes for good", str(st()))
+    arc(0.6, 62, 40, hold=True)
+    r2 = st()["rocks"]
+    cx, cy = js(L + ".eyeXY(0, 0)")
+    for dg in range(40, 63, 2):
+        x, y = js(L + ".eyeXY(0.6, %d)" % dg); page.mouse.move(x, y); page.wait_for_timeout(14)
+    page.wait_for_timeout(200); page.mouse.up()
+    check(r2 == 2 and wait_for(lambda: st()["loose"]) and eye()["act"] == "lift", "without letting go, back to the left and to the right again: the pin stands loose, and the heart of the rose offers to lift it", str((r2, st(), eye())))
+    b = click(".lantern-eye-act")
+    check(b["width"] >= 56 and b["height"] >= 56 and wait_for(lambda: st()["pin"] and not st()["whirl"]) and st()["ring"] == 5, "the heart (56 px at least) lifts the pin; the drum whirls to the south-west", str(st()))
+
+    # Part II: the glass turns with the hand, one arch for every 45 degrees
+    page.wait_for_timeout(700)
+    arc(0.7, 100, 145, hold=True)
+    held = eye()
+    page.wait_for_timeout(220); page.mouse.up()
+    check(held["drag"] == "ring" and wait_for(lambda: st()["ring"] == 6), "a twist of 45 degrees turns the ring one arch, under the hand", str((held, st())))
+    arc(0.7, 150, 105)
+    check(wait_for(lambda: st()["ring"] == 5) and eye()["act"] == "rest", "and 45 degrees back turns it back", str(st()))
+    click(".lantern-eye-act"); page.wait_for_timeout(400)
+    check(not st()["north"] and get("order_hint_s27-angle_fails") == "1", "the heart lets the light rest: an arch with a star stays dark, and it counts as a miss")
+    arc(0.7, 60, 195)
+    check(wait_for(lambda: st()["ring"] == 0), "a twist of 135 degrees brings the light to the lily", str(st()))
+    page.wait_for_timeout(500)
+    click(".lantern-eye-act")
+    check(wait_for(lambda: st()["north"]) and get("order_kaleidoscope_lantern_north") == "true" and wait_for(lambda: eye()["lesson"] == "petal"),
+          "the heart lets the light rest on the north arch: the ring locks, and the ghost hand shows a petal", str(eye()))
+
+    # Part III: every prism by one of its petals. A prism o notches off the band needs the clockwise half of a petal turned back by 12 degrees a notch
+    page.wait_for_timeout(1200)
+    arc(0.2, 20, 80)
+    check(st()["prisms"] == [0, 5, 1, 6, 4] and st()["ring"] == 0, "a twist on the bare glass turns nothing now: the ring is locked", str(st()))
+    for i in (4, 0, 2, 3, 1):
+        o = st()["prisms"][i] - 3
+        lp = js(L + ".eyePetal(%d, 2, 1)" % i)
+        arc(lp["frac"], lp["deg"], lp["deg"] - o * 12)
+        check(wait_for(lambda: st()["prisms"][i] == 3, 6000), "a drag on a petal of ring %s turns its prism %d notches, onto the band" % ("I II III IV V".split()[i], abs(o)), str(st()))
+    check(st()["aligned"] and get("order_kaleidoscope_lantern_gesture_petal_seen") == "true" and json.loads(get("order_kaleidoscope_lantern_prisms")) == [3, 3, 3, 3, 3],
+          "five prisms true: the rose is closed, and it is saved")
+    check(wait_for(lambda: eye()["calm"] > 0.95) and eye()["lesson"] == "", "the glass comes to rest", str(eye()))
+    check(not st()["done"] and get("order_kaleidoscope_lantern_completed") is None and "five letters burn" in js("document.getElementById('lantern-word-feedback').innerText"),
+          "the closed rose does not open the door or say the word: the dial shows its letters, and the word is hers to speak")
+
+    # she steps back when she likes, and the old way finishes the room
+    page.keyboard.press("Escape")
+    check(wait_for(lambda: not eye()["open"]) and js("getComputedStyle(document.getElementById('modal-kaleidoscope-lantern')).display") != "none", "Escape steps back to the gallery; the room stays open")
+    page.wait_for_timeout(500)
+    click("#btn-lantern-eye")
+    check(wait_for(lambda: eye()["open"]), "the button puts her eye to the glass again")
+    page.fill("#lantern-word-input", "north"); page.click("#btn-lantern-speak")
+    check(wait_for(lambda: st()["done"]) and get("order_kaleidoscope_lantern_completed") == "true", "NORTH, typed in the panel, opens the door")
+    check(wait_for(lambda: not eye()["open"], 6000), "and she is back in the gallery for the drawer and the door")
+    ctx.close()
+    check(not [e for e in errors if "kaleidoscope_lantern_preview" not in e], "the eye-piece of the Kaleidoscope Lantern raises no console errors", errors[:3])
+
+
+def test_gallery_gesture(browser):
+    print("\nStation 22 · the listening horn: she slides it over the floor, the rings tighten and brighten near the pin, and it never finds the pin for her")
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_oracle_horizon_completed": "true", "order_masks_gate_completed": "true",
+            "order_masks_gate_awake": "true", "order_masks_carved": "3", "order_masks_march_bypassed": "true",
+            "order_camera_obscura_completed": "true", "order_sheet_seal_41": "true", "order_stage_pause_skipped_42": "true", "order_sheet_seal_42": "true",
+            "order_field_wire_step": "42", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 38), **WIRE_PASSED,
+            "order_gallery_howto": "seen", "order_gallery_cine_intro": "seen"}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    js = page.evaluate
+    get = lambda key: js("k => localStorage.getItem(k)", key)
+    world = lambda: js("window.__gallery.world()")
+    pos = lambda: js("window.__gallery.pos()")
+    at = lambda x, y: js("window.__gallery.screenOf(%f, 0, %f)" % (x * 1.15, -y * 1.15))   # a point of the floor, in varas, on the screen
+
+    def until(ok, secs):
+        for _ in range(int(secs * 4)):
+            if ok():
+                return True
+            page.wait_for_timeout(250)
+        return False
+
+    js("window.selectStageStation(42)"); page.wait_for_timeout(1500)
+    w0 = world()
+    check(js("getComputedStyle(document.getElementById('modal-whispering-gallery')).display") != "none" and w0.get("gl") and w0.get("horn") == [0, -3.5]
+          and w0.get("ring") == [0, 0] and not w0.get("held") and not w0.get("chip") and get("order_whispering_gallery_gesture_seen") is None,
+          "the hall opens with the horn at Hermes's ear by the door: no ring of light, no chip, the gesture not yet taught", w0)
+    check(until(lambda: world().get("hand"), 25), "the first time a ghost hand shows the slide on the scene")
+    line = js("(n => n ? n.innerText : '')(document.querySelector('#gallery3d-howto .gallery3d-howto-horn'))")
+    check("brass ear-horn" in line and "rings of light" in line and js("document.querySelectorAll('#gallery3d-howto .gallery3d-howto-horn').length") == 1,
+          "the How to play has its one line about the horn", line)
+
+    # a press on the horn that does not move takes hold of it and does nothing else
+    h = js("window.__gallery.hornAt()")
+    cur = [h[0], h[1] - 4]
+    page.mouse.move(cur[0], cur[1]); page.wait_for_timeout(150)
+    check(js("document.getElementById('gallery3d-canvas').classList.contains('is-grab')"), "over the horn the pointer becomes a hand")
+    page.mouse.down(); page.wait_for_timeout(250); page.mouse.up(); page.wait_for_timeout(250)
+    check(pos() == [0, -3.5] and get("order_hint_s22-focus_fails") is None and get("order_whispering_gallery_gesture_seen") is None,
+          "a press on the horn alone walks nowhere, listens to nothing and does not count as the gesture", pos())
+
+    def slide(x, y, steps=12):   # the hand, with the real mouse, to a place of the floor (varas)
+        t = at(x, y)
+        for i in range(1, steps + 1):
+            page.mouse.move(cur[0] + (t[0] - cur[0]) * i / steps, cur[1] + (t[1] - 4 - cur[1]) * i / steps); page.wait_for_timeout(30)
+        cur[0], cur[1] = t[0], t[1] - 4
+
+    def horn_at(x, y, tol=0.12):
+        return until(lambda: (lambda hp: abs(hp[0] - x) <= tol and abs(hp[1] - y) <= tol)(world()["horn"]), 6)
+
+    # she takes it and slides it to the middle of the hall: it stays under her hand, and the ghost hand never comes back
+    page.mouse.move(cur[0], cur[1]); page.mouse.down(); page.wait_for_timeout(80)
+    slide(0, -1.5, 16); slide(0, 0, 16)
+    came = horn_at(0, 0)
+    w1 = world(); hs = js("window.__gallery.hornAt()")
+    check(came and w1["held"] and abs(hs[0] - cur[0]) <= 12 and abs(hs[1] - 4 - cur[1]) <= 12 and pos() == [0, 0],
+          "dragged with the real mouse, the horn follows the hand to the middle of the hall, and Hermes's half-vara follows the horn", (w1["horn"], hs, cur))
+    check(get("order_whispering_gallery_gesture_seen") == "true" and not w1["hand"] and w1["ring"] == [0, 0],
+          "she has slid it herself: the ghost hand is gone for good, and in the middle no ring shows")
+
+    # toward the west: nothing until within a vara of the pin; then the rings tighten and brighten, and slacken again past it
+    seen = {}
+    for x in (-1.8, -2.3, -2.7, -3.0, -3.5):
+        slide(x, 0); horn_at(x, 0, 0.08); page.wait_for_timeout(200)
+        seen[x] = (world()["ring"], js("window.__gallery.liveClarity()"))
+    r = {x: v[0] for x, v in seen.items()}
+    check(r[-1.8] == [0, 0] and seen[-1.8][1] == 0, "more than a vara from the pin the horn hears nothing and shows nothing", seen[-1.8])
+    check(r[-2.3][0] > r[-2.7][0] > r[-3.0][0] > 0 and 0 < r[-2.3][1] < r[-2.7][1] < r[-3.0][1] and r[-3.0][1] > 0.9,
+          "nearer the pin the rings of light are tighter and brighter", r)
+    check(r[-3.5][0] > r[-3.0][0] and r[-3.5][1] < r[-3.0][1], "past the pin they slacken and fade again", (r[-3.0], r[-3.5]))
+    check(not js("window.__gallery.atFocus()") and get("order_whispering_gallery_focus") is None and world()["plate"] is False,
+          "the horn passed over the pin and nothing marked it: no plate, no bells, the search still on")
+
+    # she lets go by the pin: the horn drops into its half-vara, and only then the chip to listen stands by it
+    slide(-3.1, 0.1, 8); horn_at(-3.1, 0.1, 0.08)
+    check(not world()["chip"], "while she holds the horn there is no chip")
+    page.mouse.up()
+    rested = until(lambda: world()["horn"] == [-3, 0] and world()["chip"], 8)
+    check(rested and pos() == [-3, 0] and js("!document.getElementById('btn-gallery-horn-listen').hidden")
+          and js("document.getElementById('btn-gallery-horn-listen').getBoundingClientRect().height") >= 44,
+          "let go, the horn drops into the nearest half-vara and a chip to listen (44 px tall) stands by it", (world()["horn"], pos()))
+    check(not js("window.__gallery.atFocus()"), "resting on the pin is still not finding it: she decides")
+    page.click("#btn-gallery-horn-listen"); page.wait_for_timeout(400)
+    w2 = world()
+    check(js("window.__gallery.atFocus()") and get("order_whispering_gallery_focus") == "true" and w2["plate"] is True and not w2["chip"]
+          and get("order_hint_s22-focus_fails") is None,
+          "she listens there: the west pin, the plate under his boots, and the chip leaves with the search", w2)
+    check(not errors, "no JS errors with the listening horn", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+    # without sound, and with reduced motion: the same gesture by the rings alone, the horn at once under the hand and no run-on when she lets go
+    ctx, page, errors2 = new_page(browser, {**seed, "order_ambience_muted": "true"}, reduced_motion=True)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    js = page.evaluate
+    js("window.selectStageStation(42)"); page.wait_for_timeout(1500)
+    check("rings of light round the horn" in js("document.getElementById('gallery-sound').innerText"), "with the speaker off the panel points at the rings of light")
+    h = js("window.__gallery.hornAt()")
+    cur = [h[0], h[1] - 4]
+    page.mouse.move(cur[0], cur[1]); page.mouse.down(); page.wait_for_timeout(80)
+    slide(0, 0, 16); slide(-2.2, 0, 10); page.wait_for_timeout(300)
+    far = world()["ring"]
+    slide(-2.9, 0.1, 8); page.wait_for_timeout(300)
+    near_ring = world()["ring"]; hp = world()["horn"]
+    page.mouse.up(); page.wait_for_timeout(300)
+    check(0 < far[1] < near_ring[1] and far[0] > near_ring[0] and abs(hp[0] + 2.9) <= 0.08 and world()["horn"] == [-3, 0],
+          "muted and with reduced motion: the rings still tighten and brighten, and the horn stops in its half-vara", (far, near_ring, hp, world()["horn"]))
+    check(not errors2, "no JS errors on the silent path", "; ".join(sorted(set(errors2))[:3]))
+    ctx.close()
+
+
+def test_camera_gesture(browser):
+    print("\nStation 21 · turn the lens: she takes hold of the brass lens under the picture and the city turns with her hand")
+    import math
+    now_ms = int(time.time() * 1000)
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, "order_oracle_horizon_completed": "true", "order_masks_gate_completed": "true",
+            "order_masks_gate_awake": "true", "order_masks_carved": "3", "order_masks_march_bypassed": "true", "order_sheet_seal_41": "true",
+            "order_field_wire_step": "38", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 34),
+            "order_journal": json.dumps({"s20": {"at": now_ms - 30 * 3600 * 1000, "fails": 0, "notes": 0}})}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    js = page.evaluate
+    get = lambda key: js("k => localStorage.getItem(k)", key)
+    lens = lambda: js("window.__camera.lens()")
+    angle = lambda: js("window.__camera.angle()")
+
+    def wait_for(ok, secs):
+        for _ in range(int(secs * 4)):
+            if ok():
+                return True
+            page.wait_for_timeout(250)
+        return False
+
+    js("window.STAGE_OPENERS[41]()")
+    taught = wait_for(lambda: lens()["shown"] and lens()["teaching"], 12)   # (the curtain of the Stage Tower covers the room for 3 seconds)
+    page.wait_for_timeout(900)
+    L, pic = lens(), js("window.__camera.world().rect")
+    check(taught and angle() == 180 and L["seat"] == 180 and L["rect"][2] >= 88 and L["rect"][1] >= pic[1] + pic[3]
+          and abs(L["rect"][0] + L["rect"][2] / 2 - (pic[0] + pic[2] / 2)) <= 12 and get("order_camera_gesture_seen") is None
+          and js("(t => getComputedStyle(t).opacity === '1' ? t.innerText : '')(document.querySelector('.camera3d-lens-tip'))").upper() == "TURN THE LENS",
+          "the brass lens stands under the picture, at least 88 px wide, with an arrow of light and a short label the first time", (L, pic))
+    check("brass lens" in js("document.querySelector('#camera3d-howto .chasm3d-howto-page[data-page=\"1\"]').innerText"), "the How to play has one line about the lens")
+
+    cx, cy, R = L["rect"][0] + L["rect"][2] / 2, L["rect"][1] + L["rect"][3] / 2, L["rect"][2] * 0.36
+    at = lambda deg: (cx + R * math.sin(math.radians(deg)), cy - R * math.cos(math.radians(deg)))
+
+    def turn(a0, a1, step=3, pause=12):   # the real mouse, pressed on the ring at a0 and carried round to a1 (degrees, clockwise from the top)
+        page.mouse.move(*at(a0)); page.mouse.down(); page.wait_for_timeout(40)
+        n = max(1, int(abs(a1 - a0) / step))
+        for i in range(1, n + 1):
+            page.mouse.move(*at(a0 + (a1 - a0) * i / n)); page.wait_for_timeout(pause)
+
+    # a click is not a turn
+    page.mouse.click(*at(90)); page.wait_for_timeout(150)
+    check(angle() == 180 and get("order_camera_gesture_seen") is None, "a click on the lens turns nothing")
+
+    # a quarter circle of the hand, held: a quarter turn of the picture, 1:1
+    turn(180, 270); page.wait_for_timeout(250)
+    a, L = angle(), lens()
+    turned = lambda sel: float(js("s => (/rotate\\(([-0-9.]+)/.exec(document.querySelector(s).getAttribute('transform')) || [0, 'NaN'])[1]", sel))
+    spin, ring = turned("#camera-turn"), turned(".camera-lens-turn")
+    check(abs(a - 270) <= 1.5 and L["held"] and abs(spin - a) < 0.02 and abs(ring - a) < 0.02 and not js("window.__camera.sharp()")
+          and abs(js("window.__camera.world().lens") + math.radians(a)) < 0.05,
+          "a quarter circle of the hand turns the ring, the picture on the wall and the lens of the 3D room by the same quarter, 1:1", (a, L, spin, ring))
+    check(get("order_camera_gesture_seen") == "true" and not L["teaching"] and js("getComputedStyle(document.querySelector('.camera3d-lens-tip')).opacity") != "1"
+          and js("document.querySelector('.camera3d-beam').classList.contains('is-turning')"),
+          "she has done it herself: the lesson goes away, and the shaft of light stands out while the ring moves", L)
+    page.mouse.up(); page.wait_for_timeout(500)
+    check(abs(angle() - a) < 1 and not lens()["coasting"], "let go at rest, away from a notch: it stays where she left it", angle())
+
+    # on towards the mark, let go ten degrees short (inside the notch's reach, so the test does not depend on the speed of
+    # the machine): the notch draws the ring in, and the picture comes sharp
+    slides = lens()["slides"]
+    turn(270, 350, step=4, pause=10); page.mouse.up()
+    seated = wait_for(lambda: angle() == 0 and not lens()["coasting"], 5)
+    L = lens()
+    check(seated and js("window.__camera.sharp()") and L["seat"] == 0 and L["slides"] == slides + 1
+          and js("document.querySelector('.camera3d-lens').classList.contains('is-seated')") and js("document.getElementById('camera-city').classList.contains('is-sharp')"),
+          "let go ten degrees short of the mark: the notch draws the ring in, upright and sharp, with one slide of brass", (angle(), L, slides))
+
+    # the notch is soft: four degrees of hand move the picture less than two, and it settles back
+    turn(0, 4, step=1); page.wait_for_timeout(200)
+    a = angle()
+    check(0 < a < 2.2 and js("window.__camera.sharp()"), "inside the notch the ring clings: 4 degrees of hand, under 2.2 of picture", a)
+    page.mouse.up()
+    check(wait_for(lambda: angle() == 0 and not lens()["coasting"], 4), "and it settles back on the mark")
+
+    # the second ways are all still there, and they share the ring's notches
+    page.focus("#camera-ring"); page.keyboard.press("End")
+    L = lens()
+    check(angle() == 180 and L["seat"] == 180 and L["slides"] == slides + 2, "the End key turns it upside down, into the other notch (a softer slide)", L)
+    page.keyboard.press("PageUp"); page.keyboard.press("ArrowRight")
+    check(angle() == 230 and lens()["seat"] is None, "Page Up and the right arrow turn it by 45 and 5 degrees, as before", angle())
+    box = page.locator("#camera-ring").bounding_box()
+    px, py = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(px + 40, py); page.mouse.down(); page.mouse.move(px + 30, py - 30, steps=4); page.mouse.move(px, py - 46, steps=4); page.mouse.up()
+    check(js("window.__camera.sharp()"), "the small ring of the panel still brings the city upright", angle())
+
+    # the room is still won by pointing, and the lens is put away with it
+    page.focus("#camera-city .camera-spot[data-place='house_d']"); page.keyboard.press("Enter"); page.wait_for_timeout(600)
+    check(get("order_camera_obscura_completed") == "true" and angle() == 0 and not lens()["shown"], "pointing at the narrow house wins the room, and the lens is put away")
+    check(not errors, "no JS errors with the lens", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
 # Chromium flags: the 3D rooms are WebGL; in a headless shell they fall back to a CPU renderer unless asked to use the GPU (SMOKE_CHROMIUM_ARGS overrides)
 CHROMIUM_ARGS = os.environ.get("SMOKE_CHROMIUM_ARGS", "--use-angle=metal --enable-gpu-rasterization --ignore-gpu-blocklist --disable-background-timer-throttling --disable-renderer-backgrounding").split()
 
@@ -5826,6 +7606,22 @@ SECTIONS = {
     "balance": test_balance,
     "cairn1": test_cairn_one, "gatestree": test_gates_tree, "wireshow": test_wire_show, "radio": test_game_radio, "fwgifts": test_farewell_gifts,
     "dream": test_stones_dream, "spyglass": test_bridge_spyglass, "wirechat": test_wire_chapters, "wiremarch": test_wire_march_events, "wireux": test_wire_ux,
+    "stageframe": test_stage_frame,
+    "s21gesture": test_camera_gesture,
+    "s22gesture": test_gallery_gesture,
+    "s27gesture": test_kaleidoscope_lantern_gesture,
+    "s20gesture": test_masks_gesture,
+    "s25gesture": test_shadow_theatre_gesture,
+    "s26gesture": test_hall_of_mirrors_gesture,
+    "s28gesture": test_mirror_stage_gesture,
+    "s23gesture": test_orchestra_gesture,
+    "s24gesture": test_fly_tower_gesture,
+    "s26": test_hall_of_mirrors,
+    "s25": test_shadow_theatre,
+    "s28": test_mirror_stage,
+    "s27": test_kaleidoscope_lantern, "s27key": test_kaleidoscope_lantern_key,
+    "s24": test_fly_tower,
+    "s23": test_automaton_orchestra,
 }
 # The short pass skips the long desert games; keep the newest built station at the end of this list
 QUICK = ["pages", "views", "wire", "ledger", "cairn1", "profiles", "tester", "cloud", "hints", "early", "previously", "notebook", "sheets", "pause", "ambience", "ashes", "speaker", "letters", "journey", "seals", "a11y", "offline", "mirror", "gallery", "chasm", "veil", "portal", "playahold", "playa", "balance", "lexicon", "reduced", "cinematic", "road", "gamecine"]

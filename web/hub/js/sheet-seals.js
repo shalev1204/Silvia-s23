@@ -7,10 +7,11 @@
     // Loaded before hub-core.js, which asks it when it draws a card.
     window.EclipseSheetSeals = (function () {
       'use strict';
-      var SEALS = { 41: '9682e2b4', 42: null, 43: null, 44: null, 45: null, 46: null, 47: null, 48: null };
+      var SEALS = { 41: '9682e2b4', 42: null, 43: null, 44: null, 45: '77d1d1fa', 46: null, 47: null, 48: null };   // 45: the seal printed on “The Shadow Theatre” (A-11)
       var FACE = { 41: '20A', 42: '20B', 43: '21B', 44: '22A', 45: '23A', 46: '24A', 47: '25A', 48: '26A' };
       // The printed title of each face: the player never sees sheet numbers, only titles
-      var TITLE = { 41: 'The Camera Obscura', 42: 'The Whispering Gallery', 43: 'The Automaton Orchestra' };
+      var TITLE = { 41: 'The Camera Obscura', 42: 'The Whispering Gallery', 43: 'The Automaton Orchestra', 44: 'The Fly Tower', 45: 'The Shadow Theatre',
+        46: 'The Hall of Mirrors', 47: 'The Kaleidoscope Lantern', 48: 'The Stage of the Mirror Speaker' };
       function page(node) { return TITLE[node] ? 'the page “' + TITLE[node] + '”' : 'its page in your journal'; }
 
       function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }

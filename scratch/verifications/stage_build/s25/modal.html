@@ -1,0 +1,150 @@
+  <!-- ===================================================================
+       STATION 25: THE SHADOW THEATRE · TOWER III (Stage Path · node 45)
+       Part I is the journal (page “The Shadow Theatre”: where the three lamps hang on the rail and where the three
+       brass figures stand). Part II only exists here: a play in three scenes from the prompter's book; each scene,
+       played right, makes the shadows of the tower and the crescent align and burn two letters into the linen.
+       Part III: the six letters, said as one word. Reward: Fragment VI and the Twin Disc (hub/js/stations/s25-shadow-theatre.js).
+       =================================================================== -->
+  <div class="chasm-modal-backdrop" id="modal-shadow-theatre" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="shadow-modal-title">
+    <div class="chasm-workbench-window chasm3d-window shadow3d-window">
+      <div class="map-frame-corner corner-tl"></div>
+      <div class="map-frame-corner corner-tr"></div>
+      <div class="map-frame-corner corner-bl"></div>
+      <div class="map-frame-corner corner-br"></div>
+
+      <div class="chasm-header-bar">
+        <div class="chasm-header-title-wrap">
+          <span class="chasm-header-icon">🎭</span>
+          <div>
+            <div class="chasm-header-title" id="shadow-modal-title">The Shadow Theatre · Station 25</div>
+            <div class="chasm-header-subtitle">Tower III · The Lamps, the Figures and the Play · pages “The Shadow Theatre” and “The Disc and the Vow”</div>
+          </div>
+        </div>
+        <button type="button" class="chasm-close-btn" id="btn-close-shadow" title="Close" aria-label="Close The Shadow Theatre">✕</button>
+      </div>
+
+      <div class="chasm3d-body">
+        <div class="chasm3d-stage" id="shadow3d-stage" tabindex="0" role="application" aria-roledescription="stage" aria-label="The little theatre. Choose a lamp or a figure in the panel, then move it with the arrow keys; Up and Down raise and lower the moon; Enter lights or puts out a lamp, or stands a fallen figure up." aria-describedby="shadow-readout">
+          <canvas id="shadow3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
+          <div class="chasm3d-flat" aria-hidden="true"><img src="./assets/thumbnails/shadow_theatre_preview.webp" alt=""></div>
+          <div class="shadow-marks" id="shadow3d-marks" aria-hidden="true"></div>
+          <div class="chasm3d-hud">
+            <button type="button" class="shadow-view-btn" id="btn-shadow-view" aria-pressed="false">🔦 Behind the linen</button>
+            <div class="shadow-hud-strip" id="shadow3d-strip" aria-hidden="true"></div>
+            <div class="chasm3d-status">
+              <div class="chasm3d-clock" id="shadow3d-status">The stage is dark</div>
+            </div>
+          </div>
+          <div class="chasm3d-subtitle" id="shadow3d-subtitle" role="status" aria-live="polite"></div>
+          <div class="chasm3d-fade" id="shadow3d-fade"></div>
+        </div>
+
+        <div class="chasm3d-panel" data-calm="🪔|🎭|✦">
+          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice" id="shadow-dispatch-text" role="status" aria-live="polite"></div>
+          <div class="shadow-speaker" id="shadow-speaker"></div>
+
+          <div class="laby3d-sigil" id="shadow-set-card">
+            <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="23A" data-open="page" aria-haspopup="dialog" title="See the printed page The Shadow Theatre"><span class="pill-icon">📖</span> The Shadow Theatre</span></div>
+            <div class="chasm3d-where">I · Set the stage: hang and light the three lamps, and stand the brass figures where the engraving draws them</div>
+            <div class="shadow-hands" id="shadow-hands" role="group" aria-label="The stagehand: choose a lamp or a figure, then move it">
+              <div class="shadow-chips" id="shadow-chips" role="radiogroup" aria-label="What to move"></div>
+              <div class="shadow-pad">
+                <button type="button" class="chasm3d-btn shadow-pad-btn" id="btn-shadow-left" aria-label="Move it one step left">◀</button>
+                <button type="button" class="chasm3d-btn shadow-pad-btn" id="btn-shadow-up" aria-label="Wind the moon up">▲</button>
+                <button type="button" class="chasm3d-btn shadow-pad-btn" id="btn-shadow-down" aria-label="Let the moon down">▼</button>
+                <button type="button" class="chasm3d-btn shadow-pad-btn" id="btn-shadow-right" aria-label="Move it one step right">▶</button>
+                <button type="button" class="chasm3d-btn is-way shadow-act" id="btn-shadow-act">🔥 Light it</button>
+              </div>
+              <div class="shadow-readout" id="shadow-readout" aria-live="polite"></div>
+            </div>
+            <button type="button" class="chasm3d-btn" id="btn-shadow-check">🔔 Ring for the linen</button>
+            <div class="monolith-feedback" id="shadow-set-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="laby3d-game is-locked" id="shadow-play-game">
+            <div class="monolith-game-inner">
+              <div class="chasm3d-where">II · The play in three scenes: follow the prompter's book and watch the shadows on the linen</div>
+              <div class="shadow-book" id="shadow-book" aria-live="polite"></div>
+              <div class="shadow-strip" id="shadow-strip" role="img" aria-label="No letters yet"></div>
+              <button type="button" class="chasm3d-btn" id="btn-shadow-prompt">🔔 Ring the prompter's bell</button>
+              <div class="monolith-feedback" id="shadow-play-feedback" role="status" aria-live="polite"></div>
+            </div>
+            <div class="monolith-lock-note">Set the stage first: the linen comes down when it is ready.</div>
+          </div>
+
+          <div class="laby3d-game is-locked" id="shadow-word-game">
+            <div class="monolith-game-inner">
+              <div class="chasm3d-where">III · The word: say the six letters of the play as one word</div>
+              <div class="shadow-strip" id="shadow-word-strip" role="img" aria-label="The letters of the play"></div>
+              <label class="monolith-sr-only" for="shadow-word-input">The word the shadows spelled</label>
+              <input type="text" class="mon3d-input laby3d-input" id="shadow-word-input" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="· · · · · ·">
+              <button type="button" class="chasm3d-btn is-way" id="btn-shadow-speak">✦ Speak the word</button>
+              <div class="monolith-feedback" id="shadow-word-feedback" role="status" aria-live="polite"></div>
+            </div>
+            <div class="monolith-lock-note">Play the three scenes first.</div>
+          </div>
+          <div class="laby-hint" id="shadow-hint" style="display: none;"></div>
+
+          <div class="drw-done" id="shadow-victory" style="display: none;">
+            <div class="drw-done-title">✦ The Vow Is Spoken</div>
+            <p class="shadow-victory-text" id="shadow-victory-text"></p>
+            <div class="masks-fragment-row shadow-fragment-row">
+              <svg class="masks-fragment" id="shadow-fragment-svg" viewBox="0 0 100 100" role="img" aria-label="Fragment VI of the mirror of Tower III, with a fountain in it and snow on its rim."></svg>
+              <div>
+                <strong class="masks-fragment-name">Fragment VI</strong>
+                <span>Six ninths of the mirror of Tower III. And the Twin Disc, with “A. · Autumn 1970” on its back.</span>
+              </div>
+            </div>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-shadow-reward">🏆 See your reward</button>
+          </div>
+          <button type="button" class="chasm3d-btn chasm3d-help" id="btn-shadow-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
+
+          <details class="chasm3d-laws">
+            <summary>The Shadow Theatre</summary>
+            <ul class="laby-rules">
+              <li>Three oil lamps hang from an iron rail with seven hooks. Brass figures stand in two grooves in the boards: the moon in the back groove, near the lamps; the tower and the stranger in the front groove, near the linen.</li>
+              <li>The marks of the grooves are numbered I to VII, under the hooks of the rail. A figure can also stand halfway between two marks, or wait in the wings.</li>
+              <li>Each burning lamp throws its own shadow of every figure. A figure near a lamp throws a big shadow that moves fast.</li>
+              <li>The page “The Shadow Theatre” shows how the stage was set before the raiders came.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="chasm3d-howto" id="shadow3d-howto" hidden role="region" aria-label="How to play">
+        <div class="chasm3d-howto-card">
+          <div class="chasm3d-howto-count" id="shadow3d-howto-count">1 of 4</div>
+          <div class="chasm3d-howto-dots" id="shadow3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <section class="chasm3d-howto-page" data-page="0">
+            <h3>What you are doing</h3>
+            <p>Hermes and Aurelia are in a little <strong>shadow theatre</strong>: lamps behind a linen screen, and brass figures between them. Each lamp throws the figures' shadows onto the linen.</p>
+            <p>Part I sets the stage as your journal draws it. Part II plays a short play, scene by scene. Part III says the word the shadows give.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="1" hidden>
+            <h3>I · Set the stage</h3>
+            <ol class="chasm3d-howto-steps">
+              <li>Open the page <strong>“The Shadow Theatre”</strong>. It shows where each lamp hangs on the rail and where each figure stands.</li>
+              <li><strong>Choose</strong> a lamp or a figure: click or tap it in the theatre, or use its button in the panel. A figure lying on the boards stands up when you choose it.</li>
+              <li><strong>Move</strong> it: drag it, or use ◀ ▶ (the arrow keys work too). <strong>🔥</strong> (or a second tap) lights a lamp or puts it out.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="2" hidden>
+            <h3>II · The play</h3>
+            <p>The prompter's book gives each scene in four lines. A ✓ appears beside each line you have set. Hooks are counted on the rail, marks on the boards, from left to right.</p>
+            <p>The moon also goes up and down: <strong>▲ ▼</strong>, or drag it. When a scene is right, the shadows of the tower and the crescent align and letters appear. <strong>🔦 Behind the linen</strong> thins the screen so you can see the figures themselves.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="3" hidden>
+            <h3>III · The word</h3>
+            <p>Each scene gives two letters. When the play is over, type the six letters as one word and press <strong>✦ Speak the word</strong>.</p>
+            <p>Hints wait under <em>Ask Hermes</em>.</p>
+          </section>
+          <div class="chasm3d-howto-nav">
+            <button type="button" class="chasm3d-btn" id="btn-shadow-howto-back">← Back</button>
+            <button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-shadow-howto-next">Next →</button>
+          </div>
+          <button type="button" class="chasm3d-howto-skip" id="btn-shadow-howto-skip">Skip, I know how to play</button>
+        </div>
+      </div>
+    </div>
+  </div>

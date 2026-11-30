@@ -1,0 +1,139 @@
+/* Station 28 · the stage of Tower III in 3D (the shared look lives in s10-chasm-walk.css; the panel in s28-mirror-stage.css) */
+#modal-mirror-stage [hidden] { display: none !important; }
+#modal-mirror-stage .chasm3d-hud { z-index: 3; }
+#modal-mirror-stage .chasm3d-fade { background: #030204; }
+#modal-mirror-stage .chasm3d-canvas { touch-action: none; }
+#modal-mirror-stage .game-radio { background: rgba(26, 7, 20, 0.92); border-color: rgba(201, 154, 59, 0.55); }
+
+/* the labels over the glass that follow the camera: the open gaps, the glowing next gap, the piece under the pointer, the counted arches */
+#modal-mirror-stage .mstage-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; --mm: 24px; }
+#modal-mirror-stage .mstage-marks.is-on { opacity: 1; }
+#modal-mirror-stage .mstage-marks > span { position: absolute; left: 0; top: 0; will-change: transform; }
+#modal-mirror-stage .ms-n {
+  width: var(--mm); height: var(--mm); border-radius: 50%; display: grid; place-items: center;
+  font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: calc(var(--mm) * 0.44); line-height: 1; color: rgba(243, 212, 138, 0.85);
+  background: radial-gradient(circle at 36% 30%, rgba(90, 58, 26, 0.85), rgba(30, 18, 10, 0.85) 72%); border: 1px solid rgba(236, 202, 125, 0.5);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+#modal-mirror-stage .ms-next {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 10px 6px; border-radius: 10px; white-space: nowrap;
+  background: rgba(36, 20, 8, 0.86); border: 1px solid #f3d48a; box-shadow: 0 0 0 2px rgba(255, 236, 170, 0.25), 0 0 18px rgba(255, 214, 120, 0.7);
+  animation: mstage-gap 2s ease-in-out infinite;
+}
+#modal-mirror-stage .ms-next b { font-family: 'Cinzel', Georgia, serif; font-size: 0.82rem; letter-spacing: 0.06em; color: #fff1c4; }
+#modal-mirror-stage .ms-next i { font-style: normal; font-size: 0.68rem; color: #e8d4a8; }
+@keyframes mstage-gap { 50% { box-shadow: 0 0 0 2px rgba(255, 236, 170, 0.1), 0 0 8px rgba(255, 214, 120, 0.35); } }
+#modal-mirror-stage .ms-hover {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 10px 6px; margin-top: -8px; border-radius: 9px; white-space: nowrap;
+  background: rgba(10, 7, 12, 0.9); border: 1px solid rgba(214, 196, 160, 0.6); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+}
+#modal-mirror-stage .ms-hover b { font-size: 0.78rem; color: #fff3d8; font-weight: 600; }
+#modal-mirror-stage .ms-hover i { font-style: normal; font-size: 0.66rem; color: #c8b898; }
+#modal-mirror-stage .ms-arch {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: 0.8rem; color: #2c1a0b;
+  background: radial-gradient(circle at 36% 30%, #fff1c4, #ecca7d 70%); box-shadow: 0 0 0 2px rgba(255, 236, 170, 0.45), 0 0 14px rgba(255, 214, 120, 0.9);
+  animation: mstage-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes mstage-pop { 0% { transform: scale(0.3); opacity: 0; } }
+#modal-mirror-stage .chasm3d-stage.is-flat .mstage-marks, #modal-mirror-stage .chasm3d-stage.is-cine .mstage-marks { display: none; }
+
+/* the last intercepted message: static on the line, over the scene, with no voice after it */
+#modal-mirror-stage .mstage-intercept {
+  position: absolute; left: 50%; top: 14%; z-index: 4; width: min(560px, calc(100% - 32px)); transform: translateX(-50%) translateY(8px);
+  padding: 14px 18px 16px; border-radius: 6px; pointer-events: none; opacity: 0;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px), rgba(8, 10, 12, 0.9);
+  border: 1px solid rgba(150, 170, 160, 0.45); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7), inset 0 0 30px rgba(120, 160, 140, 0.08);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+}
+#modal-mirror-stage .mstage-intercept.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
+#modal-mirror-stage .mstage-intercept-tag { margin-bottom: 8px; font-family: 'Courier New', monospace; font-size: 0.7rem; letter-spacing: 0.16em; color: #9fb8a8; }
+#modal-mirror-stage .mstage-intercept.is-on .mstage-intercept-tag { animation: mstage-static 1.6s steps(2) infinite; }
+#modal-mirror-stage .mstage-intercept-text { margin: 0; font-family: 'Courier New', monospace; font-size: 0.92rem; line-height: 1.55; color: #d8e6dc; text-shadow: 0 0 6px rgba(160, 220, 190, 0.35); }
+@keyframes mstage-static { 50% { opacity: 0.55; } }
+
+/* the scene toasts go to the top of the stage: the velvet ledge with the pieces is at the foot of the frame */
+#modal-mirror-stage .calm-toast { bottom: auto; top: 84px; }   /* under Hermes's line on the radio, which has the very top */
+
+/* the calm panel: a locked step waits, greyed */
+#modal-mirror-stage .laby3d-game.is-locked .monolith-game-inner { filter: grayscale(0.9) brightness(0.45); pointer-events: none; }
+#modal-mirror-stage .laby3d-game:not(.is-locked) .monolith-lock-note { display: none; }
+
+@media (max-width: 760px) {
+  #modal-mirror-stage .mstage-marks { --mm: 20px; }
+  #modal-mirror-stage .ms-next { padding: 3px 7px 4px; }
+  #modal-mirror-stage .ms-next b { font-size: 0.72rem; }
+  #modal-mirror-stage .ms-next i, #modal-mirror-stage .ms-hover i { display: none; }
+  #modal-mirror-stage .ms-hover b { font-size: 0.7rem; }
+  #modal-mirror-stage .ms-arch { width: 20px; height: 20px; font-size: 0.66rem; }
+  #modal-mirror-stage .mstage-intercept { top: 8%; padding: 10px 12px 12px; }
+  #modal-mirror-stage .mstage-intercept-text { font-size: 0.8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-mirror-stage .mstage-marks, #modal-mirror-stage .mstage-intercept { transition: none; }
+  #modal-mirror-stage .ms-next, #modal-mirror-stage .ms-arch, #modal-mirror-stage .mstage-intercept.is-on .mstage-intercept-tag { animation: none !important; }
+}
+
+/* ---- The gesture of the room: she sets the mirror by hand (s28-mirror-stage.js) ---- */
+#modal-mirror-stage .chasm3d-canvas, #modal-mirror-stage .chasm3d-canvas:active { cursor: default; }
+#modal-mirror-stage .chasm3d-stage.is-holding .chasm3d-canvas { cursor: grabbing !important; }
+/* while she carries the pieces the side panel falls away, and the scene takes the whole window */
+#modal-mirror-stage .chasm3d-body > .chasm3d-panel { transition: transform 0.55s cubic-bezier(0.55, 0, 0.85, 0.35), opacity 0.45s ease; }
+#modal-mirror-stage .chasm3d-body.is-hands { grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+#modal-mirror-stage .chasm3d-body.is-hands > .chasm3d-stage { height: 100%; }
+#modal-mirror-stage .chasm3d-body.is-hands > .chasm3d-panel {
+  position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: clamp(330px, 27vw, 430px);
+  transform: translateX(104%); opacity: 0; visibility: hidden; pointer-events: none;
+  transition: transform 0.55s cubic-bezier(0.55, 0, 0.85, 0.35), opacity 0.45s ease, visibility 0s linear 0.55s;
+}
+#modal-mirror-stage:has(.chasm3d-body.is-hands) .gf-fold { visibility: hidden; }
+/* the tab that brings the panel back */
+#modal-mirror-stage .mstage-panel-tab {
+  position: absolute; z-index: 5; right: 0; top: 50%; transform: translateY(-50%); min-width: 44px; min-height: 96px; padding: 12px 8px;
+  writing-mode: vertical-rl; border: 1px solid rgba(212, 168, 83, 0.6); border-right: 0; border-radius: 10px 0 0 10px;
+  background: rgba(40, 24, 10, 0.88); color: #fde68a; font: 600 0.76rem 'Cinzel', Georgia, serif; letter-spacing: 0.1em; cursor: pointer;
+  box-shadow: -2px 2px 10px rgba(0, 0, 0, 0.45); animation: mstage-tab-in 0.5s ease 0.35s both;
+}
+#modal-mirror-stage .mstage-panel-tab:hover { background: rgba(110, 66, 24, 0.92); color: #fff3c4; }
+#modal-mirror-stage .mstage-panel-tab:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+@keyframes mstage-tab-in { 0% { opacity: 0; transform: translateY(-50%) translateX(100%); } }
+#modal-mirror-stage .chasm3d-stage.is-cine .mstage-panel-tab { display: none; }
+/* the ghost hand, its trail of light and its one line */
+#modal-mirror-stage .ms-ghost { width: 46px; height: 58px; filter: drop-shadow(0 0 9px rgba(255, 236, 170, 0.8)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.6)); }
+#modal-mirror-stage .ms-ghost svg { display: block; }
+#modal-mirror-stage .ms-ghost .gh-hand { fill: rgba(255, 246, 222, 0.94); stroke: #5a3d12; stroke-width: 1.5; stroke-linejoin: round; }
+#modal-mirror-stage .ms-ghost .gh-piece { fill: rgba(120, 150, 220, 0.75); stroke: #f7dc8c; stroke-width: 1.6; stroke-linejoin: round; opacity: 0; transition: opacity 0.2s ease; }
+#modal-mirror-stage .ms-ghost.is-press .gh-piece { opacity: 1; }
+#modal-mirror-stage .ms-dot { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, #fffbe8 0 34%, rgba(255, 220, 130, 0.75) 56%, rgba(255, 214, 120, 0) 74%); box-shadow: 0 0 8px rgba(255, 226, 150, 0.7); }
+#modal-mirror-stage .ms-ghost-cap {
+  padding: 5px 12px 6px; border-radius: 10px; white-space: nowrap; background: rgba(10, 7, 12, 0.9); border: 1px solid rgba(243, 212, 138, 0.7);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6); color: #fff3d8; font-size: 0.8rem;
+}
+/* on a wide window the notices stand beside the frame, not on it: the top of the glass holds Gap I and Gap IX */
+@media (min-width: 1100px) {
+  #modal-mirror-stage .calm-toast { left: calc(50% + 236px); top: 24%; max-width: 250px; text-align: left; font-size: 0.98rem; transform: translate(0, 8px); }
+  #modal-mirror-stage .calm-toast.is-on { transform: none; }
+  #modal-mirror-stage .chasm3d-stage.is-glass .calm-toast { left: calc(50% + 292px); }
+}
+@media (max-width: 980px) {
+  #modal-mirror-stage .chasm3d-body.is-hands > .chasm3d-panel { top: auto; left: 0; width: auto; height: 40%; transform: translateY(104%); }
+  /* stacked (a phone): the scene is taller than in the other rooms, for her hand needs the velvet large */
+  #modal-mirror-stage .chasm3d-stage { height: 74vh; }
+  /* stacked (a phone): the tab sits in the corner at the foot, beside the status line; the top is for the words */
+  #modal-mirror-stage .mstage-panel-tab { top: auto; bottom: 6px; right: 6px; transform: none; writing-mode: horizontal-tb; min-height: 44px; min-width: 88px; padding: 8px 12px; border-right: 1px solid rgba(212, 168, 83, 0.6); border-radius: 10px; animation-name: mstage-tab-in-foot; }
+  @keyframes mstage-tab-in-foot { 0% { opacity: 0; transform: translateY(120%); } }
+  #modal-mirror-stage .chasm3d-body.is-hands .chasm3d-status { max-width: calc(100% - 118px); }
+}
+@media (max-width: 600px) {
+  /* on a phone Hermes's line on the radio would lie on the velvet, where her hand works: here it goes to the top, the notices under it */
+  #modal-mirror-stage .chasm3d-stage > .game-radio { top: 6px !important; bottom: auto; }
+  #modal-mirror-stage .calm-toast { top: 88px; width: max-content; max-width: 92%; font-size: 0.86rem; line-height: 1.3; padding-top: 6px; padding-bottom: 6px; }
+  #modal-mirror-stage .chasm3d-subtitle { width: max-content; max-width: 92%; }
+}
+@media (max-width: 520px) {
+  #modal-mirror-stage .ms-ghost-cap { font-size: 0.72rem; white-space: normal; width: max-content; max-width: 220px; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-mirror-stage .chasm3d-body > .chasm3d-panel, #modal-mirror-stage .ms-ghost .gh-piece { transition: none !important; }
+  #modal-mirror-stage .mstage-panel-tab { animation: none !important; }
+}

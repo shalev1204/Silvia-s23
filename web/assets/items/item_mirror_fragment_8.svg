@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Fragment VIII of the broken mirror: a lamp-post with two globes, in falling snow">
+<defs>
+<linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset="0.35" stop-color="#b9c2cb"/><stop offset="0.6" stop-color="#e8edf1"/><stop offset="1" stop-color="#b3a6bf"/></linearGradient>
+<filter id="sh"><feDropShadow dx="3" dy="6" stdDeviation="5" flood-color="#000" flood-opacity="0.55"/></filter>
+<clipPath id="c"><polygon points="132,110 330,78 432,206 404,404 214,446 92,300"/></clipPath>
+</defs>
+<g filter="url(#sh)"><polygon points="132,110 330,78 432,206 404,404 214,446 92,300" fill="url(#m)" stroke="#8a6a44" stroke-width="9" stroke-linejoin="round"/></g>
+<polygon points="132,110 330,78 432,206 404,404 214,446 92,300" fill="none" stroke="#e5cfa1" stroke-width="2.5" stroke-linejoin="round" transform="translate(256 256) scale(0.94) translate(-256 -256)"/>
+<path d="M140 170 L280 100" stroke="#fff" stroke-opacity="0.7" stroke-width="7" stroke-linecap="round"/>
+<path d="M150 228 L196 200" stroke="#fff" stroke-opacity="0.45" stroke-width="4" stroke-linecap="round"/>
+<g clip-path="url(#c)">
+<g fill="none" stroke="#2f3b48" stroke-opacity="0.78" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M258 420 L258 214"/><path d="M238 420 h40"/><path d="M244 408 h28"/><path d="M250 270 h16"/>
+<path d="M258 214 q-20 -6 -46 -6"/><path d="M258 214 q20 -6 46 -6"/>
+<path d="M212 208 v12"/><path d="M304 208 v12"/>
+<circle cx="212" cy="190" r="18"/><circle cx="304" cy="190" r="18"/>
+<path d="M200 176 h24"/><path d="M292 176 h24"/>
+<path d="M150 420 q60 -16 110 -6 q60 12 130 -4" stroke-opacity="0.45"/>
+</g>
+<g fill="#2f3b48" fill-opacity="0.55">
+<circle cx="170" cy="150" r="4"/><circle cx="200" cy="250" r="3.5"/><circle cx="330" cy="140" r="4"/><circle cx="360" cy="240" r="3.5"/><circle cx="150" cy="330" r="4"/><circle cx="330" cy="320" r="4"/><circle cx="380" cy="360" r="3"/><circle cx="228" cy="320" r="3"/><circle cx="290" cy="290" r="3.5"/><circle cx="250" cy="130" r="3"/><circle cx="400" cy="290" r="3"/><circle cx="130" cy="260" r="3"/><circle cx="300" cy="380" r="3"/>
+</g>
+</g>
+</svg>

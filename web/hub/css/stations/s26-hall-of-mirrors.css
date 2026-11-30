@@ -1,0 +1,51 @@
+    /* ---- Station 26 · The Hall of Mirrors: the panel (the hall itself is in s26b-mirrors-3d.css) ---- */
+    #modal-hall-of-mirrors [hidden] { display: none !important; }
+    #modal-hall-of-mirrors .mirrors-speaker:empty { display: none; }
+    #modal-hall-of-mirrors .mirrors-part { display: flex; flex-direction: column; gap: 8px; }
+    #modal-hall-of-mirrors .mirrors-read {
+      margin: 0; padding: 8px 10px; border-left: 3px solid rgba(200, 214, 236, 0.6); border-radius: 0 8px 8px 0;
+      background: rgba(200, 214, 236, 0.06); color: #e8dcc0; font-size: 0.86rem; line-height: 1.45;
+    }
+    #modal-hall-of-mirrors .mirrors-read:empty { display: none; }
+    #modal-hall-of-mirrors .mirrors-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    #modal-hall-of-mirrors .mirrors-actions .chasm3d-btn { min-height: 44px; }
+    #modal-hall-of-mirrors .mirrors-replay { font-weight: 600; color: #fde68a; border-color: rgba(253, 230, 138, 0.55); }
+    #modal-hall-of-mirrors .mirrors-compass { color: #d8e6ff; border-color: rgba(200, 214, 236, 0.55); }
+    #modal-hall-of-mirrors .laby3d-game.is-locked .mirrors-read,
+    #modal-hall-of-mirrors .laby3d-game.is-locked .mirrors-actions { filter: grayscale(0.9) brightness(0.45); pointer-events: none; }
+    #modal-hall-of-mirrors .laby3d-game:not(.is-locked) .monolith-lock-note { display: none; }
+    #modal-hall-of-mirrors .monolith-feedback { min-height: 1.2em; font-size: 0.88rem; color: #d6c3a0; }
+    #modal-hall-of-mirrors .monolith-feedback:empty { min-height: 0; }
+    #modal-hall-of-mirrors .monolith-feedback.is-ok { color: #bbf7d0; }
+    #modal-hall-of-mirrors .monolith-feedback.is-error { color: #fecaca; }
+    #modal-hall-of-mirrors .masks-fragment-row { grid-template-columns: 96px minmax(0, 1fr); }
+    #modal-hall-of-mirrors .masks-fragment { width: 96px; height: 96px; }
+    /* the little plan: the page's partitions (stone as double lines, glass hatched), the axis, the alcoves, the trail */
+    .mirrors-plan { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+    .mirrors-plan-floor { fill: rgba(246, 227, 176, 0.05); }
+    .mirrors-plan-wall { fill: none; stroke: #f3e2b8; stroke-width: 4; }
+    .mirrors-plan-gap { fill: #0b0810; }
+    .mirrors-plan-chamber { fill: rgba(253, 230, 138, 0.14); stroke: #f3e2b8; stroke-width: 2.4; }
+    .mirrors-plan-axis { stroke: #dfe5ee; stroke-width: 1.8; stroke-dasharray: 7 6; }
+    .mirrors-plan-stone { stroke: #f3e2b8; stroke-width: 5; stroke-linecap: square; }
+    .mirrors-plan-glass { stroke: #a9c8e8; stroke-width: 2.4; stroke-dasharray: 3 3; }
+    .mirrors-plan-alcove { fill: rgba(169, 200, 232, 0.25); stroke: #f3e2b8; stroke-width: 2; }
+    .mirrors-plan-num { fill: #d8c08a; font-size: 13px; font-family: 'Cinzel', serif; }
+    .mirrors-plan-label { fill: #d8c08a; font-size: 16px; font-family: 'Cinzel', serif; }
+    .mirrors-plan-label.is-in { font-size: 13px; }
+    .mirrors-plan-dark { fill: #120c1c; stroke: #8a70c0; stroke-width: 1.6; }
+    .mirrors-plan-trail { fill: none; stroke: #fde68a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.75; }
+    .mirrors-plan-ring { fill: rgba(253, 230, 138, 0.18); stroke: #fde68a; stroke-width: 2; }
+    .mirrors-plan-dot { fill: #fde68a; }
+    /* the reward: the twenty paces drawn in, one after the other */
+    .chasm3d-reward.is-on .mirrors-rw-route { stroke-dasharray: 1; stroke-dashoffset: 1; animation: mirrors-draw 2.4s ease 0.8s forwards; }
+    .chasm3d-reward.is-on .mirrors-rw-pace { animation: chasm-rise 0.4s ease var(--t) both; }
+    @keyframes mirrors-draw { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .chasm3d-reward.is-on .mirrors-rw-route { animation: none; stroke-dashoffset: 0; }
+      .chasm3d-reward.is-on .mirrors-rw-pace { animation: none; }
+    }
+
+/* the reward's plan: as wide as its card (the shared .rw-map svg rule makes plans square) */
+.mirrors-reward .rw-map svg.mirrors-rw-plan { width: 100%; max-width: 440px; aspect-ratio: 440 / 178; margin: 10px auto 4px; }
+.mirrors-reward .rw-map { align-self: start; }

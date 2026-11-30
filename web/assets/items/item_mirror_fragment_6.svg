@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Fragment VI of the broken mirror: a fountain with snow on its rim">
+<defs>
+<linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset="0.35" stop-color="#b9c2cb"/><stop offset="0.6" stop-color="#e8edf1"/><stop offset="1" stop-color="#b3a6bf"/></linearGradient>
+<radialGradient id="l" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#dfe9ff" stop-opacity="0.9"/><stop offset="1" stop-color="#dfe9ff" stop-opacity="0"/></radialGradient>
+<filter id="sh"><feDropShadow dx="3" dy="6" stdDeviation="5" flood-color="#000" flood-opacity="0.55"/></filter>
+<clipPath id="c"><polygon points="399.7,45.0 372.2,102.8 365.7,167.2 329.9,222.2 321.5,286.2 304.3,347.3 271.2,403.2 262.6,467.0 112.3,467.0 112.3,246.2 157.6,223.7 185.7,176.5 233.3,157.0 275.6,129.9 313.5,96.6 355.3,68.9"/></clipPath>
+</defs>
+<g filter="url(#sh)"><polygon points="399.7,45.0 372.2,102.8 365.7,167.2 329.9,222.2 321.5,286.2 304.3,347.3 271.2,403.2 262.6,467.0 112.3,467.0 112.3,246.2 157.6,223.7 185.7,176.5 233.3,157.0 275.6,129.9 313.5,96.6 355.3,68.9" fill="url(#m)" stroke="#8a6a44" stroke-width="9" stroke-linejoin="round"/></g>
+<g clip-path="url(#c)">
+<circle cx="300" cy="150" r="80" fill="url(#l)"/>
+<g fill="none" stroke="#2f3b48" stroke-opacity="0.8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M120 420 Q190 404 262 420 L254 452 Q190 464 126 452 Z" fill="#e7e3da"/>
+<path d="M132 436 Q190 448 250 436" stroke-opacity="0.45" stroke-width="2.5"/>
+<path d="M182 418 V352 M198 418 V352"/>
+<path d="M176 380 h28 M176 396 h28" stroke-opacity="0.45" stroke-width="2.5"/>
+<path d="M150 344 Q190 334 230 344 L222 358 Q190 366 158 358 Z" fill="#e7e3da"/>
+<path d="M190 334 V300"/>
+<path d="M190 300 q-26 -6 -36 30 M190 300 q26 -6 36 30" stroke-width="3" stroke-opacity="0.6"/>
+<path d="M190 296 a6 6 0 1 1 0.1 0" fill="#c8a050"/>
+</g>
+<path d="M120 420 Q190 398 262 420 Q190 410 120 420 Z" fill="#ffffff" stroke="#c9d2dc" stroke-width="2"/>
+<path d="M122 419 q10 -10 22 -4 q12 -10 26 -2 q14 -9 28 -1 q14 -8 28 0 q14 -7 26 2 q6 2 10 4" fill="#ffffff" stroke="#c9d2dc" stroke-width="2"/>
+<path d="M150 344 q10 -9 20 -4 q10 -8 20 -2 q10 -7 20 -1 q10 -4 20 3" fill="#ffffff" stroke="#c9d2dc" stroke-width="2"/>
+<g fill="#ffffff" opacity="0.9">
+<circle cx="140" cy="290" r="3"/><circle cx="230" cy="270" r="2.5"/><circle cx="262" cy="320" r="3"/><circle cx="160" cy="380" r="2"/>
+<circle cx="250" cy="380" r="2.5"/><circle cx="208" cy="230" r="2"/><circle cx="296" cy="250" r="2.5"/><circle cx="128" cy="340" r="2"/>
+<circle cx="276" cy="190" r="2"/><circle cx="330" cy="130" r="2.5"/><circle cx="240" cy="440" r="2"/>
+</g>
+</g>
+</svg>

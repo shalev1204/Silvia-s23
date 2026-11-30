@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="The brass plumb-bob of the Fly Tower on its line">
+<defs>
+<linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a4a18"/><stop offset="0.3" stop-color="#e8c878"/><stop offset="0.5" stop-color="#fff0c0"/><stop offset="0.72" stop-color="#b8882e"/><stop offset="1" stop-color="#5a3c12"/></linearGradient>
+<linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a5220"/><stop offset="0.5" stop-color="#f0d088"/><stop offset="1" stop-color="#6a4618"/></linearGradient>
+<filter id="sh"><feDropShadow dx="3" dy="6" stdDeviation="5" flood-color="#000" flood-opacity="0.55"/></filter>
+</defs>
+<path d="M256 30 C 246 70 266 100 256 150" fill="none" stroke="#3a2a18" stroke-width="5" stroke-linecap="round"/>
+<path d="M256 30 C 246 70 266 100 256 150" fill="none" stroke="#c8a878" stroke-width="2" stroke-dasharray="6 5"/>
+<g filter="url(#sh)">
+<rect x="240" y="148" width="32" height="26" rx="6" fill="url(#r)" stroke="#4a3010" stroke-width="3"/>
+<path d="M226 176 H286 L 292 198 H 220 Z" fill="url(#r)" stroke="#4a3010" stroke-width="3" stroke-linejoin="round"/>
+<path d="M220 198 C 216 260 232 330 256 470 C 280 330 296 260 292 198 Z" fill="url(#b)" stroke="#4a3010" stroke-width="4" stroke-linejoin="round"/>
+</g>
+<g fill="none" stroke="#4a3010" stroke-opacity="0.7" stroke-width="2.5">
+<path d="M224 236 Q256 248 288 236"/>
+<path d="M230 300 Q256 310 282 300"/>
+</g>
+<circle cx="256" cy="268" r="17" fill="none" stroke="#4a3010" stroke-width="3"/>
+<path d="M256 251 A17 17 0 0 1 256 285 Z" fill="#4a3010" fill-opacity="0.85"/>
+<path d="M240 214 C 236 260 244 320 254 400" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="5" stroke-linecap="round"/>
+<path d="M150 470 H362" stroke="#8a6a44" stroke-width="3" stroke-dasharray="4 8" stroke-opacity="0.7"/>
+</svg>

@@ -1,0 +1,2497 @@
+    // =========================================================================
+    // STATION 27 · THE KALEIDOSCOPE LANTERN (Tower III, Stage Path · node 47)
+    // The last stair ends in a round gallery under a coffered dome, thirty paces above the empty stage. Eight arches ring it;
+    // in the middle, over the void, an eight-sided lantern of glass hangs on a chain. The printed page “The Kaleidoscope
+    // Lantern” (25A) says what Aurelia did in 1970: she turned the prism vernier to the northern angle, so that a beam of
+    // amber light guided her companions across the terrace, and then dropped an iron pin into the gear train so that no
+    // stranger could turn the glass. Hermes found the pin there in 1998. Three parts:
+    //   I   the iron pin: rock the outer brass ring one way and the other until the pin rises, and lift it out;
+    //   II  the northern angle: turn the ring until the amber light lies on the north arch (the lily, the passage dial);
+    //   III the word of the light: tilt the five quartz prisms until their rays sit on the golden band of the dial,
+    //       and say the word they spell (NORTH).
+    // Optional: the Lutenist's Key frees the gear train at once; the Surveyor's Compass points at the north arch;
+    // the Servant's Spectacles split the light and show a second word (ANSWER) on the lintel.
+    // Reward: Fragment VIII (a lamp-post with two globes, in falling snow), Aurelia's iron pin, Pope-E's third note
+    // on the terrace, a new glyph, and Aurelia's third letter in the Chronicles.
+    // =========================================================================
+    (function initKaleidoscopeLantern() {
+      const modal = document.getElementById('modal-kaleidoscope-lantern');
+      if (!modal) return;
+      const sfx = window.sfx || null;
+      const $ = (id) => document.getElementById(id);
+      const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+      const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+      const cue = (kind, o) => { const a = window.EclipseAmbience; return !!(a && a.sfx && a.sfx(kind, o)); };
+      const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const snd = (name, o) => { try { const f = window.StageFrame; return !!(f && f.sound && f.sound(name, o)); } catch (e) { return false; } };
+      const NODE = 47;
+      const NS = 'http://www.w3.org/2000/svg';
+      const KEYS = {
+        done: 'order_kaleidoscope_lantern_completed',
+        pin: 'order_kaleidoscope_lantern_pin',
+        ring: 'order_kaleidoscope_lantern_ring',
+        north: 'order_kaleidoscope_lantern_north',
+        prisms: 'order_kaleidoscope_lantern_prisms',
+        answer: 'order_kaleidoscope_lantern_answer',
+        key: 'order_kaleidoscope_lantern_key_used',
+        howto: 'order_kaleidoscope_lantern_howto',
+        cineIntro: 'order_kaleidoscope_lantern_cine_intro',
+        cineOutro: 'order_kaleidoscope_lantern_cine_outro',
+        gesture: 'order_kaleidoscope_lantern_gesture_seen',      // she has turned the lantern with her own hand, through the eye-piece
+        petal: 'order_kaleidoscope_lantern_gesture_petal_seen'   // ... and a prism, by one of its petals
+      };
+      const PREV = 'order_hall_of_mirrors_completed';
+      const WORD = 'NORTH', SECOND = 'ANSWER';
+      const COLORS = ['#ff6b5a', '#ffa94d', '#ffe066', '#8ce99a', '#74c0fc'];
+      const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+      const BAND = 3, NOTCHES = 7;
+      const START_PRISMS = [0, 5, 1, 6, 4];        // where the whirl leaves them
+      const KEY_PRISMS = [3, 4, 3, 2, 3];          // with the Lutenist's Key the train unwinds gently: three stay on the band
+      const RING_START = 2;                        // in fifty-six years the drum has drifted round to the east arch
+      const RING_AFTER_WHIRL = 5;
+      const ROCKS = 3;
+      // the eight arches of the gallery, clockwise from the north as seen from above; what is carved over each one
+      const BAYS = [
+        { em: 'lily', mark: '⚜', name: 'the arch of the lily' },
+        { em: 'star', mark: '✦', name: 'an arch with a star' },
+        { em: 'cross', mark: '✚', name: 'the arch of the cross' },
+        { em: 'star', mark: '✦', name: 'an arch with a star' },
+        { em: 'stair', mark: '▼', name: 'the stair we came up' },
+        { em: 'star', mark: '✦', name: 'an arch with a star' },
+        { em: 'star', mark: '✦', name: 'an arch with a star' },
+        { em: 'star', mark: '✦', name: 'an arch with a star' }
+      ];
+      const WRONG_REST = {
+        cross: 'The amber light lies on the arch of the cross. The ring slips back with a sigh: nothing behind that arch answers.',
+        stair: 'That is the stair we came up, Silvia. The light only runs down it into the dark, and the ring slips back.',
+        star: 'The light lies on an arch with a star over it. Behind it there is only an empty balcony, and the ring slips back.'
+      };
+
+      const el = {
+        close: $('btn-close-lantern'), speaker: $('lantern-speaker'), dispatch: $('lantern-dispatch-text'),
+        pinStep: $('lantern-pin-step'), angleStep: $('lantern-angle-step'), wordStep: $('lantern-word-step'),
+        rockL: $('btn-lantern-rock-left'), rockR: $('btn-lantern-rock-right'), lift: $('btn-lantern-lift'), keyBtn: $('btn-lantern-key'),
+        pinMeter: $('lantern-pin-meter'), pinFeedback: $('lantern-pin-feedback'),
+        plan: $('lantern-plan'), turnL: $('btn-lantern-turn-left'), turnR: $('btn-lantern-turn-right'), lit: $('lantern-lit'),
+        rest: $('btn-lantern-rest'), angleFeedback: $('lantern-angle-feedback'),
+        dial: $('lantern-dial'), prisms: $('lantern-prisms'), input: $('lantern-word-input'), speak: $('btn-lantern-speak'),
+        twice: $('btn-lantern-twice'), wordFeedback: $('lantern-word-feedback'),
+        hint: $('lantern-hint'), victory: $('lantern-victory'), victoryText: $('lantern-victory-text'), victoryTwice: $('btn-lantern-twice-done'),
+        answerNote: $('lantern-answer-note'), done: $('btn-lantern-reward'),
+        stage: $('lantern3d-stage'), stage3d: $('lantern3d-canvas'), subtitle: $('lantern3d-subtitle'), fade: $('lantern3d-fade'),
+        status: $('lantern3d-status'), marks: $('lantern3d-marks'), howto: $('lantern3d-howto'), help: $('btn-lantern-howto')
+      };
+
+      const isDone = () => get(KEYS.done) === 'true';
+      const pinOut = () => isDone() || get(KEYS.pin) === 'true';
+      const northSet = () => isDone() || get(KEYS.north) === 'true';
+      const answerSeen = () => get(KEYS.answer) === 'seen';
+      const mod8 = (n) => ((n % 8) + 8) % 8;
+      function loadPrisms() {
+        if (isDone()) return [BAND, BAND, BAND, BAND, BAND];
+        try { const p = JSON.parse(get(KEYS.prisms) || 'null'); if (Array.isArray(p) && p.length === 5) return p.map((v) => Math.max(0, Math.min(NOTCHES - 1, v | 0))); } catch (e) {}
+        return (get(KEYS.key) === 'true' ? KEY_PRISMS : START_PRISMS).slice();
+      }
+      let prisms = loadPrisms();
+      let ringIdx = northSet() ? 0 : pinOut() ? (parseInt(get(KEYS.ring) || String(RING_AFTER_WHIRL), 10) || 0) : RING_START;
+      let rocks = 0, lastRock = 0, sel = 0;
+      const aligned = () => prisms.every((v) => v === BAND);
+      const loose = () => rocks >= ROCKS;
+      const has = (id) => !!(window.RelicUse && window.RelicUse.has(id));
+
+      // ---- Hints (hub/js/hint-ladder.js): one ladder for each part ----
+      const H = window.EclipseHints;
+      const noHints = { fail() {}, level: () => 0, refresh() {} };
+      const pinHints = H ? H.define({
+        id: 's27-pin', station: 'Station 27', title: 'the iron pin', group: 'stage',
+        anchor: el.pinFeedback, solved: pinOut,
+        texts: [
+          'The ring will not turn because something is caught in the little gears on Hermes’s side. Pushing harder one way only wedges it deeper.',
+          'Free it the way you free a key stuck in an old lock: a little one way, then a little the other.',
+          'Rock the ring three times, changing direction every time: left, right, left (or right, left, right). Then lift the pin out.'
+        ]
+      }) : noHints;
+      const angleHints = H ? H.define({
+        id: 's27-angle', station: 'Station 27', title: 'the northern angle', group: 'stage',
+        anchor: el.angleFeedback, solved: northSet, active: pinOut,
+        texts: [
+          'Aurelia wrote it on the page “The Kaleidoscope Lantern”: she turned the glass to the northern angle. The amber light must go to the north arch of the gallery.',
+          'Look at what is carved over the arches. On the old wind-roses of the sailors, the north wears a lily and the east a cross. And the stair you came up is on the south side.',
+          'The door to the northern terrace stands under the lily, opposite the stair, with a bronze dial on it: the passage dial. Turn the ring until the amber light lies on it, then let the light rest there.'
+        ]
+      }) : noHints;
+      const wordHints = H ? H.define({
+        id: 's27-word', station: 'Station 27', title: 'the word of the light', group: 'stage',
+        anchor: el.wordFeedback, solved: isDone, active: northSet,
+        texts: [
+          'Each of the five little prisms throws one coloured ray onto the passage dial. Tilt them one by one until every ray sits on the golden band.',
+          'When a ray sits on the band, its letter lights up. Read the letters from left to right, from the first prism to the fifth.',
+          'The ▲ and ▼ under each prism move its ray up and down its own track. When all five letters burn, type the word they spell and speak it to the dial.'
+        ]
+      }) : noHints;
+
+      function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
+      function feedbackTo(node, text, kind) {
+        if (!node) return;
+        node.textContent = text;
+        node.classList.toggle('is-error', kind === 'error');
+        node.classList.toggle('is-ok', kind === 'ok');
+      }
+      function statusLine() {
+        if (!el.status) return;
+        el.status.textContent = isDone() ? '✦ The door is open · Fragment VIII'
+          : northSet() ? 'Northern angle ✓ · ' + prisms.filter((v) => v === BAND).length + ' of 5 rays on the band'
+          : pinOut() ? 'The pin is out ✓ · the light lies on ' + BAYS[mod8(ringIdx)].name
+          : 'The ring is jammed · ' + (loose() ? 'the pin is loose' : rocks + ' of ' + ROCKS + ' rocks');
+      }
+
+      // ---- Part I: the iron pin ----
+      function rock(dir) {
+        if (pinOut() || view.whirlT) return;
+        dir = dir < 0 ? -1 : 1;
+        if (loose()) { feedbackTo(el.pinFeedback, 'The pin stands loose in the teeth. Lift it out.', ''); return; }
+        sceneRock(dir);
+        if (lastRock === dir) {
+          rocks = 0; lastRock = 0;
+          if (!cue('groan') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+          feedbackTo(el.pinFeedback, 'Pushed the same way again, the pin bites harder into the teeth. It will not come out like that.', 'error');
+          pinHints.fail();
+          sceneMiss();
+          render();
+          return;
+        }
+        lastRock = dir;
+        rocks++;
+        cue('ringGrind', { ring: 1 });
+        if (loose()) {
+          cue('click');
+          feedbackTo(el.pinFeedback, 'Dust pours out of the teeth, and the iron pin rises by itself, a finger’s width. It is loose.', 'ok');
+          say('It moved! The dust of fifty-six years is pouring out of the teeth, and the pin is standing up by itself now. Shall I lift it out, Silvia?');
+        } else {
+          feedbackTo(el.pinFeedback, rocks === 1 ? 'The ring gives a finger’s width, and a little dust trickles from the teeth.' : 'Back the other way: the pin shifts in the teeth. It is coming.', '');
+        }
+        render();
+      }
+      function liftPin(withKey) {
+        if (pinOut() || view.whirlT) return;
+        if (!loose() && !withKey) {
+          feedbackTo(el.pinFeedback, 'Hermes pulls, and the pin does not move. It is wedged in the teeth: free the ring first.', 'error');
+          pinHints.fail();
+          sceneMiss();
+          render();
+          return;
+        }
+        set(KEYS.pin, 'true');
+        prisms = (withKey ? KEY_PRISMS : START_PRISMS).slice();
+        set(KEYS.prisms, JSON.stringify(prisms));
+        cue('click');
+        setTimeout(() => cue('ringGrind', { ring: 2 }), 300);
+        setTimeout(() => cue('shimmer', { deg: 14 }), 700);
+        sceneWhirl();
+        ringIdx = ringIdx + 11 + mod8(RING_AFTER_WHIRL - ringIdx - 11);   // one spin and more, to the south-west
+        set(KEYS.ring, String(mod8(ringIdx)));
+        feedbackTo(el.pinFeedback, withKey ? 'The key turns in the gear train, and the pin slides out. The drum unwinds slowly, like a music box let go.' : 'Out. The moment the pin leaves the teeth, the whole drum spins round on its own, like a music box let go.', 'ok');
+        say(withKey
+          ? 'Your key fits the gear train, Silvia, as if it had been made for it. I turned it once and Aurelia’s pin slid out by itself. The drum unwound gently and stopped, and most of the prisms kept their places. Now, she wrote that she turned the glass to the northern angle. Which arch is north?'
+          : 'Aurelia’s pin. She dropped it into these gears in 1970, so that no stranger could turn the glass, and here it still is. But the moment it came out, the whole drum spun on its own, Silvia. The prisms are all over the place, and the amber light lies on the wrong arch. She wrote that she turned the glass to the northern angle. Which arch is north?');
+        render();
+      }
+      function askKey() {
+        const ru = window.RelicUse;
+        if (!ru || pinOut() || ru.isOpen()) return;
+        ru.ask({
+          ask: 'The gears are wound tight, Silvia, and the pin is wedged in them. Is there anything in the satchel that turns little gears?',
+          want: 'lutenist_key',
+          wrong: {
+            servant_key: 'A key for a door, Silvia. These are gears.',
+            surveyor_compass: 'The needle has its own work in this room. Not this one.',
+            servant_spectacles: 'His spectacles show everything twice. Two jammed pins would be worse.'
+          },
+          onRight: () => useKey()
+        });
+      }
+      function useKey() {
+        if (pinOut()) return false;
+        set(KEYS.key, 'true');
+        const go = () => { sceneKey(); liftPin(true); };
+        if (window.RelicUse && window.RelicUse.spend) {
+          window.RelicUse.spend('lutenist_key', { tag: 'LEFT IN THE LANTERN', lore: 'The winding key of the automata. It fitted the gear train of the Kaleidoscope Lantern, and it stayed there.' }, go);
+        } else go();
+        return true;
+      }
+
+      // ---- Part II: the northern angle ----
+      function turnRing(d) {
+        if (!pinOut() || northSet() || view.whirlT) return;
+        ringIdx += d < 0 ? -1 : 1;
+        set(KEYS.ring, String(mod8(ringIdx)));
+        if (!snd('prism_turn', { volume: 0.7, rate: 0.8 })) cue('brassTurn', { i: mod8(ringIdx) });
+        if (el.angleFeedback && el.angleFeedback.classList.contains('is-error')) feedbackTo(el.angleFeedback, '', '');
+        render();
+      }
+      function setRing(k) {
+        if (!pinOut() || northSet() || view.whirlT) return;
+        let d = mod8(k - ringIdx);
+        if (d > 4) d -= 8;
+        if (!d) return;
+        const step = d > 0 ? 1 : -1;
+        for (let n = 0; n < Math.abs(d); n++) setTimeout(() => turnRing(step), n * 140);
+      }
+      function rest() {
+        if (!pinOut() || northSet() || view.whirlT) return;
+        const b = BAYS[mod8(ringIdx)];
+        if (mod8(ringIdx) === 0) {
+          set(KEYS.north, 'true');
+          ringIdx = 0;
+          set(KEYS.ring, '0');
+          prisms = loadPrisms();
+          cue('archLock', { lock: true });
+          setTimeout(() => cue('bell', { f: 196, v: 0.12, len: 2.4 }), 200);
+          feedbackTo(el.angleFeedback, 'The ring catches with a deep note and locks. The amber light rests on the lily door and its bronze dial.', 'ok');
+          sceneNorth();
+          say('It caught, Silvia! Deep inside, the ring locked with a sound like a church door. The light rests on the lily door, on its bronze dial: the passage dial. Aurelia has gone round the gallery to stand by it. Now the five little prisms on the amber glass: each throws one coloured ray onto the dial. Set them for me.');
+          render();
+          return;
+        }
+        if (!cue('wrong') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        feedbackTo(el.angleFeedback, WRONG_REST[b.em], 'error');
+        angleHints.fail();
+        sceneMiss();
+        render();
+      }
+
+      // ---- Part III: the five prisms and the word ----
+      function turnPrism(i, d) {
+        if (!northSet() || isDone() || i < 0 || i > 4) return;
+        const v = Math.max(0, Math.min(NOTCHES - 1, prisms[i] + (d < 0 ? -1 : 1)));
+        sel = i;
+        if (v === prisms[i]) { cue('tick', { f: 900, v: 0.04 }); paintPrisms(); return; }
+        const was = aligned();
+        prisms[i] = v;
+        set(KEYS.prisms, JSON.stringify(prisms));
+        if (!snd('prism_turn', { volume: 0.55, rate: 1.06 + i * 0.05 })) cue('lens');
+        if (v === BAND) { eyeTrue(i); setTimeout(() => { if (!snd('prism_chime', { volume: 0.7, rate: 0.9 + i * 0.05 })) cue('scaleChime'); }, 120); }
+        if (!was && aligned()) {
+          setTimeout(() => cue('starAlign', { count: 5, all: true }), 300);
+          feedbackTo(el.wordFeedback, 'All five rays rest on the golden band, and five letters burn on the dial. Read them from left to right.', 'ok');
+          say('Five letters are burning on the dial, Silvia. Aurelia is reading them with her finger, the way she read the words in the niche. Say the word to the dial.');
+          sceneAligned();
+        } else if (el.wordFeedback && el.wordFeedback.classList.contains('is-error')) feedbackTo(el.wordFeedback, '', '');
+        render();
+      }
+      function speak(raw) {
+        if (!northSet() || isDone()) return;
+        const w = String(raw == null ? (el.input ? el.input.value : '') : raw).toUpperCase().replace(/[^A-Z]/g, '');
+        if (!w) { feedbackTo(el.wordFeedback, 'Type the word the light spells on the dial first.', ''); return; }
+        if (w === WORD) {
+          if (!aligned()) { prisms = [BAND, BAND, BAND, BAND, BAND]; set(KEYS.prisms, JSON.stringify(prisms)); cue('starAlign', { count: 5, all: true }); render(); setTimeout(completeStation, reduced() ? 200 : 1100); }
+          else completeStation();
+          return;
+        }
+        if (!cue('wrong') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        feedbackTo(el.wordFeedback, w === SECOND
+          ? 'The dial hears that word and stays still: it is there for eyes that look twice. The door wants the word of the five rays.'
+          : 'The dial stays dark under your word. The bolts do not move.', 'error');
+        wordHints.fail();
+        sceneMiss();
+        render();
+      }
+      // the Servant's Spectacles: the cracked lens shows every light twice
+      function askTwice() {
+        const ru = window.RelicUse;
+        if (!ru || !northSet() || ru.isOpen()) return;
+        ru.ask({
+          ask: 'Aurelia says there is more on this door than five letters, for eyes that look twice. Do we have anything that sees twice, Silvia?',
+          want: 'servant_spectacles',
+          wrong: {
+            spyglass_lens: 'The lens sees far, Silvia. I need something that sees twice.',
+            surveyor_compass: 'The needle has done its work already. It points at the right door.',
+            signal_mirror: 'A mirror would only throw the light back at us.'
+          },
+          onRight: () => lookTwice()
+        });
+      }
+      function lookTwice() {
+        if (!northSet() || modal.style.display === 'none') return false;
+        const first = !answerSeen();
+        set(KEYS.answer, 'seen');
+        cue('shimmer', { deg: 6 });
+        setTimeout(() => cue('reveal'), 500);
+        view.answerT = performance.now();
+        react('wonder');
+        say(first
+          ? 'Through the cracked lens every ray splits in two, Silvia. The ghosts of the rays fall lower than the rays, on six little windows in the lintel, and there is a second word there, fainter than the first: ANSWER. Aurelia saw it too. She did not say what it opens. I have written it down.'
+          : 'Through the Servant’s lens the six windows of the lintel light again: ANSWER, fainter than the word of the rays.');
+        if (!isDone()) feedbackTo(el.wordFeedback, 'Through the cracked lens, a second word lights on the lintel: ANSWER. The door still wants the word of the five rays.', 'ok');
+        render();
+        return true;
+      }
+
+      function completeStation() {
+        if (isDone()) return;
+        set(KEYS.done, 'true');
+        prisms = [BAND, BAND, BAND, BAND, BAND];
+        cue('reveal');
+        setTimeout(() => { if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }, 400);
+        feedbackTo(el.wordFeedback, 'North. The dial takes the word, the bolts slide back one by one, and the door to the northern terrace swings open.', 'ok');
+        if (window.EclipseGlyphCard && typeof window.EclipseGlyphCard.grant === 'function') { try { window.EclipseGlyphCard.grant('M', 's27'); } catch (e) {} }
+        if (window.EclipseNotebook && typeof window.EclipseNotebook.clue === 'function') { try { window.EclipseNotebook.clue('note3'); } catch (e) {} }
+        justWon = true;
+        justSet = true;
+        say('North. The dial took the word and the bolts slid back, one, two, three, four, five. The door to the northern terrace is open, Silvia, and the night is coming in, cold and full of stars. And the lantern gave something back: in its base a little drawer slid open, and in it lay Fragment VIII.');
+        applyVictory();
+        render();
+        sceneWin();
+        if (typeof window.updatePathTabsUI === 'function') window.updatePathTabsUI();
+        if (modal.style.display === 'none') return;
+        if (el.done) setTimeout(() => el.done.focus({ preventScroll: true }), 60);
+        clearTimeout(rewardTimer);
+        if (W && cine && !reduced() && get(KEYS.cineOutro) !== 'seen') {
+          set(KEYS.cineOutro, 'seen');
+          rewardTimer = setTimeout(() => {
+            if (modal.style.display === 'none') return;
+            cine.start(closingShots(), () => { view.final = true; showReward(); }, { fade: true });
+          }, 1400);
+        } else {
+          view.final = true;
+          rewardTimer = setTimeout(showReward, 900);
+        }
+      }
+      let justSet = false;
+
+      // ---- The reward (hub/js/reward-screen.js) ----
+      let justWon = false, rewardTimer = 0;
+      const FRAG = {
+        id: 'mirror_fragment_8', name: 'Fragment VIII of the Mirror · The Kaleidoscope Lantern', category: 'Mirror Fragment',
+        image: 'assets/items/item_mirror_fragment_8.jpg', origin: 'The Kaleidoscope Lantern · Tower III · Station 27',
+        summary: 'A shard of old silvered glass. In it, a lamp-post with two globes, in falling snow.',
+        lore: 'It lay in a little drawer in the base of the Kaleidoscope Lantern, which opened when the passage dial took its word. The lantern had held its secret since 1970.'
+      };
+      const PIN = {
+        id: 'aurelia_iron_pin', name: 'Aurelia’s Iron Pin', category: 'Order Relic',
+        image: 'assets/items/item_aurelia_iron_pin.jpg', origin: 'The Kaleidoscope Lantern · Tower III · Station 27',
+        summary: 'A hand-forged iron pin with a ring for a head, a little bent, grey with the dust of fifty-six years.',
+        lore: 'In 1970 Aurelia dropped it into the gear train of the lantern so that no stranger could turn the glass. Hermes saw it there in 1998 and left it. Silvia freed it.'
+      };
+      const reward = window.EclipseReward ? window.EclipseReward.create({
+        modal, label: 'Your reward for the Kaleidoscope Lantern', className: 'lantern-reward',
+        back: () => el.done, onRelic: () => { justWon = false; },
+        cue: () => { if (!cue('shimmer', { deg: 27 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime(); },
+        onWire: () => leaveForWire()
+      }) : null;
+      // the dial as it ended: the five letters on the golden band, and the second word if she looked twice
+      function rewardDial() {
+        const letters = WORD.split('').map((c, i) => '<g class="lantern-rw-letter" style="--t:' + (1.1 + i * 0.18).toFixed(2) + 's"><circle cx="' + (50 + i * 15) + '" cy="44" r="7" fill="' + COLORS[i] + '" opacity="0.3"/>'
+          + '<text x="' + (50 + i * 15) + '" y="48" text-anchor="middle" font-size="11" font-family="Cinzel, serif" font-weight="700" fill="' + COLORS[i] + '">' + c + '</text></g>').join('');
+        const second = answerSeen() ? SECOND.split('').map((c, i) => '<g class="lantern-rw-letter" style="--t:' + (2.2 + i * 0.12).toFixed(2) + 's"><rect x="' + (36 + i * 15) + '" y="95" width="12" height="13" rx="2" fill="#1a1208" stroke="#8a6a44" stroke-width="0.8"/>'
+          + '<text x="' + (42 + i * 15) + '" y="105" text-anchor="middle" font-size="8.5" font-family="Cinzel, serif" fill="#f3e2b8" opacity="0.8">' + c + '</text></g>').join('') : '';
+        return '<svg viewBox="0 0 160 ' + (answerSeen() ? 112 : 92) + '" style="width:100%;max-width:340px;display:block;margin:0 auto" role="img" aria-label="The passage dial: the five rays on the golden band spell ' + WORD + (answerSeen() ? '; through the cracked lens, the lintel shows ' + SECOND : '') + '">'
+          + '<circle cx="80" cy="44" r="40" fill="#3a2614" stroke="#c99a3b" stroke-width="2"/><circle cx="80" cy="44" r="34" fill="none" stroke="#8a6a44" stroke-width="0.8" stroke-dasharray="2 3"/>'
+          + '<rect x="40" y="38" width="80" height="12" rx="3" fill="#f7dc8c" opacity="0.22"/>'
+          + '<text x="80" y="12" text-anchor="middle" font-size="9" fill="#f7dc8c">⚜</text>' + letters
+          + (answerSeen() ? '<text x="80" y="91" text-anchor="middle" font-size="6.5" fill="#a8987f" font-family="Cinzel, serif" letter-spacing="0.8">THROUGH THE CRACKED LENS</text>' + second : '') + '</svg>';
+      }
+      function showReward() {
+        clearTimeout(rewardTimer);
+        if (!reward || !isDone() || modal.style.display === 'none') return;
+        const num = (k) => parseInt(get(k) || '0', 10) || 0;
+        const pinF = num('order_hint_s27-pin_fails'), arches = num('order_hint_s27-angle_fails'), words = num('order_hint_s27-word_fails');
+        const notes = pinHints.level() + angleHints.level() + wordHints.level();
+        const blocks = [
+          { label: 'In the base of the lantern', lines: ['A little drawer slid open in the bronze. In it lay a piece of mirror, and in the glass a lamp-post with two globes, in falling snow.'] },
+          { label: 'Aurelia’s iron pin', lines: ['The pin she dropped into the gears in 1970, so that no stranger could turn the glass. A little bent, grey with dust. She put it into Hermes’s hand without a word.'] },
+          { label: 'On the terrace, under a stone', lines: ['A folded note, sealed with a circle cut by a line:', '“The last door does not need me. Walk.”'] },
+          { label: 'A new glyph', lines: ['One more glyph of the Order’s alphabet, the one for M, is in your Cipher Ledger. Its value is still yours to find.'] },
+          { label: 'In the Chronicles', lines: ['Aurelia’s third letter is waiting, sealed.'] }
+        ];
+        if (answerSeen()) blocks.splice(3, 0, { label: 'Through the cracked lens', lines: ['Under the word of the rays, fainter, on the six windows of the lintel: ANSWER.'] });
+        reward.show({
+          kicker: 'Station 27 · The Kaleidoscope Lantern', title: 'The Door to the Terrace',
+          sub: 'Silvia freed Aurelia’s pin, turned the lantern to the northern angle, and read the word of the light on the passage dial.',
+          mapLabel: 'The passage dial', map: rewardDial(),
+          stats: [[pinF + arches, 'arch that stayed dark', 'arches that stayed dark'], [words, 'word the dial refused', 'words the dial refused'], [notes, 'note from Aurelia', 'notes from Aurelia']],
+          flawless: pinF === 0 && arches === 0 && words === 0 && notes === 0 ? '✦ The northern angle found at the first try ✦' : '',
+          relics: [
+            { id: 'mirror_fragment_8', img: './assets/items/item_mirror_fragment_8.jpg', name: 'Fragment VIII', desc: 'Eight ninths of the mirror of Tower III', isNew: justWon },
+            { id: 'aurelia_iron_pin', img: './assets/items/item_aurelia_iron_pin.jpg', name: 'Aurelia’s Iron Pin', desc: 'Kept since 1970 in the teeth of the lantern', isNew: justWon }
+          ],
+          blocks,
+          next: 'Next · Hermes on the Field Wire', stay: 'Stay on the terrace'
+        });
+      }
+      function leaveForWire() {
+        justSet = false;
+        closeLanternModal();
+        const go = () => {
+          if (typeof window.switchMapPath === 'function') window.switchMapPath('stage', true);
+          else if (window.StageMirror && typeof window.StageMirror.refresh === 'function') window.StageMirror.refresh();
+          const wireTab = document.querySelector('[data-view="view-field-wire"]');
+          if (wireTab) wireTab.click();
+          if (typeof window.showDesertToast === 'function') window.showDesertToast('✦ Fragment VIII is in the mirror of Tower III ✦ Hermes is waiting for you on the Field Wire.');
+        };
+        const relic = (o) => (window.SATCHEL_RELICS && window.SATCHEL_RELICS[o.id]) || o;
+        if (justWon && typeof window.openItemAcquiredModal === 'function') {
+          justWon = false;
+          setTimeout(() => window.openItemAcquiredModal(relic(FRAG), () => setTimeout(() => window.openItemAcquiredModal(relic(PIN), go), 200)), 260);
+        } else go();
+      }
+      function applyVictory() {
+        if (el.victoryText) {
+          el.victoryText.textContent = 'Silvia rocked Aurelia’s iron pin out of the gears, turned the outer brass ring to the northern angle, and tilted the five quartz prisms until the light spelt its word on the passage dial. The door to the northern terrace opened, and the eighth piece of the mirror of Tower III was hers.';
+        }
+        if (window.EclipseAureliaLetters && typeof window.EclipseAureliaLetters.render === 'function') { try { window.EclipseAureliaLetters.render(); } catch (e) {} }
+      }
+
+      // ---- The panel: the plan of the gallery (part II) and the passage dial (part III) ----
+      const mk = (tag, attrs, parent) => {
+        const n = document.createElementNS(NS, tag);
+        Object.keys(attrs).forEach((k) => n.setAttribute(k, attrs[k]));
+        if (parent) parent.appendChild(n);
+        return n;
+      };
+      const planXY = (k, r) => [Math.sin(k * Math.PI / 4) * r, -Math.cos(k * Math.PI / 4) * r];
+      let planBeam = null, planBays = [], dialSpots = [], dialLetters = [], dialAnswer = null, prismBtns = [];
+      function drawPanel() {
+        if (el.plan && !el.plan.childNodes.length) {
+          mk('circle', { cx: 0, cy: 0, r: 100, class: 'lp-wall' }, el.plan);
+          mk('circle', { cx: 0, cy: 0, r: 86, class: 'lp-floor' }, el.plan);
+          mk('circle', { cx: 0, cy: 0, r: 48, class: 'lp-void' }, el.plan);
+          mk('rect', { x: -7, y: 14, width: 14, height: 36, class: 'lp-walk' }, el.plan);
+          planBeam = mk('path', { d: 'M0 0 L-17 -88 A90 90 0 0 1 17 -88 Z', class: 'lp-beam' }, el.plan);
+          BAYS.forEach((b, k) => {
+            const g = mk('g', { class: 'lp-bay', role: 'button', tabindex: '-1', 'data-bay': k, 'aria-label': 'Turn the light to ' + b.name }, el.plan);
+            const [x, y] = planXY(k, 93), [tx, ty] = planXY(k, 70);
+            mk('circle', { cx: x, cy: y, r: 11, class: 'lp-arch' }, g);
+            const t = mk('text', { x: tx, y: ty + 6, 'text-anchor': 'middle', class: 'lp-mark' + (b.em === 'stair' ? ' is-stair' : '') }, g);
+            t.textContent = b.em === 'stair' ? 'stair' : b.mark;
+            g.addEventListener('click', () => setRing(k));
+            planBays.push(g);
+          });
+          mk('circle', { cx: 0, cy: 0, r: 12, class: 'lp-lantern' }, el.plan);
+          el.plan.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') { e.preventDefault(); turnRing(-1); }
+            else if (e.key === 'ArrowRight') { e.preventDefault(); turnRing(1); }
+            else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rest(); }
+          });
+        }
+        if (el.dial && !el.dial.childNodes.length) {
+          const defs = mk('defs', {}, el.dial);
+          const gr = mk('radialGradient', { id: 'lantern-dial-bronze', cx: '0.4', cy: '0.35', r: '0.75' }, defs);
+          mk('stop', { offset: '0', 'stop-color': '#8a5a2a' }, gr);
+          mk('stop', { offset: '0.7', 'stop-color': '#4a2e16' }, gr);
+          mk('stop', { offset: '1', 'stop-color': '#2a180a' }, gr);
+          mk('circle', { cx: 0, cy: 0, r: 92, fill: 'url(#lantern-dial-bronze)', stroke: '#c99a3b', 'stroke-width': 3 }, el.dial);
+          mk('circle', { cx: 0, cy: 0, r: 84, fill: 'none', stroke: 'rgba(201,154,59,0.5)', 'stroke-width': 1, 'stroke-dasharray': '3 4' }, el.dial);
+          const lily = mk('text', { x: 0, y: -66, 'text-anchor': 'middle', class: 'ld-lily' }, el.dial); lily.textContent = '⚜';
+          mk('rect', { x: -78, y: -9, width: 156, height: 18, rx: 5, class: 'ld-band' }, el.dial);
+          for (let i = 0; i < 5; i++) {
+            const x = (i - 2) * 30;
+            mk('line', { x1: x, y1: -50, x2: x, y2: 50, class: 'ld-track' }, el.dial);
+            for (let j = 0; j < NOTCHES; j++) mk('line', { x1: x - 5, y1: -(j - BAND) * 15, x2: x + 5, y2: -(j - BAND) * 15, class: 'ld-notch' }, el.dial);
+            const n = mk('text', { x, y: 68, 'text-anchor': 'middle', class: 'ld-num' }, el.dial); n.textContent = ROMAN[i];
+            dialSpots.push(mk('circle', { cx: x, cy: 0, r: 7, fill: COLORS[i], class: 'ld-spot' }, el.dial));
+            const l = mk('text', { x, y: 6, 'text-anchor': 'middle', fill: COLORS[i], class: 'ld-letter' }, el.dial); l.textContent = WORD[i];
+            dialLetters.push(l);
+          }
+          dialAnswer = mk('g', { class: 'ld-answer' }, el.dial);
+          mk('rect', { x: -84, y: 104, width: 168, height: 24, rx: 4, class: 'ld-lintel' }, dialAnswer);
+          SECOND.split('').forEach((c, k) => {
+            const x = -62.5 + k * 25;
+            mk('rect', { x: x - 9, y: 107, width: 18, height: 18, rx: 2, class: 'ld-window' }, dialAnswer);
+            const t = mk('text', { x, y: 121, 'text-anchor': 'middle', class: 'ld-ghost' }, dialAnswer); t.textContent = c;
+          });
+          // a tap on a track moves its ray one notch toward the tap
+          el.dial.addEventListener('pointerdown', (e) => {
+            if (!northSet() || isDone()) return;
+            const pt = el.dial.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+            const m = el.dial.getScreenCTM(); if (!m) return;
+            const p = pt.matrixTransform(m.inverse());
+            const i = Math.round(p.x / 30 + 2);
+            if (i < 0 || i > 4 || Math.abs(p.x - (i - 2) * 30) > 14 || Math.abs(p.y) > 62) return;
+            const want = -p.y / 15 + BAND;
+            if (Math.abs(want - prisms[i]) < 0.5) return;
+            turnPrism(i, want > prisms[i] ? 1 : -1);
+          });
+        }
+        if (el.prisms && !el.prisms.childNodes.length) {
+          for (let i = 0; i < 5; i++) {
+            const col = document.createElement('div');
+            col.className = 'lantern-prism';
+            col.style.setProperty('--c', COLORS[i]);
+            col.innerHTML = '<button type="button" class="chasm3d-btn lantern-pbtn" aria-label="Tilt prism ' + ROMAN[i] + ' up">▲</button><span class="lantern-pname" aria-hidden="true">' + ROMAN[i] + '</span><button type="button" class="chasm3d-btn lantern-pbtn" aria-label="Tilt prism ' + ROMAN[i] + ' down">▼</button>';
+            const [up, down] = col.querySelectorAll('button');
+            up.addEventListener('click', () => turnPrism(i, 1));
+            down.addEventListener('click', () => turnPrism(i, -1));
+            el.prisms.appendChild(col);
+            prismBtns.push({ col, up, down });
+          }
+        }
+      }
+      function paintPlan() {
+        if (!planBeam) return;
+        const k = mod8(ringIdx);
+        planBeam.setAttribute('transform', 'rotate(' + (ringIdx * 45) + ')');   // where the ring is set (the drum in the scene eases to it)
+        planBeam.classList.toggle('is-on', pinOut());
+        planBays.forEach((g, n) => { g.classList.toggle('is-lit', pinOut() && n === k); g.setAttribute('tabindex', '-1'); });
+        if (el.lit) el.lit.textContent = pinOut() ? 'The light lies on ' + BAYS[k].name + (BAYS[k].em === 'stair' ? '' : ' ' + BAYS[k].mark) : 'The ring is jammed';
+        if (el.plan) el.plan.setAttribute('aria-valuetext', el.lit ? el.lit.textContent : '');
+      }
+      function paintPrisms() {
+        dialSpots.forEach((s, i) => {
+          const on = prisms[i] === BAND;
+          s.setAttribute('cy', String(-(prisms[i] - BAND) * 15));
+          s.classList.toggle('is-on', on);
+          dialLetters[i].classList.toggle('is-on', on && northSet());
+        });
+        if (el.dial) el.dial.classList.toggle('is-live', northSet());
+        if (dialAnswer) dialAnswer.classList.toggle('is-seen', answerSeen());
+        prismBtns.forEach((p, i) => {
+          const lock = !northSet() || isDone();
+          p.up.disabled = lock || prisms[i] >= NOTCHES - 1;
+          p.down.disabled = lock || prisms[i] <= 0;
+          p.col.classList.toggle('is-on', prisms[i] === BAND);
+          p.col.classList.toggle('is-sel', i === sel && northSet() && !isDone());
+        });
+        if (el.dial) el.dial.setAttribute('aria-label', 'The passage dial. ' + prisms.map((v, i) => 'Ray ' + ROMAN[i] + (v === BAND ? ' on the band, letter ' + WORD[i] : ' ' + Math.abs(v - BAND) + (v > BAND ? ' above' : ' below') + ' the band')).join('. ') + '.');
+      }
+
+      function render() {
+        const done = isDone(), out = pinOut(), north = northSet();
+        pinHints.refresh(); angleHints.refresh(); wordHints.refresh();
+        if (el.angleStep) el.angleStep.classList.toggle('is-locked', !out);
+        if (el.wordStep) el.wordStep.classList.toggle('is-locked', !north);
+        [el.rockL, el.rockR].forEach((b) => { if (b) b.disabled = out || !!view.whirlT; });
+        if (el.lift) { el.lift.style.display = out ? 'none' : ''; el.lift.classList.toggle('is-ready', loose()); }
+        if (el.keyBtn) el.keyBtn.style.display = !out && has('lutenist_key') ? '' : 'none';
+        if (el.pinMeter) {
+          el.pinMeter.innerHTML = '';
+          for (let k = 0; k < ROCKS; k++) { const b = document.createElement('b'); if (out || k < rocks) b.className = 'is-on'; el.pinMeter.appendChild(b); }
+          el.pinMeter.setAttribute('aria-label', out ? 'The pin is out' : rocks + ' of ' + ROCKS + ' rocks');
+        }
+        [el.turnL, el.turnR, el.rest].forEach((b) => { if (b) b.disabled = !out || north || !!view.whirlT; });
+        if (el.input) el.input.disabled = !north || done;
+        if (el.speak) el.speak.disabled = !north || done;
+        if (el.twice) el.twice.style.display = north && !done && has('servant_spectacles') ? '' : 'none';
+        if (el.victoryTwice) el.victoryTwice.style.display = done && has('servant_spectacles') && !answerSeen() ? '' : 'none';
+        if (el.answerNote) el.answerNote.style.display = done && answerSeen() ? '' : 'none';
+        if (el.hint) {
+          const hint = done ? '' : !out && pinHints.level() >= 2 ? '✦ Aurelia: “A stuck pin is a stubborn guest. Ask it to leave from both sides.”'
+            : out && !north && angleHints.level() >= 2 ? '✦ Aurelia: “The sailors put a lily on the north of their roses, and a cross on the east.”'
+            : north && wordHints.level() >= 2 ? '✦ Aurelia: “The light writes from left to right, like you and me.”' : '';
+          el.hint.style.display = hint ? '' : 'none';
+          el.hint.textContent = hint;
+        }
+        if (el.victory) el.victory.style.display = done ? '' : 'none';
+        paintPlan();
+        paintPrisms();
+        statusLine();
+        mood();
+        eyeSync();
+      }
+      function mood() {
+        const amb = window.EclipseAmbience;
+        if (amb && amb.intensity) amb.intensity(isDone() ? 0.6 : northSet() ? 0.45 : 0.35);
+      }
+
+      if (el.rockL) el.rockL.addEventListener('click', () => rock(-1));
+      if (el.rockR) el.rockR.addEventListener('click', () => rock(1));
+      if (el.lift) el.lift.addEventListener('click', () => liftPin(false));
+      if (el.keyBtn) el.keyBtn.addEventListener('click', askKey);
+      if (el.turnL) el.turnL.addEventListener('click', () => turnRing(-1));
+      if (el.turnR) el.turnR.addEventListener('click', () => turnRing(1));
+      if (el.rest) el.rest.addEventListener('click', rest);
+      if (el.speak) el.speak.addEventListener('click', () => speak());
+      if (el.input) el.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); speak(); } });
+      if (el.twice) el.twice.addEventListener('click', askTwice);
+      if (el.victoryTwice) el.victoryTwice.addEventListener('click', askTwice);
+      if (window.RelicUse) {
+        const open = () => modal.style.display !== 'none';
+        window.RelicUse.register('lutenist_key', () => (open() && !pinOut() ? useKey() : false));
+        window.RelicUse.register('servant_spectacles', () => (open() && northSet() ? lookTwice() : false));
+        // for once, north is exactly what we need
+        window.RelicUse.register('surveyor_compass', () => {
+          if (!open() || !pinOut() || northSet()) return false;
+          cue('brassTurn', { i: 0 });
+          view.compassT = performance.now();
+          say('For once, Silvia, north is exactly what we need. The needle swings round and settles on the arch with the lily over it, across the gallery from the stair.');
+          feedbackTo(el.angleFeedback, '🧭 The needle of the Surveyor’s Compass points at the arch of the lily.', 'ok');
+          return true;
+        });
+      }
+
+      // ---- The gallery in 3D. North is -z; an arch k stands at the angle k·45° clockwise from the north (seen from above) ----
+      const P = window.EclipsePaint, SC = window.EclipseScenery;
+      const R = 8, RI = 4.4, WH = 6.2, AWD = 1.9, AHT = 3.3, NW = 2.1, NH = 3.6;
+      const DIAL_Y = 2.85, DIAL_R = 0.6, DIAL_Z = -7.86, TRACK_DX = 0.17, TRACK_DY = 0.095;
+      const FACE_Y = 2.25, FACE_R = 0.72;
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const ease = (u) => u * u * (3 - 2 * u);
+      const dirOf = (a) => [Math.sin(a), -Math.cos(a)];
+      const faceYaw = (dx, dz) => Math.atan2(-dx, -dz);
+      const trackPos = (i, j) => [(i - 2) * TRACK_DX, DIAL_Y + (j - BAND) * TRACK_DY, DIAL_Z + 0.035];
+      let W = null, raf = 0, lastT = 0, cine = null, howtoPage = 0;
+      const view = { snapNext: true, phase: '', ringA: RING_START * Math.PI / 4, rockT: 0, rockDir: 0, whirlT: 0, whirlFrom: 0, keyT: 0, northT: 0, alignT: 0,
+        winT: 0, final: false, answerT: 0, compassT: 0, wickT: 0, prismD: prisms.slice(), endTimers: [], hover: null, drag: null };
+
+      function canvasTex(w, h, fn) { return P.canvasTex(w, h, fn); }
+      function emblemTex(kind) {
+        return canvasTex(128, 128, (c, w) => {
+          c.clearRect(0, 0, w, w);
+          c.fillStyle = '#e8c878'; c.strokeStyle = '#6a4a20'; c.lineWidth = 3;
+          c.save(); c.translate(w / 2, w / 2);
+          if (kind === 'lily') {
+            c.beginPath(); c.moveTo(0, -48); c.bezierCurveTo(16, -30, 14, -6, 0, 10); c.bezierCurveTo(-14, -6, -16, -30, 0, -48); c.fill(); c.stroke();
+            [-1, 1].forEach((s) => { c.beginPath(); c.moveTo(s * 4, 6); c.bezierCurveTo(s * 20, -4, s * 42, -6, s * 40, -26); c.bezierCurveTo(s * 52, -4, s * 34, 14, s * 8, 16); c.closePath(); c.fill(); c.stroke(); });
+            c.fillRect(-22, 12, 44, 8); c.strokeRect(-22, 12, 44, 8);
+            c.beginPath(); c.moveTo(-10, 20); c.lineTo(0, 44); c.lineTo(10, 20); c.closePath(); c.fill(); c.stroke();
+          } else if (kind === 'cross') {
+            c.fillRect(-9, -42, 18, 84); c.strokeRect(-9, -42, 18, 84); c.fillRect(-36, -10, 72, 18); c.strokeRect(-36, -10, 72, 18);
+          } else {
+            c.beginPath();
+            for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, r = k % 2 ? 14 : (k % 4 ? 30 : 42); c.lineTo(Math.sin(a) * r, -Math.cos(a) * r); }
+            c.closePath(); c.fill(); c.stroke();
+          }
+          c.restore();
+        });
+      }
+      function voidTex(kind) {
+        return canvasTex(256, 384, (c, w, h) => {
+          const g = c.createLinearGradient(0, 0, 0, h);
+          if (kind === 'stair') { g.addColorStop(0, '#0a0706'); g.addColorStop(0.6, '#1a0e08'); g.addColorStop(1, '#5a3418'); }
+          else { g.addColorStop(0, '#050407'); g.addColorStop(1, '#100c10'); }
+          c.fillStyle = g; c.fillRect(0, 0, w, h);
+          if (kind === 'stair') {
+            for (let k = 0; k < 9; k++) {
+              const y = h * 0.55 + k * 19, a = 0.15 + k * 0.08;
+              c.fillStyle = 'rgba(255,170,90,' + a.toFixed(2) + ')'; c.fillRect(w * 0.1 + k * 3, y, w * 0.8 - k * 6, 3);
+            }
+          } else if (kind === 'loggia') {
+            c.fillStyle = 'rgba(70,60,72,0.55)';
+            [[0.3, 0.32], [0.7, 0.3]].forEach(([x, y]) => {
+              c.beginPath(); c.arc(w * x, h * y, 14, 0, Math.PI * 2); c.fill();
+              c.beginPath(); c.moveTo(w * x - 22, h * 0.95); c.quadraticCurveTo(w * x - 18, h * y + 20, w * x, h * y + 14); c.quadraticCurveTo(w * x + 18, h * y + 20, w * x + 22, h * 0.95); c.fill();
+            });
+          } else {
+            c.strokeStyle = 'rgba(120,100,110,0.22)'; c.lineWidth = 6;
+            c.beginPath(); c.moveTo(w * 0.2, h); c.lineTo(w * 0.2, h * 0.45); c.arc(w * 0.5, h * 0.45, w * 0.3, Math.PI, 0); c.lineTo(w * 0.8, h); c.stroke();
+            c.fillStyle = 'rgba(120,100,110,0.18)';
+            for (let k = 0; k < 7; k++) c.fillRect(w * (0.12 + k * 0.12), h * 0.78, 8, h * 0.14);
+            c.fillRect(w * 0.08, h * 0.76, w * 0.84, 6);
+          }
+        });
+      }
+      function paneTex() {
+        return canvasTex(256, 512, (c, w, h) => {
+          c.fillStyle = '#140c18'; c.fillRect(0, 0, w, h);
+          const cols = ['#ff6b5a', '#ffa94d', '#ffe066', '#8ce99a', '#74c0fc', '#b197fc', '#f783ac'];
+          const rand = P.rng ? P.rng(27) : Math.random;
+          for (let k = 0; k < 90; k++) {
+            const x = rand() * w, y = rand() * h, s = 14 + rand() * 40;
+            c.fillStyle = cols[k % cols.length]; c.globalAlpha = 0.35 + rand() * 0.35;
+            c.beginPath(); c.moveTo(x, y - s); c.lineTo(x + s * 0.9, y + s * 0.6); c.lineTo(x - s * 0.9, y + s * 0.6); c.closePath(); c.fill();
+          }
+          c.globalAlpha = 1; c.strokeStyle = 'rgba(40,24,10,0.9)'; c.lineWidth = 5;
+          for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(0, k * h / 4); c.lineTo(w, k * h / 4); c.stroke(); }
+          c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.stroke();
+        });
+      }
+      function dialTex() {
+        return canvasTex(512, 512, (c, w) => {
+          const g = c.createRadialGradient(w * 0.4, w * 0.35, 10, w / 2, w / 2, w / 2);
+          g.addColorStop(0, '#a8743a'); g.addColorStop(0.65, '#5a3818'); g.addColorStop(1, '#2a1708');
+          c.fillStyle = g; c.beginPath(); c.arc(w / 2, w / 2, w / 2, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = '#d9b060'; c.lineWidth = 10; c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 6, 0, Math.PI * 2); c.stroke();
+          c.lineWidth = 3;
+          for (let k = 0; k < 64; k++) { const a = k * Math.PI / 32, r0 = w / 2 - 16, r1 = r0 - (k % 8 ? 10 : 22); c.beginPath(); c.moveTo(w / 2 + Math.sin(a) * r0, w / 2 - Math.cos(a) * r0); c.lineTo(w / 2 + Math.sin(a) * r1, w / 2 - Math.cos(a) * r1); c.stroke(); }
+          const px = (x) => (x / (DIAL_R * 2) + 0.5) * w, py = (y) => (0.5 - y / (DIAL_R * 2)) * w;
+          c.fillStyle = 'rgba(247,220,140,0.28)'; c.fillRect(px(-0.46), py(0.05), px(0.46) - px(-0.46), py(-0.05) - py(0.05));
+          c.strokeStyle = '#f7dc8c'; c.lineWidth = 2; c.strokeRect(px(-0.46), py(0.05), px(0.46) - px(-0.46), py(-0.05) - py(0.05));
+          for (let i = 0; i < 5; i++) {
+            const x = px((i - 2) * TRACK_DX);
+            c.strokeStyle = 'rgba(20,10,4,0.85)'; c.lineWidth = 9; c.beginPath(); c.moveTo(x, py(0.31)); c.lineTo(x, py(-0.31)); c.stroke();
+            c.strokeStyle = '#c99a3b'; c.lineWidth = 2;
+            for (let j = 0; j < NOTCHES; j++) { const y = py((j - BAND) * TRACK_DY); c.beginPath(); c.moveTo(x - 12, y); c.lineTo(x + 12, y); c.stroke(); }
+            c.fillStyle = '#e8c878'; c.font = '600 26px Cinzel, Georgia, serif'; c.textAlign = 'center'; c.fillText(ROMAN[i], x, py(-0.4));
+          }
+          c.fillStyle = '#f7dc8c'; c.font = '48px Georgia, serif'; c.textAlign = 'center'; c.fillText('⚜', w / 2, py(0.36) + 10);
+        });
+      }
+      function letterTex(ch, color, small) {
+        return canvasTex(128, 128, (c, w) => {
+          c.clearRect(0, 0, w, w);
+          c.fillStyle = color; c.font = '700 ' + (small ? 84 : 100) + 'px Cinzel, Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.shadowColor = color; c.shadowBlur = 18; c.fillText(ch, w / 2, w / 2 + 6);
+        });
+      }
+      function noteTex() {
+        return canvasTex(256, 192, (c, w, h) => {
+          c.fillStyle = '#e9dcbc'; c.fillRect(0, 0, w, h);
+          c.strokeStyle = 'rgba(120,90,50,0.35)'; c.lineWidth = 2; c.strokeRect(6, 6, w - 12, h - 12);
+          c.fillStyle = '#2a1c10'; c.font = 'italic 600 24px Georgia, serif'; c.textAlign = 'center';
+          c.fillText('The last door', w / 2, 58); c.fillText('does not need me.', w / 2, 90); c.fillText('Walk.', w / 2, 122);
+          c.strokeStyle = '#7a2a1a'; c.lineWidth = 4; c.beginPath(); c.arc(w - 46, h - 40, 18, 0, Math.PI * 2); c.stroke();
+          c.beginPath(); c.moveTo(w - 70, h - 22); c.lineTo(w - 22, h - 58); c.stroke();
+        });
+      }
+      function coffersTex() {
+        return canvasTex(512, 512, (c, w, h) => {
+          c.fillStyle = '#3a3036'; c.fillRect(0, 0, w, h);
+          const nx = 4, ny = 6, cw = w / nx, ch = h / ny;
+          for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+            const x = i * cw, y = j * ch, m = 10;
+            c.fillStyle = '#4e4248'; c.fillRect(x + m, y + m, cw - 2 * m, ch - 2 * m);
+            c.fillStyle = '#2a2228'; c.fillRect(x + m + 10, y + m + 10, cw - 2 * m - 20, ch - 2 * m - 20);
+            c.fillStyle = '#1a1418'; c.fillRect(x + m + 18, y + m + 18, cw - 2 * m - 36, ch - 2 * m - 36);
+            c.fillStyle = '#8a6a3a'; c.beginPath(); c.arc(x + cw / 2, y + ch / 2, 7, 0, Math.PI * 2); c.fill();
+          }
+        });
+      }
+      function gratingTex() {
+        return canvasTex(128, 128, (c, w) => {
+          c.fillStyle = '#16120f'; c.fillRect(0, 0, w, w);
+          c.strokeStyle = '#4a3f36'; c.lineWidth = 5;
+          for (let k = 0; k <= 8; k++) { c.beginPath(); c.moveTo(k * 16, 0); c.lineTo(k * 16, w); c.stroke(); c.beginPath(); c.moveTo(0, k * 16); c.lineTo(w, k * 16); c.stroke(); }
+        });
+      }
+      function archShape(w, h, x0, y0) {
+        const s = new window.THREE.Shape(), r = w / 2, cx = x0 || 0, by = y0 || 0;
+        s.moveTo(cx - r, by); s.lineTo(cx - r, by + h - r); s.absarc(cx, by + h - r, r, Math.PI, 0, true); s.lineTo(cx + r, by); s.lineTo(cx - r, by);
+        return s;
+      }
+      function gearGeo(T, r, n, depth) {
+        const s = new T.Shape(), tooth = r * 0.16;
+        for (let k = 0; k < n; k++) {
+          const a0 = (k / n) * Math.PI * 2, a1 = ((k + 0.25) / n) * Math.PI * 2, a2 = ((k + 0.5) / n) * Math.PI * 2, a3 = ((k + 0.75) / n) * Math.PI * 2;
+          const pt = (a, rr) => [Math.cos(a) * rr, Math.sin(a) * rr];
+          const p = [pt(a0, r - tooth), pt(a1, r), pt(a2, r), pt(a3, r - tooth)];
+          p.forEach((q, i) => { if (k === 0 && i === 0) s.moveTo(q[0], q[1]); else s.lineTo(q[0], q[1]); });
+        }
+        s.closePath();
+        const hole = new T.Path(); hole.absarc(0, 0, r * 0.25, 0, Math.PI * 2, false); s.holes.push(hole);
+        const g = new T.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 4 });
+        g.translate(0, 0, -depth / 2); g.rotateX(-Math.PI / 2);
+        return g;
+      }
+
+      function buildWorld() {
+        const T = window.THREE;
+        if (!T || !P || !SC || !el.stage3d) return null;
+        let renderer;
+        try { renderer = new T.WebGLRenderer({ canvas: el.stage3d, antialias: true, powerPreference: 'high-performance' }); } catch (e) { return null; }
+        const lowPower = (navigator.hardwareConcurrency || 4) <= 4;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1.25 : 1.75));
+        renderer.outputEncoding = T.sRGBEncoding;
+        if (T.ReinhardToneMapping) { renderer.toneMapping = T.ReinhardToneMapping; renderer.toneMappingExposure = 1.08; }
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = T.PCFSoftShadowMap;
+        const scene = new T.Scene();
+        scene.background = new T.Color(0x04050a);
+        scene.fog = new T.Fog(0x05060c, 20, 95);
+        const camera = new T.PerspectiveCamera(46, 16 / 10, 0.05, 200);
+        const paint = SC.paint();
+        const glowTex = P.canvasTex(64, 64, (g, w) => {
+          const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+          gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = gr; g.fillRect(0, 0, w, w);
+        });
+        const glow = (color, op) => new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op == null ? 0 : op, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+        const solid = (geo, mat, x, y, z, parent) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; (parent || scene).add(m); return m; };
+        const many = (geo, mat, list, parent) => {
+          const im = new T.InstancedMesh(geo, mat, list.length), o = new T.Object3D();
+          list.forEach((t, i) => { o.position.set(t[0], t[1], t[2]); o.rotation.set(t[4] || 0, t[3] || 0, 0); o.scale.set(1, 1, 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+          im.castShadow = true; im.receiveShadow = true; (parent || scene).add(im); return im;
+        };
+        const at = (a, r, y) => [Math.sin(a) * r, y, -Math.cos(a) * r];
+
+        // ---- Night: moonlight through the oculus, a blue breath from the arches, the warm stair below ----
+        scene.add(new T.HemisphereLight(0x4a5a8a, 0x120a08, 0.32));
+        const moon = new T.DirectionalLight(0x9aaad8, 0.42);
+        moon.position.set(-3, 22, -5); moon.target.position.set(0, 0, 0);
+        moon.castShadow = true; moon.shadow.mapSize.set(lowPower ? 1024 : 2048, lowPower ? 1024 : 2048);
+        Object.assign(moon.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 2, far: 40 });
+        moon.shadow.bias = -0.0006;
+        scene.add(moon); scene.add(moon.target);
+        const stairLight = new T.PointLight(0xff9a50, 0.9, 7, 1.8); stairLight.position.set(0, 1.0, R - 0.8); scene.add(stairLight);
+
+        // ---- Textures and materials ----
+        const stone0 = SC.tex.masonry(27, 7, 4), stone = { map: stone0.map.clone(), bump: stone0.bump.clone() };
+        [stone.map, stone.bump].forEach((t) => { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(10, 1.8); });
+        const flags0 = SC.tex.masonry(28, 8, 8), flags = { map: flags0.map.clone(), bump: flags0.bump.clone() };
+        [flags.map, flags.bump].forEach((t) => { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(5, 5); });
+        const wallMat = paint({ map: stone.map, bumpMap: stone.bump, bumpScale: 0.6, color: 0x6a5a58, side: T.BackSide });
+        const stoneMat = paint({ map: stone.map, bumpMap: stone.bump, bumpScale: 0.5, color: 0x6a5a54 });
+        const trimMat = paint({ color: 0x6e5e56 });
+        const darkStone = paint({ color: 0x3a3036 });
+        const brass = paint({ color: 0x8a6426 }, 0xffd890, 0.22);
+        const bronze = paint({ color: 0x55361a }, 0xffc880, 0.18);
+        const iron = paint({ color: 0x2a2624, metalness: 0.5, roughness: 0.6 });
+        const grate = gratingTex(); grate.wrapS = grate.wrapT = T.RepeatWrapping;
+        const voidMat = (kind) => new T.MeshBasicMaterial({ map: voidTex(kind), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, fog: true });
+
+        // ---- The gallery floor, its edge over the void, and eight brass lines toward the arches ----
+        const floor = new T.Mesh(new T.RingGeometry(RI, R, 96, 1), paint({ map: flags.map, bumpMap: flags.bump, bumpScale: 0.35, color: 0x6a5e58, side: T.DoubleSide }));
+        floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+        const lip = new T.Mesh(new T.CylinderGeometry(RI, RI, 0.45, 96, 1, true), paint({ color: 0x5a4e4a, side: T.DoubleSide }));
+        lip.position.y = -0.22; scene.add(lip);
+        for (let k = 0; k < 8; k++) {
+          const a = k * Math.PI / 4, mid = (RI + R) / 2, p = at(a, mid, 0.004);
+          const strip = solid(new T.BoxGeometry(0.035, 0.006, R - RI - 0.6), brass, p[0], p[1], p[2]); strip.rotation.y = -a; strip.castShadow = false;
+        }
+        // the balustrade round the void, open where the catwalk leaves for the lantern
+        const balG = new T.CylinderGeometry(0.045, 0.06, 0.78, 8), railList = [], balList = [], NB = 104;
+        for (let k = 0; k < NB; k++) {
+          const a = (k / NB) * Math.PI * 2;
+          if (Math.abs(a - Math.PI) < 0.17) continue;
+          const p = at(a, RI + 0.12, 0.42); balList.push([p[0], p[1], p[2]]);
+          const q = at(a + Math.PI / NB, RI + 0.12, 0.86);
+          if (Math.abs(a + Math.PI / NB - Math.PI) > 0.17) railList.push([q[0], q[1], q[2], -(a + Math.PI / NB)]);
+        }
+        many(balG, stoneMat, balList);
+        many(new T.BoxGeometry(0.3, 0.08, 0.16), trimMat, railList);
+
+        // ---- The void: the fly loft falls thirty paces to the bare stage, with its ghost light ----
+        const pit = new T.Mesh(new T.CylinderGeometry(RI, RI, 22, 64, 1, true), paint({ map: stone.map, color: 0x2a2428, side: T.BackSide }));
+        pit.position.y = -11.4; scene.add(pit);
+        const boards = new T.Mesh(new T.CircleGeometry(RI, 48), paint({ map: SC.tex.wood(0x3a2418, 27), color: 0x4a3020 }));
+        boards.rotation.x = -Math.PI / 2; boards.position.y = -22.3; scene.add(boards);
+        const ghost = glow(0xffd8a0, 0.9); ghost.scale.set(1.2, 1.2, 1); ghost.position.set(0.8, -21.0, 1.2); scene.add(ghost);
+        solid(new T.CylinderGeometry(0.03, 0.03, 1.3, 6), iron, 0.8, -21.65, 1.2);
+        const ghostLight = new T.PointLight(0xffc890, 1.2, 14, 1.6); ghostLight.position.set(0.8, -20.8, 1.2); scene.add(ghostLight);
+
+        // ---- The drum wall: eight bays, open to the north for the door to the terrace ----
+        const gap = (NW / 2 + 0.15) / R;
+        const wall = new T.Mesh(new T.CylinderGeometry(R, R, WH, 96, 1, true, Math.PI + gap, Math.PI * 2 - gap * 2), wallMat);
+        wall.position.y = WH / 2; wall.receiveShadow = true; scene.add(wall);
+        const northZ = -R * Math.cos(gap), nHalf = R * Math.sin(gap);
+        const npiece = new T.Shape();
+        npiece.moveTo(-nHalf, 0); npiece.lineTo(-0.95, 0); npiece.lineTo(-0.95, 2.05); npiece.lineTo(0.95, 2.05); npiece.lineTo(0.95, 0); npiece.lineTo(nHalf, 0); npiece.lineTo(nHalf, WH); npiece.lineTo(-nHalf, WH); npiece.lineTo(-nHalf, 0);
+        const nGeo = new T.ShapeGeometry(npiece);
+        const nuv = nGeo.attributes.position, nuvA = new Float32Array(nuv.count * 2);
+        for (let i = 0; i < nuv.count; i++) { nuvA[i * 2] = nuv.getX(i) * 0.55; nuvA[i * 2 + 1] = nuv.getY(i) * 0.3; }
+        nGeo.setAttribute('uv', new T.BufferAttribute(nuvA, 2));
+        const nstone = stone.map.clone(); nstone.needsUpdate = true; nstone.wrapS = nstone.wrapT = T.RepeatWrapping; nstone.repeat.set(1, 1);
+        solid(nGeo, paint({ map: nstone, color: 0x6a5a58, side: T.DoubleSide }), 0, 0, northZ).castShadow = false;
+
+        // the arches: a molded frame, a dark recess, a keystone with its carving; a little loggia above each
+        const frameGeo = (w, h) => {
+          const s = archShape(w + 0.34, h + 0.17); s.holes.push(archShape(w, h));
+          return new T.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: false, curveSegments: 20 });
+        };
+        const frameA = frameGeo(AWD, AHT), frameN = frameGeo(NW, NH);
+        const voidA = new T.ShapeGeometry(archShape(AWD, AHT), 20), loggiaG = new T.ShapeGeometry(archShape(1.2, 1.3), 16), loggiaF = frameGeo(1.2, 1.3);
+        const fitUV = (g, w, h) => { const p = g.attributes.position, a = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { a[i * 2] = p.getX(i) / w + 0.5; a[i * 2 + 1] = p.getY(i) / h; } g.setAttribute('uv', new T.BufferAttribute(a, 2)); };
+        fitUV(voidA, AWD, AHT); fitUV(loggiaG, 1.2, 1.3);
+        const mats = { arch: voidMat('arch'), stair: voidMat('stair'), loggia: voidMat('loggia') };
+        const emblems = { lily: emblemTex('lily'), cross: emblemTex('cross'), star: emblemTex('star') };
+        const bays = BAYS.map((b, k) => {
+          const a = k * Math.PI / 4, g = new T.Group();
+          const rr = k === 0 ? -northZ : R - 0.08;
+          g.position.set(Math.sin(a) * rr, 0, -Math.cos(a) * rr); g.rotation.y = -a; scene.add(g);
+          const h = k === 0 ? NH : AHT;
+          solid(k === 0 ? frameN : frameA, trimMat, 0, 0, 0.0, g).castShadow = false;
+          let recess = null;
+          if (k !== 0) { recess = new T.Mesh(voidA, b.em === 'stair' ? mats.stair : mats.arch); recess.position.z = 0.02; g.add(recess); }
+          const key = solid(new T.BoxGeometry(0.36, 0.46, 0.18), stoneMat, 0, h + 0.12, 0.08, g);
+          let emb = null;
+          if (b.em !== 'stair') {
+            emb = new T.Mesh(new T.PlaneGeometry(0.32, 0.32), new T.MeshStandardMaterial({ map: emblems[b.em], transparent: true, roughness: 0.4, metalness: 0.6, emissive: 0xffd890, emissiveMap: emblems[b.em], emissiveIntensity: 0.05 }));
+            emb.position.set(0, h + 0.13, 0.18); g.add(emb);
+          }
+          // the loggia above
+          const lg = new T.Mesh(loggiaG, mats.loggia); lg.position.set(0, 4.25, 0.02); g.add(lg);
+          solid(loggiaF, trimMat, 0, 4.25, 0, g).castShadow = false;
+          solid(new T.BoxGeometry(1.6, 0.1, 0.5), trimMat, 0, 4.22, 0.25, g);
+          const lb = [];
+          for (let n = 0; n < 7; n++) lb.push([-0.6 + n * 0.2, 4.45, 0.42]);
+          many(new T.CylinderGeometry(0.03, 0.04, 0.36, 6), stoneMat, lb, g);
+          solid(new T.BoxGeometry(1.5, 0.06, 0.1), trimMat, 0, 4.66, 0.42, g);
+          return { g, key, emb, recess, a, glowK: 0 };
+        });
+        // pilasters between the bays, with bases and capitals
+        const pil = [], cap = [];
+        for (let k = 0; k < 8; k++) {
+          const a = k * Math.PI / 4 + Math.PI / 8, p = at(a, R - 0.14, WH / 2), q = at(a, R - 0.2, 0);
+          pil.push([p[0], p[1], p[2], -a]); cap.push([q[0], 0.15, q[2], -a]); cap.push([q[0], WH - 0.2, q[2], -a]);
+        }
+        many(new T.BoxGeometry(0.5, WH, 0.26), stoneMat, pil);
+        many(new T.BoxGeometry(0.7, 0.3, 0.4), trimMat, cap);
+        // the cornice
+        const cornice = new T.Mesh(new T.CylinderGeometry(R - 0.25, R - 0.25, 0.4, 96, 1, true), paint({ color: 0x8a7868, side: T.DoubleSide }));
+        cornice.position.y = WH + 0.05; scene.add(cornice);
+        const ledge = new T.Mesh(new T.RingGeometry(R - 0.5, R, 96, 1), paint({ color: 0x6a5a52, side: T.DoubleSide }));
+        ledge.rotation.x = -Math.PI / 2; ledge.position.y = WH + 0.25; scene.add(ledge);
+
+        // ---- The coffered dome, its ribs, and the oculus open to the night ----
+        const coff = coffersTex(); coff.wrapS = coff.wrapT = T.RepeatWrapping; coff.repeat.set(4, 1);
+        const DR = R - 0.15, DY = WH + 0.3, DK = 0.82, OC = 0.17;
+        const dome = new T.Mesh(new T.SphereGeometry(DR, 64, 24, 0, Math.PI * 2, OC, Math.PI / 2 - OC), paint({ map: coff, color: 0x9a8a88, side: T.BackSide }));
+        dome.scale.y = DK; dome.position.y = DY; dome.receiveShadow = true; scene.add(dome);
+        const ribPts = [];
+        for (let n = 0; n <= 24; n++) { const e = (n / 24) * (Math.PI / 2 - OC); ribPts.push(new T.Vector3((DR - 0.12) * Math.cos(e), DY + DK * (DR - 0.12) * Math.sin(e), 0)); }
+        const ribGeo = new T.TubeGeometry(new T.CatmullRomCurve3(ribPts), 32, 0.08, 5, false);
+        for (let k = 0; k < 16; k++) { const rib = new T.Mesh(ribGeo, trimMat); rib.rotation.y = k * Math.PI / 8; scene.add(rib); }
+        const topY = DY + DK * DR * Math.cos(OC), ocR = DR * Math.sin(OC);
+        const oculus = new T.Mesh(new T.TorusGeometry(ocR, 0.12, 8, 40), brass); oculus.rotation.x = Math.PI / 2; oculus.position.y = topY; scene.add(oculus);
+        const cupola = new T.Mesh(new T.CylinderGeometry(ocR, ocR, 1.2, 32, 1, true), paint({ color: 0x4a3e40, side: T.DoubleSide })); cupola.position.y = topY + 0.6; scene.add(cupola);
+        const shaftTex = P.canvasTex(64, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(170,190,255,0.5)'); g.addColorStop(1, 'rgba(170,190,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+        const shaft = new T.Mesh(new T.CylinderGeometry(ocR * 0.95, ocR * 1.9, topY - 0.2, 32, 1, true), new T.MeshBasicMaterial({ map: shaftTex, transparent: true, opacity: 0.18, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false }));
+        shaft.position.set(-0.25, topY / 2 + 0.1, -0.35); shaft.rotation.z = 0.03; scene.add(shaft);
+        // the patches of coloured light the glass throws on the dome
+        const patches = [];
+        const pcol = [0xff6b5a, 0xffa94d, 0xffe066, 0x8ce99a, 0x74c0fc, 0xb197fc, 0xf783ac];
+        for (let n = 0; n < (lowPower ? 10 : 16); n++) {
+          const s = glow(pcol[n % pcol.length], 0.0); s.scale.set(1.4, 1.0, 1); scene.add(s);
+          patches.push({ s, a: n * 2.4, e: 0.25 + (n % 4) * 0.22 });
+        }
+
+        // ---- The beam across the dome: a chain for the lantern, two pulleys and their counterweights ----
+        const BY = 9.2;
+        const beam = solid(new T.BoxGeometry(14.6, 0.34, 0.3), paint({ map: SC.tex.wood(0x4a3020, 29), color: 0x6a4a30 }), 0, BY, 0);
+        beam.castShadow = false;
+        const chainLinks = [], chainTop = BY - 0.2, chainBot = 3.82, NL = Math.round((chainTop - chainBot) / 0.1);
+        for (let n = 0; n < NL; n++) chainLinks.push([0, chainBot + n * 0.1 + 0.05, 0, (n % 2) * Math.PI / 2]);
+        many(new T.TorusGeometry(0.04, 0.011, 6, 12), iron, chainLinks.map((c) => [c[0], c[1], c[2], c[3], 0]));
+        [-1, 1].forEach((sd) => {
+          const px = sd * 1.35;
+          const wheel = solid(new T.TorusGeometry(0.22, 0.04, 8, 24), bronze, px, BY - 0.42, 0); wheel.rotation.y = Math.PI / 2;
+          solid(new T.BoxGeometry(0.06, 0.5, 0.06), iron, px, BY - 0.2, 0);
+          const rope = (a, b) => { const d = new T.Vector3().subVectors(b, a), m = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, d.length(), 5), paint({ color: 0x8a7050 })); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()); scene.add(m); return m; };
+          rope(new T.Vector3(sd * 0.32, 3.5, 0), new T.Vector3(px - sd * 0.2, BY - 0.5, 0));
+          rope(new T.Vector3(px + sd * 0.22, BY - 0.42, 0), new T.Vector3(px + sd * 0.22, 5.1, 0));
+          solid(new T.CylinderGeometry(0.17, 0.17, 0.62, 14), iron, px + sd * 0.22, 4.76, 0);
+          solid(new T.TorusGeometry(0.06, 0.015, 6, 12), iron, px + sd * 0.22, 5.12, 0);
+        });
+
+        // ---- The iron platform round the lantern, and the catwalk from the south gallery ----
+        const gr2 = grate.clone(); gr2.needsUpdate = true; gr2.repeat.set(3, 3);
+        const gr3 = grate.clone(); gr3.needsUpdate = true; gr3.repeat.set(2, 6);
+        solid(new T.CylinderGeometry(1.7, 1.7, 0.08, 32), [paint({ color: 0x2a2420 }), paint({ map: gr2, color: 0xffffff }), paint({ color: 0x2a2420 })], 0, -0.04, 0).castShadow = false;
+        solid(new T.BoxGeometry(1.1, 0.08, RI - 1.5 + 0.4), [paint({ color: 0x2a2420 }), paint({ color: 0x2a2420 }), paint({ map: gr3, color: 0xffffff }), paint({ color: 0x2a2420 }), paint({ color: 0x2a2420 }), paint({ color: 0x2a2420 })], 0, -0.04, (RI + 1.5) / 2 + 0.1).castShadow = false;
+        const posts = [];
+        [-0.55, 0.55].forEach((x) => { for (let z = 1.75; z <= RI + 0.1; z += 0.55) posts.push([x, 0.48, z]); });
+        for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2; if (Math.abs(a - Math.PI) < 0.5) continue; const p = at(a, 1.66, 0.48); posts.push(p); }
+        many(new T.CylinderGeometry(0.022, 0.022, 0.96, 6), iron, posts);
+        [-0.55, 0.55].forEach((x) => solid(new T.BoxGeometry(0.04, 0.04, RI - 1.6), iron, x, 0.96, (RI + 1.7) / 2).castShadow = false);
+        const ringRail = new T.Mesh(new T.TorusGeometry(1.66, 0.02, 6, 64, Math.PI * 2 - 1.0), iron);
+        ringRail.rotation.x = -Math.PI / 2; ringRail.rotation.z = Math.PI / 2 + 0.5 - Math.PI; ringRail.position.y = 0.96; scene.add(ringRail);
+        [0, 2.1, 4.2].forEach((a) => { const top = at(a + 0.5, 1.4, -0.1), bot = at(a + 0.5, RI - 0.05, -3.4); const d = new T.Vector3(bot[0] - top[0], bot[1] - top[1], bot[2] - top[2]); const m = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, d.length(), 6), iron); m.position.set((top[0] + bot[0]) / 2, (top[1] + bot[1]) / 2, (top[2] + bot[2]) / 2); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); scene.add(m); });
+
+        // ---- The lantern: a bronze base with a drawer, the toothed brass ring, eight sides of glass, a crown on the chain ----
+        const lantern = new T.Group(); scene.add(lantern);
+        const base = solid(new T.CylinderGeometry(0.62, 0.5, 0.36, 8), bronze, 0, 1.12, 0, lantern); base.rotation.y = Math.PI / 8;
+        solid(new T.CylinderGeometry(0.2, 0.12, 0.3, 8), bronze, 0, 0.82, 0, lantern);
+        solid(new T.SphereGeometry(0.07, 10, 8), brass, 0, 0.64, 0, lantern);
+        const drawer = new T.Group(); drawer.position.set(0, 1.1, 0.5); lantern.add(drawer);
+        solid(new T.BoxGeometry(0.34, 0.16, 0.12), brass, 0, 0, 0, drawer);
+        solid(new T.SphereGeometry(0.025, 8, 6), iron, 0, 0, 0.07, drawer);
+        let shard = null;
+        const D = window.STAGE_MIRROR;
+        if (D && D.shards && D.shards[7]) {
+          const pts = D.shards[7].points, xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+          const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, sc = 0.3 / Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+          const shape = new T.Shape(pts.map((p) => new T.Vector2((p[0] - cx) * sc, -(p[1] - cy) * sc)));
+          const shardTex = P.canvasTex(256, 256, (c, w) => {
+            const gr = c.createLinearGradient(0, 0, w, w); gr.addColorStop(0, '#1c2a40'); gr.addColorStop(1, '#0c1220');
+            c.fillStyle = gr; c.fillRect(0, 0, w, w);
+            c.fillStyle = 'rgba(255,255,255,0.7)'; for (let k = 0; k < 40; k++) c.fillRect((k * 53) % w, (k * 97) % w, 3, 3);
+            c.strokeStyle = '#f6e3b0'; c.lineWidth = 6;
+            c.beginPath(); c.moveTo(w / 2, w * 0.92); c.lineTo(w / 2, w * 0.34); c.moveTo(w * 0.3, w * 0.34); c.lineTo(w * 0.7, w * 0.34); c.stroke();
+            [0.3, 0.7].forEach((x) => { c.fillStyle = '#fff1c4'; c.beginPath(); c.arc(w * x, w * 0.26, w * 0.07, 0, Math.PI * 2); c.fill(); });
+          });
+          const geo = new T.ShapeGeometry(shape);
+          const pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
+          for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i) / 0.3 + 0.5; uv[i * 2 + 1] = pos.getY(i) / 0.3 + 0.5; }
+          geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+          shard = new T.Mesh(geo, new T.MeshStandardMaterial({ map: shardTex, roughness: 0.1, metalness: 0.3, emissive: 0xffffff, emissiveMap: shardTex, emissiveIntensity: 0.45, side: T.DoubleSide }));
+          shard.position.set(0, 1.1, 0.5); shard.visible = false; lantern.add(shard);
+        }
+        const shardGlow = glow(0xf7dc8c); shardGlow.scale.set(0.7, 0.7, 1); lantern.add(shardGlow);
+        // the drum turns with the ring: the ring, the glass, the ribs and the five prisms on the amber face
+        const drum = new T.Group(); lantern.add(drum);
+        const RING_Y = 1.36, RING_R = 0.84;
+        const ringBody = solid(new T.CylinderGeometry(RING_R, RING_R, 0.1, 64, 1, true), brass, 0, RING_Y, 0, drum); ringBody.material = brass;
+        const ringTop = new T.Mesh(new T.RingGeometry(0.6, RING_R, 64), paint({ color: 0x9a7030, side: T.DoubleSide }, 0xffd890, 0.22));
+        ringTop.rotation.x = -Math.PI / 2; ringTop.position.y = RING_Y + 0.05; drum.add(ringTop);
+        const teeth = [];
+        for (let k = 0; k < 72; k++) { const a = k * Math.PI / 36; teeth.push([Math.sin(a) * (RING_R + 0.025), RING_Y, -Math.cos(a) * (RING_R + 0.025), -a]); }
+        many(new T.BoxGeometry(0.03, 0.08, 0.05), brass, teeth, drum);
+        [0, 1, 2, 3].forEach((k) => { const a = k * Math.PI / 2 + Math.PI / 4; solid(new T.SphereGeometry(0.045, 10, 8), brass, Math.sin(a) * (RING_R + 0.07), RING_Y, -Math.cos(a) * (RING_R + 0.07), drum); });
+        const notch = solid(new T.BoxGeometry(0.06, 0.03, 0.12), paint({ color: 0xffe9a8, emissive: 0x8a6a20 }), 0, RING_Y + 0.07, -RING_R + 0.05, drum); notch.castShadow = false;
+        const paneT = paneTex();
+        const paneMat = new T.MeshStandardMaterial({ map: paneT, emissive: 0xffffff, emissiveMap: paneT, emissiveIntensity: 0.42, transparent: true, opacity: 0.86, roughness: 0.15, metalness: 0.1, side: T.DoubleSide, depthWrite: false });
+        const amberMat = new T.MeshStandardMaterial({ color: 0xffb040, emissive: 0xff9a20, emissiveIntensity: 0.9, transparent: true, opacity: 0.85, roughness: 0.1, side: T.DoubleSide, depthWrite: false });
+        const apo = 0.66 * Math.cos(Math.PI / 8), pw = 2 * 0.66 * Math.sin(Math.PI / 8), panes = [];
+        for (let k = 0; k < 8; k++) {
+          const a = k * Math.PI / 4, pane = new T.Mesh(new T.PlaneGeometry(pw * 0.92, 1.6), k === 0 ? amberMat : paneMat);
+          pane.position.set(Math.sin(a) * apo, 2.25, -Math.cos(a) * apo); pane.rotation.y = Math.PI - a; drum.add(pane); panes.push(pane);
+        }
+        const ribs = [];
+        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8; ribs.push([Math.sin(a) * 0.66, 2.25, -Math.cos(a) * 0.66, -a]); }
+        many(new T.BoxGeometry(0.05, 1.72, 0.05), brass, ribs, drum);
+        [1.42, 3.08].forEach((y) => { const f = solid(new T.CylinderGeometry(0.7, 0.7, 0.07, 8), brass, 0, y, 0, drum); f.rotation.y = Math.PI / 8; });
+        const face = new T.Group(); face.position.set(0, FACE_Y, -FACE_R); face.rotation.y = Math.PI; drum.add(face);
+        const quartz = new T.MeshStandardMaterial({ color: 0xc8d4ec, emissive: 0xffe8c0, emissiveIntensity: 0.08, transparent: true, opacity: 0.75, roughness: 0.1, metalness: 0.2 });
+        const prismMeshes = [];
+        for (let i = 0; i < 5; i++) {
+          const piv = new T.Group(); piv.position.set((2 - i) * 0.1, 0, 0.04); face.add(piv);
+          solid(new T.BoxGeometry(0.014, 0.04, 0.04), brass, -0.03, 0, 0, piv).castShadow = false;
+          solid(new T.BoxGeometry(0.014, 0.04, 0.04), brass, 0.03, 0, 0, piv).castShadow = false;
+          const q = solid(new T.CylinderGeometry(0.028, 0.028, 0.16, 3), quartz, 0, 0, 0.02, piv); q.castShadow = false;
+          q.userData.prism = i;
+          const h = glow(new T.Color(COLORS[i]).getHex()); h.scale.set(0.22, 0.22, 1); h.position.z = 0.06; piv.add(h);
+          prismMeshes.push({ piv, q, h });
+        }
+        // the crown, fixed to the chain
+        const crown = solid(new T.CylinderGeometry(0.16, 0.72, 0.45, 8), bronze, 0, 3.34, 0, lantern); crown.rotation.y = Math.PI / 8;
+        solid(new T.SphereGeometry(0.09, 12, 10), brass, 0, 3.64, 0, lantern);
+        solid(new T.TorusGeometry(0.06, 0.016, 6, 14), iron, 0, 3.77, 0, lantern);
+        // the flame inside
+        const flame = glow(0xffd090, 0); flame.scale.set(0.9, 1.2, 1); flame.position.set(0, 2.2, 0); lantern.add(flame);
+        const core = glow(0xfff4d8, 0); core.scale.set(0.22, 0.36, 1); core.position.set(0, 2.15, 0); lantern.add(core);
+        const flameLight = new T.PointLight(0xffb060, 0, 9, 1.6); flameLight.position.set(0, 2.2, 0); lantern.add(flameLight);
+        // the gear train on Hermes's side, with Aurelia's pin in its teeth
+        const gears = new T.Group(); lantern.add(gears);
+        const pinion = solid(gearGeo(T, 0.12, 10, 0.07), brass, 0, RING_Y, RING_R + 0.13, gears);
+        const wheel2 = solid(gearGeo(T, 0.22, 18, 0.06), bronze, 0.3, RING_Y, RING_R + 0.29, gears);
+        solid(new T.BoxGeometry(0.7, 0.04, 0.12), iron, 0.15, RING_Y - 0.12, RING_R + 0.22, gears);
+        solid(new T.CylinderGeometry(0.018, 0.018, 0.3, 6), iron, 0, RING_Y - 0.02, RING_R + 0.13, gears);
+        solid(new T.CylinderGeometry(0.018, 0.018, 0.3, 6), iron, 0.3, RING_Y - 0.02, RING_R + 0.29, gears);
+        const pin = new T.Group(); pin.position.set(0.08, RING_Y + 0.06, RING_R + 0.05); lantern.add(pin);
+        const pinRod = solid(new T.CylinderGeometry(0.016, 0.012, 0.34, 6), iron, 0, 0.1, 0, pin);
+        const pinHead = solid(new T.TorusGeometry(0.035, 0.01, 6, 12), iron, 0, 0.29, 0, pin);
+        pinRod.userData.pin = true; pinHead.userData.pin = true;
+        pin.rotation.set(0.25, 0, -0.2);
+        const pinGlow = glow(0xffe0a0, 0); pinGlow.scale.set(0.3, 0.3, 1); pinGlow.position.y = 0.2; pin.add(pinGlow);
+
+        // ---- The amber beam, the light on the wall, and the five rays of the prisms ----
+        const beamTex = P.canvasTex(32, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,190,90,0.05)'); g.addColorStop(0.7, 'rgba(255,190,90,0.45)'); g.addColorStop(1, 'rgba(255,200,110,0.9)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+        const beamGeo = new T.CylinderGeometry(1, 0.12, 1, 32, 1, true); beamGeo.translate(0, 0.5, 0); beamGeo.rotateX(Math.PI / 2);
+        const beamMesh = new T.Mesh(beamGeo, new T.MeshBasicMaterial({ map: beamTex, color: 0xffb860, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false, fog: false }));
+        scene.add(beamMesh);
+        const wallGlow = glow(0xffb050, 0); wallGlow.scale.set(3.2, 3.8, 1); scene.add(wallGlow);
+        const spot = new T.SpotLight(0xffb060, 0, 16, 0.2, 0.7, 1.2); scene.add(spot); scene.add(spot.target);
+        const rayGeo = new T.CylinderGeometry(0.007, 0.007, 1, 6, 1, true); rayGeo.translate(0, 0.5, 0); rayGeo.rotateX(Math.PI / 2);
+        const rays = COLORS.map((c) => { const m = new T.Mesh(rayGeo, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, fog: false })); scene.add(m); return m; });
+        const ghosts = COLORS.map((c) => { const m = new T.Mesh(rayGeo, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, fog: false })); scene.add(m); return m; });
+
+        // ---- The door to the northern terrace: two leaves, five bolts, the passage dial and the lintel's six windows ----
+        const door = new T.Group(); door.position.set(0, 0, northZ); scene.add(door);
+        const doorWood = paint({ map: SC.tex.wood(0x3a2214, 31), color: 0x6a4228 });
+        const leaves = [-1, 1].map((sd) => {
+          const hinge = new T.Group(); hinge.position.set(sd * 0.95, 0, 0.02); door.add(hinge);
+          solid(new T.BoxGeometry(0.95, 2.05, 0.08), doorWood, -sd * 0.475, 1.025, 0, hinge);
+          [0.55, 1.5].forEach((y) => solid(new T.BoxGeometry(0.9, 0.06, 0.03), iron, -sd * 0.475, y, 0.055, hinge).castShadow = false);
+          return hinge;
+        });
+        const bolts = [];
+        for (let n = 0; n < 5; n++) { const b = solid(new T.BoxGeometry(0.26, 0.05, 0.05), brass, 0, 0.3 + n * 0.38, 0.08, door); b.castShadow = false; bolts.push(b); }
+        solid(new T.BoxGeometry(2.1, 0.24, 0.16), trimMat, 0, 2.15, 0.05, door);
+        const windows = [], winLetters = [];
+        SECOND.split('').forEach((ch, k) => {
+          const x = (k - 2.5) * 0.24;
+          const w0 = solid(new T.PlaneGeometry(0.17, 0.17), new T.MeshBasicMaterial({ color: 0x120c08 }), x, 2.15, 0.135, door); w0.castShadow = false; windows.push(w0);
+          const lm = new T.Mesh(new T.PlaneGeometry(0.16, 0.16), new T.MeshBasicMaterial({ map: letterTex(ch, '#f3e2b8', true), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+          lm.position.set(x, 2.15, 0.14); door.add(lm); winLetters.push(lm);
+        });
+        const dialMesh = new T.Mesh(new T.CircleGeometry(DIAL_R, 64), paint({ map: dialTex(), color: 0xffffff, metalness: 0.4, roughness: 0.45, emissive: 0x2a1a08 }, 0xffd090, 0.3));
+        dialMesh.position.set(0, DIAL_Y, DIAL_Z); scene.add(dialMesh);
+        solid(new T.TorusGeometry(DIAL_R + 0.02, 0.035, 8, 64), brass, 0, DIAL_Y, DIAL_Z).castShadow = false;
+        const dialGlow = glow(0xffc070, 0); dialGlow.scale.set(1.8, 1.8, 1); dialGlow.position.set(0, DIAL_Y, DIAL_Z + 0.1); scene.add(dialGlow);
+        const spots = COLORS.map((c) => { const s = glow(new T.Color(c).getHex(), 0); s.scale.set(0.16, 0.16, 1); scene.add(s); return s; });
+        const letters = WORD.split('').map((ch, i) => {
+          const m = new T.Mesh(new T.PlaneGeometry(0.14, 0.14), new T.MeshBasicMaterial({ map: letterTex(ch, COLORS[i]), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+          const p = trackPos(i, BAND); m.position.set(p[0], p[1], p[2] + 0.01); scene.add(m); return m;
+        });
+        const doorLight = new T.PointLight(0x9ab0e8, 0, 9, 1.5); doorLight.position.set(0, 1.6, northZ + 0.8); scene.add(doorLight);
+
+        // ---- The northern terrace under the stars: the gorge, the torches, Tower I on its peak, the telescope, the note ----
+        const sky = SC.sky(scene, { zenith: 0x03061a, mid: 0x0b1636, horizon: 0x1a2650, glow: 0x34508c, sun: [-0.35, 0.42, -0.84], cloudA: new T.Color(0.12, 0.14, 0.26), cloudB: new T.Color(0.2, 0.24, 0.4), cloudK: 0.25, disc: new T.Color(0.92, 0.95, 1.0) });
+        const starN = lowPower ? 500 : 1000, sp = new Float32Array(starN * 3);
+        for (let i = 0; i < starN; i++) { const a = Math.random() * Math.PI * 2, e = 0.08 + Math.random() * 1.4, r = 110; sp[i * 3] = Math.cos(e) * Math.sin(a) * r; sp[i * 3 + 1] = Math.sin(e) * r; sp[i * 3 + 2] = -Math.cos(e) * Math.cos(a) * r; }
+        const starGeo = new T.BufferGeometry(); starGeo.setAttribute('position', new T.BufferAttribute(sp, 3));
+        const stars = new T.Points(starGeo, new T.PointsMaterial({ map: glowTex, color: 0xdfe8ff, size: 0.9, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false }));
+        stars.frustumCulled = false; scene.add(stars);
+        const moonTex = P.canvasTex(128, 128, (c, w) => { c.clearRect(0, 0, w, w); c.fillStyle = '#f4f0dc'; c.beginPath(); c.arc(w / 2, w / 2, w * 0.36, 0, Math.PI * 2); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(w / 2 + w * 0.17, w / 2 - w * 0.08, w * 0.33, 0, Math.PI * 2); c.fill(); });
+        const crescent = new T.Sprite(new T.SpriteMaterial({ map: moonTex, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+        crescent.scale.set(7, 7, 1); crescent.position.set(-34, 40, -84); scene.add(crescent);
+        try { SC.ridges(scene, { horizon: 0x141c38, rings: [{ R: 70, h: 14, seed: 27, col: [28, 34, 52], haze: 0.8 }, { R: 92, h: 24, seed: 31, col: [22, 26, 42], haze: 0.88 }] }); } catch (e) {}
+        const terr = solid(new T.PlaneGeometry(12, 8.4), paint({ map: flags.map, bumpMap: flags.bump, bumpScale: 0.3, color: 0x5a5260 }), 0, 0, northZ - 4.2); terr.rotation.x = -Math.PI / 2; terr.castShadow = false;
+        const tb = [];
+        for (let x = -5.8; x <= 5.81; x += 0.3) tb.push([x, 0.42, northZ - 8.25]);
+        for (let z = northZ - 0.6; z >= northZ - 8.2; z -= 0.3) { tb.push([-5.9, 0.42, z]); tb.push([5.9, 0.42, z]); }
+        many(balG, stoneMat, tb);
+        solid(new T.BoxGeometry(12, 0.1, 0.24), trimMat, 0, 0.86, northZ - 8.25);
+        [-5.9, 5.9].forEach((x) => solid(new T.BoxGeometry(0.24, 0.1, 7.8), trimMat, x, 0.86, northZ - 4.4));
+        // the peak of Tower I across the gorge, with the observatory dome and one lit window
+        // a massif, not a single cone: the peak of Tower I and its two shoulders, snow on the tops, dark land below the gorge
+        const rockMat = paint({ color: 0x1a2032 }), snowMat = paint({ color: 0x8e9ab8, emissive: 0x0c1020 });
+        [[-16, -9, -62, 13, 34, 9], [-3, -11, -57, 11, 22, 8], [-29, -11, -68, 12, 25, 7], [6, -12, -70, 14, 20, 6]].forEach(([x, y, z, r, h, seg], n) => {
+          const m = new T.Mesh(new T.ConeGeometry(r, h, seg, 1), rockMat); m.position.set(x, y + h / 2, z); m.rotation.y = n * 0.7; scene.add(m);
+          const k = n === 0 ? 0.3 : 0.22, sn = new T.Mesh(new T.ConeGeometry(r * k * 1.02, h * k, seg, 1), snowMat);
+          sn.position.set(x, y + h - h * k / 2 + 0.02, z); sn.rotation.y = n * 0.7; scene.add(sn);
+        });
+        const land = new T.Mesh(new T.CircleGeometry(115, 32), paint({ color: 0x0a0e1a })); land.rotation.x = -Math.PI / 2; land.position.y = -11; scene.add(land);
+        solid(new T.CylinderGeometry(0.9, 1.0, 1.3, 16), paint({ color: 0x6a6a78 }), -16, 25.4, -62).castShadow = false;
+        solid(new T.SphereGeometry(0.9, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), paint({ color: 0x8a90a0 }), -16, 26.05, -62).castShadow = false;
+        const obsWin = glow(0xffc070, 0.9); obsWin.scale.set(0.9, 0.9, 1); obsWin.position.set(-15.7, 25.4, -61.0); scene.add(obsWin);
+        const cliff = new T.Mesh(new T.ConeGeometry(22, 18, 6, 1), paint({ color: 0x1c2032 })); cliff.position.set(14, -14, -48); scene.add(cliff);
+        // a line of torches climbing the winding path toward the ice
+        const torches = [];
+        for (let n = 0; n < 10; n++) {
+          const u = n / 9, x = -2 - u * 13 + Math.sin(u * 9) * 2.2, y = -10 + u * 29, z = -36 - u * 23;
+          const s = glow(0xff9a40, 0.9); s.scale.set(0.8, 0.8, 1); s.position.set(x, y, z); scene.add(s);
+          torches.push({ s, ph: n * 1.7 });
+        }
+        // the telescope on its tripod, the little lantern on the balustrade, and the note under a stone
+        const scope = new T.Group(); scope.position.set(2.4, 0, northZ - 5.0); scene.add(scope);
+        [0, 2.1, 4.2].forEach((a) => { const l = solid(new T.CylinderGeometry(0.02, 0.025, 1.4, 6), paint({ map: SC.tex.wood(0x3a2418, 33), color: 0x5a3a22 }), Math.sin(a) * 0.3, 0.65, Math.cos(a) * 0.3, scope); l.rotation.set(Math.cos(a) * 0.22, 0, -Math.sin(a) * 0.22); });
+        const tube = solid(new T.CylinderGeometry(0.07, 0.09, 1.2, 14), brass, 0, 1.45, -0.2, scope); tube.rotation.x = -0.9;
+        const balLamp = new T.Group(); balLamp.position.set(-2.6, 0.92, northZ - 8.25); scene.add(balLamp);
+        solid(new T.CylinderGeometry(0.08, 0.1, 0.22, 8), bronze, 0, 0.11, 0, balLamp);
+        const balFlame = glow(0xffc070, 0.8); balFlame.scale.set(0.6, 0.6, 1); balFlame.position.y = 0.18; balLamp.add(balFlame);
+        const balLight = new T.PointLight(0xffb060, 0.7, 5, 1.6); balLight.position.y = 0.3; balLamp.add(balLight);
+        const note = new T.Mesh(new T.PlaneGeometry(0.3, 0.22), paint({ map: noteTex(), color: 0xffffff, emissive: 0x2a2010 }));
+        note.rotation.x = -Math.PI / 2; note.rotation.z = 0.2; note.position.set(0.7, 0.92, northZ - 8.25); scene.add(note);
+        solid(new T.DodecahedronGeometry(0.07, 0), darkStone, 0.62, 0.97, northZ - 8.22);
+        const noteGlow = glow(0xfff0c0, 0); noteGlow.scale.set(0.8, 0.8, 1); noteGlow.position.set(0.7, 1.0, northZ - 8.25); scene.add(noteGlow);
+
+        // ---- Hermes at the gears, and Aurelia with her lamp ----
+        let HM = null;
+        try {
+          HM = P.buildHermes(T, glowTex);
+          HM.hermes.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+          scene.add(HM.hermes);
+        } catch (e) { HM = null; }
+        const hermesLight = new T.PointLight(0xffc27a, 0.8, 4.5, 1.6); scene.add(hermesLight);
+        let aurelia = null;
+        const lampLight = new T.PointLight(0xffc27a, 0.6, 4.5, 1.6); scene.add(lampLight);
+        try {
+          aurelia = SC.chars.oracle(paint, { scale: 1.12 });
+          aurelia.userData.lift(1);
+          aurelia.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+          const lamp = new T.Group();
+          solid(new T.CylinderGeometry(0.05, 0.07, 0.1, 12), brass, 0, 0, 0, lamp);
+          const lf = glow(0xffc070, 0.7); lf.scale.set(0.3, 0.3, 1); lf.position.y = 0.09; lamp.add(lf);
+          lamp.position.set(0, -0.02, 0.06);
+          if (aurelia.userData.hold) aurelia.userData.hold.add(lamp);
+          aurelia.userData.lampAt = lf;
+          scene.add(aurelia);
+        } catch (e) { aurelia = null; }
+
+        let fx = null, dust = null, sparks = null;
+        try {
+          if (window.EclipseFX) {
+            fx = window.EclipseFX.kit(renderer, scene, HM, {
+              look: { bloom: 0.9, threshold: 0.78, knee: 0.22, vignette: 0.55, grain: 0.045, ca: 0.1, sat: 1.0, contrast: 1.06, gain: [1.0, 0.99, 1.03], shade: 0.36, shadeColor: [0.3, 0.32, 0.5] },
+              sandColor: 0x6a5e58, printsOn: false, scale: 1, wind: [0, 0, 0], ambient: null, sparkColor: 0xffd890
+            });
+            dust = window.EclipseFX.particles(scene, { max: lowPower ? 140 : 280, additive: true, wind: [0.01, 0, 0] });
+            sparks = window.EclipseFX.particles(scene, { max: 160, additive: true, wind: [0, 0, 0] });
+          }
+        } catch (e) { fx = null; }
+
+        return { T, renderer, scene, camera, lowPower, bays, lantern, drum, panes, ringBody, prismMeshes, quartz, drawer, shard, shardGlow, pin, pinGlow, pinion, wheel2,
+          flame, core, flameLight, beamMesh, wallGlow, spot, rays, ghosts, leaves, bolts, winLetters, dialMesh, dialGlow, spots, letters, doorLight,
+          patches, torches, noteGlow, sky, stairLight, ghost,
+          H: HM, hermes: HM && HM.hermes, hermesLight, aurelia, lampLight, fx, dust, dustAcc: 0, sparks, aPath: null, aSpot: null,
+          beamK: 0, doorOpen: 0, drawerOut: 0, pinUp: 0, cam: { p: null, l: null, dist: 1, tDist: 1 } };
+      }
+
+      // ---- Keeping the scene in step with the game ----
+      function shortTurn(a, b) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
+      const sinceWin = (now) => (view.final || !view.winT || reduced() ? (isDone() ? 99 : -1) : ((now || performance.now()) - view.winT) / 1000);
+      const HERMES_AT = [-0.6, 1.12];
+      // Aurelia: on the catwalk behind Hermes; by the north door while the prisms are set; out on the terrace at the end
+      function aureliaSpot(now) {
+        const e = sinceWin(now);
+        if (isDone() && e >= 7.5) return [0.6, -R - 3.2];
+        if (northSet()) return [-1.25, -6.7];
+        return [-1.22, 0.3];
+      }
+      // the way round the gallery, from the catwalk to the north door along the west side, and out onto the terrace
+      function pathTo(from, to) {
+        const pts = [from];
+        const onWalk = (p) => Math.hypot(p[0], p[1]) < 1.8 || (p[1] > 1.2 && Math.abs(p[0]) < 0.8);
+        if (onWalk(from) && to[1] < 0) {
+          if (Math.hypot(from[0], from[1]) < 1.8) pts.push([-0.9, 1.3], [0, 1.85]);
+          pts.push([0, 5.3]);
+          for (let k = 1; k <= 6; k++) { const a = Math.PI + k * (Math.PI * 0.86) / 6; pts.push([Math.sin(a) * 5.8, -Math.cos(a) * 5.8]); }
+        }
+        if (to[1] < -R) pts.push([0, -7.2], [0, -R - 0.8]);
+        pts.push(to);
+        return pts;
+      }
+      function steerAurelia(snap, now) {
+        if (!W || !W.aurelia) return;
+        const s = aureliaSpot(now), key = s.join();
+        if (!snap && W.aSpot === key) return;
+        W.aSpot = key;
+        const a = W.aurelia;
+        if (snap || reduced()) { a.position.set(s[0], 0.02, s[1]); W.aPath = null; return; }
+        W.aPath = { pts: pathTo([a.position.x, a.position.z], s), i: 1 };
+      }
+      function stepAurelia(dt) {
+        const pth = W.aPath, a = W.aurelia;
+        if (!pth) return false;
+        const t = pth.pts[pth.i];
+        const dx = t[0] - a.position.x, dz = t[1] - a.position.z, d = Math.hypot(dx, dz), st = dt * 1.8;
+        if (d <= st) { a.position.x = t[0]; a.position.z = t[1]; pth.i++; if (pth.i >= pth.pts.length) W.aPath = null; }
+        else { a.position.x += dx / d * st; a.position.z += dz / d * st; }
+        a.rotation.y += shortTurn(a.rotation.y, faceYaw(dx, dz)) * Math.min(1, dt * 6);
+        return true;
+      }
+      function syncWorld() {
+        if (!W) return;
+        if (view.snapNext) {
+          const hp = isDone() && view.final ? [-0.9, -R - 2.6] : HERMES_AT;
+          if (W.hermes) { W.hermes.position.set(hp[0], 0.02, hp[1]); W.hermes.rotation.y = faceYaw(-hp[0], -hp[1]); }
+          view.ringA = ringIdx * Math.PI / 4;
+          view.prismD = prisms.slice();
+          W.doorOpen = isDone() ? 1 : 0; W.drawerOut = isDone() ? 1 : 0; W.pinUp = pinOut() ? 1 : 0;
+        }
+        steerAurelia(view.snapNext);
+        view.snapNext = false;
+      }
+
+      // ---- The camera ----
+      function cameraPhase(now) {
+        if (isDone()) { const e = sinceWin(now); return e >= 0 && e < 99 ? 'win' : 'terrace'; }
+        if (northSet()) return 'dial';
+        return pinOut() && !view.whirlT ? 'ring' : 'pin';
+      }
+      function shotFor(ph, now) {
+        const asp = W.camera.aspect || 1.6, narrow = asp < 1;
+        if (ph === 'pin') return narrow ? { p: [2.2, 2.4, 3.9], l: [-0.05, 1.5, 0.7] } : { p: [2.05, 2.05, 2.75], l: [-0.05, 1.45, 0.75] };
+        if (ph === 'ring') {
+          const d = dirOf(view.ringA), side = [-d[1], d[0]];
+          const back = narrow ? 3.0 : 2.2, off = narrow ? 3.0 : 2.7;
+          return { p: [-d[0] * back + side[0] * off, 3.1, -d[1] * back + side[1] * off], l: [d[0] * 4.2, 2.1, d[1] * 4.2] };
+        }
+        if (ph === 'dial') return narrow ? { p: [1.0, 2.6, -3.4], l: [-0.05, 2.45, -7.9] } : { p: [1.9, 2.75, -3.0], l: [-0.25, 2.4, -7.9] };
+        if (ph === 'win') return { p: [0.9, 2.2, -4.4], l: [0, 1.9, -9.5] };
+        return narrow ? { p: [2.0, 2.3, -R - 0.1], l: [-4.5, 3.4, -40] } : { p: [2.6, 2.2, -R - 0.6], l: [-5, 3.6, -40] };
+      }
+      function placeCamera(dt, now, snap) {
+        const cam = W.camera, c = W.cam;
+        let p, l;
+        const cf = cine && cine.active ? cine.frame(dt) : null;
+        if (cf) { p = cf.p; l = cf.l; snap = true; }
+        else {
+          const ph = cameraPhase(now);
+          if (ph !== view.phase) view.phase = ph;
+          c.dist += (c.tDist - c.dist) * Math.min(1, dt * 4);
+          const s = shotFor(ph, now);
+          p = s.p.slice(); l = s.l.slice();
+          for (let i = 0; i < 3; i++) p[i] = l[i] + (p[i] - l[i]) * c.dist;
+          if (!reduced()) { const t = now / 1000; p[0] += Math.sin(t * 0.19) * 0.05; p[1] += Math.sin(t * 0.23) * 0.03; }
+        }
+        if (!c.p || snap) { c.p = p.slice(); c.l = l.slice(); }
+        else {
+          const k = 1 - Math.exp(-dt * 2.4);
+          for (let i = 0; i < 3; i++) { c.p[i] += (p[i] - c.p[i]) * k; c.l[i] += (l[i] - c.l[i]) * k; }
+        }
+        cam.position.set(c.p[0], c.p[1], c.p[2]);
+        cam.lookAt(c.l[0], c.l[1], c.l[2]);
+      }
+      function openingShots() {
+        return [
+          { from: { p: [0.6, -19.5, 1.6], l: [0, 4, 0] }, to: { p: [0.4, -11, 1.2], l: [0, 5, 0] }, dur: 6, kicker: 'STATION 27', title: 'THE KALEIDOSCOPE LANTERN', line: 'Thirty paces above the empty stage, the last stair ends in a round gallery under a dome.' },
+          { from: { p: [2.4, 2.5, 2.4], l: [0, 2.1, 0] }, to: { p: [1.3, 2.3, 2.7], l: [0, 2.15, 0] }, dur: 5.5, line: 'Over the void hangs a lantern of eight glass sides. Aurelia lights its wick, for the first time since 1970.' },
+          { from: { p: [0, 5.4, 6.9], l: [0, 2.0, -3] }, to: { p: [0.4, 4.4, 5.6], l: [0.6, 2.0, -3] }, dur: 6, line: 'Its amber light falls on the east arch. Aurelia shakes her head: that is not where she left it.' }
+        ];
+      }
+      function closingShots() {
+        return [
+          { from: { p: [1.0, 1.55, 2.2], l: [0, 1.15, 0.5] }, to: { p: [0.6, 1.45, 1.8], l: [0, 1.15, 0.5] }, dur: 5, line: 'The ring locks with a deep note. In the base of the lantern a little drawer slides open, and in it lies Fragment VIII.' },
+          { from: { p: [0.5, 1.9, -4.2], l: [0, 1.6, -12] }, to: { p: [0.2, 1.75, -6.4], l: [0, 1.5, -13] }, dur: 5.5, line: 'The bolts slide back one by one, and the door to the northern terrace swings open on the night.' },
+          { from: { p: [3.6, 2.3, -R - 1.6], l: [-2.5, 1.0, -R - 9] }, to: { p: [2.6, 2.0, -R - 2.6], l: [-4, 2.5, -R - 22] }, dur: 6.5, line: 'Across the gorge a line of torches climbs toward the ice. Under a stone on the balustrade, a note is waiting.' }
+        ];
+      }
+
+      // ---- Pointing: the pin, the arches, the prisms and the dial; dragging turns the ring ----
+      function bindPointer() {
+        const c = el.stage3d;
+        if (!c || c.__lanternPointer) return;
+        c.__lanternPointer = true;
+        const ray = (e) => {
+          const T = W.T, r = c.getBoundingClientRect(), rc = new T.Raycaster();
+          rc.setFromCamera(new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), W.camera);
+          return rc;
+        };
+        const pick = (e) => {
+          if (!W || (cine && cine.active)) return null;
+          const rc = ray(e);
+          // the glass of the lantern: a click on it puts her eye to it (the eye-piece)
+          const glass = rc.intersectObjects(W.panes, false)[0], lens = glass ? { kind: 'lantern' } : null;
+          if (!pinOut()) { const h = rc.intersectObjects([W.pin], true)[0]; return h ? { kind: 'pin' } : lens; }
+          if (!northSet()) {
+            const hit = rc.intersectObjects(W.bays.map((b) => b.recess || b.key).concat(W.bays.filter((b) => b.emb).map((b) => b.emb), [W.dialMesh]), false)[0];
+            if (!hit || (glass && glass.distance < hit.distance)) return lens;
+            const k = hit.object === W.dialMesh ? 0 : W.bays.findIndex((b) => b.recess === hit.object || b.key === hit.object || b.emb === hit.object);
+            return k >= 0 ? { kind: 'bay', k } : null;
+          }
+          if (isDone()) return lens;
+          const hp = rc.intersectObjects(W.prismMeshes.map((m) => m.q), false)[0];
+          if (hp) return { kind: 'prism', i: hp.object.userData.prism };
+          const hd = rc.intersectObject(W.dialMesh, false)[0];
+          if (hd) {
+            const x = hd.point.x, y = hd.point.y, i = Math.round(x / TRACK_DX + 2);
+            if (i >= 0 && i <= 4 && Math.abs(x - (i - 2) * TRACK_DX) < TRACK_DX * 0.45) return { kind: 'track', i, want: (y - DIAL_Y) / TRACK_DY + BAND };
+          }
+          return lens;
+        };
+        c.addEventListener('pointerdown', (e) => {
+          if (!W || (cine && cine.active)) return;
+          const h = pick(e);
+          if (h && h.kind === 'pin') { e.preventDefault(); liftPin(false); return; }
+          if (h && h.kind === 'prism') { e.preventDefault(); turnPrism(h.i, e.shiftKey ? -1 : 1); return; }
+          if (h && h.kind === 'track') { e.preventDefault(); if (Math.abs(h.want - prisms[h.i]) >= 0.5) turnPrism(h.i, h.want > prisms[h.i] ? 1 : -1); return; }
+          if (h && h.kind === 'lantern' && !(pinOut() && !northSet())) { e.preventDefault(); eyeOpen(); return; }
+          if (pinOut() && !northSet()) {
+            e.preventDefault();
+            view.drag = { id: e.pointerId, x0: e.clientX, i0: ringIdx, moved: false, bay: h && h.kind === 'bay' ? h.k : -1, lens: !!(h && h.kind === 'lantern') };
+            try { c.setPointerCapture(e.pointerId); } catch (err) {}
+          }
+          if (el.stage) el.stage.focus({ preventScroll: true });
+        });
+        c.addEventListener('pointermove', (e) => {
+          if (!W) return;
+          const d = view.drag;
+          if (d && d.id === e.pointerId) {
+            const steps = Math.round((e.clientX - d.x0) / 70);
+            if (steps !== 0) d.moved = true;
+            const want = d.i0 + steps;
+            if (want !== ringIdx) turnRing(want > ringIdx ? 1 : -1);
+            return;
+          }
+          const h = pick(e);
+          view.hover = h;
+          c.style.cursor = h ? (h.kind === 'lantern' ? 'zoom-in' : 'pointer') : (pinOut() && !northSet() ? 'ew-resize' : 'default');
+        });
+        const end = (e) => {
+          const d = view.drag;
+          if (!d || d.id !== e.pointerId) return;
+          view.drag = null;
+          if (!d.moved && d.lens) eyeOpen();
+          else if (!d.moved && d.bay >= 0) setRing(d.bay);
+        };
+        c.addEventListener('pointerup', end);
+        c.addEventListener('pointercancel', end);
+        c.addEventListener('wheel', (e) => { if (!W || (el.howto && el.howto.contains(e.target))) return; e.preventDefault(); W.cam.tDist = clamp(W.cam.tDist * Math.exp(e.deltaY * 0.001), 0.7, 1.2); }, { passive: false });
+        if (el.stage) el.stage.addEventListener('keydown', (e) => {
+          if (e.target !== el.stage || (cine && cine.active)) return;
+          if (!pinOut()) {
+            if (e.key === 'ArrowLeft') { e.preventDefault(); rock(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); rock(1); } else if (e.key === 'Enter') { e.preventDefault(); liftPin(false); }
+          } else if (!northSet()) {
+            if (e.key === 'ArrowLeft') { e.preventDefault(); turnRing(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); turnRing(1); } else if (e.key === 'Enter') { e.preventDefault(); rest(); }
+          } else if (!isDone()) {
+            if (e.key === 'ArrowLeft') { e.preventDefault(); sel = (sel + 4) % 5; paintPrisms(); }
+            else if (e.key === 'ArrowRight') { e.preventDefault(); sel = (sel + 1) % 5; paintPrisms(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); turnPrism(sel, 1); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); turnPrism(sel, -1); }
+          }
+        });
+      }
+
+      // ---- Labels over the scene: the carvings over the arches (part II), the numbers of the prisms (part III) ----
+      let markNodes = [];
+      function buildMarks() {
+        if (!el.marks || markNodes.length) return;
+        BAYS.forEach((b, k) => {
+          const n = document.createElement('span');
+          n.className = 'lm-arch' + (b.em === 'stair' ? ' is-stair' : '');
+          n.innerHTML = '<b>' + (b.em === 'stair' ? '▼' : b.mark) + '</b><i>' + (b.em === 'lily' ? 'lily' : b.em === 'cross' ? 'cross' : b.em === 'stair' ? 'the stair' : 'star') + '</i>';
+          el.marks.appendChild(n);
+          markNodes.push({ n, kind: 'bay', k });
+        });
+        for (let i = 0; i < 5; i++) {
+          const n = document.createElement('span');
+          n.className = 'lm-track';
+          n.style.setProperty('--c', COLORS[i]);
+          n.textContent = ROMAN[i];
+          el.marks.appendChild(n);
+          markNodes.push({ n, kind: 'track', i });
+        }
+      }
+      const tmpV = { v: null };
+      function placeMarks() {
+        if (!el.marks || !W) return;
+        const part2 = pinOut() && !northSet() && !view.whirlT, part3 = northSet() && !isDone();
+        const on = !(cine && cine.active) && (part2 || part3) && !E.open;
+        el.marks.classList.toggle('is-on', on);
+        if (!on) return;
+        const T = W.T, r = el.stage.getBoundingClientRect(), v = tmpV.v || (tmpV.v = new T.Vector3()), camDir = new T.Vector3();
+        W.camera.getWorldDirection(camDir);
+        W.camera.updateMatrixWorld();
+        const k = mod8(ringIdx);
+        markNodes.forEach((m) => {
+          let show = false;
+          if (m.kind === 'bay' && part2) {
+            const a = m.k * Math.PI / 4, rr = R - 0.4, h = m.k === 0 ? NH : AHT;
+            v.set(Math.sin(a) * rr, h + 0.62, -Math.cos(a) * rr);
+            const to = v.clone().sub(W.camera.position);
+            show = to.dot(camDir) > 0.5;
+            m.n.classList.toggle('is-lit', m.k === k);
+            m.n.classList.toggle('is-hover', !!(view.hover && view.hover.kind === 'bay' && view.hover.k === m.k));
+            m.n.classList.toggle('is-compass', m.k === 0 && view.compassT && performance.now() - view.compassT < 6000);
+          } else if (m.kind === 'track' && part3) {
+            const p = trackPos(m.i, NOTCHES - 1); v.set(p[0], p[1] + 0.1, p[2]); show = true;
+            m.n.classList.toggle('is-on', prisms[m.i] === BAND);
+            m.n.classList.toggle('is-sel', m.i === sel);
+          }
+          if (!show) { m.n.style.opacity = '0'; return; }
+          const q = v.clone().project(W.camera);
+          if (q.z > 1 || Math.abs(q.x) > 1.1 || Math.abs(q.y) > 1.1) { m.n.style.opacity = '0'; return; }
+          m.n.style.opacity = '';
+          m.n.style.transform = 'translate(' + Math.round((q.x + 1) / 2 * r.width) + 'px,' + Math.round((1 - q.y) / 2 * r.height) + 'px) translate(-50%,-50%)';
+        });
+      }
+
+      // ---- The frame ----
+      const v3 = (T, a) => new T.Vector3(a[0], a[1], a[2]);
+      function aimAt(mesh, from, to, width) {
+        mesh.position.copy(from);
+        mesh.lookAt(to);
+        const d = from.distanceTo(to);
+        mesh.scale.set(width, width, d);
+      }
+      function drawFrame(now, dt) {
+        if (!W) return;
+        const T = W.T, t = now / 1000, rm = reduced(), done = isDone(), out = pinOut(), north = northSet();
+        // the ring: a rock, a whirl, or a smooth turn to where she set it
+        let target = ringIdx * Math.PI / 4;
+        if (E.open && !view.whirlT) target = E.rot;
+        if (view.whirlT) {
+          const u = clamp((now - view.whirlT) / 2600, 0, 1);
+          view.ringA = view.whirlFrom + (target - view.whirlFrom) * (1 - Math.pow(1 - u, 3));
+          if (u >= 1) { view.whirlT = 0; view.ringA = target; render(); }
+        } else if (rm) view.ringA = target;
+        else view.ringA += (target - view.ringA) * Math.min(1, dt * 7);
+        let rockOff = 0;
+        if (view.rockT) { const a = (now - view.rockT) / 1000; rockOff = a < 0.9 && !rm ? view.rockDir * 0.06 * Math.sin(a * 18) * Math.exp(-a * 4) : 0; if (a > 0.9) view.rockT = 0; }
+        W.drum.rotation.y = -(view.ringA + rockOff);
+        W.pinion.rotation.y = (view.ringA + rockOff) * 7; W.wheel2.rotation.y = -(view.ringA + rockOff) * 3.8;
+        // the prisms tilt toward where she set them; during the whirl they spin loose
+        for (let i = 0; i < 5; i++) {
+          if (rm) view.prismD[i] = prisms[i]; else view.prismD[i] += (prisms[i] - view.prismD[i]) * Math.min(1, dt * 8);
+          const pm = W.prismMeshes[i];
+          pm.piv.rotation.x = view.whirlT && !rm ? Math.sin(t * (9 + i * 2.3) + i) * 0.9 : -(view.prismD[i] - BAND) * 0.16;
+          const onBand = north && prisms[i] === BAND;
+          pm.h.material.opacity = north ? (onBand ? 0.85 : 0.35) * (i === sel && !done ? 1 : 0.8) : 0.12;
+        }
+        // the pin rises, then leaves
+        const pu = out ? 1 : loose() ? 0.45 : 0;
+        W.pinUp += (pu - W.pinUp) * Math.min(1, dt * (rm ? 99 : 3));
+        W.pin.position.y = 1.42 + W.pinUp * 0.22;
+        W.pin.visible = W.pinUp < 0.97;
+        W.pinGlow.material.opacity = !out && loose() ? 0.4 + 0.25 * Math.sin(t * 4) : (view.hover && view.hover.kind === 'pin' ? 0.35 : 0);
+        // the flame: lit in the opening film, steady afterwards
+        const wick = view.wickT ? clamp((now - view.wickT) / 1500, 0, 1) : 1;
+        const fl = rm ? 1 : 0.9 + 0.1 * Math.sin(t * 11) * Math.sin(t * 4.3);
+        W.flame.material.opacity = 0.5 * wick * fl; W.core.material.opacity = 0.85 * wick; W.flameLight.intensity = 0.8 * wick * fl;
+        // the amber beam and where it lands
+        const a = view.ringA + rockOff, d = dirOf(a);
+        const from = new T.Vector3(d[0] * FACE_R, FACE_Y, d[1] * FACE_R);
+        const nb = Math.pow(Math.max(0, Math.cos(a)), 14);
+        const rr = R - 0.12 - 0.05 * nb;
+        const to = new T.Vector3(d[0] * rr, 2.2 + (DIAL_Y - 2.2) * nb, d[1] * rr);
+        W.beamK += ((wick > 0.2 ? 1 : 0) - W.beamK) * Math.min(1, dt * 3);
+        aimAt(W.beamMesh, from, to, 0.55);
+        W.beamMesh.material.opacity = 0.16 * W.beamK * (north ? 0.45 : 1) * (view.whirlT && !rm ? 0.5 + 0.5 * Math.sin(t * 30) : 1);
+        W.wallGlow.position.copy(to).multiplyScalar(0.985); W.wallGlow.material.opacity = 0.5 * W.beamK * (north ? 0.12 : 1);
+        W.spot.position.copy(from); W.spot.target.position.copy(to); W.spot.target.updateMatrixWorld(); W.spot.intensity = 2.4 * W.beamK * (north ? 0.3 : 1);
+        // the carvings answer the light: the one it lies on glows
+        const lit = mod8(Math.round(a / (Math.PI / 4)));
+        W.bays.forEach((b, k) => {
+          const want = (k === lit ? 1 : 0) * W.beamK + (view.hover && view.hover.kind === 'bay' && view.hover.k === k ? 0.4 : 0) + (k === 0 && view.compassT && now - view.compassT < 6000 ? 0.5 + 0.5 * Math.sin(t * 5) : 0);
+          b.glowK += (want - b.glowK) * Math.min(1, dt * 5);
+          if (b.emb) b.emb.material.emissiveIntensity = 0.05 + 1.2 * b.glowK;
+        });
+        W.dialGlow.material.opacity = (lit === 0 && !north ? 0.35 : 0) * W.beamK + (north ? 0.05 : 0);
+        // the coloured patches the glass throws round the dome
+        W.patches.forEach((p, n) => {
+          const pa = p.a - a * 1 + (rm ? 0 : t * 0.02), e = p.e, DR = R - 0.4;
+          p.s.position.set(Math.sin(pa) * DR * Math.cos(e), WH + 0.3 + 0.82 * DR * Math.sin(e), -Math.cos(pa) * DR * Math.cos(e));
+          p.s.material.opacity = 0.22 * wick * (view.whirlT && !rm ? 1.8 : 1);
+        });
+        // the five rays, from the prisms to the dial
+        const rayK = north ? 1 : 0;
+        for (let i = 0; i < 5; i++) {
+          const pm = W.prismMeshes[i];
+          const src = new T.Vector3(); pm.q.getWorldPosition(src);
+          const tp = trackPos(i, view.prismD[i]);
+          const dst = v3(T, tp);
+          aimAt(W.rays[i], src, dst, 1);
+          W.rays[i].material.opacity = 0.5 * rayK * W.beamK;
+          W.spots[i].position.set(tp[0], tp[1], tp[2] + 0.02);
+          const onBand = north && Math.abs(view.prismD[i] - BAND) < 0.12;
+          W.spots[i].material.opacity = rayK * (onBand ? 0.6 : 0.75);
+          W.spots[i].scale.setScalar(onBand ? 0.17 : 0.13);
+          W.letters[i].material.opacity += ((onBand ? 1 : 0) - W.letters[i].material.opacity) * Math.min(1, dt * 6);
+          // the ghosts of the rays, through the cracked lens: lower, on the six windows of the lintel
+          const gs = answerSeen() && north;
+          const wl = W.winLetters[Math.min(5, i + (i >= 2 ? 1 : 0))];
+          const gp = new T.Vector3(); wl.getWorldPosition(gp);
+          aimAt(W.ghosts[i], src, gp, 0.8);
+          const since = view.answerT ? (now - view.answerT) / 1000 : 9;
+          W.ghosts[i].material.opacity = gs ? 0.35 * (since < 3 && !rm ? 0.6 + 0.4 * Math.sin(since * 9) : 0.7) * W.beamK : 0;
+        }
+        W.winLetters.forEach((m, k) => { const want = answerSeen() && north ? 0.85 : 0; m.material.opacity += (want - m.material.opacity) * Math.min(1, dt * 3); });
+        // the win: bolts, the drawer with the fragment, the door, the terrace
+        const e = sinceWin(now);
+        const boltK = done ? (e >= 99 ? 1 : clamp((e - 0.4) / 2.2, 0, 1)) : 0;
+        W.bolts.forEach((b, n) => { const k = clamp(boltK * 5 - n, 0, 1); b.position.x = -k * 0.75; });
+        const dr = done ? (e >= 99 ? 1 : clamp((e - 1.2) / 1.6, 0, 1)) : 0;
+        W.drawer.position.z = 0.5 + ease(dr) * 0.22;
+        if (W.shard) {
+          W.shard.visible = done && e < 99 && e > 1.2 && e < 10;
+          W.shard.position.set(0, 1.1 + ease(clamp((e - 2.2) / 1.6, 0, 1)) * 0.38, 0.5 + ease(dr) * 0.22);
+          W.shard.rotation.y = rm ? 0 : t * 0.8;
+        }
+        W.shardGlow.position.set(0, 1.35, 0.72);
+        W.shardGlow.material.opacity = done && e > 1.4 && e < 10 ? 0.55 : 0;
+        const dk = done ? (e >= 99 ? 1 : clamp((e - 5.6) / 2.2, 0, 1)) : 0;
+        W.doorOpen = dk;
+        W.leaves[0].rotation.y = ease(dk) * 1.75; W.leaves[1].rotation.y = -ease(dk) * 1.75;
+        W.doorLight.intensity = 1.2 * dk;
+        W.noteGlow.material.opacity = done ? (0.25 + (rm ? 0 : 0.15 * Math.sin(t * 2))) * dk : 0;
+        W.torches.forEach((tc) => { tc.s.material.opacity = 0.75 + (rm ? 0 : 0.25 * Math.sin(t * 7 + tc.ph) * Math.sin(t * 3.1 + tc.ph)); });
+        if (W.sky && W.sky.uniforms && W.sky.uniforms.uTime) W.sky.uniforms.uTime.value = t;
+        // Hermes at the gears, facing the lantern; after the win he walks out onto the terrace behind Aurelia
+        if (W.hermes) {
+          const h = W.hermes;
+          if (done && e >= 6 && e < 99 && !W.hWalk) { W.hWalk = 1; W.hPath = { pts: pathTo([h.position.x, h.position.z], [-0.9, -R - 2.6]), i: 1 }; }
+          let walking = false;
+          if (W.hPath) {
+            const tp = W.hPath.pts[W.hPath.i], dx = tp[0] - h.position.x, dz = tp[1] - h.position.z, d = Math.hypot(dx, dz), st = dt * 2.2;
+            if (d <= st) { h.position.x = tp[0]; h.position.z = tp[1]; W.hPath.i++; if (W.hPath.i >= W.hPath.pts.length) W.hPath = null; }
+            else { h.position.x += dx / d * st; h.position.z += dz / d * st; }
+            if (d > 1e-4) { h.rotation.y += shortTurn(h.rotation.y, faceYaw(dx, dz)) * Math.min(1, dt * 6); walking = true; }
+          }
+          const want = done && e > 5 ? faceYaw(-4 - h.position.x, -40 - h.position.z) : faceYaw(-h.position.x, -0.2 - h.position.z);
+          if (!walking) h.rotation.y += shortTurn(h.rotation.y, want) * Math.min(1, dt * 3);
+          const lp = new T.Vector3(0.35, 1.2, -0.25).applyMatrix4(h.matrixWorld);
+          W.hermesLight.position.copy(lp);
+        }
+        if (W.aurelia) {
+          steerAurelia(false, now);
+          const moving = stepAurelia(dt);
+          if (!moving) {
+            const lookAt = done && e > 7 ? [0.4, -R - 9] : north ? [0, DIAL_Z] : [0, 0];
+            W.aurelia.rotation.y += shortTurn(W.aurelia.rotation.y, faceYaw(lookAt[0] - W.aurelia.position.x, lookAt[1] - W.aurelia.position.z)) * Math.min(1, dt * 3);
+          }
+          W.aurelia.position.y = 0.02;
+          if (W.aurelia.userData.update) W.aurelia.userData.update(t);
+          if (W.aurelia.userData.lampAt) W.aurelia.userData.lampAt.getWorldPosition(W.lampLight.position);
+        }
+        W.ghost.material.opacity = 0.75 + (rm ? 0 : 0.1 * Math.sin(t * 1.3));
+        // dust in the amber beam and round the lantern
+        if (W.dust && !rm) {
+          W.dustAcc += dt * (W.lowPower ? 6 : 12);
+          const n = Math.floor(W.dustAcc); W.dustAcc -= n;
+          for (let i = 0; i < n; i++) {
+            const u = Math.random(), p = from.clone().lerp(to, u);
+            W.dust.emit({ x: p.x + (Math.random() - 0.5) * u * 1.4, y: p.y + (Math.random() - 0.5) * u * 1.4, z: p.z + (Math.random() - 0.5) * u * 1.4 }, 1, { color: 0xffe0b0, size: [0.01, 0.026], speed: [0, 0.03], up: [-0.01, 0.02], gravity: 0, drag: 0.2, life: [2.5, 5], alpha: 0.35, fadeIn: 0.6, spread: 0.05 });
+          }
+        }
+        if (W.fx) W.fx.frame(dt, W.camera);
+        if (W.dust) W.dust.update(dt, W.camera, W.renderer);
+        if (W.sparks) W.sparks.update(dt, W.camera, W.renderer);
+        placeCamera(dt, now, false);
+        placeMarks();
+        if (eyeCovers(now)) return;
+        if (W.fx) W.fx.render(W.scene, W.camera, dt); else W.renderer.render(W.scene, W.camera);
+        if (W.adapt) W.adapt(dt); else if (P.fitSpeed) W.adapt = P.fitSpeed(W.renderer);
+      }
+      function frame(ts) {
+        if (!W || modal.style.display === 'none') return;
+        const dt = lastT ? Math.min(0.05, (ts - lastT) / 1000) : 0.016;
+        lastT = ts;
+        drawFrame(ts, dt);
+        raf = requestAnimationFrame(frame);
+      }
+      function fit() {
+        if (!W || !el.stage) return;
+        const w = el.stage.clientWidth || 800, h = el.stage.clientHeight || 450;
+        W.renderer.setSize(w, h, false);
+        W.camera.aspect = w / Math.max(1, h);
+        W.camera.updateProjectionMatrix();
+      }
+
+      // ---- The moments the scene acts out ----
+      const react = (kind) => { if (W && W.fx && W.fx.gait) W.fx.gait.react(kind); };
+      const aureliaDoes = (kind) => { if (W && W.aurelia && W.aurelia.userData.react) W.aurelia.userData.react(kind); };
+      function subtitle(text, secs, kind) {
+        if (!el.subtitle) return;
+        el.subtitle.textContent = text;
+        el.subtitle.classList.toggle('is-act', kind === 'act');
+        el.subtitle.classList.add('is-on');
+        clearTimeout(subtitle.t);
+        subtitle.t = setTimeout(() => el.subtitle.classList.remove('is-on'), (secs || 4.5) * 1000);
+      }
+      function puff(pos, n, color) {
+        if (!W || !W.sparks || reduced()) return;
+        W.sparks.emit(pos, n, { color: color || 0xb8a890, size: [0.015, 0.04], speed: [0.1, 0.4], up: [-0.05, 0.2], gravity: -0.6, drag: 0.6, life: [0.8, 1.8], alpha: 0.6, fadeIn: 0.05, spread: 0.08 });
+      }
+      function sceneRock(dir) {
+        view.rockT = performance.now(); view.rockDir = dir;
+        eyeRock(dir);
+        react('nod');
+        puff({ x: 0.08, y: 1.45, z: 0.92 }, 14);
+      }
+      function sceneMiss() { react('worry'); aureliaDoes('shake'); if (W && W.fx) W.fx.shake.add(0.01); E.missT = performance.now(); }
+      function sceneKey() { react('wonder'); subtitle('Hermes fits the little winding key into the gear train and turns it once.', 4, 'act'); }
+      function sceneWhirl() {
+        view.whirlFrom = view.ringA; view.whirlT = reduced() ? 0 : performance.now();
+        // without WebGL no frame ends the whirl: it ends by the clock
+        if (!W && view.whirlT) setTimeout(() => { if (view.whirlT) { view.whirlT = 0; view.ringA = ringIdx * Math.PI / 4; render(); } }, 2700);
+        react('flinch');
+        puff({ x: 0.08, y: 1.5, z: 0.92 }, 30);
+        if (W && W.fx) W.fx.shake.add(0.03);
+        subtitle('The pin comes out, and the whole drum spins round on its own. Coloured light whirls over the dome.', 4.8, 'act');
+      }
+      function sceneNorth() {
+        view.northT = performance.now(); E.lockT = view.northT;
+        react('cheer'); aureliaDoes('nod');
+        if (W && W.fx) { W.fx.shake.add(0.02); W.fx.triumph({ x: 0, y: DIAL_Y, z: DIAL_Z + 0.3 }, 0.5); }
+        subtitle('The ring locks. Five thin rays leave the amber glass and fall on the bronze dial, each on its own track.', 5, 'act');
+      }
+      function sceneAligned() {
+        view.alignT = performance.now(); E.bloomT = view.alignT;
+        react('wonder'); aureliaDoes('offer');
+        if (W && W.fx) W.fx.triumph({ x: 0, y: DIAL_Y, z: DIAL_Z + 0.3 }, 0.6);
+      }
+      function sceneWin() {
+        view.winT = performance.now(); view.final = false; E.bloomT = view.winT;
+        // the door, the drawer and the terrace are for the gallery: she steps back from the glass to see them
+        setTimeout(() => eyeClose(true), reduced() ? 0 : 900);
+        react('cheer');
+        if (W && W.fx) W.fx.shake.add(0.02);
+        view.endTimers.forEach(clearTimeout);
+        view.endTimers = [
+          setTimeout(() => { if (W && modal.style.display !== 'none' && W.fx) W.fx.triumph({ x: 0, y: 1.4, z: 0.75 }, 0.8); cue('altarOpen'); }, reduced() ? 0 : 2000),
+          setTimeout(() => { if (modal.style.display !== 'none') cue('hatchOpen'); }, reduced() ? 0 : 6200)
+        ];
+      }
+
+      // ---- The eye-piece: she puts her eye to the glass, and the whole window becomes the kaleidoscope ----
+      // The pattern is drawn from the real state of the lantern. The ring turns it (and tumbles the coloured glass); each prism
+      // owns one ring of eight petals, and the two halves of every petal stand apart by as many notches as its ray stands off
+      // the golden band. A twist of the hand anywhere turns the ring (or rocks it, while the pin holds it); a drag on a petal
+      // turns its prism. Nothing here spells the word: the passage dial does, as it does in the gallery.
+      const TAU = Math.PI * 2, STEP = Math.PI / 4;
+      const PETAL_STEP = 6 * Math.PI / 180;        // how far half a petal stands off its seat for one notch
+      const HAND_STEP = 12 * Math.PI / 180;        // how far the hand turns for one notch: a fine gear, like a vernier
+      const ringAt = (i) => 0.33 + i * 0.125;      // where the petals of prism i sit, as a part of the radius
+      const stagger = (i) => (i % 2) * (STEP / 2); // every other ring sits in the gaps of its neighbours, like a rose
+      const petalWide = (i) => 0.044 + i * 0.009;  // half the width of a whole petal of ring i, as a part of the radius
+      const E = { open: false, openAt: 0, node: null, canvas: null, ctx: null, wedge: null, wctx: null, toggle: null, act: null, cap: null, hideT: 0,
+        low: (navigator.hardwareConcurrency || 4) <= 4, w: 0, h: 0, dpr: 1, cx: 0, cy: 0, R: 1, L: 1, wh: 1, ix: 0, iy: 0, ir: 1,
+        rot: RING_START * STEP, rv: 0, glide: false, po: [0, 0, 0, 0, 0], pv: [0, 0, 0, 0, 0], la: [0, 0, 0, 0, 0], drift: 0, calm: 0, lit: 0,
+        drag: null, raf: 0, last: 0, trueT: [0, 0, 0, 0, 0], missT: 0, bloomT: 0, lockT: 0, rockT: 0, dust: [], chips: null, lesson: '', lessonT: 0 };
+      const EYE_TEXT = {
+        rock: 'Twist the glass one way, then the other.',
+        ring: 'Twist the glass, and the ring turns with your hand.',
+        petal: 'Drag a petal round until its two halves close.'
+      };
+      function eyeBuild() {
+        if (E.node || !el.stage) return;
+        const n = document.createElement('div');
+        n.className = 'lantern-eye'; n.id = 'lantern-eye'; n.hidden = true;
+        n.setAttribute('role', 'group');
+        n.setAttribute('aria-label', 'Looking through the lantern. A twist turns the ring, and a drag on a petal turns its prism. The arrow keys work as they do in the gallery.');
+        n.innerHTML = '<canvas class="lantern-eye-canvas" aria-hidden="true"></canvas>'
+          + '<button type="button" class="lantern-eye-act" hidden></button>'
+          + '<div class="lantern-eye-cap" aria-hidden="true"></div>';
+        el.stage.insertBefore(n, el.marks ? el.marks.nextSibling : null);
+        E.node = n; E.canvas = n.querySelector('canvas'); E.ctx = E.canvas.getContext('2d');
+        E.act = n.querySelector('.lantern-eye-act'); E.cap = n.querySelector('.lantern-eye-cap');
+        E.wedge = document.createElement('canvas'); E.wctx = E.wedge.getContext('2d');
+        const t = document.createElement('button');
+        t.type = 'button'; t.className = 'chasm3d-btn lantern-eye-toggle'; t.id = 'btn-lantern-eye';
+        t.setAttribute('aria-pressed', 'false');
+        el.stage.appendChild(t);
+        E.toggle = t;
+        t.addEventListener('click', () => { if (E.open) eyeClose(); else eyeOpen(); });
+        E.act.addEventListener('click', () => { const a = E.act.dataset.act; if (a === 'lift') liftPin(false); else if (a === 'rest') rest(); });
+        E.canvas.addEventListener('pointerdown', eyeDown);
+        E.canvas.addEventListener('pointermove', eyeMove);
+        E.canvas.addEventListener('pointerup', eyeUp);
+        E.canvas.addEventListener('pointercancel', eyeUp);
+        E.canvas.addEventListener('lostpointercapture', eyeUp);
+        if ('ResizeObserver' in window) new ResizeObserver(() => { if (E.open) eyeFit(); }).observe(el.stage);
+        // the glass: chips of colour, each with its own slow way of tumbling
+        let s = 2707;
+        const rnd = () => { s = (s + 0x6D2B79F5) | 0; let v = Math.imul(s ^ (s >>> 15), 1 | s); v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v; return ((v ^ (v >>> 14)) >>> 0) / 4294967296; };
+        const cols = ['#ff6b5a', '#ffa94d', '#ffe066', '#8ce99a', '#74c0fc', '#b197fc', '#f783ac'];
+        E.chips = [];
+        for (let k = 0; k < (E.low ? 26 : 38); k++) {
+          E.chips.push({ u: Math.pow(rnd(), 0.75), a: rnd(), s: 0.05 + rnd() * 0.1, c: cols[k % cols.length], sp: (rnd() - 0.5) * 2.4, p1: rnd() * TAU, p2: rnd() * TAU,
+            k1: 0.5 + rnd(), k2: 0.4 + rnd() * 0.8, n: k % 3 === 0 ? 4 : 3, al: 0.26 + rnd() * 0.3 });
+        }
+      }
+      function eyeFit() {
+        if (!E.node || !el.stage) return;
+        const w = el.stage.clientWidth || 800, h = el.stage.clientHeight || 450;
+        E.w = w; E.h = h; E.dpr = Math.min(window.devicePixelRatio || 1, E.low ? 1 : 1.5);
+        E.canvas.width = Math.round(w * E.dpr); E.canvas.height = Math.round(h * E.dpr);
+        if (w / h > 1.15) {            // a wide window: the rose in the middle, the place where the light falls in the corner
+          E.cx = w / 2; E.cy = h / 2; E.R = Math.max(60, Math.min(w, h) / 2 - 22);
+          E.ir = clamp(E.R * 0.27, 54, 100); E.ix = w - E.ir - 24; E.iy = h - E.ir - 26;
+        } else {                       // a tall window: the rose above, the place where the light falls below it
+          E.ir = clamp(w * 0.175, 48, 78);
+          E.R = Math.max(60, Math.min(w / 2 - 8, (h - 8 - 28 - 2 * E.ir - 62) / 2));
+          E.cx = w / 2; E.cy = 8 + E.R; E.ix = w / 2; E.iy = h - 62 - E.ir;
+        }
+        E.L = Math.ceil(Math.max(Math.hypot(E.cx, E.cy), Math.hypot(w - E.cx, E.cy), Math.hypot(E.cx, h - E.cy), Math.hypot(w - E.cx, h - E.cy))) + 4;
+        E.rim = clamp(E.R * 0.068, 20, 28);
+        E.wh = Math.ceil(E.L * Math.tan(Math.PI / 8)) + 6;
+        E.wedge.width = Math.round((E.L + 6) * E.dpr); E.wedge.height = Math.round(E.wh * E.dpr);
+        const d = Math.round(clamp(E.R * 0.34, 56, 96));
+        E.act.style.left = E.cx + 'px'; E.act.style.top = E.cy + 'px'; E.act.style.setProperty('--d', d + 'px');
+        E.node.classList.toggle('is-tall', w / h <= 1.15);
+        E.cap.style.top = w / h <= 1.15 ? Math.round(E.cy + E.R * 0.7) + 'px' : '';
+      }
+      function eyeSnap() {
+        E.rot = ringIdx * STEP; E.rv = 0; E.glide = false; E.drag = null;
+        for (let i = 0; i < 5; i++) { E.po[i] = prisms[i] - BAND; E.pv[i] = 0; E.la[i] = northSet() && prisms[i] === BAND ? 1 : 0; }
+        E.calm = eyeCalm(); E.dust = [];
+      }
+      const eyeCovers = (now) => E.open && now - E.openAt > 420;
+      const eyeCalm = () => (isDone() ? 1 : northSet() ? prisms.filter((v) => v === BAND).length / 5 : 0);
+      function eyeOpen() {
+        eyeBuild();
+        if (E.open || !E.node || modal.style.display === 'none' || (cine && cine.active) || (el.howto && !el.howto.hidden)) return false;
+        E.open = true; E.openAt = performance.now();
+        clearTimeout(E.hideT);
+        E.node.hidden = false;
+        eyeFit(); eyeSnap();
+        void E.node.offsetWidth;
+        E.node.classList.add('is-open');
+        el.stage.classList.add('is-eye');
+        if (!snd('lens_slide', { volume: 0.6 })) cue('lens');
+        E.last = 0; cancelAnimationFrame(E.raf);
+        eyeSync();
+        eyeDraw(E.openAt, 0.016);
+        E.raf = requestAnimationFrame(eyeFrame);
+        return true;
+      }
+      function eyeClose(quiet) {
+        if (!E.open) return false;
+        E.open = false; E.drag = null;
+        cancelAnimationFrame(E.raf);
+        E.node.classList.remove('is-open');
+        el.stage.classList.remove('is-eye');
+        E.canvas.classList.remove('is-grab');
+        clearTimeout(E.hideT);
+        E.hideT = setTimeout(() => { if (!E.open && E.node) E.node.hidden = true; }, reduced() ? 0 : 340);
+        if (!quiet && !snd('lens_slide', { volume: 0.45, rate: 0.85 })) cue('lens');
+        eyeSync();
+        return true;
+      }
+      // what the ghost hand has to teach now, if anything
+      function eyeLesson() {
+        if (!E.open || isDone() || view.whirlT) return '';
+        if (!pinOut()) return get(KEYS.gesture) === 'true' || loose() ? '' : 'rock';
+        if (!northSet()) return get(KEYS.gesture) === 'true' ? '' : 'ring';
+        return get(KEYS.petal) === 'true' || aligned() ? '' : 'petal';
+      }
+      function eyeSync() {
+        if (!E.node) return;
+        const label = E.open ? '↩ Step back' : '👁 Look through the lantern';
+        if (E.toggle.textContent !== label) E.toggle.textContent = label;
+        E.toggle.setAttribute('aria-pressed', String(E.open));
+        E.toggle.classList.toggle('is-call', !E.open && !isDone() && get(KEYS.gesture) !== 'true');
+        const act = E.open && !view.whirlT && !isDone() ? (!pinOut() ? (loose() ? 'lift' : '') : !northSet() ? 'rest' : '') : '';
+        if ((E.act.dataset.act || '') !== act) {
+          E.act.dataset.act = act;
+          E.act.hidden = !act;
+          E.act.innerHTML = act === 'lift' ? '<b aria-hidden="true">✋</b><span>Lift the pin</span>' : act === 'rest' ? '<b aria-hidden="true">✦</b><span>Rest here</span>' : '';
+          E.act.setAttribute('aria-label', act === 'lift' ? 'Lift out the iron pin' : 'Let the light rest here');
+        }
+        const lesson = eyeLesson();
+        if (lesson !== E.lesson) {
+          E.lesson = lesson; E.lessonT = performance.now();
+          if (lesson) E.cap.textContent = EYE_TEXT[lesson];
+          E.cap.classList.toggle('is-on', !!lesson);
+        }
+      }
+      // she did it with her own hand: the ghost hand has nothing left to show
+      function eyeDid(kind) {
+        if (kind === 'petal' && get(KEYS.petal) !== 'true') set(KEYS.petal, 'true');
+        if (get(KEYS.gesture) !== 'true') set(KEYS.gesture, 'true');
+        eyeSync();
+      }
+      function eyeTrue(i) { E.trueT[i] = performance.now(); }
+      function eyeRock(dir) {
+        E.rockT = performance.now();
+        if (!E.open || reduced()) return;
+        if (!E.drag) E.rv += dir * 1.1;
+        for (let k = 0; k < 16; k++) E.dust.push({ x: (Math.random() - 0.5) * E.R * 0.3, y: (Math.random() - 0.5) * E.R * 0.12, vx: (Math.random() - 0.5) * 30 + dir * 18, vy: 10 + Math.random() * 50, t: 0, life: 0.9 + Math.random() * 0.9 });
+      }
+
+      // ---- the hand on the glass ----
+      function eyePoint(e) {
+        const r = E.canvas.getBoundingClientRect(), x = e.clientX - r.left - E.cx, y = e.clientY - r.top - E.cy;
+        return { x, y, r: Math.hypot(x, y), a: Math.atan2(y, x), px: e.clientX - r.left, py: e.clientY - r.top };
+      }
+      // where the middle of one half of a petal is: ring i, petal k, half s (+1 the half that leans clockwise, -1 its twin)
+      function eyeLobe(i, k, s) {
+        const a = E.rot - Math.PI / 2 + k * STEP + stagger(i) + s * (E.po[i] * PETAL_STEP + 0.45 * petalWide(i) / ringAt(i)), r = E.R * ringAt(i);
+        return { i, k, s, a, x: Math.cos(a) * r, y: Math.sin(a) * r };
+      }
+      function eyeHit(p) {
+        let best = null, bd = 1e9;
+        for (let i = 0; i < 5; i++) for (let k = 0; k < 8; k++) for (let s = -1; s <= 1; s += 2) {
+          const l = eyeLobe(i, k, s), d = Math.hypot(l.x - p.x, l.y - p.y);
+          if (d < bd) { bd = d; best = l; }
+        }
+        if (best && bd <= Math.max(24, E.R * 0.085)) {
+          const tw = eyeLobe(best.i, (best.k + best.s + 8) % 8, -best.s);
+          best.twin = Math.abs(Math.hypot(tw.x - p.x, tw.y - p.y) - bd) < Math.max(10, E.R * 0.04);
+          return best;
+        }
+        // between two petals: the ring of petals at that distance from the heart, by its nearest half
+        const gap = E.R * 0.125, f = (p.r / E.R - ringAt(0)) / 0.125, i = Math.round(f);
+        if (i < 0 || i > 4 || Math.abs(f - i) * gap > Math.max(gap * 0.5, 16)) return null;
+        best = null; bd = 1e9;
+        for (let k = 0; k < 8; k++) for (let s = -1; s <= 1; s += 2) {
+          const l = eyeLobe(i, k, s), d = Math.hypot(l.x - p.x, l.y - p.y);
+          if (d < bd) { bd = d; best = l; }
+        }
+        return best;
+      }
+      function eyeDetents() {
+        if (!pinOut() || northSet() || view.whirlT) return 0;
+        let n = 0;
+        while (E.rot - ringIdx * STEP > STEP * 0.56 && n < 16) { turnRing(1); n++; }
+        while (ringIdx * STEP - E.rot > STEP * 0.56 && n < 16) { turnRing(-1); n++; }
+        return n;
+      }
+      function eyeDown(e) {
+        if (!E.open || E.drag || view.whirlT || (cine && cine.active)) return;
+        if (e.button != null && e.button > 0) return;
+        const p = eyePoint(e);
+        e.preventDefault();
+        const d = { id: e.pointerId, kind: isDone() ? 'locked' : !pinOut() ? 'rock' : !northSet() ? 'ring' : 'prism', a: p.r >= 14 ? p.a : null, acc: 0, rot0: E.rot, hist: [], fired: 0, ext: 0 };
+        if (d.kind === 'prism') {
+          const h = eyeHit(p);
+          if (h) { d.i = h.i; d.s = h.s; d.twin = !!h.twin; d.o0 = E.po[h.i]; sel = h.i; paintPrisms(); } else d.kind = 'locked';
+        }
+        E.drag = d; E.glide = false; E.rv = 0;
+        try { E.canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        E.canvas.classList.add('is-grab');
+        if (el.stage) el.stage.focus({ preventScroll: true });
+      }
+      function eyeMove(e) {
+        const d = E.drag;
+        if (!d || d.id !== e.pointerId) return;
+        const p = eyePoint(e);
+        if (p.r < 14) return;                       // too near the heart to say which way the hand turns
+        if (d.a == null) { d.a = p.a; return; }
+        let da = p.a - d.a;
+        while (da > Math.PI) da -= TAU;
+        while (da < -Math.PI) da += TAU;
+        d.a = p.a; d.acc += da;
+        const now = performance.now();
+        d.hist.push([now, d.acc]);
+        while (d.hist.length > 2 && now - d.hist[0][0] > 90) d.hist.shift();
+        if (d.kind === 'ring') {
+          E.rot = d.rot0 + d.acc;                   // the glass under her hand, turn for turn
+          if (eyeDetents()) eyeDid('ring');
+        } else if (d.kind === 'rock') {
+          E.rot = d.rot0 + 0.11 * Math.tanh(d.acc / 0.4);   // the pin lets the ring give a finger's width, no more
+          if (loose()) return;
+          const TH = 0.2;
+          if (!d.fired) {
+            if (Math.abs(d.acc) > TH) { d.fired = d.acc > 0 ? 1 : -1; d.ext = d.acc; rock(d.fired); eyeDid('ring'); }
+          } else if ((d.acc - d.ext) * d.fired > 0) d.ext = d.acc;
+          else if ((d.ext - d.acc) * d.fired > TH) { d.fired = -d.fired; d.ext = d.acc; rock(d.fired); }
+        } else if (d.kind === 'prism') {
+          if (d.twin && Math.abs(d.acc) > 0.03) { d.twin = false; if (Math.abs(d.o0 + d.s * d.acc / HAND_STEP) > BAND) d.s = -d.s; }
+          let o = d.o0 + d.s * d.acc / HAND_STEP;
+          if (o > BAND) o = BAND + 0.28 * Math.tanh((o - BAND) / 0.6);
+          else if (o < -BAND) o = -BAND - 0.28 * Math.tanh((-BAND - o) / 0.6);
+          E.po[d.i] = o; E.pv[d.i] = 0;
+          let n = 0;
+          while (o - (prisms[d.i] - BAND) > 0.56 && n < 7) { turnPrism(d.i, 1); n++; }
+          while ((prisms[d.i] - BAND) - o > 0.56 && n < 7) { turnPrism(d.i, -1); n++; }
+          if (n) eyeDid('petal');
+        } else E.rot = d.rot0 + 0.045 * Math.tanh(d.acc / 0.3);   // locked: it gives a hair and comes back
+      }
+      function eyeUp(e) {
+        const d = E.drag;
+        if (!d || d.id !== e.pointerId) return;
+        E.drag = null;
+        E.canvas.classList.remove('is-grab');
+        if (d.kind === 'ring' && !reduced()) {      // a flick carries the ring on, arch after arch, until the brass slows it
+          const h = d.hist;
+          let v = 0;
+          if (h.length >= 2 && performance.now() - h[h.length - 1][0] < 80) { const dt = (h[h.length - 1][0] - h[0][0]) / 1000; if (dt > 0.012) v = (h[h.length - 1][1] - h[0][1]) / dt; }
+          E.rv = clamp(v, -11, 11);
+          E.glide = Math.abs(E.rv) > 2.6;
+        }
+      }
+      function eyeStep(dt, now) {
+        const rm = reduced(), d = E.drag;
+        if (view.whirlT) {
+          if (!W) { const u = clamp((now - view.whirlT) / 2600, 0, 1); view.ringA = view.whirlFrom + (ringIdx * STEP - view.whirlFrom) * (1 - Math.pow(1 - u, 3)); }
+          E.rot = view.ringA; E.rv = 0; E.glide = false;
+        } else if (!d || d.kind === 'prism') {
+          const target = ringIdx * STEP;
+          if (rm) { E.rot = target; E.rv = 0; E.glide = false; }
+          else if (E.glide) {
+            E.rot += E.rv * dt; E.rv *= Math.exp(-dt * 2.4);
+            eyeDetents();
+            if (Math.abs(E.rv) < 1.5 || !pinOut() || northSet()) E.glide = false;
+          } else { E.rv += (-110 * (E.rot - target) - 14 * E.rv) * dt; E.rot += E.rv * dt; }
+        }
+        for (let i = 0; i < 5; i++) {
+          const target = prisms[i] - BAND;
+          if (!(d && d.kind === 'prism' && d.i === i)) {
+            if (rm) { E.po[i] = target; E.pv[i] = 0; }
+            else { E.pv[i] += (-170 * (E.po[i] - target) - 15 * E.pv[i]) * dt; E.po[i] += E.pv[i] * dt; }
+          }
+          const on = northSet() && Math.abs(E.po[i]) < 0.14 && target === 0;
+          E.la[i] = rm ? (on ? 1 : 0) : E.la[i] + ((on ? 1 : 0) - E.la[i]) * Math.min(1, dt * 6);
+        }
+        const calm = eyeCalm();
+        E.calm = rm ? calm : E.calm + (calm - E.calm) * Math.min(1, dt * 2.5);
+        const litWant = !pinOut() ? 0.55 : northSet() ? 1 : 0.75;
+        E.lit += (litWant - E.lit) * Math.min(1, dt * 3);
+        if (!rm) E.drift += dt * 0.2 * (1 - E.calm) * (view.whirlT ? 6 : 1);
+        if (E.dust.length) {
+          E.dust.forEach((p) => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; });
+          E.dust = E.dust.filter((p) => p.t < p.life);
+        }
+      }
+
+      // ---- the picture in the glass ----
+      function eyeLeaf(g, r, len, wid, side) {
+        // half of a petal: its straight edge lies on the petal's own line, and it bellies out to one side
+        g.beginPath();
+        g.moveTo(r - len / 2, 0);
+        g.bezierCurveTo(r - len / 5, side * wid * 1.3, r + len / 4, side * wid * 1.15, r + len / 2, 0);
+        g.closePath();
+      }
+      function eyeWedge(tum) {
+        const g = E.wctx, L = E.L, R = E.R, A = Math.PI / 8;
+        g.setTransform(E.dpr, 0, 0, E.dpr, 3 * E.dpr, 3 * E.dpr);
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+        g.clearRect(-3, -3, L + 6, E.wh);
+        g.save();
+        g.beginPath(); g.moveTo(-2, -1); g.lineTo(L + 1, -1); g.lineTo(L + 1, (L + 1) * Math.tan(A) + 1); g.lineTo(-2, 1); g.closePath(); g.clip();
+        const bg = g.createRadialGradient(0, 0, 0, 0, 0, L);
+        bg.addColorStop(0, '#4a2a10'); bg.addColorStop(Math.min(0.9, 0.3 * R / L), '#26142c'); bg.addColorStop(Math.min(0.95, R / L), '#140b20'); bg.addColorStop(1, '#07050d');
+        g.fillStyle = bg; g.fillRect(-3, -3, L + 6, E.wh + 3);
+        g.globalCompositeOperation = 'lighter';
+        const far = L / R - 0.1, gain = E.lit * (northSet() ? 0.62 : 1) * (1 - 0.3 * E.calm);
+        E.chips.forEach((c) => {
+          const rr = (0.1 + c.u * far + 0.05 * Math.sin(tum * c.k1 + c.p1)) * R, ph = (c.a * 1.3 - 0.15 + 0.3 * Math.sin(tum * c.k2 + c.p2)) * A;
+          const x = Math.cos(ph) * rr, y = Math.sin(ph) * rr, sz = c.s * R * (0.8 + 0.5 * rr / R), rot = tum * c.sp + c.p1;
+          g.globalAlpha = c.al * gain * (rr > R ? 0.6 : 1);
+          g.fillStyle = c.c;
+          g.beginPath();
+          for (let k = 0; k < c.n; k++) { const a = rot + k * TAU / c.n, q = k % 2 && c.n === 4 ? 0.6 : 1; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * sz * q, y + Math.sin(a) * sz * q); }
+          g.closePath(); g.fill();
+        });
+        g.restore();
+      }
+      function eyeDraw(now, dt) {
+        const g = E.ctx;
+        if (!g || !E.w) return;
+        const t = now / 1000, rm = reduced(), w = E.w, h = E.h, cx = E.cx, cy = E.cy, R = E.R, done = isDone(), out = pinOut(), north = northSet(), d = E.drag;
+        const since = (t0) => (t0 ? (now - t0) / 1000 : 99);
+        const miss = since(E.missT), shake = miss < 0.4 && !rm ? Math.sin(miss * 60) * 0.012 * (1 - miss / 0.4) : 0;
+        const rot = E.rot + shake - Math.PI / 2;
+        eyeWedge(E.rot * 1.7 + E.drift);
+        g.setTransform(E.dpr, 0, 0, E.dpr, 0, 0);
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+        g.fillStyle = '#07050d'; g.fillRect(0, 0, w, h);
+        // the glass, sixteen times: eight sides, and each side with its own reflection
+        g.save();
+        g.translate(cx, cy); g.rotate(rot);
+        const ww = E.wedge.width / E.dpr, wh = E.wedge.height / E.dpr;
+        for (let k = 0; k < 8; k++) {
+          g.drawImage(E.wedge, -3, -3, ww, wh);
+          g.scale(1, -1); g.drawImage(E.wedge, -3, -3, ww, wh); g.scale(1, -1);
+          g.rotate(STEP);
+        }
+        // the lines where the mirrors meet
+        g.strokeStyle = 'rgba(255,240,210,0.07)'; g.lineWidth = 1;
+        g.beginPath();
+        for (let k = 0; k < 16; k++) { const a = k * STEP / 2; g.moveTo(Math.cos(a) * R * 0.2, Math.sin(a) * R * 0.2); g.lineTo(Math.cos(a) * E.L, Math.sin(a) * E.L); }
+        g.stroke();
+        // the amber light: from the flame, through the amber side, toward the arch it lies on
+        g.globalCompositeOperation = 'lighter';
+        const beam = g.createRadialGradient(0, 0, R * 0.1, 0, 0, R);
+        beam.addColorStop(0, 'rgba(255,190,96,0.34)'); beam.addColorStop(1, 'rgba(255,176,80,0.1)');
+        g.fillStyle = beam; g.globalAlpha = (north ? 0.5 : 1) * (view.whirlT && !rm ? 0.6 + 0.4 * Math.sin(t * 30) : 1);
+        g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R - E.rim - 2, -0.2, 0.2); g.closePath(); g.fill();
+        // the five rings of petals, one for each prism: stained glass, each half with its own lead line
+        const bloom = since(E.bloomT), lock = since(E.lockT);
+        for (let i = 0; i < 5; i++) {
+          const o = view.whirlT && !rm ? Math.sin(t * (9 + i * 2.3) + i) * 3 : E.po[i];
+          const r = R * ringAt(i), len = R * 0.19, wid = R * petalWide(i), isTrue = north && prisms[i] === BAND && Math.abs(o) < 0.2;
+          const held = d && d.kind === 'prism' && d.i === i, pulse = since(E.trueT[i]);
+          const live = north ? (isTrue ? 1 : held ? 1 : 0.8 + (rm ? 0 : 0.08 * Math.sin(t * (2.3 + i * 0.4) + i))) * (d && d.kind === 'prism' && !held ? 0.55 : 1) : 0.22;
+          if (north && !done && !isTrue) {           // the seats: where each petal belongs, drawn in gold
+            g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+            g.strokeStyle = 'rgba(255,232,160,' + (held ? 0.95 : 0.6) + ')'; g.lineWidth = held ? 2 : 1.4; g.setLineDash([4, 4]);
+            for (let k = 0; k < 8; k++) {
+              g.save(); g.rotate(k * STEP + stagger(i));
+              g.beginPath(); g.moveTo(r - len / 2, 0);
+              g.bezierCurveTo(r - len / 5, wid * 1.3, r + len / 4, wid * 1.15, r + len / 2, 0);
+              g.bezierCurveTo(r + len / 4, -wid * 1.15, r - len / 5, -wid * 1.3, r - len / 2, 0);
+              g.stroke(); g.restore();
+            }
+            g.setLineDash([]);
+          }
+          for (let k = 0; k < 8; k++) {
+            const base = k * STEP + stagger(i), jit = !north || isTrue || rm || held ? 0 : 0.014 * Math.sin(t * (1.7 + i * 0.31) + k * 1.9);
+            for (let s = -1; s <= 1; s += 2) {
+              g.save();
+              g.rotate(base + s * (o * PETAL_STEP + jit));
+              if (isTrue) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.3; g.fillStyle = COLORS[i]; eyeLeaf(g, r, len * 1.3, wid * 1.6, s); g.fill(); }
+              g.globalCompositeOperation = 'source-over';
+              g.globalAlpha = live * (isTrue ? 0.96 : 0.74); g.fillStyle = COLORS[i]; eyeLeaf(g, r, len, wid, s); g.fill();
+              if (north) { g.globalAlpha = live * (isTrue ? 0.0 : 0.6); g.strokeStyle = '#fff6dc'; g.lineWidth = 1.1; g.stroke(); }
+              if (isTrue) { g.globalAlpha = 0.55; g.fillStyle = '#fff6dc'; eyeLeaf(g, r, len * 0.56, wid * 0.36, s); g.fill(); }
+              g.restore();
+            }
+          }
+          g.globalCompositeOperation = 'lighter';
+          if (pulse < 0.9 && !rm) {                  // a prism sits true: its ring answers
+            g.globalAlpha = (1 - pulse / 0.9) * 0.7; g.strokeStyle = COLORS[i]; g.lineWidth = 3 + pulse * 14;
+            g.beginPath(); g.arc(0, 0, r + pulse * R * 0.05, 0, TAU); g.stroke();
+          }
+          if (!held && i === sel && north && !done && document.activeElement === el.stage) {   // the prism the arrow keys hold
+            g.globalAlpha = 0.5; g.strokeStyle = COLORS[i]; g.lineWidth = 1; g.setLineDash([3, 5]);
+            g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); g.setLineDash([]);
+          }
+        }
+        // the flame at the heart
+        const fl = rm ? 1 : 0.92 + 0.08 * Math.sin(t * 11) * Math.sin(t * 4.3);
+        const heart = g.createRadialGradient(0, 0, 0, 0, 0, R * 0.26);
+        heart.addColorStop(0, 'rgba(255,244,216,0.95)'); heart.addColorStop(0.28, 'rgba(255,200,120,0.6)'); heart.addColorStop(1, 'rgba(255,170,80,0)');
+        g.globalAlpha = fl; g.fillStyle = heart; g.beginPath(); g.arc(0, 0, R * 0.26, 0, TAU); g.fill();
+        if (bloom < 1.6 && !rm) {                    // the rose closes: one breath of gold over the whole glass
+          const b = g.createRadialGradient(0, 0, 0, 0, 0, R);
+          b.addColorStop(0, 'rgba(255,240,200,0.9)'); b.addColorStop(1, 'rgba(255,200,120,0)');
+          g.globalAlpha = (1 - bloom / 1.6) * 0.55; g.fillStyle = b; g.beginPath(); g.arc(0, 0, R * (0.5 + bloom * 0.4), 0, TAU); g.fill();
+        }
+        if (lock < 1.2 && !rm) {
+          g.globalAlpha = (1 - lock / 1.2) * 0.6; g.strokeStyle = '#ffd890'; g.lineWidth = 4 + lock * 10;
+          g.beginPath(); g.arc(0, 0, R * (0.3 + lock * 0.55), 0, TAU); g.stroke();
+        }
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+        // the toothed brass ring turns with the glass
+        g.strokeStyle = '#c99a3b'; g.lineWidth = 2;
+        g.beginPath();
+        for (let k = 0; k < 72; k++) { const a = k * TAU / 72; g.moveTo(Math.cos(a) * (R + 1), Math.sin(a) * (R + 1)); g.lineTo(Math.cos(a) * (R + 6), Math.sin(a) * (R + 6)); }
+        g.stroke();
+        g.fillStyle = '#ffe9a8'; g.beginPath(); g.moveTo(R - E.rim - 3, 0); g.lineTo(R - E.rim - 14, -6); g.lineTo(R - E.rim - 14, 6); g.closePath(); g.fill();
+        g.restore();
+
+        // Part I: the iron pin lies across the gears, a shadow over the heart
+        if (!out || W && W.pinUp < 0.97 && out && !rm) {
+          const up = out ? 1 : loose() ? 0.45 : 0, rk = since(E.rockT), wob = rk < 0.9 && !rm ? Math.sin(rk * 22) * 0.1 * Math.exp(-rk * 4) : 0;
+          g.save(); g.translate(cx, cy - up * R * 0.07); g.rotate(-0.42 + wob + rocks * 0.07);
+          g.globalAlpha = out ? 0.4 : 1;
+          g.strokeStyle = 'rgba(8,6,8,0.92)'; g.lineCap = 'round'; g.lineWidth = Math.max(5, R * 0.035);
+          g.beginPath(); g.moveTo(-R * 0.2, 0); g.lineTo(R * 0.17, 0); g.stroke();
+          g.lineWidth = Math.max(3, R * 0.02); g.beginPath(); g.arc(R * 0.215, 0, R * 0.045, 0, TAU); g.stroke();
+          if (loose() && !out) { g.strokeStyle = 'rgba(255,224,160,' + (0.5 + (rm ? 0 : 0.3 * Math.sin(t * 4))) + ')'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-R * 0.2, -4); g.lineTo(R * 0.17, -4); g.stroke(); }
+          g.restore();
+        }
+        if (E.dust.length) {
+          g.fillStyle = '#d8c8a8';
+          E.dust.forEach((p) => { g.globalAlpha = 0.7 * (1 - p.t / p.life); g.beginPath(); g.arc(cx + p.x, cy + p.y, 1.6, 0, TAU); g.fill(); });
+          g.globalAlpha = 1;
+        }
+
+        // outside the eye-piece the glass goes on, darker; the gallery's eight arches stand round the rim, each with its carving
+        g.fillStyle = 'rgba(5,3,9,0.6)';
+        g.beginPath(); g.rect(0, 0, w, h); g.arc(cx, cy, R + 7, 0, TAU, true); g.fill('evenodd');
+        if (miss < 0.4) { g.fillStyle = 'rgba(60,0,0,' + (0.3 * (1 - miss / 0.4)).toFixed(3) + ')'; g.fillRect(0, 0, w, h); }
+        const rim = E.rim, rimR = R - rim / 2 - 1;
+        g.lineWidth = rim; g.strokeStyle = 'rgba(22,13,6,0.88)'; g.beginPath(); g.arc(cx, cy, rimR, 0, TAU); g.stroke();
+        g.lineWidth = 1.5; g.strokeStyle = '#c99a3b';
+        g.beginPath(); g.arc(cx, cy, R - rim - 1, 0, TAU); g.stroke();
+        g.beginPath(); g.arc(cx, cy, R - 1, 0, TAU); g.stroke();
+        const litBay = mod8(Math.round(E.rot / STEP)), near = 1 - Math.min(1, Math.abs(E.rot / STEP - Math.round(E.rot / STEP)) * 2.4);
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        BAYS.forEach((b, k) => {
+          const a = -Math.PI / 2 + k * STEP, x = cx + Math.cos(a) * rimR, y = cy + Math.sin(a) * rimR, on = k === litBay && !view.whirlT;
+          if (on) {
+            const gl = g.createRadialGradient(x, y, 0, x, y, rim);
+            gl.addColorStop(0, 'rgba(255,224,150,' + (0.6 + 0.4 * near).toFixed(2) + ')'); gl.addColorStop(0.55, 'rgba(255,200,110,' + (0.45 + 0.4 * near).toFixed(2) + ')'); gl.addColorStop(1, 'rgba(255,190,96,0)');
+            g.fillStyle = gl; g.beginPath(); g.arc(x, y, rim, 0, TAU); g.fill();
+          }
+          g.fillStyle = on ? '#2c1a0b' : '#d4b878';
+          g.font = Math.round(rim * (b.em === 'stair' ? 0.5 : 0.72)) + 'px Georgia, serif';
+          g.fillText(b.mark, x, y + 1);
+        });
+        eyeInset(g, t, litBay, near);
+        eyeGhost(g, now);
+      }
+      // the place where the light falls: the arch it lies on, and, once it rests on the north door, the passage dial
+      function eyeInset(g, t, litBay, near) {
+        const x = E.ix, y = E.iy, r = E.ir, north = northSet(), rm = reduced();
+        g.save();
+        g.translate(x, y);
+        g.fillStyle = 'rgba(243,212,138,0.92)'; g.font = '700 ' + Math.max(9, Math.round(r * 0.13)) + 'px Cinzel, Georgia, serif';
+        g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+        g.fillText('WHERE THE LIGHT FALLS', 0, -r - 9);
+        g.beginPath(); g.arc(0, 0, r, 0, TAU); g.save(); g.clip();
+        if (!north) {
+          const b = BAYS[litBay], st = g.createLinearGradient(0, -r, 0, r);
+          st.addColorStop(0, '#4a3e40'); st.addColorStop(1, '#2a2226');
+          g.fillStyle = st; g.fillRect(-r, -r, 2 * r, 2 * r);
+          g.strokeStyle = 'rgba(20,14,16,0.5)'; g.lineWidth = 1;
+          for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(-r, k * r * 0.3); g.lineTo(r, k * r * 0.3); g.stroke(); }
+          const aw = r * 0.42, top = -r * 0.12, bot = r * 1.02;
+          g.beginPath(); g.moveTo(-aw, bot); g.lineTo(-aw, top); g.arc(0, top, aw, Math.PI, 0); g.lineTo(aw, bot); g.closePath();
+          if (b.em === 'stair') { const sg = g.createLinearGradient(0, top - aw, 0, bot); sg.addColorStop(0, '#0a0706'); sg.addColorStop(0.55, '#1a0e08'); sg.addColorStop(1, '#6a3c1a'); g.fillStyle = sg; }
+          else g.fillStyle = b.em === 'lily' ? '#3a2416' : '#08060a';
+          g.fill(); g.strokeStyle = '#8a7868'; g.lineWidth = Math.max(2, r * 0.05); g.stroke();
+          if (b.em === 'stair') {
+            g.fillStyle = 'rgba(255,170,90,0.5)';
+            for (let k = 0; k < 5; k++) g.fillRect(-aw * 0.8 + k * 2, r * 0.3 + k * r * 0.13, aw * 1.6 - k * 4, 2);
+          } else if (b.em === 'lily') {              // the door to the northern terrace, with the bronze dial on it
+            g.strokeStyle = '#1a0e06'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, r * 0.2); g.lineTo(0, bot); g.stroke();
+            g.fillStyle = '#8a5a2a'; g.strokeStyle = '#d9b060'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, top + r * 0.02, aw * 0.5, 0, TAU); g.fill(); g.stroke();
+          }
+          if (b.em !== 'stair') {
+            g.fillStyle = '#6e5e56'; g.fillRect(-r * 0.17, top - aw - r * 0.36, r * 0.34, r * 0.34);
+            g.fillStyle = '#f0d488'; g.font = Math.round(r * 0.28) + 'px Georgia, serif'; g.textBaseline = 'middle';
+            g.fillText(b.mark, 0, top - aw - r * 0.18);
+          }
+          g.globalCompositeOperation = 'lighter';
+          const am = g.createRadialGradient(0, r * 0.1, 0, 0, r * 0.1, r * 1.05);
+          am.addColorStop(0, 'rgba(255,184,96,' + (0.16 + 0.34 * near).toFixed(2) + ')'); am.addColorStop(1, 'rgba(255,176,80,0)');
+          g.fillStyle = am; g.fillRect(-r, -r, 2 * r, 2 * r);
+          g.globalCompositeOperation = 'source-over';
+        } else {
+          const bz = g.createRadialGradient(-r * 0.2, -r * 0.3, 2, 0, 0, r);
+          bz.addColorStop(0, '#8a5a2a'); bz.addColorStop(0.7, '#4a2e16'); bz.addColorStop(1, '#2a180a');
+          g.fillStyle = bz; g.fillRect(-r, -r, 2 * r, 2 * r);
+          g.fillStyle = 'rgba(247,220,140,0.18)'; g.strokeStyle = '#f7dc8c'; g.lineWidth = 1;
+          g.fillRect(-r * 0.8, -r * 0.115, r * 1.6, r * 0.23); g.strokeRect(-r * 0.8, -r * 0.115, r * 1.6, r * 0.23);
+          g.fillStyle = '#f7dc8c'; g.font = Math.round(r * 0.2) + 'px Georgia, serif'; g.textBaseline = 'middle'; g.fillText('⚜', 0, -r * 0.74);
+          for (let i = 0; i < 5; i++) {
+            const tx = (i - 2) * r * 0.3, o = E.po[i], sy = -o * r * 0.16, off = Math.min(3.3, Math.abs(o)), la = E.la[i];
+            g.strokeStyle = 'rgba(20,10,4,0.85)'; g.lineWidth = Math.max(3, r * 0.06); g.lineCap = 'round';
+            g.beginPath(); g.moveTo(tx, -r * 0.52); g.lineTo(tx, r * 0.52); g.stroke();
+            g.strokeStyle = 'rgba(201,154,59,0.7)'; g.lineWidth = 1;
+            g.beginPath(); for (let j = -3; j <= 3; j++) { g.moveTo(tx - r * 0.05, j * r * 0.16); g.lineTo(tx + r * 0.05, j * r * 0.16); } g.stroke();
+            // the ray on its track: a soft blur while it is off the band, a clear point when it sits true
+            const rad = r * (0.085 + 0.07 * off * (1 - la)), sp = g.createRadialGradient(tx, sy, 0, tx, sy, rad);
+            sp.addColorStop(0, COLORS[i]); sp.addColorStop(la > 0.5 ? 0.7 : 0.25, COLORS[i]); sp.addColorStop(1, 'rgba(0,0,0,0)');
+            g.globalAlpha = (la > 0.5 ? 0.4 : 0.85 / (1 + 0.35 * off)); g.fillStyle = sp; g.beginPath(); g.arc(tx, sy, rad, 0, TAU); g.fill();
+            if (la > 0.02) {                         // on the band its letter lights, as on the door itself
+              g.globalAlpha = la; g.font = '700 ' + Math.round(r * 0.25) + 'px Cinzel, Georgia, serif'; g.textBaseline = 'middle';
+              g.lineWidth = 3; g.strokeStyle = '#1a0e06'; g.strokeText(WORD[i], tx, 1); g.fillStyle = COLORS[i]; g.fillText(WORD[i], tx, 1);
+            }
+            g.globalAlpha = 1;
+          }
+          const ha = 0.1 + 0.2 * E.calm + (rm || E.calm >= 1 ? 0 : 0.05 * Math.sin(t * 3.1));
+          g.globalCompositeOperation = 'lighter';
+          const am = g.createRadialGradient(0, 0, r * (0.9 - 0.5 * E.calm), 0, 0, r * 1.05);
+          am.addColorStop(0, 'rgba(255,190,100,0)'); am.addColorStop(1, 'rgba(255,190,100,' + ha.toFixed(2) + ')');
+          g.fillStyle = am; g.fillRect(-r, -r, 2 * r, 2 * r);
+          g.globalCompositeOperation = 'source-over';
+        }
+        g.restore();
+        g.lineWidth = 4; g.strokeStyle = '#2a1708'; g.beginPath(); g.arc(0, 0, r + 1, 0, TAU); g.stroke();
+        g.lineWidth = 2; g.strokeStyle = '#d9b060'; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke();
+        g.restore();
+      }
+      // the ghost hand: it shows the motion once, then waits as a faint arrow of light until she has done it herself
+      function eyeGhost(g, now) {
+        const lesson = E.lesson;
+        if (!lesson || E.drag) return;
+        const rm = reduced(), u = clamp((now - E.lessonT - 500) / 2600, 0, 1), playing = !rm && u > 0 && u < 1;
+        let r, a0, a1, at;
+        if (lesson === 'petal') {
+          let i = 4; while (i > 0 && prisms[i] === BAND) i--;
+          const o = prisms[i] - BAND, l = eyeLobe(i, i % 2 ? 1 : 2, 1);
+          r = E.R * ringAt(i); a0 = l.a; a1 = a0 - o * HAND_STEP;
+          at = playing ? a0 + (a1 - a0) * ease(clamp(u * 1.5 - 0.15, 0, 1)) : a0;
+        } else if (lesson === 'rock') {
+          r = E.R * 0.6; a0 = Math.PI * 0.05 - 0.3; a1 = Math.PI * 0.05 + 0.3;
+          at = playing ? Math.PI * 0.05 + 0.3 * Math.sin(u * TAU * 1.5) : Math.PI * 0.05;
+        } else {
+          r = E.R * 0.6; a0 = -Math.PI * 0.1; a1 = a0 + STEP;
+          at = playing ? a0 + (a1 - a0) * ease(clamp(u * 1.4 - 0.1, 0, 1)) : a0;
+        }
+        const fade = rm ? 0.8 : u <= 0 ? clamp((now - E.lessonT) / 500, 0, 1) : u >= 1 ? 0.5 : 1;
+        g.save();
+        g.translate(E.cx, E.cy);
+        g.globalAlpha = fade; g.lineCap = 'round';
+        const lo = Math.min(a0, a1), hi = Math.max(a0, a1), twoWay = lesson === 'rock';
+        g.strokeStyle = 'rgba(10,6,3,0.55)'; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, r, lo, hi); g.stroke();
+        g.strokeStyle = 'rgba(255,240,200,0.95)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r, lo, hi); g.stroke();
+        const head = (a, dir) => {                  // an arrowhead on the arc, pointing the way the hand goes
+          g.save(); g.rotate(a); g.translate(r, 0); g.fillStyle = 'rgba(255,240,200,0.95)';
+          g.beginPath(); g.moveTo(0, dir * 11); g.lineTo(-7, -dir * 2); g.lineTo(7, -dir * 2); g.closePath(); g.fill(); g.restore();
+        };
+        head(a1, a1 >= a0 ? 1 : -1);
+        if (twoWay) head(a0, -1);
+        // the hand: a fingertip on the glass
+        g.translate(Math.cos(at) * r, Math.sin(at) * r);
+        g.scale(1.3, 1.3);
+        g.fillStyle = 'rgba(255,246,224,0.3)'; g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(255,246,224,0.95)'; g.strokeStyle = 'rgba(40,24,10,0.85)'; g.lineWidth = 1.5;
+        const rr = (x, y, w2, h2, q) => { g.beginPath(); g.moveTo(x + q, y); g.arcTo(x + w2, y, x + w2, y + h2, q); g.arcTo(x + w2, y + h2, x, y + h2, q); g.arcTo(x, y + h2, x, y, q); g.arcTo(x, y, x + w2, y, q); g.closePath(); g.fill(); g.stroke(); };
+        rr(-13, 20, 9, 15, 4.5);                    // the thumb
+        rr(-6, 16, 26, 24, 8);                      // the palm
+        rr(5, 10, 7, 14, 3.5); rr(12.5, 12, 7, 13, 3.5);   // two folded fingers
+        rr(-5, -3, 10, 30, 5);                      // the finger that points
+        g.restore();
+      }
+      function eyeFrame(ts) {
+        if (!E.open || modal.style.display === 'none') return;
+        const dt = E.last ? Math.min(0.05, (ts - E.last) / 1000) : 0.016;
+        E.last = ts;
+        eyeStep(dt, ts);
+        eyeDraw(ts, dt);
+        E.raf = requestAnimationFrame(eyeFrame);
+      }
+
+      // ---- Open / close ----
+      const pause = () => (window.EclipseStagePause ? window.EclipseStagePause.remaining(NODE) : 0);
+      const sealFace = () => (window.EclipseSheetSeals ? window.EclipseSheetSeals.missing(NODE) : '');
+      function canOpen() {
+        if (isDone()) return true;
+        if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return true;
+        return get(PREV) === 'true' && !pause() && !sealFace();
+      }
+      function showHowto(page) {
+        if (!el.howto) return;
+        howtoPage = page || 0;
+        el.howto.hidden = false;
+        el.howto.querySelectorAll('.chasm3d-howto-page').forEach((p) => { p.hidden = Number(p.getAttribute('data-page')) !== howtoPage; });
+        const count = $('lantern3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of 4';
+        const dots = $('lantern3d-howto-dots'); if (dots) dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('is-on', n === howtoPage));
+        const next = $('btn-lantern-howto-next'); if (next) next.textContent = howtoPage === 3 ? 'Begin' : 'Next →';
+      }
+      const focusTarget = () => (isDone() ? el.done : northSet() ? (prismBtns[0] && prismBtns[0].up) : pinOut() ? el.turnR : el.rockL);
+      function hideHowto() {
+        if (el.howto) el.howto.hidden = true;
+        set(KEYS.howto, 'seen');
+        const target = focusTarget();
+        if (target && modal.style.display !== 'none') target.focus({ preventScroll: true });
+      }
+      if (el.help) el.help.addEventListener('click', () => { eyeClose(true); showHowto(0); });
+      // the How to play gets its line about the eye-piece, and the fragment at the end is its photograph
+      const how0 = modal.querySelector('.chasm3d-howto-page[data-page="0"]');
+      if (how0 && !how0.querySelector('.lantern-howto-eye')) {
+        const p = document.createElement('p');
+        p.className = 'lantern-howto-eye';
+        p.innerHTML = '<strong>👁 Look through the lantern</strong> to turn it with your own hand: a twist anywhere on the glass turns the ring, and a drag on a petal turns its prism.';
+        how0.appendChild(p);
+      }
+      const fragImg = modal.querySelector('img.lantern-fragment');
+      if (fragImg) fragImg.src = './assets/items/item_mirror_fragment_8.jpg';
+      const hb = $('btn-lantern-howto-back'), hn = $('btn-lantern-howto-next'), hs = $('btn-lantern-howto-skip');
+      if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
+      if (hn) hn.addEventListener('click', () => { if (howtoPage >= 3) hideHowto(); else showHowto(howtoPage + 1); });
+      if (hs) hs.addEventListener('click', hideHowto);
+
+      let returnFocusTo = null, scrollLockY = 0;
+      function lockHubScroll(on) {
+        const root = document.documentElement, body = document.body;
+        if (!root || !body) return;
+        if (on) {
+          scrollLockY = window.scrollY || window.pageYOffset || 0;
+          root.classList.add('game-open');
+          body.style.overflow = 'hidden'; body.style.position = 'fixed'; body.style.top = '-' + scrollLockY + 'px';
+          body.style.left = '0'; body.style.right = '0'; body.style.width = '100%';
+        } else {
+          body.style.overflow = ''; body.style.position = ''; body.style.top = ''; body.style.left = ''; body.style.right = ''; body.style.width = '';
+          window.scrollTo(0, scrollLockY || 0);
+        }
+      }
+      function stopHubScroll(e) {
+        if (e.target.closest && (e.target.closest('.chasm3d-reward') || e.target.closest('.relic-tray'))) return;
+        const panel = el.dispatch && el.dispatch.closest('.chasm3d-panel');
+        if (panel && panel.contains(e.target) && (panel.scrollHeight > panel.clientHeight + 1 || panel.parentElement.scrollHeight > panel.parentElement.clientHeight + 1)) return;
+        if (el.howto && el.howto.contains(e.target)) return;
+        e.preventDefault();
+      }
+      function openLanternModal() {
+        if (!canOpen()) {
+          const toast = typeof window.showDesertToast === 'function' ? window.showDesertToast : null;
+          if (!toast) return;
+          const wait = window.EclipseStagePause ? window.EclipseStagePause.opensIn(NODE) : '';
+          if (get(PREV) !== 'true') toast('✦ THE DOOR IS SHUT ✦ The Kaleidoscope Lantern opens after the Hall of Mirrors (Station 26).');
+          else if (wait) toast('The candles of Tower III are still burning down. The Kaleidoscope Lantern opens in ' + wait + '.');
+          else toast('The door of the Kaleidoscope Lantern opens with the seal printed on ' + (window.EclipseSheetSeals && window.EclipseSheetSeals.page ? window.EclipseSheetSeals.page(NODE) : 'the page “The Kaleidoscope Lantern”') + ': scan it with your camera.');
+          return;
+        }
+        if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        drawPanel();
+        buildMarks();
+        eyeBuild();
+        eyeClose(true);
+        modal.style.display = 'flex';
+        modal.classList.remove('closing');
+        lockHubScroll(true);
+        modal.addEventListener('wheel', stopHubScroll, { passive: false });
+        modal.addEventListener('touchmove', stopHubScroll, { passive: false });
+        returnFocusTo = document.activeElement;
+        if (!W && el.stage3d) W = buildWorld();
+        if (W) bindPointer();
+        if (W && !cine && el.stage && P.cinema) {
+          cine = P.cinema(el.stage, {
+            reduced,
+            onShot: (i, sh) => {
+              if (sh.line) subtitle(sh.line, sh.dur - 0.4);
+              if (sh.title) cue('whoosh', { dur: 1.8 });
+              if (sh.line && /Aurelia lights its wick/.test(sh.line)) { view.wickT = performance.now() + 1200; setTimeout(() => cue('flame', { dur: 1.4 }), 1200); }
+            }
+          });
+        }
+        if (el.stage) el.stage.classList.toggle('is-flat', !W);
+        if (W && 'ResizeObserver' in window && !el.stage.__lanternFit) { el.stage.__lanternFit = true; new ResizeObserver(fit).observe(el.stage); }
+        fit();
+        prisms = loadPrisms();
+        ringIdx = northSet() ? 0 : pinOut() ? (parseInt(get(KEYS.ring) || String(RING_AFTER_WHIRL), 10) || 0) : RING_START;
+        rocks = 0; lastRock = 0;
+        view.snapNext = true; view.phase = ''; view.whirlT = 0; view.winT = 0; view.final = isDone(); view.rockT = 0; view.wickT = 0; view.hover = null; view.drag = null;
+        view.endTimers.forEach(clearTimeout); view.endTimers = [];
+        if (W) { W.cam.p = null; W.cam.dist = W.cam.tDist = 1; W.aSpot = null; W.aPath = null; }
+        if (el.fade) el.fade.classList.remove('is-on');
+        if (el.speaker && window.EclipseMirrorSpeaker) window.EclipseMirrorSpeaker.render(NODE, el.speaker);
+        if (isDone()) { applyVictory(); say('We are out on the northern terrace, Silvia, wrapped in our coats. Aurelia has not said a word since she read the note under the stone. She is watching the torches on the far side of the gorge.'); }
+        else if (northSet()) say('The ring is still locked on the northern angle, Silvia, and the five rays are waiting on the passage dial. Set the prisms, and read me the word.');
+        else if (pinOut()) say('The ring turns freely now, Silvia, and the amber light still lies on the wrong arch. Aurelia wrote that she turned the glass to the northern angle.');
+        else say('Silvia, the last stair came out under a dome: a round gallery of eight arches, thirty paces above the stage, on the south side. Over the void hangs the lantern from Aurelia’s page, “The Kaleidoscope Lantern”, eight sides of glass on a chain. Its outer brass ring will not turn. Something is caught in the little gears on my side: an iron pin, black with dust.');
+        render();
+        syncWorld();
+        setTimeout(mood, 700);
+        const finishOpen = () => {
+          if (get(KEYS.howto) !== 'seen' && !isDone()) { showHowto(0); return; }
+          const target = focusTarget();
+          if (target) setTimeout(() => { if (modal.style.display !== 'none') target.focus({ preventScroll: true }); }, 60);
+        };
+        lastT = 0;
+        cancelAnimationFrame(raf);
+        if (W) raf = requestAnimationFrame(frame);
+        if (W && cine && !reduced() && !isDone() && !pinOut() && get(KEYS.cineIntro) !== 'seen') {
+          set(KEYS.cineIntro, 'seen');
+          view.wickT = performance.now() + 60000;   // the wick is dark until Aurelia lights it in the second shot
+          cine.start(openingShots(), () => { if (view.wickT > performance.now()) view.wickT = performance.now() - 2000; finishOpen(); });
+        } else finishOpen();
+      }
+      function closeLanternModal() {
+        if (modal.style.display === 'none') return;
+        if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        if (cine && cine.active) cine.skip();
+        if (window.RelicUse && window.RelicUse.isOpen()) window.RelicUse.close();
+        eyeClose(true);
+        view.endTimers.forEach(clearTimeout); view.endTimers = [];
+        clearTimeout(rewardTimer);
+        if (reward) reward.hide(true);
+        if (el.fade) el.fade.classList.remove('is-on');
+        modal.classList.add('closing');
+        modal.removeEventListener('wheel', stopHubScroll);
+        modal.removeEventListener('touchmove', stopHubScroll);
+        cancelAnimationFrame(raf);
+        setTimeout(() => { modal.style.display = 'none'; modal.classList.remove('closing'); lockHubScroll(false); }, 220);
+        if (returnFocusTo && typeof returnFocusTo.focus === 'function' && document.contains(returnFocusTo)) returnFocusTo.focus();
+        returnFocusTo = null;
+        if (justSet) { justSet = false; showMirror(); }
+      }
+      function showMirror() {
+        if (document.documentElement.dataset.mapPath !== 'stage' && typeof window.switchMapPath === 'function') window.switchMapPath('stage', true);
+        else if (window.StageMirror && typeof window.StageMirror.refresh === 'function') window.StageMirror.refresh();
+        const wrap = document.getElementById('stage-map-canvas-wrap');
+        if (wrap && wrap.offsetParent) setTimeout(() => wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }), 260);
+      }
+      window.openKaleidoscopeLanternModal = openLanternModal;
+      window.closeKaleidoscopeLanternModal = closeLanternModal;
+      window.STAGE_OPENERS = window.STAGE_OPENERS || {};
+      window.STAGE_OPENERS[NODE] = openLanternModal;
+      if (el.close) el.close.addEventListener('click', closeLanternModal);
+      if (el.done) el.done.addEventListener('click', showReward);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeLanternModal(); });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || modal.style.display === 'none') return;
+        if (window.RelicUse && window.RelicUse.isOpen()) return;
+        if (cine && cine.active) { e.stopImmediatePropagation(); e.preventDefault(); cine.skip(); return; }
+        if (el.howto && !el.howto.hidden) { e.stopImmediatePropagation(); hideHowto(); return; }
+        if (reward && reward.isOpen()) { if (reward.escape()) e.stopImmediatePropagation(); return; }
+        if (E.open) { e.stopImmediatePropagation(); eyeClose(); if (E.toggle) E.toggle.focus({ preventScroll: true }); return; }
+        closeLanternModal();
+      }, true);
+
+      // ---- The card of the room on the Quest Map ----
+      window.STAGE_CARDS = window.STAGE_CARDS || {};
+      window.STAGE_CARDS[NODE] = () => {
+        const thumb = './assets/thumbnails/kaleidoscope_lantern_preview.webp';
+        if (isDone()) {
+          return {
+            badge: 'STATION 27 // FRAGMENT VIII', status: 'THE TERRACE IS OPEN ✓', statusClass: 'status-done-badge',
+            title: 'The Kaleidoscope Lantern · Tower III', thumb,
+            lore: 'Silvia freed Aurelia’s old pin from the gears, turned the lantern to the northern angle and read the word of the light on the passage dial. The door to the northern terrace opened, and the eighth piece of the mirror of Tower III was hers.',
+            rewards: [
+              { icon: '🪞', label: 'Fragment VIII', desc: 'Set in the mirror of Tower III' },
+              { icon: '📍', label: 'Aurelia’s Iron Pin', desc: 'Kept in the teeth of the lantern since 1970' },
+              { icon: '✉', label: 'A note on the terrace', desc: '“The last door does not need me. Walk.”' }
+            ],
+            btnText: 'Revisit the lantern ➔', action: openLanternModal, hideReturnBtn: true
+          };
+        }
+        return {
+          badge: 'STATION 27 // STAGE PATH', status: 'THE GALLERY IS OPEN ✦', statusClass: 'status-live-badge',
+          title: 'The Kaleidoscope Lantern · Tower III', thumb,
+          lore: 'A round gallery under a dome, and a lantern of eight glass sides over the void. In 1970 Aurelia turned it to the northern angle and locked it with an iron pin. The journal page of the same name tells what she did: do it again.',
+          rewards: [
+            { icon: '🔩', label: 'The Iron Pin', desc: 'Free the brass ring' },
+            { icon: '🧭', label: 'The Northern Angle', desc: 'Send the amber light to the right arch' },
+            { icon: '🌈', label: 'The Word of the Light', desc: 'Five prisms, one word on the dial' },
+            { icon: '🪞', label: 'Fragment VIII', desc: 'One ninth of the mirror of Tower III' }
+          ],
+          btnText: '✦ CLIMB TO THE LANTERN ➔', action: openLanternModal, hideReturnBtn: true
+        };
+      };
+
+      // ---- For the smoke tests and the probe ----
+      window.__lantern = {
+        state: () => ({ pin: pinOut(), loose: loose(), rocks, ring: mod8(ringIdx), north: northSet(), prisms: prisms.slice(), aligned: aligned(), done: isDone(), answer: answerSeen(), whirl: !!view.whirlT }),
+        rock, lift: () => liftPin(false), useKey, turnRing, setRing, rest, turnPrism, speak, lookTwice, askTwice, askKey,
+        word: WORD, second: SECOND, band: BAND,
+        gfx: () => W,
+        cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
+        showReward: () => showReward(), rewardOpen: () => !!(reward && reward.isOpen()),
+        world: () => {
+          if (!W) return { gl: false };
+          const r2 = (v) => +v.toFixed(2);
+          return {
+            gl: true, phase: view.phase, post: !!(W.fx && W.fx.post), ringA: r2(view.ringA), beam: r2(W.beamK),
+            pinUp: r2(W.pinUp), door: r2(W.doorOpen), rays: W.rays.map((m) => r2(m.material.opacity)),
+            letters: W.letters.map((m) => r2(m.material.opacity)), answer: W.winLetters.map((m) => r2(m.material.opacity)),
+            aurelia: W.aurelia ? [r2(W.aurelia.position.x), r2(W.aurelia.position.z)] : null,
+            hermes: W.hermes ? [r2(W.hermes.position.x), r2(W.hermes.position.z)] : null
+          };
+        },
+        screenOf: (x, y, z) => {
+          if (!W) return null;
+          W.camera.updateMatrixWorld();
+          const v = new W.T.Vector3(x, y, z).project(W.camera), r = el.stage.getBoundingClientRect();
+          return [Math.round(r.left + (v.x + 1) / 2 * r.width), Math.round(r.top + (1 - v.y) / 2 * r.height)];
+        },
+        pinAt: () => { if (!W) return null; const p = new W.T.Vector3(); W.pin.getWorldPosition(p); return [p.x, p.y + 0.15, p.z]; },
+        trackAt: (i, j) => trackPos(i, j),
+        frames: (n) => { for (let i = 0; i < (n || 1); i++) drawFrame(performance.now() + i * 33, 1 / 30); },
+        // the eye-piece: its state, and where things are on the page (for real pointer events)
+        eyeOpen: () => eyeOpen(), eyeClose: () => eyeClose(),
+        eye: () => ({ open: E.open, rot: +E.rot.toFixed(3), po: E.po.map((v) => +v.toFixed(2)), calm: +E.calm.toFixed(2), lesson: E.lesson, act: E.act ? E.act.dataset.act || '' : '',
+          glide: E.glide, drag: E.drag ? E.drag.kind : '', R: Math.round(E.R), size: [E.w, E.h] }),
+        eyeXY: (frac, deg) => { if (!E.canvas) return null; const r = E.canvas.getBoundingClientRect(), a = (deg - 90) * Math.PI / 180; return [Math.round(r.left + E.cx + Math.cos(a) * E.R * frac), Math.round(r.top + E.cy + Math.sin(a) * E.R * frac)]; },
+        eyePetal: (i, k, s) => { if (!E.canvas) return null; const r = E.canvas.getBoundingClientRect(), l = eyeLobe(i, k == null ? 2 : k, s || 1); return { x: Math.round(r.left + E.cx + l.x), y: Math.round(r.top + E.cy + l.y), deg: Math.round((l.a + Math.PI / 2) * 180 / Math.PI), frac: ringAt(i) }; },
+        settle: () => { view.whirlT = 0; view.winT = 0; view.final = isDone(); view.snapNext = true; syncWorld(); if (W) { W.cam.p = null; W.aPath = null; } }
+      };
+    })();

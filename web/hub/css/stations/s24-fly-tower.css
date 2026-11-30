@@ -1,0 +1,75 @@
+/* Station 24 · The Fly Tower: the panel (the knives, the clinometer reading, the cradle). The 3D layer is in s24b-fly-3d.css;
+   the shared look of the 3D rooms lives in s10-chasm-walk.css. */
+#modal-fly-tower .monolith-feedback { min-height: 1.2em; font-size: 0.88rem; line-height: 1.45; color: #d6c3a0; }
+#modal-fly-tower .monolith-feedback:empty { min-height: 0; }
+#modal-fly-tower .monolith-feedback.is-ok { color: #bbf7d0; }
+#modal-fly-tower .monolith-feedback.is-error { color: #fecaca; }
+#modal-fly-tower .chasm3d-btn { min-height: 44px; }
+
+/* the knives: one card above the two parts */
+#modal-fly-tower .fly-clock-card {
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid rgba(201, 154, 59, 0.38); background: linear-gradient(180deg, rgba(34, 14, 10, 0.62), rgba(18, 8, 8, 0.55));
+}
+#modal-fly-tower .fly-clock-row { display: flex; align-items: center; gap: 10px; }
+#modal-fly-tower .fly-clock-text { flex: 1 1 auto; font-size: 0.84rem; line-height: 1.4; color: #e8dcc0; }
+#modal-fly-tower .fly-calm-btn { flex: 0 0 auto; font-size: 0.8rem; padding: 6px 12px; white-space: nowrap; }
+#modal-fly-tower .fly-calm-btn[aria-pressed="true"] { color: #fde68a; border-color: rgba(253, 230, 138, 0.6); background: rgba(80, 56, 16, 0.45); }
+#modal-fly-tower .fly-chief-btn { width: 100%; font-size: 0.84rem; }
+
+/* I · the reading of the bob */
+#modal-fly-tower .fly-reading {
+  display: flex; align-items: baseline; justify-content: center; gap: 12px; margin: 6px 0 8px; padding: 8px 12px; border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(120, 84, 30, 0.35), rgba(16, 10, 6, 0.6) 70%); border: 1px solid rgba(201, 154, 59, 0.35);
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+#modal-fly-tower .fly-reading-num { font-family: 'Cinzel', Georgia, serif; font-size: 2rem; font-weight: 700; line-height: 1; color: #f7dc8c; font-variant-numeric: tabular-nums; min-width: 3.2ch; text-align: right; }
+#modal-fly-tower .fly-reading-state { font-family: Georgia, serif; font-style: italic; font-size: 0.86rem; color: #d6c3a0; }
+#modal-fly-tower .fly-step.is-settling .fly-reading { border-color: rgba(253, 230, 138, 0.75); box-shadow: 0 0 16px rgba(253, 214, 120, 0.35); }
+#modal-fly-tower .fly-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+#modal-fly-tower .fly-row-3 { grid-template-columns: 1fr 1fr 0.8fr; }
+#modal-fly-tower .fly-turn { font-size: 0.95rem; font-weight: 600; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#modal-fly-tower .fly-add b { color: #fde68a; }
+#modal-fly-tower .fly-add em { font-family: 'Cinzel', Georgia, serif; font-style: normal; font-weight: 700; color: #f7dc8c; margin-left: 2px; }
+#modal-fly-tower .fly-add, #modal-fly-tower .fly-take { font-size: 0.84rem; padding-left: 6px; padding-right: 6px; }
+
+/* II · what is in the cradle: one chip per weight (a click takes it out), and the sum in the old numbers */
+#modal-fly-tower .fly-load { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; padding: 8px 10px; border-radius: 12px; background: rgba(16, 10, 6, 0.55); border: 1px dashed rgba(201, 154, 59, 0.4); }
+#modal-fly-tower .fly-load-row { display: flex; flex-wrap: wrap; gap: 6px; min-height: 44px; align-items: center; }
+#modal-fly-tower .fly-load-empty { font-style: italic; font-size: 0.84rem; color: #a8977a; }
+#modal-fly-tower .fly-chip {
+  min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 10px; cursor: pointer;
+  font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: 0.95rem;
+  animation: fly-chip-in 0.32s cubic-bezier(.2, .9, .3, 1.3) both; transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+#modal-fly-tower .fly-chip.is-sack { color: #3a2410; background: linear-gradient(180deg, #e3cf9f, #b89a62); border: 1px solid #6a4a20; }
+#modal-fly-tower .fly-chip.is-ingot { color: #ecebe6; background: linear-gradient(180deg, #6a6c74, #3a3c42); border: 1px solid #9aa0aa; }
+#modal-fly-tower .fly-chip:hover, #modal-fly-tower .fly-chip:focus-visible { transform: translateY(-2px); box-shadow: 0 0 0 2px rgba(253, 230, 138, 0.6); outline: none; }
+#modal-fly-tower .fly-load-total { display: flex; align-items: baseline; gap: 8px; font-size: 0.86rem; color: #e8dcc0; }
+#modal-fly-tower .fly-load-total b { font-family: 'Cinzel', Georgia, serif; font-size: 1.15rem; color: #f7dc8c; }
+#modal-fly-tower .fly-load-total span { font-size: 0.78rem; color: #a8977a; }
+#modal-fly-tower .fly-load-total.is-over b { color: #fca5a5; }
+@keyframes fly-chip-in { from { transform: translateY(-10px) scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* the locked part reads as locked (the shared rule lives in s17b; repeated here so the room stands on its own) */
+#modal-fly-tower .laby3d-game.is-locked .monolith-game-inner { filter: grayscale(0.9) brightness(0.45); pointer-events: none; }
+#modal-fly-tower .laby3d-game:not(.is-locked) .monolith-lock-note { display: none; }
+#modal-fly-tower .masks-fragment-row { grid-template-columns: 96px minmax(0, 1fr); }
+#modal-fly-tower .masks-fragment { width: 96px; height: 96px; }
+
+/* the reward map: the load drops in, one weight after another */
+.fly-reward .fly-rw-item { animation: fly-rw-in 0.5s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: var(--t, 0s); }
+@keyframes fly-rw-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 520px) {
+  #modal-fly-tower .chasm-header-subtitle { display: none; }
+  #modal-fly-tower .fly-clock-row { flex-wrap: wrap; }
+  #modal-fly-tower .fly-calm-btn { width: 100%; }
+  #modal-fly-tower .fly-row-3 { grid-template-columns: 1fr 1fr; }
+  #modal-fly-tower .fly-row-3 .fly-take { grid-column: 1 / -1; }
+  #modal-fly-tower .fly-reading-num { font-size: 1.7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-fly-tower .fly-chip, .fly-reward .fly-rw-item { animation: none; }
+  #modal-fly-tower .fly-reading, #modal-fly-tower .fly-chip { transition: none; }
+}

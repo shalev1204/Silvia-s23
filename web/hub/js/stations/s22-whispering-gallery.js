@@ -22,6 +22,9 @@
       const cue = (kind, o) => { const a = window.EclipseAmbience; return !!(a && a.sfx && a.sfx(kind, o)); };
       const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       const HOWTO_KEY = 'order_gallery_howto', CINE_INTRO = 'order_gallery_cine_intro';
+      const GESTURE_KEY = 'order_whispering_gallery_gesture_seen';   // she has slid the listening horn herself: the ghost hand rests
+      // a recorded effect of the Stage Path (hub/js/stage-frame.js); false while it is not loaded, so the room's own cue follows it
+      const stageSound = (name, o) => { try { return !!(window.StageFrame && window.StageFrame.sound && window.StageFrame.sound(name, o)); } catch (e) { return false; } };
       // a drag can cross several half-varas in one frame: one footstep per 120 ms, one held breath per 700 ms
       let lastStep = 0, lastBreath = 0;
       const every = (last, ms) => performance.now() - last >= ms;
@@ -134,15 +137,15 @@
       const snap = (v) => Math.round(v / STEP) * STEP;
       const inside = (x, y) => (x * x) / Math.pow(G.a - 0.45, 2) + (y * y) / Math.pow(G.b - 0.45, 2) <= 1.0001;
       const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+      function ashWarn() {
+        if (every(lastBreath, 700)) { lastBreath = performance.now(); cue('heart'); }
+        focusFeedback('Ash, very close, and someone breathing in the dark just ahead. Hermes holds his breath and steps back.', 'error');
+      }
       function moveTo(x, y) {
         if (atFocus()) return false;
         x = snap(x); y = snap(y);
         if (!inside(x, y) || (x === pos[0] && y === pos[1])) return false;
-        if (dist([x, y], raidersAt) <= ASH) {
-          if (every(lastBreath, 700)) { lastBreath = performance.now(); cue('heart'); }
-          focusFeedback('Ash, very close, and someone breathing in the dark just ahead. Hermes holds his breath and steps back.', 'error');
-          return false;
-        }
+        if (dist([x, y], raidersAt) <= ASH) { ashWarn(); return false; }
         const wasClear = clear();
         pos = [x, y];
         if (el.focusFeedback && el.focusFeedback.classList.contains('is-error')) focusFeedback('', '');
@@ -157,6 +160,10 @@
       // ---- what reaches the ear where Hermes stands ----
       const clarity = () => Math.max(0, 1 - dist(pos, listenAt) / HEAR);
       const clear = () => dist(pos, listenAt) <= CLEAR + 1e-9;
+      // The listening horn is at Hermes's ear, and between two half-varas it is wherever he is at this instant: what she hears
+      // and the rings of light follow it without a step (the words in the panel, and what counts when she listens, stay by the half-vara)
+      const earAt = () => (W && W.hermes && !atFocus() ? [W.hermes.position.x / U, -W.hermes.position.z / U] : pos);
+      const liveClarity = () => Math.max(0, 1 - dist(earAt(), listenAt) / HEAR);
       function whereText() {
         const ew = pos[0] === 0 ? 'on the short axis' : Math.abs(pos[0]) + ' varas ' + (pos[0] < 0 ? 'west' : 'east');
         const ns = pos[1] === 0 ? 'on the long axis' : Math.abs(pos[1]) + ' varas ' + (pos[1] < 0 ? 'south' : 'north');
@@ -192,7 +199,7 @@
           else el.heard.textContent = (c < 0.4 ? 'A faint murmur' : 'Whispering, almost words') + (side() ? ', ' + side() : '') + ': “' + garble(c).slice(0, 64) + '…”';
           el.heard.classList.toggle('is-faint', c > 0 && !clear() && !atFocus());
         }
-        whisperSound(atFocus() ? 0 : c);
+        whisperSound(atFocus() ? 0 : liveClarity());
         paintWaves(atFocus() ? 1 : c);
         mood();
         statusLine();
@@ -210,7 +217,7 @@
         if (!waves) return;
         waves.textContent = '';
         if (c <= 0) return;
-        for (let i = 1; i <= 3; i++) mk('circle', { cx: X(pos[0]), cy: Y(pos[1]), r: 24 + i * 14, class: 'gallery-wave', style: 'opacity:' + (c * (1 - i * 0.22)).toFixed(2) }, waves);
+        for (let i = 1; i <= 3; i++) mk('circle', { cx: X(pos[0]), cy: Y(pos[1]), r: ((24 + i * 14) * (1.5 - 0.5 * c)).toFixed(1), class: 'gallery-wave', style: 'opacity:' + (c * (1 - i * 0.22)).toFixed(2) }, waves);
       }
 
       // ---- sound: a whisper of filtered noise, panned toward where it comes from; bells for the tune ----
@@ -254,21 +261,58 @@
           src.connect(band); band.connect(syll); syll.connect(level);
           if (pan) { level.connect(pan); pan.connect(a.master); } else level.connect(a.master);
           src.start(); lfo.start();
-          a.whisper = { src, lfo, level, band, pan };
+          a.whisper = { src, lfo, level, band, pan, hiss: syll, voice: null, vband: null, vgain: null };
+          voiceInto(a, a.whisper);
         }
         if (!a.whisper) return;
         const t = ctx.currentTime, w = a.whisper;
         w.level.gain.cancelScheduledValues(t);
-        w.level.gain.setTargetAtTime(soundOn() ? 0.5 * c * c : 0, t, 0.15);
-        w.band.frequency.setTargetAtTime(1400 + 1800 * c, t, 0.15);
-        if (w.pan) w.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, (listenAt[0] - pos[0]) / 1.5)), t, 0.15);
+        w.level.gain.setTargetAtTime(soundOn() ? 0.5 * c * c : 0, t, 0.12);
+        w.band.frequency.setTargetAtTime(1400 + 1800 * c, t, 0.12);
+        if (w.vband) {
+          // far from the pin a thread of it, thin as a reed; on the pin the whole whisper, and the hiss of the dark falls away
+          w.vband.Q.setTargetAtTime(7 - 6.5 * c, t, 0.12);
+          w.vband.frequency.setTargetAtTime(3000 - 400 * c, t, 0.12);
+          w.vgain.gain.setTargetAtTime(1.2 + 2.2 * c, t, 0.12);
+          w.hiss.gain.setTargetAtTime(0.5 - 0.3 * c, t, 0.12);
+        }
+        // it sits in the ear on the side of the pin, and crosses from one ear to the other as the horn crosses it
+        if (w.pan) w.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, (listenAt[0] - earAt()[0]) / 0.8)), t, 0.1);
+      }
+      // The recorded whisper (the Stage Path's one stereo effect), decoded once for this room so that it can run on and follow
+      // the horn: folded to one channel, so that which ear it is in depends on where she holds the horn and on nothing else
+      let voiceBuf = null, voiceAsked = false;
+      function voiceInto(a, w) {
+        const join = () => {
+          if (!voiceBuf || audio !== a || a.whisper !== w || w.voice) return;
+          try {
+            const { ctx } = a, src = ctx.createBufferSource();
+            src.buffer = voiceBuf; src.loop = true;
+            const mono = ctx.createGain();
+            mono.channelCount = 1; mono.channelCountMode = 'explicit'; mono.channelInterpretation = 'speakers';
+            const vband = ctx.createBiquadFilter();
+            vband.type = 'bandpass'; vband.frequency.value = 3000; vband.Q.value = 7;
+            const vgain = ctx.createGain();
+            vgain.gain.value = 1.2;
+            src.connect(mono); mono.connect(vband); vband.connect(vgain); vgain.connect(w.level);
+            src.start();
+            w.voice = src; w.vband = vband; w.vgain = vgain;
+          } catch (e) {}
+        };
+        if (voiceBuf) { join(); return; }
+        if (voiceAsked || typeof fetch !== 'function') return;
+        voiceAsked = true;
+        fetch('./assets/audio/stage/sfx/whisper_pass.mp3').then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+          .then((b) => new Promise((ok, no) => a.ctx.decodeAudioData(b, ok, no)))
+          .then((buf) => { voiceBuf = buf; if (audio && audio.whisper) voiceInto(audio, audio.whisper); })
+          .catch(() => { voiceAsked = false; });
       }
       function hush() {
         if (!audio || !audio.whisper) return;
         const w = audio.whisper;
         audio.whisper = null;
         try { w.level.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.08); } catch (e) {}
-        setTimeout(() => { try { w.src.stop(); w.lfo.stop(); } catch (e) {} }, 400);
+        setTimeout(() => { try { w.src.stop(); w.lfo.stop(); if (w.voice) w.voice.stop(); } catch (e) {} }, 400);
       }
       function bell(i, at, pan) {
         const a = ensureAudio();
@@ -314,7 +358,7 @@
           pos = listenAt.slice();
           paintHermes();
           // pitchless on purpose: the niche's tune follows in 1.4 s and must be heard alone
-          if (!cue('whoosh', { dur: 0.9 }) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+          if (!stageSound('whisper_pass', { volume: 0.7 }) && !cue('whoosh', { dur: 0.9 }) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
           focusFeedback('Here: where the west pin stood. Every word from the east pin arrives at once, from all the walls together.', 'ok');
           sceneFocus();
           say("Silvia, I can hear them as if they were at my shoulder. Two of the Ashes, at the far end of the gallery, and they have no idea that the walls carry every word to me. Listen. And under my feet a bronze plate rings hollow. Against the wall ahead stands a frame of five little bells, and behind them a niche in the wall, shut tight.");
@@ -433,13 +477,15 @@
         if (!reward || !isDone() || modal.style.display === 'none') return;
         const num = (k) => parseInt(get(k) || '0', 10) || 0;
         const pins = num('order_hint_s22-focus_fails'), tunes = num('order_hint_s22-echo_fails'), notes = focusHints.level() + echoHints.level();
+        if (window.EclipseGlyphCard) window.EclipseGlyphCard.grant('S', 's22');
         reward.show({
           kicker: 'Station 22 · The Whispering Gallery', title: 'The Niche Is Open',
           sub: 'Silvia found where the pins had stood, heard every word the Ashes whispered, and played their tune back the way a mirror would.',
           mapLabel: 'The tune of the niche', map: rewardTune(),
           stats: [[pins, 'step off the pin', 'steps off the pin'], [tunes, 'tune that stayed shut', 'tunes that stayed shut'], [notes, 'note from Aurelia', 'notes from Aurelia']],
           flawless: pins === 0 && tunes === 0 && notes === 0 ? '✦ The pin found and the tune turned at the first try ✦' : '',
-          relics: [{ id: 'mirror_fragment_3', img: './assets/items/item_mirror_fragment_3.svg', name: 'Fragment III', desc: 'Three ninths of the mirror of Tower III', isNew: justWon }],
+          glyph: 'S',
+          relics: [{ id: 'mirror_fragment_3', img: './assets/items/item_mirror_fragment_3.jpg', name: 'Fragment III', desc: 'Three ninths of the mirror of Tower III', isNew: justWon }],
           blocks: [
             { label: 'In the niche', lines: ['On a bed of velvet gone grey with dust, a piece of mirror with an arch in it, and the edge of a balcony.', 'Nothing in this tower looks like either.'] },
             { label: 'Inside the little door, in Aurelia’s old hand', lines: ['“Listen, and answer.”', 'Her first letter is waiting, sealed, in the Chronicles.'] }
@@ -497,7 +543,7 @@
         if (el.bells) Array.prototype.forEach.call(el.bells.children, (b) => { b.disabled = playing || done; });
         if (el.again) el.again.disabled = playing;
         if (el.restart) el.restart.disabled = playing || !entered.length;
-        if (el.sound) el.sound.textContent = soundOn() ? '🔊 Use headphones if you can: the whispers come from the left or the right.' : '🔇 The sound is off (speaker button): every whisper is written below, and each bell glows as it rings.';
+        if (el.sound) el.sound.textContent = soundOn() ? '🔊 Use headphones if you can: the whisper moves from one ear to the other as the horn moves.' : '🔇 The sound is off (speaker button): watch the rings of light round the horn. Every whisper is written below, and each bell glows as it rings.';
         if (el.hint) {
           const hint = done ? '' : !focus && focusHints.level() >= 2 ? '✦ Aurelia: the string never stretched. From the top of the short axis to a pin is half of it.'
             : focus && echoHints.level() >= 2 ? '✦ Aurelia: a mirror gives everything back, but the last thing first.' : '';
@@ -531,7 +577,7 @@
 
       // ---- The gallery in 3D. One vara is U metres; the plan's x (east) is the world's x, the plan's y (north) is -z ----
       const P = window.EclipsePaint, SC = window.EclipseScenery;
-      const U = 1.15, WH = 4.3, NICHE_Y = 2.1;
+      const U = 1.15, WH = 4.3, NICHE_Y = 2.1, SCONCE_LIFT = 2.35;
       const AW = G.a * U, BW = G.b * U;                      // the half-axes of the floor, in metres
       const wx = (x) => x * U, wz = (y) => -y * U;
       const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -551,7 +597,15 @@
       }
       const WEST = shrineAt(-1), EAST = shrineAt(1);
       let W = null, raf = 0, lastT = 0, cine = null, howtoPage = 0;
-      const view = { snapNext: true, phase: '', focusT: 0, tuneT: 0, winT: 0, endTimers: [], hits: [] };
+      const view = { snapNext: true, phase: '', focusT: 0, tuneT: 0, winT: 0, endTimers: [], hits: [],
+        grab: null, hover: false, settle: false, vel: [0, 0], heardC: -1, heardX: 0, ring: [0, 0], restT: 0, openT: 0, ghostT: -1, ghostRuns: 0, ghostOn: false, chipOn: false };
+      // The listening horn (the room's own gesture): she takes hold of the brass ear-horn at Hermes's ear and slides it over the
+      // floor of the gallery. It comes after her hand with the weight of a thing carried, runs on a little when she lets it go,
+      // and drops into the nearest half-vara. The whisper and the rings of light follow it at every instant; it never says
+      // "here": she decides where it rests, and listens there.
+      const GRAB = 0.95;        // varas round Hermes's feet where a press takes hold of the horn (over 44 px across on a phone)
+      const HORN_MAX = 6.5;     // metres a second: as fast as the horn will follow a hand that runs
+      const HORN_LIP = [0.6, 1.95, 0.0];   // where its mouth is, from Hermes's feet, in his own frame (x: his right)
 
       function buildWorld() {
         const T = window.THREE;
@@ -583,40 +637,451 @@
         moon.position.set(-4, 12, -6); moon.target.position.set(0, 0, 0);
         moon.castShadow = true; moon.shadow.mapSize.set(lowPower ? 1024 : 2048, lowPower ? 1024 : 2048);
         Object.assign(moon.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 });
-        moon.shadow.bias = -0.0006;
+        moon.shadow.bias = -0.0006; moon.shadow.normalBias = 0.03;
         scene.add(moon); scene.add(moon.target);
 
-        // ---- The hall: a floor of worn flags with the two axes inlaid in brass, an oval wall, a dark vault ----
-        const flags0 = SC.tex.masonry(22, 8, 8), flags = { map: flags0.map.clone(), bump: flags0.bump.clone() };
-        [flags.map, flags.bump].forEach((t) => { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(3.2, 2.6); });
-        const floor = new T.Mesh(new T.CircleGeometry(1, 96), paint({ map: flags.map, bumpMap: flags.bump, bumpScale: 0.4, color: 0x4a4440 }));
-        floor.scale.set(AW + 0.35, BW + 0.35, 1); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-        const brass = paint({ color: 0xa8803a, metalness: 0.5, roughness: 0.35, emissive: 0x140a02 }, 0xffe0a0, 0.35);
-        solid(new T.BoxGeometry(AW * 2, 0.006, 0.035), brass, 0, 0.004, 0).castShadow = false;
-        solid(new T.BoxGeometry(0.035, 0.006, BW * 2), brass, 0, 0.004, 0).castShadow = false;
-        const stone0 = SC.tex.masonry(23, 7, 4), stone = { map: stone0.map.clone(), bump: stone0.bump.clone() };
-        [stone.map, stone.bump].forEach((t) => { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(9, 1.6); });
-        const wallMat = paint({ map: stone.map, bumpMap: stone.bump, bumpScale: 0.6, color: 0x3e3846, side: T.BackSide });
-        const wall = new T.Mesh(new T.CylinderGeometry(1, 1, WH, 96, 1, true), wallMat);
-        wall.scale.set(AW + 0.35, 1, BW + 0.35); wall.position.y = WH / 2; wall.receiveShadow = true; scene.add(wall);
-        const vault = new T.Mesh(new T.SphereGeometry(1, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), paint({ color: 0x14101a, side: T.BackSide }));
-        vault.scale.set(AW + 0.35, 2.6, BW + 0.35); vault.position.y = WH; scene.add(vault);
-        // the door in the middle of the south side, onto the stair, a little moonlight on its steps
-        const doorZ = BW + 0.33;
-        solid(new T.BoxGeometry(0.9 * U, 2.7, 0.06), new T.MeshBasicMaterial({ color: 0x0a0c16 }), 0, 1.35, doorZ).castShadow = false;
-        [-1, 1].forEach((sd) => solid(new T.BoxGeometry(0.16, 2.9, 0.3), paint({ color: 0x5a5060 }), sd * (0.45 * U + 0.08), 1.45, doorZ - 0.1));
-        solid(new T.BoxGeometry(0.9 * U + 0.48, 0.2, 0.3), paint({ color: 0x5a5060 }), 0, 2.9, doorZ - 0.1);
-        const doorGlow = glow(0x7088c0, 0.18); doorGlow.scale.set(1.6, 2.8, 1); doorGlow.position.set(0, 1.3, doorZ - 0.2); scene.add(doorGlow);
+        // ---- The hall, a room of Tower III: a paved oval with the two axes inlaid in brass and the Order's sign in the middle;
+        // an oval wall of cut stone on a plinth, with pilasters, blind arches, two curtained boxes like a theatre's, a frieze and a
+        // cornice; lunettes of moonlight under a coffered vault; seventeen fluted columns, as on the page, under a ring of
+        // entablature. Nothing in the hall marks, lights or frames a pin: whatever stands at one end stands at the other too.
+        // The faces that look into the room are drawn from inside only, so from above the door (where the camera stands while
+        // she walks him) the near wall is cut away; every solid on the wall belongs to a slice of the oval, and a slice the camera
+        // stands behind is not drawn (see cutaway), so nothing ever stands between her and the floor ----
+        const TAU = Math.PI * 2, RA = AW + 0.35, RB = BW + 0.35, PLINTH = 1.0, ENT = 3.62;   // the wall's inner face, the top of its plinth, the foot of its entablature
+        const CA = 4.65 * U, CB = 3.72 * U;                    // the oval the columns stand on (as on the page)
+        const COOL = 0xb8c0ff;
+        const rep = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry); return c; };
+        // a point of an oval at angle t (x east, z south), `off` metres in from it, and the turn that faces into the room
+        const ovalAt = (ra, rb, t, off) => {
+          let nx = -Math.cos(t) / ra, nz = -Math.sin(t) / rb; const l = Math.hypot(nx, nz); nx /= l; nz /= l;
+          return { x: ra * Math.cos(t) + nx * off, z: rb * Math.sin(t) + nz * off, nx, nz, yaw: Math.atan2(nx, nz) };
+        };
+        // the length of the wall from the east end, for textures that run round it without a seam
+        const ARCS = 720, arcTab = new Float32Array(ARCS + 1);
+        for (let i = 1; i <= ARCS; i++) { const t = (i - 0.5) * TAU / ARCS; arcTab[i] = arcTab[i - 1] + Math.hypot(RA * Math.sin(t), RB * Math.cos(t)) * TAU / ARCS; }
+        const arcOf = (t) => { const u = (((t % TAU) + TAU) % TAU) / TAU * ARCS, i = Math.min(ARCS - 1, Math.floor(u)); return arcTab[i] + (arcTab[i + 1] - arcTab[i]) * (u - i) + Math.floor(t / TAU) * arcTab[ARCS]; };
+        const geoOf = (pos, nor, uv, idx) => {
+          const g = new T.BufferGeometry();
+          g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+          g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+          return g;
+        };
+        const STEP_T = TAU / 192;
+        // an upright band of an oval from t0 to t1, `off` in from it, facing into the room (out: facing away); `hole` [t, half, y0, y1]
+        function band(ra, rb, off, y0, y1, t0, t1, tile, out, hole) {
+          const ts = [t0, t1], ys = [y0, y1], pos = [], nor = [], uv = [], idx = [];
+          for (let t = Math.ceil(t0 / STEP_T) * STEP_T; t < t1; t += STEP_T) ts.push(t);
+          if (hole) { ts.push(hole[0] - hole[1], hole[0] + hole[1]); ys.push(hole[2], hole[3]); }
+          const sT = [...new Set(ts.filter((t) => t >= t0 - 1e-6 && t <= t1 + 1e-6).map((t) => +t.toFixed(6)))].sort((a, b) => a - b);
+          const sY = [...new Set(ys.filter((y) => y >= y0 - 1e-6 && y <= y1 + 1e-6))].sort((a, b) => a - b);
+          sT.forEach((t) => { const p = ovalAt(ra, rb, t, off), s = arcOf(t) * (ra + rb) / (RA + RB); sY.forEach((y) => { pos.push(p.x, y, p.z); nor.push(out ? -p.nx : p.nx, 0, out ? -p.nz : p.nz); uv.push(s / tile[0], y / tile[1]); }); });
+          for (let i = 0; i < sT.length - 1; i++) for (let j = 0; j < sY.length - 1; j++) {
+            const tm = (sT[i] + sT[i + 1]) / 2, ym = (sY[j] + sY[j + 1]) / 2;
+            if (hole && Math.abs(tm - hole[0]) < hole[1] && ym > hole[2] && ym < hole[3]) continue;
+            const a = i * sY.length + j, b = a + sY.length;
+            if (out) idx.push(a, a + 1, b, b, a + 1, b + 1); else idx.push(a, b, a + 1, a + 1, b, b + 1);
+          }
+          return geoOf(pos, nor, uv, idx);
+        }
+        // a level ring of an oval between two offsets, facing up (or down), with its texture running round it
+        function ledge(ra, rb, off0, off1, y, t0, t1, tile, down, hole) {
+          const pos = [], nor = [], uv = [], idx = [], ts = [t0];
+          for (let t = Math.ceil(t0 / STEP_T) * STEP_T; t < t1; t += STEP_T) if (t > t0 + 1e-6) ts.push(t);
+          ts.push(t1);
+          ts.forEach((t, i) => {
+            const s = arcOf(t) * (ra + rb) / (RA + RB);
+            [off0, off1].forEach((o, k) => { const p = ovalAt(ra, rb, t, o); pos.push(p.x, y, p.z); nor.push(0, down ? -1 : 1, 0); uv.push(s / tile[0], (o - off0) / tile[1]); });
+            if (i < ts.length - 1) {
+              if (hole && Math.abs((t + ts[i + 1]) / 2 - hole[0]) < hole[1]) return;
+              const a = i * 2;
+              if (down) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
+            }
+          });
+          return geoOf(pos, nor, uv, idx);
+        }
+        // the slices of the oval: what stands on the wall is gathered by slice and by material into one mesh each
+        const NSEC = 18, sectors = [];
+        for (let k = 0; k < NSEC; k++) { const w = ovalAt(RA, RB, (k + 0.5) * TAU / NSEC, 0); sectors.push({ p: [w.x, w.z], n: [w.nx, w.nz], parts: new Map(), g: new T.Group() }); }
+        const secOf = (t) => Math.floor((((t % TAU) + TAU) % TAU) / TAU * NSEC) % NSEC;
+        const o3 = new T.Object3D();
+        const frameAt = (ra, rb, t, off) => { const w = ovalAt(ra, rb, t, off || 0); o3.position.set(w.x, 0, w.z); o3.rotation.set(0, w.yaw, 0); o3.scale.set(1, 1, 1); o3.updateMatrix(); return o3.matrix.clone(); };
+        const local = (x, y, z, rx, ry, rz, sx, sy, sz) => { o3.position.set(x, y, z); o3.rotation.set(rx || 0, ry || 0, rz || 0); o3.scale.set(sx || 1, sy || sx || 1, sz || sx || 1); o3.updateMatrix(); return o3.matrix.clone(); };
+        const onSlice = (t, geo, mat, m, shadow) => {
+          const sec = sectors[secOf(t)], key = mat.uuid + (shadow ? '+' : '');
+          if (!sec.parts.has(key)) sec.parts.set(key, { mat, shadow, list: [] });
+          sec.parts.get(key).list.push({ geo, m });
+        };
+        // on the wall at angle t: x along the wall, y up, z out into the room
+        const onWall = (t, geo, mat, x, y, z, rx, ry, rz, sx, sy, sz, shadow) => onSlice(t, geo, mat, frameAt(RA, RB, t).multiply(local(x, y, z, rx, ry, rz, sx, sy, sz)), shadow);
+        // a ring piece (an oval band or ledge) cut into the slices it crosses
+        const ringPieces = (make, mat, shadow) => { for (let k = 0; k < NSEC; k++) { const t0 = k * TAU / NSEC, t1 = (k + 1) * TAU / NSEC; const g = make(t0, t1); if (g.index.count) onSlice((t0 + t1) / 2, g, mat, new T.Matrix4(), shadow); } };
+        function mergeSlices() {
+          sectors.forEach((sec) => {
+            sec.parts.forEach(({ mat, shadow, list }) => {
+              let n = 0;
+              const gs = list.map(({ geo, m }) => { const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(m); n += g.attributes.position.count; return g; });
+              const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+              let o = 0;
+              gs.forEach((g) => { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2); o += g.attributes.position.count; g.dispose(); });
+              const geo = new T.BufferGeometry();
+              geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+              const mesh = new T.Mesh(geo, mat); mesh.castShadow = !!shadow; mesh.receiveShadow = true; sec.g.add(mesh);
+            });
+            sec.parts.clear();
+            scene.add(sec.g);
+          });
+        }
 
-        // ---- The colonnade: seventeen columns, as on the page ----
-        const colMat = paint({ map: stone.map, bumpMap: stone.bump, bumpScale: 0.5, color: 0x6a6070 });
-        const capMat = paint({ color: 0x3a3442 });
-        G.columns.forEach((c) => {
-          const x = wx(c[0]), z = wz(c[1]), r = G.column_r * U;
-          solid(new T.CylinderGeometry(r, r * 1.08, WH - 0.7, 18), colMat, x, (WH - 0.7) / 2 + 0.25, z);
-          solid(new T.BoxGeometry(r * 2.6, 0.25, r * 2.6), capMat, x, 0.125, z);
-          solid(new T.BoxGeometry(r * 2.4, 0.22, r * 2.4), capMat, x, WH - 0.33, z);
+        // ---- The stone: large blocks with fine joints (the kit's coursed masonry reads as brick at this size), a pale stone for the
+        // carving, a fluted face for the pilasters, the paving ----
+        const cutStone = (relief, seed, rows, per, base) => {
+          const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+          const g = cv.getContext('2d'), r = P.rng(seed), bh = 512 / rows, bw = 512 / per;
+          g.fillStyle = relief ? '#2c2c2c' : '#4c4654'; g.fillRect(0, 0, 512, 512);
+          for (let row = 0; row < rows; row++) for (let k = -1; k <= per; k++) {
+            const x = k * bw + (row & 1) * bw / 2, y = row * bh, tone = r();
+            const draw = (dx) => {
+              if (relief) { const v = 176 + Math.round(tone * 40); g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; }
+              else g.fillStyle = 'rgb(' + Math.round(base[0] + tone * 34) + ',' + Math.round(base[1] + tone * 32) + ',' + Math.round(base[2] + tone * 30) + ')';
+              g.fillRect(x + dx + 2, y + 2, bw - 4, bh - 4);
+              g.fillStyle = relief ? 'rgba(255,255,255,0.35)' : 'rgba(255,250,240,0.14)'; g.fillRect(x + dx + 2, y + 2, bw - 4, 3);
+              g.fillStyle = relief ? 'rgba(0,0,0,0.35)' : 'rgba(40,30,40,0.2)'; g.fillRect(x + dx + 2, y + bh - 6, bw - 4, 4);
+            };
+            draw(0); if (x + bw > 512) draw(-512);
+          }
+          for (let i = 0; i < 2600; i++) { g.fillStyle = (r() < 0.5 ? 'rgba(0,0,0,' : 'rgba(255,255,255,') + (0.03 + r() * 0.06) + ')'; g.fillRect(r() * 512, r() * 512, 1 + r() * 2, 1 + r() * 2); }
+          if (!relief) for (let i = 0; i < 9; i++) {   // damp has left its stains
+            const x = r() * 512, y = r() * 512, rad = 40 + r() * 70, gr = g.createRadialGradient(x, y, 2, x, y, rad);
+            gr.addColorStop(0, 'rgba(40,34,50,0.2)'); gr.addColorStop(1, 'rgba(40,34,50,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+          }
+          const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8;
+          if (!relief) t.encoding = T.sRGBEncoding;
+          return t;
+        };
+        const ashlar = { map: cutStone(false, 2022, 4, 2, [178, 168, 160]), bumpMap: cutStone(true, 2022, 4, 2) };
+        const plinthTex = { map: cutStone(false, 2023, 2, 2, [150, 140, 136]), bumpMap: cutStone(true, 2023, 2, 2) };
+        const wallMat = paint(Object.assign({ bumpScale: 1.0, color: 0x4c4858 }, ashlar), COOL, 0.06);
+        const plinthMat = paint(Object.assign({ bumpScale: 1.0, color: 0x363242 }, plinthTex), COOL, 0.06);
+        const plinthOut = paint(Object.assign({ bumpScale: 1.0, color: 0x3a3646, side: T.BackSide }, plinthTex));
+        const carveTex = P.canvasTex(128, 128, (g, w, h) => {
+          g.fillStyle = '#cfc6c0'; g.fillRect(0, 0, w, h);
+          const r = P.rng(71);
+          for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(' + (r() < 0.5 ? '70,60,80' : '255,250,240') + ',' + (0.04 + r() * 0.08) + ')'; g.fillRect(r() * w, r() * h, 2 + r() * 12, 1 + r() * 3); }
+        }, [1, 1]);
+        const carveMat = paint({ map: carveTex, color: 0x625c70 }, COOL, 0.1);
+        const darkCarve = paint({ map: carveTex, color: 0x403a4e }, COOL, 0.08);
+        const fluteTex = P.canvasTex(128, 64, (g, w, h) => {
+          g.fillStyle = '#c8bfba'; g.fillRect(0, 0, w, h);
+          for (let k = 0; k < 5; k++) {
+            const x = (k + 0.5) * w / 5, gr = g.createLinearGradient(x - 10, 0, x + 10, 0);
+            gr.addColorStop(0, 'rgba(30,24,40,0.5)'); gr.addColorStop(0.5, 'rgba(30,24,40,0.12)'); gr.addColorStop(1, 'rgba(255,250,240,0.3)');
+            g.fillStyle = gr; g.fillRect(x - 10, 0, 20, h);
+          }
         });
+        const fluteMat = paint({ map: fluteTex, color: 0x625c70 }, COOL, 0.1);
+        const recessMat = paint({ color: 0x241f2c }, COOL, 0.06);
+        const gilt = paint({ color: 0x6a4c1e, emissive: 0x120a02 }, 0xffd890, 0.16);
+
+        // the floor: big slabs laid on the diagonal in two stones, a dark border between the columns and the wall, the brass axes,
+        // and in the middle the Order's sign (the middle is no pin)
+        const paveTex = (relief) => P.canvasTex(512, 512, (g, w) => {
+          const r = P.rng(relief ? 88 : 87), q = w / 2;
+          g.fillStyle = relief ? '#202020' : '#3a3440'; g.fillRect(0, 0, w, w);
+          for (let i = -1; i <= 2; i++) for (let j = -1; j <= 2; j++) {
+            const cx = i * q + ((j & 1) ? q / 2 : 0), cy = j * q / 2, light = ((i + j) & 1) === 0, tone = r();
+            g.beginPath(); g.moveTo(cx, cy - q / 2 + 3); g.lineTo(cx + q / 2 - 3, cy); g.lineTo(cx, cy + q / 2 - 3); g.lineTo(cx - q / 2 + 3, cy); g.closePath();
+            if (relief) { const v = 170 + Math.round(tone * 50); g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; }
+            else g.fillStyle = light ? 'rgb(' + Math.round(186 + tone * 22) + ',' + Math.round(178 + tone * 20) + ',' + Math.round(174 + tone * 18) + ')'
+              : 'rgb(' + Math.round(136 + tone * 18) + ',' + Math.round(126 + tone * 16) + ',' + Math.round(140 + tone * 18) + ')';
+            g.fill();
+          }
+          for (let i = 0; i < 3600; i++) { g.fillStyle = (r() < 0.5 ? 'rgba(0,0,0,' : 'rgba(255,255,255,') + (0.03 + r() * 0.07) + ')'; g.fillRect(r() * w, r() * w, 1 + r() * 3, 1 + r() * 2); }
+          if (!relief) for (let i = 0; i < 12; i++) {   // the wear of feet, and old wax
+            const x = r() * w, y = r() * w, rad = 30 + r() * 90, gr = g.createRadialGradient(x, y, 2, x, y, rad);
+            gr.addColorStop(0, 'rgba(30,26,36,0.18)'); gr.addColorStop(1, 'rgba(30,26,36,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+          }
+        });
+        const SLAB = 1.6;   // the slabs are not laid by the vara: the floor does not measure for her
+        const pave = { map: paveTex(false), bump: paveTex(true) };
+        pave.bump.encoding = T.LinearEncoding;
+        [pave.map, pave.bump].forEach((t) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2 * RA / SLAB, 2 * RB / SLAB); });
+        const floor = new T.Mesh(new T.CircleGeometry(1, 96), paint({ map: pave.map, bumpMap: pave.bump, bumpScale: 0.35, color: 0x5a5662 }, COOL, 0.04));
+        floor.scale.set(RA, RB, 1); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+        const borderMat = paint(Object.assign({ bumpScale: 0.8, color: 0x3c3646, polygonOffset: true, polygonOffsetFactor: -2 }, plinthTex), COOL, 0.05);
+        const borderGeo = ledge(RA, RB, -0.02, 0.6, 0.003, 0, TAU, [1.6, 0.6]);
+        const border = new T.Mesh(borderGeo, borderMat); border.receiveShadow = true; scene.add(border);
+        const fillet = new T.Mesh(ledge(RA, RB, 0.6, 0.64, 0.005, 0, TAU, [1, 1]), paint({ color: 0x8a6a34, emissive: 0x120a02, polygonOffset: true, polygonOffsetFactor: -3 }, 0xffe0a0, 0.3));
+        fillet.receiveShadow = true; scene.add(fillet);
+        const brass = paint({ color: 0x8a6a34, metalness: 0.5, roughness: 0.35, emissive: 0x120a02 }, 0xffe0a0, 0.3);
+        solid(new T.BoxGeometry(RA * 2 - 1.2, 0.006, 0.035), brass, 0, 0.004, 0).castShadow = false;
+        solid(new T.BoxGeometry(0.035, 0.006, RB * 2 - 1.2), brass, 0, 0.004, 0).castShadow = false;
+        const sign = new T.Mesh(new T.CircleGeometry(0.42, 40), new T.MeshBasicMaterial({ map: SC.tex.eclipse(0xb8924a, 0x2a2434), color: 0x8c8890, transparent: true, polygonOffset: true, polygonOffsetFactor: -6 }));
+        sign.rotation.x = -Math.PI / 2; sign.position.y = 0.009; scene.add(sign);
+        // outside the oval, the landing of the tower in the dark (seen past the cut-away wall)
+        const outer = new T.Mesh(new T.CircleGeometry(30, 32), paint({ color: 0x14121a }));
+        outer.rotation.x = -Math.PI / 2; outer.position.y = -0.4;   // well below the floor: the depth behind the post look is coarse outer.receiveShadow = true; scene.add(outer);
+
+        // the wall: the plinth (always drawn, inside and out, with its cap: the wall cut away above it), the stone above it
+        // (drawn from inside only), a door in the middle of the south side onto the stair
+        const DOOR_T = Math.PI / 2, DOOR_HW = 0.52 / RA, DOOR_H = 2.75;
+        const dadoIn = new T.Mesh(band(RA, RB, 0, 0, PLINTH, 0, TAU, [2.4, 1.0], false, [DOOR_T, DOOR_HW, -1, 9]), plinthMat);
+        const dadoOut = new T.Mesh(band(RA, RB, -0.32, -0.42, PLINTH, 0, TAU, [2.4, 1.0], false, [DOOR_T, (0.52 + 0.06) / (RA + 0.32), -1, 9]), plinthOut);
+        const dadoCap = new T.Mesh(ledge(RA, RB, -0.36, 0.1, PLINTH, 0, TAU, [1.2, 0.46], false, [DOOR_T, DOOR_HW * 1.04, 0, 0]), darkCarve);
+        const wall = new T.Mesh(band(RA, RB, 0, PLINTH, WH + 0.1, 0, TAU, [2.4, 1.6], false, [DOOR_T, DOOR_HW, 0, DOOR_H]), wallMat);
+        [dadoIn, dadoOut, dadoCap, wall].forEach((m) => { m.receiveShadow = true; scene.add(m); });
+        ringPieces((t0, t1) => band(RA, RB, 0.1, PLINTH - 0.12, PLINTH, t0, t1, [1.2, 0.5], false, [DOOR_T, DOOR_HW * 1.04, -1, 9]), darkCarve);
+        ringPieces((t0, t1) => ledge(RA, RB, 0.1, 0, PLINTH - 0.12, t0, t1, [1.2, 0.5], true, [DOOR_T, DOOR_HW * 1.04, 0, 0]), darkCarve);
+
+        // the entablature of the wall: architrave, a frieze of lozenges like a harlequin's coat, dentils, a cornice under the vault
+        const friezeTex = (relief) => P.canvasTex(256, 64, (g, w, h) => {
+          g.fillStyle = relief ? '#707070' : '#8a8296'; g.fillRect(0, 0, w, h);
+          for (let i = -1; i <= 8; i++) {
+            const cx = i * 32, up = (i & 1) === 0;
+            g.beginPath(); g.moveTo(cx, 8); g.lineTo(cx + 32, 32); g.lineTo(cx, 56); g.lineTo(cx - 32, 32); g.closePath();
+            g.fillStyle = relief ? (up ? '#d8d8d8' : '#3c3c3c') : (up ? '#b8b0c8' : '#5a3440'); g.fill();
+            g.lineWidth = 3; g.strokeStyle = relief ? '#181818' : '#c9a24a'; g.stroke();
+          }
+          g.fillStyle = relief ? '#b0b0b0' : '#b49a5a'; g.fillRect(0, 0, w, 6); g.fillRect(0, h - 6, w, 6);
+        });
+        const frieze = { map: friezeTex(false), bumpMap: friezeTex(true) };
+        frieze.bumpMap.encoding = T.LinearEncoding;
+        [frieze.map, frieze.bumpMap].forEach((t) => { t.wrapS = t.wrapT = T.RepeatWrapping; });
+        const friezeMat = paint(Object.assign({ bumpScale: 1.1, color: 0x9a92a8 }, frieze), COOL, 0.1);
+        const E = [ENT, ENT + 0.24, ENT + 0.5, ENT + 0.68];   // architrave, frieze, cornice, top
+        ringPieces((t0, t1) => ledge(RA, RB, 0, 0.12, E[0], t0, t1, [1, 1], true), carveMat);
+        ringPieces((t0, t1) => band(RA, RB, 0.12, E[0], E[1], t0, t1, [1.4, 0.24]), carveMat);
+        ringPieces((t0, t1) => ledge(RA, RB, 0.08, 0.12, E[1], t0, t1, [1, 1]), carveMat);
+        ringPieces((t0, t1) => band(RA, RB, 0.08, E[1], E[2], t0, t1, [0.9, 0.26]), friezeMat);
+        ringPieces((t0, t1) => ledge(RA, RB, 0.08, 0.34, E[2], t0, t1, [1, 1], true), carveMat);
+        ringPieces((t0, t1) => band(RA, RB, 0.34, E[2], E[3], t0, t1, [1.4, 0.18]), carveMat, true);
+        ringPieces((t0, t1) => ledge(RA, RB, -0.02, 0.34, E[3], t0, t1, [1, 1]), carveMat);
+        const nDent = lowPower ? 110 : 168, dentGeo = new T.BoxGeometry(0.09, 0.1, 0.1);
+        for (let i = 0; i < nDent; i++) { const t = (i + 0.5) * TAU / nDent; onWall(t, dentGeo, carveMat, 0, E[2] - 0.05, 0.13); }
+
+        // the columns' slices of the oval, the pilasters behind them, and the bays between
+        const colT = G.columns.map((c) => Math.atan2(wz(c[1]) / CB, wx(c[0]) / CA)).map((t) => (t + TAU) % TAU).sort((a, b) => a - b);
+        const bays = colT.map((t, i) => { const t1 = i + 1 < colT.length ? colT[i + 1] : colT[0] + TAU; return { t: ((t + t1) / 2) % TAU, w: t1 - t }; });
+        const near = (t, a) => Math.abs(Math.atan2(Math.sin(t - a), Math.cos(t - a))) < 0.08;
+        const pilGeo = new T.BoxGeometry(0.4, ENT - PLINTH - 0.1, 0.09), pilBase = new T.BoxGeometry(0.5, 0.16, 0.15), pilCap = new T.BoxGeometry(0.52, 0.14, 0.16), pilNeck = new T.BoxGeometry(0.46, 0.05, 0.13);
+        colT.forEach((t) => {
+          onWall(t, pilGeo, fluteMat, 0, (ENT + PLINTH - 0.1) / 2 + 0.03, 0.045, 0, 0, 0, 1, 1, 1, true);
+          onWall(t, pilBase, carveMat, 0, PLINTH + 0.08, 0.075);
+          onWall(t, pilNeck, carveMat, 0, ENT - 0.2, 0.065);
+          onWall(t, pilCap, carveMat, 0, ENT - 0.08, 0.08);
+        });
+        // a blind arch in each plain bay; in four of them (one in each quarter of the hall) an old urn on a pedestal
+        const archShape = (w, h) => { const s = new T.Shape(), r = w / 2; s.moveTo(-r, 0); s.lineTo(r, 0); s.lineTo(r, h - r); s.absarc(0, h - r, r, 0, Math.PI, false); s.lineTo(-r, 0); return new T.ShapeGeometry(s, 12); };
+        const AR = 0.46, AH = 2.25, AY = PLINTH + 0.16;
+        const archBack = archShape(AR * 2, AH), archHood = new T.TorusGeometry(AR + 0.05, 0.05, 6, 16, Math.PI).scale(1, 1, 1.5);
+        const jamb = new T.BoxGeometry(0.09, AH - AR, 0.09), impost = new T.BoxGeometry(0.2, 0.08, 0.13), keystone = new T.BoxGeometry(0.13, 0.2, 0.13), sill = new T.BoxGeometry(AR * 2 + 0.24, 0.07, 0.2);
+        const isDoor = (t) => near(t, DOOR_T), isNiche = (t) => near(t, 0) || near(t, Math.PI), isBox = (t) => Math.sin(t) < -0.9 && !near(t, Math.PI * 1.5);
+        const urnBays = [];
+        bays.forEach((b) => {
+          if (isDoor(b.t) || isNiche(b.t) || isBox(b.t)) return;
+          onWall(b.t, archBack, recessMat, 0, AY, 0.012);
+          onWall(b.t, archHood, carveMat, 0, AY + AH - AR, 0.03);
+          [-1, 1].forEach((sd) => { onWall(b.t, jamb, carveMat, sd * (AR + 0.045), AY + (AH - AR) / 2, 0.045); onWall(b.t, impost, carveMat, sd * (AR + 0.06), AY + AH - AR, 0.065); });
+          onWall(b.t, keystone, carveMat, 0, AY + AH + 0.02, 0.065);
+          onWall(b.t, sill, carveMat, 0, AY - 0.035, 0.1);
+          if (Math.abs(Math.cos(b.t)) > 0.45 && Math.abs(Math.cos(b.t)) < 0.8) urnBays.push(b.t);
+        });
+
+        // two boxes in the north wall, as in a theatre: a tall arch on the dark, a gilt rail, wine curtains tied back
+        const curtainTex = SC.tex.cloth(0x6a1a24, 0x5a1420, 1, 22);
+        const curtainMat = paint({ map: curtainTex, color: 0x9a6a70, side: T.DoubleSide }, 0xffb0a0, 0.18);
+        const drape = (w, h, side) => {
+          const geo = new T.PlaneGeometry(1, h, 14, 18), p = geo.attributes.position;
+          for (let i = 0; i < p.count; i++) {
+            const u = p.getX(i) + 0.5, v = (h / 2 - p.getY(i)) / h;   // u across from the edge of the opening, v down from the top
+            const tie = Math.abs(v - 0.58), wv = w * (0.32 + 0.68 * Math.min(1, tie / 0.5) * (v < 0.58 ? 1 : 0.7));
+            p.setX(i, side * (w - u * wv)); p.setZ(i, 0.05 + 0.035 * Math.sin(u * 7 * Math.PI) * (0.6 + 0.8 * (1 - Math.min(1, tie / 0.4))));
+          }
+          geo.computeVertexNormals();
+          return geo;
+        };
+        const BW2 = 0.56, BH = 2.45, BY = PLINTH + 0.08;
+        const boxBack = archShape(BW2 * 2, BH), boxHood = new T.TorusGeometry(BW2 + 0.06, 0.06, 6, 18, Math.PI).scale(1, 1, 1.5), boxJamb = new T.BoxGeometry(0.1, BH - BW2, 0.1);
+        const rail = new T.BoxGeometry(BW2 * 2, 0.06, 0.08), baluster = new T.CylinderGeometry(0.025, 0.035, 0.42, 8), valance = new T.BoxGeometry(BW2 * 2 + 0.1, 0.22, 0.06);
+        const dL = drape(BW2, BH - 0.2, -1), dR = drape(BW2, BH - 0.2, 1);
+        bays.filter((b) => isBox(b.t)).forEach((b) => {
+          onWall(b.t, boxBack, paint({ color: 0x120c14 }), 0, BY, 0.01);
+          onWall(b.t, boxHood, carveMat, 0, BY + BH - BW2, 0.035);
+          [-1, 1].forEach((sd) => onWall(b.t, boxJamb, carveMat, sd * (BW2 + 0.05), BY + (BH - BW2) / 2, 0.05));
+          onWall(b.t, rail, gilt, 0, BY + 0.62, 0.1);
+          for (let k = 0; k < 7; k++) onWall(b.t, baluster, carveMat, -BW2 + 0.1 + k * (BW2 * 2 - 0.2) / 6, BY + 0.38, 0.1);
+          onWall(b.t, dL, curtainMat, 0, BY + (BH - 0.2) / 2, 0.02);
+          onWall(b.t, dR, curtainMat, 0, BY + (BH - 0.2) / 2, 0.02);
+          onWall(b.t, valance, curtainMat, 0, BY + BH - BW2 + 0.08, 0.06);
+          onWall(b.t, sill, carveMat, 0, BY - 0.035, 0.1);
+        });
+
+        // the door onto the stair: a stone frame through the wall, a carved surround with a pediment, the first steps down in the dark
+        const dt = DOOR_T, DW = 0.52;
+        [-1, 1].forEach((sd) => {
+          onWall(dt, new T.BoxGeometry(0.14, DOOR_H, 0.44), darkCarve, sd * (DW + 0.07), DOOR_H / 2, -0.16, 0, 0, 0, 1, 1, 1, true);
+          onWall(dt, new T.BoxGeometry(0.12, DOOR_H + 0.12, 0.06), carveMat, sd * (DW + 0.2), (DOOR_H + 0.12) / 2, 0.03);
+          onWall(dt, new T.BoxGeometry(0.06, 0.9, 0.5), recessMat, sd * (DW + 0.03), PLINTH + 0.0, -0.9);
+        });
+        onWall(dt, new T.BoxGeometry(DW * 2 + 0.28, 0.2, 0.44), darkCarve, 0, DOOR_H + 0.1, -0.16);
+        onWall(dt, new T.BoxGeometry(DW * 2 + 0.52, 0.14, 0.08), carveMat, 0, DOOR_H + 0.19, 0.04);
+        onWall(dt, new T.BoxGeometry(DW * 2 + 0.7, 0.1, 0.2), carveMat, 0, DOOR_H + 0.32, 0.08);
+        const ped = new T.Shape(); ped.moveTo(-DW - 0.36, 0); ped.lineTo(DW + 0.36, 0); ped.lineTo(0, 0.42); ped.closePath();
+        onWall(dt, new T.ExtrudeGeometry(ped, { depth: 0.12, bevelEnabled: false }), carveMat, 0, DOOR_H + 0.37, 0.0);
+        const cart = new T.Mesh(new T.CircleGeometry(0.09, 20), new T.MeshBasicMaterial({ map: SC.tex.eclipse(0xc9a24a, 0x2a2434), color: 0x9a9090 }));
+        for (let k = 0; k < 3; k++) onWall(dt, new T.BoxGeometry(DW * 2, 0.15, 0.32), plinthMat, 0, -0.075 - k * 0.15, -0.3 - k * 0.32);
+        const stairVoid = new T.Mesh(new T.PlaneGeometry(DW * 2 + 0.2, DOOR_H + 0.6), new T.MeshBasicMaterial({ color: 0x070910 }));
+        { const w = ovalAt(RA, RB, dt, -1.3); stairVoid.position.set(w.x, DOOR_H / 2 - 0.4, w.z); stairVoid.rotation.y = w.yaw; scene.add(stairVoid); }
+        { const w = ovalAt(RA, RB, dt, 0.16); cart.position.set(w.x, DOOR_H + 0.55, w.z); cart.rotation.y = w.yaw; sectors[secOf(dt)].g.add(cart); }
+        const doorGlow = glow(0x6a80c0, 0.16); doorGlow.scale.set(1.5, 2.6, 1);
+        { const w = ovalAt(RA, RB, dt, -0.6); doorGlow.position.set(w.x, 1.2, w.z); scene.add(doorGlow); }
+
+        // the lamps of the gallery: an iron bracket and an oil cup on most pilasters, burning low; three of them light the room
+        const sconceT = colT.filter((t) => Math.abs(Math.atan2(Math.sin(t - DOOR_T), Math.cos(t - DOOR_T))) > 0.45 && Math.abs(Math.sin(t)) > 0.3);
+        const bracket = new T.BoxGeometry(0.05, 0.05, 0.3), cup = new T.LatheGeometry([[0.001, 0], [0.06, 0.01], [0.09, 0.06], [0.08, 0.09], [0.001, 0.08]].map((q) => new T.Vector2(q[0], q[1])), 12);
+        const iron = paint({ color: 0x24202a }, 0xffc890, 0.2);
+        const SCONCE_Y = SCONCE_LIFT, flames = [];
+        sconceT.forEach((t) => {
+          onWall(t, bracket, iron, 0, SCONCE_Y - 0.06, 0.24, 0.35, 0, 0);
+          onWall(t, cup, gilt, 0, SCONCE_Y, 0.4);
+          const w = ovalAt(RA, RB, t, 0.4);
+          flames.push({ x: w.x, z: w.z, sec: secOf(t), ph: flames.length * 1.7 });
+        });
+        const flameTex = SC.tex.flame ? SC.tex.flame() : glowTex;
+        const nF = flames.length, flamePos = new Float32Array(nF * 3), glowPos = new Float32Array(nF * 3);
+        const flamePts = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(flamePos, 3)),
+          new T.PointsMaterial({ map: flameTex, color: 0xffb060, size: 0.16, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+        const glowPts = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(glowPos, 3)),
+          new T.PointsMaterial({ map: glowTex, color: 0xff9a40, size: 0.9, transparent: true, opacity: 0.32, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+        [flamePts, glowPts].forEach((p) => { p.frustumCulled = false; scene.add(p); });
+        const lampLights = [];
+        [Math.PI * 1.5, 0.62, Math.PI - 0.62].forEach((ta) => {
+          let best = sconceT[0];
+          sconceT.forEach((t) => { if (Math.abs(Math.atan2(Math.sin(t - ta), Math.cos(t - ta))) < Math.abs(Math.atan2(Math.sin(best - ta), Math.cos(best - ta)))) best = t; });
+          const w = ovalAt(RA, RB, best, 0.7), l = new T.PointLight(0xffa858, 0.85, 7.5, 1.6);
+          l.position.set(w.x, SCONCE_Y + 0.25, w.z); scene.add(l); lampLights.push(l);
+        });
+
+        // the vault: plaster painted with coffers, gilt stars in them, lunettes of moonlight over the bays, and at the crown a
+        // painted sky with a balustrade round it
+        const VAULT_H = 2.6;
+        const vaultArt = (glowOnly) => P.canvasTex(lowPower ? 1024 : 2048, lowPower ? 256 : 512, (g, w, h) => {
+          const r = P.rng(1522), uOf = (t) => (((Math.PI - t) / TAU) % 1 + 1) % 1 * w, yOf = (v) => (1 - v) * h;   // v: 0 at the spring, 1 at the crown
+          g.fillStyle = glowOnly ? '#000' : '#3a3448'; g.fillRect(0, 0, w, h);
+          if (!glowOnly) for (let i = 0; i < 300; i++) { g.fillStyle = 'rgba(' + (r() < 0.55 ? '20,16,30' : '120,110,140') + ',' + (0.05 + r() * 0.1) + ')'; g.beginPath(); g.ellipse(r() * w, r() * h, 10 + r() * 50, 6 + r() * 20, 0, 0, TAU); g.fill(); }
+          // the lunettes: one over each bay but the door's, with mullions, the moonlit sky beyond
+          bays.forEach((b) => {
+            if (isDoor(b.t)) return;
+            const cx = uOf(b.t), ww = w / 17 * 0.42, y0 = yOf(0.02), hh = h * 0.2;
+            const draw = (dx) => {
+              g.save(); g.translate(cx + dx, 0);
+              g.beginPath(); g.moveTo(-ww, y0); g.lineTo(-ww, y0 - hh * 0.35); g.ellipse(0, y0 - hh * 0.35, ww, hh * 0.65, 0, Math.PI, 0); g.lineTo(ww, y0); g.closePath();
+              if (glowOnly) { g.fillStyle = '#5a6aa0'; g.fill(); }
+              else { const gr = g.createLinearGradient(0, y0 - hh, 0, y0); gr.addColorStop(0, '#5a6aa8'); gr.addColorStop(1, '#262c58'); g.fillStyle = gr; g.fill(); }
+              g.strokeStyle = glowOnly ? '#000' : '#1c1824'; g.lineWidth = 5; g.stroke();
+              g.lineWidth = 3; [-0.5, 0, 0.5].forEach((k) => { g.beginPath(); g.moveTo(k * ww, y0); g.lineTo(k * ww, y0 - hh * (k ? 0.85 : 0.98)); g.stroke(); });
+              g.beginPath(); g.moveTo(-ww, y0 - hh * 0.35); g.lineTo(ww, y0 - hh * 0.35); g.stroke();
+              if (!glowOnly) { g.strokeStyle = '#a8905a'; g.lineWidth = 4; g.beginPath(); g.ellipse(0, y0 - hh * 0.35, ww + 6, hh * 0.65 + 6, 0, Math.PI, 0); g.stroke(); }
+              g.restore();
+            };
+            draw(0); draw(cx < w / 2 ? w : -w);
+          });
+          // the coffers: rows that grow smaller toward the crown, each with a gilt star
+          const rows = [[0.27, 0.43, 34], [0.45, 0.59, 34], [0.61, 0.72, 17]];
+          rows.forEach(([v0, v1, n]) => {
+            for (let k = 0; k < n; k++) {
+              const x0 = k * w / n + 4, x1 = (k + 1) * w / n - 4, ya = yOf(v1), yb = yOf(v0);
+              if (!glowOnly) {
+                g.fillStyle = '#26202e'; g.fillRect(x0, ya, x1 - x0, yb - ya);
+                g.fillStyle = '#4a4258'; g.fillRect(x0 + 5, ya + 4, x1 - x0 - 10, yb - ya - 8);
+                g.fillStyle = '#2e2838'; g.fillRect(x0 + 10, ya + 8, x1 - x0 - 20, yb - ya - 16);
+                g.strokeStyle = '#8a7444'; g.lineWidth = 2; g.strokeRect(x0 + 1, ya + 1, x1 - x0 - 2, yb - ya - 2);
+              }
+              const cx = (x0 + x1) / 2, cy = (ya + yb) / 2, rad = Math.min(x1 - x0, yb - ya) * 0.16;
+              g.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, rr = i % 2 ? rad * 0.4 : rad; g.lineTo(cx + Math.sin(a) * rr, cy - Math.cos(a) * rr); }
+              g.closePath(); g.fillStyle = glowOnly ? '#6a5a30' : '#c9a24a'; g.fill();
+            }
+          });
+          // a painted balustrade round a painted night sky at the crown
+          const yb = yOf(0.76);
+          if (!glowOnly) {
+            const sky = g.createLinearGradient(0, 0, 0, yb); sky.addColorStop(0, '#0c1030'); sky.addColorStop(1, '#2a3060'); g.fillStyle = sky; g.fillRect(0, 0, w, yb);
+            for (let i = 0; i < 160; i++) { g.fillStyle = 'rgba(230,236,255,' + (0.3 + r() * 0.6) + ')'; g.fillRect(r() * w, r() * yb * 0.8, 2, 2); }
+            g.fillStyle = '#6a6478'; g.fillRect(0, yb, w, h * 0.03);
+            for (let k = 0; k < 120; k++) { const x = (k + 0.5) * w / 120; g.fillStyle = '#5a5468'; g.fillRect(x - 3, yb - h * 0.05, 6, h * 0.05); g.fillStyle = '#7a7488'; g.fillRect(x - 5, yb - h * 0.055, 10, 4); }
+            g.fillStyle = '#7a7488'; g.fillRect(0, yb - h * 0.07, w, h * 0.016);
+          } else { g.fillStyle = '#10142e'; g.fillRect(0, 0, w, yb); }
+          // a gilt band at the spring
+          g.fillStyle = glowOnly ? '#3a2e18' : '#9a7c42'; g.fillRect(0, yOf(0.25), w, 4); g.fillRect(0, h - 5, w, 5);
+        });
+        const vaultGeo = new T.SphereGeometry(1, lowPower ? 48 : 72, 18, 0, TAU, 0, Math.PI / 2);
+        const vault = new T.Mesh(vaultGeo, paint({ map: vaultArt(false), color: 0x9a96a6, side: T.BackSide, emissive: 0xffffff, emissiveMap: vaultArt(true), emissiveIntensity: 0.5 }));
+        vault.scale.set(RA, VAULT_H, RB); vault.position.y = WH; scene.add(vault);
+        // moonlight through two lunettes of the north side, slanting down and fading before the floor
+        let shafts = null;
+        try {
+          shafts = SC.beams(scene, { count: 2, opacity: 0.07 });
+          const mdir = new T.Vector3(4, -12, 6).normalize(), up = new T.Vector3(0, 1, 0);
+          shafts.meshes.forEach((m, i) => {
+            const w = ovalAt(RA, RB, Math.PI * 1.5 + (i ? 0.5 : -0.5), 0.5), L = 5.2;
+            m.scale.set(0.7, L / 26, 1);
+            m.quaternion.setFromUnitVectors(up, mdir.clone().negate());
+            m.position.set(w.x + mdir.x * L * 0.5, WH + 0.6 + mdir.y * L * 0.5, w.z + mdir.z * L * 0.5);
+            m.material.color.setHex(0x8ea4ff);
+            const twin = m.clone(); twin.material = m.material; twin.rotateY(Math.PI / 2); scene.add(twin); shafts.meshes.push(twin);
+          });
+        } catch (e) { shafts = null; }
+
+        // ---- The colonnade: seventeen fluted columns, as on the page, under a ring of entablature ----
+        const COL_H = 3.36, colR = G.column_r * U;
+        const shaftGeo = new T.CylinderGeometry(colR * 0.86, colR, COL_H, 32, 8);
+        { const p = shaftGeo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + Math.cos(a * 16) * 0.045; p.setX(i, x * k); p.setZ(i, z * k); } shaftGeo.computeVertexNormals(); }
+        const colStone = P.canvasTex(256, 256, (g, w) => {
+          g.fillStyle = '#c4bcc0'; g.fillRect(0, 0, w, w);
+          const r = P.rng(1530);
+          for (let i = 0; i < 600; i++) { g.fillStyle = 'rgba(' + (r() < 0.5 ? '60,50,70' : '255,250,245') + ',' + (0.03 + r() * 0.07) + ')'; g.fillRect(r() * w, r() * w, 1 + r() * 4, 4 + r() * 30); }
+        }, [2, 1]);
+        const colMat = paint({ map: colStone, color: 0x625c70 }, COOL, 0.12);
+        const lathe = (pts, n) => new T.LatheGeometry(pts.map((q) => new T.Vector2(q[0], q[1])), n || 24);
+        const parts = [
+          [new T.BoxGeometry(colR * 2.7, 0.16, colR * 2.7), darkCarve, 0.08],
+          [lathe([[colR * 1.22, 0], [colR * 1.25, 0.05], [colR * 1.12, 0.1], [colR * 1.05, 0.12], [colR * 1.12, 0.15], [colR, 0.2], [0.001, 0.2]]), carveMat, 0.16],
+          [shaftGeo, colMat, 0.36 + COL_H / 2],
+          [lathe([[colR * 0.88, 0], [colR * 0.95, 0.04], [colR * 0.88, 0.07], [colR * 0.9, 0.1], [colR * 1.25, 0.2], [colR * 1.3, 0.22], [0.001, 0.22]]), carveMat, 0.36 + COL_H],
+          [new T.BoxGeometry(colR * 2.75, 0.1, colR * 2.75), darkCarve, 0.36 + COL_H + 0.27]
+        ];
+        const CTOP = 0.36 + COL_H + 0.32;
+        parts.forEach(([geo, mat, y]) => {
+          const m = new T.InstancedMesh(geo, mat, G.columns.length);
+          G.columns.forEach((c, i) => { o3.position.set(wx(c[0]), y, wz(c[1])); o3.rotation.set(0, Math.atan2(wx(c[0]), wz(c[1])), 0); o3.scale.set(1, 1, 1); o3.updateMatrix(); m.setMatrixAt(i, o3.matrix); });
+          m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m);
+        });
+        // the ring they carry: an architrave and a little cornice, cut into the same slices as the wall
+        const RW = colR * 1.3;
+        [[CA, CB]].forEach(([ra, rb]) => {
+          ringPieces((t0, t1) => band(ra, rb, RW, CTOP, CTOP + 0.38, t0, t1, [1.4, 0.38]), carveMat, true);
+          ringPieces((t0, t1) => band(ra, rb, -RW, CTOP, CTOP + 0.38, t0, t1, [1.4, 0.38], true), carveMat);
+          ringPieces((t0, t1) => ledge(ra, rb, -RW, RW, CTOP, t0, t1, [1, 1], true), carveMat);
+          ringPieces((t0, t1) => band(ra, rb, RW + 0.07, CTOP + 0.38, CTOP + 0.5, t0, t1, [1.4, 0.12]), darkCarve);
+          ringPieces((t0, t1) => band(ra, rb, -RW - 0.07, CTOP + 0.38, CTOP + 0.5, t0, t1, [1.4, 0.12], true), darkCarve);
+          ringPieces((t0, t1) => ledge(ra, rb, -RW - 0.07, RW + 0.07, CTOP + 0.38, t0, t1, [1, 1], true), darkCarve);
+          ringPieces((t0, t1) => ledge(ra, rb, -RW - 0.07, RW + 0.07, CTOP + 0.5, t0, t1, [1.4, 0.3]), darkCarve);
+        });
+
+        // in the walk round the columns: old urns in four of the arches, a chest in each of the two boxes' quarters
+        urnBays.forEach((t, i) => {
+          onWall(t, new T.BoxGeometry(0.42, 0.5, 0.36), darkCarve, 0, 0.25, 0.25, 0, 0, 0, 1, 1, 1, true);
+          try {
+            const urn = SC.props.amphora(paint, { scale: 1.05, body: 0x5a5670, band: 0x2a2440, seed: 22 + i });
+            const w = ovalAt(RA, RB, t, 0.25); urn.position.set(w.x, 0.5, w.z); urn.rotation.y = w.yaw + i; sectors[secOf(t)].g.add(urn);
+          } catch (e) { /* the pedestal stays bare */ }
+        });
+        [Math.PI * 1.5 - 0.62, Math.PI * 1.5 + 0.62].forEach((t, i) => {
+          try {
+            const chest = SC.props.crate(paint, { w: 0.7, h: 0.42, d: 0.4 });
+            const w = ovalAt(RA, RB, t, 0.3); chest.position.set(w.x, 0, w.z); chest.rotation.y = w.yaw + (i ? 0.12 : -0.12); sectors[secOf(t)].g.add(chest);
+          } catch (e) { /* none */ }
+        });
+        mergeSlices();
 
         // ---- The two shrines: a frame of five bells, a bronze plate on the pin, a niche in the wall with a little door ----
         const bellMat = paint({ color: 0x9a6a2a, metalness: 0.7, roughness: 0.32, emissive: 0x120802 }, 0xffd890, 0.35);
@@ -628,6 +1093,11 @@
           const frame = new T.Group(); frame.position.set(S.frame[0], 0, S.frame[1]); frame.rotation.y = faceYaw(fwd[0], fwd[1]); g.add(frame);
           [-1, 1].forEach((sd) => solid(new T.BoxGeometry(0.07, 1.7, 0.07), woodMat, sd * 0.78, 0.85, 0, frame));
           solid(new T.BoxGeometry(1.7, 0.08, 0.09), woodMat, 0, 1.68, 0, frame);
+          [-1, 1].forEach((sd) => {   // feet, a brass finial on each post, a carved bracket under the beam
+            solid(new T.BoxGeometry(0.12, 0.07, 0.46), woodMat, sd * 0.78, 0.035, 0, frame);
+            solid(new T.SphereGeometry(0.045, 10, 8), brass, sd * 0.78, 1.76, 0, frame).castShadow = false;
+            solid(new T.BoxGeometry(0.16, 0.05, 0.06), woodMat, sd * 0.7, 1.6, 0, frame).rotation.z = sd * 0.6;
+          });
           const bells = [0, 1, 2, 3, 4].map((i) => {
             const s = 1 - i * 0.13, pivot = new T.Group();
             pivot.position.set(-0.6 + i * 0.3, 1.62, 0); frame.add(pivot);
@@ -649,7 +1119,17 @@
           const recess = paint({ color: 0x0c080e });
           solid(new T.PlaneGeometry(0.62, 0.78), recess, 0, 0, -0.22, niche).castShadow = false;
           [[0, 0.39, 0.62, 0.01, 0.24], [0, -0.39, 0.62, 0.01, 0.24], [-0.31, 0, 0.01, 0.78, 0.24], [0.31, 0, 0.01, 0.78, 0.24]].forEach(([x, y, bw, bh, bd]) => solid(new T.BoxGeometry(bw, bh, bd), recess, x, y, -0.1, niche).castShadow = false);
-          [[0, 0.44, 0.8, 0.1], [0, -0.44, 0.8, 0.1], [-0.36, 0, 0.1, 0.98], [0.36, 0, 0.1, 0.98]].forEach(([x, y, bw, bh]) => solid(new T.BoxGeometry(bw, bh, 0.12), brass, x, y, 0.02, niche).castShadow = false);
+          [[0, 0.425, 0.76, 0.06], [0, -0.425, 0.76, 0.06], [-0.35, 0, 0.06, 0.91], [0.35, 0, 0.06, 0.91]].forEach(([x, y, bw, bh]) => solid(new T.BoxGeometry(bw, bh, 0.07), gilt, x, y, 0.02, niche).castShadow = false);
+          // a little shrine of carved stone built out from the wall round it: pilasters, an entablature, a pediment, a sill
+          const back = -(RA - Math.abs(S.niche[0]) + 0.05) / 2, deep = RA - Math.abs(S.niche[0]) + 0.05, foot = PLINTH - NICHE_Y;
+          [[0, (0.4 + 0.95) / 2, 1.3, 0.55], [0, (foot - 0.4) / 2, 1.3, -0.4 - foot], [-0.485, 0, 0.33, 0.8], [0.485, 0, 0.33, 0.8]].forEach(([x, y, bw, bh]) => solid(new T.BoxGeometry(bw, bh, deep), wallMat, x, y, back, niche));
+          [-1, 1].forEach((sd) => solid(new T.BoxGeometry(0.13, 1.55, 0.06), fluteMat, sd * 0.565, -0.13, 0.03, niche));
+          solid(new T.BoxGeometry(0.82, 0.36, 0.03), darkCarve, 0, -0.72, 0.015, niche).castShadow = false;
+          solid(new T.BoxGeometry(1.46, 0.13, 0.1), carveMat, 0, 0.71, 0.04, niche);
+          solid(new T.BoxGeometry(1.58, 0.07, 0.17), carveMat, 0, 0.8, 0.06, niche);
+          const ped = new T.Shape(); ped.moveTo(-0.79, 0); ped.lineTo(0.79, 0); ped.lineTo(0, 0.34); ped.closePath();
+          solid(new T.ExtrudeGeometry(ped, { depth: 0.13, bevelEnabled: false }), carveMat, 0, 0.835, -0.07, niche);
+          solid(new T.BoxGeometry(0.88, 0.06, 0.17), carveMat, 0, -0.48, 0.07, niche);
           const hinge = new T.Group(); hinge.position.set(-0.3, 0, 0.07); niche.add(hinge);
           const planks = (c, w, h) => {
             c.fillStyle = '#4a2c18'; c.fillRect(0, 0, w, h);
@@ -747,6 +1227,24 @@
         const rayMat = new T.PointsMaterial({ map: glowTex, color: 0xbfe0ff, size: 0.07, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
         const rayPts = new T.Points(rayGeo, rayMat); rayPts.frustumCulled = false; scene.add(rayPts);
 
+        // ---- The listening horn: a brass ear-horn at Hermes's ear, its mouth turned up and out to the hall. On the floor round his
+        // feet a thin ring of brass light shows where her hand takes hold of it, and a mote of light where her hand is leading it ----
+        const hornBrass = paint({ color: 0x9c7632, metalness: 0.55, roughness: 0.3, emissive: 0x261a06, side: T.DoubleSide }, 0xffe0a0, 0.5);
+        const lipBrass = paint({ color: 0xe6c070, metalness: 0.5, roughness: 0.25, emissive: 0x7a5612 }, 0xfff0c0, 0.6);
+        const horn = new T.Group();
+        const hornProfile = [[0.014, 0], [0.016, 0.1], [0.022, 0.22], [0.036, 0.36], [0.062, 0.47], [0.11, 0.56], [0.19, 0.625], [0.26, 0.655]].map(([r, y]) => new T.Vector2(r, y));
+        const hornBody = new T.Mesh(new T.LatheGeometry(hornProfile, lowPower ? 18 : 28), hornBrass); hornBody.castShadow = true; horn.add(hornBody);
+        const hornLip = new T.Mesh(new T.TorusGeometry(0.262, 0.016, 8, lowPower ? 24 : 36), lipBrass); hornLip.rotation.x = Math.PI / 2; hornLip.position.y = 0.655; horn.add(hornLip);
+        [0.22, 0.47].forEach((y, i) => { const band = new T.Mesh(new T.TorusGeometry(i ? 0.066 : 0.025, 0.007, 6, 18), lipBrass); band.rotation.x = Math.PI / 2; band.position.y = y; horn.add(band); });
+        horn.add(new T.Mesh(new T.SphereGeometry(0.03, 10, 8), hornBrass));
+        const hornGlow = glow(0xffd890, 0); hornGlow.scale.set(1.1, 1.1, 1); hornGlow.position.y = 0.62; horn.add(hornGlow);
+        // at his ear while she searches; lowered to his side once he stands on the pin, so that it never hides the bells
+        const hornPose = { up: { p: new T.Vector3(0.14, 1.5, 0.02), q: new T.Quaternion().setFromEuler(new T.Euler(-0.2, 0, -0.82)) },
+          down: { p: new T.Vector3(0.38, 1.0, 0.06), q: new T.Quaternion().setFromEuler(new T.Euler(0.12, 0, -2.85)) }, k: -1 };
+        const handle = new T.Mesh(new T.RingGeometry(0.47, 0.52, 56), new T.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, side: T.DoubleSide }));
+        handle.rotation.x = -Math.PI / 2; handle.position.y = 0.035; scene.add(handle);
+        const aimDot = glow(0xffe6b0, 0); aimDot.scale.set(0.42, 0.42, 1); aimDot.position.y = 0.08; scene.add(aimDot);
+
         let fx = null, dust = null;
         try {
           if (window.EclipseFX) {
@@ -757,9 +1255,22 @@
             dust = window.EclipseFX.particles(scene, { max: lowPower ? 120 : 240, additive: true, wind: [0.01, 0, 0] });
           }
         } catch (e) { fx = null; }
+        // and the slow motes that hang in the cold air of the hall
+        let air = null;
+        try {
+          const n0 = scene.children.length;
+          air = SC.air(scene, { dust: lowPower ? 40 : 70, sand: 1, birds: 0, seed: 22 });
+          scene.children.slice(n0).forEach((o, i) => { if (!o.isPoints) return; if (i) { o.visible = false; return; } o.material.color.set(0xb4b0d8); o.material.opacity *= 0.4; o.scale.set(0.45, 1, 0.38); });
+        } catch (e) { air = null; }
 
-        return { T, renderer, scene, camera, lowPower, west, east, raiders, ember, coals, emberLight, rings, rays, rayPos, rayGeo, rayMat, rayK: 0, rayBurst: 0, rayDir: 1, rayGold: 0,
-          H: HM, hermes: HM && HM.hermes, hermesLight, aurelia, lampLight, fx, dust, dustAcc: 0, aMove: null, aSpot: null, plateSink: 0, doorOpen: 0, gone: 0,
+        // the horn goes to his ear once the kit has gathered his body into one (it would be baked into it otherwise);
+        // should he fail to be built, it still stands where he would, on nothing, and plays the same
+        let carrier = HM && HM.hermes;
+        if (!carrier) { carrier = new T.Group(); scene.add(carrier); }
+        carrier.add(horn);
+
+        return { horn, hornPose, hornGlow, handle, aimDot, handleK: 0, hornFlash: 0, T, renderer, scene, camera, lowPower, west, east, sectors, flames, flamePos, glowPos, flamePts, glowPts, lampLights, shafts, air, raiders, ember, coals, emberLight, rings, rays, rayPos, rayGeo, rayMat, rayK: 0, rayBurst: 0, rayDir: 1, rayGold: 0,
+          H: HM, hermes: carrier, hermesLight, aurelia, lampLight, fx, dust, dustAcc: 0, aMove: null, aSpot: null, plateSink: 0, doorOpen: 0, gone: 0,
           cam: { p: null, l: null, dist: 1, tDist: 1 } };
       }
 
@@ -851,55 +1362,186 @@
       function openingShots() {
         const dz = BW + 0.33;
         return [
-          { from: { p: [0, 1.65, dz - 0.35], l: [0, 1.7, -3] }, to: { p: [0, 2.0, dz - 2.6], l: [0, 1.4, -3] }, dur: 5.5, kicker: 'STATION 22', title: 'THE WHISPERING GALLERY', line: 'The second stair ends in a hall with no corners: a long oval of columns, cold as a church.' },
+          { from: { p: [0.45, 2.2, dz - 0.2], l: [0, 1.6, -3] }, to: { p: [0.2, 2.25, dz - 2.5], l: [0, 1.5, -3] }, dur: 5.5, kicker: 'STATION 22', title: 'THE WHISPERING GALLERY', line: 'The second stair ends in a hall with no corners: a long oval of columns, cold as a church.' },
           { from: { p: [0.8, 1.3, 1.4], l: [EAST.focus[0] + 0.6, 1.2, 0] }, to: { p: [1.8, 1.25, 0.9], l: [EAST.focus[0] + 0.6, 1.1, 0] }, dur: 5.5, line: 'At the far end, two of the Ashes whisper over a bowl of embers. From the door, not one word can be heard.' },
           { from: { p: [0, 13, 2.5], l: [0, 0, 0.2] }, to: { p: [0, 10, 7.5], l: [0, 0, 0.5] }, dur: 6, line: 'The Order laid this hall out with two pins and a string. A whisper at one pin is heard at the other, and nowhere else.' }
         ];
       }
 
-      // ---- Pointing: the floor (Hermes walks there), or a bell once he stands on the pin ----
+      // ---- Pointing: the horn (she slides it), the floor (Hermes carries it there), or a bell once he stands on the pin ----
+      const rayAt = (cx, cy) => {
+        const T = W.T, r = el.stage3d.getBoundingClientRect();
+        const ray = new T.Raycaster();
+        ray.setFromCamera(new T.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), W.camera);
+        return ray;
+      };
+      // the point of the floor under the pointer, in varas
+      function floorAt(cx, cy) {
+        const ray = rayAt(cx, cy), o = ray.ray.origin, d = ray.ray.direction;
+        if (Math.abs(d.y) < 1e-4) return null;
+        const t = -o.y / d.y;
+        return t > 0 ? [(o.x + d.x * t) / U, -(o.z + d.z * t) / U] : null;
+      }
+      // where a point of the hall (metres) lies on the stage, in its own pixels
+      function stagePoint(x, y, z) {
+        const v = new W.T.Vector3(x, y, z).project(W.camera), r = el.stage.getBoundingClientRect();
+        return [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height, r];
+      }
+      // the mouth of the horn, in the hall (metres)
+      function lipAt() {
+        const h = W.hermes, c = Math.cos(h.rotation.y), s = Math.sin(h.rotation.y);
+        return [h.position.x + HORN_LIP[0] * c + HORN_LIP[2] * s, HORN_LIP[1], h.position.z - HORN_LIP[0] * s + HORN_LIP[2] * c];
+      }
+      // is the pointer on the horn: on the ring round Hermes's feet, or on him and the horn above it (as she sees them)
+      function onHorn(cx, cy, p) {
+        if (!W || !W.hermes) return false;
+        if (p && dist(p, earAt()) <= GRAB) return true;
+        const h = W.hermes.position, lip = lipAt(), a = stagePoint(h.x, 0, h.z), b = stagePoint(lip[0], lip[1], lip[2]);
+        const x = cx - a[2].left, y = cy - a[2].top, vx = b[0] - a[0], vy = b[1] - a[1];
+        const u = clamp(((x - a[0]) * vx + (y - a[1]) * vy) / Math.max(1, vx * vx + vy * vy), 0, 1);
+        return Math.hypot(x - a[0] - vx * u, y - a[1] - vy * u) <= 28;
+      }
+      // the floor she may lead the horn over: inside the colonnade, and never onto the raiders
+      function legal(p) {
+        let x = p[0], y = p[1];
+        const A = G.a - 0.5, B = G.b - 0.5, s = Math.hypot(x / A, y / B);
+        if (s > 1) { x /= s; y /= s; }
+        const keep = ASH + 0.42, dr = dist([x, y], raidersAt);
+        if (dr < keep) {
+          ashWarn();
+          const k = keep / Math.max(dr, 1e-3);
+          x = raidersAt[0] + (x - raidersAt[0]) * k; y = raidersAt[1] + (y - raidersAt[1]) * k;
+        }
+        return [x, y];
+      }
+      // the horn drops into its place: a small click, and its ring on the floor answers
+      function detent() {
+        if (!stageSound('pin_click', { volume: 0.2 })) cue('tick', { f: 1500, v: 0.035 });
+        if (W) W.hornFlash = 1;
+      }
+      // she lets go: moving, it runs on a little (it has weight), then it is drawn into the nearest half-vara
+      function releaseHorn() {
+        const b = earAt();
+        const g = reduced() ? b : legal([b[0] + view.vel[0] * 0.14, b[1] + view.vel[1] * 0.14]);
+        view.settle = true;
+        if (!moveTo(g[0], g[1])) moveTo(b[0], b[1]);
+      }
+      function dropGrab() {
+        view.grab = null; view.hover = false;
+        if (el.stage3d) el.stage3d.classList.remove('is-grab', 'is-held');
+      }
       function bindPointer() {
         const c = el.stage3d;
         if (!c || c.__galleryPointer) return;
         c.__galleryPointer = true;
-        let down = null;
-        const hit = (e) => {
-          const T = W.T, r = c.getBoundingClientRect();
-          const ray = new T.Raycaster();
-          ray.setFromCamera(new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), W.camera);
-          return ray;
-        };
-        const toFloor = (e) => {
-          const ray = hit(e), o = ray.ray.origin, d = ray.ray.direction;
-          if (Math.abs(d.y) < 1e-4) return null;
-          const t = -o.y / d.y;
-          return t > 0 ? [(o.x + d.x * t) / U, -(o.z + d.z * t) / U] : null;
-        };
         c.addEventListener('pointerdown', (e) => {
-          if (!W || (cine && cine.active)) return;
+          if (!W || (cine && cine.active) || (e.pointerType === 'mouse' && e.button !== 0)) return;
           if (atFocus()) {
             if (isDone() || playing) return;
-            const found = hit(e).intersectObjects(W.west.bells.map((b) => b.bell), false)[0];
+            const found = rayAt(e.clientX, e.clientY).intersectObjects(W.west.bells.map((b) => b.bell), false)[0];
             if (found) { e.preventDefault(); strike(found.object.userData.bell); }
             return;
           }
-          const p = toFloor(e);
+          const p = floorAt(e.clientX, e.clientY);
           if (!p) return;
           e.preventDefault();
-          down = e.pointerId;
           try { c.setPointerCapture(e.pointerId); } catch (err) {}
-          moveTo(p[0], p[1]);
+          const ear = earAt(), held = onHorn(e.clientX, e.clientY, p);
+          // on the horn: it stays under her hand as it was, and waits for the hand to move. Anywhere else: Hermes carries it there
+          // (and if she keeps the press and moves, the horn comes to her hand and follows it)
+          view.grab = { id: e.pointerId, live: false, held, off: held ? [ear[0] - p[0], ear[1] - p[1]] : [0, 0], aim: held ? ear.slice() : p.slice(), cx: e.clientX, cy: e.clientY, sx: e.clientX, sy: e.clientY, slid: 0 };
+          if (!held) { view.settle = false; moveTo(p[0], p[1]); }
+          c.classList.toggle('is-held', held);
           if (el.stage) el.stage.focus({ preventScroll: true });
         });
         c.addEventListener('pointermove', (e) => {
-          if (down !== e.pointerId || !W || atFocus()) return;
-          const p = toFloor(e);
-          if (p) moveTo(p[0], p[1]);
+          if (!W) return;
+          const g = view.grab;
+          if (!g || g.id !== e.pointerId) {
+            if (e.pointerType === 'mouse' && !atFocus() && !(cine && cine.active)) { view.hover = onHorn(e.clientX, e.clientY, floorAt(e.clientX, e.clientY)); c.classList.toggle('is-grab', view.hover); }
+            return;
+          }
+          if (atFocus()) { dropGrab(); return; }
+          g.cx = e.clientX; g.cy = e.clientY;
+          if (!g.live && Math.hypot(g.cx - g.sx, g.cy - g.sy) > 5) {
+            g.live = true; view.settle = false; c.classList.add('is-held');
+            if (!stageSound('lens_slide', { volume: 0.2, rate: 0.9 })) cue('tick', { f: 900, v: 0.03 });   // brass leaves its place
+          }
         });
-        const end = (e) => { if (down === e.pointerId) down = null; };
+        const end = (e) => {
+          const g = view.grab;
+          if (!g || g.id !== e.pointerId) return;
+          const live = g.live;
+          dropGrab();
+          if (live && !atFocus()) releaseHorn();
+          if (e.pointerType === 'mouse' && e.type === 'pointerup' && !atFocus()) { view.hover = onHorn(e.clientX, e.clientY, floorAt(e.clientX, e.clientY)); c.classList.toggle('is-grab', view.hover); }
+        };
         c.addEventListener('pointerup', end);
         c.addEventListener('pointercancel', end);
+        c.addEventListener('pointerleave', (e) => { if (!view.grab) { view.hover = false; c.classList.remove('is-grab'); } });
         c.addEventListener('wheel', (e) => { if (!W || (el.howto && el.howto.contains(e.target))) return; e.preventDefault(); W.cam.tDist = clamp(W.cam.tDist * Math.exp(e.deltaY * 0.001), 0.7, 1.15); }, { passive: false });
+      }
+
+      // ---- On the scene, by the horn: the chip that listens where the horn rests and, the first time, a ghost hand that slides it once ----
+      let chip = null, ghost = null;
+      function buildHud() {
+        const hud = el.stage && el.stage.querySelector('.chasm3d-hud');
+        if (!hud || chip) return;
+        chip = document.createElement('button');
+        chip.type = 'button'; chip.id = 'btn-gallery-horn-listen'; chip.className = 'gallery3d-listen'; chip.hidden = true;
+        chip.textContent = '👂 Listen here';
+        chip.addEventListener('click', () => { listenHere(); if (el.stage && !atFocus()) el.stage.focus({ preventScroll: true }); });
+        hud.appendChild(chip);
+        ghost = document.createElement('div');
+        ghost.className = 'gallery3d-ghost'; ghost.hidden = true; ghost.setAttribute('aria-hidden', 'true');
+        ghost.innerHTML = '<i></i><svg viewBox="0 0 48 58"><path d="M19 31V9a4 4 0 0 1 8 0v14l2.2-.5a3.6 3.6 0 0 1 4.4 2.4l.4 1.2 1.7-.3a3.4 3.4 0 0 1 3.9 2.6l.3 1.5h1a3.2 3.2 0 0 1 3.1 3.5l-.6 9.1C42.9 49.500 37.800 54 30.800 54h-3c-4.400 0-7.600-1.600-10.400-5.200L8.500 37.200a3.400 3.400 0 0 1 5.200-4.300L19 38z"/></svg><b>Slide the horn</b>';
+        hud.appendChild(ghost);
+        // one line in the How to play, on the page about walking and listening
+        const page = el.howto && el.howto.querySelector('.chasm3d-howto-page[data-page="2"]');
+        if (page && !page.querySelector('.gallery3d-howto-horn')) {
+          const line = document.createElement('p');
+          line.className = 'gallery3d-howto-horn';
+          line.innerHTML = 'Hermes carries a <strong>brass ear-horn</strong>. Press on it and slide it over the floor: the nearer it comes to the spot, the clearer the whisper, and the tighter and brighter the rings of light round it.';
+          page.insertBefore(line, page.querySelector('p'));
+        }
+      }
+      const GHOST_S = 3.2;   // seconds for the ghost hand to press, slide and let go
+      function placeHud(now, dt, rm) {
+        if (!chip || !W || !W.hermes) return;
+        const h = W.hermes.position;
+        const hall = !atFocus() && !(cine && cine.active) && (!el.howto || el.howto.hidden) && !(reward && reward.isOpen());
+        const still = !view.grab && Math.hypot(wx(pos[0]) - h.x, wz(pos[1]) - h.z) < 0.02;
+        view.restT = hall && still ? view.restT + dt : 0;
+        // the chip: above the horn once it has rested a moment (under his feet when there is no room above)
+        const chipOn = view.restT > 0.35 && (pos[0] !== START[0] || pos[1] !== START[1]);   // at the door there is nothing to listen for yet
+        if (chipOn) {
+          const top = stagePoint(h.x, 2.45, h.z), foot = stagePoint(h.x, 0, h.z), w = top[2].width;
+          const x = clamp(top[0], 84, Math.max(84, w - 84));
+          const above = top[1] - 12 >= 118;
+          chip.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (above ? top[1] - 12 : foot[1] + 20).toFixed(1) + 'px) translate(-50%,' + (above ? '-100%' : '0') + ')';
+        }
+        if (chipOn !== view.chipOn) { view.chipOn = chipOn; chip.hidden = !chipOn; }
+        // the ghost hand: until she has slid the horn herself, it shows the motion on the scene (three times at most in a visit);
+        // with reduced motion it only rests on the horn, with its three words
+        let ghostOn = false;
+        if (hall && still && get(GESTURE_KEY) !== 'true' && view.ghostRuns < 3 && now - view.openT > 3400) {
+          if (view.ghostT < 0) view.ghostT = 0; else view.ghostT += dt;
+          const u = view.ghostT / GHOST_S;
+          if (u >= 1) { view.ghostT = -1; view.ghostRuns += rm ? 3 : 1; }
+          else {
+            ghostOn = true;
+            // from the horn toward the middle of the hall (or north, from the middle): a way to move it, never the way to the pin
+            const e = earAt(), l = Math.hypot(e[0], e[1]), dir = l > 0.6 ? [-e[0] / l, -e[1] / l] : [0, 1], reach = Math.min(2.3, Math.max(1.2, l));
+            const a = stagePoint(h.x, 1.0, h.z), b = stagePoint(h.x + wx(dir[0] * reach), 1.0, h.z + wz(dir[1] * reach));
+            const k = rm ? 0 : ease(clamp((u - 0.22) / 0.5, 0, 1));
+            const o = rm ? 0.95 : clamp(u / 0.1, 0, 1) * clamp((1 - u) / 0.14, 0, 1);
+            const press = rm ? 1 : clamp((u - 0.1) / 0.08, 0, 1) * clamp((0.8 - u) / 0.06, 0, 1);
+            ghost.style.transform = 'translate(' + (a[0] + (b[0] - a[0]) * k).toFixed(1) + 'px,' + (a[1] + (b[1] - a[1]) * k).toFixed(1) + 'px)';
+            ghost.style.opacity = o.toFixed(2);
+            ghost.style.setProperty('--press', press.toFixed(2));
+          }
+        } else if (view.ghostT >= 0) view.ghostT = -1;
+        if (ghostOn !== view.ghostOn) { view.ghostOn = ghostOn; ghost.hidden = !ghostOn; }
       }
 
       // ---- The frame ----
@@ -912,19 +1554,46 @@
         else { const k = (s - l1) / l2; out[0] = px + (to[0] - px) * k; out[1] = pz + (to[1] - pz) * k; }
         return out;
       }
+      // The slices of the wall the camera stands behind are not drawn (from above the door, the near wall is cut away down to
+      // its plinth), and their lamps with them; the others flicker
+      const CUT = 0.3;
+      function cutaway(t, rm) {
+        const cp = W.camera.position;
+        W.sectors.forEach((s) => { s.g.visible = (cp.x - s.p[0]) * s.n[0] + (cp.z - s.p[1]) * s.n[1] > CUT; });
+        W.flames.forEach((f, i) => {
+          const on = W.sectors[f.sec].g.visible, k = rm ? 0 : 0.012 * Math.sin(t * 9 + f.ph) + 0.008 * Math.sin(t * 23 + f.ph * 2);
+          W.flamePos[i * 3] = f.x; W.flamePos[i * 3 + 1] = on ? SCONCE_LIFT + 0.1 + k : -99; W.flamePos[i * 3 + 2] = f.z;
+          W.glowPos[i * 3] = f.x; W.glowPos[i * 3 + 1] = on ? SCONCE_LIFT + 0.1 : -99; W.glowPos[i * 3 + 2] = f.z;
+        });
+        W.flamePts.geometry.attributes.position.needsUpdate = true; W.glowPts.geometry.attributes.position.needsUpdate = true;
+        W.flamePts.material.size = rm ? 0.16 : 0.15 + 0.02 * Math.sin(t * 11);
+        // the moonlight slanting from the lunettes is for the eye at a man's height: from above the hall it would streak the floor
+        if (W.shafts) { const k = Math.max(0, Math.min(1, (6.5 - cp.y) / 2)); W.shafts.meshes.forEach((m) => { m.material.opacity *= k; m.visible = k > 0.01; }); }
+        W.lampLights.forEach((l, i) => { l.intensity = 0.85 * (rm ? 1 : 0.9 + 0.07 * Math.sin(t * 7.3 + i * 2) + 0.05 * Math.sin(t * 17 + i)); });
+      }
       function drawFrame(now, dt) {
         if (!W) return;
         const t = now / 1000, rm = reduced(), focus = atFocus(), done = isDone();
         // Hermes walks to where she sends him, half a vara at a time on the plan
         if (W.hermes) {
-          const h = W.hermes, tx = wx(pos[0]), tz = wz(pos[1]);
-          const dx = tx - h.position.x, dz = tz - h.position.z, d = Math.hypot(dx, dz);
+          const h = W.hermes, g = view.grab && view.grab.live && !focus ? view.grab : null;
+          if (g) {
+            // her hand leads the horn: where it is now on the floor (asked again each frame, for the camera drifts), kept on the floor she may use
+            const p = floorAt(g.cx, g.cy);
+            if (p) g.aim = legal([p[0] + g.off[0], p[1] + g.off[1]]);
+          }
+          const tx = wx(g ? g.aim[0] : pos[0]), tz = wz(g ? g.aim[1] : pos[1]);
+          const dx = tx - h.position.x, dz = tz - h.position.z, d = Math.hypot(dx, dz), x0 = h.position.x, z0 = h.position.z;
           if (d > 0.01 && !rm) {
-            const stepLen = Math.min(d, dt * 1.9);
+            // carried at a walk when she points at the floor; after her hand, with the weight of a thing carried, when she slides it;
+            // drawn into its half-vara when she lets it go
+            const sp = g ? Math.min(HORN_MAX, 0.5 + d * 9) : view.settle ? Math.min(HORN_MAX, 0.45 + d * 5) : 1.9;
+            const stepLen = Math.min(d, dt * sp);
             h.position.x += dx / d * stepLen; h.position.z += dz / d * stepLen;
-            h.rotation.y += shortTurn(h.rotation.y, faceYaw(dx, dz)) * Math.min(1, dt * 9);
+            if (d > 0.06 || !g) h.rotation.y += shortTurn(h.rotation.y, faceYaw(dx, dz)) * Math.min(1, dt * 9);
           } else {
             h.position.x = tx; h.position.z = tz;
+            if (view.settle && !g) { view.settle = false; detent(); }
             // standing still he turns his ear to the whisper, or faces the bells
             const want = focus ? faceYaw(WEST.frame[0] - h.position.x, WEST.frame[1] - h.position.z) : clarity() > 0 ? faceYaw(EAST.focus[0] - h.position.x, EAST.focus[1] - h.position.z) : 0;
             h.rotation.y += shortTurn(h.rotation.y, want) * Math.min(1, dt * 3);
@@ -932,6 +1601,32 @@
           h.position.y = 0.02 - (focus ? 0.03 * W.plateSink : 0);
           const lp = new W.T.Vector3(0.35, 1.2, -0.25).applyMatrix4(h.matrixWorld);
           W.hermesLight.position.copy(lp);
+          // how fast the horn is going (varas a second), for the little run it makes when she lets go
+          if (dt > 0) {
+            const kv = Math.min(1, dt * 14);
+            view.vel[0] += ((h.position.x - x0) / U / dt - view.vel[0]) * kv; view.vel[1] += (-(h.position.z - z0) / U / dt - view.vel[1]) * kv;
+          }
+          if (g) {
+            // the half-vara he is in follows the horn (his steps, the words in the panel, the little plan)
+            const cx = snap(h.position.x / U), cy = snap(-h.position.z / U);
+            if (cx !== pos[0] || cy !== pos[1]) moveTo(cx, cy);
+            g.slid += Math.hypot(h.position.x - x0, h.position.z - z0) / U;
+            if (g.slid > 0.75 && get(GESTURE_KEY) !== 'true') set(GESTURE_KEY, 'true');
+          }
+          // the horn's ring on the floor (her hold on it), the gleam of its mouth, and the mote her hand leads it by
+          const hall = !focus && !(cine && cine.active);
+          const hp = W.hornPose, hk = hp.k < 0 || rm ? (focus ? 1 : 0) : hp.k + ((focus ? 1 : 0) - hp.k) * Math.min(1, dt * 3.5);
+          if (hk !== hp.k) { hp.k = hk; const e = ease(hk); W.horn.position.lerpVectors(hp.up.p, hp.down.p, e); W.horn.quaternion.slerpQuaternions(hp.up.q, hp.down.q, e); }
+          W.hornFlash = Math.max(0, W.hornFlash - dt * 2.6);
+          const wantK = !hall ? 0 : g ? 0.85 : view.hover || view.grab ? 0.7 : 0.3 + (rm ? 0 : 0.07 * Math.sin(t * 2.1));
+          W.handleK += (wantK - W.handleK) * Math.min(1, dt * 8);
+          W.handle.material.opacity = Math.min(1, W.handleK + 0.5 * W.hornFlash);
+          W.handle.position.set(h.position.x, 0.035, h.position.z);
+          W.handle.scale.setScalar(1 + (rm ? 0 : 0.1 * W.hornFlash));
+          W.hornGlow.material.opacity = hall ? 0.1 + 0.5 * W.handleK * W.handleK : 0;
+          const lead = g ? Math.min(1, d * 2.5) : 0;
+          W.aimDot.material.opacity += (0.75 * lead - W.aimDot.material.opacity) * Math.min(1, dt * 12);
+          W.aimDot.position.set(tx, 0.08, tz);
         }
         if (W.aurelia) {
           steerAurelia(false, now);
@@ -947,14 +1642,24 @@
           W.lampLight.intensity = focus ? 0.8 : 0.45;   // shaded under her cloak while the raiders might see it
         }
         // the rings: how much of the whisper reaches him
-        const c = focus ? 0 : clarity();
+        // (the sound-off path of the horn: wide, slack and faint at the edge of the whisper; drawn tight and bright on the pin.
+        // They are drawn in toward the horn, as the whisper is gathered by it; with reduced motion they stand still)
+        const c = focus ? 0 : liveClarity();
+        const RING_IN = 0.58, ringR = 2.3 - 1.3 * c, ringO = Math.pow(c, 0.8);
+        view.ring[0] = c > 0 ? ringR : 0; view.ring[1] = ringO;
         W.rings.forEach((r, i) => {
-          const k = rm ? (i + 1) / 3 : ((t * 0.6 + i / 3) % 1);
-          const s = 0.35 + k * 1.1;
+          const k = rm ? (i + 0.5) / 3 : ((t * (0.28 + 0.8 * c) + i / 3) % 1);
+          const s = ringR - (ringR - RING_IN) * k;
           r.scale.set(s, s, s);
           if (W.hermes) r.position.set(W.hermes.position.x, 0.03, W.hermes.position.z);
-          r.material.opacity = c * (1 - k) * 0.75;
+          r.material.opacity = ringO * (rm ? 0.4 + 0.5 * k : Math.min(1, k * 5) * Math.min(1, (1 - k) * 7) * (0.3 + 0.7 * k));
+          r.material.color.setRGB(0.61 + 0.33 * c, 0.78 + 0.18 * c, 0.9 + 0.1 * c);
         });
+        // what she hears follows the horn at every instant
+        if (!focus && W.hermes) {
+          const ex = W.hermes.position.x / U;
+          if (Math.abs(c - view.heardC) > 0.004 || (c > 0 && Math.abs(ex - view.heardX) > 0.01)) { view.heardC = c; view.heardX = ex; whisperSound(c); }
+        }
         // the paths of the whisper, only once he stands on the pin; a burst of gold for each bell
         W.rayBurst = Math.max(0, W.rayBurst - dt * 0.55);
         const base = focus && !done ? 0.28 : 0;
@@ -1017,9 +1722,13 @@
             W.dust.emit({ x, y: 0.4 + Math.random() * 2.6, z }, 1, { color: 0xd8d0e0, size: [0.01, 0.025], speed: [0, 0.03], up: [-0.01, 0.02], gravity: 0, drag: 0.2, life: [3, 6], alpha: 0.3, fadeIn: 0.6, spread: 0.05 });
           }
         }
+        if (W.air) W.air.update(t, dt, rm);
+        if (W.shafts) W.shafts.update(rm ? 0 : t);
         if (W.fx) W.fx.frame(dt, W.camera);
         if (W.dust) W.dust.update(dt, W.camera, W.renderer);
         placeCamera(dt, now, false);
+        placeHud(now, dt, rm);
+        cutaway(t, rm);
         if (W.fx) W.fx.render(W.scene, W.camera, dt); else W.renderer.render(W.scene, W.camera);
         if (W.adapt) W.adapt(dt); else if (P.fitSpeed) W.adapt = P.fitSpeed(W.renderer);
       }
@@ -1161,7 +1870,10 @@
         modal.addEventListener('touchmove', stopHubScroll, { passive: false });
         returnFocusTo = document.activeElement;
         if (!W && el.stage3d) W = buildWorld();
-        if (W) bindPointer();
+        if (W) { bindPointer(); buildHud(); }
+        dropGrab();
+        Object.assign(view, { settle: false, heardC: -1, restT: 0, openT: performance.now(), ghostT: -1, ghostRuns: 0 });
+        view.vel[0] = view.vel[1] = 0;
         if (W && !cine && el.stage && P.cinema) {
           cine = P.cinema(el.stage, {
             reduced,
@@ -1204,6 +1916,7 @@
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         if (cine && cine.active) cine.skip();
         hush();
+        dropGrab();
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         clearTimeout(rewardTimer);
         if (reward) reward.hide(true);
@@ -1294,9 +2007,14 @@
             hermes: W.hermes ? [r2(W.hermes.position.x), r2(W.hermes.position.z)] : null,
             aurelia: W.aurelia ? [r2(W.aurelia.position.x), r2(W.aurelia.position.z)] : null,
             rays: r2(W.rayK), plate: W.west.plate.visible, door: r2(W.doorOpen),
-            raiders: W.raiders.filter((r) => r.g.visible).length, ghost: false
+            raiders: W.raiders.filter((r) => r.g.visible).length, ghost: false,
+            // the listening horn: where it is (varas), the size (metres) and light of its rings, her hold on it, the chip and the ghost hand
+            horn: earAt().map(r2), ring: view.ring.map(r2), held: !!(view.grab && view.grab.live), chip: view.chipOn, hand: view.ghostOn
           };
         },
+        // the listening horn, for the smoke: where its ring lies on the screen, what it hears there, and whether she has slid it herself
+        hornAt: () => { if (!W || !W.hermes) return null; const p = stagePoint(W.hermes.position.x, 0, W.hermes.position.z); return [Math.round(p[2].left + p[0]), Math.round(p[2].top + p[1])]; },
+        liveClarity, gestureSeen: () => get(GESTURE_KEY) === 'true',
         // where a 3D point of the hall lies on the screen (for the smoke to click the floor and the bells)
         screenOf: (x, y, z) => {
           if (!W) return null;

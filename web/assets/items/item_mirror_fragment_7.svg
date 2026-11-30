@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Fragment VII of the broken mirror: a green copper roof under snow">
+<defs>
+<linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset="0.35" stop-color="#b9c2cb"/><stop offset="0.6" stop-color="#e8edf1"/><stop offset="1" stop-color="#a9b4c4"/></linearGradient>
+<linearGradient id="cu" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f7f6c"/><stop offset="0.45" stop-color="#6fae95"/><stop offset="1" stop-color="#2f6455"/></linearGradient>
+<clipPath id="c"><polygon points="140,84 356,106 446,262 360,436 168,420 74,232"/></clipPath>
+<filter id="sh"><feDropShadow dx="3" dy="6" stdDeviation="5" flood-color="#000" flood-opacity="0.55"/></filter>
+</defs>
+<g filter="url(#sh)"><polygon points="140,84 356,106 446,262 360,436 168,420 74,232" fill="url(#m)" stroke="#8a6a44" stroke-width="9" stroke-linejoin="round"/></g>
+<g clip-path="url(#c)">
+<path d="M160 330 L160 262 Q256 150 352 262 L352 330 Z" fill="url(#cu)" stroke="#23463c" stroke-width="4" stroke-linejoin="round"/>
+<g stroke="#23463c" stroke-opacity="0.55" stroke-width="3" fill="none"><path d="M208 314 Q214 228 256 190"/><path d="M304 314 Q298 228 256 190"/><path d="M256 330 L256 190"/><path d="M168 282 Q256 254 344 282"/></g>
+<path d="M156 266 Q256 140 356 266 Q330 248 306 252 Q290 232 272 240 Q256 214 238 236 Q216 230 204 250 Q180 244 156 266 Z" fill="#fbfcff" stroke="#c9d3df" stroke-width="2.5"/>
+<path d="M248 192 L256 150 L264 192 Z" fill="#6fae95" stroke="#23463c" stroke-width="3"/>
+<path d="M250 168 Q256 156 262 168" fill="#fbfcff"/>
+<circle cx="256" cy="146" r="6" fill="#d8b46a" stroke="#8a6a44" stroke-width="2"/>
+<rect x="150" y="330" width="212" height="24" fill="#cdd3da" stroke="#6b7380" stroke-width="3"/>
+<path d="M146 332 Q256 318 366 332" fill="none" stroke="#fbfcff" stroke-width="7" stroke-linecap="round"/>
+<g fill="#fff" fill-opacity="0.9"><circle cx="128" cy="170" r="4"/><circle cx="190" cy="128" r="3"/><circle cx="330" cy="140" r="4"/><circle cx="392" cy="214" r="3"/><circle cx="112" cy="260" r="3"/><circle cx="398" cy="300" r="4"/><circle cx="214" cy="386" r="3"/><circle cx="318" cy="392" r="3"/></g>
+</g>
+<polygon points="140,84 356,106 446,262 360,436 168,420 74,232" fill="none" stroke="#e5cfa1" stroke-width="2.5" stroke-linejoin="round" transform="translate(256 256) scale(0.94) translate(-256 -256)"/>
+<path d="M110 196 L236 104" stroke="#fff" stroke-opacity="0.7" stroke-width="7" stroke-linecap="round"/>
+<path d="M132 252 L178 218" stroke="#fff" stroke-opacity="0.45" stroke-width="4" stroke-linecap="round"/>
+</svg>

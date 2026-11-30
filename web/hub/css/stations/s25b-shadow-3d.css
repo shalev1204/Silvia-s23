@@ -1,0 +1,144 @@
+/* Station 25 · the shadow theatre in 3D (the shared look lives in s10-chasm-walk.css; the panel in s25-shadow-theatre.css) */
+#modal-shadow-theatre [hidden] { display: none !important; }
+#modal-shadow-theatre .chasm3d-hud { z-index: 3; }
+#modal-shadow-theatre .chasm3d-fade { background: #030203; }
+#modal-shadow-theatre .chasm3d-canvas { touch-action: none; }
+
+/* the view button, top left: backstage or the house */
+#modal-shadow-theatre .shadow-view-btn {
+  position: absolute; left: 12px; top: 12px; pointer-events: auto; min-height: 44px; padding: 8px 14px;
+  font-family: 'Cinzel', serif; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; color: #f3d48a; cursor: pointer;
+  background: rgba(10, 7, 9, 0.78); border: 1px solid rgba(201, 154, 59, 0.55); border-radius: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+#modal-shadow-theatre .shadow-view-btn:hover { background: rgba(40, 24, 10, 0.9); transform: translateY(-1px); }
+#modal-shadow-theatre .shadow-view-btn:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
+#modal-shadow-theatre .shadow-view-btn[aria-pressed="true"] { color: #2c1a0b; background: linear-gradient(180deg, #fff1c4, #e0b04a); }
+
+/* the six letters so far, top right */
+#modal-shadow-theatre .shadow-hud-strip {
+  position: absolute; right: 12px; top: 12px; display: flex; gap: 4px; padding: 6px 8px;
+  background: rgba(10, 7, 9, 0.78); border: 1px solid rgba(201, 154, 59, 0.45); border-radius: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  opacity: 0; transition: opacity 0.35s ease; pointer-events: none;
+}
+#modal-shadow-theatre .shadow-hud-strip.is-on { opacity: 1; }
+#modal-shadow-theatre .shadow-hud-strip .shadow-slot { width: 24px; height: 28px; font-size: 0.95rem; }
+
+/* the labels over the scene: the hooks of the rail, the marks of the boards, and a tag over what she has chosen */
+#modal-shadow-theatre .shadow-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; --sm: 22px; z-index: 2; }
+#modal-shadow-theatre .shadow-marks.is-on { opacity: 1; }
+#modal-shadow-theatre .shadow-marks > span { position: absolute; left: 0; top: 0; will-change: transform; }
+#modal-shadow-theatre .sm-n {
+  min-width: var(--sm); height: var(--sm); padding: 0 4px; border-radius: 11px; display: grid; place-items: center;
+  font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: calc(var(--sm) * 0.46); line-height: 1; color: #f3d48a;
+  background: radial-gradient(circle at 36% 30%, #6b4418, #2c1a0b 72%); border: 1px solid rgba(236, 202, 125, 0.75);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.3s ease;
+}
+#modal-shadow-theatre .sm-hook { border-radius: 4px; }
+#modal-shadow-theatre .sm-n.is-hot { color: #2c1a0b; background: radial-gradient(circle at 36% 30%, #fff1c4, #ecca7d 70%); box-shadow: 0 0 0 2px rgba(255, 236, 170, 0.45), 0 0 12px rgba(255, 214, 120, 0.85); }
+#modal-shadow-theatre .sm-tick { width: 5px; height: 5px; border-radius: 50%; background: rgba(236, 202, 125, 0.55); transition: background 0.15s ease; }
+#modal-shadow-theatre .sm-tick.is-hot { background: #ffe7a8; box-shadow: 0 0 8px rgba(255, 214, 120, 0.9); }
+#modal-shadow-theatre .sm-wing, #modal-shadow-theatre .sm-cap {
+  font-family: 'Cinzel', Georgia, serif; font-size: 0.58rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
+  color: #c9a45a; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.9);
+}
+#modal-shadow-theatre .sm-tag {
+  display: flex; flex-direction: column; align-items: center; padding: 4px 9px; border-radius: 9px; white-space: nowrap;
+  background: rgba(10, 7, 9, 0.82); border: 1px solid rgba(253, 230, 138, 0.6); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+  transition: transform 0.12s linear;
+}
+#modal-shadow-theatre .sm-tag b { font-family: 'Cinzel', serif; font-size: 0.72rem; color: #fde68a; letter-spacing: 0.04em; }
+#modal-shadow-theatre .sm-tag i { font-size: 0.66rem; color: #d6c3a0; font-style: normal; }
+#modal-shadow-theatre .sm-tag::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -5px; border: 5px solid transparent; border-top-color: rgba(253, 230, 138, 0.6); border-bottom: 0; }
+/* with the linen down the marks of the boards are behind it: they fade back */
+#modal-shadow-theatre .shadow-marks.is-behind .sm-mark, #modal-shadow-theatre .shadow-marks.is-behind .sm-tick, #modal-shadow-theatre .shadow-marks.is-behind .sm-wing,
+#modal-shadow-theatre .shadow-marks.is-behind .sm-cap { opacity: 0.85; }
+#modal-shadow-theatre .chasm3d-stage.is-flat .shadow-marks, #modal-shadow-theatre .chasm3d-stage.is-cine .shadow-marks,
+#modal-shadow-theatre .chasm3d-stage.is-cine .shadow-view-btn, #modal-shadow-theatre .chasm3d-stage.is-cine .shadow-hud-strip { display: none; }
+
+/* the gesture of the room: inside the scene her pointer is a lit taper (built by s25-shadow-theatre.js) */
+#modal-shadow-theatre .chasm3d-canvas.is-taper { cursor: none !important; }
+#modal-shadow-theatre .shadow-taper { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 2; opacity: 0; transition: opacity 0.16s ease; will-change: transform, opacity; }
+#modal-shadow-theatre .shadow-taper.is-on { opacity: 1; }
+#modal-shadow-theatre .shadow-taper .st-glow {
+  position: absolute; left: -46px; top: -60px; width: 92px; height: 92px; border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255, 206, 124, 0.55) 0, rgba(255, 164, 74, 0.22) 36%, rgba(255, 140, 50, 0) 70%);
+}
+#modal-shadow-theatre .shadow-taper .st-stick {
+  position: absolute; left: -2px; top: -2px; width: 4px; height: 26px; border-radius: 1.5px 1.5px 2px 2px; transform-origin: 50% 0; transform: rotate(-17deg);
+  background: linear-gradient(90deg, #fff6dc, #e6d2a6 55%, #a48a5e); box-shadow: 0 0 0 0.6px rgba(40, 24, 8, 0.65), 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+#modal-shadow-theatre .shadow-taper .st-flame {
+  position: absolute; left: -11px; top: -34px; width: 22px; height: 33px; overflow: visible; transform-origin: 50% 96%;
+  filter: drop-shadow(0 0 5px rgba(255, 176, 76, 0.95)) drop-shadow(0 0 12px rgba(255, 140, 50, 0.55));
+}
+#modal-shadow-theatre .shadow-taper .st-flame path { transform-box: fill-box; transform-origin: 50% 100%; animation: shadow-taper-flick 0.31s ease-in-out infinite alternate; }
+#modal-shadow-theatre .shadow-taper .st-flame path + path { animation-duration: 0.23s; }
+@keyframes shadow-taper-flick { 0% { transform: scale(0.96, 0.94) skewX(-2deg); } 100% { transform: scale(1.03, 1.07) skewX(2.5deg); } }
+/* her hand on a figure: a small ring at the tip of the taper */
+#modal-shadow-theatre .shadow-taper .st-grip { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid rgba(255, 236, 170, 0); transition: border-color 0.12s ease, background 0.12s ease, transform 0.12s ease; }
+#modal-shadow-theatre .shadow-taper.is-grab .st-grip { border-color: rgba(255, 236, 170, 0.9); }
+#modal-shadow-theatre .shadow-taper.is-drag .st-grip { border-color: #fff1c4; background: rgba(255, 226, 150, 0.45); transform: scale(0.8); }
+/* under a finger the flame stands taller, so its tip shows above the fingertip */
+#modal-shadow-theatre .shadow-taper.is-touch .st-stick, #modal-shadow-theatre .shadow-taper.is-touch .st-grip { display: none; }
+#modal-shadow-theatre .shadow-taper.is-touch .st-flame { left: -14px; top: -62px; width: 28px; height: 42px; }
+#modal-shadow-theatre .shadow-taper.is-touch .st-glow { left: -70px; top: -96px; width: 140px; height: 140px; }
+/* the ring round a wick: it fills while the flame is held there, and opens when the lamp takes */
+#modal-shadow-theatre .shadow-wick { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 2; opacity: 0; transition: opacity 0.15s ease; }
+#modal-shadow-theatre .shadow-wick.is-on { opacity: 1; }
+#modal-shadow-theatre .shadow-wick svg { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; overflow: visible; }
+#modal-shadow-theatre .shadow-wick.is-touch svg { left: -34px; top: -34px; width: 68px; height: 68px; }
+#modal-shadow-theatre .shadow-wick .sw-track { fill: rgba(255, 200, 110, 0.07); stroke: rgba(255, 236, 170, 0.4); stroke-width: 1.5; }
+#modal-shadow-theatre .shadow-wick .sw-fill { fill: none; stroke: #ffe7a8; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(255, 190, 90, 0.95)); }
+#modal-shadow-theatre .shadow-wick.is-caught svg { animation: shadow-wick-caught 0.6s ease-out forwards; }
+@keyframes shadow-wick-caught { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+/* a flame pinched out: a wisp of smoke stands where it was */
+#modal-shadow-theatre .shadow-puff { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 2; }
+#modal-shadow-theatre .shadow-puff i { position: absolute; left: -7px; top: -22px; width: 14px; height: 22px; border-radius: 50%; opacity: 0; background: radial-gradient(ellipse, rgba(226, 216, 200, 0.75), rgba(200, 190, 176, 0) 70%); filter: blur(1.5px); }
+#modal-shadow-theatre .shadow-puff.is-on i { animation: shadow-puff 1.15s ease-out forwards; }
+#modal-shadow-theatre .shadow-puff.is-on i + i { animation-delay: 0.14s; animation-duration: 1.3s; left: -4px; }
+@keyframes shadow-puff { 0% { opacity: 0; transform: translate(0, 4px) scale(0.5); } 18% { opacity: 0.85; } 100% { opacity: 0; transform: translate(7px, -44px) scale(1.9, 2.4) rotate(14deg); } }
+/* the ghost that shows the motion once: a pale taper gliding to a cold wick, and four words under it */
+#modal-shadow-theatre .shadow-taper.is-ghost { transition: none; }
+#modal-shadow-theatre .shadow-taper.is-ghost .st-flame, #modal-shadow-theatre .shadow-taper.is-ghost .st-stick { opacity: 0.82; }
+#modal-shadow-theatre .shadow-taper.is-ghost::after {
+  content: ''; position: absolute; left: -17px; top: -36px; width: 34px; height: 64px; border-radius: 17px; border: 1.5px dashed rgba(253, 230, 138, 0.75);
+}
+#modal-shadow-theatre .shadow-wick.is-ghost .sw-track { stroke-dasharray: 3 4; }
+#modal-shadow-theatre .shadow-wick.is-ghost span {
+  position: absolute; left: 0; top: 46px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border-radius: 9px;
+  font-family: 'Cinzel', Georgia, serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; color: #fde68a;
+  background: rgba(10, 7, 9, 0.84); border: 1px solid rgba(253, 230, 138, 0.55); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+#modal-shadow-theatre .chasm3d-stage.is-cine .shadow-taper, #modal-shadow-theatre .chasm3d-stage.is-cine .shadow-wick,
+#modal-shadow-theatre .chasm3d-stage.is-flat .shadow-taper, #modal-shadow-theatre .chasm3d-stage.is-flat .shadow-wick,
+#modal-shadow-theatre .chasm3d-stage.is-cine .shadow-puff { display: none; }
+/* a hook with a cold lamp on it: a small drop of dark brass under its number */
+#modal-shadow-theatre .sm-hook.has-lamp::after {
+  content: ''; position: absolute; left: 50%; bottom: -8px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
+  background: #7a5a2a; border: 1px solid rgba(236, 202, 125, 0.75);
+}
+
+/* without WebGL the linen itself is the scene */
+#modal-shadow-theatre .shadow-flat-linen { position: absolute; left: 50%; top: 50%; width: min(94%, 880px); height: auto; transform: translate(-50%, -50%); border: 6px solid #3a2410; border-radius: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+#modal-shadow-theatre .chasm3d-stage.is-flat .chasm3d-flat { opacity: 0.25; }
+
+/* the calm panel: a locked step waits, greyed */
+#modal-shadow-theatre .laby3d-game.is-locked .monolith-game-inner { filter: grayscale(0.9) brightness(0.45); pointer-events: none; }
+#modal-shadow-theatre .laby3d-game:not(.is-locked) .monolith-lock-note { display: none; }
+
+@media (max-width: 760px) {
+  #modal-shadow-theatre .shadow-view-btn { left: 8px; top: 8px; padding: 6px 10px; font-size: 0.7rem; }
+  #modal-shadow-theatre .shadow-hud-strip { right: 8px; top: 8px; padding: 4px 6px; gap: 3px; }
+  #modal-shadow-theatre .shadow-hud-strip .shadow-slot { width: 18px; height: 22px; font-size: 0.78rem; }
+  #modal-shadow-theatre .shadow-marks { --sm: 18px; }
+  #modal-shadow-theatre .sm-cap, #modal-shadow-theatre .sm-tick { display: none; }
+  #modal-shadow-theatre .sm-tag i { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-shadow-theatre .shadow-marks, #modal-shadow-theatre .sm-n, #modal-shadow-theatre .sm-tag, #modal-shadow-theatre .shadow-hud-strip,
+  #modal-shadow-theatre .shadow-view-btn, #modal-shadow-theatre .shadow-taper, #modal-shadow-theatre .shadow-wick, #modal-shadow-theatre .shadow-taper .st-grip { transition: none; }
+  #modal-shadow-theatre .shadow-taper .st-flame path, #modal-shadow-theatre .shadow-wick.is-caught svg { animation: none; }
+  #modal-shadow-theatre .shadow-wick.is-caught svg { opacity: 0; }
+  #modal-shadow-theatre .shadow-puff.is-on i { animation: none; }
+}

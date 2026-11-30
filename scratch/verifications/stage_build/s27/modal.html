@@ -1,0 +1,162 @@
+  <!-- ===================================================================
+       STATION 27: THE KALEIDOSCOPE LANTERN (Tower III, Stage Path · node 47)
+       The printed page “The Kaleidoscope Lantern” (25A) tells what Aurelia did in 1970: she turned the glass to the northern
+       angle, then dropped an iron pin into the gear train so that no stranger could turn it. The web gives the gallery:
+       eight arches round a void, the lantern on its chain, the passage dial on the north door.
+       Part I: rock the ring to free the pin. Part II: send the amber light to the north arch (the lily).
+       Part III: tilt the five prisms until their rays sit on the golden band, and speak the word (NORTH).
+       =================================================================== -->
+  <div class="chasm-modal-backdrop" id="modal-kaleidoscope-lantern" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="lantern-modal-title">
+    <div class="chasm-workbench-window chasm3d-window lantern3d-window">
+      <div class="map-frame-corner corner-tl"></div>
+      <div class="map-frame-corner corner-tr"></div>
+      <div class="map-frame-corner corner-bl"></div>
+      <div class="map-frame-corner corner-br"></div>
+
+      <div class="chasm-header-bar">
+        <div class="chasm-header-title-wrap">
+          <span class="chasm-header-icon">🔮</span>
+          <div>
+            <div class="chasm-header-title" id="lantern-modal-title">The Kaleidoscope Lantern · Station 27</div>
+            <div class="chasm-header-subtitle">Tower III · The Northern Angle · page “The Kaleidoscope Lantern”</div>
+          </div>
+        </div>
+        <button type="button" class="chasm-close-btn" id="btn-close-lantern" title="Close" aria-label="Close The Kaleidoscope Lantern">✕</button>
+      </div>
+
+      <div class="chasm3d-body">
+        <div class="chasm3d-stage" id="lantern3d-stage" tabindex="-1" aria-label="The gallery under the dome. Arrow keys turn the ring or move between the prisms; Enter acts.">
+          <canvas id="lantern3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
+          <div class="chasm3d-flat" aria-hidden="true"><img src="./assets/thumbnails/kaleidoscope_lantern_preview.webp" alt=""></div>
+          <div class="lantern-marks" id="lantern3d-marks" aria-hidden="true"></div>
+          <div class="chasm3d-hud">
+            <div class="chasm3d-status">
+              <div class="chasm3d-clock" id="lantern3d-status">The ring is jammed</div>
+            </div>
+          </div>
+          <div class="chasm3d-subtitle" id="lantern3d-subtitle" role="status" aria-live="polite"></div>
+          <div class="chasm3d-fade" id="lantern3d-fade"></div>
+        </div>
+
+        <div class="chasm3d-panel" data-calm="🔩|🧭|🌈">
+          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice" id="lantern-dispatch-text" role="status" aria-live="polite"></div>
+          <div class="lantern-speaker" id="lantern-speaker"></div>
+
+          <div class="laby3d-game" id="lantern-pin-step">
+            <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="25A" data-open="page" aria-haspopup="dialog" title="See the printed page The Kaleidoscope Lantern"><span class="pill-icon">📖</span> The Kaleidoscope Lantern</span></div>
+            <div class="chasm3d-where">I · The iron pin: free the brass ring from the pin in its gears</div>
+            <div class="monolith-game-inner">
+              <p class="lantern-lead">The outer brass ring will not turn. An old iron pin is wedged in the little gears on Hermes’s side. Rock the ring to work it loose, then lift it out.</p>
+              <div class="pillars-row lantern-rock-row">
+                <button type="button" class="chasm3d-btn" id="btn-lantern-rock-left" aria-label="Rock the ring to the left">⟲ Left</button>
+                <span class="lantern-meter" id="lantern-pin-meter" role="img" aria-label="0 of 3 rocks"></span>
+                <button type="button" class="chasm3d-btn" id="btn-lantern-rock-right" aria-label="Rock the ring to the right">Right ⟳</button>
+              </div>
+              <button type="button" class="chasm3d-btn is-way" id="btn-lantern-lift">✋ Lift out the iron pin</button>
+              <button type="button" class="chasm3d-btn lantern-satchel" id="btn-lantern-key" style="display: none;">🎒 Something for the gears</button>
+              <div class="monolith-feedback" id="lantern-pin-feedback" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="laby3d-game is-locked" id="lantern-angle-step">
+            <div class="chasm3d-where">II · The northern angle: turn the ring until the amber light lies on the right arch</div>
+            <div class="monolith-game-inner">
+              <div class="lantern-plan-wrap">
+                <div class="lantern-plan-title">The gallery, seen from above</div>
+                <svg class="lantern-plan" id="lantern-plan" viewBox="-112 -112 224 224" role="slider" tabindex="0" aria-label="The ring of the lantern. Left and right arrows turn it, Enter lets the light rest." aria-valuetext=""></svg>
+                <div class="lantern-lit" id="lantern-lit" aria-hidden="true"></div>
+              </div>
+              <div class="pillars-row lantern-turn-row">
+                <button type="button" class="chasm3d-btn" id="btn-lantern-turn-left" aria-label="Turn the ring one arch to the left">⟲</button>
+                <button type="button" class="chasm3d-btn is-way" id="btn-lantern-rest">✦ Let the light rest here</button>
+                <button type="button" class="chasm3d-btn" id="btn-lantern-turn-right" aria-label="Turn the ring one arch to the right">⟳</button>
+              </div>
+              <div class="monolith-feedback" id="lantern-angle-feedback" role="status" aria-live="polite"></div>
+            </div>
+            <div class="monolith-lock-note">Free the ring from the pin first.</div>
+          </div>
+
+          <div class="laby3d-game is-locked" id="lantern-word-step">
+            <div class="chasm3d-where">III · The word of the light: set the five prisms and speak to the passage dial</div>
+            <div class="monolith-game-inner">
+              <div class="lantern-dial-wrap">
+                <div class="lantern-plan-title">The passage dial</div>
+                <svg class="lantern-dial" id="lantern-dial" viewBox="-100 -100 200 232" role="img" aria-label="The passage dial"></svg>
+                <div class="lantern-prisms" id="lantern-prisms"></div>
+              </div>
+              <div class="pillars-row lantern-word-row">
+                <input type="text" class="lantern-word" id="lantern-word-input" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="The word of the light" aria-label="The word the light spells on the dial">
+                <button type="button" class="chasm3d-btn is-way" id="btn-lantern-speak">Speak to the dial</button>
+              </div>
+              <button type="button" class="chasm3d-btn lantern-satchel" id="btn-lantern-twice" style="display: none;">🎒 Look twice at the dial</button>
+              <div class="monolith-feedback" id="lantern-word-feedback" role="status" aria-live="polite"></div>
+            </div>
+            <div class="monolith-lock-note">Send the light to the northern angle first.</div>
+          </div>
+          <div class="laby-hint" id="lantern-hint" style="display: none;"></div>
+
+          <div class="drw-done" id="lantern-victory" style="display: none;">
+            <div class="drw-done-title">✦ The door to the terrace is open</div>
+            <div class="chasm-victory-text" id="lantern-victory-text"></div>
+            <div class="masks-fragment-row">
+              <img class="lantern-fragment" src="./assets/items/item_mirror_fragment_8.svg" alt="Fragment VIII of the mirror of Tower III, with a lamp-post with two globes in falling snow in it." width="96" height="96">
+              <div>
+                <strong class="masks-fragment-name">Fragment VIII</strong>
+                <span>Eight ninths of the mirror of Tower III. It lay in a little drawer in the base of the lantern.</span>
+              </div>
+            </div>
+            <p class="lantern-answer-note" id="lantern-answer-note" style="display: none;">Through the cracked lens, the lintel showed a second word: <strong>ANSWER</strong>.</p>
+            <button type="button" class="chasm3d-btn lantern-satchel" id="btn-lantern-twice-done" style="display: none;">🎒 Look twice at the dial</button>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-lantern-reward">🏆 See your reward</button>
+          </div>
+          <button type="button" class="chasm3d-btn chasm3d-help" id="btn-lantern-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
+
+          <details class="chasm3d-laws">
+            <summary>The Lantern</summary>
+            <ul class="laby-rules">
+              <li>The lantern has eight sides of coloured glass and one of amber. Its outer brass ring turns the whole drum, and the amber light turns with it.</li>
+              <li>Eight arches ring the gallery, and each has something carved over it. The stair you came up is one of them.</li>
+              <li>The page “The Kaleidoscope Lantern” says where Aurelia left the light in 1970.</li>
+              <li>Five little quartz prisms on the amber glass each throw one coloured ray. Where all five rays meet the golden band of the dial, they spell a word.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="chasm3d-howto" id="lantern3d-howto" hidden role="region" aria-label="How to play">
+        <div class="chasm3d-howto-card">
+          <div class="chasm3d-howto-count" id="lantern3d-howto-count">1 of 4</div>
+          <div class="chasm3d-howto-dots" id="lantern3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <section class="chasm3d-howto-page" data-page="0">
+            <h3>What you are doing</h3>
+            <p>Hermes and Aurelia are in a <strong>round gallery</strong> under the dome of Tower III. Over the empty stage, far below, hangs a <strong>lantern</strong> of eight glass sides on a chain.</p>
+            <p>In 1970 Aurelia set its light to show the way, and locked it. You will set it again, and the light will open a door.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="1" hidden>
+            <h3>I · The iron pin</h3>
+            <ol class="chasm3d-howto-steps">
+              <li>The outer brass ring is jammed by an old <strong>iron pin</strong> in the little gears on Hermes’s side.</li>
+              <li>Press <strong>⟲ Left</strong> and <strong>Right ⟳</strong> to work it loose (or use the ← and → keys on the scene).</li>
+              <li>When it stands up loose, press <strong>✋ Lift out the iron pin</strong>, or click the pin itself.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="2" hidden>
+            <h3>II · The northern angle</h3>
+            <p>Turn the ring with <strong>⟲</strong> and <strong>⟳</strong>, by dragging the scene sideways, or by clicking an arch. The amber light moves from arch to arch, and the plan in the panel shows where it lies.</p>
+            <p>Your page <strong>“The Kaleidoscope Lantern”</strong> says where it belongs. Look at what is carved over each arch, then press <strong>✦ Let the light rest here</strong>.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="3" hidden>
+            <h3>III · The word of the light</h3>
+            <p>Five coloured rays fall on the bronze dial of the door. Use <strong>▲</strong> and <strong>▼</strong> under each prism (or click a track on the dial) until every ray sits on the <strong>golden band</strong> and its letter lights.</p>
+            <p>Type the word the light spells and press <strong>Speak to the dial</strong>. Hints wait under <em>Ask Hermes</em>.</p>
+          </section>
+          <div class="chasm3d-howto-nav">
+            <button type="button" class="chasm3d-btn" id="btn-lantern-howto-back">← Back</button>
+            <button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-lantern-howto-next">Next →</button>
+          </div>
+          <button type="button" class="chasm3d-howto-skip" id="btn-lantern-howto-skip">Skip, I know how to play</button>
+        </div>
+      </div>
+    </div>
+  </div>

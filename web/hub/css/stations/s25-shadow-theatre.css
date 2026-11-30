@@ -1,0 +1,82 @@
+/* Station 25 · the shadow theatre: the stagehand's controls, the prompter's book and the letters (the 3D scene in s25b-shadow-3d.css) */
+#modal-shadow-theatre .chasm3d-where { margin-top: 0; }
+#modal-shadow-theatre .monolith-feedback { min-height: 1.2em; font-size: 0.88rem; color: #d6c3a0; }
+#modal-shadow-theatre .monolith-feedback:empty { min-height: 0; }
+#modal-shadow-theatre .monolith-feedback.is-ok { color: #bbf7d0; }
+#modal-shadow-theatre .monolith-feedback.is-error { color: #fecaca; }
+
+/* the stagehand: what to move, the pad, and where it stands now */
+#modal-shadow-theatre .shadow-hands { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid rgba(201, 154, 59, 0.4); border-radius: 12px; background: rgba(20, 10, 6, 0.55); }
+#modal-shadow-theatre .shadow-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+#modal-shadow-theatre .shadow-chip {
+  position: relative; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px;
+  font-family: 'Cinzel', serif; font-size: 0.74rem; font-weight: 700; color: #e8dcc0; cursor: pointer;
+  background: rgba(30, 18, 10, 0.85); border: 1px solid rgba(201, 154, 59, 0.38); border-radius: 10px;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+#modal-shadow-theatre .shadow-chip:hover { border-color: rgba(253, 230, 138, 0.7); transform: translateY(-1px); }
+#modal-shadow-theatre .shadow-chip:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
+#modal-shadow-theatre .shadow-chip kbd { position: absolute; right: 4px; top: 2px; font-size: 0.55rem; font-family: inherit; color: #8a7a64; }
+#modal-shadow-theatre .shadow-chip.is-on { color: #2c1a0b; background: linear-gradient(180deg, #fff1c4, #e0b04a); border-color: #fde68a; box-shadow: 0 0 12px rgba(253, 230, 138, 0.45); }
+#modal-shadow-theatre .shadow-chip.is-on kbd { color: #6a4a1a; }
+#modal-shadow-theatre .shadow-chip.is-lit:not(.is-on) { border-color: rgba(255, 180, 80, 0.85); box-shadow: inset 0 0 10px rgba(255, 170, 70, 0.35); }
+#modal-shadow-theatre .shadow-chip.is-down:not(.is-on) { opacity: 0.6; font-style: italic; }
+#modal-shadow-theatre .shadow-pad { display: flex; flex-wrap: wrap; gap: 6px; }
+#modal-shadow-theatre .shadow-pad .chasm3d-btn { flex: 0 0 auto; min-width: 48px; min-height: 44px; font-size: 1rem; }
+#modal-shadow-theatre .shadow-pad .shadow-act { flex: 1 1 auto; font-size: 0.86rem; }
+#modal-shadow-theatre .shadow-pad .chasm3d-btn:disabled { opacity: 0.4; cursor: default; }
+#modal-shadow-theatre .shadow-readout { font-size: 0.84rem; color: #d6c3a0; min-height: 1.3em; }
+#modal-shadow-theatre .shadow-readout b { font-family: 'Cinzel', serif; color: #fde68a; }
+
+/* the prompter's book: old paper, four lines, a sketch in the margin */
+#modal-shadow-theatre .shadow-book:empty { display: none; }
+#modal-shadow-theatre .shadow-book {
+  padding: 10px 12px; border-radius: 6px; color: #3a2410;
+  background: linear-gradient(180deg, #f3e4c2, #e4cf9f); border: 1px solid #a8875a;
+  box-shadow: inset 0 0 18px rgba(120, 80, 30, 0.3), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+#modal-shadow-theatre .shadow-book-head { display: flex; flex-direction: column; gap: 1px; margin-bottom: 6px; border-bottom: 1px solid rgba(90, 58, 24, 0.35); padding-bottom: 4px; }
+#modal-shadow-theatre .shadow-book-head small { font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: #7a5a30; }
+#modal-shadow-theatre .shadow-book-head b { font-family: 'Cinzel', serif; font-size: 0.96rem; color: #3a2410; }
+#modal-shadow-theatre .shadow-book-body { display: grid; grid-template-columns: minmax(0, 1fr) 78px; gap: 8px; align-items: start; }
+#modal-shadow-theatre .shadow-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+#modal-shadow-theatre .shadow-lines li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px; font-family: Georgia, serif; font-style: italic; font-size: 0.86rem; line-height: 1.35; transition: color 0.25s ease; }
+#modal-shadow-theatre .shadow-lines li.is-ok { color: #2f5a1e; }
+#modal-shadow-theatre .shadow-tick { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-style: normal; font-size: 0.72rem; color: #8a6a3a; border: 1px solid rgba(90, 58, 24, 0.4); }
+#modal-shadow-theatre .shadow-tick.is-ok { color: #fff; background: #4a7a2e; border-color: #2f5a1e; animation: shadow-tick 0.35s ease; }
+@keyframes shadow-tick { 0% { transform: scale(0.4); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+#modal-shadow-theatre .shadow-sketch { width: 78px; height: auto; opacity: 0.85; }
+#modal-shadow-theatre .shadow-book-done, #modal-shadow-theatre .shadow-book-end { margin-top: 6px; text-align: center; font-family: 'Cinzel', serif; font-size: 0.8rem; color: #8a4a10; letter-spacing: 0.06em; }
+
+/* the six letters of the play, in pairs */
+#modal-shadow-theatre .shadow-strip { display: flex; gap: 4px; justify-content: center; }
+#modal-shadow-theatre .shadow-slot {
+  width: 34px; height: 40px; display: grid; place-items: center; border-radius: 6px;
+  font-family: 'Cinzel', serif; font-size: 1.2rem; font-weight: 700; color: #6a5a44;
+  background: #1a120c; border: 1px solid rgba(201, 154, 59, 0.3); transition: background 0.3s ease, color 0.3s ease, transform 0.3s ease;
+}
+#modal-shadow-theatre .shadow-slot.is-pair-end { margin-right: 6px; }
+#modal-shadow-theatre .shadow-slot:last-child { margin-right: 0; }
+#modal-shadow-theatre .shadow-slot.is-on { color: #2c1a0b; background: radial-gradient(circle at 36% 30%, #fff1c4, #ecca7d 70%); box-shadow: 0 0 10px rgba(253, 230, 138, 0.55); animation: shadow-slot 0.6s ease both; }
+@keyframes shadow-slot { 0% { transform: translateY(-6px) scale(0.7); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+#modal-shadow-theatre .shadow-word-input, #modal-shadow-theatre #shadow-word-input { text-align: center; letter-spacing: 0.3em; text-transform: uppercase; font-family: 'Cinzel', serif; min-height: 44px; }
+#modal-shadow-theatre #shadow-word-input.is-shake { animation: shadow-shake 0.4s ease; }
+@keyframes shadow-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+#modal-shadow-theatre .shadow-speaker:empty { display: none; }
+#modal-shadow-theatre .shadow-victory-text { margin: 4px 0 8px; font-size: 0.88rem; line-height: 1.5; color: #f3e2b8; }
+#modal-shadow-theatre .masks-fragment-row { grid-template-columns: 96px minmax(0, 1fr); }
+#modal-shadow-theatre .masks-fragment { width: 96px; height: 96px; }
+
+@media (max-width: 760px) {
+  #modal-shadow-theatre .shadow-chip { font-size: 0.68rem; padding: 4px 6px; }
+  #modal-shadow-theatre .shadow-chip kbd { display: none; }
+  #modal-shadow-theatre .shadow-book-body { grid-template-columns: minmax(0, 1fr) 60px; }
+  #modal-shadow-theatre .shadow-sketch { width: 60px; }
+  #modal-shadow-theatre .shadow-slot { width: 30px; height: 36px; font-size: 1.05rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-shadow-theatre .shadow-chip, #modal-shadow-theatre .shadow-slot, #modal-shadow-theatre .shadow-lines li { transition: none; }
+  #modal-shadow-theatre .shadow-tick.is-ok, #modal-shadow-theatre .shadow-slot.is-on, #modal-shadow-theatre #shadow-word-input.is-shake { animation: none; }
+}

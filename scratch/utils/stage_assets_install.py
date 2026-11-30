@@ -1,0 +1,177 @@
+"""Installs what Antigravity delivered in scratch/stage_assets/ into the Hub (GAME_MASTER_GUIDE A-61). Safe to run again.
+
+  python3 scratch/utils/stage_assets_install.py            everything that has arrived
+  python3 scratch/utils/stage_assets_install.py --check    only say what is there and what is missing
+
+ · mirror/mirror_reflection.jpg  -> web/assets/stage/mirror_reflection.webp (the reflection of the Living Mirror) and the nine
+   relic pictures web/assets/items/item_mirror_fragment_N.jpg, each cut from that photo along the outline of its shard
+   (web/assets/js/stage-mirror-data.js), so the piece in the satchel is the piece of the map.
+ · objects/<id>.jpg              -> web/assets/items/item_<id>.jpg, and every "item_<id>.svg" in web/hub/js becomes ".jpg".
+The placing of the photo in the glass (PHOTO) is the same in web/assets/js/stage-mirror.js: change both together."""
+import json, os, re, shutil, subprocess, sys
+from PIL import Image, ImageDraw, ImageFilter
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+SRC = os.path.join(ROOT, "scratch/stage_assets")
+WEB = os.path.join(ROOT, "web")
+ITEMS = os.path.join(WEB, "assets/items")
+# where the photo sits in the mirror's own coordinates (the glass is 70..530 wide and 90..750 tall): x, y, width, height
+PHOTO = (52.5, 90.0, 495.0, 660.0)
+# what each fragment shows while the mirror is broken: [centre x, centre y, width] of its glimpse, in fractions of the photo
+GLIMPSE = [[0.79, 0.115, 0.30], [0.955, 0.585, 0.16], [0.72, 0.53, 0.24], [0.82, 0.30, 0.16], [0.17, 0.76, 0.32],
+           [0.33, 0.86, 0.36], [0.50, 0.275, 0.52], [0.135, 0.665, 0.22], [0.50, 0.735, 0.22]]
+
+
+def place_of(points, g):
+    """Where the photo lies for a fragment (the same sum as placeOf in stage-mirror.js): x, y, width, height in the mirror's units."""
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    ratio = PHOTO[3] / PHOTO[2]
+    w = max((x1 - x0) / g[2], x1 - x0, (y1 - y0) / ratio)
+    h = w * ratio
+    return (min(x0, max(x1 - w, (x0 + x1) / 2 - g[0] * w)), min(y0, max(y1 - h, (y0 + y1) / 2 - g[1] * h)), w, h)
+OBJECTS = {"lutenist_key": "lutenist_key", "brass_plumb_bob": "brass_plumb_bob", "twin_disc": "twin_disc", "feather_twin": "feather_twin",
+           "aurelia_iron_pin": "aurelia_iron_pin", "meridian_dial_front": "meridian_dial", "watch_page": "watch_page", "servant_spectacles": "servant_spectacles"}
+check_only = "--check" in sys.argv
+
+
+def mirror_data():
+    s = open(os.path.join(WEB, "assets/js/stage-mirror-data.js"), encoding="utf-8").read()
+    return json.loads(s[s.index("window.STAGE_MIRROR = ") + len("window.STAGE_MIRROR = "):].rstrip().rstrip(";"))
+
+
+def install_mirror():
+    src = os.path.join(SRC, "mirror/mirror_reflection.jpg")
+    if not os.path.exists(src):
+        print("· mirror: mirror/mirror_reflection.jpg has not arrived"); return []
+    if check_only:
+        print("✓ mirror: mirror_reflection.jpg is there"); return []
+    photo = Image.open(src).convert("RGB")
+    os.makedirs(os.path.join(WEB, "assets/stage"), exist_ok=True)
+    out = os.path.join(WEB, "assets/stage/mirror_reflection.webp")
+    photo.resize((990, 1320), Image.LANCZOS).save(out, "WEBP", quality=82, method=6)
+    print("✓ mirror: assets/stage/mirror_reflection.webp, %d KB" % (os.path.getsize(out) // 1024))
+    D = mirror_data()
+    done = []
+    for i, sh in enumerate(D["shards"]):
+        px, py, pw, ph = place_of(sh["points"], GLIMPSE[i])
+        sx, sy = photo.width / pw, photo.height / ph
+        pts = [((x - px) * sx, (y - py) * sy) for x, y in sh["points"]]
+        x0, y0 = min(p[0] for p in pts), min(p[1] for p in pts)
+        x1, y1 = max(p[0] for p in pts), max(p[1] for p in pts)
+        pad = 8
+        box = (int(x0) - pad, int(y0) - pad, int(x1) + pad, int(y1) + pad)
+        piece = Image.new("RGB", (box[2] - box[0], box[3] - box[1]), (10, 8, 16))
+        piece.paste(photo.crop((max(0, box[0]), max(0, box[1]), min(photo.width, box[2]), min(photo.height, box[3]))), (max(0, -box[0]), max(0, -box[1])))
+        local = [(x - box[0], y - box[1]) for x, y in pts]
+        mask = Image.new("L", piece.size, 0)
+        ImageDraw.Draw(mask).polygon(local, fill=255)
+        # the piece fills about 76% of a 1024 square, on black like every other relic
+        k = min(780 / piece.width, 780 / piece.height)
+        size = (max(1, round(piece.width * k)), max(1, round(piece.height * k)))
+        piece, mask = piece.resize(size, Image.BICUBIC), mask.resize(size, Image.LANCZOS)
+        local = [(x * k, y * k) for x, y in local]
+        # old silvered glass: a cool cast, a bright bevel along the cut and a darker line just inside it
+        cool = Image.new("RGB", size, (150, 170, 200))
+        piece = Image.blend(piece, cool, 0.08)
+        edge = Image.new("RGBA", size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(edge)
+        d.line(local + [local[0]], fill=(20, 16, 30, 150), width=15, joint="curve")
+        d.line(local + [local[0]], fill=(236, 240, 250, 235), width=6, joint="curve")
+        piece = Image.alpha_composite(piece.convert("RGBA"), edge).convert("RGB")
+        canvas = Image.new("RGB", (1024, 1024), (0, 0, 0))
+        ox, oy = (1024 - size[0]) // 2, (1024 - size[1]) // 2
+        glow = Image.new("L", (1024, 1024), 0)
+        glow.paste(mask, (ox, oy))
+        halo = Image.merge("RGB", [glow.filter(ImageFilter.GaussianBlur(26)).point(lambda v, c=c: int(v * c)) for c in (0.30, 0.34, 0.46)])
+        canvas = Image.composite(halo, canvas, glow.filter(ImageFilter.GaussianBlur(26)).point(lambda v: 255 if v > 0 else 0))
+        canvas.paste(piece, (ox, oy), mask)
+        out = os.path.join(ITEMS, "item_mirror_fragment_%d.jpg" % (i + 1))
+        canvas.save(out, "JPEG", quality=88)
+        done.append("mirror_fragment_%d" % (i + 1))
+    print("✓ mirror: %d relic pictures, each fragment with its own glimpse of the photo (item_mirror_fragment_N.jpg)" % len(done))
+    return done
+
+
+def install_objects():
+    done = []
+    for name, rid in OBJECTS.items():
+        src = os.path.join(SRC, "objects", name + ".jpg")
+        if not os.path.exists(src):
+            print("· object: objects/%s.jpg has not arrived" % name); continue
+        if check_only:
+            print("✓ object: %s.jpg is there" % name); continue
+        shutil.copyfile(src, os.path.join(ITEMS, "item_%s.jpg" % rid))
+        done.append(rid)
+    if done:
+        print("✓ objects: " + ", ".join(done))
+    return done
+
+
+def repoint(ids):
+    """Every 'item_<id>.svg' in the Hub's scripts becomes '.jpg' (the drawing stays on disk, unused)."""
+    n = 0
+    for base, _, files in os.walk(os.path.join(WEB, "hub/js")):
+        for f in files:
+            if not f.endswith(".js"):
+                continue
+            p = os.path.join(base, f)
+            s = open(p, encoding="utf-8").read()
+            t = s
+            for rid in ids:
+                t = t.replace("item_%s.svg" % rid, "item_%s.jpg" % rid)
+            if t != s:
+                open(p, "w", encoding="utf-8").write(t); n += 1
+    if ids:
+        print("✓ %d script(s) now point at the photographs" % n)
+
+
+def install_audio():
+    """sfx/*.wav -> web/assets/audio/stage/sfx/*.mp3 (mono), music/*.wav -> web/assets/audio/stage/music/*.mp3 (stereo).
+    Only files that are new or newer than their copy are converted. The names are the contract of hub/js/stage-frame.js."""
+    made = {"sfx": 0, "music": 0}
+    for kind, args in (("sfx", ["-ac", "1", "-b:a", "80k"]), ("music", ["-ac", "2", "-b:a", "104k"])):
+        src_dir = os.path.join(SRC, kind)
+        out_dir = os.path.join(WEB, "assets/audio/stage", kind)
+        names = sorted(f for f in os.listdir(src_dir) if f.lower().endswith((".wav", ".mp3", ".m4a")))
+        if not names:
+            print("· %s: nothing has arrived" % kind); continue
+        if check_only:
+            print("✓ %s: %d files are there" % (kind, len(names))); continue
+        os.makedirs(out_dir, exist_ok=True)
+        for f in names:
+            src, out = os.path.join(src_dir, f), os.path.join(out_dir, os.path.splitext(f)[0] + ".mp3")
+            if os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(src):
+                continue
+            keep = ["-ac", "2", "-b:a", "96k"] if f.startswith("whisper_pass") else args   # the one stereo effect
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-ar", "44100"] + keep + [out], check=True)
+            made[kind] += 1
+        total = sum(os.path.getsize(os.path.join(out_dir, f)) for f in os.listdir(out_dir))
+        print("✓ %s: %d converted, %d files in the Hub, %.1f MB" % (kind, made[kind], len(os.listdir(out_dir)), total / 1048576))
+
+
+def install_pictures():
+    """map/tower_cutaway.png and the textures of the frame -> web/assets/stage/*.webp (the second view of the map, the curtain)."""
+    out_dir = os.path.join(WEB, "assets/stage")
+    os.makedirs(out_dir, exist_ok=True)
+    for src, name, size, q in (("map/tower_cutaway.png", "tower_cutaway", (1000, 1500), 82), ("textures/velvet_curtain.jpg", "velvet_curtain", (512, 1024), 80),
+                               ("textures/gold_fringe.png", "gold_fringe", (1024, 128), 84), ("textures/playbill_paper.jpg", "playbill_paper", (800, 1133), 80),
+                               ("textures/footlight_shell.png", "footlight_shell", (192, 192), 84)):
+        path = os.path.join(SRC, src)
+        if not os.path.exists(path):
+            print("· picture: %s has not arrived" % src); continue
+        if check_only:
+            print("✓ picture: %s is there" % src); continue
+        im = Image.open(path)
+        im = im.convert("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB").resize(size, Image.LANCZOS)
+        out = os.path.join(out_dir, name + ".webp")
+        im.save(out, "WEBP", quality=q, method=6)
+        print("✓ picture: assets/stage/%s.webp, %d KB" % (name, os.path.getsize(out) // 1024))
+
+
+if __name__ == "__main__":
+    install_pictures()
+    install_audio()
+    ids = install_mirror() + install_objects()
+    if not check_only:
+        repoint(ids)

@@ -1108,6 +1108,21 @@
           });
         };
 
+        // Stations 23 to 28 for the tester: the flag, what "complete" also sets, and the keys a reset forgets (each room's own state)
+        const STAGE_TESTER_ROOMS = [
+          { id: 's23', station: 23, node: 43, label: 'The Automaton Orchestra', flag: 'order_automaton_orchestra_completed', complete: [['order_orchestra_heard', 'true'], ['order_orchestra_pins', '[2,1,5,0,5,3]']],
+            keys: ['order_orchestra_heard', 'order_orchestra_pins', 'order_orchestra_howto', 'order_orchestra_cine_intro', 'order_glyph_u', 'order_orchestra_gesture_seen'] },
+          { id: 's24', station: 24, node: 44, label: 'The Fly Tower', flag: 'order_fly_tower_completed', complete: [],
+            keys: ['order_fly_tower_calm', 'order_fly_tower_chief', 'order_fly_tower_falls', 'order_fly_tower_time', 'order_fly_tower_howto', 'order_fly_tower_cine_intro', 'order_glyph_y', 'order_fly_tower_gesture_seen'] },
+          { id: 's25', station: 25, node: 45, label: 'The Shadow Theatre', flag: 'order_shadow_theatre_completed', complete: [['order_shadow_theatre_set', 'true'], ['order_shadow_theatre_scenes', '3']],
+            keys: ['order_shadow_theatre_set', 'order_shadow_theatre_scenes', 'order_shadow_theatre_stage', 'order_shadow_theatre_howto', 'order_shadow_theatre_cine_intro', 'order_glyph_l', 'order_shadow_theatre_gesture_seen'] },
+          { id: 's26', station: 26, node: 46, label: 'The Hall of Mirrors', flag: 'order_hall_of_mirrors_completed', complete: [['order_hall_of_mirrors_axis', 'true']],
+            keys: ['order_hall_of_mirrors_axis', 'order_hall_of_mirrors_best', 'order_hall_of_mirrors_resets', 'order_hall_of_mirrors_bumps', 'order_hall_of_mirrors_compass', 'order_mirrors_howto', 'order_mirrors_cine_intro', 'order_mirrors_cine_outro', 'order_hint_s26-west_fails', 'order_hint_s26-east_fails', 'order_glyph_h', 'order_hall_of_mirrors_gesture_seen'] },
+          { id: 's27', station: 27, node: 47, label: 'The Kaleidoscope Lantern', flag: 'order_kaleidoscope_lantern_completed', complete: [['order_kaleidoscope_lantern_pin', 'true'], ['order_kaleidoscope_lantern_north', 'true'], ['order_kaleidoscope_lantern_ring', '0'], ['order_kaleidoscope_lantern_prisms', '[3,3,3,3,3]']],
+            keys: ['order_kaleidoscope_lantern_pin', 'order_kaleidoscope_lantern_north', 'order_kaleidoscope_lantern_ring', 'order_kaleidoscope_lantern_prisms', 'order_kaleidoscope_lantern_howto', 'order_kaleidoscope_lantern_cine_intro', 'order_kaleidoscope_lantern_cine_outro', 'order_kaleidoscope_lantern_answer', 'order_kaleidoscope_lantern_key_used', 'order_glyph_m', 'order_kaleidoscope_lantern_gesture_seen', 'order_kaleidoscope_lantern_gesture_petal_seen'] },
+          { id: 's28', station: 28, node: 48, label: 'The Stage of the Mirror Speaker', flag: 'order_mirror_stage_completed', complete: [['order_mirror_stage_set', '9'], ['order_mirror_stage_arches', '[0,1,2,3,4]']],
+            keys: ['order_mirror_stage_set', 'order_mirror_stage_arches', 'order_mirror_stage_misses', 'order_mirror_stage_started', 'order_mirror_stage_howto', 'order_mirror_stage_cine_intro', 'order_mirror_stage_gesture_seen'] }
+        ];
         const GAMES = [
           {
             id: 'cairn1', tag: 'Dawn', label: 'Cairn I · The Wash River Marker', flag: 'order_cairn1_completed', built: true,
@@ -1238,19 +1253,23 @@
           {
             id: 's20', tag: 'Station 20', label: 'The Gate of a Thousand Masks · Tower III', flag: 'order_masks_gate_completed', built: true,
             complete() { set('order_masks_march_start', '1'); set('order_masks_gate_awake', 'true'); set('order_masks_carved', '3'); set('order_masks_gate_completed', 'true'); },
-            reset() { dels(['order_masks_gate_completed', 'order_masks_gate_awake', 'order_masks_key_fails', 'order_masks_hint', 'order_masks_carved', 'order_masks_draw_fails', 'order_masks_draw_hint', 'order_masks_draw_misses', 'order_masks_speaker_carved', 'order_masks_cine_outro', 'order_masks_march_start', 'order_masks_march_bypassed', 'order_stage_mirror_seen', 'order_stage_pause_skipped_41', 'order_ashes_clues', 'order_speaker_line_41']); }
+            reset() { dels(['order_masks_gesture_seen', 'order_masks_gate_completed', 'order_masks_gate_awake', 'order_masks_key_fails', 'order_masks_hint', 'order_masks_carved', 'order_masks_draw_fails', 'order_masks_draw_hint', 'order_masks_draw_misses', 'order_masks_speaker_carved', 'order_masks_cine_outro', 'order_masks_march_start', 'order_masks_march_bypassed', 'order_stage_mirror_seen', 'order_stage_pause_skipped_41', 'order_ashes_clues', 'order_speaker_line_41']); }
           },
           {
             id: 's21', tag: 'Station 21', label: 'The Camera Obscura · Tower III', flag: 'order_camera_obscura_completed', built: true,
             complete() { set('order_camera_obscura_found', JSON.stringify(['flag', 'cart', 'shutter', 'smoke'])); set('order_camera_obscura_completed', 'true'); },
-            reset() { dels(['order_camera_obscura_completed', 'order_camera_obscura_fails', 'order_camera_obscura_found', 'order_stage_pause_skipped_42', 'order_speaker_line_42']); }
+            reset() { dels(['order_camera_gesture_seen', 'order_camera_obscura_completed', 'order_camera_obscura_fails', 'order_camera_obscura_found', 'order_stage_pause_skipped_42', 'order_speaker_line_42']); }
           },
           {
             id: 's22', tag: 'Station 22', label: 'The Whispering Gallery · Tower III', flag: 'order_whispering_gallery_completed', built: true,
             complete() { set('order_whispering_gallery_focus', 'true'); set('order_whispering_gallery_completed', 'true'); },
-            reset() { dels(['order_whispering_gallery_completed', 'order_whispering_gallery_focus', 'order_stage_pause_skipped_43', 'order_speaker_line_43']); }
+            reset() { dels(['order_whispering_gallery_gesture_seen', 'order_whispering_gallery_completed', 'order_whispering_gallery_focus', 'order_stage_pause_skipped_43', 'order_speaker_line_43']); }
           }
-        ];
+        ].concat(STAGE_TESTER_ROOMS.map((r) => ({
+          id: r.id, tag: 'Station ' + r.station, label: r.label + ' · Tower III', flag: r.flag, built: true,
+          complete() { (r.complete || []).forEach((kv) => set(kv[0], kv[1])); set(r.flag, 'true'); },
+          reset() { dels([r.flag, 'order_stage_pause_skipped_' + (r.node + 1), 'order_speaker_line_' + (r.node + 1)].concat(r.keys || [])); }
+        })));
         // A reset game also forgets the hints its puzzles had climbed to (hub/js/hint-ladder.js)
         const HINT_PREFIX = { cairn1: 'cairn1-', chasm: 's10-', playa: 's11-', lexicon: 's12-', clepsydra: 's13-' };
         GAMES.forEach((g) => {
@@ -1266,9 +1285,10 @@
 
         // Where the Hermes chat should stand for the games that are done
         function syncWire(direction) {
+          const a28 = isDone('s28'), a27 = isDone('s27'), a26 = isDone('s26'), a25 = isDone('s25'), a24 = isDone('s24'), a23 = isDone('s23');
           const a22 = isDone('s22'), a21 = isDone('s21'), a20 = isDone('s20'), a19 = isDone('s19'), a18 = isDone('s18'), a17 = isDone('s17'), c4 = isDone('s16'), lab = isDone('s15'), m = isDone('s14'), g = isDone('gates'), c = isDone('clepsydra'), l = isDone('lexicon'), ch = isDone('chasm'), p = isDone('playa'), k = isDone('cairn1');
-          const floor = a22 ? 43 : a21 ? 39 : a20 ? 35 : a19 ? 31 : a18 ? 27 : a17 ? 23 : c4 ? 19 : lab ? 15 : m ? 11 : g ? 10 : c ? 8 : l ? 6 : (ch || k || p) ? 4 : 0;
-          const cap = a22 ? 44 : a21 ? 42 : a20 ? 38 : a19 ? 32 : a18 ? 30 : a17 ? 26 : c4 ? 22 : lab ? 18 : m ? 14 : g ? 10 : c ? 9 : l ? 6 : 4;   // until the Lexicon is read, the chat stays on the road of the Chasm and the salt (step 4)
+          const floor = a28 ? 67 : a27 ? 63 : a26 ? 59 : a25 ? 55 : a24 ? 51 : a23 ? 47 : a22 ? 43 : a21 ? 39 : a20 ? 35 : a19 ? 31 : a18 ? 27 : a17 ? 23 : c4 ? 19 : lab ? 15 : m ? 11 : g ? 10 : c ? 8 : l ? 6 : (ch || k || p) ? 4 : 0;
+          const cap = a28 ? 68 : a27 ? 66 : a26 ? 62 : a25 ? 58 : a24 ? 54 : a23 ? 50 : a22 ? 46 : a21 ? 42 : a20 ? 38 : a19 ? 32 : a18 ? 30 : a17 ? 26 : c4 ? 22 : lab ? 18 : m ? 14 : g ? 10 : c ? 9 : l ? 6 : 4;   // until the Lexicon is read, the chat stays on the road of the Chasm and the salt (step 4)
           let step = parseInt(get('order_field_wire_step') || '0', 10) || 0;
           step = direction === 'complete' ? Math.max(step, floor) : Math.min(step, cap);
           set('order_field_wire_step', String(step));
@@ -1294,7 +1314,9 @@
           s19: { wire: 30, node: 14, walk: 'order_oracle_stair_bypassed' },
           s20: { wire: 34, node: 40, walk: 'order_masks_march_bypassed' },
           s21: { wire: 38, node: 41 },
-          s22: { wire: 42, node: 42 }
+          s22: { wire: 42, node: 42 },
+          s23: { wire: 46, node: 43 }, s24: { wire: 50, node: 44 }, s25: { wire: 54, node: 45 },
+          s26: { wire: 58, node: 46 }, s27: { wire: 62, node: 47 }, s28: { wire: 66, node: 48 }
         };
         const WALKS = ['order_clepsydra_march_bypassed', 'order_gates_march_bypassed', 'order_chasm_march_bypassed', 'order_playa_march_bypassed', 'order_lexicon_march_bypassed', 'order_monolith_march_bypassed', 'order_labyrinth_march_bypassed', 'order_cairn4_march_bypassed', 'order_cairn5_march_bypassed', 'order_stele_march_bypassed', 'order_oracle_stair_bypassed', 'order_masks_march_bypassed'];
 
@@ -2451,8 +2473,8 @@
               }
               if (!wait) return card;
               return Object.assign({}, card, {
-                status: 'OPENS IN ' + wait.toUpperCase() + ' ✦',
-                lore: teaser + ' The door of this room opens in ' + wait + '.',
+                status: 'INTERVAL · OPENS IN ' + wait.toUpperCase() + ' ✦',
+                lore: teaser + ' It is the interval: the candles of Tower III are burning down, and the door of this room opens in ' + wait + '.',
                 btnText: tester ? '⏩ Tester: open it now' : '🔒 Opens in ' + wait,
                 btnDisabled: !tester,
                 action: tester ? () => { window.EclipseStagePause.skip(node); return card.action ? card.action() : null; } : () => null
@@ -5998,6 +6020,366 @@
           step: 44,
           completed: true,
           hermesFinal: "We sleep by the west pin, wrapped in our coats on the cold floor. Every sound in the gallery comes to us here, and none of it is the Ashes any more: only drops of water, and the columns settling.\n\nFragment III is set in the mirror. Look at Path III on your map: three pieces now, and in the third there is an arch, and the edge of a balcony."
+        },
+        {
+          // Station 23: the stair goes up to the Automaton Orchestra
+          step: 45,
+          hermesInitial: "The little door of the gallery opens on a stair that goes up, Silvia, and at the top there is a door with a lute carved on it. Keep the page “The Automaton Orchestra” close.",
+          choices: [
+            {
+              id: "choice-45-ready",
+              text: "I have “The Automaton Orchestra” open. Go in.",
+              silviaMsg: "I have “The Automaton Orchestra” open. Go in.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-45-lute",
+              text: "Ask Aurelia what the lute means.",
+              silviaMsg: "Ask Aurelia what the lute means.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-45-first",
+              text: "You go first, Hermes. You can do this.",
+              silviaMsg: "You go first, Hermes. You can do this.",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          step: 46,
+          completed: true,
+          hermesFinal: "We are inside: three musicians of pear wood and brass, and a bronze cylinder with every pin pulled out. Open Path III on your Quest Map and stand with me at the cylinder."
+        },
+        {
+          // Station 23 debrief: the orchestra plays, the second note, Fragment IV
+          step: 47,
+          hermesInitial: "They played, Silvia, the mirrored song from end to beginning. In a drawer of the cylinder: Fragment IV and a second note sealed with ash. Under the lutenist’s stool: the Lutenist’s Key.",
+          choices: [
+            {
+              id: "choice-47-note",
+              text: "Who keeps writing these notes?",
+              silviaMsg: "Who keeps writing these notes?",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-47-song",
+              text: "Aurelia knew the song.",
+              silviaMsg: "Aurelia knew the song.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-47-key",
+              text: "Keep the key. We will need it.",
+              silviaMsg: "Keep the key. We will need it.",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          step: 48,
+          completed: true,
+          hermesFinal: "We sleep in the orchestra pit, under the musicians. Fragment IV is set in the mirror: a winged horse in bronze. Four of nine."
+        },
+        {
+          // Station 24: the ropes above the stage and the iron curtain
+          step: 49,
+          hermesInitial: "The Ashes are up in the fly tower cutting ropes, and the iron curtain comes down a little with every cut. Keep “The Fly Tower” and “The Ashes Before Christ” close.",
+          choices: [
+            {
+              id: "choice-49-climb",
+              text: "Both pages are open. Climb.",
+              silviaMsg: "Both pages are open. Climb.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-49-cradle",
+              text: "Ask Aurelia about the cradle.",
+              silviaMsg: "Ask Aurelia about the cradle.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-49-clock",
+              text: "Let me handle the clock. You just climb.",
+              silviaMsg: "Let me handle the clock. You just climb.",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          step: 50,
+          completed: true,
+          hermesFinal: "We are on the fly gallery, by the empty cradle and the clinometer. Open Path III on your Quest Map, Silvia, and be quick."
+        },
+        {
+          // Station 24 debrief: the curtain rises, the tally of 1970, Fragment V
+          step: 51,
+          hermesInitial: "The curtain is up. On the cradle, Aurelia’s chalk tally from 1970; in its pulley, Fragment V; and the brass plumb-bob came away in my hand.",
+          choices: [
+            {
+              id: "choice-51-tally",
+              text: "Ask Aurelia about the tally.",
+              silviaMsg: "Ask Aurelia about the tally.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-51-plumb",
+              text: "Keep the plumb-bob. It knows straight down.",
+              silviaMsg: "Keep the plumb-bob. It knows straight down.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-51-rest",
+              text: "Hermes, sit down and breathe.",
+              silviaMsg: "Hermes, sit down and breathe.",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          step: 52,
+          completed: true,
+          hermesFinal: "We rest on the fly gallery. Fragment V is set in the mirror: a stair of white stone under a lamp. Five of nine."
+        },
+        {
+          // Station 25: the shadow stage and the disc of the vow
+          step: 53,
+          hermesInitial: "Behind the stage, a white screen and three lamps that nobody lit. Aurelia says they made a promise here, with a disc. Keep “The Shadow Theatre” and “The Disc and the Vow” close.",
+          choices: [
+            {
+              id: "choice-53-play",
+              text: "The seal is ready. Let’s play the scenes.",
+              silviaMsg: "The seal is ready. Let’s play the scenes.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-53-vow",
+              text: "Ask Aurelia about the vow.",
+              silviaMsg: "Ask Aurelia about the vow.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-53-disc",
+              text: "You made a disc, Hermes. Remember it.",
+              silviaMsg: "You made a disc, Hermes. Remember it.",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          step: 54,
+          completed: true,
+          hermesFinal: "We are at the shadow stage, with the moon, the tower and the masked figure. Open Path III on your Quest Map and set the scenes with me."
+        },
+        {
+          // Station 25 debrief: ALWAYS, the Twin Disc, Fragment VI
+          step: 55,
+          hermesInitial: "ALWAYS, Silvia. The shadows said it, and Aurelia remembered the vow. Behind the screen: her bronze disc, Fragment VI and a letter from December 1970.",
+          choices: [
+            {
+              id: "choice-55-give",
+              text: "Let Aurelia keep the disc.",
+              silviaMsg: "Let Aurelia keep the disc.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-55-say",
+              text: "Hermes, you said it once. Say it again.",
+              silviaMsg: "Hermes, you said it once. Say it again.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-55-letter",
+              text: "Read me her letter first.",
+              silviaMsg: "Read me her letter first.",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          step: 56,
+          completed: true,
+          hermesFinal: "We sleep in the wings. Fragment VI is set in the mirror: a fountain with snow on its rim. Six of nine."
+        },
+        {
+          // Station 26: the hall of glass
+          step: 57,
+          hermesInitial: "Beyond the wings, a hall of mirrors. In 1998 I turned back at this door. Keep “The Hall of Mirrors” and “The Doctrine of the Mirror Speaker” close.",
+          choices: [
+            {
+              id: "choice-57-plan",
+              text: "I have the plan. Walk where I say.",
+              silviaMsg: "I have the plan. Walk where I say.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-57-again",
+              text: "You turned back once. Not this time.",
+              silviaMsg: "You turned back once. Not this time.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-57-lead",
+              text: "Let Aurelia lead. She remembers.",
+              silviaMsg: "Let Aurelia lead. She remembers.",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          step: 58,
+          completed: true,
+          hermesFinal: "We are at the West gate of the hall. Far ahead, in the glass, a figure walks away from us. Open Path III on your Quest Map and walk me through."
+        },
+        {
+          // Station 26 debrief: the man in the glass, the golden feather, Fragment VII
+          step: 59,
+          hermesInitial: "We are through. The figure in the glass walked ahead of us all the way and left a golden feather at the door. Fragment VII was by the dark glass.",
+          choices: [
+            {
+              id: "choice-59-enemy",
+              text: "He is not your enemy, Hermes.",
+              silviaMsg: "He is not your enemy, Hermes.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-59-feather",
+              text: "Keep the feather for me.",
+              silviaMsg: "Keep the feather for me.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-59-glass",
+              text: "Ask Aurelia about the dark glass.",
+              silviaMsg: "Ask Aurelia about the dark glass.",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          step: 60,
+          completed: true,
+          hermesFinal: "We sleep beside the dark glass. Fragment VII is set in the mirror: a green copper roof under snow. Seven of nine."
+        },
+        {
+          // Station 27: the lantern in the dome and the iron pin
+          step: 61,
+          hermesInitial: "A lantern of quartz prisms hangs in the dome, and Aurelia’s iron pin of 1970 is still in its gears. Keep “The Kaleidoscope Lantern” and “The Terrace Under the Stars” close.",
+          choices: [
+            {
+              id: "choice-61-climb",
+              text: "Climb. I will read the rays.",
+              silviaMsg: "Climb. I will read the rays.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-61-terrace",
+              text: "Ask her about the terrace.",
+              silviaMsg: "Ask her about the terrace.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-61-known",
+              text: "You couldn’t have known, Hermes.",
+              silviaMsg: "You couldn’t have known, Hermes.",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          step: 62,
+          completed: true,
+          hermesFinal: "We are at the lantern, by the passage dial and the iron pin. Open Path III on your Quest Map and turn the lantern with me."
+        },
+        {
+          // Station 27 debrief: NORTH, the terrace, the third note, Fragment VIII
+          step: 63,
+          hermesInitial: "NORTH, Silvia. The terrace door opened. On the parapet, the third note sealed with ash; in the lantern’s base, Fragment VIII and her letter of August 1971.",
+          choices: [
+            {
+              id: "choice-63-note",
+              text: "Read the note to Aurelia.",
+              silviaMsg: "Read the note to Aurelia.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-63-pin",
+              text: "Keep the pin. It belongs to both of you.",
+              silviaMsg: "Keep the pin. It belongs to both of you.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-63-look",
+              text: "Hermes, look at her, not at the mountains.",
+              silviaMsg: "Hermes, look at her, not at the mountains.",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          step: 64,
+          completed: true,
+          hermesFinal: "We sleep on the terrace under the lantern. Fragment VIII is set in the mirror: a lamp-post with two globes, in falling snow. Eight of nine."
+        },
+        {
+          // Station 28: the great stage and the empty frame
+          step: 65,
+          hermesInitial: "The great stage is lit, and in the middle stands an empty frame with nine places. Keep “The Stage of the Mirror Speaker” and “Back to the Peaks” close.",
+          choices: [
+            {
+              id: "choice-65-set",
+              text: "I will set them. Lay them out for me.",
+              silviaMsg: "I will set them. Lay them out for me.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-65-earned",
+              text: "Hermes, you have earned this too.",
+              silviaMsg: "Hermes, you have earned this too.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-65-frame",
+              text: "Ask Aurelia what the frame remembers.",
+              silviaMsg: "Ask Aurelia what the frame remembers.",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          step: 66,
+          completed: true,
+          hermesFinal: "The nine pieces lie at the foot of the frame. Open Path III on your Quest Map, Silvia, one last time."
+        },
+        {
+          // Station 28 debrief: the mirror whole, and the climber far behind
+          step: 67,
+          hermesInitial: "The mirror is whole. It shows a great house of stone under snow, and far behind it a masked man climbing toward the peaks with the Astrolabe.",
+          choices: [
+            {
+              id: "choice-67-follow",
+              text: "We follow him to the peaks.",
+              silviaMsg: "We follow him to the peaks.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-67-right",
+              text: "Hermes, you were right to keep going.",
+              silviaMsg: "Hermes, you were right to keep going.",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-67-bridge",
+              text: "Ask Aurelia if she remembers the bridge.",
+              silviaMsg: "Ask Aurelia if she remembers the bridge.",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          step: 68,
+          completed: true,
+          hermesFinal: "We sleep under the whole mirror. Fragment IX is set: nine of nine. At first light we turn north, toward Tower I."
         }
       ];
 
@@ -6565,6 +6947,90 @@
           category: "Tower III",
           group: "stage",
           answer: "The niche at the west pin opens to a tune of six bells, played from its last note to its first: the gallery is a mirror for sound, and a mirror gives everything back in reverse. The Ashes played it note for note, the right way round, and it stayed shut for them. Inside, on grey velvet, lay Fragment III, with an arch and the edge of a balcony in it, and inside its little door Aurelia had scratched three words: ‘Listen, and answer.’"
+        },
+{
+          id: "inq-orchestra-mirror",
+          title: "Why would a song be read backwards?",
+          category: "Tower III",
+          group: "stage",
+          answer: "A pin drum is a song written in iron: each pin lifts a hammer as the drum turns past, from one rim to the other. Turn the reading round and you get the song in the mirror, the last note first. Composers loved the trick. Bach wrote a canon in which one voice plays the line forwards while another plays it from the end, and the two fit. The Order used it as a lock: the old song is on the drum for anyone to hear, and only the one who reads it from the opposite rim plays the door open. The page “The Automaton Orchestra” says which way to read; the rust rings keep the old song."
+        },
+        {
+          id: "inq-orchestra-drawer",
+          title: "What was in the drawer of the drum?",
+          category: "Tower III",
+          group: "stage",
+          answer: "When the six bolts slid back, the drum turned once more by itself and a drawer opened in its left end. Fragment IV lay in it: a winged horse in bronze, rearing, and nothing in this tower looks like it. Beside it, a note in the same slanted hand as at the gate, sealed with a circle of ash cut by a line: “You were never only the seeker.” The key with a lute on its bow lay under the lutenist’s stool. Aurelia says the Order’s machines all wind from the same gear, so it goes up the stair with us."
+        },
+{
+          id: "inq-fly-clinometer",
+          title: "Why must the plumb-bob hang still?",
+          category: "Tower III",
+          group: "stage",
+          answer: "A plumb-bob is the oldest tool of builders: a weight on a line always points to the centre of the Earth, so the line is the true vertical. Serlio and Sabbatini hung one from the beam of the fly tower over a bronze arc of degrees. When the beam tilts, the arc tilts with it and the line does not, so the mark under the line tells how far the beam leans. A swinging bob tells nothing; a still one tells the truth. The page “The Fly Tower” says which mark lets the safety brake go."
+        },
+        {
+          id: "inq-fly-cradle",
+          title: "What was under the iron curtain?",
+          category: "Tower III",
+          group: "stage",
+          answer: "When the west cradle weighed exactly what the bronze plate said, the iron curtain rose into the tower by itself, the way stage scenery has always flown: a counterweight for every load. Under it, in a slot of the stone sill, lay Fragment V on grey velvet: a stair of white stone, and a lamp above it. On the oak of the cradle Aurelia found her own chalk from 1970: three strokes, three strokes, three strokes and a V. She had loaded it the same way, long before the Ashes came."
+        },
+{
+          id: "inq-lantern-angle",
+          title: "What is “the northern angle”?",
+          category: "Tower III",
+          group: "stage",
+          answer: "On the page “The Kaleidoscope Lantern” Aurelia wrote that she turned the glass to the northern angle, and a beam of amber light showed her companions the way through the high archway. A lantern in a round gallery can throw its light at any of the eight arches. Only one of them faces north, and the old builders marked it the way sailors marked their wind-roses: a lily for the north, a cross for the east. The stair from the stage always comes up on the side away from the terrace."
+        },
+        {
+          id: "inq-lantern-terrace",
+          title: "What did we find on the northern terrace?",
+          category: "Tower III",
+          group: "stage",
+          answer: "When the passage dial took its word, a little drawer in the base of the lantern slid open with Fragment VIII in it: a lamp-post with two globes, in falling snow. Then the door under the lily opened onto a terrace under the stars. Across the gorge a line of torches was climbing toward the ice and the peak of Tower I. Under a stone on the balustrade lay a folded note with the seal of a circle cut by a line: “The last door does not need me. Walk.” Aurelia read it twice and said nothing."
+        },
+{
+          id: "inq-mstage-pieces",
+          title: "In what order do the pieces go back?",
+          category: "Tower III",
+          group: "stage",
+          answer: "In the order the rooms gave them to us, Silvia, and the mirror itself keeps count: Gap I at the top right, then round the glass like the hand of a clock, to Gap IX at the top left. Every piece holds a small picture, a part of what the whole glass shows: a moon, a window with a candle, an arch and a balcony, a winged horse, a stair, a fountain, a copper roof, a lamp-post in the snow. The gap that glows names the room. Think of what that room gave you."
+        },
+        {
+          id: "inq-mstage-house",
+          title: "What did the whole mirror show?",
+          category: "Tower III",
+          group: "stage",
+          answer: "Not the stage. A great house in the snow, at night, with five arches high on its front and its middle door open and full of light. When Silvia had counted the arches, the glass spoke the name of the house, backwards first, as a mirror would, and then the right way round. And far behind the house, on a mountain road, a small light was climbing. I did not say anything about that light. I am not saying anything now."
+        },
+{
+          id: "inq-shadow-lamps",
+          title: "Why does the moon's shadow run so fast?",
+          category: "Tower III",
+          group: "stage",
+          answer: "A shadow grows with the distance between the figure and the screen, measured against the lamp. Our tower stands close to the linen, so its shadow is only a little bigger than the tower. The moon stands back by the lamps, at two fifths of the way, so its shadow is two and a half times its size, and every step it takes is two and a half steps on the linen. The old shadow-masters of Venice used that to make a small moon swallow a whole castle. Put out all the lamps but one, or every figure throws as many shadows as there are flames."
+        },
+        {
+          id: "inq-twin-disc",
+          title: "What is the disc from the prompter's box?",
+          category: "Tower III",
+          group: "stage",
+          answer: "In the autumn of 1970 I engraved a brass disc by hand for Aurelia: twenty-four stars, and a promise. The disc in the prompter's box is its twin, cast in bronze, with three small openings where the lamps of that little theatre burn, and “A. · Autumn 1970” scratched on its back. She made it herself, the same autumn, and never told me. It turned once when you said the word of the play. She has not put it down since."
+        },
+{
+          id: "inq-mirrors-paces",
+          title: "What is a Venetian pace?",
+          category: "Tower III",
+          group: "stage",
+          answer: "Before metres, every city measured with its own body. In Venice a pace, the passo, was five feet: one full stride, from where a heel leaves the ground to where the same heel lands again. The Order laid out the Hall of Mirrors in those paces and wrote the count on the plan: twenty from the West gate to the inner chamber. A count is a lock with no key, Silvia. Walk more and you are lost; walk exactly that many and you are home."
+        },
+        {
+          id: "inq-mirrors-glass",
+          title: "Who walked ahead of me in the glass?",
+          category: "Tower III",
+          group: "stage",
+          answer: "A man in a dark cloak, seen from behind. He walked from pane to pane a stretch ahead of me, east, then north, then along the north wall to the mirrored alcove, and there he was gone. He never turned round. There was nobody in the corridor at all. At the threshold of the chamber he had left a golden feather, the twin of yours. I do not know who he is. I know he did us no harm."
         }
       ];
       window.FIELD_INQUIRIES = FIELD_INQUIRIES;
@@ -6634,7 +7100,22 @@
           }
         });
       })();
-      const WIRE_LAST_STEP = 44;   // the last step of the expedition thread (end of Station 22, the Whispering Gallery)
+      // The rooms of Tower III from Station 23 on, as the wire walks them (start = the departure step; the way in is start + 1)
+      const STAGE_WIRE_ROOMS = [
+        { node: 43, station: 23, start: 45, flag: 'order_automaton_orchestra_completed', name: 'The Automaton Orchestra', prev: 'Fragment III Is Set · 3 of 9',
+          awaits: 'Open Path III on the Quest Map and help Hermes pin the mirrored song on the cylinder. Keep the page “The Automaton Orchestra” close.' },
+        { node: 44, station: 24, start: 49, flag: 'order_fly_tower_completed', name: 'The Fly Tower', prev: 'Fragment IV Is Set · 4 of 9',
+          awaits: 'Open Path III on the Quest Map and balance the cradle before the iron curtain comes down. Keep the page “The Fly Tower” close.' },
+        { node: 45, station: 25, start: 53, flag: 'order_shadow_theatre_completed', name: 'The Shadow Theatre', prev: 'Fragment V Is Set · 5 of 9',
+          awaits: 'Open Path III on the Quest Map and set the scenes of the shadow stage. Keep the pages “The Shadow Theatre” and “The Disc and the Vow” close.' },
+        { node: 46, station: 26, start: 57, flag: 'order_hall_of_mirrors_completed', name: 'The Hall of Mirrors', prev: 'Fragment VI Is Set · 6 of 9',
+          awaits: 'Open Path III on the Quest Map and walk Hermes through the twenty paces of glass. Keep the page “The Hall of Mirrors” close.' },
+        { node: 47, station: 27, start: 61, flag: 'order_kaleidoscope_lantern_completed', name: 'The Kaleidoscope Lantern', prev: 'Fragment VII Is Set · 7 of 9',
+          awaits: 'Open Path III on the Quest Map and turn the lantern until the light spells the way. Keep the page “The Kaleidoscope Lantern” close.' },
+        { node: 48, station: 28, start: 65, flag: 'order_mirror_stage_completed', name: 'The Stage of the Mirror Speaker', prev: 'Fragment VIII Is Set · 8 of 9',
+          awaits: 'Open Path III on the Quest Map and set the nine fragments in the frame. Keep the page “The Stage of the Mirror Speaker” close.' }
+      ];
+      const WIRE_LAST_STEP = 68;   // the last step of the expedition thread (end of Station 28, the Stage of the Mirror Speaker)
       if (wireCurrentStep > WIRE_LAST_STEP) wireCurrentStep = WIRE_LAST_STEP;
       while (wireHistory.length < wireCurrentStep) {
         wireHistory.push(0);
@@ -6711,7 +7192,13 @@
         masksDraw: { key: 'order_masks_draw_hint', label: 'the second hint at the missing halves' },
         masks: { key: 'order_masks_gate_completed', label: 'Station 20' },
         camera: { key: 'order_camera_obscura_completed', label: 'Station 21' },
-        gallery: { key: 'order_whispering_gallery_completed', label: 'Station 22' }
+        gallery: { key: 'order_whispering_gallery_completed', label: 'Station 22' },
+        orchestra: { key: 'order_automaton_orchestra_completed', label: 'Station 23' },
+        flytower: { key: 'order_fly_tower_completed', label: 'Station 24' },
+        mirrors: { key: 'order_hall_of_mirrors_completed', label: 'Station 26' },
+        lantern: { key: 'order_kaleidoscope_lantern_completed', label: 'Station 27' },
+        mirrorstage: { key: 'order_mirror_stage_completed', label: 'Station 28' },
+        shadow: { key: 'order_shadow_theatre_completed', label: 'Station 25' }
       };
       const INQUIRY_REQUIREMENTS = {
         'inq-desert-oracle': 'lexicon',
@@ -6756,7 +7243,19 @@
         'inq-camera-upside': 'masks',
         'inq-camera-house': 'camera',
         'inq-gallery-pins': 'camera',
-        'inq-gallery-niche': 'gallery'
+        'inq-gallery-niche': 'gallery',
+        'inq-orchestra-mirror': 'gallery',
+        'inq-orchestra-drawer': 'orchestra',
+        'inq-fly-clinometer': 'orchestra',
+        'inq-fly-cradle': 'flytower',
+        'inq-lantern-angle': 'mirrors',
+        'inq-lantern-terrace': 'lantern',
+        'inq-mstage-pieces': 'lantern',
+        'inq-mstage-house': 'mirrorstage',
+        'inq-shadow-lamps': 'flytower',
+        'inq-twin-disc': 'shadow',
+        'inq-mirrors-paces': 'shadow',
+        'inq-mirrors-glass': 'mirrors'
       };
       FIELD_INQUIRIES.forEach((inq) => { if (INQUIRY_REQUIREMENTS[inq.id]) inq.requires = INQUIRY_REQUIREMENTS[inq.id]; });
       const INQUIRY_GROUPS = [
@@ -6835,7 +7334,12 @@
         '19B': { title: 'The Gate of a Thousand Masks', note: 'A thousand faces guard the theatre of the Order, and six of them lie.', path: 'stage', node: 40, nodeLabel: 'Station 20 · The Gate of a Thousand Masks' },
         '20A': { title: 'The Camera Obscura', note: 'A dark room where the whole city appears upside down on the wall.', path: 'stage', node: 41, nodeLabel: 'Station 21 · The Camera Obscura' },
         '20B': { title: 'The Whispering Gallery', note: 'A gallery where a whisper at one end is heard at the other.', path: 'stage', node: 42, nodeLabel: 'Station 22 · The Whispering Gallery' },
-        '21B': { title: 'The Automaton Orchestra', note: 'A brass orchestra that plays only what its cylinder remembers.', path: 'stage', node: 43, nodeLabel: 'Station 23 · The Automaton Orchestra' }
+        '21B': { title: 'The Automaton Orchestra', note: 'A brass orchestra that plays only what its cylinder remembers.', path: 'stage', node: 43, nodeLabel: 'Station 23 · The Automaton Orchestra' },
+        '22A': { title: 'The Fly Tower', note: 'High above the stage, ropes, pulleys and counterweights hold the scenery.', path: 'stage', node: 44, nodeLabel: 'Station 24 · The Fly Tower' },
+        '25A': { title: 'The Kaleidoscope Lantern', note: 'The great lantern of the theatre, its glass waiting to be set.', path: 'stage', node: 47, nodeLabel: 'Station 27 · The Kaleidoscope Lantern' },
+        '26A': { title: 'The Stage of the Mirror Speaker', note: 'The last room: the stage where the mirror of Tower III hangs.', path: 'stage', node: 48, nodeLabel: 'Station 28 · The Stage of the Mirror Speaker' },
+        '23A': { title: 'The Shadow Theatre', note: 'A silk screen, a row of lamps, and figures that live only as shadows.', path: 'stage', node: 45, nodeLabel: 'Station 25 · The Shadow Theatre' },
+        '24A': { title: 'The Hall of Mirrors', note: 'A maze where you see everyone, and nobody is where you see them.', path: 'stage', node: 46, nodeLabel: 'Station 26 · The Hall of Mirrors' }
       };
       let sheetPopover = null;
       let sheetPopoverAnchor = null;
@@ -7359,7 +7863,7 @@
           id: "mirror_fragment_1",
           name: "Fragment I of the Mirror · The Gate of Masks",
           category: "Mirror Fragment",
-          image: "assets/items/item_mirror_fragment_1.svg",
+          image: "assets/items/item_mirror_fragment_1.jpg",
           origin: "Behind the wall of masks · Tower III · Station 20",
           summary: "A shard of silvered glass with a half-lit face scratched into its back.",
           lore: "Hidden behind the wall of masks, for the one who named the true mask. Its edge is clean: someone looks after it. One of nine."
@@ -7368,7 +7872,7 @@
           id: "mirror_fragment_2",
           name: "Fragment II of the Mirror · The Camera Obscura",
           category: "Mirror Fragment",
-          image: "assets/items/item_mirror_fragment_2.svg",
+          image: "assets/items/item_mirror_fragment_2.jpg",
           origin: "The dark room · Tower III · Station 21",
           summary: "A shard of silvered glass that holds the outline of a city of small towers.",
           lore: "The city that fell on the dark wall of the Camera Obscura is still faintly in the glass, like a candle flame left on the eye."
@@ -7377,10 +7881,118 @@
           id: "mirror_fragment_3",
           name: "Fragment III of the Mirror · The Whispering Gallery",
           category: "Mirror Fragment",
-          image: "assets/items/item_mirror_fragment_3.svg",
+          image: "assets/items/item_mirror_fragment_3.jpg",
           origin: "The Whispering Gallery · Tower III · Station 22",
           summary: "A shard of silvered glass etched with a wave that comes back on itself.",
           lore: "It answered the tune played backwards. The gallery gives back every word; the mirror, every face. Three of nine."
+        },
+        mirror_fragment_4: {
+          id: "mirror_fragment_4",
+          name: "Fragment IV of the Mirror · The Automaton Orchestra",
+          category: "Mirror Fragment",
+          image: "assets/items/item_mirror_fragment_4.jpg",
+          origin: "The Automaton Orchestra · Tower III · Station 23",
+          summary: "A shard of silvered glass with a winged horse in it, in bronze, rearing.",
+          lore: "When the orchestra had played the song in the mirror, the drum turned once more by itself and a drawer opened in its end. It lay inside, beside a note sealed with ash. Four of nine."
+        },
+        lutenist_key: {
+          id: "lutenist_key",
+          name: "The Lutenist’s Key",
+          category: "Clockwork",
+          image: "assets/items/item_lutenist_key.jpg",
+          origin: "The Automaton Orchestra · Tower III · Station 23",
+          summary: "The brass winding key of the clockwork players, with a lute on its bow.",
+          lore: "It lay under the lutenist’s stool, dropped long ago. Aurelia says the Order’s machines all wind from the same gear. She closed Hermes’s hand round it: keep it, we will need it higher up."
+        },
+        mirror_fragment_5: {
+          id: "mirror_fragment_5",
+          name: "Fragment V of the Mirror · The Fly Tower",
+          category: "Mirror Fragment",
+          image: "assets/items/item_mirror_fragment_5.jpg",
+          origin: "The Fly Tower · Tower III · Station 24",
+          summary: "A tall shard of silvered glass with a stair of white stone in it, and a lamp above the stair.",
+          lore: "It lay in a slot of the sill under the iron curtain, wrapped in grey velvet, and the slot opened only when the curtain rose. Five of nine."
+        },
+        brass_plumb_bob: {
+          id: "brass_plumb_bob",
+          name: "The Brass Plumb-Bob",
+          category: "Instrument of the Order",
+          image: "assets/items/item_brass_plumb_bob.jpg",
+          origin: "The clinometer of the Fly Tower · Tower III · Station 24",
+          summary: "A heavy brass bob on a waxed line, turned like a spinning top, with the eclipse of the Order engraved on its belly.",
+          lore: "It hung from the star of the clinometer and found the true vertical while the knives worked above. Hermes unhooked it when the curtain had risen: a tower that has lost its line will need one."
+        },
+        mirror_fragment_8: {
+          id: "mirror_fragment_8",
+          name: "Fragment VIII of the Mirror · The Kaleidoscope Lantern",
+          category: "Mirror Fragment",
+          image: "assets/items/item_mirror_fragment_8.jpg",
+          origin: "The Kaleidoscope Lantern · Tower III · Station 27",
+          summary: "A shard of old silvered glass. In it, a lamp-post with two globes, in falling snow.",
+          lore: "It lay in a little drawer in the base of the Kaleidoscope Lantern, which opened when the passage dial took its word. The lantern had kept it since 1970. Eight of nine."
+        },
+        aurelia_iron_pin: {
+          id: "aurelia_iron_pin",
+          name: "Aurelia’s Iron Pin",
+          category: "Order Relic",
+          image: "assets/items/item_aurelia_iron_pin.jpg",
+          origin: "The gear train of the Kaleidoscope Lantern · Tower III · Station 27",
+          summary: "A hand-forged iron pin with a ring for a head, a little bent, grey with the dust of fifty-six years.",
+          lore: "In 1970 Aurelia dropped it into the gear train of the lantern so that no stranger could turn the glass. Hermes saw it there in 1998 and left it. Silvia freed it, and Aurelia put it into Hermes’s hand without a word."
+        },
+        mirror_fragment_9: {
+          id: "mirror_fragment_9",
+          name: "Fragment IX of the Mirror · The Stage of the Mirror Speaker",
+          category: "Mirror Fragment",
+          image: "assets/items/item_mirror_fragment_9.jpg",
+          origin: "The Stage of the Mirror Speaker · Tower III · Station 28",
+          summary: "The last ninth of the mirror of Tower III: a great door under the middle arch, open, with light inside.",
+          lore: "When the eight pieces were in the frame, a woman in grey who was only ever in the side mirror bent down, and when she stood up a ninth piece lay on the velvet. Silvia laid it last. Nine of nine: the mirror is whole."
+        },
+        meridian_dial: {
+          id: "meridian_dial",
+          name: "The Meridian Dial",
+          category: "Instrument of the Order",
+          image: "assets/items/item_meridian_dial.jpg",
+          origin: "The crest of the great frame · Tower III · Station 28",
+          summary: "The brass sun from the crest of the mirror frame. On its back, a small dial with a single needle, set at 354°.",
+          lore: "When the glass spoke, the brass sun on the crest of the frame turned and came loose in Aurelia’s hand. On its back, a dial with one needle, almost due north. It remembers a bearing, and waits to be held up somewhere it matters."
+        },
+        mirror_fragment_6: {
+          id: "mirror_fragment_6",
+          name: "Fragment VI of the Mirror · The Shadow Theatre",
+          category: "Mirror Fragment",
+          image: "assets/items/item_mirror_fragment_6.jpg",
+          origin: "The Shadow Theatre · Tower III · Station 25",
+          summary: "A long shard of silvered glass with a fountain in it, and snow on its rim.",
+          lore: "It lay in the prompter's box on a fold of old linen, under a bronze disc that turned only when the shadows of the play had spoken their word. Six of nine."
+        },
+        twin_disc: {
+          id: "twin_disc",
+          name: "The Twin Disc",
+          category: "Relic",
+          image: "assets/items/item_twin_disc.jpg",
+          origin: "The prompter's box of the Shadow Theatre · Tower III · Station 25",
+          summary: "A disc of bronze with twenty-four spokes and three small openings. On its back, scratched small: “A. · Autumn 1970”.",
+          lore: "Hermes engraved the first disc by hand for Aurelia in 1970. She cast this one in bronze, its twin, and pierced it where the lamps of the little theatre burn. She never told him."
+        },
+        mirror_fragment_7: {
+          id: "mirror_fragment_7",
+          name: "Fragment VII of the Mirror · The Hall of Mirrors",
+          category: "Mirror Fragment",
+          image: "assets/items/item_mirror_fragment_7.jpg",
+          origin: "The Hall of Mirrors · Tower III · Station 26",
+          summary: "A shard of silvered glass with a roof of green copper in it, under snow.",
+          lore: "It stood on a stone pedestal in the inner chamber, twenty paces from the West gate, in front of a mirror that had nobody in it. Seven of nine."
+        },
+        feather_twin: {
+          id: "feather_twin",
+          name: "The Twin of the Golden Feather",
+          category: "Relic",
+          image: "assets/items/item_feather_twin.jpg",
+          origin: "The threshold of the inner chamber · Station 26",
+          summary: "A golden feather, the twin of the one in the satchel since the first day.",
+          lore: "It lay across the threshold of the chamber, where the man in the glass had walked ahead of Hermes without ever turning round."
         },
         water_skins: {
           id: "water_skins",
@@ -7523,7 +8135,7 @@
         }
         // the Seals of Cairns II to V and the Fragments of the Mirror are in the satchel as soon as they are won (their flags are the truth)
         [2, 3, 4, 5].forEach((n) => { if (localStorage.getItem('order_seal_cairn_' + n) === 'true' && !list.includes('seal_cairn_' + n)) list.push('seal_cairn_' + n); });
-        [['order_masks_gate_completed', 'mirror_fragment_1'], ['order_camera_obscura_completed', 'mirror_fragment_2'], ['order_whispering_gallery_completed', 'mirror_fragment_3']]
+        [['order_masks_gate_completed', 'mirror_fragment_1'], ['order_camera_obscura_completed', 'mirror_fragment_2'], ['order_whispering_gallery_completed', 'mirror_fragment_3'], ['order_automaton_orchestra_completed', 'mirror_fragment_4'], ['order_automaton_orchestra_completed', 'lutenist_key'], ['order_fly_tower_completed', 'mirror_fragment_5'], ['order_fly_tower_completed', 'brass_plumb_bob'], ['order_kaleidoscope_lantern_completed', 'mirror_fragment_8'], ['order_kaleidoscope_lantern_completed', 'aurelia_iron_pin'], ['order_mirror_stage_completed', 'mirror_fragment_9'], ['order_mirror_stage_completed', 'meridian_dial'], ['order_shadow_theatre_completed', 'mirror_fragment_6'], ['order_shadow_theatre_completed', 'twin_disc'], ['order_hall_of_mirrors_completed', 'mirror_fragment_7'], ['order_hall_of_mirrors_completed', 'feather_twin']]
           .forEach(([flag, id]) => { if (localStorage.getItem(flag) === 'true' && !list.includes(id)) list.push(id); });
         if (localStorage.getItem('order_cairn_iv_completed') === 'true' && !list.includes('tuning_pebble')) list.push('tuning_pebble');
         // the Signal Mirror lies under the Seal of Cairn V: it is hers from the dawn on
@@ -7545,7 +8157,7 @@
       }
       const INVENTORY_ORDER = ['gilded_feather', 'order_wax_seal', 'surveyor_compass', 'flint_tinder', 'spyglass_lens', 'seal_cairn_1', 'water_skins', 'falcon_weight', 'lamp_oil',
         'red_cord', 'servant_coin', 'statue_seal', 'ibis_figure', 'seal_cairn_2', 'seal_cairn_3', 'founders_lamp', 'raiders_survey', 'tuning_pebble', 'seal_cairn_4', 'signal_mirror', 'seal_cairn_5',
-        'servant_key', 'gilded_star', 'watch_page', 'servant_spectacles', 'mirror_fragment_1', 'mirror_fragment_2', 'mirror_fragment_3'];
+        'servant_key', 'gilded_star', 'watch_page', 'servant_spectacles', 'mirror_fragment_1', 'mirror_fragment_2', 'mirror_fragment_3', 'mirror_fragment_4', 'lutenist_key', 'mirror_fragment_5', 'brass_plumb_bob', 'mirror_fragment_8', 'aurelia_iron_pin', 'mirror_fragment_9', 'meridian_dial', 'mirror_fragment_6', 'twin_disc', 'mirror_fragment_7', 'feather_twin'];
 
       // Hermes finds the flask in the nomads' cache at Camp VIII and says so on the Field Wire (step 7). A save that is
       // already past that step has it too. It stays until the oil is spent on the road (the fire, the duel, the night).
@@ -7933,6 +8545,78 @@
           nodeId: 42,
           inscription: "Curved lines along the edge · it hums when sung to backwards.",
           hermesNote: () => "Three of nine, Silvia. Each whisper brings the Mirror of Tower III closer to waking."
+        },
+        mirror_fragment_4: {
+          filterGroup: 'relic',
+          nodeId: 43,
+          inscription: "A winged horse in bronze · it rang once when the last bolt slid back.",
+          hermesNote: () => "Four of nine, Silvia. The mirror is almost half itself again."
+        },
+        lutenist_key: {
+          filterGroup: 'relic',
+          nodeId: 43,
+          inscription: "A lute on its bow · the square end fits a clockwork arbor.",
+          hermesNote: () => "Aurelia says every machine of the Order winds from the same gear. I keep it in the pocket with the pencils."
+        },
+        mirror_fragment_5: {
+          filterGroup: 'relic',
+          nodeId: 44,
+          inscription: "A stair of white stone under a lamp · it was waiting under the iron curtain.",
+          hermesNote: () => "Five of nine, Silvia. More than half the mirror is ours now."
+        },
+        brass_plumb_bob: {
+          filterGroup: 'relic',
+          nodeId: 44,
+          inscription: "The eclipse of the Order on its belly · it always finds the floor.",
+          hermesNote: () => "Hold the line still and it will tell you which way is down, even in the dark. We will need that again."
+        },
+        mirror_fragment_8: {
+          filterGroup: 'relic',
+          nodeId: 47,
+          inscription: "A lamp-post with two globes, in falling snow · it waited in the base of the lantern.",
+          hermesNote: () => "Eight of nine, Silvia. One more, and the mirror of Tower III is whole."
+        },
+        aurelia_iron_pin: {
+          filterGroup: 'relic',
+          nodeId: 47,
+          inscription: "Forged by hand · it held the glass on the northern angle for fifty-six years.",
+          hermesNote: () => "She locked the lantern with it, and the observatory had a lock just like it once. I am keeping it for the way home."
+        },
+        mirror_fragment_9: {
+          filterGroup: 'relic',
+          nodeId: 48,
+          inscription: "A door under the middle arch, open, with light · laid last, by her hand.",
+          hermesNote: () => "Nine of nine, Silvia. I never thought I would see that mirror whole again."
+        },
+        meridian_dial: {
+          filterGroup: 'relic',
+          nodeId: 48,
+          inscription: "The brass sun of the crest · its needle stays at 354°.",
+          hermesNote: () => "Almost due north, and not quite. Somebody set that needle on purpose. Keep it close."
+        },
+        mirror_fragment_6: {
+          filterGroup: 'relic',
+          nodeId: 45,
+          inscription: "A fountain with snow on its rim · it was waiting under the disc of the prompter's box.",
+          hermesNote: () => "Six of nine, Silvia. Two thirds of a mirror, and it is starting to look like somewhere."
+        },
+        twin_disc: {
+          filterGroup: 'relic',
+          nodeId: 45,
+          inscription: "“A. · Autumn 1970” · twenty-four spokes, three openings.",
+          hermesNote: () => "I engraved one disc in my life, and I gave it away. I did not know it had a sister."
+        },
+        mirror_fragment_7: {
+          filterGroup: 'relic',
+          nodeId: 46,
+          inscription: "A green copper roof under snow · it waited twenty paces from the gate.",
+          hermesNote: () => "Seven of nine, Silvia. Only two more pieces, and the mirror of Tower III will be whole."
+        },
+        feather_twin: {
+          filterGroup: 'relic',
+          nodeId: 46,
+          inscription: "Gold, light as breath · laid across a threshold, the quill towards the chamber.",
+          hermesNote: () => "Lay it beside your own feather: they are one pair. Somebody wanted us to have both."
         }
       };
 
@@ -7967,7 +8651,7 @@
 
         const setMirror = document.getElementById('si-set-mirror');
         const mirrorCount = document.getElementById('si-set-mirror-count');
-        const mirrorOwned = ['mirror_fragment_1', 'mirror_fragment_2', 'mirror_fragment_3'].filter((id) => owned.includes(id)).length;
+        const mirrorOwned = ['mirror_fragment_1', 'mirror_fragment_2', 'mirror_fragment_3', 'mirror_fragment_4', 'mirror_fragment_5', 'mirror_fragment_8', 'mirror_fragment_9', 'mirror_fragment_6', 'mirror_fragment_7'].filter((id) => owned.includes(id)).length;
         if (setMirror) {
           const showMirror = mirrorOwned > 0 || localStorage.getItem('order_oracle_horizon_completed') === 'true';
           setMirror.style.display = showMirror ? '' : 'none';
@@ -8501,7 +9185,10 @@
         if (step <= 8) return 'noon';
         const t = { 9: 'night', 10: 'night', 11: 'dusk', 12: 'dusk', 13: 'dawn', 14: 'noon', 15: 'night', 16: 'dawn', 17: 'dusk', 18: 'night', 19: 'dawn', 20: 'dawn', 21: 'dusk', 22: 'night', 23: 'noon', 24: 'dusk',
           25: 'noon', 26: 'noon', 27: 'fire', 28: 'fire', 29: 'dawn', 30: 'dawn', 31: 'noon', 32: 'noon', 33: 'dawn', 34: 'night' };
-        return t[step] || 'lamp';
+        if (t[step]) return t[step];
+        // Tower III: every room lends the chat its own light (hub/css/stage-frame.css)
+        if (step >= 45 && step <= 68) return ['velvet', 'ropes', 'linen', 'glass', 'prism', 'limelight'][Math.floor((step - 45) / 4)];
+        return 'lamp';
       }
       function applyWireMood() {
         const win = document.querySelector('.messenger-app-window');
@@ -8522,7 +9209,8 @@
       // chapter we are in; the earlier ones are one click away. A divider is always drawn; one that starts a chapter is bigger.
       const WIRE_CHAPTER_ZERO = 'The Red Storm · The Salt Road and the Four Wells';
       // Desert Path in three chapters, Stage Path in two (the Operator's division, 15 Nov 2026). The key is the first wire step of the chapter.
-      const WIRE_CHAPTERS = { 9: 'The Five Cairns · Seals of the Sun', 25: 'Tower II in Flames · The Oracle', 33: 'The Mirror Sanctuary · Tower III', 41: 'The Whispering Gallery' };
+      const WIRE_CHAPTERS = { 9: 'The Five Cairns · Seals of the Sun', 25: 'Tower II in Flames · The Oracle', 33: 'The Mirror Sanctuary · Tower III', 41: 'The Whispering Gallery',
+        49: 'The Machinery of the Stage', 57: 'The Hall of Glass', 65: 'The Mirror Speaker', 69: 'Back to the Peaks · Tower I' };   // 69 is never reached on the wire: its ceremony closes the Stage Path
       let wireChapterList = [{ name: WIRE_CHAPTER_ZERO }], wireChapterIdx = 0, wireFirstChapter = 0, wireMilestoneFilter = 'all';
       function resetWireChapters() { wireChapterList = [{ name: WIRE_CHAPTER_ZERO }]; wireChapterIdx = 0; wireFirstChapter = 0; }
       // The card that closes a chapter: what Hermes brought back, how it ended, and what Silvia chose. It opens the next chapter (so it is
@@ -8531,7 +9219,11 @@
         0: { prize: 'The Al-Qibla bearing · the water of Camp VIII', note: 'The storm, the salt and a mirage of four wells: the real spring was under the falcon.' },
         1: { prize: 'The Seals of Cairns II, III, IV and V', note: 'Seven noons, eight arches, a singing bridge and a ray of midsummer, and then the smoke.', relics: ['seal_cairn_2', 'seal_cairn_3', 'seal_cairn_4', 'seal_cairn_5'] },
         2: { prize: 'The first truth: the WHEN', note: 'The Oracle was Aurelia, alive since 1971.', relics: ['servant_key', 'gilded_star'] },
-        3: { prize: 'Fragments I and II of the mirror', note: 'The wall of masks and the city on the dark wall.', relics: ['mirror_fragment_1', 'mirror_fragment_2'] }
+        3: { prize: 'Fragments I and II of the mirror', note: 'The wall of masks and the city on the dark wall.', relics: ['mirror_fragment_1', 'mirror_fragment_2'] },
+        4: { prize: 'Fragments III and IV of the mirror', note: 'A tune heard backwards in the gallery, and three musicians who played it on their pins.', relics: ['mirror_fragment_3', 'mirror_fragment_4', 'lutenist_key'] },
+        5: { prize: 'Fragments V and VI · the Twin Disc', note: 'An iron curtain raised against the clock, and a vow the shadows spoke: ALWAYS.', relics: ['mirror_fragment_5', 'brass_plumb_bob', 'mirror_fragment_6', 'twin_disc'] },
+        6: { prize: 'Fragments VII and VIII of the mirror', note: 'Twenty paces through the glass behind a man who never turned, and a lantern turned north.', relics: ['mirror_fragment_7', 'feather_twin', 'mirror_fragment_8', 'aurelia_iron_pin'] },
+        7: { prize: 'The mirror whole · the WHERE', note: 'Nine pieces set in the order they were won, and the house in the glass.', relics: ['mirror_fragment_9', 'meridian_dial'] }
       };
       // The ceremony (hub/js/wire-ceremony.js) that closes a chapter waits at the end of it, for the new chapters from Tower II on.
       const WIRE_CLOSED_KEY = 'order_wire_chapters_closed';
@@ -8790,12 +9482,18 @@
           icon = masksMarch.over() ? '🎭' : '🥾'; bearing = 'East Plateau';
         } else if (wireCurrentStep >= 37 && wireCurrentStep <= 40) {
           location = 'Tower III · Camera Obscura'; icon = '🕯️'; bearing = 'Narrow House';
-        } else if (wireCurrentStep >= 41) {
+        } else if (wireCurrentStep >= 41 && wireCurrentStep <= 44) {
           location = 'Tower III · Whispering Gallery'; icon = '🎶'; bearing = 'West Focus';
+        } else if (wireCurrentStep >= 45) {
+          const PLACES = [['Tower III · Automaton Orchestra', '🎻', 'Under the Stage'], ['Tower III · Fly Tower', '🪢', 'The Fly Gallery'], ['Tower III · Shadow Theatre', '🏮', 'The Shadow Stage'],
+            ['Tower III · Hall of Mirrors', '🪞', 'Twenty Paces East'], ['Tower III · Kaleidoscope Lantern', '🔮', 'The Northern Angle'], ['Tower III · The Great Stage', '🎭', 'The Frame']];
+          const pl = PLACES[Math.min(5, Math.floor((wireCurrentStep - 45) / 4))];
+          location = pl[0]; icon = pl[1]; bearing = pl[2];
         }
         const oilFlag = (window.GatesRoad && window.GatesRoad.flags && window.GatesRoad.flags().nightOil) || '';
         const oilDesc = oilFlag === 'given' ? 'Oil: Given' : oilFlag === 'shared' ? 'Oil: Half' : (localStorage.getItem('order_oasis_clepsydra_completed') === 'true' ? 'Oil: Full' : 'Water Skins');
-        const frags = ['order_masks_gate_completed', 'order_camera_obscura_completed', 'order_whispering_gallery_completed'].filter((k) => localStorage.getItem(k) === 'true').length;
+        const frags = ['order_masks_gate_completed', 'order_camera_obscura_completed', 'order_whispering_gallery_completed', 'order_automaton_orchestra_completed', 'order_fly_tower_completed',
+          'order_shadow_theatre_completed', 'order_hall_of_mirrors_completed', 'order_kaleidoscope_lantern_completed', 'order_mirror_stage_completed'].filter((k) => localStorage.getItem(k) === 'true').length;
         const pctEl = document.querySelector('.signal-val');
         const signalPct = pctEl ? pctEl.textContent : '24%';
         const freq = wireCurrentStep < 4 ? '14.2 MHz · Dust Fade' : (mood === 'fire' ? '14.2 MHz · Thermal Drift' : '14.2 MHz · Locked');
@@ -9142,7 +9840,10 @@
           if (!backRaf) backRaf = requestAnimationFrame(() => { backRaf = 0; updateWireBackPresentBtn(); });
         }, { passive: true }));
       }
-      const WIRE_STEP_DIVIDERS = { 5: 'Camp VII · The Nomad Ruins', 7: 'Camp VIII · The Four Wells', 9: 'Tower II · The Gates', 11: 'The Ridge of the Sun · Cairn II', 13: 'First Light · The Arches of the West Wind', 15: 'The Sandstone Labyrinth · Cairn III', 17: 'The Next Evening · The Edge of the Hardpan', 19: 'The Southern Mouth of the Gorge · Cairn IV', 21: 'That Evening · Leaving the Singing Pillars', 23: 'The Arch of the Solstice · Cairn V', 25: 'Under the Arch · Smoke over Tower II', 27: 'Tower II · The Well of the Atrium', 29: 'Tower II · The Inner Stair', 31: 'Tower II · The Inner Chamber', 33: 'Tower II · The Morning of Departure', 35: 'Tower III · The Gate of a Thousand Masks', 37: 'Tower III · The Dark Room', 39: 'Tower III · The Narrow House', 41: 'Tower III · The Whispering Gallery', 43: 'Tower III · The Little Door of the Gallery' };
+      const WIRE_STEP_DIVIDERS = { 5: 'Camp VII · The Nomad Ruins', 7: 'Camp VIII · The Four Wells', 9: 'Tower II · The Gates', 11: 'The Ridge of the Sun · Cairn II', 13: 'First Light · The Arches of the West Wind', 15: 'The Sandstone Labyrinth · Cairn III', 17: 'The Next Evening · The Edge of the Hardpan', 19: 'The Southern Mouth of the Gorge · Cairn IV', 21: 'That Evening · Leaving the Singing Pillars', 23: 'The Arch of the Solstice · Cairn V', 25: 'Under the Arch · Smoke over Tower II', 27: 'Tower II · The Well of the Atrium', 29: 'Tower II · The Inner Stair', 31: 'Tower II · The Inner Chamber', 33: 'Tower II · The Morning of Departure', 35: 'Tower III · The Gate of a Thousand Masks', 37: 'Tower III · The Dark Room', 39: 'Tower III · The Narrow House', 41: 'Tower III · The Whispering Gallery', 43: 'Tower III · The Little Door of the Gallery',
+        45: 'Tower III · The Automaton Orchestra', 47: 'Tower III · The Drawer of the Cylinder', 49: 'Tower III · The Fly Tower', 51: 'Tower III · The Curtain Rises',
+        53: 'Tower III · The Shadow Theatre', 55: 'Tower III · The Vow', 57: 'Tower III · The Hall of Mirrors', 59: 'Tower III · The Inner Chamber',
+        61: 'Tower III · The Kaleidoscope Lantern', 63: 'Tower III · The Terrace Under the Stars', 65: 'Tower III · The Great Stage', 67: 'Tower III · The Mirror Made Whole' };
 
       // Seals of the five Cairns in Hermes's satchel (order_seal_cairn_1..5)
       function countCairnSeals() {
@@ -9200,7 +9901,19 @@
         38: () => '✦ THE DARK ROOM · A HOLE IN THE WALL · “THE CAMERA OBSCURA” READY · FOUR CHANGES TO FIND ✦',
         40: () => '✦ THE HIDEOUT FOUND · THE NARROW HOUSE · FRAGMENT II SET · 2 / 9 ✦',
         42: () => '✦ THE GALLERY · TWO PINS NOBODY DREW · “THE WHISPERING GALLERY” READY · LISTEN AT THE WEST ONE ✦',
-        44: () => '✦ THE NICHE OPENED · THE TUNE MIRRORED · FRAGMENT III SET · 3 / 9 ✦'
+        44: () => '✦ THE NICHE OPENED · THE TUNE MIRRORED · FRAGMENT III SET · 3 / 9 ✦',
+        46: () => '✦ THE ORCHESTRA PIT · EVERY PIN PULLED · “THE AUTOMATON ORCHESTRA” READY · READ THE SONG FROM THE OPPOSITE RIM ✦',
+        48: () => '✦ THE ORCHESTRA PLAYED · THE SONG MIRRORED ON THE PINS · FRAGMENT IV SET · 4 / 9 · A SECOND NOTE SEALED IN ASH ✦',
+        50: () => '✦ THE FLY GALLERY · A ROPE CUT EVERY HALF MINUTE · “THE FLY TOWER” READY · THE BALANCE FIRST, THE CRADLE SECOND ✦',
+        52: () => '✦ THE CURTAIN RAISED · THE CRADLE BALANCED · FRAGMENT V SET · 5 / 9 ✦',
+        54: () => '✦ THE SHADOW STAGE · THREE LAMPS NOBODY LIT · “THE SHADOW THEATRE” READY · THE TOWER AND THE CRESCENT ✦',
+        56: () => '✦ THE VOW SPOKEN · THE TWIN DISC FOUND · FRAGMENT VI SET · 6 / 9 ✦',
+        58: () => '✦ THE HALL OF MIRRORS · TWENTY PACES · “THE HALL OF MIRRORS” READY · FOLLOW YOUR SHADOW ✦',
+        60: () => '✦ THE HALL CROSSED · A GOLDEN FEATHER AT THE DOOR · FRAGMENT VII SET · 7 / 9 ✦',
+        62: () => '✦ THE LANTERN · THIRTY PACES UP · “THE KALEIDOSCOPE LANTERN” READY · THE NORTHERN ANGLE ✦',
+        64: () => '✦ THE TERRACE OPENED · THE LIGHT TURNED NORTH' + (localStorage.getItem('order_kaleidoscope_lantern_answer') === 'true' ? ' · A SECOND WORD IN THE SPLIT LIGHT' : '') + ' · A THIRD NOTE SEALED IN ASH · FRAGMENT VIII SET · 8 / 9 ✦',
+        66: () => '✦ THE GREAT STAGE · AN EMPTY FRAME · “THE STAGE OF THE MIRROR SPEAKER” READY · IN THE ORDER THEY WERE WON ✦',
+        68: () => '✦ THE MIRROR RESTORED · 9 / 9 · THE WHERE: ' + ((window.StageMirror && window.StageMirror.reflectedName) ? window.StageMirror.reflectedName() : 'IN THE GLASS') + ' · THE STAGE PATH IS COMPLETE ✦'
       };
 
       // ---- Events on the march ----
@@ -9324,7 +10037,8 @@
       }
 
       // When Hermes says he has the seal or the fragment, it is in her satchel too: a line in the chat that opens it
-      const WIRE_FINAL_RELIC = { 12: 'seal_cairn_2', 16: 'seal_cairn_3', 20: 'seal_cairn_4', 24: 'seal_cairn_5', 36: 'mirror_fragment_1', 40: 'mirror_fragment_2', 44: 'mirror_fragment_3' };
+      const WIRE_FINAL_RELIC = { 12: 'seal_cairn_2', 16: 'seal_cairn_3', 20: 'seal_cairn_4', 24: 'seal_cairn_5', 36: 'mirror_fragment_1', 40: 'mirror_fragment_2', 44: 'mirror_fragment_3',
+        48: 'mirror_fragment_4', 52: 'mirror_fragment_5', 56: 'mirror_fragment_6', 60: 'mirror_fragment_7', 64: 'mirror_fragment_8', 68: 'mirror_fragment_9' };
       function appendWireRelicChip(stepIdx) {
         const id = WIRE_FINAL_RELIC[stepIdx], relic = id && SATCHEL_RELICS[id];
         if (!relic || !wireMessagesStream || !getOwnedRelicIds().includes(id)) return;
@@ -9344,6 +10058,7 @@
         appendWireMessage('SYSTEM TELEMETRY', WIRE_FINAL_TELEMETRY[stepIdx](), true, false, null, null, { type: 'expedition', step: stepIdx });
         appendWireRelicChip(stepIdx);
         if (stepIdx === 36) appendWireIntercept();
+        if (stepIdx === 68) appendWireIntercept(WIRE_INTERCEPT_LAST);
         appendLetterNotes(stepIdx);
         if (MARCH_LEGS[stepIdx]) appendMarchEvents(stepIdx);   // what happened on the road
       }
@@ -9358,8 +10073,9 @@
 
       // After the night behind the gate, a broken line from someone else slips onto the wire, sealed with ash
       // (docs/STAGE_PATH_BIBLE.md §9). Hermes never hears it and never mentions it.
+      const WIRE_INTERCEPT_LAST = "…kssh… she set the ninth piece… kssh… the old man is coming home, and the lady with him… good… kssh… keep the dome cold and the shutters closed until the key arrives… kssh… the last door turns for her and for no one else…";
       const WIRE_INTERCEPT = "…kssh… tell the old man to hold the lamp lower… the key reads by it… kssh… the stair past the dressing rooms is rotten, she must keep to the wall… kssh… no harm comes to her in this tower. Not while I…";
-      function appendWireIntercept() {
+      function appendWireIntercept(text) {
         if (!wireMessagesStream) return;
         const el = document.createElement('div');
         el.className = 'chat-bubble-wrap system-event wire-intercept';
@@ -9372,7 +10088,7 @@
             </div>
           </div>
         `;
-        el.querySelector('.wire-intercept-text').textContent = WIRE_INTERCEPT;
+        el.querySelector('.wire-intercept-text').textContent = text || WIRE_INTERCEPT;
         el.dataset.chapter = String(wireChapterIdx);
         wireMessagesStream.appendChild(el);
         if (!wireMessagesStream.classList.contains('is-restoring') && sfx && sfx.playWireInterceptStatic) sfx.playWireInterceptStatic();
@@ -9552,7 +10268,8 @@
           outAsides.push({ n: outAsides.length, ask: item.ask });
           return;
         }
-        if (item == null) return;
+        if (item && typeof item === 'object' && item.from) { flattenWireText(item.say, outParas, outAsides); return; }
+        if (item == null || typeof item === 'object') return;
         String(item).split(/\n\s*\n/).forEach((p) => {
           const clean = p.trim();
           if (clean) outParas.push(clean);
@@ -9570,12 +10287,73 @@
       const WIRE_ASKS_KEY = 'order_wire_asks';
       function wireAsks() { try { return JSON.parse(localStorage.getItem(WIRE_ASKS_KEY) || '{}') || {}; } catch (e) { return {}; } }
       function wireAskSave(key, i) { const o = wireAsks(); o[key] = i; try { localStorage.setItem(WIRE_ASKS_KEY, JSON.stringify(o)); } catch (e) {} }
+      // Inside Tower III other voices come down the wire (hub/css/stage-frame.css): { from: 'aurelia', say: [...] } is Aurelia in her own
+      // hand; 'speaker' is the Mirror Speaker, written backwards until Silvia turns the glass; 'echo' is the glass repeating Hermes;
+      // 'live' is Hermes from inside a room, in short lines; 'quiet' is the line gone silent (an interval). { tune: 'FACADE', label }
+      // is a tune she can play. A sequence is cut wherever the voice changes; her optional asks keep their numbers across the cuts.
+      const WIRE_VOICES = { aurelia: 'AURELIA', speaker: 'THE MIRROR SPEAKER', echo: 'HERMES · IN THE GLASS', live: 'HERMES · LIVE', quiet: '' };
       function wireSeq(text) {
-        const paras = [], asides = [];
-        flattenWireText(text, paras, asides);
-        if (!paras.length && !asides.length) return [];
-        return [{ text: paras.join('\n\n'), asides }];
+        const flat = [], out = [];
+        const walk = (item) => { if (Array.isArray(item)) item.forEach(walk); else if (item != null) flat.push(item); };
+        walk(text);
+        let cur = null, n = 0;
+        const open = () => { if (!cur) { cur = { paras: [], asides: [] }; out.push(cur); } return cur; };
+        flat.forEach((item) => {
+          if (typeof item === 'object') {
+            if (Array.isArray(item.ask)) { open().asides.push({ n: n++, ask: item.ask }); return; }
+            if (item.from && WIRE_VOICES[item.from] != null) {
+              const paras = [];
+              flattenWireText(item.say, paras, []);
+              if (paras.length) out.push({ paras, asides: [], voice: item.from });
+              cur = null;
+              return;
+            }
+            if (item.tune) { out.push({ paras: [String(item.label || 'Listen.')], asides: [], tune: String(item.tune) }); cur = null; return; }
+            return;
+          }
+          String(item).split(/\n\s*\n/).forEach((p) => { const c = p.trim(); if (c) open().paras.push(c); });
+        });
+        return out.filter((e) => e.paras.length || e.asides.length).map((e) => ({ text: e.paras.join('\n\n'), asides: e.asides, voice: e.voice || null, tune: e.tune || null }));
       }
+      const wireEntryMeta = (entry) => Object.assign({}, entry.asides.length ? { asides: entry.asides } : {}, entry.voice ? { voice: entry.voice } : {}, entry.tune ? { tune: entry.tune } : {});
+      // A tune sent down the wire: its notes as keys, and one key that plays them all (the music box of hub/js/stage-frame.js)
+      function attachWireTune(msgEl, tune) {
+        const bubble = msgEl && msgEl.querySelector('.chat-bubble');
+        if (!bubble || !tune || bubble.querySelector('.wire-tune')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'wire-tune';
+        wrap.setAttribute('role', 'group');
+        wrap.setAttribute('aria-label', 'The tune, note by note');
+        const ring = (btn, letter) => {
+          if (window.StageFrame) window.StageFrame.note(letter, 0.09);
+          btn.classList.add('is-ringing');
+          setTimeout(() => btn.classList.remove('is-ringing'), 260);
+        };
+        const keys = tune.split('').map((letter) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = letter;
+          b.setAttribute('aria-label', 'Note ' + letter);
+          b.addEventListener('click', () => ring(b, letter));
+          wrap.appendChild(b);
+          return b;
+        });
+        const all = document.createElement('button');
+        all.type = 'button';
+        all.className = 'wire-tune-play';
+        all.textContent = '▶ Play it';
+        all.addEventListener('click', () => keys.forEach((b, i) => setTimeout(() => ring(b, b.textContent), i * 420)));
+        wrap.appendChild(all);
+        const timeEl = bubble.querySelector('.chat-bubble-time');
+        if (timeEl) bubble.insertBefore(wrap, timeEl); else bubble.appendChild(wrap);
+      }
+      // The glass turns: a message written backwards reads the right way round, and back
+      document.addEventListener('click', (e) => {
+        const wrap = e.target.closest && e.target.closest('.wire-voice-speaker, .wire-voice-echo');
+        if (!wrap || !e.target.closest('.chat-bubble') || e.target.closest('button')) return;
+        wrap.classList.toggle('is-turned');
+        if (!(window.StageFrame && window.StageFrame.sound('mirror_turn', { volume: 0.6 })) && window.EclipseAmbience && window.EclipseAmbience.sfx) window.EclipseAmbience.sfx('lens');
+      });
       function wireAskReply(opt) { try { return wireBeats(typeof opt.reply === 'function' ? opt.reply(window.WireScript) : opt.reply); } catch (e) { return []; } }
       function attachWireAsides(msgEl, asides, meta) {
         if (!msgEl || !asides || !asides.length) return;
@@ -9650,7 +10428,7 @@
       // The history: renders each thematic dispatch and restores any saved optional follow-up notes inline
       function drawWireSeq(texts, meta, sender) {
         wireSeq(texts).forEach((entry) => {
-          const msgMeta = entry.asides.length ? Object.assign({}, meta, { asides: entry.asides }) : meta;
+          const msgMeta = Object.assign({}, meta, wireEntryMeta(entry));
           appendWireMessage(sender || getCartographerTitle(), entry.text || '…', false, false, null, null, msgMeta);
         });
       }
@@ -9666,13 +10444,14 @@
           if (idx >= items.length) { showTyping(false); wireBeatsPlaying = false; if (typeof onDone === 'function') onDone(); return; }
           const entry = items[idx++];
           const text = entry.text || '…';
-          showTyping(true);
+          const quiet = entry.voice === 'quiet';   // nobody is typing while the line is silent: it simply waits a little longer
+          showTyping(!quiet);
           setTimeout(() => {
             if (!alive()) return;
             showTyping(false);
-            const msgMeta = Object.assign({ slow: true }, meta || {}, entry.asides.length ? { asides: entry.asides } : {});
-            appendWireMessage(getCartographerTitle(), text, false, true, () => setTimeout(playNext, readingGap(text)), null, msgMeta);
-          }, typingLead(text));
+            const msgMeta = Object.assign({ slow: true }, meta || {}, wireEntryMeta(entry));
+            appendWireMessage(getCartographerTitle(), text, false, !quiet, () => setTimeout(playNext, readingGap(text)), null, msgMeta);
+          }, quiet ? (window.__wireFast ? 30 : 1500) : typingLead(text));
         };
         playNext();
       }
@@ -9728,7 +10507,8 @@
           return msgEl;
         }
 
-        const senderDisplay = isSilvia ? 'Silvia (Navigator)' : getCartographerTitle();
+        const voice = !isSilvia && meta && meta.voice && WIRE_VOICES[meta.voice] != null ? meta.voice : null;
+        const senderDisplay = isSilvia ? 'Silvia (Navigator)' : voice ? WIRE_VOICES[voice] : getCartographerTitle();
         const checks = isSilvia ? ' ✓✓' : '';
 
         if (isSilvia) {
@@ -9756,7 +10536,13 @@
         }
 
         // Incoming message from Hermes
-        msgEl.className = 'chat-bubble-wrap incoming';
+        msgEl.className = 'chat-bubble-wrap incoming' + (voice ? ' wire-voice wire-voice-' + voice : '');
+        // a voice that is not Hermes's arrives with its own small sound (recorded, hub/js/stage-frame.js): her quill, the interval bell
+        if (voice && isLive && window.StageFrame && !window.__wireFast) {
+          if (voice === 'aurelia') window.StageFrame.sound('quill_scratch', { volume: 0.5 });
+          else if (voice === 'quiet') window.StageFrame.sound('interval_bell', { volume: 0.4 });
+          else if (voice === 'speaker' || voice === 'echo') window.StageFrame.sound('mirror_turn', { volume: 0.35 });
+        }
         const isLongDispatch = text.includes('\n\n') || text.length > 220 || !!(meta && meta.asides && meta.asides.length);
 
         if (!isLive) {
@@ -9774,6 +10560,7 @@
           const btn = msgEl.querySelector('.carles-rewind-btn');
           if (btn) attachRewindHandler(btn, effectiveMeta);
           if (meta && meta.asides && meta.asides.length) attachWireAsides(msgEl, meta.asides, effectiveMeta);
+          if (meta && meta.tune) attachWireTune(msgEl, meta.tune);
           stream.appendChild(msgEl);
           if (typeof onComplete === 'function') onComplete();
           return msgEl;
@@ -9842,6 +10629,7 @@
               if (textContainer) textContainer.innerHTML = finalFormatted;
             }
             if (meta && meta.asides && meta.asides.length) attachWireAsides(msgEl, meta.asides, effectiveMeta);
+          if (meta && meta.tune) attachWireTune(msgEl, meta.tune);
             if (typeof onComplete === 'function') onComplete();
           }
         }
@@ -11183,7 +11971,7 @@
         const holdForDoor = (node, title, room, step) => {
           const door = roomDoor(node);
           if (!door.wait && !door.face) return false;
-          showWaypointBar(title, 'Next: ' + room + '. ' + (door.wait ? 'Its door opens in ' + door.wait + '.' : 'Its door opens with the seal printed on ' + (window.EclipseSheetSeals && window.EclipseSheetSeals.page ? window.EclipseSheetSeals.page(node) : 'its page in your journal') + '.'), step);
+          showWaypointBar(title, (door.wait ? '🕯 Interval. ' : '') + 'Next: ' + room + '. ' + (door.wait ? 'Its door opens in ' + door.wait + '.' : 'Its door opens with the seal printed on ' + (window.EclipseSheetSeals && window.EclipseSheetSeals.page ? window.EclipseSheetSeals.page(node) : 'its page in your journal') + '.'), step);
           if (window.__wireDoorTimer) clearInterval(window.__wireDoorTimer);
           window.__wireDoorTimer = setInterval(() => {
             const d = roomDoor(node);
@@ -11217,10 +12005,25 @@
           }
           advanceTo(43);   // Station 22 solved: the words of the Ashes, the mirrored tune and Fragment III
         }
-        if (wireCurrentStep >= WIRE_LAST_STEP) {
-          if (!holdForDoor(43, 'Fragment III Is Set · 3 of 9', 'The Automaton Orchestra (Station 23)', WIRE_LAST_STEP)) {
-            showWaypointBar('Fragment III Is Set · 3 of 9', 'Next: The Automaton Orchestra (Station 23). The Mirror Speaker has not opened that room yet.', WIRE_LAST_STEP);
+        // Stations 23 to 28: four steps a room. The close of the room before waits for this door (pause, then seal); the way in
+        // waits for the room to be won; then the balance. Same rule as Stations 21 and 22 above.
+        {
+          const room = STAGE_WIRE_ROOMS.find((r) => wireCurrentStep === r.start - 1 || wireCurrentStep === r.start + 1);
+          if (room && wireCurrentStep === room.start - 1) {
+            if (holdForDoor(room.node, room.prev, room.name + ' (Station ' + room.station + ')', wireCurrentStep)) return;
+            advanceTo(room.start);
+          } else if (room && wireCurrentStep === room.start + 1) {
+            if (localStorage.getItem(room.flag) !== 'true') {
+              showWaypointBar(room.name + ' · Station ' + room.station + ' Awaits', room.awaits, wireCurrentStep);
+              return;
+            }
+            advanceTo(room.start + 2);
           }
+        }
+        if (wireCurrentStep >= WIRE_LAST_STEP) {
+          // the mirror is whole: the book of the Stage Path closes (wire-ceremony.js, 69), and the wire waits for Tower I
+          if (window.WireCeremony && window.WireCeremony.has(69) && !wireChapterClosed(69)) { showChapterClose(69); return; }
+          showWaypointBar('The Mirror Is Whole · 9 of 9', 'The Stage Path is complete. Next: back to the peaks, to Tower I and the Alpine Observatory. That road is not open yet.', WIRE_LAST_STEP);
           return;
         }
         if (wireCurrentStep === 8) {
@@ -11755,7 +12558,8 @@
                 renderWireChoices();
                 updateMessengerBadge();
               }
-            } else if ([9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43].includes(justAnsweredStep)) {
+            } else if ([9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43].includes(justAnsweredStep)
+                       || (justAnsweredStep >= 45 && justAnsweredStep % 2 === 1 && WIRE_FINAL_TELEMETRY[justAnsweredStep + 1])) {
               // 9: Silvia answered at the gates of Tower II, and the 12-hour crossing to the Sun Monolith begins.
               // 11: Silvia answered the Station 14 debrief.
               // 13: Silvia answered at first light, and the 6-hour walk down to the Sandstone Labyrinth begins.
@@ -11774,6 +12578,7 @@
               // 39: Silvia answered the Station 21 debrief.
               // 41: Silvia answered at the head of the second stair, down to the Whispering Gallery.
               // 43: Silvia answered the Station 22 debrief.
+              // 45 … 67: the Stage rooms 23 to 28, two answers each (the way in, then the debrief).
               if (justAnsweredStep === 9) rememberGateSeal();
               if (MARCH_STARTED_BY_ANSWER[justAnsweredStep]) MARCH_STARTED_BY_ANSWER[justAnsweredStep].start();
               const finalStep = justAnsweredStep + 1;
@@ -11786,8 +12591,9 @@
                     appendWireRelicChip(finalStep);
                     if (finalStep === 36) setTimeout(() => { appendWireIntercept(); scrollChatToActivePrompt(true); }, 2600);
                     if (window.Desert3D && typeof window.Desert3D.refresh === 'function') window.Desert3D.refresh();
-                    renderWireChoices();
-                    updateMessengerBadge();
+                    // the last static comes in before the chapter's ceremony is offered, so a quick tap cannot skip it
+                    if (finalStep === 68) setTimeout(() => { appendWireIntercept(WIRE_INTERCEPT_LAST); scrollChatToActivePrompt(true); renderWireChoices(); updateMessengerBadge(); }, 2600);
+                    else { renderWireChoices(); updateMessengerBadge(); }
                   }, 'f');
                 }, 250);
               }, 200);
@@ -11858,7 +12664,13 @@
         else if (st < 29 && !done('order_polybius_stele_completed')) ['inq-stele-stanzas', 'inq-stele-knocks', 'inq-burning-atrium', 'inq-servant-well', 'inq-light-on-tower', 'inq-bc-ashes'].forEach((x) => tags.add(x));
         else if (st < 33 && !done('order_oracle_horizon_completed')) ['inq-oracle-mirrors', 'inq-oracle-disc', 'inq-oracle-vow', 'inq-oracle-aurelia', 'inq-servant-well', 'inq-desert-oracle'].forEach((x) => tags.add(x));
         else if (st < 37 && !done('order_masks_gate_completed')) ['inq-unsent-letter', 'inq-masks-lie', 'inq-masks-halves', 'inq-ash-note', 'inq-oracle-aurelia', 'inq-three-towers'].forEach((x) => tags.add(x));
-        else ['inq-camera-upside', 'inq-camera-house', 'inq-gallery-pins', 'inq-gallery-niche', 'inq-ash-note', 'inq-three-towers'].forEach((x) => tags.add(x));
+        else if (!done('order_whispering_gallery_completed')) ['inq-camera-upside', 'inq-camera-house', 'inq-gallery-pins', 'inq-gallery-niche', 'inq-ash-note', 'inq-three-towers'].forEach((x) => tags.add(x));
+        else if (!done('order_automaton_orchestra_completed')) ['inq-orchestra-mirror', 'inq-orchestra-drawer', 'inq-gallery-niche', 'inq-ash-note', 'inq-three-towers'].forEach((x) => tags.add(x));
+        else if (!done('order_fly_tower_completed')) ['inq-fly-clinometer', 'inq-fly-cradle', 'inq-orchestra-drawer', 'inq-ash-note'].forEach((x) => tags.add(x));
+        else if (!done('order_shadow_theatre_completed')) ['inq-shadow-lamps', 'inq-twin-disc', 'inq-fly-cradle', 'inq-ash-note', 'inq-three-towers'].forEach((x) => tags.add(x));
+        else if (!done('order_hall_of_mirrors_completed')) ['inq-mirrors-paces', 'inq-mirrors-glass', 'inq-twin-disc', 'inq-ash-note'].forEach((x) => tags.add(x));
+        else if (!done('order_kaleidoscope_lantern_completed')) ['inq-lantern-angle', 'inq-lantern-terrace', 'inq-mirrors-glass', 'inq-ash-note'].forEach((x) => tags.add(x));
+        else ['inq-mstage-pieces', 'inq-mstage-house', 'inq-lantern-terrace', 'inq-three-towers'].forEach((x) => tags.add(x));
         return tags.has(inq.id);
       }
 

@@ -70,6 +70,83 @@
           'Hermes is afraid of one thing here: that he will hear his own voice say what he never dared to say. Be quiet, listen, and answer.'
         ]
       }
+    },
+    49: {
+      close: {
+        num: 'V', title: 'The Whispering Gallery', place: 'The Gallery · The Automaton Orchestra',
+        epilogue: [
+          'In the gallery a tune came back across the dark the wrong way round, and the little door opened for whoever answered it backwards.',
+          'Up the stair, three musicians of pear wood and brass waited with empty hands. She set the pins of their song, and they played it for her.',
+          'In the drawer of the cylinder lay the fourth piece of the mirror and a second note sealed with ash. It did not call her the seeker. It said she was never only that.'
+        ],
+        prize: 'Fragments III and IV of the mirror'
+      },
+      open: {
+        num: 'VI', title: 'The Machinery of the Stage', place: 'Tower III · The Fly Tower and the Shadow Stage',
+        prologue: [
+          'Above every stage there is a forest of ropes, and someone is up there now with a knife.',
+          'Hermes has climbed mountains and crossed a desert. Tonight he must climb a ladder against a clock, and he is more afraid of the ladder.',
+          'Behind the great stage a smaller one waits, with three lamps that light themselves and a promise cast in bronze.'
+        ]
+      }
+    },
+    57: {
+      close: {
+        num: 'VI', title: 'The Machinery of the Stage', place: 'The Fly Tower · The Shadow Theatre',
+        epilogue: [
+          'An iron curtain came down one rope at a time, and she weighed it with sacks and an ingot until it rose again. On the cradle, a tally in chalk from 1970.',
+          'On the shadow stage the tower and the crescent stood together, and the shadows spoke a single word: ALWAYS.',
+          'Aurelia remembered the vow, and gave Hermes the twin of the disc he engraved. Two discs, one sky.'
+        ],
+        prize: 'Fragments V and VI · the Twin Disc'
+      },
+      open: {
+        num: 'VII', title: 'The Hall of Glass', place: 'Tower III · The Hall of Mirrors and the Lantern',
+        prologue: [
+          'In 1998 Hermes came as far as a door of glass, saw himself in it, old and alone, and turned back.',
+          'Behind that door are twenty paces of mirrors, and only one of them does not lie. Above them, in the dome, a lantern turns.',
+          'This time he is not alone. Someone walks ahead of them in the glass, and someone walks with them on the wire.'
+        ]
+      }
+    },
+    65: {
+      close: {
+        num: 'VII', title: 'The Hall of Glass', place: 'The Hall of Mirrors · The Kaleidoscope Lantern',
+        epilogue: [
+          'Twenty paces through the glass, behind a man who never turned round, and at the door a golden feather.',
+          'In the dome the prisms turned north, the iron pin of 1970 came out of the gears, and the terrace opened on the stars.',
+          'On the parapet a third note sealed with ash: the last door does not need him. Eight pieces of the mirror are home.'
+        ],
+        prize: 'Fragments VII and VIII of the mirror'
+      },
+      open: {
+        num: 'VIII', title: 'The Mirror Speaker', place: 'Tower III · The Great Stage',
+        prologue: [
+          'Every lamp in the tower is lit, and nobody lit them.',
+          'In the middle of the great stage stands an empty frame with nine places, and in its darkness a grey reflection holds out her hand.',
+          'The pieces go back in the order they were won. Hermes will hold the lamp. The hands must be hers.'
+        ]
+      }
+    },
+    69: {
+      close: {
+        num: 'VIII', title: 'The Mirror Speaker', place: 'The Stage Path · Tower III',
+        epilogue: [
+          'Nine rooms, nine pieces, and a tower made of glass, shadow and echo, crossed from the gate of masks to the great stage.',
+          'The mirror was set whole in the order its pieces were won. It showed a house of stone under snow, its name written in the glass for her alone.',
+          'Far behind the house, a masked man was climbing toward the peaks with the Astrolabe on his back.',
+          'Two of the three secrets are spoken. The last one waits where the story began.'
+        ],
+        prize: 'The mirror whole · the WHERE'
+      },
+      open: {
+        num: 'IX', title: 'Back to the Peaks', place: 'Tower I · The Alpine Observatory',
+        prologue: [
+          'North through the alpine pass, on the sighting line that crosses the shoulder of Tower I.',
+          'Hermes is going home, to the dome he left fifty-five years ago. Aurelia walks beside him, toward a bridge she has not yet remembered.',
+          'At the top of the mountain someone is keeping the dome cold and waiting for the key. The road opens when the snow allows.'
+        ]
+      }
     }
   };
 

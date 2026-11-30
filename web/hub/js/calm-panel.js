@@ -24,8 +24,9 @@
         var kids = Array.prototype.slice.call(panel.children);
         var label = panel.querySelector(':scope > .chasm3d-voice-label');
         var voice = panel.querySelector(':scope > .chasm3d-voice');
-        var steps = kids.filter(function (c) { return c.classList.contains('laby3d-sigil') || c.classList.contains('laby3d-game'); });
-        var victory = panel.querySelector(':scope > .drw-done');
+        // a part is a .laby3d-sigil / .laby3d-game (locked by .is-locked), or a wrapper with data-calm-step (locked while hidden by its station)
+        var steps = kids.filter(function (c) { return c.classList.contains('laby3d-sigil') || c.classList.contains('laby3d-game') || c.hasAttribute('data-calm-step'); });
+        var victory = panel.querySelector(':scope > .drw-done, :scope > .chasm-victory-card');
         var howto = panel.querySelector(':scope > .chasm3d-help');
         var laws = kids.filter(function (c) { return c.matches('details.chasm3d-laws'); });
         var pagePill = panel.querySelector('.station-page-pill');
@@ -105,7 +106,7 @@
           var raw = txt(where);
           var m = raw.match(/^([IVX]+)\s*·\s*([^:]+?)(?::\s*(.+))?$/);
           var num = m ? m[1] : (NUMS[i] || String(i + 1));
-          var title = m ? m[2] : raw;
+          var title = step.dataset.calmTitle || (m ? m[2] : raw);
           var desc = m && m[3] ? m[3] : '';
           if (where && m && !where.children.length) {
             where.classList.add('calm-head');
@@ -219,8 +220,8 @@
           var current = -1;
           info.forEach(function (o, i) {
             var next = info[i + 1];
-            var open = i === 0 || !o.step.classList.contains('is-locked');
-            var done = won || (next ? !next.step.classList.contains('is-locked') : false);
+            var open = i === 0 || !locked(o.step);
+            var done = won || (next ? !locked(next.step) : false);
             var state = done ? 'done' : (open && current < 0 ? 'now' : 'ahead');
             if (state === 'now') current = i;
             o.step.classList.toggle('calm-off', state !== 'now');
@@ -237,6 +238,7 @@
           if (!peek.hidden && !info[+peek.dataset.i].chip.classList.contains('is-done')) peek.hidden = true;
           panel.classList.toggle('calm-won', won);
         }
+        function locked(s) { return s.classList.contains('is-locked') || (s.hasAttribute('data-calm-step') && !shown(s)); }
         function later() { if (!queued) { queued = true; requestAnimationFrame(update); } }
         var watch = new MutationObserver(later);
         steps.forEach(function (s) { watch.observe(s, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] }); });

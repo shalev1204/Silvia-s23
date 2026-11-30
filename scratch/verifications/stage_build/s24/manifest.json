@@ -1,0 +1,9 @@
+{
+  "css": [
+    "./hub/css/stations/s24-fly-tower.css",
+    "./hub/css/stations/s24b-fly-3d.css"
+  ],
+  "js": [
+    "./hub/js/stations/s24-fly-tower.js"
+  ]
+}

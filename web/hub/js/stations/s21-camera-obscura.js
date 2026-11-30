@@ -71,7 +71,7 @@
         anchor: el.feedback, solved: isDone,
         texts: [
           'Four things changed since the page “The Camera Obscura” was drawn, Silvia: something in the sky, something in the street, a shutter, and something on a roof. Which of the four is a fire?',
-          'On the page “The Camera Obscura” two chimneys smoke. Turn the ring until the wall stands upright and count the smoking chimneys there: there are three. One of them is new.',
+          'On the page “The Camera Obscura” two chimneys smoke. Turn the lens until the wall stands upright and count the smoking chimneys there: there are three. One of them is new.',
           'Let us look together. Start at the market and look up, past the awnings, at the narrow house behind them. Now find that house on the sheet, upside down: is its chimney smoking there?'
         ]
       });
@@ -135,14 +135,15 @@
           el.ring.setAttribute('aria-valuenow', String(Math.round(angle) % 360));
           el.ring.setAttribute('aria-valuetext', sharp() ? 'upright and sharp' : (deviation() > 150 ? 'upside down and blurred' : 'turned ' + Math.round(angle) + ' degrees, blurred'));
         }
-        if (el.ringHelp) el.ringHelp.textContent = sharp() ? 'Sharp. Point at a place in the picture.' : 'Blurred. Turn the ring until the city stands upright.';
+        if (el.ringHelp) el.ringHelp.textContent = sharp() ? 'Sharp. Point at a place in the picture.' : 'Blurred. Turn the lens until the city stands upright.';
+        lensTurned();
         statusLine();
       }
       function setAngle(deg) {
         const before = sharp();
         angle = ((deg % 360) + 360) % 360;
         applyAngle();
-        if (sharp() && !before && !cue('lens') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        if (sharp() && !before && !detentSound(0) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         if (sharp() !== before) sceneSharp(sharp());
       }
       // Silvia's hand on the ring: a tick for every 15-degree notch it passes (higher as the picture nears upright), at most one every 80 ms
@@ -152,6 +153,8 @@
         const notch = Math.floor(angle / 15), t = performance.now();
         if (notch !== lastNotch && !sharp() && t - lastTick >= 80) { lastTick = t; cue('tick', { f: 3400 - 8 * deviation(), v: 0.07 }); }
         lastNotch = notch;
+        seatCheck(true);
+        lensLit();
       }
       if (el.ring) {
         let dragging = null;
@@ -162,6 +165,7 @@
         el.ring.addEventListener('pointerdown', (e) => {
           if (isDone()) return;
           e.preventDefault();
+          stopCoast();
           dragging = e.pointerId;
           try { el.ring.setPointerCapture(e.pointerId); } catch (err) {}
           el.ring.focus();
@@ -176,11 +180,305 @@
           if (isDone()) return;
           const step = e.shiftKey ? 1 : 5;
           const moves = { ArrowRight: step, ArrowUp: step, ArrowLeft: -step, ArrowDown: -step, PageUp: 45, PageDown: -45 };
-          if (moves[e.key] !== undefined) { e.preventDefault(); turnTo(angle + moves[e.key]); }
-          else if (e.key === 'Home') { e.preventDefault(); turnTo(0); }
-          else if (e.key === 'End') { e.preventDefault(); turnTo(180); }
+          if (moves[e.key] !== undefined) { e.preventDefault(); stopCoast(); turnTo(angle + moves[e.key]); }
+          else if (e.key === 'Home') { e.preventDefault(); stopCoast(); turnTo(0); }
+          else if (e.key === 'End') { e.preventDefault(); stopCoast(); turnTo(180); }
         });
       }
+
+      // ---- The signature gesture of the room: TURN THE LENS ----
+      // A lens of brass stands in the scene at the foot of the wall, under the picture. Silvia takes hold of it and circles it
+      // with the mouse or one finger: the picture turns with her hand, degree for degree. The ring clings softly at the two
+      // angles the room uses (upright, and upside down like the journal page), coasts a little when she lets go, and the light
+      // it throws at the wall swings with it. The small ring of the panel and the keys stay as the second way.
+      const GESTURE_KEY = 'order_camera_gesture_seen';
+      const DETENTS = [0, 180], WELL = 10, SEAT = 2.5, CATCH = 14;      // degrees: where the ring clings, where it is seated, where a coasting ring is caught
+      const gs = { el: null, turn: null, dim: null, beam: null, clip: null, hull: null, fill: null, rays: [], grads: [], tip: null, box: null, shown: false, beamKey: '',
+        id: null, hand: null, raw: START_DEG, vel: 0, moveT: 0, travel: 0, raf: 0, lastT: 0, coastT: 0, seat: -1, slideT: 0, slides: 0, litT: 0, clickT: 0, ghostT: 0, openT: 0 };
+      const wrap180 = (d) => ((d + 180) % 360 + 360) % 360 - 180;
+      const nearDetent = (deg) => {
+        let i = 0, d = 999;
+        DETENTS.forEach((D, k) => { const dd = wrap180(deg - D); if (Math.abs(dd) < Math.abs(d)) { d = dd; i = k; } });
+        return { i, D: DETENTS[i], d };
+      };
+      // under her hand the ring follows 1:1, except in the last degrees before a notch, where it leans into it
+      const soften = (raw) => { const n = nearDetent(raw), a = Math.abs(n.d); return a < WELL ? n.D + Math.sign(n.d) * WELL * Math.pow(a / WELL, 1.8) : raw; };
+      const unsoften = (shown) => { const n = nearDetent(shown), a = Math.abs(n.d); return a < WELL ? n.D + Math.sign(n.d) * WELL * Math.pow(a / WELL, 1 / 1.8) : shown; };
+      const stageSound = (name, o) => !!(window.StageFrame && window.StageFrame.sound && window.StageFrame.sound(name, o));
+      // the slide of brass as the ring finds a notch: full when the picture comes true, softer at the upside-down notch
+      function detentSound(i) {
+        const t = performance.now();
+        if (t - gs.slideT < 160) return true;
+        gs.slideT = t; gs.slides++;
+        return i === 0 ? (stageSound('lens_slide', { volume: 0.7 }) || cue('lens')) : (stageSound('lens_slide', { volume: 0.38, rate: 0.82 }) || cue('tick', { f: 1500, v: 0.08 }));
+      }
+      function seatCheck(loud) {
+        const n = nearDetent(angle), seat = Math.abs(n.d) <= SEAT ? n.i : -1;
+        if (seat === gs.seat) return;
+        gs.seat = seat;
+        if (gs.el) gs.el.classList.toggle('is-seated', seat >= 0);
+        if (seat < 0 || !loud) return;
+        if (seat === 1) detentSound(1);   // (the upright notch has already spoken: the picture came sharp a few degrees before)
+        if (gs.id != null && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
+        if (gs.el && !reduced()) {
+          gs.el.classList.remove('is-click'); void gs.el.offsetWidth; gs.el.classList.add('is-click');
+          clearTimeout(gs.clickT); gs.clickT = setTimeout(() => gs.el.classList.remove('is-click'), 360);
+        }
+      }
+      const hullOf = (pts) => {
+        const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+        const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+        const lo = [], up = [];
+        p.forEach((q) => { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); });
+        p.slice().reverse().forEach((q) => { while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); });
+        return lo.slice(0, -1).concat(up.slice(0, -1));
+      };
+      // The light the lens throws: a fan from its glass to the four corners of the picture, wherever they stand now. It stops
+      // at the edge of the picture (the city itself stays clean), so what she sees swing is the shaft, not lines over the roofs.
+      function drawBeam() {
+        const b = gs.box;
+        if (!gs.beam || !b || !gs.shown) return;
+        const key = angle.toFixed(1) + '|' + b.x.toFixed(0) + ',' + b.y.toFixed(0) + ',' + b.w.toFixed(0) + ',' + b.cy;
+        if (key === gs.beamKey) return;
+        gs.beamKey = key;
+        const a = angle * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+        const k = Math.min(1, W / (W * Math.abs(ca) + H * Math.abs(sa)), H / (W * Math.abs(sa) + H * Math.abs(ca)));
+        const f = (v) => v.toFixed(1);
+        const onWall = ([sx, sy]) => {
+          const x = sx * W / 2 * k, y = sy * H / 2 * k;
+          return [b.x + (W / 2 + x * ca - y * sa + 40) / 1280 * b.w, b.y + (H / 2 + x * sa + y * ca) / 640 * b.h];
+        };
+        const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(onWall);
+        const quad = pts.map((q, i) => (i ? 'L' : 'M') + f(q[0]) + ' ' + f(q[1])).join(' ') + ' Z';
+        gs.clip.setAttribute('d', 'M0 0 H' + b.sw + ' V' + b.sh + ' H0 Z ' + quad);
+        gs.hull.setAttribute('d', hullOf(pts.concat([[b.cx, b.cy]])).map((q, i) => (i ? 'L' : 'M') + f(q[0]) + ' ' + f(q[1])).join(' ') + ' Z');
+        let far = 1;
+        pts.concat([[0, -1], [1, 0], [0, 1], [-1, 0]].map(onWall)).forEach((q, i) => {
+          far = Math.max(far, Math.hypot(q[0] - b.cx, q[1] - b.cy));
+          [gs.rays[i], gs.grads[i]].forEach((n) => { n.setAttribute('x1', b.cx); n.setAttribute('y1', b.cy); n.setAttribute('x2', f(q[0])); n.setAttribute('y2', f(q[1])); });
+        });
+        gs.fill.setAttribute('cx', b.cx); gs.fill.setAttribute('cy', b.cy); gs.fill.setAttribute('r', f(far));
+      }
+      function lensTurned() {
+        if (!gs.el) return;
+        gs.turn.setAttribute('transform', 'rotate(' + angle.toFixed(2) + ')');
+        gs.el.classList.toggle('is-sharp', sharp());
+        gs.dim.style.opacity = (0.6 * Math.pow(deviation() / 180, 0.7)).toFixed(3);   // the glass brightens as the picture comes true
+        drawBeam();
+      }
+      // while the ring is moving the shaft of light stands out; at rest it sinks back into the dust
+      function lensLit() {
+        if (!gs.beam) return;
+        gs.beam.classList.add('is-turning');
+        clearTimeout(gs.litT);
+        gs.litT = setTimeout(() => gs.beam.classList.remove('is-turning'), 700);
+      }
+      // where the lens stands: in the middle of the floor under the picture, as large as the room between the picture and the
+      // subtitles allows. It keeps its place while the camera sways (a few pixels), and follows a resize or the zoom.
+      function placeLens(x, y, pw, ph, sw, sh) {
+        if (!gs.el) return;
+        const b = gs.box || (gs.box = {});
+        b.x = x; b.y = y; b.w = pw; b.h = ph;
+        const wide = sw > 600, reserve = wide ? 142 : 126, gap = wide ? 24 : 14, bottom = y + ph, free = sh - reserve - bottom;   // (the foot of the stage keeps the subtitles)
+        const D = Math.round(clamp(free - gap - 2, 88, 180)), cy = Math.round(bottom + gap + D / 2), cx = Math.round(sw / 2);
+        if (b.sw !== sw || b.sh !== sh || Math.abs(D - b.D) > 8 || Math.abs(cy - b.cy) > 8) {
+          b.sw = sw; b.sh = sh; b.D = D; b.cx = cx; b.cy = cy;
+          Object.assign(gs.el.style, { left: cx + 'px', top: cy + 'px', width: D + 'px', height: D + 'px' });
+          gs.beam.setAttribute('viewBox', '0 0 ' + sw + ' ' + sh);
+          if (gs.tip) Object.assign(gs.tip.style, { left: (cx + D / 2 + 6) + 'px', top: cy + 'px' });
+          gs.beamKey = '';
+        }
+        drawBeam();
+      }
+      function lensShow(show) {
+        show = !!show && !isDone() && !!gs.box;
+        if (!gs.el || show === gs.shown) return;
+        gs.shown = show;
+        [gs.el, gs.beam, gs.tip].forEach((n) => { if (n) n.classList.toggle('is-away', !show); });
+        if (show) { gs.beamKey = ''; drawBeam(); }
+      }
+      // without WebGL the picture keeps its own place on the stage: the lens takes its measure from the page
+      function flatLens() {
+        if (G || !gs.el || !el.stage || !el.picture || modal.style.display === 'none') return;
+        const s = el.stage.getBoundingClientRect(), r = el.picture.getBoundingClientRect();
+        placeLens(r.left - s.left, r.top - s.top, r.width, r.height, Math.round(s.width), Math.round(s.height));
+        lensShow(true);
+      }
+      window.addEventListener('resize', flatLens);
+
+      // letting go: the ring keeps a little of its speed, the brass slows it, and a notch close by draws it in and seats it
+      function stopCoast() { if (gs.raf) cancelAnimationFrame(gs.raf); gs.raf = 0; gs.vel = 0; }
+      function coastStep(t) {
+        gs.raf = 0;
+        if (gs.id != null || isDone() || modal.style.display === 'none') { gs.vel = 0; return; }
+        const dt = gs.lastT ? Math.min(0.05, (t - gs.lastT) / 1000) : 0.016;
+        gs.lastT = t; gs.coastT += dt;
+        const n = nearDetent(gs.raw), caught = Math.abs(n.d) < CATCH;
+        gs.vel += (-3.5 * gs.vel + (caught ? -170 * n.d - 13 * gs.vel : 0)) * dt;
+        gs.raw += gs.vel * dt;
+        const m = nearDetent(gs.raw);
+        if (Math.abs(m.d) < CATCH && ((Math.abs(m.d) < 0.25 && Math.abs(gs.vel) < 5) || gs.coastT > 4)) { gs.vel = 0; gs.raw = m.D; turnTo(m.D); return; }
+        if (Math.abs(m.d) >= CATCH && (Math.abs(gs.vel) < 3 || gs.coastT > 4)) { gs.vel = 0; turnTo(gs.raw); return; }
+        turnTo(gs.raw);
+        gs.raf = requestAnimationFrame(coastStep);
+      }
+      function gestureSeen() {
+        if (get(GESTURE_KEY) === 'true') return;
+        set(GESTURE_KEY, 'true');
+        clearTimeout(gs.ghostT);
+        if (gs.el) gs.el.classList.remove('is-teach', 'is-ghost');
+        if (gs.tip) gs.tip.classList.remove('is-on');
+      }
+      // the first time, a fingertip of light takes the stud of the ring and carries it round to the mark, once; the arrow stays
+      // until she has turned the lens herself
+      function teach() {
+        clearTimeout(gs.ghostT);
+        if (!gs.el || isDone() || get(GESTURE_KEY) === 'true') return;
+        gs.ghostT = setTimeout(() => {
+          if (modal.style.display === 'none' || isDone() || get(GESTURE_KEY) === 'true' || (el.howto && !el.howto.hidden) || (cine && cine.active)) return;
+          gs.el.classList.remove('is-ghost'); void gs.el.offsetWidth;
+          gs.el.classList.add('is-teach');
+          if (gs.id == null) gs.el.classList.add('is-ghost');
+          if (gs.tip) gs.tip.classList.add('is-on');
+        }, Math.max(500, 3300 - (performance.now() - gs.openT)));   // (the curtain of the Stage Tower covers the room for its first three seconds)
+      }
+      function buildLens() {
+        const hud = el.picture && el.picture.parentNode;
+        if (gs.el || !hud) return;
+        const pol = (r, deg) => { const a = deg * Math.PI / 180; return [+(r * Math.sin(a)).toFixed(2), +(-r * Math.cos(a)).toFixed(2)]; };   // 0 at the top, clockwise
+        const stops = (g, list) => list.forEach(([o, c, op]) => mk('stop', { offset: o, 'stop-color': c, 'stop-opacity': op == null ? 1 : op }, g));
+        // the light
+        const beam = mk('svg', { class: 'camera3d-beam is-away' + ((navigator.hardwareConcurrency || 4) <= 4 ? ' is-lite' : ''), 'aria-hidden': 'true', preserveAspectRatio: 'none' });
+        const bd = mk('defs', {}, beam);
+        gs.clip = mk('path', { 'clip-rule': 'evenodd' }, mk('clipPath', { id: 'camera-beam-clip' }, bd));
+        gs.fill = mk('radialGradient', { id: 'camera-beam-fill', gradientUnits: 'userSpaceOnUse' }, bd);
+        stops(gs.fill, [[0, '#ffe8c4', 0.2], [0.3, '#ffe8c4', 0.07], [1, '#ffe8c4', 0]]);
+        const shaft = mk('g', { id: 'camera-beam-shaft' }, bd);
+        gs.hull = mk('path', { fill: 'url(#camera-beam-fill)' }, shaft);
+        for (let i = 0; i < 8; i++) {   // four rays to the corners of the picture, four fainter ones to the middle of its sides
+          const g = mk('linearGradient', { id: 'camera-beam-ray-' + i, gradientUnits: 'userSpaceOnUse' }, bd);
+          stops(g, i < 4 ? [[0, '#fff0d4', 0.62], [0.55, '#ffe8c4', 0.2], [1, '#ffe8c4', 0.04]] : [[0, '#fff0d4', 0.3], [0.6, '#ffe8c4', 0.08], [1, '#ffe8c4', 0]]);
+          gs.grads.push(g);
+          gs.rays.push(mk('line', { stroke: 'url(#camera-beam-ray-' + i + ')', 'stroke-width': i < 4 ? 3 : 2, 'stroke-linecap': 'round' }, shaft));
+        }
+        // the shaft is drawn once and shown twice: outside the picture always, across it only while the ring is moving
+        mk('use', { href: '#camera-beam-shaft', 'clip-path': 'url(#camera-beam-clip)', class: 'camera-beam-rest' }, beam);
+        mk('use', { href: '#camera-beam-shaft', class: 'camera-beam-over' }, beam);
+        hud.insertBefore(beam, el.picture);
+        gs.beam = beam;
+        // the lens: a collar with its mark at the top, and inside it the ring that turns
+        const lens = document.createElement('div');
+        lens.className = 'camera3d-lens is-away';
+        lens.setAttribute('aria-hidden', 'true');   // (the ring of the panel is the same control for the keyboard and for a screen reader)
+        const s = mk('svg', { viewBox: '-118 -118 236 236' }, lens);
+        const d = mk('defs', {}, s);
+        const grad = (tag, id, attrs, list) => stops(mk(tag, Object.assign({ id }, attrs), d), list);
+        grad('linearGradient', 'camera-lens-brass', { x1: 0.1, y1: 0, x2: 0.9, y2: 1 }, [[0, '#f3d990'], [0.3, '#c99a3b'], [0.65, '#8a6424'], [1, '#4a3210']]);
+        grad('linearGradient', 'camera-lens-well', { x1: 0.1, y1: 0, x2: 0.9, y2: 1 }, [[0, '#2c1c08'], [0.5, '#7a5a22'], [1, '#e2c070']]);
+        grad('radialGradient', 'camera-lens-glass', { cx: 0.42, cy: 0.38, r: 0.72 }, [[0, '#fffdf2'], [0.45, '#ffe6b8'], [0.82, '#b98f45'], [1, '#4a3210']]);
+        grad('radialGradient', 'camera-lens-shade', {}, [[0.55, '#000', 0.6], [1, '#000', 0]]);
+        grad('linearGradient', 'camera-lens-post', { x1: 0, y1: 0, x2: 0, y2: 1 }, [[0, '#8a6424'], [1, '#8a6424', 0]]);
+        mk('rect', { x: -9, y: 98, width: 18, height: 20, fill: 'url(#camera-lens-post)' }, s);                    // the post it stands on, lost in the dark
+        mk('ellipse', { cx: 0, cy: 6, rx: 112, ry: 112, fill: 'url(#camera-lens-shade)' }, s);                      // its own shadow, behind it
+        mk('circle', { r: 104, class: 'camera-lens-collar' }, s);
+        [45, 135, 225, 315].forEach((deg) => { const q = pol(98, deg); mk('circle', { cx: q[0], cy: q[1], r: 2.8, class: 'camera-lens-screw' }, s); });
+        mk('circle', { r: 92, fill: 'url(#camera-lens-brass)', class: 'camera-lens-body' }, s);
+        gs.turn = mk('g', { class: 'camera-lens-turn' }, s);
+        mk('circle', { r: 86, class: 'camera-lens-knurl' }, gs.turn);                                                  // the grip: ninety notches round the rim
+        for (let deg = 15; deg < 360; deg += 15) {
+          if (deg === 180) continue;
+          const q0 = pol(deg % 90 ? 66 : 63, deg), q1 = pol(deg % 90 ? 72 : 74, deg);
+          mk('line', { x1: q0[0], y1: q0[1], x2: q1[0], y2: q1[1], class: 'camera-lens-tick' }, gs.turn);
+        }
+        mk('path', { d: 'M0 -76 L-5.5 -64 L5.5 -64 Z', class: 'camera-lens-arrow' }, gs.turn);                          // "this way up", engraved under the stud
+        [-5, 5].forEach((x) => mk('circle', { cx: x, cy: 69, r: 2, class: 'camera-lens-arrow' }, gs.turn));
+        mk('circle', { cx: 0, cy: -86, r: 7.5, class: 'camera-lens-stud' }, gs.turn);                                   // the stud she takes hold of
+        mk('circle', { cx: -2.2, cy: -88.4, r: 2.2, class: 'camera-lens-glint' }, gs.turn);
+        // light that does not turn with the ring: the brass shines where the lamp of the stair reaches it
+        const arc = (r, a0, a1) => { const p0 = pol(r, a0), p1 = pol(r, a1); return 'M' + p0[0] + ' ' + p0[1] + ' A' + r + ' ' + r + ' 0 0 1 ' + p1[0] + ' ' + p1[1]; };
+        mk('feGaussianBlur', { stdDeviation: 2.2 }, mk('filter', { id: 'camera-lens-soft', x: '-50%', y: '-50%', width: '200%', height: '200%' }, d));
+        mk('path', { d: arc(86, -72, -18), class: 'camera-lens-sheen', filter: 'url(#camera-lens-soft)' }, s);
+        mk('path', { d: arc(86, 108, 162), class: 'camera-lens-dark', filter: 'url(#camera-lens-soft)' }, s);
+        mk('circle', { r: 79.5, class: 'camera-lens-groove' }, s);
+        mk('circle', { r: 61, fill: 'url(#camera-lens-well)', class: 'camera-lens-groove' }, s);
+        mk('circle', { r: 55, fill: 'url(#camera-lens-glass)', class: 'camera-lens-glass' }, s);
+        gs.dim = mk('circle', { r: 55, class: 'camera-lens-dim' }, s);
+        mk('ellipse', { cx: -17, cy: -21, rx: 21, ry: 10, transform: 'rotate(-32 -17 -21)', class: 'camera-lens-glint' }, s);
+        mk('path', { d: 'M0 -94 L-7 -112 L7 -112 Z', class: 'camera-lens-index' }, s);                                  // the mark the stud is brought to
+        // the lesson: an arrow of light round the left of the ring, from the stud (at the foot, while the city hangs upside down) to the mark
+        const teachG = mk('g', { class: 'camera-lens-teach' }, s);
+        mk('path', { d: arc(110, 196, 312), class: 'camera-lens-way' }, teachG);
+        { const tip = pol(110, 322), l = pol(102, 309), r = pol(118, 309); mk('path', { d: 'M' + tip.join(' ') + ' L' + l.join(' ') + ' L' + r.join(' ') + ' Z', class: 'camera-lens-wayhead' }, teachG); }
+        const finger = mk('g', { class: 'camera-lens-finger' }, s);
+        grad('linearGradient', 'camera-lens-fingerlight', { x1: 0, y1: 1, x2: 0, y2: 0 }, [[0, '#fff6dc', 0.6], [0.5, '#fff6dc', 0.3], [1, '#fff6dc', 0]]);
+        mk('path', { d: 'M-10 -90 L-12 -152 L12 -152 L10 -90 A10 10 0 0 1 -10 -90 Z', fill: 'url(#camera-lens-fingerlight)', class: 'camera-lens-fingershape' }, finger);   // a finger of light, laid on the stud from outside the ring
+        mk('circle', { cx: 0, cy: -86, r: 22, class: 'camera-lens-ripple' }, finger);
+        mk('circle', { cx: 0, cy: -86, r: 14, class: 'camera-lens-touch' }, finger);
+        hud.insertBefore(lens, el.picture.nextSibling);
+        gs.el = lens;
+        gs.tip = document.createElement('div');
+        gs.tip.className = 'camera3d-lens-tip is-away';
+        gs.tip.setAttribute('aria-hidden', 'true');
+        gs.tip.textContent = 'Turn the lens';
+        hud.insertBefore(gs.tip, lens.nextSibling);
+
+        // her hand on it
+        const handAt = (e) => {
+          const r = lens.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+          return { a: Math.atan2(dx, -dy) * 180 / Math.PI, d: Math.hypot(dx, dy) };
+        };
+        lens.addEventListener('pointerdown', (e) => {
+          if (isDone() || gs.id != null || (e.button != null && e.button > 0)) return;
+          e.preventDefault();
+          stopCoast();
+          gs.id = e.pointerId;
+          try { lens.setPointerCapture(e.pointerId); } catch (err) {}
+          const h = handAt(e);
+          gs.hand = h.d >= 10 ? h.a : null;   // (at the very middle of the glass a hand has no direction yet)
+          gs.raw = unsoften(angle); gs.vel = 0; gs.moveT = performance.now();
+          lens.classList.add('is-grabbed'); lens.classList.remove('is-ghost');
+          if (el.ring) { try { el.ring.focus({ preventScroll: true }); } catch (err) {} }   // the keys go on from where her hand leaves it
+        });
+        lens.addEventListener('pointermove', (e) => {
+          if (gs.id !== e.pointerId) return;
+          const h = handAt(e), t = performance.now();
+          if (h.d < 10) { gs.hand = null; return; }
+          if (gs.hand == null) { gs.hand = h.a; gs.moveT = t; return; }
+          const step = wrap180(h.a - gs.hand);
+          if (!step) return;
+          const dt = Math.max(0.004, (t - gs.moveT) / 1000);
+          gs.hand = h.a; gs.moveT = t; gs.raw += step; gs.travel += Math.abs(step);
+          gs.vel += (clamp(step / dt, -900, 900) - gs.vel) * 0.4;
+          turnTo(soften(gs.raw));
+          if (gs.travel >= 25) gestureSeen();
+        });
+        const release = (e) => {
+          if (gs.id !== e.pointerId) return;
+          gs.id = null;
+          lens.classList.remove('is-grabbed');
+          try { lens.releasePointerCapture(e.pointerId); } catch (err) {}
+          if (isDone()) { gs.vel = 0; return; }
+          const n = nearDetent(angle), still = performance.now() - gs.moveT > 90;
+          gs.raw = angle;
+          if (reduced()) { gs.vel = 0; if (n.d !== 0 && Math.abs(n.d) < CATCH) turnTo(n.D); return; }   // no tail: a ring left near a notch is simply seated
+          gs.vel = still ? 0 : clamp(gs.vel, -420, 420);
+          if (Math.abs(gs.vel) < 6 && (n.d === 0 || Math.abs(n.d) >= CATCH)) { gs.vel = 0; return; }
+          gs.lastT = 0; gs.coastT = 0;
+          gs.raf = requestAnimationFrame(coastStep);
+        };
+        lens.addEventListener('pointerup', release);
+        lens.addEventListener('pointercancel', release);
+        lens.addEventListener('contextmenu', (e) => e.preventDefault());
+        // one line in the How to play (its second page is about the lens)
+        const old = el.howto && el.howto.querySelector('.chasm3d-howto-page[data-page="1"] p');
+        if (old) {
+          const line = document.createElement('p');
+          line.innerHTML = 'Take hold of the <strong>brass lens</strong> under the picture and turn it round, with the mouse or one finger. The city turns with your hand.';
+          old.parentNode.insertBefore(line, old);
+          old.textContent = 'The small ring in the panel turns it too, and so do the arrow keys (Home stands the picture upright). The picture is blurred until the city stands upright; then it snaps sharp.';
+        }
+      }
+      buildLens();
 
       function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
       function subtitle(text, secs, kind) {
@@ -209,7 +507,7 @@
         if (!sharp()) {
           cue('wrong');
           scenePick(id, 'blur');
-          feedback('The picture is still blurred. Turn the ring until the city stands upright and sharp, then point.', 'error');
+          feedback('The picture is still blurred. Turn the lens until the city stands upright and sharp, then point.', 'error');
           return;
         }
         if (id === CITY.target) { completeStation(); return; }
@@ -229,6 +527,7 @@
       }
 
       function completeStation() {
+        stopCoast();
         remember('smoke');
         set(KEYS.done, 'true');
         sceneFound();
@@ -270,13 +569,15 @@
           return '<li class="' + (has ? 'is-found' : 'is-missed') + '" style="--t:' + v + 's">' + (has ? '✓ ' : '· ') + CHANGES[c].chip
             + (c === 'smoke' ? ', above the narrow house behind the market' : has ? '' : ': not seen') + '</li>';
         }).join('') + '</ul>';
+        if (window.EclipseGlyphCard) window.EclipseGlyphCard.grant('N', 's21');
         reward.show({
           kicker: 'Station 21 · The Camera Obscura', title: 'The Hideout Is Found',
           sub: 'The city hung upright on the wall, and a third chimney breathed fire where none should burn.',
           mapLabel: 'The city on the wall', map,
           stats: [[seen, 'change seen on the wall', 'changes seen on the wall'], [misses, 'place that hid nobody', 'places that hid nobody'], [notes, 'note from Hermes', 'notes from Hermes']],
           flawless: misses === 0 && notes === 0 ? '✦ Straight to the smoke, not one wrong place ✦' : '',
-          relics: [{ id: 'mirror_fragment_2', img: './assets/items/item_mirror_fragment_2.svg', name: 'Fragment II', desc: 'Two ninths of the mirror of Tower III', isNew: justWon }],
+          glyph: 'N',
+          relics: [{ id: 'mirror_fragment_2', img: './assets/items/item_mirror_fragment_2.jpg', name: 'Fragment II', desc: 'Two ninths of the mirror of Tower III', isNew: justWon }],
           blocks: [
             { label: 'Under the narrow house', lines: ['A fire still warm in the cellar, and on the hearth, wrapped in a sooty cloth, a piece of mirror the size of a hand.', 'In it, a window with a candle, and no window in this city has a candle like it.'] },
             { label: 'In the dark glass', lines: ['A woman in a grey gown tilts her head, and draws her straight line in the air.'] }
@@ -431,21 +732,181 @@
         beam.shadow.bias = -0.0004; beam.shadow.camera.near = 0.5; beam.shadow.camera.far = 12;
         scene.add(beam); scene.add(beam.target);
 
-        // ---- The room: rough stone, a lime-washed far wall, a floor of worn boards ----
-        const mas0 = SC.tex.masonry(21, 7, 4), mas = { map: mas0.map.clone(), bump: mas0.bump.clone() };
-        [mas.map, mas.bump].forEach((t) => { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2.2, 1.4); });
-        const stone = paint({ map: mas.map, bumpMap: mas.bump, bumpScale: 0.7, color: 0x2e2a34 });
-        [-1, 1].forEach((sd) => { const w = solid(new T.BoxGeometry(0.3, ROOM_H, BACK_Z - WALL_Z + 0.6), stone, sd * (ROOM_W / 2 + 0.15), ROOM_H / 2, (BACK_Z + WALL_Z) / 2); w.castShadow = false; });
-        solid(new T.BoxGeometry(ROOM_W + 0.6, 0.3, BACK_Z - WALL_Z + 0.6), paint({ color: 0x120c0e }), 0, ROOM_H + 0.15, (BACK_Z + WALL_Z) / 2).castShadow = false;
-        const back = solid(new T.BoxGeometry(ROOM_W + 0.6, ROOM_H, 0.3), stone, 0, ROOM_H / 2, BACK_Z + 0.15); back.castShadow = false;
-        const lime = SC.tex.masonry(5, 12, 6), limeMap = lime.map.clone(), limeBump = lime.bump.clone();
-        [limeMap, limeBump].forEach((t) => { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1.6, 1); });
-        const far = solid(new T.BoxGeometry(ROOM_W + 0.6, ROOM_H, 0.3), paint({ map: limeMap, bumpMap: limeBump, bumpScale: 0.25, color: 0x57504a }), 0, ROOM_H / 2, WALL_Z - 0.15);
-        far.castShadow = false;
-        const wood0 = SC.tex.wood(0x3a2418, 21).clone();
-        wood0.needsUpdate = true; wood0.wrapS = wood0.wrapT = T.RepeatWrapping; wood0.repeat.set(3, 4);
+        // ---- The room, a cellar of Tower III: walls of grey-violet ashlar under a low barrel vault, pilasters and blind arches
+        // down both sides, a cornice all round, old oak panelling at the foot of the walls, a floor of worn boards inside a
+        // border of flags. The far wall keeps a plain lime-washed panel in a stone frame: the picture falls on it ----
+        const HALF = ROOM_W / 2, RISE = 1.25, VR = (HALF * HALF + RISE * RISE) / (2 * RISE), VCY = ROOM_H + RISE - VR, VA = Math.asin(HALF / VR);
+        const CORN = 4.2, DADO = 0.95, PZ = [WALL_Z + 0.32, -0.6, 2.0, BACK_Z - 0.32];   // cornice and panelling heights; the pilasters down each side
+        const rep = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry); return c; };
+        const place = new T.Object3D();
+        // the same piece many times in one draw: each place is [x, y, z, yaw]
+        const many = (geo, mat, places, cast) => {
+          const m = new T.InstancedMesh(geo, mat, places.length);
+          places.forEach(([x, y, z, ry], i) => { place.position.set(x, y, z); place.rotation.set(0, ry || 0, 0); place.updateMatrix(); m.setMatrixAt(i, place.matrix); });
+          m.castShadow = !!cast; m.receiveShadow = true; m.frustumCulled = false; scene.add(m);
+          return m;
+        };
+        const flat = (geo, mat, x, y, z, ry) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry || 0; m.receiveShadow = true; scene.add(m); return m; };
+        const ash = SC.tex.masonry(21, 7, 4), rough = SC.tex.masonry(33, 5, 3);
+        const coursed = (ms, rx, ry, color, bs) => paint({ map: rep(ms.map, rx, ry), bumpMap: rep(ms.bump, rx, ry), bumpScale: bs == null ? 0.5 : bs, color });
+        const stone = coursed(ash, 2.6, 1.6, 0x403c52);
+        const trimMat = paint({ color: 0x4a4660 }, 0xb8c0ff, 0.1), trimDark = paint({ color: 0x302c40 }, 0xb8c0ff, 0.08);
+        [-1, 1].forEach((sd) => { solid(new T.BoxGeometry(0.3, ROOM_H, BACK_Z - WALL_Z + 0.6), stone, sd * (HALF + 0.15), ROOM_H / 2, (BACK_Z + WALL_Z) / 2).castShadow = false; });
+        const far = solid(new T.BoxGeometry(ROOM_W + 0.6, ROOM_H, 0.3), stone, 0, ROOM_H / 2, WALL_Z - 0.15); far.castShadow = false;
+        // a wall's outline with the lunette of the vault on top (in its own x, y), and a hole in it if it needs one
+        const arcPts = (r, a0, a1, cx, cy, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return new T.Vector2(cx + Math.sin(a) * r, cy + Math.cos(a) * r); });
+        const lunette = (from) => {
+          const sh = new T.Shape(); sh.moveTo(-HALF - 0.02, from); sh.lineTo(HALF + 0.02, from);
+          arcPts(VR + 0.02, VA, -VA, 0, VCY, 24).forEach((v) => sh.lineTo(v.x, v.y)); sh.closePath();
+          return sh;
+        };
+        const uvMetres = (geo, tw, th, turn) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) { const u = uv.getX(i) / tw, v = uv.getY(i) / th; if (turn) uv.setXY(i, v, u); else uv.setXY(i, u, v); } return geo; };
+        const stoneFlat = coursed(ash, 1, 1, 0x403c52);
+        flat(uvMetres(new T.ShapeGeometry(lunette(ROOM_H - 0.01), 24), 2.1, 2.3), stoneFlat, 0, 0, WALL_Z + 0.001);
+        // the back wall: one face, its lunette, the door they came in by (left, seen from the room) cut through it
+        const DOOR = { x: -2.25, w: 0.56, h: 2.05 };
+        const backShape = lunette(0);   // (from the floor up: the whole wall)
+        const doorPath = (pad) => {
+          const pth = new T.Path(), x = -DOOR.x;   // (the face is turned round to look into the room: its x runs the other way)
+          pth.moveTo(x - DOOR.w - pad, 0); pth.lineTo(x - DOOR.w - pad, DOOR.h); pth.absarc(x, DOOR.h, DOOR.w + pad, Math.PI, 0, true); pth.lineTo(x + DOOR.w + pad, 0); pth.closePath();
+          return pth;
+        };
+        backShape.holes.push(doorPath(0));
+        flat(uvMetres(new T.ShapeGeometry(backShape, 24), 2.1, 2.3), stoneFlat, 0, 0, BACK_Z, Math.PI);
+        // the vault: courses of stone running the length of the room, darker towards the crown where no light reaches
+        const vaultGeo = (() => {
+          const n = lowPower ? 18 : 30, pos = [], nor = [], uv = [], col = [], idx = [];
+          for (let i = 0; i <= n; i++) {
+            const a = -VA + 2 * VA * i / n, x = Math.sin(a) * VR, y = VCY + Math.cos(a) * VR, k = 0.55 + 0.45 * Math.pow(Math.abs(a) / VA, 1.5);
+            [WALL_Z - 0.02, BACK_Z + 0.02].forEach((z) => { pos.push(x, y, z); nor.push(-Math.sin(a), -Math.cos(a), 0); uv.push(a * VR / 2.4, z / 2.2); col.push(k, k, k); });
+            if (i < n) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+          }
+          const g = new T.BufferGeometry();
+          g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+          g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+          return g;
+        })();
+        scene.add(new T.Mesh(vaultGeo, paint({ map: rep(rough.map, 1, 1), bumpMap: rep(rough.bump, 1, 1), bumpScale: 0.8, color: 0x44405a, vertexColors: true })));
+        // transverse ribs over every pair of pilasters
+        const ribGeo = new T.TorusGeometry(VR - 0.06, 0.12, 6, 28, 2 * VA).rotateZ(Math.PI / 2 - VA).scale(1, 1, 1.7);
+        many(ribGeo, trimMat, PZ.map((z) => [0, VCY, z, 0]));
+        // pilasters: base, fluted shaft, capital; down both sides and in the two corners of the far wall
+        const fluteTex = P.canvasTex(64, 256, (g, w, h) => {
+          g.fillStyle = '#9a96ae'; g.fillRect(0, 0, w, h);
+          const r = P.rng(2121);
+          for (let i = 0; i < 90; i++) { g.fillStyle = 'rgba(' + (r() < 0.5 ? '40,36,60' : '230,226,246') + ',' + (0.05 + r() * 0.08) + ')'; g.fillRect(r() * w, r() * h, 1 + r() * 4, 2 + r() * 14); }
+          for (let k = 0; k < 4; k++) {
+            const x = (k + 0.5) * w / 4, gr = g.createLinearGradient(x - 6, 0, x + 6, 0);
+            gr.addColorStop(0, 'rgba(24,20,40,0.55)'); gr.addColorStop(0.5, 'rgba(24,20,40,0.15)'); gr.addColorStop(1, 'rgba(250,246,255,0.35)');
+            g.fillStyle = gr; g.fillRect(x - 6, 10, 12, h - 20);
+          }
+        });
+        const pilMat = paint({ map: fluteTex, color: 0x6a6684 }, 0xb8c0ff, 0.1);
+        const pil = [];
+        PZ.forEach((z) => { pil.push([-HALF, 0, z, Math.PI / 2]); pil.push([HALF, 0, z, -Math.PI / 2]); });
+        [-1, 1].forEach((sd) => pil.push([sd * (HALF - 0.32), 0, WALL_Z, 0]));
+        const at = (list, dy, out) => list.map(([x, y, z, ry]) => [x + Math.sin(ry) * out, y + dy, z + Math.cos(ry) * out, ry]);
+        many(new T.BoxGeometry(0.42, CORN - 0.55, 0.14), pilMat, at(pil, 0.35 + (CORN - 0.55) / 2, 0.07));
+        many(new T.BoxGeometry(0.56, 0.35, 0.22), trimMat, at(pil, 0.175, 0.11));
+        many(new T.BoxGeometry(0.54, 0.08, 0.2), trimMat, at(pil, 0.39, 0.1));
+        many(new T.BoxGeometry(0.58, 0.2, 0.24), trimMat, at(pil, CORN - 0.1, 0.12));
+        many(new T.CylinderGeometry(0.035, 0.035, 0.5, 8, 1).rotateZ(Math.PI / 2), trimDark, at(pil, CORN - 0.25, 0.15));   // (the volutes of the capital, read as a roll)
+        // the cornice round the room, over a plain frieze, with a row of dentils under its lip
+        const lengthX = ROOM_W + 0.02, lengthZ = BACK_Z - WALL_Z + 0.02, midZ = (BACK_Z + WALL_Z) / 2;
+        const corniceBox = (h, d, y, mat) => {
+          [[0, WALL_Z + d / 2, lengthX, 0], [0, BACK_Z - d / 2, lengthX, 0]].forEach(([x, z, l]) => flat(new T.BoxGeometry(l, h, d), mat, x, y, z));
+          [-1, 1].forEach((sd) => flat(new T.BoxGeometry(d, h, lengthZ), mat, sd * (HALF - d / 2), y, midZ));
+        };
+        corniceBox(0.22, 0.08, CORN + 0.11, trimMat);
+        corniceBox(0.12, 0.26, CORN + 0.3, trimMat);
+        corniceBox(0.06, 0.32, CORN + 0.39, trimDark);
+        const dent = [];
+        for (let x = -HALF + 0.2; x <= HALF - 0.2; x += 0.2) { dent.push([x, CORN + 0.19, WALL_Z + 0.12, 0]); dent.push([x, CORN + 0.19, BACK_Z - 0.12, 0]); }
+        for (let z = WALL_Z + 0.2; z <= BACK_Z - 0.2; z += 0.2) { dent.push([-HALF + 0.12, CORN + 0.19, z, 0]); dent.push([HALF - 0.12, CORN + 0.19, z, 0]); }
+        many(new T.BoxGeometry(0.08, 0.08, 0.08), trimDark, dent);
+        // blind arches between the pilasters: an archivolt in relief, and the wall inside it set back in shadow
+        const archRing = (r, jamb, w, depth) => {
+          const sh = new T.Shape();
+          sh.moveTo(-r - w, 0); sh.lineTo(-r - w, jamb); sh.absarc(0, jamb, r + w, Math.PI, 0, true); sh.lineTo(r + w, 0); sh.lineTo(r, 0); sh.lineTo(r, jamb);
+          sh.absarc(0, jamb, r, 0, Math.PI, false); sh.lineTo(-r, 0); sh.closePath();
+          return new T.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1, curveSegments: 18 });
+        };
+        const bays = [];
+        [[PZ[0], PZ[1]], [PZ[1], PZ[2]], [PZ[2], PZ[3]]].forEach(([z0, z1]) => { bays.push([-HALF, DADO + 0.12, (z0 + z1) / 2, Math.PI / 2, z1 - z0]); bays.push([HALF, DADO + 0.12, (z0 + z1) / 2, -Math.PI / 2, z1 - z0]); });
+        const BAY_R = 0.72, BAY_J = 1.75;
+        const recessTex = P.canvasTex(128, 256, (g, w, h) => {
+          const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0c0a12'); gr.addColorStop(0.5, '#1c1826'); gr.addColorStop(1, '#262232');
+          g.fillStyle = gr; g.fillRect(0, 0, w, h);
+          const sg = g.createLinearGradient(0, 0, w, 0); sg.addColorStop(0, 'rgba(0,0,0,0.55)'); sg.addColorStop(0.2, 'rgba(0,0,0,0)'); sg.addColorStop(0.8, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,0.55)');
+          g.fillStyle = sg; g.fillRect(0, 0, w, h);
+        });
+        const recessShape = new T.Shape();
+        recessShape.moveTo(-BAY_R, 0); recessShape.lineTo(-BAY_R, BAY_J); recessShape.absarc(0, BAY_J, BAY_R, Math.PI, 0, true); recessShape.lineTo(BAY_R, 0); recessShape.closePath();
+        const recessGeo = new T.ShapeGeometry(recessShape, 18);
+        { const uv = recessGeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + BAY_R) / (2 * BAY_R), uv.getY(i) / (BAY_J + BAY_R)); }
+        many(recessGeo, paint({ map: recessTex, color: 0x8a8698 }), bays.map(([x, y, z, ry]) => [x + Math.sin(ry) * 0.004, y, z, ry]));
+        many(archRing(BAY_R, BAY_J, 0.11, 0.035), trimMat, bays.map(([x, y, z, ry]) => [x, y, z, ry]));
+        many(new T.BoxGeometry(2 * BAY_R + 0.36, 0.07, 0.16), trimMat, bays.map(([x, y, z, ry]) => [x + Math.sin(ry) * 0.08, y - 0.02, z, ry]));   // (each arch's sill)
+        // oak panelling at the foot of the walls, with a rail along its top
+        const dadoTex = P.canvasTex(256, 128, (g, w, h) => {
+          g.fillStyle = '#3a2216'; g.fillRect(0, 0, w, h);
+          const r = P.rng(1471);
+          for (let i = 0; i < 140; i++) { g.fillStyle = 'rgba(' + (r() < 0.5 ? '20,10,6' : '120,80,50') + ',' + (0.08 + r() * 0.12) + ')'; g.fillRect(r() * w, r() * h, 6 + r() * 40, 1); }
+          [[0.06, 0.94]].forEach(() => {
+            for (let k = 0; k < 2; k++) {
+              const x0 = k * w / 2 + 12, x1 = (k + 1) * w / 2 - 12, y0 = 18, y1 = h - 14;
+              g.fillStyle = 'rgba(90,58,34,0.6)'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+              g.fillStyle = 'rgba(255,214,160,0.22)'; g.fillRect(x0, y0, x1 - x0, 3); g.fillRect(x0, y0, 3, y1 - y0);
+              g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(x0, y1 - 3, x1 - x0, 3); g.fillRect(x1 - 3, y0, 3, y1 - y0);
+            }
+          });
+        });
+        const dadoMat = (len) => paint({ map: rep(dadoTex, len / 1.6, 1), color: 0x9a7a66 }, 0xffc890, 0.08);
+        const railMat = paint({ map: SC.tex.wood(0x4a2c1a, 5), color: 0x8a6a52 }, 0xffc890, 0.12);
+        const doorL = DOOR.x - DOOR.w - 0.16, doorR = DOOR.x + DOOR.w + 0.16;   // (the panelling stops at the door's frame)
+        [[0, WALL_Z + 0.02, lengthX, 0], [(-HALF + doorL) / 2, BACK_Z - 0.02, doorL + HALF, Math.PI], [(doorR + HALF) / 2, BACK_Z - 0.02, HALF - doorR, Math.PI]].forEach(([x, z, l, ry]) => {
+          flat(new T.BoxGeometry(l, DADO, 0.04), dadoMat(l), x, DADO / 2, z, ry);
+          flat(new T.BoxGeometry(l, 0.07, 0.09), railMat, x, DADO + 0.03, z, ry);
+        });
+        [-1, 1].forEach((sd) => {
+          flat(new T.BoxGeometry(0.04, DADO, lengthZ), dadoMat(lengthZ), sd * (HALF - 0.02), DADO / 2, midZ);
+          flat(new T.BoxGeometry(0.09, 0.07, lengthZ), railMat, sd * (HALF - 0.04), DADO + 0.03, midZ);
+        });
+        // the floor: worn boards, inside a border of flags along the walls
+        const wood0 = rep(SC.tex.wood(0x3a2418, 21), 3, 4);
         const floor = new T.Mesh(new T.PlaneGeometry(ROOM_W, BACK_Z - WALL_Z), paint({ map: wood0, color: 0x3a2a22 }));
         floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, (BACK_Z + WALL_Z) / 2); floor.receiveShadow = true; scene.add(floor);
+        const flagMat = (lx, lz) => paint({ map: rep(rough.map, lx / 1.4, lz / 1.4), bumpMap: rep(rough.bump, lx / 1.4, lz / 1.4), bumpScale: 0.6, color: 0x4a4658, polygonOffset: true, polygonOffsetFactor: -2 });
+        const BORDER = 0.5;
+        [[0, WALL_Z + BORDER / 2, ROOM_W, BORDER], [0, BACK_Z - BORDER / 2, ROOM_W, BORDER], [-HALF + BORDER / 2, midZ, BORDER, lengthZ - 2 * BORDER], [HALF - BORDER / 2, midZ, BORDER, lengthZ - 2 * BORDER]].forEach(([x, z, lx, lz]) => {
+          const m = new T.Mesh(new T.PlaneGeometry(lx, lz), flagMat(lx, lz)); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.002, z); m.receiveShadow = true; scene.add(m);
+        });
+
+        // ---- The far wall: a lime-washed panel for the picture, in a moulded stone frame with a gilt bead, and the Order's
+        // disc in the frieze over it (nothing of it ever reaches into the picture) ----
+        const lime = P.canvasTex(512, 256, (g, w, h) => {
+          g.fillStyle = '#d8d0c4'; g.fillRect(0, 0, w, h);
+          const r = P.rng(5151);
+          for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(' + (r() < 0.5 ? '120,110,100' : '255,250,240') + ',' + (0.03 + r() * 0.06) + ')'; g.beginPath(); g.ellipse(r() * w, r() * h, 8 + r() * 40, 4 + r() * 20, r() * 3, 0, Math.PI * 2); g.fill(); }
+          for (let i = 0; i < 18; i++) { g.strokeStyle = 'rgba(90,80,70,' + (0.05 + r() * 0.08) + ')'; g.lineWidth = 1; g.beginPath(); let x = r() * w, y = r() * h; g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (r() - 0.5) * 30; y += (r() - 0.3) * 18; g.lineTo(x, y); } g.stroke(); }
+        });
+        const PANEL = [PW + 0.24, PH + 0.24];
+        flat(new T.PlaneGeometry(PANEL[0], PANEL[1]), paint({ map: lime, color: 0x57504a }), 0, PY, WALL_Z + 0.006);
+        const FR = 0.13, FD = 0.07;
+        [[0, PY + PANEL[1] / 2 + FR / 2, PANEL[0] + 2 * FR, FR], [0, PY - PANEL[1] / 2 - FR / 2, PANEL[0] + 2 * FR, FR], [-PANEL[0] / 2 - FR / 2, PY, FR, PANEL[1]], [PANEL[0] / 2 + FR / 2, PY, FR, PANEL[1]]].forEach(([x, y, bw, bh]) => {
+          flat(new T.BoxGeometry(bw, bh, FD), trimMat, x, y, WALL_Z + FD / 2);
+          flat(new T.BoxGeometry(bw + (bw > bh ? 0.1 : 0.04), bh + (bh > bw ? 0.1 : 0.04), FD * 0.5), trimDark, x, y, WALL_Z + FD * 0.25);
+        });
+        const bead = paint({ color: 0x9a7432, emissive: 0x1a0e02 }, 0xffe0a0, 0.35);
+        [[0, PY + PANEL[1] / 2, PANEL[0], 0], [0, PY - PANEL[1] / 2, PANEL[0], 0], [-PANEL[0] / 2, PY, PANEL[1], 1], [PANEL[0] / 2, PY, PANEL[1], 1]].forEach(([x, y, l, v]) => {
+          const m = flat(new T.CylinderGeometry(0.018, 0.018, l + 0.036, 6).rotateZ(v ? 0 : Math.PI / 2), bead, x, y, WALL_Z + 0.03);
+          m.castShadow = false;
+        });
+        const medal = new T.Mesh(new T.CircleGeometry(0.15, 32), new T.MeshBasicMaterial({ map: SC.tex.eclipse(0xd8b060, 0x1a1420), color: 0x8a7a68, transparent: true }));
+        medal.position.set(0, CORN + 0.11, WALL_Z + 0.085); scene.add(medal);
+        const medalRim = flat(new T.TorusGeometry(0.16, 0.02, 6, 32), bead, 0, CORN + 0.11, WALL_Z + 0.085); medalRim.castShadow = false;
+        // keep the walls' own draw calls few: the frame bars, the panelling and the cornice share their materials
+        SC.bake(scene, { shallow: true });
 
         // the hole: a coin of white light in the back wall, with a brass lens set in it
         const holeGlow = glow(0xfff4dc, 1); holeGlow.scale.set(0.5, 0.5, 1); holeGlow.position.set(HOLE[0], HOLE[1], HOLE[2] - 0.16); scene.add(holeGlow);
@@ -465,6 +926,140 @@
         const darkGlass = new T.Group(); darkGlass.position.set(GLASS[0], GLASS[1], GLASS[2]); darkGlass.rotation.y = Math.PI; scene.add(darkGlass);
         solid(new T.PlaneGeometry(1.0, 2.0), new T.MeshStandardMaterial({ color: 0x6a6070, map: glassTex, roughness: 0.06, metalness: 0.3, emissive: 0xffffff, emissiveMap: glassTex, emissiveIntensity: 0.22 }), 0, 0, 0, darkGlass).castShadow = false;
         [[0, 1.05, 1.2, 0.1], [0, -1.05, 1.2, 0.1], [-0.55, 0, 0.1, 2.2], [0.55, 0, 0.1, 2.2]].forEach(([x, y, bw, bh]) => { solid(new T.BoxGeometry(bw, bh, 0.06), gilt, x, y, 0.02, darkGlass).castShadow = false; });
+
+        // the glass in a carved gilt frame: a scrolled crest over it and a small console under it
+        const crest = new T.Mesh(new T.TorusGeometry(0.3, 0.035, 6, 24, Math.PI), gilt); crest.position.set(0, 1.12, 0.03); darkGlass.add(crest);
+        [-1, 1].forEach((sd) => { const curl = new T.Mesh(new T.TorusGeometry(0.08, 0.025, 6, 14, Math.PI * 1.4), gilt); curl.position.set(sd * 0.38, 1.12, 0.03); curl.rotation.z = sd > 0 ? -0.3 : Math.PI + 0.3; darkGlass.add(curl); });
+        const console0 = new T.Mesh(new T.BoxGeometry(0.9, 0.08, 0.16), gilt); console0.position.set(0, -1.14, 0.07); darkGlass.add(console0);
+        const corbel = new T.Mesh(new T.ConeGeometry(0.12, 0.26, 4, 1), gilt); corbel.position.set(0, -1.3, 0.05); corbel.rotation.set(Math.PI, Math.PI / 4, 0); darkGlass.add(corbel);
+
+        // ---- The wall of the hole: a blocked window, its two old shutters barred shut, the hole bored through a brass plate
+        // between them; and to the left the door they came in by, ajar, with the lamp they left on the stair behind it ----
+        const oak = paint({ map: rep(SC.tex.wood(0x4a2c1a, 31), 1, 1), color: 0x6a4a38 }, 0xffc890, 0.08);
+        const iron = paint({ color: 0x1a1618 }, 0x8890b0, 0.12);
+        const WIN = { r: 0.66, sill: 1.62, jamb: 1.28 };
+        flat(archRing(WIN.r, WIN.jamb, 0.16, 0.16), trimMat, 0, WIN.sill, BACK_Z + 0.01, Math.PI);
+        flat(new T.BoxGeometry(2 * WIN.r + 0.5, 0.1, 0.26), trimMat, 0, WIN.sill - 0.05, BACK_Z - 0.12);
+        const winShape = (r) => { const sh = new T.Shape(); sh.moveTo(-r, 0); sh.lineTo(-r, WIN.jamb); sh.absarc(0, WIN.jamb, r, Math.PI, 0, true); sh.lineTo(r, 0); sh.closePath(); return sh; };
+        const shutterGeo = uvMetres(new T.ExtrudeGeometry(winShape(WIN.r - 0.025), { depth: 0.04, bevelEnabled: false, curveSegments: 18 }), 1.6, 0.7, true);   // (planks standing upright)
+        const shutterMat = paint({ map: rep(SC.tex.wood(0x4a2c1a, 31), 1, 1), color: 0x6a4a38, emissive: 0xffffff, emissiveMap: rep(SC.tex.wood(0x4a2c1a, 31), 1, 1), emissiveIntensity: 0.05 }, 0xffc890, 0.08);
+        flat(shutterGeo, shutterMat, 0, WIN.sill + 0.012, BACK_Z - 0.005, Math.PI);
+        // old shutters never quite meet: a hair of daylight runs round them and down the seam between the leaves
+        const leak = new T.MeshBasicMaterial({ color: 0xd8c8a8, toneMapped: false });
+        flat(new T.ShapeGeometry(winShape(WIN.r), 18), leak, 0, WIN.sill, BACK_Z - 0.003, Math.PI).receiveShadow = false;
+        flat(new T.PlaneGeometry(0.008, WIN.jamb + WIN.r - 0.1), leak, 0.016, WIN.sill + (WIN.jamb + WIN.r) / 2 - 0.05, BACK_Z - 0.047, Math.PI).receiveShadow = false;
+        // the seam between the leaves, the iron straps and the bar across them
+        flat(new T.BoxGeometry(0.02, WIN.jamb + WIN.r - 0.06, 0.02), iron, 0, WIN.sill + (WIN.jamb + WIN.r) / 2 - 0.03, BACK_Z - 0.05);
+        [0.25, WIN.jamb - 0.1].forEach((y) => [-1, 1].forEach((sd) => flat(new T.BoxGeometry(0.5, 0.05, 0.02), iron, sd * 0.36, WIN.sill + y, BACK_Z - 0.05)));
+        flat(new T.BoxGeometry(2 * WIN.r + 0.3, 0.08, 0.06), oak, 0, WIN.sill + 0.62, BACK_Z - 0.08);
+        [-1, 1].forEach((sd) => flat(new T.BoxGeometry(0.08, 0.16, 0.1), iron, sd * (WIN.r + 0.14), WIN.sill + 0.62, BACK_Z - 0.06));
+        const plate = flat(new T.CircleGeometry(0.2, 32), bead, HOLE[0], HOLE[1], BACK_Z - 0.048, Math.PI); plate.castShadow = false;
+        const plateRim = flat(new T.TorusGeometry(0.2, 0.014, 6, 32), bead, HOLE[0], HOLE[1], BACK_Z - 0.05); plateRim.castShadow = false;
+        // the door: an arched frame through the thickness of the wall, an oak leaf on iron hinges left a hand's breadth open
+        flat(archRing(DOOR.w, DOOR.h, 0.14, 0.42), trimMat, DOOR.x, 0, BACK_Z - 0.06, 0);
+        const doorShape = new T.Shape();
+        doorShape.moveTo(0, 0); doorShape.lineTo(0, DOOR.h); doorShape.absarc(DOOR.w, DOOR.h, DOOR.w, Math.PI, 0, true); doorShape.lineTo(2 * DOOR.w, 0); doorShape.closePath();
+        const leaf = new T.Group(); leaf.position.set(DOOR.x - DOOR.w, 0, BACK_Z + 0.05); leaf.rotation.y = 0.32; scene.add(leaf);
+        const leafGeo = uvMetres(new T.ExtrudeGeometry(doorShape, { depth: 0.07, bevelEnabled: false, curveSegments: 16 }), 1.6, 0.7, true).translate(0, 0, -0.035);
+        leaf.add(new T.Mesh(leafGeo, oak));
+        [0.4, DOOR.h - 0.3].forEach((y) => { const strap = new T.Mesh(new T.BoxGeometry(0.85, 0.06, 0.02), iron); strap.position.set(0.44, y, -0.045); leaf.add(strap); });
+        const ringH = new T.Mesh(new T.TorusGeometry(0.06, 0.012, 6, 16), iron); ringH.position.set(2 * DOOR.w - 0.16, 1.05, -0.06); leaf.add(ringH);
+        leaf.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        // beyond the door: a narrow stair going up, warm with the lamp they left at its turn. Its light is in its paint (brighter
+        // step by step towards the lamp), so none of it leaks through the walls into the dark room
+        const stair = new T.Group(); stair.position.set(DOOR.x, 0, BACK_Z); scene.add(stair);
+        const warmth = P.canvasTex(64, 256, (g, w, h) => {
+          const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, '#120806'); gr.addColorStop(0.55, '#5a2c12'); gr.addColorStop(1, '#d88a40');
+          g.fillStyle = gr; g.fillRect(0, 0, w, h);
+        });
+        const stepMat = paint({ color: 0x6a5c66, emissive: 0xffffff, emissiveMap: warmth, emissiveIntensity: 0.6 });
+        for (let k = 0; k < 10; k++) {
+          const geo = new T.BoxGeometry(1.3, 0.19, 0.3), uv = geo.attributes.uv;
+          for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, 0.12 + 0.6 * Math.pow(k / 9, 1.3));   // (each step as bright as it stands near the lamp)
+          const st = new T.Mesh(geo, stepMat); st.position.set(0, 0.095 + k * 0.19, 0.45 + k * 0.28); stair.add(st);
+        }
+        const wellGeo = new T.BoxGeometry(1.36, 5, 3.6);
+        { const uv = wellGeo.attributes.uv, ps = wellGeo.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, clamp((ps.getZ(i) + 1.8) / 3.6 * 0.7 + (ps.getY(i) + 2.5) / 5 * 0.3, 0, 1)); }
+        const well = new T.Mesh(wellGeo, paint({ color: 0x2a2028, side: T.BackSide, emissive: 0xffffff, emissiveMap: warmth, emissiveIntensity: 0.55 }));
+        well.position.set(0, 2.5, 2.1); stair.add(well);
+        const stairGlow = glow(0xffb060, 0.8); stairGlow.scale.set(0.9, 0.9, 1); stairGlow.position.set(0.45, 2.75, 2.6); stair.add(stairGlow);
+        const flame = new T.Sprite(new T.SpriteMaterial({ map: SC.tex.flame(), color: 0xffb060, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+        flame.scale.set(0.1, 0.2, 1); flame.position.set(0.5, 2.7, 2.6); stair.add(flame);
+        // a sliver of that light comes through the gap and lies across the floor
+        const sliver = new T.Mesh(new T.PlaneGeometry(0.34, 2.4), new T.MeshBasicMaterial({ map: P.canvasTex(32, 128, (g, w, h) => {
+          const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, 'rgba(255,190,120,0.9)'); gr.addColorStop(1, 'rgba(255,170,100,0)');
+          g.fillStyle = gr; g.beginPath(); g.moveTo(w * 0.35, h); g.lineTo(w * 0.65, h); g.lineTo(w, 0); g.lineTo(0, 0); g.closePath(); g.fill();
+        }), transparent: true, opacity: 0.32, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+        sliver.rotation.set(-Math.PI / 2, 0, -0.32); sliver.position.set(DOOR.x + DOOR.w - 0.3, 0.006, BACK_Z - 1.15); scene.add(sliver);
+        const doorLight = new T.PointLight(0xffa860, 0.3, 3, 2); doorLight.position.set(DOOR.x + 0.2, 1.1, BACK_Z - 0.35); scene.add(doorLight);
+
+        // ---- What the cellar keeps (the Stage Tower stores its old things here): painted flats leaning on the right wall, a
+        // costume trunk with a coil of rope and a stool on the left ----
+        // the flats stand as the stagehands left them, face to the wall: what the room sees is their backs, unbleached canvas on
+        // a timber frame with its rails and a brace
+        const flatBack = (seed, brace) => P.canvasTex(128, 256, (g, w, h) => {
+          const r = P.rng(seed);
+          g.fillStyle = '#a89878'; g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(' + (r() < 0.5 ? '70,56,40' : '220,206,180') + ',' + (0.05 + r() * 0.08) + ')'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); }
+          for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(60,44,30,' + (0.06 + r() * 0.08) + ')'; g.beginPath(); g.ellipse(r() * w, r() * h, 8 + r() * 20, 14 + r() * 40, 0, 0, Math.PI * 2); g.fill(); }
+          const rail = (x, y, ww, hh) => { g.fillStyle = '#5a3c26'; g.fillRect(x, y, ww, hh); g.fillStyle = 'rgba(255,220,170,0.18)'; g.fillRect(x, y, ww, 2); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x, y + hh - 2, ww, 2); };
+          rail(0, 0, w, 12); rail(0, h - 12, w, 12); rail(0, 0, 12, h); rail(w - 12, 0, 12, h); rail(0, h * 0.48, w, 10);
+          g.save(); g.translate(w / 2, h * 0.24); g.rotate(brace ? 0.62 : -0.62); g.fillStyle = '#5a3c26'; g.fillRect(-60, -5, 120, 10); g.restore();
+          [[14, 14], [w - 26, 14], [14, h - 26], [w - 26, h - 26]].forEach(([x, y]) => { g.fillStyle = '#2a2420'; g.fillRect(x, y, 12, 12); });   // (the iron corner plates)
+        });
+        [[3.15, 2.15, 1.3], [3.25, 2.25, 1.5], [3.35, 2.35, 1.2]].forEach(([z, hgt, wid], i) => {
+          const fl = new T.Mesh(new T.BoxGeometry(0.06, hgt + 0.6, wid), paint({ map: flatBack(300 + i, i % 2), color: 0x8a8278 }, 0xffe0b0, 0.06));
+          fl.position.set(HALF - 0.24 - i * 0.12, (hgt + 0.6) / 2 * Math.cos(0.12), z - i * 0.35); fl.rotation.z = -(0.12 - i * 0.02);   // (the tops lean on the wall) fl.castShadow = true; fl.receiveShadow = true; scene.add(fl);
+        });
+        const trunk = new T.Group(); trunk.position.set(-HALF + 0.5, 0, 1.0); trunk.rotation.y = Math.PI / 2 + 0.06; scene.add(trunk);
+        const leather = paint({ map: SC.tex.wood(0x4a1c18, 13), color: 0x8a5a50 }, 0xffc0a0, 0.1);
+        const tb = new T.Mesh(new T.BoxGeometry(1.1, 0.5, 0.6), leather); tb.position.y = 0.25; trunk.add(tb);
+        const lid = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 1.1, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), leather); lid.position.y = 0.5; lid.scale.set(1, 0.45, 1); trunk.add(lid);
+        [-0.36, 0.36].forEach((x) => { const band = new T.Mesh(new T.BoxGeometry(0.06, 0.52, 0.62), bead); band.position.set(x, 0.25, 0); trunk.add(band); const bl = new T.Mesh(new T.CylinderGeometry(0.31, 0.31, 0.06, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), bead); bl.position.set(x, 0.5, 0); bl.scale.set(1, 0.47, 1); trunk.add(bl); });
+        const lock = new T.Mesh(new T.BoxGeometry(0.12, 0.14, 0.03), bead); lock.position.set(0, 0.44, 0.31); trunk.add(lock);
+        const hemp = paint({ map: SC.tex.cloth(0x8a7650, 0x6e5c3e, 18, 4), color: 0xa08a70 }, 0xffe0b0, 0.1);
+        for (let k = 0; k < 4; k++) { const coil = new T.Mesh(new T.TorusGeometry(0.2 - k * 0.012, 0.026, 6, 24), hemp); coil.rotation.x = Math.PI / 2; coil.position.set(0.22, 0.64 + k * 0.045, 0.02); trunk.add(coil); }
+        trunk.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        const stool = new T.Group(); stool.position.set(-HALF + 0.75, 0, 2.3); scene.add(stool);
+        const seat = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.05, 16), railMat); seat.position.y = 0.48; stool.add(seat);
+        for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3; const lg = new T.Mesh(new T.CylinderGeometry(0.02, 0.025, 0.5, 6), railMat); lg.position.set(Math.cos(a) * 0.13, 0.24, Math.sin(a) * 0.13); lg.rotation.set(Math.sin(a) * 0.15, 0, -Math.cos(a) * 0.15); stool.add(lg); }
+        stool.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
+        // ---- The light of the picture itself: what falls on the wall lights the room a little, more as the lens comes true ----
+        const bounce = new T.PointLight(0xffe2c0, 0.1, 8, 2); bounce.position.set(0, PY - 0.4, WALL_Z + 2.4); scene.add(bounce);
+        // the cone of light from the hole to the wall, seen in the dust: it glows where the eye looks along its sides and fades
+        // where it looks straight through them, so it reads as a shaft and never as a sheet (only when the camera stands aside)
+        const cone = (() => {
+          // each side of the shaft is a long strip from a mouth a little wider than the hole to an edge of the picture; across
+          // it the glow fades to nothing at both long edges, along it from bright at the hole to faint at the wall
+          const c = [[-PW / 2, PY + PH / 2], [PW / 2, PY + PH / 2], [PW / 2, PY - PH / 2], [-PW / 2, PY - PH / 2]], m0 = 0.05 / PW;
+          const pos = [], ss = [], ls = [], idx = [], A = [HOLE[0], HOLE[1], HOLE[2] - 0.08], B = WALL_Z + 0.04;
+          for (let i = 0; i < 4; i++) {
+            const a = c[i], b = c[(i + 1) % 4], n = pos.length / 3;
+            [[a, 0], [b, 1]].forEach(([q, sv]) => {
+              pos.push(A[0] + q[0] * m0, A[1] + (q[1] - PY) * m0, A[2]); ss.push(sv); ls.push(0);
+              pos.push(q[0], q[1], B); ss.push(sv); ls.push(1);
+            });
+            idx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
+          }
+          const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+          g.setAttribute('s', new T.Float32BufferAttribute(ss, 1)); g.setAttribute('l', new T.Float32BufferAttribute(ls, 1)); g.setIndex(idx);
+          const m = new T.Mesh(g, new T.ShaderMaterial({
+            uniforms: { uK: { value: 0 }, uCol: { value: new T.Color(0xffe8c8) } },
+            vertexShader: 'attribute float s; attribute float l; varying float vS; varying float vL; varying float vD; void main() { vS = s; vL = l; vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+            fragmentShader: 'uniform float uK; uniform vec3 uCol; varying float vS; varying float vL; varying float vD; void main() { float across = pow(max(sin(3.14159 * clamp(vS, 0.0, 1.0)), 0.0), 1.6); float along = mix(1.0, 0.25, vL); float nearCam = smoothstep(0.4, 2.2, vD); gl_FragColor = vec4(uCol * uK * across * along * nearCam, 1.0); }',
+            transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending
+          }));
+          m.frustumCulled = false; scene.add(m);
+          return m;
+        })();
+        // fewer draws: the pieces of each prop, the frame of the glass and the irons of the shutters share their materials
+        [stair, trunk, stool, leaf, darkGlass].forEach((grp) => SC.bake(grp, { shallow: true }));
+        SC.bake(scene, { shallow: true });
+        // dust standing in the dark (the scenery kit's air, dimmed to what so little light would show)
+        const before = scene.children.length;
+        const air = SC.air(scene, { dust: lowPower ? 40 : 70, sand: 1, birds: 0, seed: 21 });
+        scene.children.slice(before).forEach((o) => { if (o.isPoints) { o.material.color.set(0x8a7c6a); o.material.size = 0.07; o.material.opacity = o.geometry.attributes.position.count > 1 ? 0.22 : 0; o.scale.set(HALF / 12, 1, (BACK_Z - WALL_Z) / 24); o.position.z = (BACK_Z + WALL_Z) / 2; } });
 
         // ---- The picture on the far wall: a soft square of light, and the city in it (seen whole only from the side) ----
         const glowCv = P.canvasTex(256, 128, (g, w, h) => {
@@ -521,8 +1116,8 @@
           }
         } catch (e) { fx = null; }
 
-        return { T, renderer, scene, camera, lowPower, beam, holeGlow, lens, wallGlow, cityPlane, cityTex, darkGlass, speaker, ghostLight, signLine,
-          H: HM, hermes: HM && HM.hermes, aurelia, fx, motes, moteAcc: 0, hMove: null, aMove: null, spot: null, sharpK: 0,
+        return { T, renderer, scene, camera, lowPower, beam, holeGlow, lens, wallGlow, cityPlane, cityTex, darkGlass, speaker, ghostLight, signLine, cone, air, bounce, stairGlow, flame, doorLight,
+          H: HM, hermes: HM && HM.hermes, aurelia, fx, motes, moteAcc: 0, hMove: null, aMove: null, spot: null, sharpK: 0, coneK: 0,
           cam: { dist: 1, tDist: 1, p: null, l: null } };
       }
 
@@ -584,7 +1179,8 @@
       function shotFor(ph) {
         if (ph === 'end') return { p: [0.2, 1.85, 1.2], l: [GLASS[0], 1.85, GLASS[2]] };
         // from the back of the room, beside the hole: the lens (fitWallFov) is chosen so the picture fills most of the stage
-        const y = PY - PH * 0.08;
+        // (and a little low: the picture hangs in the upper half of the stage, and the floor under it has room for the lens)
+        const y = PY - PH * 0.08 - 0.08 * 2 * WALL_D * Math.tan(fitWallFov() * Math.PI / 360);
         return { p: [0, y, WALL_Z + WALL_D], l: [0, y, WALL_Z] };
       }
       const WALL_D = BACK_Z - 0.7 - WALL_Z;
@@ -622,11 +1218,13 @@
         const show = !!G && !(cine && cine.active) && view.phase === 'wall' && !handMoment() && G.cam.p && Math.abs(G.cam.p[0] - G.cam.l[0]) < 0.2 && Math.abs(G.cam.p[1] - G.cam.l[1]) < 0.2;
         if (!G) return;
         el.picture.classList.toggle('is-away', !show);
-        if (!show) return;
+        if (!show) { lensShow(false); return; }
         G.camera.updateMatrixWorld();
         const T = G.T, a = new T.Vector3(-PW / 2, PY + PH / 2, WALL_Z + 0.03).project(G.camera), b = new T.Vector3(PW / 2, PY - PH / 2, WALL_Z + 0.03).project(G.camera);
         const w = el.stage.clientWidth, h = el.stage.clientHeight;
         const x0 = (a.x + 1) / 2 * w, y0 = (1 - a.y) / 2 * h, x1 = (b.x + 1) / 2 * w, y1 = (1 - b.y) / 2 * h;
+        placeLens(x0, y0, x1 - x0, y1 - y0, w, h);
+        lensShow(true);
         const key = [x0, y0, x1 - x0, y1 - y0].map((v) => v.toFixed(1)).join(',');
         if (key === view.rect) return;
         view.rect = key;
@@ -659,6 +1257,20 @@
         G.beam.intensity = 0.3 + 0.45 * G.sharpK + 0.5 * flash;
         G.wallGlow.material.opacity = 0.08 + 0.16 * G.sharpK + 0.18 * flash;
         G.holeGlow.material.opacity = 0.9 + (rm ? 0 : 0.1 * Math.sin(t * 3));
+        // the room answers the picture: the light it throws back, and the cone in the dust (only when the camera stands aside from it)
+        G.bounce.intensity = 0.05 + 0.2 * G.sharpK + 0.15 * flash;
+        // (and it fades where the camera grazes one of its sides, which would show as a sheet and not as light)
+        const cp = G.camera.position, u = clamp((HOLE[2] - cp.z) / (HOLE[2] - WALL_Z), 0.02, 1);
+        const d = Math.max(Math.abs(cp.x - HOLE[0]) / (PW / 2 * u), Math.abs(cp.y - (HOLE[1] + (PY - HOLE[1]) * u)) / (PH / 2 * u));
+        const graze = ease(clamp((d - 0.75) / 0.2, 0, 1)) * (1 - ease(clamp((d - 1.05) / 0.3, 0, 1)));
+        const aside = ((cine && cine.active) || view.phase !== 'wall') ? 1 - graze : 0;
+        G.coneK += (aside - G.coneK) * Math.min(1, dt * 3);
+        G.cone.material.uniforms.uK.value = G.coneK * (0.08 + 0.1 * G.sharpK);
+        // the lamp left on the stair breathes
+        const lamp = rm ? 1 : 0.88 + 0.08 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 17.1 + 1);
+        G.doorLight.intensity = 0.3 * lamp; G.stairGlow.material.opacity = 0.7 * lamp;
+        G.flame.scale.set(0.1, 0.2 * (rm ? 1 : 0.9 + 0.12 * Math.sin(t * 9)), 1);
+        G.air.update(t, dt, rm);
         // the 3D city follows the ring too (it is seen whole when the camera is not square to the wall)
         G.cityTex.rotation = -angle * Math.PI / 180;
         G.cityPlane.material.opacity = view.phase === 'wall' && !(cine && cine.active) && !handMoment(now) ? 0 : 0.55 + 0.3 * G.sharpK;
@@ -788,6 +1400,7 @@
         set(HOWTO_KEY, 'seen');
         const target = focusTarget();
         if (target && modal.style.display !== 'none') target.focus({ preventScroll: true });
+        teach();
       }
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
       const hb = $('btn-camera-howto-back'), hn = $('btn-camera-howto-next'), hs = $('btn-camera-howto-skip');
@@ -847,6 +1460,9 @@
         if (G && 'ResizeObserver' in window && !el.stage.__cameraFit) { el.stage.__cameraFit = true; new ResizeObserver(fit).observe(el.stage); }
         fit();
         view.snapNext = true; view.sharpT = 0; view.pickT = 0; view.foundT = 0; view.phase = ''; view.rect = '';
+        stopCoast(); gs.id = null; gs.openT = performance.now(); gs.box = null; gs.shown = true; lensShow(false);
+        if (gs.el) gs.el.classList.remove('is-grabbed', 'is-ghost', 'is-teach');
+        if (gs.tip) gs.tip.classList.remove('is-on');
         if (G) { G.cam.p = null; G.spot = null; G.hMove = null; G.aMove = null; G.sharpK = isDone() ? 1 : 0; }
         if (el.picture) el.picture.classList.remove('is-tremble');
         if (el.fade) el.fade.classList.remove('is-on');
@@ -858,8 +1474,11 @@
         }
         render();
         syncWorld();
+        seatCheck(false);
+        flatLens();
         const finishOpen = () => {
           if (get(HOWTO_KEY) !== 'seen' && !isDone()) { showHowto(0); return; }
+          teach();
           const target = focusTarget();
           if (target) setTimeout(() => { if (modal.style.display !== 'none') target.focus({ preventScroll: true }); }, 60);
         };
@@ -875,6 +1494,7 @@
         if (modal.style.display === 'none') return;
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         if (cine && cine.active) cine.skip();
+        stopCoast(); clearTimeout(gs.ghostT);
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         clearTimeout(rewardTimer);
         if (reward) reward.hide(true);
@@ -975,6 +1595,15 @@
           return [Math.round(r.left + (a.x + 1) / 2 * r.width), Math.round(r.top + (1 - a.y) / 2 * r.height), Math.round((b.x - a.x) / 2 * r.width), Math.round((a.y - b.y) / 2 * r.height)];
         },
         frames: (n) => { for (let i = 0; i < (n || 1); i++) drawFrame(performance.now() + i * 33, 1 / 30); },
+        // the lens in the scene: where it is on the screen, and what her hand is doing to it
+        lens: () => {
+          const r = gs.el ? gs.el.getBoundingClientRect() : null;
+          return {
+            rect: r ? [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] : null,
+            shown: !!gs.shown, held: gs.id != null, coasting: !!gs.raf, vel: +gs.vel.toFixed(1), seat: gs.seat < 0 ? null : DETENTS[gs.seat],
+            seen: get(GESTURE_KEY) === 'true', teaching: !!(gs.el && gs.el.classList.contains('is-teach')), ghost: !!(gs.el && gs.el.classList.contains('is-ghost')), slides: gs.slides
+          };
+        },
         settle: () => { view.sharpT = 0; view.foundT = 0; view.snapNext = true; syncWorld(); }
       };
     })();

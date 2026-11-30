@@ -1,0 +1,137 @@
+  <div class="chasm-modal-backdrop" id="modal-hall-of-mirrors" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="mirrors-modal-title">
+    <div class="chasm-workbench-window chasm3d-window mirrors3d-window">
+      <div class="map-frame-corner corner-tl"></div>
+      <div class="map-frame-corner corner-tr"></div>
+      <div class="map-frame-corner corner-bl"></div>
+      <div class="map-frame-corner corner-br"></div>
+
+      <div class="chasm-header-bar">
+        <div class="chasm-header-title-wrap">
+          <span class="chasm-header-icon">🪞</span>
+          <div>
+            <div class="chasm-header-title" id="mirrors-modal-title">The Hall of Mirrors · Station 26</div>
+            <div class="chasm-header-subtitle">Tower III · Twenty Venetian Paces · page “The Hall of Mirrors”</div>
+          </div>
+        </div>
+        <button type="button" class="chasm-close-btn" id="btn-close-mirrors" title="Close" aria-label="Close The Hall of Mirrors">✕</button>
+      </div>
+
+      <div class="chasm3d-body">
+        <div class="chasm3d-stage" id="mirrors3d-stage" tabindex="-1" role="application" aria-roledescription="hall" aria-label="The Hall of Mirrors. The arrow keys move Hermes one bay north, east, south or west." aria-describedby="mirrors-read-west">
+          <canvas id="mirrors3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
+          <div class="chasm3d-flat" aria-hidden="true"><img src="./assets/thumbnails/hall_of_mirrors_preview.webp" alt=""></div>
+          <div class="mirrors3d-labels" id="mirrors3d-labels" aria-hidden="true"></div>
+          <div class="chasm3d-hud">
+            <div class="mirrors3d-map">
+              <svg class="mirrors-plan" id="mirrors-plan" viewBox="-34 -22 436 196" role="img" aria-label="The plan of the hall, as on the page."></svg>
+            </div>
+            <div class="chasm3d-status">
+              <div class="chasm3d-clock" id="mirrors3d-status">Pace 0 of 20 · the West gate</div>
+            </div>
+          </div>
+          <div class="mirrors3d-pace" id="mirrors3d-pace" role="img" aria-label="Pace 0 of 20">
+            <span class="mirrors3d-pace-text" id="mirrors3d-pace-text">Pace 0 of 20</span>
+            <span class="mirrors3d-pace-ticks" id="mirrors3d-pace-ticks" aria-hidden="true"></span>
+            <span class="mirrors3d-pace-scale" aria-hidden="true">Scala di Venti Passi Veneziani</span>
+          </div>
+          <div class="mirrors3d-pad" id="mirrors3d-pad" role="group" aria-label="Send Hermes one bay">
+            <button type="button" class="mirrors3d-padbtn is-n" data-dir="N" aria-label="North (up the page)">▲</button>
+            <button type="button" class="mirrors3d-padbtn is-w" data-dir="W" aria-label="West (left)">◀</button>
+            <button type="button" class="mirrors3d-padbtn is-e" data-dir="E" aria-label="East (right)">▶</button>
+            <button type="button" class="mirrors3d-padbtn is-s" data-dir="S" aria-label="South (down the page)">▼</button>
+          </div>
+          <div class="chasm3d-subtitle" id="mirrors3d-subtitle" role="status" aria-live="polite"></div>
+          <div class="chasm3d-fade" id="mirrors3d-fade"></div>
+        </div>
+
+        <div class="chasm3d-panel" data-calm="🕯|🪞">
+          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice" id="mirrors-dispatch-text" role="status" aria-live="polite"></div>
+          <div class="mirrors-speaker" id="mirrors-speaker"></div>
+
+          <div class="laby3d-sigil mirrors-part" id="mirrors-west">
+            <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="24A" data-open="page" aria-haspopup="dialog" title="See the printed page The Hall of Mirrors"><span class="pill-icon">📖</span> The Hall of Mirrors</span></div>
+            <div class="chasm3d-where">I · The west half: from the West gate to the silver axis, by candle and by shadow</div>
+            <p class="mirrors-read" id="mirrors-read-west" aria-live="polite"></p>
+            <div class="mirrors-actions">
+              <button type="button" class="chasm3d-btn mirrors-replay" id="btn-mirrors-replay" hidden>👣 Walk the paces you know</button>
+              <button type="button" class="chasm3d-btn" id="btn-mirrors-gate" hidden>↺ Back to the West gate</button>
+            </div>
+            <div class="monolith-feedback" id="mirrors-west-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="laby3d-game mirrors-part is-locked" id="mirrors-east">
+            <div class="chasm3d-where">II · The east half: from the silver axis to the inner chamber, without the lanterns</div>
+            <p class="mirrors-read" id="mirrors-read-east" aria-live="polite"></p>
+            <div class="mirrors-actions">
+              <button type="button" class="chasm3d-btn mirrors-replay" id="btn-mirrors-replay-east" hidden>👣 Walk the paces you know</button>
+              <button type="button" class="chasm3d-btn" id="btn-mirrors-gate-east" hidden>↺ Back to the West gate</button>
+              <button type="button" class="chasm3d-btn mirrors-compass" id="btn-mirrors-compass" hidden>🎒 Hand Hermes something from the satchel</button>
+            </div>
+            <div class="monolith-feedback" id="mirrors-east-feedback" role="status" aria-live="polite"></div>
+            <p class="monolith-lock-note">Opens when Hermes reaches the silver axis.</p>
+          </div>
+          <div class="laby-hint" id="mirrors-hint" style="display: none;"></div>
+
+          <div class="chasm-victory-card" id="mirrors-victory" style="display: none;">
+            <div class="chasm-victory-title"><span>🪞</span><span>The Chamber Is Open</span></div>
+            <div class="chasm-victory-text" id="mirrors-victory-text"></div>
+            <div class="masks-fragment-row">
+              <svg class="masks-fragment" id="mirrors-fragment-svg" viewBox="0 0 100 100" role="img" aria-label="Fragment VII of the mirror of Tower III, with a roof of green copper under snow in it."></svg>
+              <div>
+                <strong class="masks-fragment-name">Fragment VII</strong>
+                <span>Seven ninths of the mirror of Tower III. Across the threshold, a golden feather: the twin of the one in the satchel.</span>
+              </div>
+            </div>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-mirrors-reward">🏆 See your reward</button>
+          </div>
+          <button type="button" class="chasm3d-btn chasm3d-help" id="btn-mirrors-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
+
+          <details class="chasm3d-laws">
+            <summary>The Hall</summary>
+            <ul class="laby-rules">
+              <li>Twenty Venetian paces from the West gate to the inner chamber, and not one more. On the twentieth pace Hermes must stand in the chamber, or he goes back to the gate to count again.</li>
+              <li>“At each mirrored alcove, reject the path that duplicates your candle. Follow only the corridor where your shadow walks ahead of you.”</li>
+              <li>“Never trust the corridor that reflects your own eyes; the true path reflects only the lanterns behind you.”</li>
+              <li>“Where the glass lies, the compass remembers.”</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="chasm3d-howto" id="mirrors3d-howto" hidden role="region" aria-label="How to play">
+        <div class="chasm3d-howto-card">
+          <div class="chasm3d-howto-count" id="mirrors3d-howto-count">1 of 4</div>
+          <div class="chasm3d-howto-dots" id="mirrors3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <section class="chasm3d-howto-page" data-page="0">
+            <h3>What you are doing</h3>
+            <p>Hermes and Aurelia stand in the West gate of a <strong>hall of mirrors</strong>: corridors of stone and silvered glass.</p>
+            <p>Bring Hermes to the <strong>inner chamber</strong> on the east side in exactly <strong>twenty paces</strong>, the Order's count.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="1" hidden>
+            <h3>Walking</h3>
+            <ol class="chasm3d-howto-steps">
+              <li>Use the <strong>arrow keys</strong>, the pad in the corner, or tap a <strong>ring of light</strong> next to Hermes. Up is north, as on the page.</li>
+              <li>Each step from one bay to the next is a pace. Bumping into glass or stone costs no pace.</li>
+              <li>If the twentieth pace does not end in the chamber, Hermes walks back to the gate. <strong>Walk the paces you know</strong> takes him back over the right paces you have found.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="2" hidden>
+            <h3>Reading the glass</h3>
+            <p>Glass gives back a <strong>second Hermes with a second candle</strong>: that way is shut. An open way gives back nothing.</p>
+            <p>In the west half, the lanterns light <strong>behind</strong> Hermes as he walks, and his <strong>shadow</strong> falls ahead of him. The panel also says, in words, what the glass shows round him.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="3" hidden>
+            <h3>The page</h3>
+            <p>The page <strong>“The Hall of Mirrors”</strong> has the plan of the hall, its silver axis down the middle, and the Order's rules. The little plan in the corner draws the same walls, and the trail of every pace.</p>
+            <p>The east half will be harder. Hints wait under <em>Ask Hermes</em>.</p>
+          </section>
+          <div class="chasm3d-howto-nav">
+            <button type="button" class="chasm3d-btn" id="btn-mirrors-howto-back">← Back</button>
+            <button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-mirrors-howto-next">Next →</button>
+          </div>
+          <button type="button" class="chasm3d-howto-skip" id="btn-mirrors-howto-skip">Skip, I know how to play</button>
+        </div>
+      </div>
+    </div>
+  </div>

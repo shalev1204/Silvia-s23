@@ -110,6 +110,9 @@
 /* the star and the two glyphs share one row, so the whole reward fits a laptop screen */
 .oracle-reward .drw-relics { grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
 .oracle-reward .drw-pic, .oracle-reward .drw-pic img { width: 108px; height: 108px; }
+.rw-glyphbox { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 10px; padding: 8px 10px; border-radius: 16px; background: rgba(20, 12, 6, 0.5); border: 1.5px solid rgba(253, 230, 138, 0.3); }
+.rw-glyphbox .rw-label { margin: 0; }
+.rw-glyphbox .rw-glyph figcaption span, .rw-glyphbox .rw-glyph figcaption u { color: #f3d9a8; }
 .oracle-rw-glyphbox { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 8px 10px; border-radius: 16px; background: rgba(20, 12, 6, 0.5); border: 1.5px solid rgba(253, 230, 138, 0.3); }
 .oracle-rw-glyphbox .rw-label { margin: 0; }
 .oracle-rw-glyphbox .rw-glyph figcaption span, .oracle-rw-glyphbox .rw-glyph figcaption u { color: #f3d9a8; }

@@ -1,0 +1,150 @@
+  <!-- ===================================================================
+       STATION 28: THE STAGE OF THE MIRROR SPEAKER (Tower III, Stage Path · node 48)
+       The printed page “The Stage of the Mirror Speaker” (26A) shows the stage, the great Venetian frame and the liturgy.
+       Part I: the eight fragments she won rest on the velvet ledge of the frame; she lays each back in its gap, in the order
+       she won them, guided by the drawing each holds. Part II: the Mirror Speaker's reflection gives the ninth, laid last.
+       Part III: the restored glass shows a house in the snow; she counts the five arches of its loggia and the glass speaks its name.
+       The name is never written in this markup: the station writes it at run time.
+       =================================================================== -->
+  <div class="chasm-modal-backdrop" id="modal-mirror-stage" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="mstage-modal-title">
+    <div class="chasm-workbench-window chasm3d-window mstage3d-window">
+      <div class="map-frame-corner corner-tl"></div>
+      <div class="map-frame-corner corner-tr"></div>
+      <div class="map-frame-corner corner-bl"></div>
+      <div class="map-frame-corner corner-br"></div>
+
+      <div class="chasm-header-bar">
+        <div class="chasm-header-title-wrap">
+          <span class="chasm-header-icon">🪞</span>
+          <div>
+            <div class="chasm-header-title" id="mstage-modal-title">The Stage of the Mirror Speaker · Station 28</div>
+            <div class="chasm-header-subtitle">Tower III · The Nine Pieces and the Restored Glass · page “The Stage of the Mirror Speaker”</div>
+          </div>
+        </div>
+        <button type="button" class="chasm-close-btn" id="btn-close-mstage" title="Close" aria-label="Close The Stage of the Mirror Speaker">✕</button>
+      </div>
+
+      <div class="chasm3d-body">
+        <div class="chasm3d-stage" id="mstage3d-stage" tabindex="-1">
+          <canvas id="mstage3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
+          <div class="chasm3d-flat" aria-hidden="true"><img src="./assets/thumbnails/mirror_stage_preview.webp" alt=""></div>
+          <div class="chasm3d-hud">
+            <div class="chasm3d-status">
+              <div class="chasm3d-clock" id="mstage3d-status">The mirror waits</div>
+            </div>
+          </div>
+          <div class="mstage-intercept" id="mstage-intercept" hidden>
+            <div class="mstage-intercept-tag"><span aria-hidden="true">⊖</span> STATIC ON THE LINE · UNKNOWN SENDER</div>
+            <p class="mstage-intercept-text" id="mstage-intercept-text"></p>
+          </div>
+          <div class="chasm3d-subtitle" id="mstage3d-subtitle" role="status" aria-live="polite"></div>
+          <div class="chasm3d-fade" id="mstage3d-fade"></div>
+        </div>
+
+        <div class="chasm3d-panel" data-calm="🪞|✦|🏛">
+          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice" id="mstage-dispatch-text" role="status" aria-live="polite"></div>
+          <div class="mstage-speaker" id="mstage-speaker"></div>
+
+          <div class="laby3d-game" id="mstage-tray-step">
+            <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="26A" data-open="page" aria-haspopup="dialog" title="See the printed page The Stage of the Mirror Speaker"><span class="pill-icon">📖</span> The Stage of the Mirror Speaker</span></div>
+            <div class="chasm3d-where">I · The eight pieces: lay each one back in its gap, in the order you won them</div>
+            <div class="monolith-game-inner">
+              <p class="mstage-next" id="mstage-next" aria-live="polite"></p>
+              <div class="mstage-pieces" id="mstage-pieces" role="group" aria-label="The pieces on the velvet ledge, by the drawing each holds"></div>
+              <div class="monolith-feedback" id="mstage-tray-feedback" role="status" aria-live="polite"></div>
+            </div>
+            <div class="monolith-lock-note">The frame is waiting.</div>
+          </div>
+
+          <div class="laby3d-game is-locked" id="mstage-ninth-step">
+            <div class="chasm3d-where">II · The ninth piece: the last piece of the mirror, laid last</div>
+            <div class="monolith-game-inner">
+              <p class="mstage-lead" id="mstage-ninth-lead"></p>
+              <button type="button" class="chasm3d-btn is-way mstage-ninth-btn" id="btn-mstage-ninth">🪞 Lay the ninth piece</button>
+              <div class="monolith-feedback" id="mstage-ninth-feedback" role="status" aria-live="polite"></div>
+            </div>
+            <div class="monolith-lock-note">Lay the eight pieces you carried first.</div>
+          </div>
+
+          <div class="laby3d-game is-locked" id="mstage-arches-step">
+            <div class="chasm3d-where">III · The five arches: count the arches of the loggia in the restored glass</div>
+            <div class="monolith-game-inner">
+              <p class="mstage-lead">Your page asks you to count the five arches of the loggia in the restored reflection. Touch each of them in the glass, once, or use the arches below.</p>
+              <div class="mstage-facade" id="mstage-facade" role="group" aria-label="The front of the house in the glass: the upper row of arches and the doors below them"></div>
+              <div class="mstage-count" id="mstage-count" role="img" aria-label="No arch counted yet"><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="monolith-feedback" id="mstage-arches-feedback" role="status" aria-live="polite"></div>
+            </div>
+            <div class="monolith-lock-note">Make the mirror whole first.</div>
+          </div>
+
+          <div class="mstage-liturgy" id="mstage-liturgy">
+            <div class="mstage-liturgy-title">The words of the ceremony</div>
+            <ol class="mstage-liturgy-lines" id="mstage-liturgy-lines"></ol>
+          </div>
+          <div class="laby-hint" id="mstage-hint" style="display: none;"></div>
+
+          <div class="drw-done" id="mstage-victory" style="display: none;">
+            <div class="drw-done-title">✦ The mirror is whole</div>
+            <div class="mstage-name" id="mstage-name" aria-live="polite"></div>
+            <div class="chasm-victory-text" id="mstage-victory-text"></div>
+            <div class="masks-fragment-row">
+              <img class="mstage-fragment" src="./assets/items/item_mirror_fragment_9.svg" alt="Fragment IX of the mirror of Tower III, with a great door under the middle arch in it, open, with light inside." width="96" height="96">
+              <div>
+                <strong class="masks-fragment-name">Fragment IX</strong>
+                <span>The last ninth of the mirror of Tower III, given by the Mirror Speaker and laid by your hand.</span>
+              </div>
+            </div>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-mstage-reward">🏆 See your reward</button>
+          </div>
+          <button type="button" class="chasm3d-btn chasm3d-help" id="btn-mstage-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
+
+          <details class="chasm3d-laws">
+            <summary>The Stage</summary>
+            <ul class="laby-rules">
+              <li>At the top of Tower III, a stage of old boards, footlights and velvet. In the middle stands the mirror of the tower, in a great gilt frame, broken into nine.</li>
+              <li>Each room of the Stage Path kept one piece in its niche. Each piece holds a small drawing, a part of what the whole glass shows.</li>
+              <li>The pieces go back in the order the rooms gave them, from Gap I at the top right, round the glass, to Gap IX.</li>
+              <li>A piece in the wrong gap slides back onto the velvet. Nothing is lost.</li>
+              <li>The page “The Stage of the Mirror Speaker” says what to count once the glass is whole.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="chasm3d-howto" id="mstage3d-howto" hidden role="region" aria-label="How to play">
+        <div class="chasm3d-howto-card">
+          <div class="chasm3d-howto-count" id="mstage3d-howto-count">1 of 4</div>
+          <div class="chasm3d-howto-dots" id="mstage3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <section class="chasm3d-howto-page" data-page="0">
+            <h3>What you are doing</h3>
+            <p>Hermes and Aurelia stand on the <strong>stage</strong> at the top of Tower III. Before them, in a great gilt frame, is the mirror of the tower, broken into <strong>nine</strong>.</p>
+            <p>The eight pieces you won, room by room, rest on the velvet ledge of the frame. Put the mirror back together.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="1" hidden>
+            <h3>Lay the pieces</h3>
+            <ol class="chasm3d-howto-steps">
+              <li>One gap <strong>glows gold</strong>: it is the next. Its label names the room that kept its piece.</li>
+              <li>Each piece on the velvet holds a small <strong>drawing</strong>. Pick the one that room gave you: click or tap it on the ledge, or use the pieces in the panel.</li>
+              <li>A wrong piece slides back. Nothing is lost.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="2" hidden>
+            <h3>The ninth piece</h3>
+            <p>When the eight are in, the last piece comes from the <strong>Mirror Speaker</strong>. Watch the mirror at the side of the stage.</p>
+            <p>Lay the ninth piece last, in the last gap.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="3" hidden>
+            <h3>The whole glass</h3>
+            <p>The whole mirror shows something new. Your page, <strong>“The Stage of the Mirror Speaker”</strong>, says what to count in it.</p>
+            <p>Touch what you count in the glass, or use the buttons in the panel. Hints wait under <em>Ask Hermes</em>.</p>
+          </section>
+          <div class="chasm3d-howto-nav">
+            <button type="button" class="chasm3d-btn" id="btn-mstage-howto-back">← Back</button>
+            <button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-mstage-howto-next">Next →</button>
+          </div>
+          <button type="button" class="chasm3d-howto-skip" id="btn-mstage-howto-skip">Skip, I know how to play</button>
+        </div>
+      </div>
+    </div>
+  </div>

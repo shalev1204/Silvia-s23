@@ -64,9 +64,15 @@
         'modal-solstice-arch': { name: 'courtyard of rays', wind: [0.2, 1200, 0.6, 0.05], drone: [0.045, 146.83, 220], music: 'desertAdventureArch' },
         'modal-polybius-stele': { name: 'tower in flames', rumble: [0.22, 280], crackle: [0.2, 2.6], music: 'desertAdventureFire' },
         'modal-oracle-horizon': { name: 'inner chamber', wind: [0.1, 600, 0.8, 0.04], drone: [0.08, 73.42, 146.83, 220], music: 'desertAdventureOracle' },
-        'modal-masks-gate': { name: 'theatre gate', wind: [0.1, 500, 0.9, 0.03], drone: [0.11, 65.4, 98], crackle: [0.07, 0.5], music: 'stage' },
-        'modal-camera-obscura': { name: 'dark room', wind: [0.05, 380, 1.1, 0.02], drone: [0.1, 55, 82.4], drips: [0.14, 0.35] },
-        'modal-whispering-gallery': { name: 'stone gallery', wind: [0.04, 700, 0.9, 0.02], drone: [0.05, 73.4, 110], drips: [0.08, 0.2], music: 'stage' },
+        'modal-masks-gate': { name: 'theatre gate', wind: [0.1, 500, 0.9, 0.03], drone: [0.11, 65.4, 98], crackle: [0.07, 0.5], music: 'stage', track: 'masks_gate' },
+        'modal-camera-obscura': { name: 'dark room', wind: [0.05, 380, 1.1, 0.02], drone: [0.1, 55, 82.4], drips: [0.14, 0.35], track: 'camera_obscura' },
+        'modal-whispering-gallery': { name: 'stone gallery', wind: [0.04, 700, 0.9, 0.02], drone: [0.05, 73.4, 110], drips: [0.08, 0.2], music: 'stage', track: 'whispering_gallery' },
+        'modal-automaton-orchestra': { name: 'music room', drone: [0.05, 87.31, 130.81], music: 'stage', track: 'automaton_orchestra' },
+        'modal-fly-tower': { name: 'fly tower', drone: [0.05, 65.4, 98], drips: [0.05, 0.15], music: 'stage', track: 'fly_tower' },
+        'modal-kaleidoscope-lantern': { name: 'the lantern gallery', drone: [0.05, 65.4, 98], drips: [0.04, 0.12], music: 'stage', track: 'kaleidoscope_lantern' },
+        'modal-mirror-stage': { name: 'empty stage', drone: [0.05, 61.7, 92.5], drips: [0.03, 0.1], music: 'stage', track: 'mirror_stage' },
+        'modal-shadow-theatre': { name: 'shadow theatre', drone: [0.04, 55, 82.4], drips: [0.03, 0.1], music: 'stage', track: 'shadow_theatre' },
+        'modal-hall-of-mirrors': { name: 'hall of mirrors', drone: [0.045, 73.4, 110], drips: [0.04, 0.12], music: 'stage', track: 'hall_of_mirrors' },
         // Field Wire sits last so any open station modal keeps priority over the chat ambience
         'wire-ambient-probe': { name: 'the wire', wind: [0.13, 520, 0.7, 0.04], drone: [0.045, 73.42, 110], music: 'wireDawn' }
       };
@@ -75,7 +81,7 @@
       var HUB_BEDS = {
         constellation: { name: 'constellation hub', music: 'hubMondstadt' },
         desert: { name: 'desert hub', music: 'hubLiyue' },
-        stage: { name: 'stage hub', music: 'hubFontaine' }
+        stage: { name: 'stage hub', music: 'hubFontaine', track: 'stage_hub', trackLevel: 2.0 }
       };
       var WIRE_MOOD_BEDS = {
         dawn:  { name: 'the wire', wind: [0.13, 520, 0.7, 0.04], drone: [0.045, 73.42, 110], music: 'wireDawn' },
@@ -83,7 +89,14 @@
         dusk:  { name: 'the wire', wind: [0.14, 380, 1.0, 0.04, true], drone: [0.05, 65.41, 98], music: 'wireDusk' },
         night: { name: 'the wire', wind: [0.10, 420, 0.8, 0.03], drone: [0.05, 98, 147], music: 'wireNight' },
         fire:  { name: 'the wire', wind: [0.08, 360, 0.9, 0.03], rumble: [0.11, 280], crackle: [0.14, 1.8], drone: [0.055, 65.41, 98], music: 'wireFire' },
-        lamp:  { name: 'the wire', wind: [0.06, 540, 0.9, 0.02], drips: [0.07, 0.22], drone: [0.055, 87.31, 130.81], music: 'wireLamp' }
+        lamp:  { name: 'the wire', wind: [0.06, 540, 0.9, 0.02], drips: [0.07, 0.22], drone: [0.055, 87.31, 130.81], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 },
+        // Tower III is indoors: no wind on the line, only the room (hub/css/stage-frame.css gives each its light)
+        velvet:    { name: 'the wire', drips: [0.03, 0.1], drone: [0.05, 87.31, 130.81], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 },
+        ropes:     { name: 'the wire', drips: [0.05, 0.16], drone: [0.055, 65.41, 98], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 },
+        linen:     { name: 'the wire', drone: [0.045, 73.42, 110], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 },
+        glass:     { name: 'the wire', drips: [0.04, 0.12], drone: [0.04, 110, 164.81], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 },
+        prism:     { name: 'the wire', drone: [0.045, 98, 146.83], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 },
+        limelight: { name: 'the wire', drone: [0.05, 87.31, 130.81, 174.61], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 }
       };
 
       var ctx = null, master = null, noise = null, verb = null, fxBus = null, current = null, currentWireMood = null, currentGatesMode = null, bed = null;
@@ -256,13 +269,71 @@
         };
       }
 
+      // ---- A recorded bed (assets/audio/stage/music/<name>.mp3, put there by scratch/utils/stage_assets_install.py): the Stage Path
+      // has its own score. It has the shape of a composed song (mix, level, tick, stop), so hush and ducking work the same. It loops
+      // with a crossfade of its own, so the seam of an MP3 is never heard; until the file is in (or if it never comes) the composed
+      // song `fallback` plays instead. Only two decoded tracks are kept: one is some thirty megabytes of memory.
+      var TRACKS = './assets/audio/stage/music/', TRACK_XFADE = 2.6, tracks = {}, trackOrder = [], trackAsked = {};
+      function loadTrack(name, done) {
+        if (tracks[name]) { done(true); return; }
+        if (trackAsked[name]) { trackAsked[name].push(done); return; }
+        trackAsked[name] = [done];
+        var finish = function (ok) { var q = trackAsked[name] || []; delete trackAsked[name]; q.forEach(function (f) { f(ok); }); };
+        fetch(TRACKS + name + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+          .then(function (b) { return new Promise(function (ok, no) { ctx.decodeAudioData(b, ok, no); }); })
+          .then(function (buf) {
+            tracks[name] = buf; trackOrder.push(name);
+            while (trackOrder.length > 2) delete tracks[trackOrder.shift()];
+            finish(true);
+          }).catch(function () { finish(false); });
+      }
+      function recorded(name, out, level, fallback) {
+        var mix = ctx.createGain(), live = true, sources = [], next = 0, started = false, other = null, song;
+        mix.gain.value = 0.0001;
+        mix.connect(out);
+        function startAt(t) {
+          var buf = tracks[name];
+          if (!buf) return;
+          var src = ctx.createBufferSource(), g = ctx.createGain(), dur = buf.duration, x = Math.min(TRACK_XFADE, dur / 4);
+          src.buffer = buf; src.connect(g); g.connect(mix);
+          g.gain.setValueAtTime(started ? 0 : 1, t);
+          if (started) g.gain.linearRampToValueAtTime(1, t + x);
+          g.gain.setValueAtTime(1, t + dur - x);
+          g.gain.linearRampToValueAtTime(0, t + dur);
+          src.start(t); src.stop(t + dur + 0.1);
+          sources.push(src);
+          if (sources.length > 3) sources.shift();
+          next = t + dur - x;
+          started = true;
+        }
+        song = {
+          mix: mix, level: level, track: name,
+          tick: function () {
+            if (!live) return;
+            if (other) { other.tick(); return; }
+            if (!ctx || ctx.state !== 'running' || !tracks[name]) return;
+            if (!started) {
+              startAt(ctx.currentTime + 0.05);
+              if (!(hushed || autoDucked)) { mix.gain.setValueAtTime(0.0001, ctx.currentTime); mix.gain.linearRampToValueAtTime(level, ctx.currentTime + 1.2); }
+            } else if (ctx.currentTime > next - 1) startAt(Math.max(next, ctx.currentTime + 0.05));
+          },
+          stop: function () { live = false; sources.forEach(function (n) { try { n.stop(); } catch (e) {} }); }
+        };
+        loadTrack(name, function (ok) {
+          if (!live || ok || !fallback) return;
+          other = fallback(mix);   // the file never came: the composed song plays through the same gain
+          if (other) { mix.gain.value = hushed || autoDucked ? 0.0001 : 1; song.level = 1; }
+        });
+        return song;
+      }
+
       // ---- One bed: every part feeds the bed's own gain, which fades in and out
       // Continuous white-noise layers (wind, rumble, crackle) are intentionally omitted so the music stays crystal clear.
       function build(def) {
         var out = ctx.createGain(), stops = [], timers = [];
         out.gain.value = 0;
         out.connect(master);
-        if (def.drone) {
+        if (def.drone && !def.track) {   // a recorded bed brings its own harmony: no drone under it
           var dg = ctx.createGain(), dlp = ctx.createBiquadFilter();
           dlp.type = 'lowpass'; dlp.frequency.value = 900;
           dg.gain.value = def.drone[0];
@@ -280,15 +351,18 @@
         }
         if (def.drips) timers.push(every(def.drips[1], function () { drip(out, def.drips[0]); }));
         var comp = window.EclipseMusicComposer;
-        var song = (def.music && comp && comp.has(def.music))
-          ? comp.create(def.music, ctx, out, {
-            noise: noise,
-            verb: verb,
-            isMuted: function () { return muted; },
-            getIntensity: function () { return intensity; },
-            onNote: function () { notes++; }
-          })
-          : (def.music && MUSIC[def.music] ? composer(MUSIC[def.music], out) : null);
+        var composed = function (to) {
+          return (def.music && comp && comp.has(def.music))
+            ? comp.create(def.music, ctx, to, {
+              noise: noise,
+              verb: verb,
+              isMuted: function () { return muted; },
+              getIntensity: function () { return intensity; },
+              onNote: function () { notes++; }
+            })
+            : (def.music && MUSIC[def.music] ? composer(MUSIC[def.music], to) : null);
+        };
+        var song = def.track ? recorded(def.track, out, def.trackLevel || 1.8, composed) : composed(out);
         if (song) { if (hushed || autoDucked) song.mix.gain.value = 0.0001; song.tick(); timers.push(setInterval(song.tick, 100)); }
         return { out: out, stops: stops, timers: timers, song: song, mood: def.music || null };
       }
@@ -682,6 +756,16 @@
       return {
         beds: BEDS,
         setMuted: setMuted,
+        // a recorded piece played once over the bed (name of a file in assets/audio/stage/music/): the mirror made whole
+        sting: function (name, level) {
+          if (muted || !audio()) return false;
+          loadTrack(name, function (ok) {
+            if (!ok || muted || ctx.state !== 'running') return;
+            var src = ctx.createBufferSource(), g = ctx.createGain();
+            src.buffer = tracks[name]; g.gain.value = level || 2.2; src.connect(g); g.connect(master); src.start();
+          });
+          return true;
+        },
         sfx: sfx,
         // how much is happening in the game (0 calm … 1 the last steps): the drum and the string answer it
         intensity: function (k) { intensity = Math.max(0, Math.min(1, +k || 0)); },
@@ -699,6 +783,7 @@
             muted: muted,
             running: !!(ctx && ctx.state === 'running'),
             music: bed && bed.mood || null,
+            track: bed && bed.song && bed.song.track || null,
             notes: notes,
             intensity: intensity,
             hushed: hushed,
