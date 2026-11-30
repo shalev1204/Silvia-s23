@@ -718,6 +718,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
           'A beetle, a bush, a cloud, and once again the back of my head. She draws with a stub of charcoal and her tongue between her teeth.',
           'The last was a horned viper, coiled in the shade. She drew it from three paces, calm as a clerk, while I stood behind her holding a stone.'
         ],
+        lapse: 'No answer came, so I chose for myself: I let her finish the viper and stood behind her with my stone. The snake never moved, and neither did I.',
         choices: [
           { text: 'Ask her to draw something for me.',
             silviaMsg: 'Ask her to draw something for me, Hermes. Anything she likes.',
@@ -740,6 +741,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
           'This time I caught myself finishing her phrase, a few notes before she did. I did not know I knew them.',
           'She stopped and looked at me. ‘You have heard it before,’ she said, not as a question. I said yes, long ago, and she nodded.'
         ],
+        lapse: 'No answer came, so I chose for myself: I kept my mouth shut and my ears open. The tune grew a new bar while I listened.',
         choices: [
           { text: 'Hum along with her.',
             silviaMsg: 'Hum along, Hermes. Even badly. Let it come back by itself.',
@@ -774,6 +776,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
             ? 'Let the Ashes keep their camp. I carry all five seals sewn in my coat, and a woman who reads camps like letters.'
             : 'Let the Ashes keep their camp. I carry what I have sewn in my coat, and a woman who reads camps like letters.'
         ]),
+        lapse: 'No answer came, so I chose for myself: we slept a hundred paces off, in a split in the rock. Nobody came back.',
         choices: [
           { text: 'Rest in the shade of their camp.',
             silviaMsg: 'Rest there, Hermes. Their camp has the best shade, and they are a day ahead.',
@@ -796,6 +799,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
           'She laughed, the same laugh I remember from the observatory, and my chest felt like a door opening.',
           'Then she went quiet, and said she could smell lapis and cedar, and see a table with a lamp. Nothing more. But it is more than yesterday.'
         ],
+        lapse: 'No answer came, so I chose for myself: I let her rest. She fell asleep with the smell of lapis still in the air, and I kept watch.',
         choices: [
           { text: 'Tell her about your first chart together.',
             silviaMsg: 'Tell her about the first chart you drew together, Hermes. One small story at a time.',
@@ -827,6 +831,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
           'She knows every name, every story, even the star the old charts forgot. But if I ask her what day she was born, she shakes her head and laughs.',
           'I think that is how it should be. The sky is a more reliable memory than a person.'
         ],
+        lapse: 'No answer came, so I chose for myself: I asked her to teach me one more star. She was delighted. I will remember it, and when I forget, she will remind me.',
         choices: [
           { text: 'Ask which star is her favourite.',
             silviaMsg: 'Ask her which star is her favourite, Hermes.',
@@ -849,6 +854,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
           'It stops when the wind stops and returns when it rises. Aurelia says she has heard it before, but not where. It makes her think of velvet.',
           'I do not like riddles I cannot see the face of. But I like this one better than most.'
         ],
+        lapse: 'No answer came, so I chose for myself: we kept to the ruts. The sound kept to the wind, and Aurelia kept listening for it.',
         choices: [
           { text: 'Follow the sound a little.',
             silviaMsg: 'Follow the sound a little, Hermes. See where it gets louder.',
@@ -871,6 +877,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
           'A note was tied to its leg, in the Servant’s square little hand: ‘Hands better. Eat properly. Do not let her carry your pack.’',
           'I have not been scolded so efficiently by anyone in years. Aurelia read it over my shoulder and laughed until she had to sit down.'
         ],
+        lapse: 'No answer came, so I chose for myself: I let Aurelia write the reply. ‘Eating. Walking. Remembering. Be well.’ The pigeon flew west with it.',
         choices: [
           { text: 'Write back. Thank him.',
             silviaMsg: 'Write back, Hermes. Tell him thank you, and tell him to rest his hands.',
@@ -887,6 +894,21 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
               'The pigeon flew off with it, west toward the Sanctuary and the little lamp the Servant keeps lit at the top.'
             ] }
         ] }
+    ] },
+    // The end of the road: he promised at step 34 to call when the wall came in sight, and he does, before the gate opens for her.
+    // One variant, no question: it is the arrival, not the weather.
+    { at: 1, pool: [
+      { id: 'plat-gate-sight',
+        beats: (W) => K([
+          'Silvia, I promised to call when the wall came in sight. It is in sight.',
+          'At the end of the plateau, against the last of the light, stands the third tower, dark from top to bottom.',
+          'The raiders’ ruts run straight to its foot. Whatever they came for, they came here first.',
+          'And the gate is not a door, Silvia. It is a wall of masks, hundreds of them, all white, and every one of them is turned toward the road.',
+          W.choice(33) === 1
+            ? 'Aurelia has stopped humming. She took my arm and said, very quietly, that the twelve great ones in the middle are watching us.'
+            : 'Aurelia took my arm and said, very quietly, that the twelve great ones in the middle are watching us.',
+          'Open the page “The Gate of a Thousand Masks”, Silvia. We are waiting for you at the gate.'
+        ]) }
     ] }
   ];
 })();

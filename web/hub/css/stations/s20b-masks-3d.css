@@ -89,3 +89,7 @@
 @media (prefers-reduced-motion: reduce) {
   #modal-masks-gate .masks-hm.is-new:not(.is-held) .masks-hm-lens { animation: none; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6), 0 0 0 5px rgba(247, 220, 140, 0.4); }
 }
+
+/* while the pane of glass stands in the scene, subtitles and notices live in the free space on its left (s20-masks-gate.js sideCaptions) */
+#modal-masks-gate .chasm3d-stage.masks-side-captions:not(.is-cine) .chasm3d-subtitle,
+#modal-masks-gate .chasm3d-stage.masks-side-captions .calm-toast { left: calc(var(--masks-free) / 2); max-width: calc(var(--masks-free) - 28px); }

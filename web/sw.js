@@ -7,7 +7,7 @@
 // - The cloud save (Supabase) and anything else outside the site are never touched.
 'use strict';
 // <offline-list> written by scripts/web/offline_list.py; do not edit by hand
-var VERSION = '31dbcbaf0f9a';  // 417 files, 76.7 MB
+var VERSION = '1828a72b2403';  // 417 files, 76.7 MB
 var PRECACHE = [
   "./",
   "./assets/audio/stage/music/automaton_orchestra.mp3",

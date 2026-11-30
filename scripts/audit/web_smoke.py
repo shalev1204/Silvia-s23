@@ -2041,11 +2041,17 @@ def test_masks_gate(browser):
     check(w.get("gate") == 1 and w.get("phase") == "mask" and w.get("glass") and w.get("hermes") and w["hermes"][1] < 0,
           "3D: the wall parts like a curtain, Hermes walks in, and the glass stands beside the first mask", w)
 
-    js("window.__masks.drawHalf()"); page.click("#btn-masks-hold"); page.wait_for_timeout(150)
+    lit0 = js("window.__masks.lit()")
+    js("window.__masks.drawHalf()"); lit1 = js("window.__masks.lit()")
+    check(not any(lit0["whole"]) and lit1["whole"][0] and not all(lit1["whole"]) and lit1["share"][0] == 1,
+          "while she draws, the gold outline lights up where her line answers it, and the missing lines stay dark", [lit0, lit1])
+    page.click("#btn-masks-hold"); page.wait_for_timeout(150)
     check("missing" in feedback("masks-draw-feedback") and js("window.__masks.carved()") == 0, "an outline without its eye is refused")
     js("window.__masks.drawWrong()"); page.click("#btn-masks-hold"); page.wait_for_timeout(150)
     check(js("window.__masks.carved()") == 0, "the carved half drawn again on its own side is refused")
-    page.click("#btn-masks-clear"); page.click("#btn-masks-hold"); page.wait_for_timeout(150)
+    page.click("#btn-masks-clear"); lit2 = js("window.__masks.lit()")
+    check(not any(lit2["whole"]) and max(lit2["share"]) == 0, "clearing the glass puts the glow out", lit2)
+    page.click("#btn-masks-hold"); page.wait_for_timeout(150)
     check(notes("masks-draw-feedback") == 1 and js("getComputedStyle(document.getElementById('masks-help-row')).display") == "none",
           "after three tries Hermes's first note appears, the guide not yet")
     for _ in range(3):
@@ -5685,9 +5691,13 @@ def test_wire_march_events(browser):
     slots = {k: len(v) for k, v in ev.items()}
     # (the last water on the way to the Arch is one fixed moment: the Four Water Skins are spent there, whatever she answers)
     # (the climb to Tower I, leg 70, is the story itself: the dove and the package, one version each)
-    check(slots == {"10": 3, "14": 2, "18": 3, "22": 4, "26": 2, "34": 3, "70": 2}
-          and all(len(sl["pool"]) == 3 or [x["id"] for x in sl["pool"]] in (["ret-last-water"], ["peaks-dove"], ["peaks-package"]) for v in ev.values() for sl in v),
-          "seven marches have events, two to four moments each and three versions of every moment but the last water and the climb to Tower I", str(slots))
+    check(slots == {"10": 3, "14": 2, "18": 3, "22": 4, "26": 2, "34": 4, "70": 2}
+          and all(len(sl["pool"]) == 3 or [x["id"] for x in sl["pool"]] in (["ret-last-water"], ["plat-gate-sight"], ["peaks-dove"], ["peaks-package"]) for v in ev.values() for sl in v),
+          "seven marches have events, two to four moments each and three versions of every moment but the last water, the wall of masks in sight and the climb to Tower I", str(slots))
+    plat = js("""() => window.WIRE_MARCH_EVENTS[34].map((sl) => sl.pool.map((v) => ({ id: v.id, q: !!v.choices, lapse: !!v.lapse, at: sl.at })))""")
+    check(plat[-1][0]["id"] == "plat-gate-sight" and plat[-1][0]["at"] == 1 and not plat[-1][0]["q"]
+          and all(v["lapse"] for sl in plat for v in sl if v["q"]),
+          "on the plateau Hermes calls when the wall of masks comes in sight, as he promised, and every question he asks there has its own line if she never answers", plat[-1])
     # a march start whose pick for the first moment of the Great Erg is a question (the pick is a hash of the start, so search for one)
     setup = """() => { const hrs = (window.GatesRoad && window.GatesRoad.marchHours) ? window.GatesRoad.marchHours() : 12;
       const pool = window.WIRE_MARCH_EVENTS[10][0].pool, want = pool.findIndex((v) => v.choices);

@@ -12337,7 +12337,10 @@
         const showWaypointBar = (title, desc, persistStep) => {
           wirePromptBox.style.display = 'none';
           wireCompletedBar.style.display = 'flex';
-          { const mapB = document.getElementById('btn-wire-to-map'), cerB = document.getElementById('btn-wire-ceremony'); if (mapB) mapB.hidden = false; if (cerB) cerB.hidden = true; }
+          { const mapB = document.getElementById('btn-wire-to-map'), cerB = document.getElementById('btn-wire-ceremony'); if (mapB) mapB.hidden = false; if (cerB) cerB.hidden = true;
+            // the button opens the map of the path she is on: the Desert until step 33, the Velvet Stage from 34, the Cold Dome from 69
+            const n = Number(persistStep) || 0, path = n >= 69 ? 'peaks' : n >= 34 ? 'stage' : 'desert';
+            if (mapB) { mapB.dataset.path = path; const label = mapB.querySelectorAll('span')[1]; if (label) label.textContent = path === 'peaks' ? 'Open the Cold Dome ➔' : path === 'stage' ? 'Open the Velvet Stage ➔' : 'Open the Grand Desert Map ➔'; } }
           const titleEl = wireCompletedBar.querySelector('.messenger-waypoint-title');
           const descEl = wireCompletedBar.querySelector('.messenger-waypoint-desc');
           if (titleEl) titleEl.textContent = title;
@@ -13499,7 +13502,7 @@
           if (sfx) sfx.playCelestialChime();
           activateHubView('view-trail');
           if (typeof window.switchMapPath === 'function') {
-            window.switchMapPath('desert', true);
+            window.switchMapPath(btnWireToMap.dataset.path || 'desert', true);
           }
         });
       }

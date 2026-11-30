@@ -99,7 +99,7 @@
         anchor: el.keyFeedback, solved: isAwake, legacyKey: KEYS.hint,
         texts: [
           'The page gives you the rule, Silvia: some masks are cast in perfect symmetry, others hide a flaw, and you must trust only what is reflected true. In the middle of the wall the same twelve masks hang in the same order as on the page, each with a letter on its forehead.',
-          'I wrote down how to catch a mask that lies. It is in Ask Hermes: "How do I find the masks that lie on the page “The Gate of a Thousand Masks”?"',
+          'I wrote down how to catch a mask that lies. It is in Ask Hermes: "How do I find the true masks on the page “The Gate of a Thousand Masks”?"',
           'Let us do the first two together. Top left on the page: the laurel crown, both eyes and both sides alike. It is true, so the letter of the first great mask on the wall is the first of the word. The one beside it weeps from one eye only: it lies, so leave its letter out. Go on from the third mask, row by row.'
         ]
       });
@@ -167,6 +167,43 @@
         const precise = drawn.filter((p) => nearAny(p, all)).length / drawn.length;
         return { cover, precise, worst: Math.min(...each), ok: cover >= NEED_COVER && precise >= NEED_PRECISE && Math.min(...each) >= NEED_EACH };
       }
+      // ---- The live glow: which points of the carved half her drawing already answers (their mirror twin lies on her line) ----
+      // Kept up to date stroke by stroke: only the new segments of her pen are measured, and the whole is rebuilt when a line is
+      // rubbed out or the mask changes. When a whole carved line lights up, the glass gives a small clear note.
+      const LIT_WHOLE = 0.85;
+      let lit = null;
+      function nearSeg(p, a, b) {
+        const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+        const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
+        return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) <= TOL;
+      }
+      function litNow() {
+        const idx = shownIdx(), lines = strokes.concat(current ? [current] : []);
+        const count = lines.reduce((n, s) => n + s.length, 0);
+        let quiet = false;
+        if (!lit || lit.idx !== idx || lit.ref !== strokes || count < lit.count) {
+          const pts = MASKS[idx].strokes.map((s) => resample(s.map(toCanvas(1)), 3));
+          lit = { idx, ref: strokes, count: 0, pts, flags: pts.map((p) => new Uint8Array(p.length)), whole: pts.map(() => false) };
+          quiet = true;   // rebuilt (a line rubbed out, a new mask): no notes for what was already there
+        }
+        if (count > lit.count) {
+          let g = 0;
+          lines.forEach((s) => {
+            s.forEach((q, j) => {
+              if (g++ < lit.count) return;
+              const a = s[j ? j - 1 : 0];
+              lit.pts.forEach((pts, k) => { const on = lit.flags[k]; for (let i = 0; i < pts.length; i++) if (!on[i] && nearSeg(pts[i], a, q)) on[i] = 1; });
+            });
+          });
+          lit.count = count;
+          lit.flags.forEach((on, k) => {
+            if (lit.whole[k]) return;
+            let n = 0; for (let i = 0; i < on.length; i++) n += on[i];
+            if (n / on.length >= LIT_WHOLE) { lit.whole[k] = true; if (!quiet) cue('tick', { f: 3300 + 280 * k, v: 0.07 }); }
+          });
+        }
+        return lit;
+      }
 
       // ---- Drawing ----
       let ctx = null, scale = 1;
@@ -181,6 +218,15 @@
         ctx = el.canvas.getContext('2d');
         draw();
         hmLayout();
+        sideCaptions();
+      }
+      // While the pane of glass stands in the scene, the subtitles and the notices move to the free space on its left,
+      // so no line of text ever lies over the half she is drawing (when that space is too narrow they stay where they were)
+      function sideCaptions() {
+        if (!el.stage) return;
+        const free = el.glass && !el.glass.hidden && window.innerWidth > 760 ? el.glass.getBoundingClientRect().left - el.stage.getBoundingClientRect().left : 0;
+        el.stage.classList.toggle('masks-side-captions', free >= 280);
+        el.stage.style.setProperty('--masks-free', Math.round(free) + 'px');
       }
       function path(pts, close) {
         ctx.beginPath();
@@ -212,6 +258,24 @@
         ctx.strokeStyle = '#f7dc8c';
         ctx.lineWidth = 3;
         mask.strokes.forEach((s) => { path(s.map(toCanvas(-1))); ctx.stroke(); });
+        // where her half already answers it, the carved gold lights up: the progress, never the shape on her side
+        if (!solvedNow) {
+          const L = litNow();
+          ctx.save();
+          ctx.shadowColor = 'rgba(255, 236, 170, 0.95)';
+          ctx.shadowBlur = 9;
+          ctx.strokeStyle = '#fff6d6';
+          ctx.lineWidth = 4.2;
+          L.pts.forEach((pts, k) => {
+            const on = L.flags[k];
+            let run = null;
+            for (let i = 0; i <= pts.length; i++) {
+              if (i < pts.length && on[i]) { (run = run || []).push([2 * AX - pts[i][0], pts[i][1]]); continue; }
+              if (run) { if (run.length > 1) { path(run); ctx.stroke(); } run = null; }
+            }
+          });
+          ctx.restore();
+        }
         // the guide the Mirror Speaker shows after three tries
         if (guideShown() && !solvedNow) {
           ctx.strokeStyle = 'rgba(233, 213, 255, 0.45)';
@@ -901,13 +965,13 @@
           const mask = MASKS[shownIdx()];
           el.canvas.setAttribute('aria-label', done
             ? 'Three masks made whole in the mirror.'
-            : 'Mask ' + (shownIdx() + 1) + ' of 3, ' + mask.name + ': carved on its left half only, beside a mirror. Draw its right half as the mirror would show it: with a finger, the mouse, or the arrow keys, with Space to put the pen down and lift it. ' + strokes.length + (strokes.length === 1 ? ' line' : ' lines') + ' drawn.');
+            : 'Mask ' + (shownIdx() + 1) + ' of 3, ' + mask.name + ': carved on its left half only, beside a mirror. Draw its right half as the mirror would show it: with a finger, the mouse, or the arrow keys, with Space to put the pen down and lift it. ' + strokes.length + (strokes.length === 1 ? ' line' : ' lines') + ' drawn; ' + litNow().whole.filter(Boolean).length + ' of ' + mask.strokes.length + ' carved lines answered.');
         }
         if (el.status) el.status.textContent = done ? '✦ The gate is open · Fragment I' : !awake ? 'The gate is shut' : 'Mask ' + (shownIdx() + 1) + ' of 3 · ' + n + ' whole';
         // the pane of glass stands in the scene only while there is a half to draw
         if (el.glass) {
           const hide = !awake || done;
-          if (el.glass.hidden !== hide) { el.glass.hidden = hide; if (!hide) sizeCanvas(); }
+          if (el.glass.hidden !== hide) { el.glass.hidden = hide; if (!hide) sizeCanvas(); else sideCaptions(); }
         }
         if (el.game) el.game.classList.toggle('is-locked', !awake);
         if (el.inner) el.inner.inert = !awake;
@@ -1982,6 +2046,7 @@
         drawHalf: () => { strokes = [MASKS[maskIdx()].strokes[0].map(toCanvas(1))]; render(); },
         drawWrong: () => { strokes = MASKS[maskIdx()].strokes.map((s) => s.map(toCanvas(-1))); render(); },
         judge: () => judge(MASKS[maskIdx()]),
+        lit: () => { const L = litNow(); return { whole: L.whole.slice(), share: L.flags.map((on) => +(on.reduce((n, v) => n + v, 0) / on.length).toFixed(2)) }; },
         gfx: () => G,
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
         showReward: () => showReward(), rewardOpen: () => rewardOpen(),
