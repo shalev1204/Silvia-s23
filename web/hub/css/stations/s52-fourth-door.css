@@ -1,0 +1,225 @@
+/* The Fourth Door (Tower I, the return · node 52). The shared look of the 3D rooms lives in s10-chasm-walk.css and calm-panel.css;
+   here: night blue, frost and cold bronze outside; lamplight and cedar inside (the cards, the book, the end of the game). */
+#modal-fourth-door [hidden] { display: none !important; }
+#modal-fourth-door .chasm3d-window { background: #0a1020; border-color: #b08d3c; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.95), 0 0 36px rgba(90, 130, 220, 0.22); }
+#modal-fourth-door .chasm-header-bar { background: linear-gradient(180deg, rgba(18, 30, 60, 0.98), rgba(10, 16, 34, 0.98)); border-bottom-color: rgba(176, 141, 60, 0.5); }
+#modal-fourth-door .chasm-header-title { color: #f6dc9a; }
+#modal-fourth-door .chasm-header-subtitle { color: rgba(190, 210, 240, 0.78); }
+#modal-fourth-door .chasm3d-panel { background: linear-gradient(180deg, #0d162c, #090e1c); }
+#modal-fourth-door .chasm3d-hud { z-index: 3; }
+#modal-fourth-door .chasm3d-fade { background: #0c0704; }
+#modal-fourth-door .chasm3d-stage { background: #03050c; outline: none; }
+#modal-fourth-door .chasm3d-stage:focus-visible { box-shadow: inset 0 0 0 2px rgba(246, 220, 154, 0.7); }
+#modal-fourth-door .chasm3d-canvas { cursor: default; touch-action: none; }
+#modal-fourth-door .chasm3d-canvas.is-act { cursor: pointer; }
+#modal-fourth-door .chasm3d-canvas.is-knock {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect x='7' y='9' width='18' height='14' rx='5' fill='%23fde68a' stroke='%23120c04' stroke-width='2'/%3E%3Cpath d='M11 9v-2M15 9v-3M19 9v-2' stroke='%23120c04' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") 16 16, pointer;
+}
+#modal-fourth-door .chasm3d-canvas.is-rim, #modal-fourth-door .chasm3d-canvas.is-turning {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 5a11 11 0 1 0 10.4 7.4' fill='none' stroke='%23120c04' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M16 5a11 11 0 1 0 10.4 7.4' fill='none' stroke='%23fde68a' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M21.500 11.500l5.400 1.500 1.300-5.600z' fill='%23fde68a' stroke='%23120c04' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") 16 16, alias;
+}
+#modal-fourth-door .calm-toast { bottom: auto; top: 12px; max-width: min(62%, 520px); }
+#modal-fourth-door .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { bottom: 8px; max-width: min(60%, 640px); font-size: 0.96rem; line-height: 1.3; padding: 6px 12px; }
+
+/* the call: what Aurelia hums and what she knocks, as dots (short) and dashes (long) */
+#modal-fourth-door .fourthdoor-call {
+  position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  padding: 6px 14px; border-radius: 14px; background: rgba(8, 12, 24, 0.82); border: 1px solid rgba(176, 141, 60, 0.5);
+  transition: opacity 0.5s ease, border-color 0.4s ease; pointer-events: none;
+}
+#modal-fourth-door .fourthdoor-call.is-hum { border-color: rgba(190, 210, 255, 0.6); }
+#modal-fourth-door .fourthdoor-call.is-fade { opacity: 0.25; }
+#modal-fourth-door .fourthdoor-call.is-right { border-color: #fde68a; box-shadow: 0 0 18px rgba(253, 230, 138, 0.45); }
+#modal-fourth-door .fourthdoor-call-who { font-family: 'Cinzel', serif; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: #f6dc9a; white-space: nowrap; }
+#modal-fourth-door .fourthdoor-call.is-hum .fourthdoor-call-who { color: #c8d6ff; }
+#modal-fourth-door .fourthdoor-call-marks, #modal-fourth-door .fourthdoor-knocks { display: flex; align-items: center; gap: 7px; min-height: 14px; }
+#modal-fourth-door .fourthdoor-call-marks i, #modal-fourth-door .fourthdoor-knocks i {
+  display: block; width: 11px; height: 11px; border-radius: 6px; background: #fde68a; box-shadow: 0 0 8px rgba(253, 230, 138, 0.7);
+  opacity: 0; transform: scale(0.6); transition: opacity 0.18s ease, transform 0.18s ease, width 0.25s ease;
+}
+#modal-fourth-door .fourthdoor-call.is-hum .fourthdoor-call-marks i { background: #c8d6ff; box-shadow: 0 0 8px rgba(190, 210, 255, 0.7); }
+#modal-fourth-door .fourthdoor-call-marks i.is-long, #modal-fourth-door .fourthdoor-knocks i.is-long { width: 30px; }
+#modal-fourth-door .fourthdoor-call-marks i.is-on, #modal-fourth-door .fourthdoor-knocks i.is-on { opacity: 1; transform: none; }
+#modal-fourth-door .fourthdoor-call-marks i.is-live, #modal-fourth-door .fourthdoor-knocks i.is-live { animation: fourthdoor-pulse 0.5s ease-in-out infinite alternate; }
+#modal-fourth-door .fourthdoor-call-marks i:nth-child(4) { margin-left: 10px; }
+#modal-fourth-door .fourthdoor-knocks { justify-content: center; min-height: 22px; margin: 8px 0 2px; padding: 5px 0; border-radius: 10px; background: rgba(8, 12, 24, 0.5); border: 1px dashed rgba(176, 141, 60, 0.3); }
+@keyframes fourthdoor-pulse { from { filter: brightness(0.8); } to { filter: brightness(1.4); } }
+
+/* under each ring, the number it gives (the same one the gold mark points at) */
+#modal-fourth-door .fourthdoor-plates { position: absolute; inset: 0; pointer-events: none; }
+#modal-fourth-door .fourthdoor-plate {
+  position: absolute; left: 0; top: 0; margin: 0 0 0 -17px; width: 34px; padding: 2px 0; text-align: center; border-radius: 8px;
+  background: rgba(8, 12, 24, 0.78); border: 1px solid rgba(176, 141, 60, 0.45); color: #f6dc9a;
+  font-family: 'Cinzel', serif; font-size: 0.86rem; font-weight: 700; line-height: 1.2; will-change: transform;
+}
+#modal-fourth-door .fourthdoor-plate.is-sel { border-color: #fde68a; color: #fff3c4; box-shadow: 0 0 10px rgba(253, 230, 138, 0.5); }
+
+/* the ghost hand that carries a ring round, the first time */
+#modal-fourth-door .fourthdoor-ghost { --press: 0; position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; will-change: transform, opacity; }
+#modal-fourth-door .fourthdoor-ghost svg {
+  position: absolute; left: -21px; top: -5px; width: 44px; height: auto; overflow: visible;
+  fill: rgba(255, 248, 230, 0.94); stroke: #1a1408; stroke-width: 1.6; stroke-linejoin: round;
+  filter: drop-shadow(0 0 7px rgba(253, 230, 138, 0.75)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.6));
+  transform-origin: 21px 5px; transform: scale(calc(1.1 - 0.12 * var(--press)));
+}
+#modal-fourth-door .fourthdoor-ghost i {
+  position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid rgba(253, 230, 138, 0.95); background: rgba(253, 230, 138, 0.16);
+  opacity: var(--press); transform: scale(calc(1.5 - 0.5 * var(--press)));
+}
+#modal-fourth-door .fourthdoor-ghost b {
+  position: absolute; left: 0; top: 58px; transform: translateX(-50%); white-space: nowrap;
+  padding: 4px 10px; border-radius: 10px; background: rgba(8, 12, 24, 0.84); border: 1px solid rgba(176, 141, 60, 0.5);
+  color: #fde68a; font-family: 'Cinzel', serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1.2;
+}
+
+/* the panel */
+#modal-fourth-door .fourthdoor-wide { width: 100%; min-height: 44px; margin-top: 8px; touch-action: manipulation; }
+#modal-fourth-door #btn-fourthdoor-knock { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#modal-fourth-door #btn-fourthdoor-knock:active { transform: translateY(1px); filter: brightness(1.15); }
+#modal-fourth-door .fourthdoor-aurelia { margin: 8px 0 4px; font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1.08rem; line-height: 1.35; color: #fde68a; }
+#modal-fourth-door .fourthdoor-picker { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+#modal-fourth-door .fourthdoor-pick {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 48px; padding: 4px 0; border-radius: 10px; cursor: pointer;
+  background: rgba(12, 22, 46, 0.7); border: 1px solid rgba(176, 141, 60, 0.4); color: #e6ecf8; font: inherit; touch-action: manipulation;
+}
+#modal-fourth-door .fourthdoor-pick small { font-family: 'Cinzel', serif; font-size: 0.62rem; letter-spacing: 0.06em; color: rgba(200, 214, 240, 0.75); }
+#modal-fourth-door .fourthdoor-pick b { font-family: 'Cinzel', serif; font-size: 1.05rem; color: #f6dc9a; }
+#modal-fourth-door .fourthdoor-pick[aria-pressed="true"] { border-color: #fde68a; background: rgba(60, 46, 16, 0.6); box-shadow: 0 0 10px rgba(253, 230, 138, 0.35); }
+#modal-fourth-door .fourthdoor-pick:disabled { cursor: default; opacity: 0.6; }
+#modal-fourth-door .fourthdoor-pick:focus-visible { outline: 2px solid #fde68a; outline-offset: 1px; }
+#modal-fourth-door .fourthdoor-turns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+#modal-fourth-door .fourthdoor-key { min-height: 44px; font-size: 0.84rem; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#modal-fourth-door .fourthdoor-things { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+#modal-fourth-door .fourthdoor-thing { min-height: 44px; font-size: 0.84rem; position: relative; }
+#modal-fourth-door .fourthdoor-thing.is-seen { border-color: rgba(253, 230, 138, 0.55); color: #fde68a; }
+#modal-fourth-door .fourthdoor-thing.is-seen::after { content: '✓'; position: absolute; right: 8px; top: 4px; font-size: 0.7rem; color: #fde68a; }
+#modal-fourth-door .fourthdoor-voices { display: grid; gap: 6px; margin-top: 8px; }
+#modal-fourth-door .fourthdoor-voices:empty { display: none; }
+#modal-fourth-door .fourthdoor-voice { margin: 0; padding: 7px 10px; border-radius: 10px; background: rgba(40, 28, 12, 0.45); border-left: 2px solid #c9a24a; font-family: 'EB Garamond', Georgia, serif; font-size: 1rem; line-height: 1.35; color: #f2e6c8; }
+#modal-fourth-door .fourthdoor-voice b { display: block; font-family: 'Cinzel', serif; font-size: 0.66rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #f6dc9a; margin-bottom: 2px; }
+#modal-fourth-door .fourthdoor-voice.is-mirror { border-left-color: #b8c8ee; background: rgba(20, 30, 56, 0.55); }
+#modal-fourth-door .fd-mirror-text { display: inline-block; transform: scaleX(-1); font-style: italic; color: #dfe8ff; }
+#modal-fourth-door .monolith-feedback { min-height: 1.2em; margin-top: 8px; font-size: 0.9rem; line-height: 1.4; color: #c8d4ea; }
+#modal-fourth-door .monolith-feedback:empty { min-height: 0; margin-top: 0; }
+#modal-fourth-door .monolith-feedback.is-ok { color: #fde68a; }
+#modal-fourth-door .fourthdoor-page-btn { cursor: pointer; font: inherit; }
+#modal-fourth-door .drw-done .chasm-victory-text { font-family: 'EB Garamond', Georgia, serif; font-size: 1.02rem; line-height: 1.4; }
+
+/* without WebGL the door cannot be drawn: say so, plainly (the panel still plays all of it) */
+#modal-fourth-door .fourthdoor-flat { background: radial-gradient(ellipse at 50% 60%, #6a4c22 0 22%, #2a1c0c 23% 34%, #070b18 35%); }
+#modal-fourth-door .fourthdoor-flat::after { content: 'The door needs WebGL to be drawn. The panel beside it plays the whole room: knock with its button, turn the rings with its buttons.'; position: absolute; left: 8%; right: 8%; bottom: 8%; padding: 10px 14px; border-radius: 10px; background: rgba(8, 12, 24, 0.86); border: 1px solid rgba(176, 141, 60, 0.5); color: #e6ecf8; font-size: 0.9rem; line-height: 1.4; text-align: center; }
+
+/* ---- Inside: the signature pad, the cards of what the Vault keeps, the end ---- */
+#modal-fourth-door .fourthdoor-pad, #modal-fourth-door .fourthdoor-card {
+  position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(12, 7, 3, 0.62); animation: fourthdoor-in 0.3s ease both;
+}
+#modal-fourth-door .fdp-card, #modal-fourth-door .fdc-card {
+  position: relative; width: min(560px, 100%); max-height: calc(100% - 8px); overflow: auto; box-sizing: border-box; padding: 18px 20px 16px; border-radius: 14px;
+  background: linear-gradient(180deg, #2a1a0e, #1a1009); border: 1px solid #b08d3c; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.8), 0 0 30px rgba(255, 170, 80, 0.18);
+  color: #f2e6c8; font-family: 'EB Garamond', Georgia, serif;
+}
+#modal-fourth-door .fdp-head { display: flex; justify-content: space-between; align-items: center; font-family: 'Cinzel', serif; font-size: 0.8rem; letter-spacing: 0.08em; color: #f6dc9a; text-transform: uppercase; }
+#modal-fourth-door .fdp-x, #modal-fourth-door .fdc-x { min-width: 36px; min-height: 36px; border-radius: 50%; border: 1px solid rgba(176, 141, 60, 0.5); background: rgba(0, 0, 0, 0.3); color: #f6dc9a; cursor: pointer; font-size: 0.9rem; }
+#modal-fourth-door .fdc-x { position: absolute; right: 10px; top: 10px; }
+#modal-fourth-door .fdp-say { margin: 8px 0 10px; font-style: italic; font-size: 1.04rem; line-height: 1.35; }
+#modal-fourth-door .fdp-line { position: relative; border-radius: 8px; background: linear-gradient(180deg, #f0e2bc, #e2d0a2); box-shadow: inset 0 0 18px rgba(120, 80, 30, 0.35); }
+#modal-fourth-door .fdp-line::after { content: ''; position: absolute; left: 44px; right: 14px; bottom: 22%; border-bottom: 1.5px solid rgba(120, 90, 50, 0.5); pointer-events: none; }
+#modal-fourth-door .fdp-mark { position: absolute; left: 12px; bottom: 22%; font-size: 1.3rem; color: rgba(96, 58, 16, 0.85); pointer-events: none; }
+#modal-fourth-door .fdp-canvas { display: block; width: 100%; height: auto; aspect-ratio: 720 / 192; touch-action: none; cursor: crosshair; }
+#modal-fourth-door .fdp-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 10px; }
+#modal-fourth-door .fdp-row .chasm3d-btn { min-height: 44px; font-size: 0.84rem; }
+#modal-fourth-door .fdp-ok:disabled { opacity: 0.45; cursor: default; }
+
+#modal-fourth-door .fdc-kicker { font-family: 'Cinzel', serif; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(246, 220, 154, 0.8); padding-right: 40px; }
+#modal-fourth-door .fdc-card h3 { margin: 4px 0 10px; font-family: 'Cinzel', serif; font-size: 1.35rem; font-weight: 600; color: #fde68a; }
+#modal-fourth-door .fdc-line { margin: 10px 0 0; font-size: 1.12rem; line-height: 1.4; }
+#modal-fourth-door .fdc-voice { margin: 12px 0 0; padding: 8px 12px; border-left: 2px solid #c9a24a; background: rgba(0, 0, 0, 0.2); border-radius: 8px; font-size: 1.08rem; line-height: 1.4; font-style: italic; }
+#modal-fourth-door .fdc-voice b { display: block; font-style: normal; font-family: 'Cinzel', serif; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: #f6dc9a; }
+#modal-fourth-door .fdc-sign { margin: 10px 0 0; text-align: right; font-family: 'Cinzel', serif; font-size: 0.74rem; letter-spacing: 0.08em; color: rgba(246, 220, 154, 0.8); }
+#modal-fourth-door .fdc-act { min-height: 44px; margin-top: 12px; width: 100%; }
+#modal-fourth-door .fdc-folded {
+  position: relative; margin: 6px auto 0; width: min(240px, 70%); aspect-ratio: 3 / 2; border-radius: 4px;
+  background: linear-gradient(170deg, #f3e6c6 0 49%, #e4d3aa 50% 100%); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(120, 90, 50, 0.3);
+  transform: rotate(-3deg);
+}
+#modal-fourth-door .fdc-envelope {
+  position: relative; margin: 6px auto 0; width: min(280px, 80%); aspect-ratio: 7 / 5; border-radius: 4px; background: #e8d8b4;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); overflow: hidden;
+}
+#modal-fourth-door .fdc-envelope::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 58%; background: #dccaa0; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+#modal-fourth-door .fdc-envelope em { position: absolute; left: 0; right: 0; bottom: 10%; text-align: center; font-size: 1.1rem; color: #3a2810; }
+#modal-fourth-door .fdc-wax {
+  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 40% 35%, #a0281c, #5a120c); color: #f2cc72; font-size: 1.4rem; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+#modal-fourth-door .fdc-envelope .fdc-wax { top: 58%; background: radial-gradient(circle at 40% 35%, #2a2422, #0a0808); }
+#modal-fourth-door .fdc-letter-img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); }
+#modal-fourth-door .fdc-letter-text { margin-top: 10px; white-space: pre-wrap; font-size: 1.1rem; line-height: 1.45; }
+#modal-fourth-door .fdc-sky, #modal-fourth-door .fde-svg { display: block; width: min(260px, 70%); height: auto; margin: 4px auto 0; }
+#modal-fourth-door .fdc-legend { margin: 8px 0 0; text-align: center; font-style: italic; font-size: 1.06rem; color: #fde68a; }
+#modal-fourth-door .fdc-mirror { margin: 14px 0 0; padding: 14px; border-radius: 50% / 22%; text-align: center; background: radial-gradient(ellipse at 40% 30%, #fff4d4, #c9a25a 60%, #6a4c20); box-shadow: inset 0 0 18px rgba(60, 40, 10, 0.6); }
+#modal-fourth-door .fdc-mirror span { display: inline-block; transform: scaleX(-1); font-style: italic; font-size: 1.18rem; line-height: 1.35; color: #2a1a06; transition: transform 0.6s ease; }
+#modal-fourth-door .fdc-mirror.is-read span { transform: none; }
+#modal-fourth-door .fdc-wire { margin: 8px 0 0; font-size: 1.14rem; line-height: 1.5; }
+#modal-fourth-door .fd-sky-star { opacity: 0; animation: fourthdoor-in 0.6s var(--t, 0.4s) ease both; }
+#modal-fourth-door .fd-sky-line { stroke-dasharray: 400; stroke-dashoffset: 400; animation: fourthdoor-draw 1.6s var(--t, 1s) ease forwards; }
+@keyframes fourthdoor-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fourthdoor-draw { to { stroke-dashoffset: 0; } }
+
+/* the end: "The Order thanks its Keeper." */
+#modal-fourth-door .fourthdoor-end {
+  position: absolute; inset: 0; z-index: 40; background: radial-gradient(ellipse at 50% 30%, rgba(60, 34, 12, 0.96), rgba(10, 6, 3, 0.98));
+  animation: fourthdoor-in 0.9s ease both;
+}
+#modal-fourth-door .fde-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 16px 28px; box-sizing: border-box; }
+#modal-fourth-door .fde-card { max-width: 640px; margin: 0 auto; text-align: center; color: #f2e6c8; font-family: 'EB Garamond', Georgia, serif; }
+#modal-fourth-door .fourthdoor-end.is-first .fde-card > * { opacity: 0; animation: fourthdoor-rise 0.9s ease forwards; }
+#modal-fourth-door .fourthdoor-end.is-first .fde-card > :nth-child(2) { animation-delay: 0.5s; }
+#modal-fourth-door .fourthdoor-end.is-first .fde-card > :nth-child(3) { animation-delay: 1.2s; }
+#modal-fourth-door .fourthdoor-end.is-first .fde-card > :nth-child(4) { animation-delay: 2.2s; }
+#modal-fourth-door .fourthdoor-end.is-first .fde-card > :nth-child(5) { animation-delay: 2.8s; }
+#modal-fourth-door .fourthdoor-end.is-first .fde-card > :nth-child(6) { animation-delay: 3.4s; }
+#modal-fourth-door .fourthdoor-end.is-first .fde-card > :nth-child(n+7) { animation-delay: 4s; }
+@keyframes fourthdoor-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+#modal-fourth-door .fde-kicker { font-family: 'Cinzel', serif; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(246, 220, 154, 0.8); }
+#modal-fourth-door .fde-card h2 { margin: 6px 0 12px; font-family: 'Cinzel', serif; font-weight: 600; font-size: clamp(1.5rem, 4vw, 2.2rem); color: #fde68a; text-shadow: 0 0 24px rgba(253, 230, 138, 0.35); }
+#modal-fourth-door .fde-legend { margin: 6px 0 14px; font-style: italic; font-size: 1.04rem; color: #fde68a; }
+#modal-fourth-door .fde-legend b { font-style: normal; font-family: 'Cinzel', serif; font-weight: 600; }
+#modal-fourth-door .fde-q { margin: 10px auto 0; max-width: 520px; padding: 8px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.22); font-size: 1.12rem; line-height: 1.4; font-style: italic; }
+#modal-fourth-door .fde-q b { display: block; font-style: normal; font-family: 'Cinzel', serif; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: #f6dc9a; margin-bottom: 2px; }
+#modal-fourth-door .fde-glass { display: inline-block; cursor: pointer; }
+#modal-fourth-door .fde-glass span { display: inline-block; transform: scaleX(-1); transition: transform 0.6s ease; color: #dfe8ff; }
+#modal-fourth-door .fde-glass.is-read span { transform: none; }
+#modal-fourth-door .fde-wire { margin: 16px auto 0; max-width: 560px; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(176, 141, 60, 0.45); background: rgba(20, 12, 6, 0.6); text-align: left; }
+#modal-fourth-door .fde-wire b { font-family: 'Cinzel', serif; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: #f6dc9a; }
+#modal-fourth-door .fde-wire p { margin: 6px 0 0; font-size: 1.1rem; line-height: 1.5; }
+#modal-fourth-door .fde-nums { list-style: none; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 22px; margin: 16px 0 0; padding: 0; font-size: 1rem; color: rgba(242, 230, 200, 0.85); }
+#modal-fourth-door .fde-nums strong { font-family: 'Cinzel', serif; font-size: 1.3rem; color: #fde68a; margin-right: 4px; }
+#modal-fourth-door .fde-book { display: grid; gap: 4px; margin: 16px auto 0; max-width: 460px; padding: 12px 18px; border-radius: 6px; background: linear-gradient(180deg, #f0e2bc, #e0cc9c); color: #4a2e0c; text-align: left; font-style: italic; font-size: 1.04rem; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); }
+#modal-fourth-door .fde-book-l { border-bottom: 1px solid rgba(120, 90, 50, 0.4); padding: 2px 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#modal-fourth-door .fde-book-you img { height: 34px; width: auto; max-width: 60%; }
+#modal-fourth-door .fde-seal { margin: 18px 0 0; font-family: 'Cinzel', serif; font-size: 0.8rem; letter-spacing: 0.12em; color: rgba(246, 220, 154, 0.85); }
+#modal-fourth-door .fde-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+#modal-fourth-door .fde-row .chasm3d-btn { min-height: 44px; min-width: 200px; }
+
+@media (max-width: 760px) {
+  #modal-fourth-door .calm-toast { left: 8px; right: 8px; max-width: none; top: 8px; transform: none; }
+  #modal-fourth-door .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { bottom: 44px; max-width: 92%; font-size: 0.86rem; }
+  #modal-fourth-door .fourthdoor-call { top: 40px; padding: 5px 10px; }
+  #modal-fourth-door .fourthdoor-plate { font-size: 0.74rem; width: 28px; margin-left: -14px; }
+  #modal-fourth-door .fourthdoor-ghost b { left: 24px; top: -38px; transform: none; }
+  #modal-fourth-door .fdp-row { grid-template-columns: 1fr 1fr; }
+  #modal-fourth-door .fdp-row .fdp-ok { grid-column: 1 / -1; }
+  #modal-fourth-door .fdp-card, #modal-fourth-door .fdc-card { padding: 14px 14px 12px; }
+  #modal-fourth-door .fde-row .chasm3d-btn { min-width: 0; flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-fourth-door .fourthdoor-call, #modal-fourth-door .fourthdoor-call-marks i, #modal-fourth-door .fourthdoor-knocks i { transition: none; }
+  #modal-fourth-door .fourthdoor-call-marks i.is-live, #modal-fourth-door .fourthdoor-knocks i.is-live { animation: none; }
+  #modal-fourth-door .fourthdoor-pad, #modal-fourth-door .fourthdoor-card, #modal-fourth-door .fourthdoor-end { animation: none; }
+  #modal-fourth-door .fourthdoor-end.is-first .fde-card > * { animation: none; opacity: 1; }
+  #modal-fourth-door .fd-sky-star, #modal-fourth-door .fd-sky-line { animation: none; opacity: 1; stroke-dashoffset: 0; }
+  #modal-fourth-door .fdc-mirror span, #modal-fourth-door .fde-glass span { transition: none; }
+}

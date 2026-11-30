@@ -1,0 +1,65 @@
+    /* The frame of Tower I, the return (hub/js/tower-frame.js): a brass iris that opens over frosted glass. */
+    @property --ti-open { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+    @property --ti-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    @property --ti-clear { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+
+    .chasm-modal-backdrop .chasm3d-window > .tower-iris,
+    #peaks-map-canvas-wrap > .tower-iris { position: absolute !important; inset: 0; z-index: 80 !important; pointer-events: none; overflow: hidden; border-radius: inherit; }
+
+    /* the glass, white with frost, clearing from the middle as if breathed on */
+    .ti-frost { position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 22% 18%, rgba(255, 255, 255, 0.55), transparent 42%),
+        radial-gradient(ellipse at 78% 80%, rgba(255, 255, 255, 0.45), transparent 46%),
+        repeating-linear-gradient(63deg, rgba(255, 255, 255, 0.10) 0 2px, transparent 2px 9px),
+        repeating-linear-gradient(-28deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 7px),
+        linear-gradient(160deg, rgba(196, 216, 245, 0.92), rgba(120, 150, 200, 0.88) 55%, rgba(70, 96, 150, 0.9));
+      -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+      -webkit-mask: radial-gradient(ellipse at 50% 54%, transparent var(--ti-clear), #000 calc(var(--ti-clear) + 22%));
+      mask: radial-gradient(ellipse at 50% 54%, transparent var(--ti-clear), #000 calc(var(--ti-clear) + 22%));
+      animation: ti-clear 1.7s 1.25s cubic-bezier(0.3, 0, 0.2, 1) forwards; }
+
+    /* the twelve leaves of the shutter */
+    .ti-blades { position: absolute; left: 50%; top: 50%; width: 260%; aspect-ratio: 1; transform: translate(-50%, -50%);
+      background: repeating-conic-gradient(from var(--ti-turn), #3a2a10 0deg, #8a6a26 1.2deg, #d4b05a 9deg, #a17f33 20deg, #6b5020 28.8deg, #2c1f0a 30deg);
+      -webkit-mask: radial-gradient(circle closest-side, transparent var(--ti-open), #000 calc(var(--ti-open) + 0.35%));
+      mask: radial-gradient(circle closest-side, transparent var(--ti-open), #000 calc(var(--ti-open) + 0.35%));
+      box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.6); }
+    .tower-iris.is-first .ti-blades { animation: ti-open 1.5s 0.75s cubic-bezier(0.62, 0, 0.18, 1) forwards; }
+    .tower-iris.is-quick .ti-blades { animation: ti-open 0.8s 0.1s cubic-bezier(0.62, 0, 0.18, 1) forwards; }
+    /* the bright lip of the opening */
+    .ti-ring { position: absolute; left: 50%; top: 50%; width: 260%; aspect-ratio: 1; transform: translate(-50%, -50%);
+      background: radial-gradient(circle closest-side, transparent calc(var(--ti-open) - 0.5%), rgba(255, 232, 170, 0.9) var(--ti-open), transparent calc(var(--ti-open) + 0.9%)); }
+    .tower-iris.is-first .ti-ring { animation: ti-open 1.5s 0.75s cubic-bezier(0.62, 0, 0.18, 1) forwards; }
+    .tower-iris.is-quick .ti-ring { animation: ti-open 0.8s 0.1s cubic-bezier(0.62, 0, 0.18, 1) forwards; }
+
+    @keyframes ti-open { to { --ti-open: 100%; --ti-turn: 46deg; } }
+    @keyframes ti-clear { to { --ti-clear: 120%; } }
+
+    /* the dome call on a reward */
+    .tf-call { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 10px 14px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(20, 36, 71, 0.85), rgba(10, 16, 32, 0.9)); border: 1px solid rgba(243, 207, 122, 0.4); }
+    .tf-gores { position: relative; flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #b08d3c; background: #0b1524; overflow: hidden; }
+    .tf-gores i { position: absolute; inset: 0; background: conic-gradient(from calc(var(--a) * 1deg), rgba(243, 207, 122, 0.95) 0 118deg, transparent 118deg); opacity: 0.08; }
+    .tf-gores i:nth-child(1) { --a: 1; } .tf-gores i:nth-child(2) { --a: 121; } .tf-gores i:nth-child(3) { --a: 241; }
+    .tf-gores i.is-lit { opacity: 1; }
+    .tf-gores i.is-new { animation: tf-light 1.6s 0.9s ease-out both; }
+    .tf-cap { display: grid; gap: 2px; color: #eaf2ff; }
+    .tf-cap b { font: 600 1rem 'Cinzel', 'Fondamento', serif; color: #f6dc9a; letter-spacing: 0.03em; }
+    .tf-cap span { font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(190, 210, 240, 0.8); }
+    @keyframes tf-light { from { opacity: 0.08; filter: brightness(2.4); } to { opacity: 1; filter: none; } }
+
+    @media (prefers-reduced-motion: reduce) { .tower-iris { display: none !important; } .tf-gores i.is-new { animation: none; } }
+
+/* ---- The Field Wire of Tower I: the note inside the mask (step 82), a voice with no name and the seal of the Order ---- */
+#view-field-wire .chat-bubble-wrap.wire-voice-sealed .chat-sender-name { display: block; color: #f1d58f; font-size: 1.25em; letter-spacing: 0; text-align: center; }
+#view-field-wire .chat-bubble-wrap.wire-voice-sealed .chat-bubble,
+#view-field-wire .chat-bubble-wrap.wire-voice-sealed .chat-bubble.is-long-chat {
+  background: linear-gradient(170deg, rgba(244, 232, 205, 0.97), rgba(226, 208, 170, 0.97));
+  border: 1px solid rgba(160, 120, 60, 0.6);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), inset 0 0 26px rgba(150, 110, 50, 0.18);
+}
+#view-field-wire .chat-bubble-wrap.wire-voice-sealed .chat-bubble-text {
+  font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 1.16em; line-height: 1.5; color: #3a2a14; text-align: center;
+}
+#view-field-wire .chat-bubble-wrap.wire-voice-sealed .chat-bubble-time { color: rgba(58, 42, 20, 0.6); }

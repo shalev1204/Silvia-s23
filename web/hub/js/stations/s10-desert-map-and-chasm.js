@@ -24,6 +24,9 @@
         // (a journey that won Station 19 with the farewell still to come sees it only once Hermes and Aurelia have left Tower II)
         const stageOpen = done('order_oracle_horizon_completed') && !(window.DesertFarewell && window.DesertFarewell.pending());
         if (stageTab) stageTab.style.display = stageOpen ? '' : 'none';
+        // The return to Tower I appears once the mirror of Tower III is whole (Station 28)
+        const peaksTab = document.getElementById('btn-tab-path-peaks');
+        if (peaksTab) peaksTab.style.display = peaksOpen() ? '' : 'none';
         const seeker = (window.currentSeeker || localStorage.getItem('the_eclipse_active_seeker') || 'Silvia').toLowerCase();
         const midnightVal = localStorage.getItem('seeker_' + seeker + '_midnight_completed');
         const midnightDone = midnightVal === null ? true : midnightVal === 'true';
@@ -51,7 +54,8 @@
         const paths = [
           { id: 'constellation', cleared: constellationDone, total: 9 },
           { id: 'desert', cleared: desertDone, total: 12 },
-          { id: 'stage', cleared: stageDone, total: 9 }
+          { id: 'stage', cleared: stageDone, total: 9 },
+          { id: 'peaks', cleared: (window.TowerDome ? window.TowerDome.rooms : []).filter((r) => done(r.flag)).length, total: 4 }
         ];
         paths.forEach((p) => {
           const fill = document.getElementById('path-progress-' + p.id);
@@ -93,8 +97,11 @@
         const savedPath = localStorage.getItem('order_active_map_path');
         if (savedPath === 'desert') currentMapPath = 'desert';
         else if (savedPath === 'stage' && localStorage.getItem('order_oracle_horizon_completed') === 'true') currentMapPath = 'stage';
+        else if (savedPath === 'peaks' && localStorage.getItem('order_mirror_stage_completed') === 'true') currentMapPath = 'peaks';
       } catch (e) {}
 
+      // Tower I, the return (map nodes 49–52: Stations 29–31 and the last door): open once the mirror is whole
+      function peaksOpen() { return localStorage.getItem('order_mirror_stage_completed') === 'true' && !!window.TowerDome; }
       // Next room of the Stage Path (map nodes 40–48 are Stations 20–28)
       function getNextStageNodeId() {
         const stations = window.StageMirror ? window.StageMirror.stations : [];
@@ -171,7 +178,7 @@
       function switchMapPath(path, autoSelectNode = true) {
         currentMapPath = path;
         try { localStorage.setItem('order_active_map_path', path); } catch (e) {}
-        document.documentElement.setAttribute('data-map-path', path === 'desert' || path === 'stage' ? path : 'constellation');
+        document.documentElement.setAttribute('data-map-path', path === 'desert' || path === 'stage' || path === 'peaks' ? path : 'constellation');
         updatePathTabsUI();
 
         if (tabConstellation) tabConstellation.classList.toggle('active', path === 'constellation');
@@ -179,8 +186,21 @@
         const tabStageBtn = document.getElementById('btn-tab-path-stage');
         if (tabStageBtn) tabStageBtn.classList.toggle('active', path === 'stage');
         if (stageMapWrap) stageMapWrap.style.display = path === 'stage' ? 'block' : 'none';
+        const tabPeaksBtn = document.getElementById('btn-tab-path-peaks');
+        if (tabPeaksBtn) tabPeaksBtn.classList.toggle('active', path === 'peaks');
+        const peaksMapWrap = document.getElementById('peaks-map-canvas-wrap');
+        if (peaksMapWrap) peaksMapWrap.style.display = path === 'peaks' ? 'block' : 'none';
 
-        if (path === 'stage') {
+        if (path === 'peaks') {
+          if (constellationMapWrap) constellationMapWrap.style.display = 'none';
+          if (desertMapWrap) desertMapWrap.style.display = 'none';
+          if (viewTagline) viewTagline.textContent = '✦ The Return · The Alpine Observatory ✦';
+          if (viewTitle) viewTitle.textContent = 'The Cold Dome';
+          const divLabel = document.querySelector('.map-divider-label');
+          if (divLabel) divLabel.textContent = '✦ The Dome of Tower I ✦';
+          if (window.TowerDome) window.TowerDome.mount(document.getElementById('peaks-dome-mount'));
+          if (autoSelectNode && typeof window.selectMapNode === 'function' && window.TowerDome) window.selectMapNode(window.TowerDome.next(), false);
+        } else if (path === 'stage') {
           if (constellationMapWrap) constellationMapWrap.style.display = 'none';
           if (desertMapWrap) desertMapWrap.style.display = 'none';
           if (viewTagline) viewTagline.textContent = '✦ Stage Progression · The Mirror Sanctuary ✦';
@@ -378,6 +398,12 @@
         switchMapPath('stage', true);
       });
 
+      const tabPeaks = document.getElementById('btn-tab-path-peaks');
+      if (tabPeaks) tabPeaks.addEventListener('click', () => {
+        if (!cue('paper') && sfx) sfx.playMechanicalClick();
+        switchMapPath('peaks', true);
+      });
+
       document.querySelectorAll('.footer-lore-crest .crest-star').forEach((star) => {
         star.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -412,7 +438,9 @@
       const forceDesert = urlParams.get('path') === 'desert';
       const silviaDesertLive = !isCarles && (wireDone || desertUnlocked || sandstormLive || cipherDone);
       const stageOpen = localStorage.getItem('order_oracle_horizon_completed') === 'true';
-      if (urlParams.get('path') === 'stage' && stageOpen) {
+      if ((urlParams.get('path') === 'peaks' || currentMapPath === 'peaks') && peaksOpen()) {
+        switchMapPath('peaks', true);
+      } else if (urlParams.get('path') === 'stage' && stageOpen) {
         switchMapPath('stage', true);
       } else if (currentMapPath === 'stage' || (stageOpen && !isCarles && !forceDesert)) {
         switchMapPath('stage', true);

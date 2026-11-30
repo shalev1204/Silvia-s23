@@ -15,6 +15,7 @@
 
       // The station games, each with how Hermes greets it (he is there; she guides him)
       var STAGE = { 'modal-hall-of-mirrors': 1, 'modal-shadow-theatre': 1, 'modal-mirror-stage': 1, 'modal-kaleidoscope-lantern': 1, 'modal-fly-tower': 1, 'modal-automaton-orchestra': 1, 'modal-masks-gate': 1, 'modal-camera-obscura': 1, 'modal-whispering-gallery': 1 };
+      var PEAKS = { 'modal-fourth-door': 1, 'modal-alignment': 1, 'modal-cold-dome': 1, 'modal-burnt-chart': 1 };   // Tower I, the return
       var OPEN = {
         'modal-cairn-one': ['I am at the foundations, Silvia. Three of them, and the stones are heavy. Tell me which one to lift.',
                             'Never a big stone on a small one. I will not argue with the river.'],
@@ -37,7 +38,11 @@
         'modal-kaleidoscope-lantern': ["We are thirty paces above the stage, Silvia, and the lantern is right in front of me. Guide my hands.", "Eight arches, one light. Aurelia knows which one. So does your page."],
         'modal-mirror-stage': ["A real stage, Silvia. Boards, footlights, and a mirror taller than me in a gilt frame, broken into nine. Aurelia will not take her eyes off it.", "Eight pieces on the velvet, and I can feel every room we walked through in them. One at a time. The glowing gap first."],
         'modal-shadow-theatre': ["A little theatre, Silvia, and it smells of lamp oil and dust. I am your stagehand tonight. Tell me where things go.", "Aurelia has sat down on the first bench. She says she will just watch. She is not just watching."],
-        'modal-hall-of-mirrors': ["A hall of glass, Silvia, and a Hermes in every pane. Tell me which one is me.", "Twenty paces, Aurelia says. I am counting every one of them out loud."]
+        'modal-hall-of-mirrors': ["A hall of glass, Silvia, and a Hermes in every pane. Tell me which one is me.", "Twenty paces, Aurelia says. I am counting every one of them out loud."],
+        'modal-cold-dome': ["This is my house, Silvia, and I am ashamed of it tonight. Help me set one thing right.", "Seven mirrors, and I ground every one of them. Six still know their work."],
+        'modal-burnt-chart': ["Eight pieces, Silvia, and I am afraid to breathe on them. Tell me which star is which. Aurelia will lay them.", "The lamp under the glass is the one I used to draw by. It still draws. Slide them gently."],
+        'modal-alignment': ["Quietly, Silvia. He hears everything and answers nothing.", "The plumb line first. Then the bearings. I will not speak unless I must."],
+        'modal-fourth-door': ["We are down, Silvia. A bronze door under the first arch, and Aurelia has her hand flat on it.", "Six rings and no keyhole. I have a feeling it is not waiting for me."]
       };
       var MISS = {
         desert: ['Not that one. No harm done. Again.',
@@ -48,13 +53,15 @@
         stage: ['Not that. The theatre is patient; it has waited fifty years.',
                 'Every actor misses a line at the first rehearsal. Again.',
                 'A miss. Nobody is watching but me, and I am on your side.',
-                'Breathe. The mirror will still be here when you are ready.']
+                'Breathe. The mirror will still be here when you are ready.'],
+        peaks: ["Not that way. This house has waited fifty-five years; it can wait for one more try.", "A miss. Light is patient, Silvia. It will go wherever you send it.", "Gently. A mirror gives back twice what you turn it, and twice what you hurry it.", "Look at what stands round it, Silvia, not at the thing itself."]
       };
       var IDLE = {
         desert: ['Still with me? Take your time. I am resting my feet.',
                  'No rush. I am sketching the place in the notebook while you think.'],
         stage: ['I am waiting in the wings for your cue. Take all the time you need.',
-                'No rush. The theatre is quiet, and so am I.']
+                'No rush. The theatre is quiet, and so am I.'],
+        peaks: ["No rush. I am counting the rivets of my own dome, to see what they took.", "Aurelia is warming her hands at their brazier. She says it is the only good thing they left."]
       };
       var NOTE = {
         1: 'I wrote you a note under the puzzle. Read it when you want, not before.',
@@ -68,7 +75,7 @@
       var said = {};        // the greeting is said once per station per visit to the page
       var nth = 0;
       function pick(list) { nth++; return list[nth % list.length]; }
-      function path(id) { return STAGE[id] ? 'stage' : 'desert'; }
+      function path(id) { return PEAKS[id] ? 'peaks' : STAGE[id] ? 'stage' : 'desert'; }
       function shown(el) { return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'; }
 
       // something else has the screen: a film, a how-to, the satchel tray, a reward, or the game's own film shot

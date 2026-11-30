@@ -1,0 +1,133 @@
+  <!-- ===================================================================
+       STATION 30: THE BURNT CHART (Tower I, the return · node 50)
+       The printed page “The Burnt Chart” gives six lines to know a star by its neighbours. In the chart room under the dome,
+       eight burnt pieces of one round star chart come out of the tin case. She slides and turns each piece on the light table
+       until the light of its brass stud comes up through the pin-hole burnt through its star; two pieces hold no great star
+       and join by their lines. Nothing here names a bearing before the chart is whole: the station writes it at the end.
+       =================================================================== -->
+  <div class="chasm-modal-backdrop is-peak-room" id="modal-burnt-chart" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="burntchart-modal-title">
+    <div class="chasm-workbench-window chasm3d-window burntchart3d-window">
+      <div class="map-frame-corner corner-tl"></div>
+      <div class="map-frame-corner corner-tr"></div>
+      <div class="map-frame-corner corner-bl"></div>
+      <div class="map-frame-corner corner-br"></div>
+
+      <div class="chasm-header-bar">
+        <div class="chasm-header-title-wrap">
+          <span class="chasm-header-icon">✦</span>
+          <div>
+            <div class="chasm-header-title" id="burntchart-modal-title">The Burnt Chart · Station 30</div>
+            <div class="chasm-header-subtitle">Tower I · The chart room under the dome · page “The Burnt Chart”</div>
+          </div>
+        </div>
+        <button type="button" class="chasm-close-btn" id="btn-close-burntchart" title="Close" aria-label="Close The Burnt Chart">✕</button>
+      </div>
+
+      <div class="chasm3d-body">
+        <div class="chasm3d-stage" id="burntchart3d-stage" tabindex="0" role="application" aria-label="The light table. Tab picks the next piece, the arrow keys slide it, Q and E turn it, Enter lets it go.">
+          <canvas id="burntchart3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
+          <div class="chasm3d-flat burntchart-flat" aria-hidden="true"></div>
+          <div class="chasm3d-hud">
+            <div class="chasm3d-status">
+              <div class="chasm3d-clock" id="burntchart3d-status">Eight pieces on the table</div>
+            </div>
+            <div class="burntchart-loupe" id="burntchart-loupe" hidden>
+              <canvas id="burntchart-loupe-canvas" width="336" height="336" role="img" aria-label="The loupe: the piece under your hand, larger"></canvas>
+              <span class="burntchart-loupe-tag" id="burntchart-loupe-tag">Loupe</span>
+            </div>
+          </div>
+          <div class="chasm3d-subtitle" id="burntchart3d-subtitle" role="status" aria-live="polite"></div>
+          <div class="chasm3d-fade" id="burntchart3d-fade"></div>
+        </div>
+
+        <div class="chasm3d-panel" data-calm="✦">
+          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice" id="burntchart-dispatch-text" role="status" aria-live="polite"></div>
+
+          <div class="laby3d-game" id="burntchart-step">
+            <div class="station-page-pill" id="burntchart-page-pill" hidden>Your page: <button type="button" class="journal-ref-pill burntchart-page-btn" id="btn-burntchart-page" aria-haspopup="dialog" title="See the printed page The Burnt Chart"><span class="pill-icon">📖</span> The Burnt Chart</button></div>
+            <div class="chasm3d-where">I · The eight pieces: lay each pin-hole on its stud, and turn the piece until the light comes through</div>
+            <div class="monolith-game-inner">
+              <div class="burntchart-table" id="burntchart-table">
+                <div class="burntchart-table-title">To know a star by its neighbours</div>
+                <ul class="burntchart-lines">
+                  <li><b>Polaris</b> · alone at the centre. The Little Bear hangs from it.</li>
+                  <li><b>Vega</b> · beside a small slanted box of four stars.</li>
+                  <li><b>Deneb</b> · at the head of a great cross.</li>
+                  <li><b>Altair</b> · one bright star between two faint ones, all in a line.</li>
+                  <li><b>Arcturus</b> · at the foot of a kite. The handle of the Plough points to it.</li>
+                  <li><b>Aldebaran</b> · the red eye in a V of small stars.</li>
+                </ul>
+                <p class="burntchart-rule">Each piece that holds one of the six has a pin-hole burnt through its star. Lay the hole on its stud. Two pieces hold none of the six. They join by their lines.</p>
+              </div>
+              <div class="burntchart-count" id="burntchart-count" role="img" aria-label="No piece laid yet"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="burntchart-keys" role="group" aria-label="The piece in your hand, without dragging">
+                <button type="button" class="chasm3d-btn burntchart-key" id="btn-burntchart-prev" aria-label="Pick the piece before">◀ Piece</button>
+                <button type="button" class="chasm3d-btn burntchart-key" id="btn-burntchart-next" aria-label="Pick the next piece">Piece ▶</button>
+                <button type="button" class="chasm3d-btn burntchart-key" id="btn-burntchart-ccw" aria-label="Turn the piece to the left">↺ Turn</button>
+                <button type="button" class="chasm3d-btn burntchart-key" id="btn-burntchart-cw" aria-label="Turn the piece to the right">Turn ↻</button>
+              </div>
+              <button type="button" class="chasm3d-btn burntchart-satchel" id="btn-burntchart-satchel" hidden>🎒 Look in the satchel</button>
+              <div class="monolith-feedback" id="burntchart-feedback" role="status" aria-live="polite"></div>
+            </div>
+            <div class="monolith-lock-note">The case is still shut.</div>
+          </div>
+
+          <div class="drw-done" id="burntchart-victory" style="display: none;">
+            <div class="drw-done-title">✦ The chart is whole</div>
+            <div class="burntchart-margin" id="burntchart-margin" aria-live="polite"></div>
+            <div class="chasm-victory-text" id="burntchart-victory-text"></div>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-burntchart-reward">🏆 See your reward</button>
+          </div>
+          <button type="button" class="chasm3d-btn chasm3d-help" id="btn-burntchart-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
+
+          <details class="chasm3d-laws">
+            <summary>The light table</summary>
+            <ul class="laby-rules">
+              <li>A round table of brass with a top of pale glass, lit from below by one oil lamp. Its rim is engraved with the twelve months, September at the foot.</li>
+              <li>Six brass studs stand up through the glass: one for each star the Astrolabe measures by itself.</li>
+              <li>Where vellum covers the glass, the light is warm and dim. A pin-hole over open glass is a bright point; over the wrong stud it stays dark.</li>
+              <li>A piece that lies true stays where it is. Nothing can be lost or torn.</li>
+              <li>The page “The Burnt Chart” says how to know each star by its neighbours.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="chasm3d-howto" id="burntchart3d-howto" hidden role="region" aria-label="How to play">
+        <div class="chasm3d-howto-card">
+          <div class="chasm3d-howto-count" id="burntchart3d-howto-count">1 of 4</div>
+          <div class="chasm3d-howto-dots" id="burntchart3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <section class="chasm3d-howto-page" data-page="0">
+            <h3>What you are doing</h3>
+            <p>This is Hermes’s <strong>chart room</strong>, under the dome. Out of the tin case come <strong>eight burnt pieces</strong> of one round star chart.</p>
+            <p>Put the sky of that night back together on the light table.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="1" hidden>
+            <h3>Slide and turn</h3>
+            <ol class="chasm3d-howto-steps">
+              <li><strong>Press a piece and slide it</strong> over the glass. It follows your hand.</li>
+              <li><strong>Turn it</strong> with the mouse wheel, with a second finger, or by dragging it by its burnt edge.</li>
+              <li>Keys: <strong>Tab</strong> picks the next piece, the <strong>arrows</strong> slide it, <strong>Q</strong> and <strong>E</strong> turn it. The buttons in the panel do the same.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="2" hidden>
+            <h3>The six studs</h3>
+            <p>Six brass <strong>studs</strong> stand up through the glass. Six pieces have a <strong>pin-hole</strong> burnt through one great star.</p>
+            <p>Lay the hole on its stud and turn the piece until <strong>the light comes up through it</strong>. The names were burnt away: your page, <strong>“The Burnt Chart”</strong>, says how to know each star by its neighbours.</p>
+            <p>A hole on the wrong stud stays dark. Nothing is lost.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="3" hidden>
+            <h3>The two without a star</h3>
+            <p>Two pieces hold none of the six. They <strong>join by their lines</strong>, once their neighbours are down.</p>
+            <p>The <strong>loupe</strong> in the corner shows the piece in your hand, larger. Hints wait under <em>Ask Hermes</em>.</p>
+          </section>
+          <div class="chasm3d-howto-nav">
+            <button type="button" class="chasm3d-btn" id="btn-burntchart-howto-back">← Back</button>
+            <button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-burntchart-howto-next">Next →</button>
+          </div>
+          <button type="button" class="chasm3d-howto-skip" id="btn-burntchart-howto-skip">Skip, I know how to play</button>
+        </div>
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,1973 @@
+    // =========================================================================
+    // STATION 31 · THE ALIGNMENT (Tower I, the return · node 51)
+    // The roof terrace of the Alpine Observatory, at night, in snow. On a stone pedestal: the Astrolabe, three brass rings
+    // over the mended chart of Station 30. On the far side of the pedestal stands the man in the mask. He never speaks,
+    // never comes closer, never harms: he tests. A face is never drawn.
+    // The printed block "The Alignment" of the page “The Burnt Chart” gives the three rings:
+    //   inner · this tower · the plumb line (set it first, or every bearing lies) · middle · the Stage Tower · 354° North ·
+    //   outer · the Sandstone Sanctuary · its bearing is written on the mended chart.
+    // The room's own gesture: she turns the concentric rings with her hand, each round its centre, 1:1 with weight.
+    // She looks SOUTH over the pedestal (the way they came): north is engraved at her side of the frame, east on her left.
+    // The plumb-bob is hung and stilled as it crosses the centre; the Meridian Dial rides the middle ring and its needle
+    // agrees with the ring's mark at its bearing; while she works, his hand moves a free ring off its mark. Aurelia's iron
+    // pin holds ONE ring. When the pin first goes in the rock trembles and the bridge memory plays (window.BridgeMemory,
+    // another file; a short stand-in when it is missing). Then Aurelia lays her bronze disc over Hermes's in the outer
+    // ring, he moves the last free ring once more, and when the three are true at one moment he takes his hands away.
+    // Three lines of light meet; the sighting rule points down into the gorge; she lifts the Astrolabe.
+    // Reward: glyphs O and T, the relics astrolabe and ash_mask, the summary of how she played. No mirror fragment.
+    // =========================================================================
+    (function initAlignment() {
+      const modal = document.getElementById('modal-alignment');
+      if (!modal) return;
+      const sfx = window.sfx || null;
+      const $ = (id) => document.getElementById(id);
+      const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+      const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+      const cue = (kind, o) => { const a = window.EclipseAmbience; return !!(a && a.sfx && a.sfx(kind, o)); };
+      const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      // a recorded effect of this chapter (the lead's tower-frame.js); false while it is not there, so the room's own cue follows it
+      const towerSound = (name, o) => { try { return !!(window.TowerFrame && window.TowerFrame.sound && window.TowerFrame.sound(name, o)); } catch (e) { return false; } };
+      const lowPower = () => (navigator.hardwareConcurrency || 4) <= 4;
+      const NODE = 51;
+      const KEYS = { done: 'order_alignment_completed', plumb: 'order_alignment_plumb', dial: 'order_alignment_dial', pin: 'order_alignment_pin', pinOut: 'order_alignment_pin_out',
+        memory: 'order_alignment_memory', throws: 'order_alignment_memory_throws', discs: 'order_alignment_discs', last: 'order_alignment_last_move', moves: 'order_alignment_moves',
+        misses: 'order_alignment_misses', first: 'order_alignment_first_pin', noclock: 'order_alignment_noclock', lent: 'order_alignment_lent' };
+      const PREV = 'order_burnt_chart_completed';
+      const HOWTO_KEY = 'order_alignment_howto', CINE_INTRO = 'order_alignment_cine_intro', GESTURE_KEY = 'order_alignment_gesture_seen';
+      const PAGE_IMG = './assets/journal/the-burnt-chart.webp';
+      // the photographs of the two relics this room gives: an id is listed here once its picture is in web/assets/items
+      // (item_<id>.jpg); until then nothing is asked of the server and the room draws them itself
+      const RELIC_PHOTOS = [];
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const ease = (u) => u * u * (3 - 2 * u);
+      const smooth = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+      const DEG = Math.PI / 180, TAU = Math.PI * 2;
+      const norm = (a) => ((a % 360) + 360) % 360;
+      const angDiff = (a) => ((a + 180) % 360 + 360) % 360 - 180;   // a turn in degrees, folded into -180…180
+
+      // ---- The numbers the printed page shares (tower_data.json → towers) ----
+      const STAGE_BEARING = 354, SAND_BEARING = 41;
+      const MARGIN = 'II looks to us at 41°. He never checks my sums. A.';
+      // The three rings, in metres from the centre of the instrument. want: where its mark must stand on the fixed scale
+      const RINGS = [
+        { id: 'inner', name: 'Inner ring', of: 'this tower', r0: 0.165, r1: 0.25, want: null },
+        { id: 'middle', name: 'Middle ring', of: 'the Stage Tower', r0: 0.262, r1: 0.338, want: STAGE_BEARING },
+        { id: 'outer', name: 'Outer ring', of: 'the Sandstone Sanctuary', r0: 0.35, r1: 0.428, want: SAND_BEARING }
+      ];
+      const START = [0, 118, 262];                    // where he has left the rings (always the same)
+      const PLATE_R = 0.5, YP = 1.0, YR = 1.066;      // the frame of the instrument, the top of the pedestal, the top of the rings
+      const CLOCK = 25;                               // seconds between two moves of his hand
+      const GORGE = 128;                              // where the rule points from the pedestal: the first arch of the Southern Bridge, down in the gorge
+      // The Southern Bridge: dressed stone, two tiers of round arches, five spans. It leaves the rock under the tower where the
+      // gorge stair comes down (bearing GORGE, `at` from the pedestal) and runs out along `axis`. The keystone of its central
+      // upper arch broke in 1971: that arch is gone, and the two halves reach toward each other over the gap.
+      const BRIDGE = { at: 9, axis: 150, span: 6, n: 5, deck: -1.8, mid: -11, floor: -29 };
+      const HIM = [0.34, -1.06];                      // where he stands (x, z): between the two lines, when they come
+      const HIM_BEARING = norm(Math.atan2(-HIM[0], HIM[1]) / DEG);
+      // a bearing (degrees clockwise from north, seen from above) as a direction on the terrace: north is +z (her side), east is -x
+      const dirOf = (b) => [-Math.sin(b * DEG), Math.cos(b * DEG)];
+      const bearingOf = (x, z) => norm(Math.atan2(-x, z) / DEG);
+      // a point of the Southern Bridge: u along it from the rock under the tower, y the height, z across it
+      const bridgePt = (u, y, z) => { const a = dirOf(GORGE), d = dirOf(BRIDGE.axis); z = z || 0; return [a[0] * BRIDGE.at + d[0] * u - d[1] * z, y, a[1] * BRIDGE.at + d[1] * u + d[0] * z]; };
+      const rngOf = (seed) => { let s = seed >>> 0 || 1; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
+
+      const el = {
+        close: $('btn-close-alignment'), stage: $('alignment3d-stage'), stage3d: $('alignment3d-canvas'), status: $('alignment3d-status'),
+        subtitle: $('alignment3d-subtitle'), fade: $('alignment3d-fade'), readout: $('alignment-readout'), glass: $('alignment-glass'),
+        loupe: $('alignment-loupe'), loupeCv: $('alignment-loupe-canvas'), dispatch: $('alignment-dispatch-text'),
+        stepPlumb: $('alignment-plumb-step'), stepRings: $('alignment-rings-step'), stepLift: $('alignment-lift-step'),
+        fbPlumb: $('alignment-plumb-feedback'), fbRings: $('alignment-rings-feedback'), fbLift: $('alignment-lift-feedback'),
+        plumbBtn: $('btn-alignment-plumb'), dialBtn: $('btn-alignment-dial'), pinBtn: $('btn-alignment-pin'), chartBtn: $('btn-alignment-chart'), liftBtn: $('btn-alignment-lift'),
+        picks: [$('btn-alignment-ring-0'), $('btn-alignment-ring-1'), $('btn-alignment-ring-2')],
+        turns: [[$('btn-alignment-m5'), -5], [$('btn-alignment-m1'), -1], [$('btn-alignment-p1'), 1], [$('btn-alignment-p5'), 5]],
+        noclock: $('alignment-noclock'), noclockHow: $('alignment-noclock-howto'),
+        pagePill: $('alignment-page-pill'), pageBtn: $('btn-alignment-page'),
+        victory: $('alignment-victory'), victoryText: $('alignment-victory-text'), done: $('btn-alignment-reward'),
+        howto: $('alignment3d-howto'), help: $('btn-alignment-howto')
+      };
+      const isDone = () => get(KEYS.done) === 'true';
+      const noClock = () => get(KEYS.noclock) === 'true';
+      const owns = (id) => !!(window.RelicUse && window.RelicUse.has && window.RelicUse.has(id));
+      const num = (k) => parseInt(get(k) || '0', 10) || 0;
+
+      // ---- What is true on the terrace. S is the game; view is only how it is drawn ----
+      // phase: 'plumb' (hang it, still it) · 'rings' · 'memory' · 'lines' (the film of the three lines) · 'lift' · 'done'
+      const S = { phase: 'plumb', plumb: 'none', dial: false, pin: '', pinOut: false, memory: false, discs: false, lastDone: false, lastWait: -1,
+        moves: 0, misses: 0, clock: CLOCK, sel: 1, liftAsk: 0, liftK: 0, afterTrue: -1, afterRing: -1 };
+      let rings = [];
+      const bob = { ph: 0, amp: 1, win: 0.3, k: 0 };   // the swing (phase, what is left of it, how wide the centre counts), and how far it has been hung (0…1)
+      const him = { move: null, handK: 0, upK: 0, backK: 0, nod: 0, wait: 0 };
+      const view = { openT: 0, film: '', shot: -1, shotT: 0, filmT: 0, linesK: 0, ruleK: 0, maskK: 0, walkK: 0, goneK: 0, tremor: 0, discK: 0, discAt: 0, pinK: 0, pinFly: null,
+        glassFlip: 0, grab: null, hover: -1, ghostT: -1, ghostRuns: 0, ghostOn: false, endTimers: [], snapNext: true, readKey: '', loupe: false, hubGlow: 0, give: [0, 0, 0],
+        whiteK: 0, auHand: 0, hint: '', turned: 0, lastTick: 0, relT: 0, standIn: null };
+      const pinned = (i) => S.pin === RINGS[i].id;
+      const still = () => S.plumb === 'still';
+      const onMark = (i) => Math.round(norm(rings[i].t)) % 360 === RINGS[i].want % 360;
+      // a ring is SET when it sits on its mark (and its instrument is in it); it is LIT when it also reads true
+      function isSet(i) {
+        if (i === 0) return still();
+        if (!still() || !rings[i] || rings[i].by) return false;
+        if (i === 1) return S.dial && onMark(1);
+        return onMark(2);
+      }
+      const isLit = (i) => (i === 2 ? isSet(2) && S.discs : isSet(i));
+      const allLit = () => isLit(0) && isLit(1) && isLit(2) && rings[1].was && rings[2].was;
+
+      // Hints climb three levels (hub/js/hint-ladder.js): the plumb line, the two bearings, the pin
+      const noHints = { fail() {}, level: () => 0, refresh() {} };
+      const H = window.EclipseHints;
+      const plumbHints = H ? H.define({
+        id: 's31-plumb', station: 'Station 31', title: 'the plumb line', group: 'peaks', anchor: el.fbPlumb, solved: () => isDone() || still(),
+        texts: [
+          'Read the first line of the block “The Alignment” on your page, Silvia. One ring has no number at all.',
+          'The bob swings from side to side over the middle of the rings. Do not chase it. Wait where it will be: a small light wakes at the centre each time it crosses.',
+          'The plumb line first. Hang the bob, and press on it as it crosses the centre: the inner ring goes level, and only then do the two bearings stop lying.'
+        ]
+      }) : noHints;
+      const ringsHints = H ? H.define({
+        id: 's31-rings', station: 'Station 31', title: 'the two bearings', group: 'peaks', anchor: el.fbRings, solved: () => isDone() || S.phase === 'lines' || S.phase === 'lift', active: () => still(),
+        texts: [
+          'Each ring has one mark, and the frame round them is cut in degrees, north at your side. The middle ring is the Stage Tower: your page gives its bearing, and the Meridian Dial remembers it.',
+          'Set the dial in the middle ring and turn the ring until its mark and the needle agree. The outer ring is the Sandstone Sanctuary: your page says where its bearing is written.',
+          'Forty-one is on the chart: Aurelia wrote it in the margin, and the chart lies under the rings. Middle ring 354, outer ring 41.'
+        ]
+      }) : noHints;
+      const pinHints = H ? H.define({
+        id: 's31-pin', station: 'Station 31', title: 'the iron pin', group: 'peaks', anchor: el.fbRings, solved: () => isDone() || S.memory, active: () => S.moves > 0,
+        texts: [
+          'He has two hands and so have you, Silvia, and there are two rings to keep. Something else must hold one of them.',
+          'Aurelia’s iron pin lies on the stone, at the corner of the pedestal. Drag it onto a ring that sits on its mark, and that ring is locked: he will not touch it.',
+          'Pin the middle ring. Set it true at 354 first, then drag the pin onto it. Then only the outer ring is left to defend.'
+        ]
+      }) : noHints;
+
+      function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
+      function feedback(text, kind) {
+        const box = S.phase === 'plumb' ? el.fbPlumb : S.phase === 'lift' || S.phase === 'done' ? el.fbLift : el.fbRings;
+        [el.fbPlumb, el.fbRings, el.fbLift].forEach((b) => { if (b && b !== box) b.textContent = ''; });
+        if (!box) return;
+        box.textContent = text;
+        box.classList.toggle('is-ok', kind === 'ok');
+      }
+      function subtitle(text, secs, kind) {
+        if (!el.subtitle) return;
+        el.subtitle.textContent = text;
+        el.subtitle.classList.toggle('is-act', kind === 'act');
+        el.subtitle.classList.add('is-on');
+        clearTimeout(subtitle.t);
+        subtitle.t = setTimeout(() => el.subtitle.classList.remove('is-on'), (secs || 4.5) * 1000);
+      }
+      const later = (ms, fn) => { view.endTimers.push(setTimeout(() => { if (modal.style.display !== 'none') fn(); }, ms)); };
+      const buzz = (ms) => { try { if (navigator.vibrate && !reduced()) navigator.vibrate(ms); } catch (e) {} };
+      function statusLine() {
+        if (!el.status) return;
+        const n = [0, 1, 2].filter(isLit).length;
+        el.status.textContent = isDone() ? '✦ The Astrolabe is yours' : S.phase === 'lift' ? '✦ Three lines, one point' : S.plumb === 'none' ? 'The plumb line is gone'
+          : !still() ? 'The plumb-bob swings' : n + ' of 3 rings true' + (S.pin ? ' · ' + S.pin + ' ring pinned' : '');
+      }
+
+      // ---- The plumb line ----
+      const period = () => (noClock() ? 3.6 : 2.7);
+      const inWindow = () => Math.abs(bob.amp * Math.sin(bob.ph)) <= bob.win;
+      function hangBob(lent) {
+        if (S.plumb !== 'none' || isDone()) return false;
+        S.plumb = 'swing'; bob.ph = Math.PI / 2; bob.amp = 1; bob.win = noClock() ? 0.5 : 0.3; bob.k = reduced() ? 1 : 0;
+        if (lent) markLent('brass_plumb_bob');
+        if (!towerSound('plumb_swing', { volume: 0.5 })) cue('tick', { f: 700, v: 0.06 });
+        say(lent ? 'Mine, then. It has hung from my belt for fifty years. It swings. Press on it as it crosses the centre.' : 'The bob from the Fly Tower. It swings. Press on it as it crosses the centre.');
+        feedback('The plumb-bob hangs over the middle of the rings, and swings.', '');
+        render();
+        return true;
+      }
+      // she presses on the bob: still if it is crossing the centre, and a wider centre next time if it is not
+      function stillBob(force) {
+        if (S.plumb !== 'swing' || bob.k < 0.9) return false;
+        if (force || inWindow()) {
+          S.plumb = 'still'; set(KEYS.plumb, 'still');
+          if (S.phase === 'plumb') S.phase = 'rings';
+          S.clock = CLOCK;
+          rings[0].glow = 1; view.hubGlow = 1;
+          if (!towerSound('plumb_still', { volume: 0.6 })) { cue('tick', { f: 520, v: 0.09 }); cue('bell', { f: 392, v: 0.05, len: 2.2 }); }
+          buzz(14);
+          sceneTrue(0);
+          say('Still. The inner ring is level, and nobody can move it now. Not even him. Now the two bearings.');
+          feedback('The plumb line hangs still. The inner ring is level: this tower is set.', 'ok');
+          later(3800, () => { if (!S.dial && S.phase === 'rings') subtitle('The numbers on the frame stop drifting. The middle ring has an empty seat, the size of a small brass sun.', 6, 'act'); });
+          render();
+          return true;
+        }
+        S.misses++; set(KEYS.misses, String(S.misses));
+        bob.win = Math.min(0.8, bob.win + 0.13); bob.amp = Math.max(0.55, bob.amp * 0.9);
+        plumbHints.fail();
+        if (!towerSound('plumb_swing', { volume: 0.3, rate: 1.2 })) cue('tick', { f: 900, v: 0.04 });
+        feedback(Math.sin(bob.ph) * Math.cos(bob.ph) < 0 ? 'Too soon. Let it come to the centre.' : 'Too late. It has passed. Wait for it.', '');
+        render();
+        return false;
+      }
+      function askBob() {
+        if (S.plumb !== 'none' || isDone() || busy()) return;
+        const R = window.RelicUse;
+        if (!owns('brass_plumb_bob') || !R || !R.ask) { hangBob(true); return; }
+        R.ask({
+          who: 'Hermes whispers', ask: 'The line is gone from my Astrolabe. Is there anything in the satchel that knows which way is down?',
+          want: 'brass_plumb_bob', cancel: 'Use Hermes’s own',
+          wrong: { meridian_dial: 'The dial knows north. I asked for down.', aurelia_iron_pin: 'The pin holds. It does not hang.', twin_disc: 'Not the disc. Not yet.', surveyor_compass: 'The needle points north. I asked for down.' },
+          onRight: () => hangBob(false), onCancel: () => hangBob(true)
+        });
+      }
+
+      // ---- The rings ----
+      function makeRings() {
+        const done = isDone();
+        rings = RINGS.map((d, i) => ({ i, t: done && d.want != null ? d.want : pinned(i) ? d.want : START[i], a: 0, v: 0, held: false, by: null, glow: 0, was: false, setT: 0, moved: 0 }));
+        rings.forEach((r) => { r.a = r.t; });
+      }
+      function tickSound(deg) {
+        const now = performance.now();
+        if (now - view.lastTick < 26) return;
+        view.lastTick = now;
+        const five = Math.round(deg) % 5 === 0;
+        if (!towerSound('dial_click', { volume: five ? 0.3 : 0.14, rate: five ? 0.9 : 1.25 })) cue('tick', { f: five ? 1500 : 2500, v: five ? 0.05 : 0.022 });
+        if (five) buzz(4);
+      }
+      // the hand asks ring i to turn by deg (1:1). The inner ring does not turn; a pinned ring does not turn
+      function turnRing(i, deg) {
+        const r = rings[i];
+        if (!r || (S.phase !== 'rings' && S.phase !== 'plumb')) return false;
+        if (i === 0) { view.give[0] = clamp(view.give[0] + deg * 0.2, -3, 3); return false; }
+        if (pinned(i)) { view.give[i] = clamp(view.give[i] + deg * 0.12, -1.6, 1.6); return false; }
+        if (r.by) { r.by = null; him.move = null; }   // she takes it out of his hand: he lets go
+        const before = Math.floor(r.t);
+        r.t += deg; r.v = 0; r.moved += Math.abs(deg);
+        if (Math.floor(r.t) !== before) tickSound(r.t);
+        view.turned += Math.abs(deg);
+        if (view.turned > 25 && get(GESTURE_KEY) !== 'true') set(GESTURE_KEY, 'true');
+        return true;
+      }
+      // she lets a ring go: it runs on a little, then drops into the nearest degree
+      function releaseRing(i, vel) {
+        const r = rings[i];
+        if (!r || i === 0 || pinned(i)) return;
+        r.held = false;
+        r.v = reduced() ? 0 : clamp(vel || 0, -220, 220);
+        if (Math.abs(r.v) < 8) restRing(i);
+      }
+      function restRing(i) {
+        const r = rings[i];
+        r.v = 0; r.t = Math.round(r.t);
+        if (r.by) return;
+        if (S.phase === 'plumb') { if (r.moved > 6) { feedback('Set the plumb line first, or every bearing lies.', ''); plumbHints.fail(); } r.moved = 0; return; }
+        if (S.phase !== 'rings') return;
+        const d = RINGS[i];
+        if (isSet(i)) return;   // the frame's own watch will sound the true click after a breath
+        if (!still()) { if (r.moved > 6) { feedback('Set the plumb line first, or every bearing lies.', ''); plumbHints.fail(); } }
+        else if (onMark(i) && i === 1 && !S.dial) feedback('Three hundred and fifty-four. But the seat of this ring is empty: nothing here remembers the bearing.', '');
+        else if (r.moved > 12 && Math.abs(angDiff(r.t - d.want)) > 2) ringsHints.fail();
+        r.moved = 0;
+        render();
+      }
+      // a ring has sat on its mark for a breath: the true click
+      function onTrue(i) {
+        const r = rings[i];
+        r.was = true; r.glow = 1; r.t = RINGS[i].want + Math.round((r.t - RINGS[i].want) / 360) * 360; r.v = 0;
+        if (isLit(i)) {
+          if (!towerSound('ring_true', { volume: 0.6, rate: i === 1 ? 1 : 0.84 })) { cue('tick', { f: 640, v: 0.1 }); cue('bell', { f: i === 1 ? 587.33 : 440, v: 0.06, len: 2.4 }); }
+          buzz(18); sceneTrue(i);
+          feedback(i === 1 ? 'The mark and the needle agree: 354° North. The middle ring is true.' : 'Forty-one degrees, and light through the three openings. The outer ring is true.', 'ok');
+        } else {
+          if (!towerSound('dial_click', { volume: 0.4, rate: 0.7 })) cue('tick', { f: 900, v: 0.07 });
+          feedback('The outer ring sits on a mark, but it gives no light: one disc alone lets nothing through. The pin would bite here, all the same.', '');
+        }
+        if (noClock() && !S.lastDone && S.phase === 'rings' && !S.discs) { S.afterTrue = 1.9; S.afterRing = i; }
+        if (i === 1 && !S.pinOut && S.moves >= 1) offerPin();
+        render();
+      }
+      function offTrue(i) { rings[i].was = false; render(); }
+      // the Meridian Dial goes into the seat of the middle ring
+      function seatDial(lent) {
+        if (S.dial || isDone()) return false;
+        S.dial = true; set(KEYS.dial, 'set'); view.dialK = reduced() ? 1 : 0;
+        if (lent) markLent('meridian_dial');
+        if (!towerSound('pin_set', { volume: 0.5 })) cue('tick', { f: 1100, v: 0.07 });
+        say(lent ? 'My own needle, set by hand at three five four. Turn the ring until its mark and the needle agree.' : 'The needle remembers. Turn the ring until its mark and the needle agree.');
+        feedback(still() ? 'The dial sits in the middle ring. Its needle holds one bearing while the ring turns under it.' : 'The dial sits in the middle ring, and its needle wanders: the plumb line is not set.', '');
+        render();
+        return true;
+      }
+      function askDial() {
+        if (S.dial || isDone() || busy()) return;
+        const R = window.RelicUse;
+        if (!owns('meridian_dial') || !R || !R.ask) { seatDial(true); return; }
+        R.ask({
+          who: 'Hermes whispers', ask: 'The middle ring has an empty seat, round, the size of a small brass sun. What in the satchel remembers the way from the Stage Tower?',
+          want: 'meridian_dial', cancel: 'Use Hermes’s own',
+          wrong: { brass_plumb_bob: 'The bob knows down. This ring wants a bearing.', aurelia_iron_pin: 'Keep the pin. Its turn will come.', twin_disc: 'The disc belongs to the outer ring, and not yet.', surveyor_compass: 'A compass finds north. This seat wants one bearing, kept.', vow_chart: 'The chart is already under the rings.' },
+          onRight: () => seatDial(false), onCancel: () => seatDial(true)
+        });
+      }
+      function markLent(id) { const l = (get(KEYS.lent) || '').split(',').filter(Boolean); if (l.indexOf(id) < 0) { l.push(id); set(KEYS.lent, l.join(',')); } }
+
+      // ---- His hand. He moves ONE free ring off its mark: never the one in her hand, never the inner ring, never a pinned one ----
+      const freeRings = () => [1, 2].filter((i) => !pinned(i) && !rings[i].held && !rings[i].by);
+      function hisMove(final) {
+        const free = freeRings();
+        if (!free.length || him.move) return false;
+        let pool = free.filter((i) => rings[i].was);
+        if (noClock() && !final && S.afterRing > 0) { const other = free.filter((i) => i !== S.afterRing); pool = other.length ? other : []; if (!pool.length) return false; }
+        if (!pool.length) pool = free;
+        const i = pool[Math.floor(Math.random() * pool.length)], r = rings[i];
+        let by = (Math.random() < 0.5 ? -1 : 1) * Math.round(20 + Math.random() * 40);
+        if (Math.abs(angDiff(r.t + by - RINGS[i].want)) < 9) by += by > 0 ? 14 : -14;
+        const undid = r.was;
+        r.t = Math.round(r.t); r.v = 0;
+        him.move = { i, from: r.t, by, t: 0, final: !!final, undid };
+        r.by = him.move;
+        S.moves++; set(KEYS.moves, String(S.moves));
+        if (!towerSound('ring_nudged', { volume: 0.55 })) cue('ringGrind', { ring: i });
+        const said = ['He moved it. He is testing you. He has not touched you.', 'Again. Slowly, so that you can see him do it.', 'He does not hurry. Neither should you.', 'His hand again.'];
+        if (final) { say('Once more. The last free ring. Look: he has taken his hand off the glass.'); subtitle('The man in the mask moves the last free ring, once. Then he lays the sand-glass on its side.', 6, 'act'); }
+        else if (S.moves <= said.length) say(said[S.moves - 1]);
+        if (undid && !S.pin) pinHints.fail();
+        return true;
+      }
+      function endHisMove(m) {
+        const r = rings[m.i];
+        r.by = null; r.t = Math.round(m.from + m.by); r.moved = 0;
+        him.move = null;
+        S.clock = CLOCK; view.glassFlip = 1;
+        if (m.final) { S.lastDone = true; set(KEYS.last, 'done'); feedback('He has made his last move. Bring the free ring back to its mark: all three must be true at one moment.', ''); }
+        else {
+          feedback(m.undid ? 'His hand has moved the ' + RINGS[m.i].id + ' ring off its mark. You can set it again: nothing is lost.' : 'His hand has moved the ' + RINGS[m.i].id + ' ring.', '');
+          if (!S.pinOut && (m.undid || S.moves >= 2 || noClock())) later(1400, offerPin);
+        }
+        render();
+      }
+
+      // ---- Aurelia's iron pin: it holds ONE ring, and only a ring that sits on its mark ----
+      function offerPin() {
+        if (S.pinOut || isDone()) return;
+        S.pinOut = true; set(KEYS.pinOut, 'true'); view.pinK = reduced() ? 1 : 0; view.auHand = 1;
+        const hers = owns('aurelia_iron_pin');
+        if (!hers) markLent('aurelia_iron_pin');
+        if (!towerSound('piece_set', { volume: 0.4 })) cue('tick', { f: 1800, v: 0.06 });
+        subtitle(hers ? 'Aurelia takes the iron pin from your satchel and lays it on the stone. “It holds one ring,” she says. “Only one.”' : 'Aurelia draws a long iron pin from her hair and lays it on the stone. “It holds one ring,” she says. “Only one.”', 7.5, 'act');
+        say('He has two hands. So have you. Take the pin.');
+        render();
+      }
+      function pinInto(i) {
+        if (!S.pinOut || S.phase !== 'rings' || i < 0) return false;
+        if (i === 0) { feedback('The plumb line holds that ring already.', ''); return false; }
+        if (S.pin) return false;
+        if (!isSet(i)) {
+          feedback(!still() ? 'The pin will not bite: nothing is level yet.' : 'The pin will not bite: the ' + RINGS[i].id + ' ring is not on its mark.', '');
+          if (!towerSound('dial_click', { volume: 0.3, rate: 0.6 })) cue('tick', { f: 500, v: 0.05 });
+          return false;
+        }
+        const r = rings[i];
+        S.pin = RINGS[i].id; set(KEYS.pin, S.pin); r.t = RINGS[i].want; r.v = 0; r.held = false;
+        if (!get(KEYS.first)) set(KEYS.first, S.pin);
+        if (!towerSound('pin_set', { volume: 0.8 })) { cue('tick', { f: 380, v: 0.12 }); cue('thud'); }
+        buzz(24);
+        say('Held.');
+        feedback('The iron pin is through the ' + S.pin + ' ring. He will not touch it. You can pull the pin out and move it.', 'ok');
+        render();
+        if (!S.memory) startMemory();
+        return true;
+      }
+      function pullPin() {
+        if (!S.pin || S.phase !== 'rings') return false;
+        S.pin = ''; set(KEYS.pin, '');
+        if (!towerSound('piece_lift', { volume: 0.4 })) cue('tick', { f: 1400, v: 0.05 });
+        feedback('The pin is out. It lies on the stone again.', '');
+        render();
+        return true;
+      }
+
+      // ---- The memory. When the pin first goes in, the rock trembles, and Aurelia remembers (window.BridgeMemory, s31b) ----
+      function startMemory() {
+        S.phase = 'memory';
+        view.tremor = 1; view.auHand = 0;
+        if (!towerSound('tremor', { volume: 0.9 })) { cue('groan', { v: 0.12 }); cue('thud'); later(500, () => cue('stone', { v: 0.1 })); }
+        buzz(180);
+        sceneTremor();
+        subtitle('The rock trembles. Snow slides from the dome. Aurelia’s hand goes to the rail.', 5, 'act');
+        say('The gorge. It has not moved like that since…');
+        render();
+        later(reduced() ? 1600 : 3400, playMemory);
+      }
+      function playMemory() {
+        if (S.phase !== 'memory') return;
+        let handed = false;
+        const done = (res) => { if (handed) return; handed = true; afterMemory(res || {}); };
+        view.whiteK = 1;
+        try {
+          if (window.BridgeMemory && typeof window.BridgeMemory.play === 'function') { window.BridgeMemory.play({ onDone: done }); return; }
+        } catch (e) { /* the memory is not there: the room's own stand-in follows */ }
+        standIn(done);
+      }
+      // while the memory itself is missing: white, three lines, and back
+      function standIn(done) {
+        const box = document.createElement('div');
+        box.className = 'alignment-memory'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Aurelia remembers');
+        box.innerHTML = '<div class="alignment-memory-lines"><p>Autumn 1971, at noon. The ground shakes, the sky is red with sand, and smoke pours from the high turret.</p><p>On the Southern Bridge, three steps from him, the keystone breaks. She throws the case to him. It reaches him.</p><p>Then the gorge, and his voice calling her name from the edge until dark.</p></div><button type="button" class="chasm3d-btn alignment-memory-back">Come back to the terrace</button>';
+        (el.stage || modal).appendChild(box);
+        view.standIn = box;
+        requestAnimationFrame(() => box.classList.add('is-on'));
+        const btn = box.querySelector('button');
+        const end = () => { if (view.standIn !== box) return; view.standIn = null; box.classList.remove('is-on'); setTimeout(() => box.remove(), 500); done({ throws: 0, standIn: true }); };
+        btn.addEventListener('click', end);
+        setTimeout(() => { if (view.standIn === box) btn.focus({ preventScroll: true }); }, 900);
+      }
+      function afterMemory(res) {
+        S.memory = true; set(KEYS.memory, 'seen');
+        if (res && res.throws != null) set(KEYS.throws, String(res.throws));
+        if (isDone() || S.phase !== 'memory') return;
+        S.phase = 'rings'; S.clock = CLOCK;
+        lastT = 0;
+        if (modal.style.display === 'none') { joinDiscs(true); return; }
+        say('…');
+        subtitle('The terrace again. Nobody has moved. Aurelia looks at the man in the mask for a long moment, and says nothing.', 5.5, 'act');
+        later(reduced() ? 600 : 3200, () => joinDiscs(false));
+        render();
+      }
+      // Aurelia lays her bronze disc over Hermes's, in the seat of the outer ring
+      function joinDiscs(quiet) {
+        if (S.discs) return;
+        S.discs = true; set(KEYS.discs, 'joined');
+        if (!owns('twin_disc')) markLent('twin_disc');
+        view.discK = quiet || reduced() ? 1 : 0; view.discAt = performance.now();
+        S.lastWait = quiet ? 1.5 : 5.2;
+        if (quiet) return;
+        if (!towerSound('knock_bronze', { volume: 0.6 })) { cue('tick', { f: 760, v: 0.09 }); cue('bell', { f: 329.63, v: 0.05, len: 2.6 }); }
+        subtitle('Aurelia, silent, lays her bronze disc over his, in the outer ring. Three small openings, and light in all three.', 7, 'act');
+        say('Her disc. Over mine. I never knew she had cast one.');
+        feedback('Both discs lie in the outer ring. From now on it can read true.', 'ok');
+        render();
+      }
+
+      // ---- The three true at one moment ----
+      function aligned() {
+        if (S.phase !== 'rings') return;
+        S.phase = 'lines';
+        dropGrab();
+        rings.forEach((r) => { r.glow = 1; r.v = 0; r.held = false; });
+        him.upK = 0.001; view.loupe = false;
+        if (!towerSound('lines_meet', { volume: 0.9 })) { cue('starAlign', {}); cue('shimmer', { deg: 9 }); if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }
+        buzz(40);
+        say('All three. At one moment. He has lifted both hands away.');
+        feedback('', '');
+        const film = W && cine && !reduced() && modal.style.display !== 'none';
+        if (film) {
+          view.film = 'lines'; view.filmT = 0; view.linesK = 0; view.ruleK = 0;
+          later(1500, () => { if (cine && !cine.active && S.phase === 'lines') cine.start(linesShots(), endOfLines, { fade: false }); });
+        } else { view.linesK = 1; view.ruleK = 1; him.upK = 1; him.backK = 1; later(900, endOfLines); }
+        render();
+      }
+      function endOfLines() {
+        if (S.phase !== 'lines') return;
+        view.film = ''; view.linesK = 1; view.ruleK = 1; him.upK = 1; him.backK = 1; view.snapNext = true;   // the film ends down in the gorge: cut back to the terrace
+        S.phase = 'lift';
+        say('The fourth door is under the first arch of the bridge, Silvia. It always was. Now lift it. It is yours.');
+        subtitle('Aurelia: “Three lines, one point. He drew it for me once on a frosted window.”', 7);
+        feedback('Press on the Astrolabe and draw it upward, and keep drawing. It is heavy.', '');
+        render();
+        if (el.stage && modal.style.display !== 'none') el.stage.focus({ preventScroll: true });
+      }
+
+      // ---- The end: the Astrolabe lifted, the mask on the stone, the lantern going down the stair ----
+      let justWon = false, justSet = false, rewardTimer = 0;
+      function complete() {
+        if (isDone()) return;
+        set(KEYS.done, 'true');
+        justWon = true; justSet = true;
+        S.phase = 'done'; S.liftAsk = 1; S.liftK = 1;
+        dropGrab();
+        ['astrolabe', 'ash_mask', 'joined_discs'].forEach((id) => { if (typeof window.addRelicToInventory === 'function') { try { window.addRelicToInventory(id); } catch (e) {} } });
+        // her twin disc now lies on his for good: the satchel keeps the two as one (The Joined Discs)
+        if (owns('twin_disc') && window.RelicUse && window.RelicUse.spend) { try { window.RelicUse.spend('twin_disc', { silent: true }); } catch (e) {} }
+        if (!towerSound('astrolabe_lift', { volume: 0.9 })) { cue('brassTurn', {}); cue('shimmer', { deg: 16 }); if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }
+        say('It is in your hands. Fifty-five years I kept it, and one season he did. It was waiting for you all along.');
+        applyVictory();
+        if (typeof window.updatePathTabsUI === 'function') window.updatePathTabsUI();
+        const film = W && cine && !reduced() && modal.style.display !== 'none';
+        if (film) { view.film = 'close'; view.filmT = 0; later(700, () => { if (cine && !cine.active) cine.start(closingShots(), endOfClosing, { fade: false }); }); }
+        else { view.maskK = 1; view.walkK = 1; view.goneK = 1; }
+        render();
+        clearTimeout(rewardTimer);
+        if (modal.style.display !== 'none' && !film) rewardTimer = setTimeout(showReward, 2600);
+      }
+      function endOfClosing() {
+        view.film = ''; view.maskK = 1; view.walkK = 1; view.goneK = 1;
+        clearTimeout(rewardTimer);
+        rewardTimer = setTimeout(showReward, 900);
+      }
+      function applyVictory() {
+        if (el.victoryText) el.victoryText.textContent = 'Silvia stilled the plumb line, set the Stage Tower at 354° and the Sandstone Sanctuary at 41°, and held one ring with Aurelia’s pin while the man in the mask tried the other. The three lines met. She lifted the Astrolabe from the stone, and he left his mask where it had stood.';
+      }
+
+      // ---- The two relics. Their cards for as long as the satchel does not know them, and their pictures drawn here while the
+      // photographs are missing (never an SVG file) ----
+      const RELIC_DEF = {
+        astrolabe: { id: 'astrolabe', name: 'The Astrolabe', category: 'Instrument of the Order', origin: 'The roof terrace of the Alpine Observatory · Tower I · Station 31',
+          summary: 'The stolen instrument of the Order: three brass rings over a frame cut in degrees, a sighting rule and a plumb line. It measures six stars by itself.',
+          lore: 'Taken from the observatory in the spring of 2026 and carried across the desert ahead of Hermes. On the roof terrace of Tower I Silvia set its three rings true at one moment, against a hand that kept moving them, and lifted it from the stone. Its rule had already swung by itself, and pointed down into the gorge.' },
+        ash_mask: { id: 'ash_mask', name: 'The Mask of Ash', category: 'Trace of the Ashes', origin: 'The empty pedestal · the roof terrace of Tower I · Station 31',
+          summary: 'A calm mask of blackened silver, with closed eyes and no mouth. The seal of the Ashes, a circle cut by a line, is engraved small on its brow.',
+          lore: 'The man in the mask never spoke on the terrace and never came closer. When the three lines met he took the mask off, set it down on the stone where the Astrolabe had stood, and went down the gorge stair with his lantern, without turning round.' }
+      };
+      const pics = {};
+      function relicPicture(id) {
+        if (RELIC_PHOTOS.indexOf(id) >= 0) return './assets/items/item_' + id + '.jpg';
+        if (pics[id]) return pics[id];
+        try {
+          const cv = document.createElement('canvas'); cv.width = cv.height = 280;
+          const g = cv.getContext('2d'), c = 140;
+          const bg = g.createRadialGradient(c, c * 0.9, 10, c, c, 190); bg.addColorStop(0, '#16203c'); bg.addColorStop(1, '#05070e'); g.fillStyle = bg; g.fillRect(0, 0, 280, 280);
+          if (id === 'astrolabe') {
+            [[118, 20], [92, 16], [68, 15], [44, 13]].forEach(([r, w], n) => {
+              const gr = g.createLinearGradient(c - r, c - r, c + r, c + r); gr.addColorStop(0, '#f2d58a'); gr.addColorStop(0.5, '#a57c30'); gr.addColorStop(1, '#5c4116');
+              g.strokeStyle = gr; g.lineWidth = w; g.beginPath(); g.arc(c, c, r, 0, TAU); g.stroke();
+              g.strokeStyle = 'rgba(40,24,6,0.75)'; g.lineWidth = 1;
+              for (let k = 0; k < 72; k++) { const a = k * TAU / 72, r0 = r + w / 2 - (k % 6 ? 4 : 8), r1 = r + w / 2 - 1; g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); g.stroke(); }
+              if (n) { const a = [0, 96, 49, 90][n] * DEG; g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, 4, 0, TAU); g.fill(); }
+            });
+            g.save(); g.translate(c, c); g.rotate(-0.5); g.fillStyle = '#d8b25a'; g.fillRect(-122, -5, 244, 10); g.fillStyle = '#3a2810'; g.fillRect(-122, -1, 244, 2); g.restore();
+            g.fillStyle = '#f2d58a'; g.beginPath(); g.arc(c, c, 9, 0, TAU); g.fill();
+          } else {
+            const gr = g.createLinearGradient(70, 40, 210, 250); gr.addColorStop(0, '#8a909c'); gr.addColorStop(0.35, '#3c4048'); gr.addColorStop(1, '#14161c');
+            g.fillStyle = gr; g.beginPath(); g.ellipse(c, c + 4, 78, 108, 0, 0, TAU); g.fill();
+            g.strokeStyle = 'rgba(210,220,240,0.35)'; g.lineWidth = 2; g.beginPath(); g.ellipse(c, c + 4, 77, 107, 0, Math.PI * 1.05, Math.PI * 1.6); g.stroke();
+            g.strokeStyle = '#07080c'; g.lineWidth = 4; g.lineCap = 'round';
+            [-1, 1].forEach((s) => { g.beginPath(); g.arc(c + s * 32, c - 16, 20, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke(); });
+            g.lineWidth = 2; g.beginPath(); g.moveTo(c, c - 12); g.lineTo(c - 5, c + 34); g.lineTo(c + 5, c + 36); g.stroke();
+            g.beginPath(); g.arc(c, c - 64, 9, 0, TAU); g.moveTo(c - 13, c - 64); g.lineTo(c + 13, c - 64); g.stroke();
+          }
+          pics[id] = cv.toDataURL('image/jpeg', 0.86);
+          return pics[id];
+        } catch (e) { return ''; }
+      }
+      const relicItem = (id) => (typeof window.getRelicCard === 'function' && window.getRelicCard(id) ? { id } : Object.assign({ image: relicPicture(id) }, RELIC_DEF[id]));
+      (function probeArt() {
+        try { const b = new Image(); b.onload = () => { if (el.pagePill) el.pagePill.hidden = false; }; if (window.TowerDome && window.TowerDome.art && window.TowerDome.art.pages) b.src = PAGE_IMG; } catch (e) {}
+      })();
+      const reward = window.EclipseReward ? window.EclipseReward.create({
+        modal, label: 'Your reward for the Alignment', className: 'alignment-reward',
+        back: () => el.done, onRelic: () => { justWon = false; },
+        cue: () => { if (!cue('shimmer', { deg: 23 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime(); },
+        onWire: () => leaveForWire()
+      }) : null;
+      // the three rings as she left them, and the three lines that met
+      function rewardMap() {
+        const c = 60, pt = (r, b) => { const d = dirOf(b); return (c + d[0] * r).toFixed(1) + ',' + (c + d[1] * r).toFixed(1); };
+        let s = '<svg viewBox="0 0 120 120" style="width:100%;max-width:260px;display:block;margin:0 auto" role="img" aria-label="The three rings of the Astrolabe, true at one moment, and the lines that met at its centre">'
+          + '<circle cx="60" cy="60" r="57" fill="#0a1020" stroke="#b7791f" stroke-width="1.2"/>';
+        [[50, '#c9a24a'], [38, '#c9a24a'], [26, '#c9a24a']].forEach(([r, col], n) => { s += '<circle class="alignment-rw-ring" style="--t:' + (0.4 + n * 0.25) + 's" cx="60" cy="60" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="5.5"/>'; });
+        s += '<line class="alignment-rw-line" style="--t:1.3s" x1="' + pt(54, SAND_BEARING).replace(',', '" y1="') + '" x2="' + pt(54, SAND_BEARING + 180).replace(',', '" y2="') + '" stroke="#fff3c4" stroke-width="1.1"/>'
+          + '<line class="alignment-rw-line" style="--t:1.6s" x1="' + pt(54, STAGE_BEARING).replace(',', '" y1="') + '" x2="' + pt(54, STAGE_BEARING + 180).replace(',', '" y2="') + '" stroke="#fff3c4" stroke-width="1.1"/>'
+          + '<circle class="alignment-rw-ring" style="--t:1.9s" cx="60" cy="60" r="3.4" fill="#fff3c4"/>';
+        if (get(KEYS.first)) { const r = get(KEYS.first) === 'outer' ? 50 : 38, d = dirOf(322); s += '<circle class="alignment-rw-ring" style="--t:2.2s" cx="' + (c + d[0] * r).toFixed(1) + '" cy="' + (c + d[1] * r).toFixed(1) + '" r="3" fill="#20242c" stroke="#aeb6c6" stroke-width="1.2"/>'; }
+        return s + '</svg>';
+      }
+      function showReward() {
+        clearTimeout(rewardTimer);
+        if (!reward || !isDone() || modal.style.display === 'none' || (cine && cine.active)) return;
+        const moves = num(KEYS.moves), misses = num(KEYS.misses), notes = plumbHints.level() + ringsHints.level() + pinHints.level(), first = get(KEYS.first) || 'middle';
+        if (window.EclipseGlyphCard) { try { window.EclipseGlyphCard.grant('O', 's31'); window.EclipseGlyphCard.grant('T', 's31'); } catch (e) {} }
+        reward.show({
+          kicker: 'Station 31 · The Alignment', title: 'Three Lines, One Point',
+          sub: 'Silvia stilled the plumb line, set two bearings against a hand that kept moving them, and lifted the Astrolabe from the stone.',
+          mapLabel: 'The three rings, true at one moment', map: rewardMap(),
+          stats: [[moves, 'ring moved by his hand', 'rings moved by his hand'], [misses, 'press that missed the plumb-bob', 'presses that missed the plumb-bob'], [notes, 'note from Hermes', 'notes from Hermes']],
+          flawless: misses === 0 && notes === 0 && moves <= 2 ? '✦ He had time to move a ring only ' + (moves === 1 ? 'once' : 'twice') + ' ✦' : '',
+          glyph: 'O',
+          relics: [{ id: 'astrolabe', img: relicPicture('astrolabe'), name: 'The Astrolabe', desc: 'Three rings, six stars · won back on the terrace', isNew: justWon },
+            { id: 'ash_mask', img: relicPicture('ash_mask'), name: 'The Mask of Ash', desc: 'Blackened silver · left on the pedestal', isNew: justWon }],
+          blocks: [
+            { label: 'How you held them', lines: ['Aurelia’s iron pin went first into the ' + first + ' ring.', first === 'middle' ? 'So only the outer ring was left to defend.' : 'So the middle ring was the one left to defend.'] },
+            { label: 'Where the rule points', lines: ['Down into the gorge, under the first arch of the broken bridge.'] }
+          ],
+          next: 'Next · Hermes on the Field Wire', stay: 'Stay on the terrace'
+        });
+        // the second glyph of this room, beside the first
+        try {
+          const box = modal.querySelector('.alignment-reward .rw-glyphbox');
+          if (box && window.EclipseGlyphCard && !box.querySelector('.alignment-glyph-two')) { const w = document.createElement('div'); w.className = 'alignment-glyph-two'; w.innerHTML = window.EclipseGlyphCard.html('T'); box.appendChild(w); const lab = box.querySelector('.rw-label'); if (lab) lab.textContent = 'Two new glyphs'; }
+        } catch (e) {}
+      }
+      function showDome() {
+        if (typeof window.switchMapPath === 'function') { try { if (document.documentElement.dataset.mapPath !== 'peaks') window.switchMapPath('peaks', true); } catch (e) {} }
+        const wrap = document.getElementById('peaks-map-canvas-wrap');
+        if (wrap && wrap.offsetParent) setTimeout(() => wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }), 260);
+      }
+      function leaveForWire() {
+        justSet = false;
+        closeAlignModal();
+        const go = () => {
+          if (typeof window.switchMapPath === 'function') { try { window.switchMapPath('peaks', true); } catch (e) {} }
+          const wireTab = document.querySelector('[data-view="view-field-wire"]');
+          if (wireTab) wireTab.click();
+          if (typeof window.showDesertToast === 'function') window.showDesertToast('✦ The Astrolabe is in your satchel ✦ Hermes is waiting for you on the Field Wire.');
+        };
+        const a = relicItem('astrolabe'), b = relicItem('ash_mask'), open = window.openItemAcquiredModal;
+        const c = typeof window.getRelicCard === 'function' && window.getRelicCard('joined_discs') ? { id: 'joined_discs' } : null;
+        const third = () => { if (!c) { go(); return; } try { open(c, go); } catch (e) { go(); } };
+        if (justWon && typeof open === 'function') { justWon = false; setTimeout(() => { try { open(a, () => { try { open(b, third); } catch (e) { go(); } }); } catch (e) { go(); } }, 260); }
+        else go();
+      }
+
+      // ---- The panel ----
+      function render() {
+        const done = isDone(), ph = S.phase;
+        plumbHints.refresh(); ringsHints.refresh(); pinHints.refresh();
+        const stepAt = done ? 3 : ph === 'plumb' ? 0 : ph === 'lift' || ph === 'lines' ? 2 : 1;
+        [el.stepPlumb, el.stepRings, el.stepLift].forEach((s, n) => { if (s) s.style.display = !done && n <= stepAt ? '' : 'none'; });
+        if (el.victory) el.victory.style.display = done ? '' : 'none';
+        if (el.plumbBtn) { el.plumbBtn.textContent = S.plumb === 'none' ? (owns('brass_plumb_bob') ? '🎒 Hang a plumb-bob on the hook' : 'Hang Hermes’s plumb-bob') : 'Still it as it crosses the centre'; el.plumbBtn.disabled = still(); }
+        el.picks.forEach((b, i) => {
+          if (!b) return;
+          b.classList.toggle('is-on', S.sel === i && ph === 'rings'); b.classList.toggle('is-true', isLit(i) && (i === 0 || rings[i].was)); b.classList.toggle('is-pinned', pinned(i));
+          b.setAttribute('aria-pressed', String(S.sel === i));
+          const st = b.querySelector('.alignment-row-state'); if (st) st.textContent = pinned(i) ? 'pinned' : isLit(i) && (i === 0 || rings[i].was) ? 'true' : i === 0 && !still() ? 'swinging' : '';
+        });
+        const canTurn = ph === 'rings' && S.sel > 0 && !pinned(S.sel);
+        el.turns.forEach(([b]) => { if (b) b.disabled = !canTurn; });
+        if (el.dialBtn) { el.dialBtn.hidden = S.dial || ph !== 'rings'; el.dialBtn.textContent = owns('meridian_dial') ? '🎒 Set something in the seat of the middle ring' : 'Set Hermes’s needle in the middle ring'; }
+        if (el.pinBtn) {
+          el.pinBtn.hidden = !S.pinOut || ph !== 'rings';
+          el.pinBtn.textContent = S.pin ? 'Pull the pin out of the ' + S.pin + ' ring' : S.sel > 0 ? 'Pin the ' + RINGS[S.sel].id + ' ring' : 'Pin a ring';
+        }
+        if (el.chartBtn) el.chartBtn.textContent = view.loupe ? 'Put the loupe away' : 'Read the chart under the rings';
+        [el.noclock, el.noclockHow].forEach((c) => { if (c) c.checked = noClock(); });
+        if (el.glass) { el.glass.hidden = done || ph !== 'rings' || !still() || S.lastDone; el.glass.classList.toggle('is-down', noClock()); }
+        if (el.loupe) el.loupe.hidden = !view.loupe || done;
+        statusLine();
+      }
+      function pick(i, quiet) {
+        if (S.phase !== 'rings' && S.phase !== 'plumb') return;
+        S.sel = clamp(i, 0, 2); view.readKey = '';
+        if (!quiet) cue('tick', { f: 1200 + i * 200, v: 0.03 });
+        render();
+      }
+      function setNoClock(on) {
+        set(KEYS.noclock, on ? 'true' : 'false');
+        S.clock = CLOCK; S.afterTrue = -1;
+        feedback(on ? 'Without the clock: he moves one free ring only after you set one true.' : 'With the clock: he moves one free ring each time the sand runs out.', '');
+        render();
+      }
+      [el.noclock, el.noclockHow].forEach((c) => { if (c) c.addEventListener('change', () => setNoClock(c.checked)); });
+      function drawLoupe() {
+        const cv = el.loupeCv; if (!cv || cv.__drawn) return;
+        cv.__drawn = true;
+        const g = cv.getContext('2d'), S2 = cv.width, c = S2 / 2, r = rngOf(1970);
+        g.save(); g.beginPath(); g.arc(c, c, c - 2, 0, TAU); g.clip();
+        const gr = g.createRadialGradient(c * 0.9, c * 0.8, 10, c, c, c * 1.2); gr.addColorStop(0, '#ecdcae'); gr.addColorStop(1, '#c9aa72'); g.fillStyle = gr; g.fillRect(0, 0, S2, S2);
+        for (let i = 0; i < 90; i++) { const x = r() * S2, y = r() * S2, rad = 8 + r() * 34, q = g.createRadialGradient(x, y, 0, x, y, rad); q.addColorStop(0, (r() < 0.6 ? 'rgba(138,98,48,' : 'rgba(250,236,196,') + (0.05 + r() * 0.08) + ')'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+        // the rim of the sky and the ring of the year, as an arc across the foot; a burnt seam; her line above it
+        g.strokeStyle = 'rgba(66,36,14,0.7)'; g.lineWidth = 2.4; g.beginPath(); g.arc(c, -S2 * 1.05, S2 * 1.86, 0, TAU); g.stroke();
+        g.lineWidth = 1.2; g.beginPath(); g.arc(c, -S2 * 1.05, S2 * 1.92, 0, TAU); g.stroke();
+        for (let k = -14; k <= 14; k++) { const a = Math.PI / 2 + k * 0.02; g.beginPath(); g.moveTo(c + Math.cos(a) * S2 * 1.86, -S2 * 1.05 + Math.sin(a) * S2 * 1.86); g.lineTo(c + Math.cos(a) * S2 * (k % 5 ? 1.89 : 1.92), -S2 * 1.05 + Math.sin(a) * S2 * (k % 5 ? 1.89 : 1.92)); g.stroke(); }
+        g.strokeStyle = 'rgba(30,16,8,0.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(S2 * 0.72, 0); g.quadraticCurveTo(S2 * 0.64, S2 * 0.3, S2 * 0.8, S2 * 0.56); g.quadraticCurveTo(S2 * 0.86, S2 * 0.7, S2 * 0.8, S2); g.stroke();
+        [[0.2, 0.2, 5], [0.34, 0.14, 3], [0.5, 0.24, 3.4], [0.16, 0.36, 2.6]].forEach(([x, y, s]) => { g.fillStyle = 'rgba(66,36,14,0.85)'; g.beginPath(); g.arc(x * S2, y * S2, s, 0, TAU); g.fill(); });
+        g.strokeStyle = 'rgba(66,36,14,0.5)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0.2 * S2, 0.2 * S2); g.lineTo(0.34 * S2, 0.14 * S2); g.lineTo(0.5 * S2, 0.24 * S2); g.stroke();
+        g.translate(c, c * 1.1); g.rotate(-0.07); g.textAlign = 'center'; g.fillStyle = 'rgba(58,26,10,0.96)';
+        g.font = 'italic ' + Math.round(S2 * 0.098) + 'px "EB Garamond", Georgia, serif'; g.fillText('II looks to us at 41°.', 0, 0);
+        g.font = 'italic ' + Math.round(S2 * 0.082) + 'px "EB Garamond", Georgia, serif'; g.fillText('He never checks my sums.  A.', 0, S2 * 0.13);
+        g.restore();
+      }
+      function toggleLoupe(on) {
+        view.loupe = on == null ? !view.loupe : !!on;
+        if (view.loupe) { drawLoupe(); if (sfx && sfx.playPaperRustle) { try { sfx.playPaperRustle(); } catch (e) {} } feedback('Through the rings, near the foot of the mended chart, a line in Aurelia’s hand.', ''); }
+        render();
+      }
+
+      // ---- The terrace in 3D. The pedestal stands at the origin; +z is north (her side), -x is east; y is up ----
+      const P = window.EclipsePaint, SC = window.EclipseScenery;
+      let W = null, raf = 0, lastT = 0, cine = null, howtoPage = 0;
+      function buildWorld() {
+        const T = window.THREE;
+        if (!T || !P || !SC || !el.stage3d) return null;
+        let renderer;
+        try { renderer = new T.WebGLRenderer({ canvas: el.stage3d, antialias: true, powerPreference: 'high-performance' }); } catch (e) { return null; }
+        const low = lowPower();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, low ? 1.5 : 2));
+        renderer.outputEncoding = T.sRGBEncoding;
+        if (T.ReinhardToneMapping) { renderer.toneMapping = T.ReinhardToneMapping; renderer.toneMappingExposure = 1.06; }
+        renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+        const scene = new T.Scene();
+        const NIGHT = 0x0a1330;
+        scene.background = new T.Color(0x03050c);
+        scene.fog = new T.Fog(NIGHT, 30, 170);
+        const camera = new T.PerspectiveCamera(40, 16 / 10, 0.08, 400);
+        const paint = SC.paint();
+        const glowTex = P.canvasTex(64, 64, (g, w) => {
+          const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+          gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = gr; g.fillRect(0, 0, w, w);
+        });
+        const glow = (color, op, test) => new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op == null ? 0 : op, depthWrite: false, depthTest: !!test, blending: T.AdditiveBlending, toneMapped: false }));
+        const solid = (geo, mat, x, y, z, parent) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); (parent || scene).add(m); return m; };
+        const flat = (geo) => { geo.rotateX(-Math.PI / 2); return geo; };
+        const lathe = (pts, n) => new T.LatheGeometry(pts.map((q) => new T.Vector2(q[0], q[1])), n || 24);
+        const light = (c, o) => new T.MeshBasicMaterial(Object.assign({ color: c, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, side: T.DoubleSide, fog: false }, o || {}));
+
+        // ---- The night: a deep blue sky, a small cold moon to the south-west, stars, far peaks under snow ----
+        const MOON = [0.62, 0.5, -0.6];
+        let sky = null;
+        try { sky = SC.sky(scene, { zenith: 0x02040e, mid: 0x08112c, horizon: 0x16244c, glow: 0x3d5aa8, sun: MOON, cloudA: new T.Color(0.1, 0.13, 0.24), cloudB: new T.Color(0.2, 0.25, 0.4), cloudK: 0.22, disc: new T.Color(0.93, 0.96, 1.0) }); } catch (e) { sky = null; }
+        const rs = rngOf(31), NS = low ? 520 : 900, sp = new Float32Array(NS * 3), scol = new Float32Array(NS * 3);
+        for (let i = 0; i < NS; i++) {
+          const u = rs(), a = rs() * TAU, y = 0.03 + u * u * 0.97, h = Math.sqrt(1 - y * y), m = Math.pow(rs(), 3);
+          sp[i * 3] = Math.cos(a) * h * 112; sp[i * 3 + 1] = y * 112; sp[i * 3 + 2] = Math.sin(a) * h * 112;
+          const b = 0.35 + 0.65 * m, warm = rs() < 0.2; scol[i * 3] = b * (warm ? 1 : 0.86); scol[i * 3 + 1] = b * 0.92; scol[i * 3 + 2] = b * (warm ? 0.8 : 1);
+        }
+        const starGeo = new T.BufferGeometry(); starGeo.setAttribute('position', new T.BufferAttribute(sp, 3)); starGeo.setAttribute('color', new T.BufferAttribute(scol, 3));
+        const stars = new T.Points(starGeo, new T.PointsMaterial({ map: glowTex, size: low ? 2.4 : 3, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false }));
+        stars.frustumCulled = false; stars.renderOrder = -90; scene.add(stars);
+        // peaks: rings of jagged rock, snow on their heads, paler with distance
+        function peaks(R, base, lo, hi, seed, rock, snow, haze) {
+          const N = 120, r = rngOf(seed), pos = [], col = [], idx = [], hs = [];
+          for (let i = 0; i < N; i++) hs.push(lo + (hi - lo) * Math.pow(r(), 1.6));
+          const hz = new T.Color(NIGHT), cr = new T.Color(rock).lerp(hz, haze), cs = new T.Color(snow).lerp(hz, haze * 0.7), cb = new T.Color(0x04060e).lerp(hz, haze);
+          for (let i = 0; i <= N; i++) {
+            const a = i / N * TAU, k = i % N, h = (hs[k] + 0.5 * hs[(k + 1) % N] + 0.5 * hs[(k + N - 1) % N]) / 2, x = Math.cos(a) * R, z = Math.sin(a) * R;
+            pos.push(x, base, z, x * 0.985, base + h * 0.62, z * 0.985, x * 0.97, base + h, z * 0.97);
+            col.push(cb.r, cb.g, cb.b, cr.r, cr.g, cr.b, cs.r, cs.g, cs.b);
+          }
+          for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j, b = a + 3; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+          const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+          const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false })); m.frustumCulled = false; scene.add(m); return m;
+        }
+        peaks(100, -30, 26, 62, 7, 0x0c1226, 0x34447a, 0.45);
+        peaks(66, -34, 22, 50, 19, 0x090e1e, 0x42548c, 0.2);
+        peaks(42, -60, 40, 57, 3, 0x060912, 0x30406e, 0.06);   // the walls of the gorge, close and below
+
+        // ---- Light: the moon as key (soft shadows on the snow), a blue wash, the lantern at his feet, Hermes's lamp on her side ----
+        let L = null;
+        try { L = SC.lights(scene, { key: 0xa8c0ff, keyI: 0.62, kx: 7, ky: 11, kz: -6.5, tx: 0, tz: 0, fill: 0x5a6cc8, fillI: 0.16, back: 0x3a4a9a, backI: 0.14, sky: 0x4c60a8, ground: 0x161c34, hemi: 0.5, amb: 0.07, shadowExtent: 7.5, shadowSize: low ? 1024 : 2048 }); } catch (e) { scene.add(new T.HemisphereLight(0x4c60a8, 0x161c34, 0.8)); }
+        const hermesLight = new T.PointLight(0xffc98a, 0.7, 6.5, 1.5); hermesLight.position.set(-1.5, 1.7, 1.9); scene.add(hermesLight);
+        const astroLight = new T.PointLight(0xffe2a8, 0, 3.2, 1.6); astroLight.position.set(0, YR + 0.5, 0); scene.add(astroLight);
+
+        // ---- The terrace: old snow on flagstones, a parapet with a gap where the gorge stair goes down, the tower below ----
+        const TR = 5.6, GAP = [120, 137];
+        const snowTex = P.canvasTex(1024, 1024, (g, w) => {
+          const r = rngOf(51), c = w / 2, u = c / TR;
+          g.fillStyle = '#c4cfe6'; g.fillRect(0, 0, w, w);
+          for (let i = 0; i < 520; i++) { const x = r() * w, y = r() * w, rad = 20 + r() * 110, gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, (r() < 0.5 ? 'rgba(255,255,255,' : 'rgba(120,140,190,') + (0.05 + r() * 0.09) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+          // flagstones showing through where the wind has swept: thin joints in rings
+          g.strokeStyle = 'rgba(70,84,124,0.2)'; g.lineWidth = 2;
+          for (let k = 1; k < 7; k++) { g.beginPath(); g.arc(c, c, k * 0.85 * u, 0, TAU); g.stroke(); const n = 6 + k * 4; for (let j = 0; j < n; j++) { const a = j * TAU / n + k; g.beginPath(); g.moveTo(c + Math.cos(a) * k * 0.85 * u, c + Math.sin(a) * k * 0.85 * u); g.lineTo(c + Math.cos(a) * (k + 1) * 0.85 * u, c + Math.sin(a) * (k + 1) * 0.85 * u); g.stroke(); } }
+          // trodden snow: three walkers from the stair-head (north) to her side of the pedestal, one walker from the gorge stair to his
+          const track = (x0, z0, x1, z1, n, wob) => { for (let k = 0; k <= n; k++) { const t = k / n, sx = (k % 2 ? 1 : -1) * 0.09, dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, x = x0 + dx * t - dz / l * sx + (r() - 0.5) * wob, z = z0 + dz * t + dx / l * sx + (r() - 0.5) * wob; g.save(); g.translate(c + x * u, c + z * u); g.rotate(Math.atan2(dz, dx) + Math.PI / 2); g.fillStyle = 'rgba(54,68,110,0.42)'; g.beginPath(); g.ellipse(0, 0, 0.055 * u, 0.13 * u, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.ellipse(0.02 * u, -0.02 * u, 0.03 * u, 0.09 * u, 0, 0, TAU); g.fill(); g.restore(); } };
+          track(0.1, 4.6, 0.25, 1.3, 13, 0.05); track(-0.3, 4.6, -1.25, 1.0, 14, 0.06); track(-0.5, 4.7, -1.75, 1.7, 13, 0.06);
+          const gd = dirOf(GORGE); track(gd[0] * 5.3, gd[1] * 5.3, HIM[0] + 0.1, HIM[1] - 0.2, 16, 0.04);
+          const dk = g.createRadialGradient(c, c, 0.4 * u, c, c, 1.5 * u); dk.addColorStop(0, 'rgba(60,74,116,0.4)'); dk.addColorStop(1, 'rgba(60,74,116,0)'); g.fillStyle = dk; g.fillRect(0, 0, w, w);
+        });
+        const floor = new T.Mesh(flat(new T.CircleGeometry(TR, 72)), paint({ map: snowTex, color: 0xe2e9ff }, 0x90a8ff, 0.06)); floor.receiveShadow = true; scene.add(floor);
+        const stoneTex = P.canvasTex(512, 256, (g, w, h) => {
+          const r = rngOf(3420), rows = 4, per = 10, bh = h / rows, bw = w / per;
+          g.fillStyle = '#1c2030'; g.fillRect(0, 0, w, h);
+          for (let row = 0; row < rows; row++) for (let k = -1; k <= per; k++) { const x = k * bw + (row & 1) * bw / 2, v = r(); g.fillStyle = 'rgb(' + Math.round(74 + v * 26) + ',' + Math.round(82 + v * 26) + ',' + Math.round(108 + v * 30) + ')'; g.fillRect(x + 2, row * bh + 2, bw - 4, bh - 4); if (x + bw > w) g.fillRect(x - w + 2, row * bh + 2, bw - 4, bh - 4); }
+          for (let i = 0; i < 1800; i++) { g.fillStyle = (r() < 0.5 ? 'rgba(0,0,0,' : 'rgba(210,222,255,') + (0.03 + r() * 0.07) + ')'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 2); }
+          const sn = g.createLinearGradient(0, 0, 0, h * 0.3); sn.addColorStop(0, 'rgba(226,234,255,0.85)'); sn.addColorStop(1, 'rgba(226,234,255,0)'); g.fillStyle = sn; g.fillRect(0, 0, w, h * 0.3);
+        }, [6, 1]);
+        const stone = paint({ map: stoneTex, color: 0xa6aec8, side: T.DoubleSide }, 0x7088d0, 0.08);
+        const stonePlain = paint({ color: 0x4a5270 }, 0x7088d0, 0.1);
+        const snowMat = paint({ color: 0xdfe7ff }, 0xa8c0ff, 0.12);
+        const cylStart = (360 - GAP[0]) * DEG, cylLen = (360 - (GAP[1] - GAP[0])) * DEG, ringStart = (270 - GAP[0]) * DEG;
+        const WALL = 0.5;
+        [TR - 0.16, TR + 0.2].forEach((rad) => { const m = solid(new T.CylinderGeometry(rad, rad, WALL, 72, 1, true, cylStart, cylLen), stone, 0, WALL / 2, 0); m.castShadow = true; m.receiveShadow = true; });
+        solid(flat(new T.RingGeometry(TR - 0.2, TR + 0.24, 72, 1, ringStart, cylLen)), snowMat, 0, WALL + 0.04, 0);
+        solid(new T.CylinderGeometry(TR + 0.24, TR + 0.24, 0.1, 72, 1, true, cylStart, cylLen), snowMat, 0, WALL - 0.01, 0);
+        solid(new T.CylinderGeometry(TR - 0.2, TR - 0.2, 0.1, 72, 1, true, cylStart, cylLen), paint({ color: 0xdfe7ff, side: T.BackSide }), 0, WALL - 0.01, 0);
+        // the iron rail above the wall (the one Aurelia's hand goes to)
+        const railIron = paint({ color: 0x161a26 }, 0x90a8ff, 0.3), railPts = [];
+        for (let b = GAP[1] + 1; b <= GAP[0] + 359; b += 4) { const d = dirOf(b); railPts.push(new T.Vector3(d[0] * (TR + 0.02), 1.08, d[1] * (TR + 0.02))); if ((b - GAP[1] - 1) % 16 === 0) solid(new T.CylinderGeometry(0.018, 0.018, 0.56, 6), railIron, d[0] * (TR + 0.02), WALL + 0.3, d[1] * (TR + 0.02)); }
+        solid(new T.TubeGeometry(new T.CatmullRomCurve3(railPts), 180, 0.022, 6), railIron, 0, 0, 0);
+        const towerTex = stoneTex.clone(); towerTex.repeat.set(6, 20); towerTex.needsUpdate = true;   // courses of the right height all the way down the pillar
+        solid(new T.CylinderGeometry(TR + 0.25, TR + 0.9, 46, 48, 1, true), paint({ color: 0x2a3048, map: towerTex }, 0x7088d0, 0.05), 0, -23.02, 0);
+        // the head of the gorge stair: two posts, an iron hook, steps going down and out
+        GAP.forEach((b, n) => { const d = dirOf(b + (n ? 1.5 : -1.5)); const post = solid(new T.BoxGeometry(0.42, 1.45, 0.42), stonePlain, d[0] * TR, 0.72, d[1] * TR); post.rotation.y = -b * DEG; post.castShadow = true; solid(new T.BoxGeometry(0.5, 0.12, 0.5), snowMat, d[0] * TR, 1.5, d[1] * TR).rotation.y = -b * DEG; });
+        const gd = dirOf(GORGE);
+        for (let k = 0; k < 7; k++) { const st = solid(new T.BoxGeometry(1.25, 0.2, 0.46), k % 2 ? stonePlain : snowMat, gd[0] * (TR + 0.3 + k * 0.42), -0.12 - k * 0.24, gd[1] * (TR + 0.3 + k * 0.42)); st.rotation.y = Math.atan2(gd[0], gd[1]); }
+        // the stair-head they came up by (north): a low arch of stone with lamplight in it
+        const head = new T.Group(); head.position.set(0, 0, 4.75); scene.add(head);
+        [-0.62, 0.62].forEach((x) => { solid(new T.BoxGeometry(0.36, 1.9, 0.6), stonePlain, x, 0.95, 0, head).castShadow = true; });
+        solid(new T.BoxGeometry(1.7, 0.36, 0.7), stonePlain, 0, 2.05, 0, head); solid(new T.BoxGeometry(1.8, 0.14, 0.8), snowMat, 0, 2.3, 0, head);
+        solid(new T.PlaneGeometry(0.9, 1.85), new T.MeshBasicMaterial({ color: 0x1a0e04 }), 0, 0.93, 0.2, head).rotation.y = Math.PI;
+        const doorGlow = glow(0xffa850, 0.55, true); doorGlow.scale.set(1.6, 2.4, 1); doorGlow.position.set(0, 0.9, -0.1); head.add(doorGlow);
+        const doorLight = new T.PointLight(0xffa850, 0.7, 5, 1.6); doorLight.position.set(0, 1.0, 4.2); scene.add(doorLight);
+        // the brass dome, behind her: dark plates, snow on its crown, the slit shut
+        const domeTex = P.canvasTex(512, 256, (g, w, h) => {
+          const r = rngOf(88); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#d7e0f6'); gr.addColorStop(0.3, '#8f8a78'); gr.addColorStop(0.45, '#6e5a2e'); gr.addColorStop(1, '#3c2f16'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+          g.strokeStyle = 'rgba(20,14,6,0.7)'; g.lineWidth = 2; for (let k = 0; k < 16; k++) { g.beginPath(); g.moveTo(k * w / 16, 0); g.lineTo(k * w / 16, h); g.stroke(); } for (let k = 1; k < 5; k++) { g.beginPath(); g.moveTo(0, k * h / 5); g.lineTo(w, k * h / 5); g.stroke(); }
+          for (let i = 0; i < 500; i++) { g.fillStyle = (r() < 0.5 ? 'rgba(0,0,0,' : 'rgba(230,236,255,') + (0.04 + r() * 0.08) + ')'; g.fillRect(r() * w, r() * h, 2 + r() * 8, 1 + r() * 3); }
+          g.fillStyle = '#05070c'; g.fillRect(w * 0.74, 0, w * 0.035, h * 0.8);
+        });
+        const dome = solid(new T.SphereGeometry(6.6, 48, 20, 0, TAU, 0, Math.PI / 2), paint({ map: domeTex, color: 0xd0d4e4 }, 0x90a8ff, 0.2), 0.4, 0.6, 12.6);
+        solid(new T.CylinderGeometry(6.7, 6.9, 5, 48, 1, true), paint({ map: stoneTex, color: 0x808aa8 }, 0x7088d0, 0.06), 0.4, -1.9, 12.6);
+        solid(new T.TorusGeometry(6.65, 0.16, 8, 64), paint({ color: 0x6e5a2e }, 0xffe0a0, 0.2), 0.4, 0.62, 12.6).rotation.x = Math.PI / 2;
+
+        // ---- The Southern Bridge, out over the gorge: dressed stone, two tiers of round arches, five spans. In 1971 the keystone
+        // of its central upper arch broke and that arch fell: the two halves reach toward each other over the gap. Snow on it.
+        // Down at the foot of the gorge, in the rock under its first arch, by the dry riverbed: the fourth door ----
+        {
+          const rockTex = P.canvasTex(256, 256, (g, w) => {
+            const r = rngOf(3420 + 1971); g.fillStyle = '#3a4260'; g.fillRect(0, 0, w, w);
+            for (let i = 0; i < 140; i++) { const x = r() * w, y = r() * w, rad = 8 + r() * 40, q = g.createRadialGradient(x, y, 0, x, y, rad); q.addColorStop(0, (r() < 0.55 ? 'rgba(10,14,28,' : 'rgba(200,214,250,') + (0.12 + r() * 0.2) + ')'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+            g.strokeStyle = 'rgba(8,10,20,0.55)'; g.lineWidth = 2; for (let i = 0; i < 9; i++) { let x = r() * w, y = r() * w; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (r() - 0.5) * 50; y += 8 + r() * 26; g.lineTo(x, y); } g.stroke(); }
+          });
+          const rock = paint({ color: 0x6a7496, map: rockTex }, 0x7088d0, 0.12);
+          const ashlarTex = P.canvasTex(512, 512, (g, w) => {
+            const r = rngOf(1971), rows = 4, bh = w / rows, bw = w / 2, tone = [];
+            for (let row = 0; row < rows; row++) tone.push([r(), r()]);
+            g.fillStyle = '#1e2436'; g.fillRect(0, 0, w, w);
+            for (let row = 0; row < rows; row++) for (let k = -1; k <= 2; k++) {
+              const x = k * bw + (row & 1) * bw / 2, v = tone[row][(k + 2) % 2];
+              g.fillStyle = 'rgb(' + Math.round(92 + v * 30) + ',' + Math.round(98 + v * 30) + ',' + Math.round(122 + v * 32) + ')'; g.fillRect(x + 3, row * bh + 3, bw - 6, bh - 6);
+            }
+            for (let i = 0; i < 2600; i++) { g.fillStyle = (r() < 0.5 ? 'rgba(0,0,0,' : 'rgba(214,224,255,') + (0.03 + r() * 0.07) + ')'; g.fillRect(r() * w, r() * w, 1 + r() * 3, 1 + r() * 2); }
+            for (let row = 0; row < rows; row++) { const sn = g.createLinearGradient(0, row * bh, 0, row * bh + bh * 0.24); sn.addColorStop(0, 'rgba(226,234,255,0.42)'); sn.addColorStop(1, 'rgba(226,234,255,0)'); g.fillStyle = sn; g.fillRect(0, row * bh, w, bh * 0.24); }
+          }, [0.5, 0.5]);
+          const ashlar = paint({ map: ashlarTex, color: 0xb8c0da }, 0x7088d0, 0.1);
+          const B = BRIDGE, L = B.span * B.n, PH = 0.7, AR = B.span / 2 - PH, D = B.deck, M = B.mid, F = B.floor;
+          const sUp = D - 0.9 - AR, sLo = M - 1.0 - AR, YB = M + 0.35, CU = 2.5 * B.span;   // springing of the two tiers; the foot of the upper one; the middle of the gap
+          const bridge = new T.Group(), A0 = bridgePt(0, 0, 0), BD = dirOf(B.axis);
+          bridge.position.set(A0[0], 0, A0[2]); bridge.rotation.y = Math.atan2(-BD[1], BD[0]); scene.add(bridge);
+          const arcPts = (pts, cu, cy, r, a0, a1, n) => { for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * DEG; pts.push([cu + Math.cos(a) * r, cy + Math.sin(a) * r]); } };
+          const shapeOf = (pts, mirror) => {
+            const s = new T.Shape(); let last = null;
+            pts.forEach((p) => { const u = mirror ? L - p[0] : p[0]; if (last && Math.hypot(u - last[0], p[1] - last[1]) < 1e-4) return; if (last) s.lineTo(u, p[1]); else s.moveTo(u, p[1]); last = [u, p[1]]; });
+            return s;
+          };
+          const slabOf = (shape, depth, mat) => { const geo = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 4 }); geo.translate(0, 0, -depth / 2); const m = new T.Mesh(geo, mat || ashlar); bridge.add(m); return m; };
+          // the lower tier, whole: five tall round arches on piers standing in the gorge
+          const lo = [[0, F]];
+          for (let k = 0; k < B.n; k++) { const u0 = k * B.span + PH, u1 = (k + 1) * B.span - PH; lo.push([u0, F], [u0, sLo]); arcPts(lo, (u0 + u1) / 2, sLo, AR, 180, 0, 20); lo.push([u1, F]); }
+          lo.push([L, F], [L, M], [0, M]);
+          slabOf(shapeOf(lo), 3.0);
+          // the cornice between the tiers, with snow on its ledges
+          const cornice = solid(new T.BoxGeometry(L + 0.3, 0.35, 3.4), ashlar, L / 2, M + 0.175, 0, bridge); void cornice;
+          solid(new T.BoxGeometry(L + 0.3, 0.07, 3.4), snowMat, L / 2, M + 0.385, 0, bridge);
+          // the upper tier, in two halves: two whole arches each, and the stub of the broken central arch reaching for the other half
+          function upperHalf(jag) {
+            const up = [[0, YB]];
+            for (let k = 0; k < 2; k++) { const u0 = k * B.span + PH, u1 = (k + 1) * B.span - PH; up.push([u0, YB], [u0, sUp]); arcPts(up, (u0 + u1) / 2, sUp, AR, 180, 0, 18); up.push([u1, YB]); }
+            up.push([2 * B.span + PH, YB], [2 * B.span + PH, sUp]); arcPts(up, CU, sUp, AR, 180, jag[0], 8);
+            up.push([CU + Math.cos(jag[1] * DEG) * (AR + 0.42), sUp + Math.sin(jag[1] * DEG) * (AR + 0.42)]);
+            jag[2].forEach((q) => up.push([CU + q[0], D + q[1]]));
+            up.push([0, D]);
+            return up;
+          }
+          const halfL = upperHalf([116, 113, [[-1.25, -0.6], [-1.2, -0.35], [-1.6, -0.2], [-1.75, 0]]]);
+          const halfR = upperHalf([118, 111, [[-1.35, -0.7], [-1.15, -0.5], [-1.5, -0.3], [-1.9, 0]]]);
+          slabOf(shapeOf(halfL), 2.6); slabOf(shapeOf(halfR, true), 2.6);
+          // the voussoirs of every arch, a little proud of the wall, so that the arches read from far away; the central upper one is broken
+          const ringOf = (cu, cy, a0, a1, depth, mirror) => { const pts = []; arcPts(pts, cu, cy, AR + 0.42, a0, a1, 16); arcPts(pts, cu, cy, AR, a1, a0, 16); slabOf(shapeOf(pts, mirror), depth); };
+          for (let k = 0; k < B.n; k++) { const cu = (k + 0.5) * B.span; ringOf(cu, sLo, 180, 0, 3.12); if (k !== 2) ringOf(cu, sUp, 180, 0, 2.72); }
+          ringOf(CU, sUp, 180, 116, 2.72); ringOf(CU, sUp, 180, 118, 2.72, true);
+          // the walk: low parapets and old snow on each half, ending where the stone broke
+          const ends = [CU - 1.75, L - (CU - 1.9)];
+          [[0, ends[0] - 0.25], [ends[1] + 0.3, L]].forEach(([u0, u1]) => {
+            const len = u1 - u0, cu = (u0 + u1) / 2;
+            solid(new T.BoxGeometry(len, 0.12, 2.2), snowMat, cu, D + 0.06, 0, bridge);
+            [-1.18, 1.18].forEach((z) => { solid(new T.BoxGeometry(len, 0.55, 0.24), ashlar, cu, D + 0.27, z, bridge); solid(new T.BoxGeometry(len, 0.07, 0.3), snowMat, cu, D + 0.58, z, bridge); });
+          });
+          // what fell: the stones of the arch, half buried in snow at the foot of the gap
+          const rr = rngOf(1971 + 31);
+          for (let i = 0; i < 12; i++) {
+            const blk = solid(new T.BoxGeometry(0.9 + rr() * 0.6, 0.45 + rr() * 0.3, 0.6 + rr() * 0.5), ashlar, CU + (rr() - 0.5) * 6.5, F + 0.2, (rr() - 0.5) * 7, bridge);
+            blk.rotation.set((rr() - 0.5) * 0.7, rr() * 3, (rr() - 0.5) * 0.7);
+          }
+          // the floor of the gorge, and the dry riverbed that runs under the first arch
+          solid(flat(new T.PlaneGeometry(64, 52)), paint({ color: 0x2c3450 }, 0x7088d0, 0.06), L / 2, F, 0, bridge);
+          solid(flat(new T.PlaneGeometry(2.8, 52)), paint({ color: 0x8a8678 }, 0xa8c0ff, 0.08), 3.1, F + 0.03, 0, bridge);
+          // the rock under the tower, where the gorge stair comes down onto the bridge, and the far crag
+          const cragNear = new T.Mesh(new T.DodecahedronGeometry(1, 1), rock); cragNear.scale.set(2.4, (D - F) / 2 + 0.6, 3.6); cragNear.position.set(-2.6, (D + F) / 2, 0); bridge.add(cragNear);
+          solid(new T.BoxGeometry(3.4, 0.6, 3.0), ashlar, -1.5, D - 0.3, 0, bridge);
+          solid(new T.BoxGeometry(3.4, 0.1, 3.0), snowMat, -1.5, D + 0.05, 0, bridge);
+          const cragFar = new T.Mesh(new T.DodecahedronGeometry(1, 1), rock); cragFar.scale.set(3.4, (D - F) / 2 + 3, 4.6); cragFar.position.set(L + 2.6, (D + F) / 2 + 1.5, 0); cragFar.rotation.y = 0.6; bridge.add(cragFar);
+          // the foot of the pillar's rock, where the first arch springs from it: the door is cut in this rock
+          const foot = solid(new T.BoxGeometry(4.6, 3.6, 4.4), rock, -1.4, F + 1.8, 0, bridge); foot.rotation.z = 0.02;
+          [[-2.6, F + 3.4, 1.6, 2.2], [-1.2, F + 3.2, -1.9, 1.6], [-3.4, F + 1.2, -2.0, 1.9]].forEach(([u, y, z, sc], i) => { const b = new T.Mesh(new T.DodecahedronGeometry(1, 1), rock); b.scale.set(sc, sc * 0.8, sc); b.position.set(u, y, z); b.rotation.set(i, i * 2, 0.4); bridge.add(b); });
+          // the fourth door: dark, round-headed, in the rock at the foot of the first arch, six rings of bronze in a row and no keyhole
+          const doorShape = new T.Shape(); doorShape.moveTo(-0.55, 0); doorShape.lineTo(0.55, 0); doorShape.lineTo(0.55, 1.5); doorShape.absarc(0, 1.5, 0.55, 0, Math.PI, false); doorShape.lineTo(-0.55, 0);
+          const door = new T.Mesh(new T.ShapeGeometry(doorShape, 12), new T.MeshBasicMaterial({ color: 0x06070c })); door.rotation.y = Math.PI / 2; door.position.set(0.92, F, 0); bridge.add(door);
+          const bronze = paint({ color: 0x8a6a2a, emissive: 0x1a1004 }, 0xffd890, 0.3);
+          for (let k = 0; k < 6; k++) { const ring = new T.Mesh(new T.TorusGeometry(0.06, 0.018, 6, 14), bronze); ring.rotation.y = Math.PI / 2; ring.position.set(0.95, F + 1.05, -0.4 + k * 0.16); bridge.add(ring); }
+          bridge.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
+        }
+        const doorHint = glow(0xffc070, 0, true); doorHint.scale.set(3.2, 3.2, 1); { const q = bridgePt(1.6, BRIDGE.floor + 1.2, 0.3); doorHint.position.set(q[0], q[1], q[2]); } scene.add(doorHint);
+
+        // ---- The pedestal ----
+        const ped = new T.Group(); scene.add(ped);
+        const pedStone = paint({ map: stoneTex, color: 0xb8c0da }, 0x7088d0, 0.1);
+        solid(new T.CylinderGeometry(0.46, 0.5, 0.86, 28), pedStone, 0, 0.43, 0, ped);
+        solid(new T.CylinderGeometry(0.62, 0.66, 0.1, 28), stonePlain, 0, 0.05, 0, ped);
+        solid(new T.CylinderGeometry(0.72, 0.74, 0.07, 28), snowMat, 0, 0.012, 0, ped);
+        const SLAB = 0.78;
+        const slabTex = P.canvasTex(512, 512, (g, w) => {
+          const r = rngOf(12); g.fillStyle = '#4a526c'; g.fillRect(0, 0, w, w);
+          for (let i = 0; i < 2600; i++) { g.fillStyle = (r() < 0.5 ? 'rgba(0,0,0,' : 'rgba(220,230,255,') + (0.03 + r() * 0.07) + ')'; g.fillRect(r() * w, r() * w, 1 + r() * 4, 1 + r() * 3); }
+          // frost and blown snow in the corners and along the edges; the stone bare where the frame keeps it dry
+          for (let i = 0; i < 420; i++) { const a = r() * TAU, d = Math.pow(r(), 0.5), x = w / 2 + Math.cos(a) * w * 0.7 * d, y = w / 2 + Math.sin(a) * w * 0.7 * d, e = Math.max(Math.abs(x - w / 2), Math.abs(y - w / 2)) / (w / 2); if (e < 0.9 - r() * 0.12) continue; const rad = 6 + r() * 18, gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(228,236,255,' + (0.25 + r() * 0.4) + ')'); gr.addColorStop(1, 'rgba(228,236,255,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+          g.strokeStyle = 'rgba(20,24,40,0.6)'; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, w - 16);
+        });
+        const slab = solid(new T.BoxGeometry(SLAB * 2, 0.14, SLAB * 2), stonePlain, 0, YP - 0.07, 0, ped);
+        solid(flat(new T.PlaneGeometry(SLAB * 2, SLAB * 2)), paint({ map: slabTex, color: 0xa8b0c8 }, 0x7088d0, 0.06), 0, YP + 0.001, 0, ped).receiveShadow = true;
+        ped.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        void slab;
+
+        // ---- The Astrolabe. A frame cut in degrees (north at her side, east on her left), the mended chart inside it,
+        // three rings above the chart, a hub, the sighting rule across, and a slender crane that holds the plumb line
+        // over the centre. Everything hangs on one group, so that she can lift it ----
+        const astro = new T.Group(); astro.position.set(0, YP, 0); scene.add(astro);
+        const brass = paint({ color: 0xa8843c, emissive: 0x201404 }, 0xffe0a0, 0.4);
+        const brassDark = paint({ color: 0x5a431c, emissive: 0x0c0702 }, 0xffd890, 0.3);
+        const HY = YR - YP;   // the top of the rings, above the pedestal
+        const onDisc = (g, c, u, b, r) => [c - Math.sin(b * DEG) * r * u, c + Math.cos(b * DEG) * r * u];
+        const brassFill = (g, c, r0, r1, seed) => {
+          const r = rngOf(seed), gr = g.createRadialGradient(c, c, r0, c, c, r1);
+          gr.addColorStop(0, '#5e4418'); gr.addColorStop(0.14, '#b08436'); gr.addColorStop(0.5, '#c79c48'); gr.addColorStop(0.86, '#a67c30'); gr.addColorStop(1, '#553c14');
+          g.fillStyle = gr; g.beginPath(); g.arc(c, c, r1, 0, TAU); g.arc(c, c, r0, 0, TAU, true); g.fill('evenodd');
+          for (let i = 0; i < 700; i++) { const rad = r0 + r() * (r1 - r0), a = r() * TAU; g.strokeStyle = 'rgba(' + (r() < 0.5 ? '40,26,8' : '255,240,190') + ',' + (0.05 + r() * 0.1) + ')'; g.lineWidth = 1; g.beginPath(); g.arc(c, c, rad, a, a + 0.04 + r() * 0.2); g.stroke(); }
+        };
+        const INKD = 'rgba(34,20,4,0.92)', INKL = 'rgba(255,238,190,0.45)';
+        const scaleTex = P.canvasTex(2048, 2048, (g, w) => {
+          const c = w / 2, u = c / PLATE_R;
+          g.clearRect(0, 0, w, w); brassFill(g, c, 0.43 * u, PLATE_R * u, 5);
+          for (let b = 0; b < 360; b++) {
+            const len = b % 10 === 0 ? 0.026 : b % 5 === 0 ? 0.019 : 0.011, p0 = onDisc(g, c, u, b, 0.434), p1 = onDisc(g, c, u, b, 0.434 + len);
+            g.strokeStyle = INKD; g.lineWidth = b % 10 === 0 ? 5 : b % 5 === 0 ? 3.6 : 2.2; g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke();
+          }
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          for (let b = 0; b < 360; b += 10) {
+            const card = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[b], p = onDisc(g, c, u, b, 0.48);
+            g.font = (card ? '700 62px' : '600 44px') + ' Cinzel, "Times New Roman", serif';
+            [[2, 2, INKL], [0, 0, INKD]].forEach(([ox, oy, col]) => { g.save(); g.translate(p[0] + ox, p[1] + oy); g.rotate(b * DEG); g.fillStyle = col; g.fillText(card || String(b), 0, 0); g.restore(); });
+          }
+          g.strokeStyle = INKD; g.lineWidth = 3; [0.432, 0.462, 0.498].forEach((r) => { g.beginPath(); g.arc(c, c, r * u, 0, TAU); g.stroke(); });
+        });
+        solid(new T.CylinderGeometry(PLATE_R, PLATE_R + 0.006, 0.024, 96), brassDark, 0, 0.012, 0, astro);
+        solid(flat(new T.RingGeometry(0.428, PLATE_R, 128, 1)), paint({ map: scaleTex, color: 0xffffff, emissive: 0x1a1004 }, 0xffe6b0, 0.2), 0, 0.0245, 0, astro);
+        solid(new T.TorusGeometry(PLATE_R, 0.006, 8, 128), brass, 0, 0.024, 0, astro).rotation.x = Math.PI / 2;
+        // the mended chart of Station 30 under the rings: vellum, the burnt joins, six stars, and her line near the foot
+        const chartTex = P.canvasTex(1024, 1024, (g, w) => {
+          const c = w / 2, r = rngOf(1970), gr = g.createRadialGradient(c * 0.92, c * 0.9, 20, c, c, c);
+          gr.addColorStop(0, '#e6d3a2'); gr.addColorStop(0.75, '#d6bd86'); gr.addColorStop(1, '#b8975e'); g.fillStyle = gr; g.fillRect(0, 0, w, w);
+          for (let i = 0; i < 260; i++) { const x = r() * w, y = r() * w, rad = 10 + r() * 50, q = g.createRadialGradient(x, y, 0, x, y, rad); q.addColorStop(0, (r() < 0.6 ? 'rgba(138,98,48,' : 'rgba(250,236,196,') + (0.04 + r() * 0.08) + ')'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+          g.strokeStyle = 'rgba(66,36,14,0.3)'; g.lineWidth = 2; [0.27, 0.54, 0.8, 0.9].forEach((k) => { g.beginPath(); g.arc(c, c, k * c, 0, TAU); g.stroke(); });
+          for (let h = 0; h < 12; h++) { const a = h * TAU / 12 + 0.2; g.beginPath(); g.moveTo(c + Math.cos(a) * 0.05 * c, c + Math.sin(a) * 0.05 * c); g.lineTo(c + Math.cos(a) * 0.9 * c, c + Math.sin(a) * 0.9 * c); g.stroke(); }
+          // the joins where it was burnt in eight: dark seams from the middle to the rim
+          g.strokeStyle = 'rgba(30,16,8,0.6)'; g.lineWidth = 4; g.lineJoin = 'round';
+          [20, 70, 115, 165, 205, 250, 300, 340].forEach((d0) => { let a = d0 * DEG; g.beginPath(); g.moveTo(c + Math.cos(a) * 0.14 * c, c + Math.sin(a) * 0.14 * c); for (let k = 2; k <= 9; k++) { a += (r() - 0.5) * 0.12; g.lineTo(c + Math.cos(a) * k * 0.1 * c, c + Math.sin(a) * k * 0.1 * c); } g.stroke(); });
+          g.beginPath(); for (let k = 0; k <= 40; k++) { const a = k * TAU / 40, rad = (0.14 + (r() - 0.5) * 0.02) * c; if (k) g.lineTo(c + Math.cos(a) * rad, c + Math.sin(a) * rad); else g.moveTo(c + Math.cos(a) * rad, c + Math.sin(a) * rad); } g.stroke();
+          [[-0.007, 0.001, 9], [0.3, 0.42, 8], [0.04, 0.45, 8], [0.24, 0.77, 7], [0.7, -0.14, 8], [-0.67, -0.3, 8]].forEach(([x, y, s]) => { g.fillStyle = 'rgba(66,36,14,0.95)'; g.beginPath(); g.arc(c + x * 0.88 * c, c + y * 0.88 * c, s, 0, TAU); g.fill(); });
+          for (let i = 0; i < 160; i++) { const rad = Math.sqrt(r()) * 0.88 * c, a = r() * TAU; g.fillStyle = 'rgba(66,36,14,' + (0.3 + r() * 0.4) + ')'; g.beginPath(); g.arc(c + Math.cos(a) * rad, c + Math.sin(a) * rad, 1 + r() * 2.2, 0, TAU); g.fill(); }
+          g.save(); g.translate(c, c); g.fillStyle = 'rgba(58,26,10,0.9)'; g.font = 'italic 30px "EB Garamond", Georgia, serif'; g.textAlign = 'center';
+          const chars = MARGIN.split(''); let ang = 0.36; chars.forEach((ch) => { g.save(); g.rotate(ang); g.translate(0, 0.84 * c); g.fillText(ch, 0, 0); g.restore(); ang -= 0.027; });
+          g.restore();
+        });
+        solid(flat(new T.CircleGeometry(0.43, 96)), new T.MeshLambertMaterial({ map: chartTex, color: 0xd8d0c0, emissive: 0x3a2e1a }), 0, 0.0255, 0, astro);
+        // the three rings: each a band of brass engraved with fine ticks, one mark, a number of its own, and a wall for weight
+        function ringTex(d, n) {
+          return P.canvasTex(1024, 1024, (g, w) => {
+            const c = w / 2, u = c / d.r1, band = d.r1 - d.r0;
+            g.clearRect(0, 0, w, w); brassFill(g, c, d.r0 * u, d.r1 * u, 40 + n);
+            for (let b = 0; b < 360; b += 2) {
+              const len = b % 10 === 0 ? band * 0.32 : band * 0.16, p0 = onDisc(g, c, u, b, d.r1 - 0.004), p1 = onDisc(g, c, u, b, d.r1 - 0.004 - len);
+              g.strokeStyle = INKD; g.lineWidth = b % 10 === 0 ? 3.4 : 1.8; g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke();
+            }
+            g.strokeStyle = INKD; g.lineWidth = 2.4; [d.r0 + 0.005, d.r0 + band * 0.42, d.r1 - 0.003].forEach((r) => { g.beginPath(); g.arc(c, c, r * u, 0, TAU); g.stroke(); });
+            // the mark: a line across the band, at its own zero
+            const m0 = onDisc(g, c, u, 0, d.r0 + 0.004), m1 = onDisc(g, c, u, 0, d.r1 - 0.002);
+            g.strokeStyle = '#1a0e02'; g.lineWidth = 9; g.beginPath(); g.moveTo(m0[0], m0[1]); g.lineTo(m1[0], m1[1]); g.stroke();
+            g.strokeStyle = '#ffe9a8'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(m0[0], m0[1]); g.lineTo(m1[0], m1[1]); g.stroke();
+            // its number, three times round, and small stars between
+            g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + Math.round(band * u * 0.34) + 'px Cinzel, "Times New Roman", serif';
+            [90, 180, 270].forEach((b) => { const p = onDisc(g, c, u, b, d.r0 + band * 0.24); [[1.5, 1.5, INKL], [0, 0, INKD]].forEach(([ox, oy, col]) => { g.save(); g.translate(p[0] + ox, p[1] + oy); g.rotate(b * DEG); g.fillStyle = col; g.fillText(['I', 'II', 'III'][n], 0, 0); g.restore(); }); });
+            for (let b = 30; b < 360; b += 30) { if (b % 90 === 0) continue; const p = onDisc(g, c, u, b, d.r0 + band * 0.24); g.fillStyle = INKD; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = (k % 2 ? 0.3 : 1) * band * u * 0.11; g.lineTo(p[0] + Math.cos(a) * rr, p[1] + Math.sin(a) * rr); } g.fill(); }
+          });
+        }
+        const ringObjs = RINGS.map((d, n) => {
+          const g = new T.Group(); g.position.y = HY; astro.add(g);
+          const mat = paint({ map: ringTex(d, n), color: 0xffffff, emissive: 0x000000 }, 0xffe6b0, 0.22);
+          const top = new T.Mesh(flat(new T.RingGeometry(d.r0, d.r1, 128, 1)), mat); g.add(top);
+          const wall = paint({ color: 0x8a6a2c, emissive: 0x140c02, side: T.DoubleSide }, 0xffe0a0, 0.3);
+          solid(new T.CylinderGeometry(d.r1, d.r1, 0.03, 128, 1, true), wall, 0, -0.015, 0, g);
+          solid(new T.CylinderGeometry(d.r0, d.r0, 0.03, 128, 1, true), wall, 0, -0.015, 0, g);
+          [d.r0, d.r1].forEach((r) => { solid(new T.TorusGeometry(r, 0.0028, 6, 128), brass, 0, 0, 0, g).rotation.x = Math.PI / 2; });
+          // the pointer of its mark, at the outer edge, and the light that wakes in it when the ring is true
+          const tip = new T.Mesh(new T.ConeGeometry(0.011, 0.03, 4), brass); tip.rotation.x = Math.PI / 2; tip.position.set(0, 0.006, d.r1 - 0.014); g.add(tip);
+          const gem = glow(0xffe6a8, 0); gem.scale.setScalar(0.09); gem.position.set(0, 0.012, (d.r0 + d.r1) / 2); g.add(gem);
+          const halo = new T.Mesh(flat(new T.RingGeometry(d.r0, d.r1, 96, 1)), light(0xffd890)); halo.position.y = 0.002; halo.renderOrder = 30; g.add(halo);
+          const pickGlow = new T.Mesh(flat(new T.RingGeometry(d.r0 + 0.004, d.r1 - 0.004, 96, 1)), light(0x9ab8ff)); pickGlow.position.y = 0.003; pickGlow.renderOrder = 31; g.add(pickGlow);
+          g.traverse((o) => { if (o.isMesh && !o.material.blending) o.castShadow = true; });
+          return { g, mat, gem, halo, pickGlow, mid: (d.r0 + d.r1) / 2 };
+        });
+        // the hub and the sighting rule (it lies east to west, out of her way, until the end)
+        solid(lathe([[0.0001, 0], [0.04, 0], [0.042, 0.02], [0.026, 0.034], [0.018, 0.05], [0.0001, 0.052]], 20), brass, 0, 0.026, 0, astro);
+        const hubGlow = glow(0xfff0c8, 0); hubGlow.scale.setScalar(0.16); hubGlow.position.set(0, HY + 0.03, 0); astro.add(hubGlow);
+        const rule = new T.Group(); rule.rotation.order = 'YZX'; rule.position.y = HY + 0.012; astro.add(rule);
+        solid(new T.BoxGeometry(0.9, 0.005, 0.03), brass, 0, 0, 0, rule).castShadow = true;
+        solid(new T.BoxGeometry(0.9, 0.0052, 0.004), brassDark, 0, 0.0006, 0, rule);
+        [-1, 1].forEach((s) => { solid(new T.BoxGeometry(0.004, 0.05, 0.034), brass, s * 0.43, 0.026, 0, rule); solid(new T.BoxGeometry(0.0045, 0.02, 0.008), new T.MeshBasicMaterial({ color: 0x06080e }), s * 0.43, 0.032, 0, rule); });
+        solid(new T.CylinderGeometry(0.03, 0.03, 0.007, 20), brass, 0, 0.001, 0, rule);
+        // the crane of the plumb line: a slender brass arm from the far western rim, over to the centre
+        const cb = dirOf(252), cx0 = cb[0] * 0.466, cz0 = cb[1] * 0.466, TOPY = 0.66;
+        const arm = new T.CatmullRomCurve3([new T.Vector3(cx0, 0.02, cz0), new T.Vector3(cx0, 0.4, cz0), new T.Vector3(cx0 * 0.72, 0.64, cz0 * 0.72), new T.Vector3(cx0 * 0.3, 0.72, cz0 * 0.3), new T.Vector3(0, TOPY + 0.03, 0)]);
+        solid(new T.TubeGeometry(arm, 40, 0.007, 8), brass, 0, 0, 0, astro).castShadow = true;
+        solid(new T.CylinderGeometry(0.02, 0.026, 0.03, 12), brass, cx0, 0.035, cz0, astro);
+        const hook = solid(new T.TorusGeometry(0.012, 0.003, 6, 14, Math.PI * 1.5), brass, 0, TOPY + 0.012, 0, astro);
+        const hookGlow = glow(0x9ab8ff, 0); hookGlow.scale.setScalar(0.12); hookGlow.position.set(0, TOPY, 0); astro.add(hookGlow);
+        const LINE = 0.49, pend = new T.Group(); pend.position.set(0, TOPY, 0); astro.add(pend);
+        solid(new T.CylinderGeometry(0.0013, 0.0013, LINE, 5), new T.MeshBasicMaterial({ color: 0xd8d0b8 }), 0, -LINE / 2, 0, pend);
+        const bobMesh = solid(lathe([[0.0001, 0], [0.006, 0.012], [0.02, 0.05], [0.024, 0.066], [0.02, 0.078], [0.008, 0.084], [0.008, 0.092], [0.0001, 0.094]], 18), paint({ color: 0xc09a48, emissive: 0x2a1a06 }, 0xffe0a0, 0.5), 0, -LINE - 0.094, 0, pend);
+        bobMesh.castShadow = true;
+        const bobGlow = glow(0xffe6a8, 0); bobGlow.scale.setScalar(0.14); bobGlow.position.set(0, -LINE - 0.05, 0); pend.add(bobGlow);
+        // the Meridian Dial, riding the middle ring at its mark: a small brass sun with one needle
+        const dial = new T.Group(); dial.position.set(0, 0.002, ringObjs[1].mid); ringObjs[1].g.add(dial);
+        const dialTex = P.canvasTex(128, 128, (g, w) => { const c = w / 2; g.clearRect(0, 0, w, w); g.fillStyle = '#e2c070'; g.beginPath(); for (let k = 0; k < 32; k++) { const a = k * TAU / 32, rr = (k % 2 ? 0.74 : 1) * c; g.lineTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr); } g.fill(); g.fillStyle = '#f6e2a0'; g.beginPath(); g.arc(c, c, c * 0.66, 0, TAU); g.fill(); g.strokeStyle = 'rgba(40,24,6,0.85)'; g.lineWidth = 2; g.beginPath(); g.arc(c, c, c * 0.66, 0, TAU); g.stroke(); for (let k = 0; k < 36; k++) { const a = k * TAU / 36; g.beginPath(); g.moveTo(c + Math.cos(a) * c * 0.54, c + Math.sin(a) * c * 0.54); g.lineTo(c + Math.cos(a) * c * 0.64, c + Math.sin(a) * c * 0.64); g.stroke(); } });
+        const dialFace = new T.Mesh(flat(new T.CircleGeometry(0.05, 32)), new T.MeshBasicMaterial({ map: dialTex, transparent: true, alphaTest: 0.3, color: 0xc8c0b0 })); dialFace.position.y = 0.011; dial.add(dialFace);
+        solid(new T.CylinderGeometry(0.034, 0.036, 0.01, 20), brassDark, 0, 0.005, 0, dial);
+        const needle = new T.Group(); needle.position.y = 0.016; dial.add(needle);
+        const nGeo = new T.ConeGeometry(0.0062, 0.082, 4); nGeo.rotateX(Math.PI / 2); nGeo.translate(0, 0, 0.026);
+        needle.add(new T.Mesh(nGeo, new T.MeshBasicMaterial({ color: 0x101622 })));
+        const nTail = new T.ConeGeometry(0.005, 0.03, 4); nTail.rotateX(-Math.PI / 2); nTail.translate(0, 0, -0.018); needle.add(new T.Mesh(nTail, new T.MeshBasicMaterial({ color: 0xa8202a })));
+        const seatMark = new T.Mesh(flat(new T.RingGeometry(0.034, 0.046, 28)), light(0x9ab8ff)); seatMark.position.set(0, 0.004, ringObjs[1].mid); seatMark.renderOrder = 32; ringObjs[1].g.add(seatMark);
+        // Hermes's disc in the seat of the outer ring (hand-engraved, 1970), and Aurelia's twin of bronze, with its three openings
+        const discTex = (bronze) => P.canvasTex(128, 128, (g, w) => { const c = w / 2; g.clearRect(0, 0, w, w); g.fillStyle = bronze ? '#8a6a44' : '#d9b866'; g.beginPath(); g.arc(c, c, c - 1, 0, TAU); g.fill(); g.strokeStyle = bronze ? 'rgba(28,16,6,0.8)' : 'rgba(60,36,8,0.8)'; g.lineWidth = 1.6; for (let k = 0; k < 24; k++) { const a = k * TAU / 24; g.beginPath(); g.moveTo(c + Math.cos(a) * c * 0.2, c + Math.sin(a) * c * 0.2); g.lineTo(c + Math.cos(a) * c * 0.9, c + Math.sin(a) * c * 0.9); g.stroke(); } g.lineWidth = 3; g.beginPath(); g.arc(c, c, c - 3, 0, TAU); g.stroke(); g.beginPath(); g.arc(c, c, c * 0.2, 0, TAU); g.stroke(); if (bronze) [90, 210, 330].forEach((d) => { g.fillStyle = '#05060a'; g.beginPath(); g.arc(c + Math.cos(d * DEG) * c * 0.56, c + Math.sin(d * DEG) * c * 0.56, c * 0.13, 0, TAU); g.fill(); }); });
+        const seatO = new T.Group(); seatO.position.set(0, 0.002, ringObjs[2].mid); ringObjs[2].g.add(seatO);
+        solid(new T.CylinderGeometry(0.034, 0.034, 0.006, 24), brassDark, 0, 0.003, 0, seatO);
+        const d1 = new T.Mesh(flat(new T.CircleGeometry(0.034, 28)), new T.MeshLambertMaterial({ map: discTex(false), color: 0xe8e0d0, emissive: 0x1a1206 })); d1.position.y = 0.0065; seatO.add(d1);
+        const twin = new T.Group(); scene.add(twin);
+        solid(new T.CylinderGeometry(0.036, 0.036, 0.006, 24), paint({ color: 0x6a4e30, emissive: 0x100a04 }, 0xffd890, 0.3), 0, 0, 0, twin);
+        const d2 = new T.Mesh(flat(new T.CircleGeometry(0.036, 28)), new T.MeshLambertMaterial({ map: discTex(true), color: 0xf0e8d8, emissive: 0x140e06 })); d2.position.y = 0.0035; twin.add(d2);
+        const openings = [90, 210, 330].map((d) => { const s = glow(0xfff0c0, 0); s.scale.setScalar(0.03); s.position.set(Math.cos(d * DEG) * 0.02, 0.006, -Math.sin(d * DEG) * 0.02); twin.add(s); return s; });
+        twin.visible = false;
+        astro.traverse((o) => { if (o.isMesh && o.geometry.type === 'CylinderGeometry' && !o.material.blending) o.receiveShadow = true; });
+
+        // ---- On the stone beside it: his sand-glass, and (when Aurelia lays it there) the iron pin ----
+        const GLASS_AT = [-0.58, -0.58], PIN_HOME = [-0.5, 0.5];
+        const sand = new T.Group(); sand.position.set(GLASS_AT[0], YP + 0.095, GLASS_AT[1]); scene.add(sand);
+        const glassMat = new T.MeshBasicMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide });
+        [1, -1].forEach((s) => { const cgeo = new T.ConeGeometry(0.034, 0.07, 16, 1, true); const m = new T.Mesh(cgeo, glassMat); m.position.y = s * 0.036; m.rotation.x = s > 0 ? Math.PI : 0; sand.add(m); solid(new T.CylinderGeometry(0.044, 0.044, 0.01, 16), brass, 0, s * 0.078, 0, sand); });
+        for (let k = 0; k < 3; k++) { const a = k * TAU / 3; solid(new T.CylinderGeometry(0.003, 0.003, 0.156, 5), brass, Math.cos(a) * 0.039, 0, Math.sin(a) * 0.039, sand); }
+        const sandMat = new T.MeshBasicMaterial({ color: 0xe8c880 });
+        const sandTop = new T.Mesh(new T.ConeGeometry(0.03, 0.062, 14), sandMat); sandTop.rotation.x = Math.PI; sand.add(sandTop);
+        const sandBot = new T.Mesh(new T.ConeGeometry(0.03, 0.062, 14), sandMat); sand.add(sandBot);
+        const sandFall = solid(new T.CylinderGeometry(0.0016, 0.0016, 0.07, 4), sandMat, 0, -0.035, 0, sand);
+        sand.traverse((o) => { if (o.isMesh && o.material !== glassMat) o.castShadow = true; });
+        const iron = new T.MeshStandardMaterial({ color: 0x5a6070, metalness: 0.7, roughness: 0.5 });
+        const pin = new T.Group(); scene.add(pin);
+        const pinShaft = new T.Mesh(new T.CylinderGeometry(0.0042, 0.0024, 0.17, 8), iron); pinShaft.position.y = -0.085; pin.add(pinShaft);
+        const pinHead = new T.Mesh(new T.TorusGeometry(0.014, 0.004, 6, 16), iron); pinHead.position.y = 0.014; pin.add(pinHead);
+        const pinGlow = glow(0xbcd0ff, 0); pinGlow.scale.setScalar(0.13); pin.add(pinGlow);
+        pin.traverse((o) => { if (o.isMesh) o.castShadow = true; }); pin.visible = false;
+
+        // ---- The three lines of light. Each bearing runs from its ring's mark through the centre and on, over the snow,
+        // toward the tower it came from; the third is the plumb line itself, straight up and straight down ----
+        const lineTex = P.canvasTex(8, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.42, 'rgba(255,255,255,0.5)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)'); gr.addColorStop(0.58, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+        const FAR = 150;
+        function beam(b) {
+          const g = new T.Group(), d = dirOf(b + 180), m = dirOf(b);
+          g.position.set(m[0] * PLATE_R, YR + 0.014, m[1] * PLATE_R); g.rotation.y = Math.atan2(-d[1], d[0]); scene.add(g);
+          const mk = (wd, col, vert) => { const geo = new T.PlaneGeometry(1, wd); geo.translate(0.5, 0, 0); if (!vert) geo.rotateX(-Math.PI / 2); const me = new T.Mesh(geo, light(col, { map: lineTex })); me.renderOrder = 60; g.add(me); return me; };
+          const parts = [mk(0.026, 0xfff2cc, false), mk(0.026, 0xfff2cc, true), mk(0.16, 0xffcf80, false)];
+          // its glow lying on the snow, from the foot of the pedestal to the parapet
+          const sn = new T.Mesh(flat(new T.PlaneGeometry(1, 0.5)), light(0xffd890, { map: lineTex })); sn.geometry.translate(0.5, 0, 0);
+          sn.position.set(PLATE_R + 0.85, -(YR + 0.014) + 0.03, 0); sn.scale.x = 0.001; sn.renderOrder = 59; g.add(sn);
+          return { g, parts, sn };
+        }
+        const beams = [beam(STAGE_BEARING), beam(SAND_BEARING)];
+        const plumbBeam = new T.Group(); plumbBeam.position.set(0, YR, 0); scene.add(plumbBeam);
+        const pv = [0.005, 0.035].map((wd, n) => { const geo = new T.CylinderGeometry(wd, wd, 1, 8, 1, true); const me = new T.Mesh(geo, light(n ? 0xffcf80 : 0xfff2cc)); me.renderOrder = 60; plumbBeam.add(me); return me; });
+        const star = glow(0xfff4d8, 0); star.position.set(0, YR + 0.06, 0); star.renderOrder = 70; scene.add(star);
+        const starHalo = glow(0xffc870, 0); starHalo.position.copy(star.position); starHalo.renderOrder = 69; scene.add(starHalo);
+
+        // ---- The man in the mask. Tall, still, a dark cloak, a calm mask of blackened silver. He faces the pedestal.
+        // No face is ever drawn: behind the mask there is only the dark of the hood ----
+        const mm = new T.Group(); mm.position.set(HIM[0], 0, HIM[1]); mm.rotation.y = Math.atan2(-HIM[0], -HIM[1]); scene.add(mm);
+        const cloth = paint({ color: 0x0b0d15, side: T.DoubleSide }, 0x7c98e8, 0.1), clothDeep = paint({ color: 0x05060a, side: T.DoubleSide }, 0x7c98e8, 0.06);
+        const fold = (th, t) => ({ r: 1 + 0.055 * Math.sin(th * 9 + t * 2) * (1 - t * 0.7) + 0.025 * Math.sin(th * 4 + 1), y: t < 0.05 ? 0.012 * Math.sin(th * 9) : 0 });
+        mm.add(new T.Mesh(SC.foldedLathe([[0.48, 0], [0.46, 0.05], [0.39, 0.45], [0.32, 0.95], [0.28, 1.3], [0.3, 1.5], [0.25, 1.62], [0.12, 1.7]], 48, fold), clothDeep));
+        mm.add(new T.Mesh(SC.foldedLathe([[0.11, 1.73], [0.21, 1.71], [0.31, 1.63], [0.36, 1.5], [0.375, 1.34], [0.37, 1.24]], 48, (th, t) => ({ r: 1 + 0.035 * Math.sin(th * 8), y: t > 0.8 ? -0.03 * (0.5 + 0.5 * Math.cos(th * 12)) : 0 })), cloth));
+        const headG = new T.Group(); headG.position.set(0, 1.88, 0); mm.add(headG);
+        const hood = new T.Mesh(new T.SphereGeometry(0.2, 32, 22, Math.PI / 2 + 0.78, TAU - 1.56, 0, Math.PI * 0.86), cloth); hood.scale.set(1, 1.14, 1.12); hood.position.set(0, 0.0, -0.03); headG.add(hood);
+        const hoodRim = new T.Mesh(new T.TorusGeometry(0.158, 0.034, 10, 32), cloth); hoodRim.scale.set(1, 1.2, 1); hoodRim.position.set(0, -0.005, 0.1); headG.add(hoodRim);
+        solid(new T.CircleGeometry(0.17, 24), new T.MeshBasicMaterial({ color: 0x010102 }), 0, -0.005, 0.085, headG).scale.y = 1.2;
+        solid(new T.CylinderGeometry(0.09, 0.13, 0.16, 16), clothDeep, 0, -0.2, 0, headG);
+        const silver = new T.MeshStandardMaterial({ color: 0x565c68, metalness: 0.82, roughness: 0.36, emissive: 0x090b10 });
+        const dark = new T.MeshBasicMaterial({ color: 0x030406 });
+        function buildMask() {
+          const g = new T.Group();
+          const shell = new T.Mesh(new T.SphereGeometry(1, 40, 28, 0, Math.PI), silver); shell.scale.set(0.112, 0.16, 0.078); g.add(shell);
+          const edge = new T.Mesh(new T.TorusGeometry(1, 0.035, 8, 48), silver); edge.scale.set(0.112, 0.16, 0.05); g.add(edge);
+          // closed eyes, a long straight nose, no mouth; small on the brow, the seal of the Ashes: a circle cut by a line
+          [-1, 1].forEach((s) => { const lid = new T.Mesh(new T.TorusGeometry(0.026, 0.0046, 6, 16, Math.PI * 0.72), dark); lid.position.set(s * 0.044, 0.034, 0.0712); lid.rotation.set(0.12, s * 0.42, Math.PI * 1.14); g.add(lid); const brow = new T.Mesh(new T.TorusGeometry(0.034, 0.0042, 6, 16, Math.PI * 0.62), silver); brow.position.set(s * 0.044, 0.03, 0.0725); brow.rotation.set(-0.1, s * 0.42, Math.PI * 0.19); g.add(brow); });
+          const nose = new T.Mesh(new T.ConeGeometry(0.011, 0.085, 4), silver); nose.position.set(0, -0.008, 0.079); nose.rotation.set(-0.16, Math.PI / 4, 0); g.add(nose);
+          const sealR = new T.Mesh(new T.TorusGeometry(0.011, 0.0018, 5, 18), dark); sealR.position.set(0, 0.106, 0.0605); sealR.rotation.x = -0.72; g.add(sealR);
+          const sealL = new T.Mesh(new T.BoxGeometry(0.032, 0.0026, 0.002), dark); sealL.position.set(0, 0.106, 0.0615); sealL.rotation.x = -0.72; g.add(sealL);
+          g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+          return g;
+        }
+        const mask = buildMask(); mask.position.set(0, -0.005, 0.105); headG.add(mask);
+        const maskDown = buildMask(); maskDown.visible = false; scene.add(maskDown);   // the one he leaves on the stone
+        // his arms: a wide sleeve from each shoulder to a gloved hand. The game says where the hands are
+        const leather = new T.MeshStandardMaterial({ color: 0x15161c, roughness: 0.46, metalness: 0.15 });
+        function glove(left) {
+          const g = new T.Group();
+          const palm = new T.Mesh(new T.SphereGeometry(0.046, 16, 12), leather); palm.scale.set(0.95, 0.34, 1.2); palm.position.set(0, 0.012, 0.03); g.add(palm);
+          [-0.03, -0.01, 0.01, 0.029].forEach((x, n) => { const len = [0.04, 0.05, 0.047, 0.036][left ? 3 - n : n], f = new T.Group(); f.position.set(x * 1.15, 0.01, 0.074); f.rotation.y = x * 4.5; const a1 = new T.Mesh(new T.CapsuleGeometry(0.0088, len, 4, 8), leather); a1.rotation.x = Math.PI / 2 + 0.1; a1.position.set(0, -0.001, len / 2); f.add(a1); const a2 = new T.Mesh(new T.CapsuleGeometry(0.008, len * 0.8, 4, 8), leather); a2.rotation.x = Math.PI / 2 + 0.4; a2.position.set(0, -0.01, len + len * 0.42); f.add(a2); g.add(f); });
+          const sd = left ? 1 : -1, th = new T.Group(); th.position.set(sd * 0.042, 0.008, 0.014); th.rotation.y = sd * 0.9; const t1 = new T.Mesh(new T.CapsuleGeometry(0.0098, 0.036, 4, 8), leather); t1.rotation.x = Math.PI / 2; t1.position.z = 0.022; th.add(t1); g.add(th);
+          const cuff = new T.Mesh(new T.CylinderGeometry(0.036, 0.042, 0.07, 12), leather); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, 0.014, -0.045); g.add(cuff);
+          g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+          scene.add(g); return g;
+        }
+        const sleeveGeo = new T.CylinderGeometry(0.075, 0.11, 1, 16, 1, true); sleeveGeo.translate(0, -0.5, 0);
+        const arms2 = [-1, 1].map((s) => { const sl = new T.Mesh(sleeveGeo, cloth); sl.castShadow = true; scene.add(sl); return { s, sleeve: sl, hand: glove(s > 0), at: new T.Vector3(), yaw: 0 }; });
+        mm.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        // the lantern at his feet: iron, four panes, a small flame that lights his cloak from below
+        const lantern = new T.Group(); scene.add(lantern);
+        const ironDark = paint({ color: 0x1a1c24 }, 0xffb060, 0.5);
+        solid(new T.CylinderGeometry(0.1, 0.11, 0.03, 8), ironDark, 0, 0.015, 0, lantern);
+        for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + Math.PI / 4; solid(new T.BoxGeometry(0.012, 0.26, 0.012), ironDark, Math.cos(a) * 0.085, 0.16, Math.sin(a) * 0.085, lantern); }
+        const roof = solid(new T.ConeGeometry(0.13, 0.09, 4), ironDark, 0, 0.335, 0, lantern); roof.rotation.y = Math.PI / 4;
+        solid(new T.TorusGeometry(0.045, 0.006, 6, 14), ironDark, 0, 0.42, 0, lantern);
+        solid(new T.BoxGeometry(0.15, 0.24, 0.15), new T.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.16, depthWrite: false }), 0, 0.16, 0, lantern);
+        const lFlame = glow(0xffd090, 0.95, true); lFlame.scale.set(0.09, 0.14, 1); lFlame.position.y = 0.14; lantern.add(lFlame);
+        const lHalo = glow(0xff9a40, 0.3, true); lHalo.scale.set(1.3, 1.3, 1); lHalo.position.y = 0.16; lantern.add(lHalo);
+        const lanternLight = new T.PointLight(0xffa858, 1.5, 7, 1.5); lanternLight.position.y = 0.3; lantern.add(lanternLight);
+        lantern.traverse((o) => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
+        const LANTERN_AT = [HIM[0] + 0.56, HIM[1] + 0.12];
+
+        // ---- On her side: Hermes with his lamp, and Aurelia beside him. In play they stand at the edge of what she sees ----
+        const HERMES_AT = [-1.95, 1.75], AURELIA_AT = [-1.42, 1.02];
+        const faceYaw = (dx, dz) => Math.atan2(-dx, -dz);
+        let HM = null, aurelia = null;
+        try { HM = P.buildHermes(T, glowTex); HM.hermes.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); HM.hermes.position.set(HERMES_AT[0], 0.02, HERMES_AT[1]); HM.hermes.rotation.y = faceYaw(-HERMES_AT[0], -HERMES_AT[1]); scene.add(HM.hermes); } catch (e) { HM = null; }
+        try {
+          aurelia = SC.chars.oracle(paint, { scale: 1.1 });
+          if (aurelia.userData.lift) aurelia.userData.lift(1);
+          aurelia.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+          aurelia.position.set(AURELIA_AT[0], 0.02, AURELIA_AT[1]); aurelia.rotation.y = faceYaw(-AURELIA_AT[0], -AURELIA_AT[1]); scene.add(aurelia);
+        } catch (e) { aurelia = null; }
+        // Aurelia's hand, when it comes into what she sees (the pin, the disc): a grey-blue sleeve, an old steady hand
+        const auHand = (() => {
+          const g = new T.Group(), skin = new T.MeshStandardMaterial({ color: 0x8a6044, roughness: 0.7 }), shawl = new T.MeshStandardMaterial({ color: 0x1a2438, roughness: 0.95 });
+          const sl = new T.Mesh(new T.CylinderGeometry(0.03, 0.05, 0.8, 14), shawl); sl.rotation.x = Math.PI / 2; sl.position.set(0, 0.016, -0.44); g.add(sl);
+          const palm = new T.Mesh(new T.SphereGeometry(0.038, 16, 12), skin); palm.scale.set(0.95, 0.3, 1.18); palm.position.set(0, 0.009, 0.03); g.add(palm);
+          [-0.026, -0.009, 0.009, 0.025].forEach((x, n) => { const len = [0.03, 0.04, 0.038, 0.03][n], f = new T.Mesh(new T.CapsuleGeometry(0.007, len * 1.7, 4, 8), skin); f.rotation.x = Math.PI / 2 + 0.2; f.rotation.z = -x * 4; f.position.set(x * 1.1, 0.004, 0.068 + len * 0.8); g.add(f); });
+          const th = new T.Mesh(new T.CapsuleGeometry(0.008, 0.04, 4, 8), skin); th.rotation.set(Math.PI / 2, 0, 0.9); th.position.set(-0.04, 0.006, 0.034); g.add(th);
+          g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+          g.visible = false; scene.add(g); return g;
+        })();
+
+        // ---- The air: fine snow coming down slowly, and breath ----
+        const NSN = low ? 140 : 300, snPos = new Float32Array(NSN * 3), snSeed = [];
+        for (let i = 0; i < NSN; i++) snSeed.push([(Math.random() - 0.5) * 13, Math.random() * 6, (Math.random() - 0.5) * 13, 0.5 + Math.random()]);
+        const snGeo = new T.BufferGeometry(); snGeo.setAttribute('position', new T.BufferAttribute(snPos, 3));
+        const snowAir = new T.Points(snGeo, new T.PointsMaterial({ map: glowTex, color: 0xdfe8ff, size: 0.034, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false }));
+        snowAir.frustumCulled = false; scene.add(snowAir);
+        let fx = null;
+        try {
+          if (window.EclipseFX) fx = window.EclipseFX.kit(renderer, scene, null, {
+            look: { bloom: 0.85, threshold: 0.78, knee: 0.2, vignette: 0.6, grain: 0.035, ca: 0.06, sat: 1.06, contrast: 1.16, gain: [0.98, 1.0, 1.05], shade: 0.08, shadeColor: [0.2, 0.26, 0.5] },
+            printsOn: false, ambient: null, idle: 0.0012, stepDust: false, maxDust: 160, maxSparks: 200, sparkColor: 0xffe2a8, wind: [0.05, 0, 0.02]
+          });
+        } catch (e) { fx = null; }
+        return { T, renderer, scene, camera, low, sky, stars, L, hermesLight, astroLight, astro, ringObjs, rule, hubGlow, hook, hookGlow, pend, bobGlow, dial, needle, seatMark, seatO, twin, openings,
+          sand, sandTop, sandBot, sandFall, pin, pinGlow, beams, plumbBeam, pv, star, starHalo, mm, headG, mask, maskDown, arms2, lantern, lFlame, lHalo, lanternLight, HM, hermes: HM && HM.hermes, aurelia, auHand,
+          snowAir, snPos, snSeed, doorHint, dome, fx, GLASS_AT, PIN_HOME, LANTERN_AT, HERMES_AT, AURELIA_AT, FAR, TOPY, LINE, HY,
+          ray: new T.Raycaster(), v2: new T.Vector2(), v3: new T.Vector3(), q: new T.Quaternion(), up: new T.Vector3(0, 1, 0), breathT: 1, cam: { p: null, l: null } };
+      }
+
+      // ---- Where things are on the screen ----
+      function planeAt(cx, cy, y) {
+        const r = el.stage3d.getBoundingClientRect();
+        W.ray.setFromCamera(W.v2.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), W.camera);
+        const o = W.ray.ray.origin, d = W.ray.ray.direction;
+        if (Math.abs(d.y) < 1e-5) return null;
+        const k = (y - o.y) / d.y;
+        return k > 0 ? [o.x + d.x * k, o.z + d.z * k] : null;
+      }
+      function screenOf(x, y, z) {
+        const v = W.v3.set(x, y, z).project(W.camera), r = el.stage3d.getBoundingClientRect();
+        return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
+      }
+      const liftY = () => 0.5 * ease(clamp(S.liftK, 0, 1));
+      const ringY = () => YR + liftY();
+      const ringPoint = (i, b, rad) => { const d = dirOf(b), r = rad == null ? (RINGS[i].r0 + RINGS[i].r1) / 2 : rad; return [d[0] * r, ringY(), d[1] * r]; };
+      const swingX = () => Math.sin(0.4 * bob.amp * Math.sin(bob.ph)) * (W ? W.LINE + 0.05 : 0.5);
+      const bobAt = () => [swingX(), YP + (W ? W.TOPY - (W.LINE + 0.05) * Math.cos(0.4 * bob.amp * Math.sin(bob.ph)) : 0.15) + liftY(), 0];
+      const PIN_B = 322;
+      function pinAt() {
+        if (S.pin) { const i = RINGS.findIndex((d) => d.id === S.pin), p = ringPoint(i, PIN_B); return [p[0], p[1] + 0.04, p[2]]; }
+        return [W.PIN_HOME[0], YP + 0.012, W.PIN_HOME[1]];
+      }
+      const seatAt = (i) => ringPoint(i, rings[i].a);
+      const busy = () => (cine && cine.active) || (el.howto && !el.howto.hidden) || (reward && reward.isOpen()) || (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen()) || !!view.standIn || !!pageView;
+      function dropGrab() {
+        const g = view.grab; view.grab = null;
+        if (g && g.kind === 'ring' && rings[g.i]) rings[g.i].held = false;
+        if (g && g.kind === 'lift') S.liftAsk = 0;
+        if (el.stage3d) el.stage3d.classList.remove('is-held', 'is-turning');
+      }
+      // which ring lies under a point of the instrument's plane (a little slack between the bands, more for a finger)
+      function ringAt(x, z, slack) {
+        const r = Math.hypot(x, z);
+        for (let i = 0; i < 3; i++) if (r >= RINGS[i].r0 - slack && r <= RINGS[i].r1 + slack) return i;
+        return -1;
+      }
+      function bindPointer() {
+        const c = el.stage3d;
+        if (!c || c.__alignmentPointer) return;
+        c.__alignmentPointer = true;
+        const near = (e, p, px) => { const s = screenOf(p[0], p[1], p[2]); return Math.hypot(e.clientX - s[0], e.clientY - s[1]) <= px; };
+        c.addEventListener('pointerdown', (e) => {
+          if (!W || busy() || isDone() || view.grab || (e.pointerType === 'mouse' && e.button !== 0)) return;
+          const touch = e.pointerType === 'touch', u = planeAt(e.clientX, e.clientY, ringY());
+          if (el.stage) el.stage.focus({ preventScroll: true });
+          if (S.phase === 'lift') {
+            if (!u || Math.hypot(u[0], u[1]) > PLATE_R + 0.2) return;
+            e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (err) {}
+            view.grab = { kind: 'lift', id: e.pointerId, y0: e.clientY }; c.classList.add('is-held');
+            if (!towerSound('astrolabe_lift', { volume: 0.3, rate: 1.3 })) cue('brassTurn', {});
+            return;
+          }
+          if (S.phase !== 'plumb' && S.phase !== 'rings') return;
+          // the pin, wherever it is
+          if (S.pinOut && S.phase === 'rings' && near(e, pinAt(), touch ? 40 : 30)) {
+            e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (err) {}
+            if (S.pin) pullPin();
+            view.grab = { kind: 'pin', id: e.pointerId, at: u || [W.PIN_HOME[0], W.PIN_HOME[1]] }; c.classList.add('is-held');
+            if (!towerSound('piece_lift', { volume: 0.4 })) cue('tick', { f: 1400, v: 0.05 });
+            return;
+          }
+          // the plumb-bob as it swings, or the empty hook
+          if (S.plumb === 'swing' && (near(e, bobAt(), touch ? 56 : 46) || (u && Math.hypot(u[0], u[1]) < RINGS[0].r0 - 0.02))) { e.preventDefault(); stillBob(); return; }
+          if (S.plumb === 'none' && (near(e, [0, YP + W.TOPY, 0], touch ? 56 : 44) || (u && Math.hypot(u[0], u[1]) < RINGS[0].r0 - 0.02))) { e.preventDefault(); askBob(); return; }
+          if (!u) return;
+          const i = ringAt(u[0], u[1], touch ? 0.02 : 0.006);
+          if (i < 0) { if (Math.hypot(u[0], u[1]) < RINGS[0].r0) { e.preventDefault(); toggleLoupe(); } return; }
+          e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (err) {}
+          const r = rings[i];
+          view.grab = { kind: 'ring', i, id: e.pointerId, b: bearingOf(u[0], u[1]), moved: 0, vel: 0, t: performance.now(), sx: e.clientX, sy: e.clientY };
+          { S.sel = i; if (i > 0 && !pinned(i)) { r.held = true; r.v = 0; if (r.by) { r.by = null; him.move = null; S.clock = CLOCK; } } }
+          c.classList.add('is-turning'); view.readKey = '';
+          if (!towerSound('ring_turn_loop', { volume: 0.2 })) cue('tick', { f: 1000, v: 0.04 });
+          render();
+        });
+        c.addEventListener('pointermove', (e) => {
+          if (!W) return;
+          const r0 = c.getBoundingClientRect(); view.ptrX = clamp(((e.clientX - r0.left) / Math.max(1, r0.width)) * 2 - 1, -1, 1);
+          const g = view.grab;
+          if (!g) {
+            if (e.pointerType === 'mouse' && !busy() && !isDone()) {
+              const u = planeAt(e.clientX, e.clientY, ringY()), i = u && (S.phase === 'rings' || S.phase === 'plumb') ? ringAt(u[0], u[1], 0.004) : -1;
+              const onPin = S.pinOut && S.phase === 'rings' && near(e, pinAt(), 30);
+              view.hover = onPin ? -1 : i;
+              c.classList.toggle('is-ring', i >= 0 && !onPin); c.classList.toggle('is-grab', onPin || (S.phase === 'lift' && !!u && Math.hypot(u[0], u[1]) < PLATE_R + 0.2));
+            }
+            return;
+          }
+          if (e.pointerId !== g.id) return;
+          if (g.kind === 'lift') { S.liftAsk = clamp((g.y0 - e.clientY) / Math.max(90, r0.height * 0.24), 0, 1); return; }
+          const u = planeAt(e.clientX, e.clientY, ringY() + (g.kind === 'pin' ? 0.05 : 0));
+          if (!u) return;
+          if (g.kind === 'pin') { g.at = u; return; }
+          if (Math.hypot(u[0], u[1]) < 0.05) return;   // too near the centre to say which way the hand goes
+          const b = bearingOf(u[0], u[1]), d = angDiff(b - g.b), now = performance.now(), dtm = Math.max(1, now - g.t);
+          g.b = b; g.t = now; g.moved += Math.abs(d);
+          g.vel = g.vel * 0.6 + (d / dtm * 1000) * 0.4;
+          turnRing(g.i, d);
+        });
+        const end = (e) => {
+          const g = view.grab;
+          if (!g || e.pointerId !== g.id) return;
+          dropGrab();
+          if (g.kind === 'pin') {
+            const i = ringAt(g.at[0], g.at[1], 0.02);
+            if (i < 0 || !pinInto(i)) { view.pinFly = null; if (i < 0 && Math.hypot(g.at[0], g.at[1]) < RINGS[0].r0) feedback('The pin wants a ring, not the chart.', ''); }
+            render(); return;
+          }
+          if (g.kind === 'lift') { if (S.liftK < 0.98 && S.liftK > 0.05) feedback('It sinks back onto the stone. It is heavy: draw it up, and keep drawing.', ''); return; }
+          // a press without a turn on the empty seat of the middle ring asks for what belongs there
+          if (g.moved < 1.2 && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < 6) {
+            if (g.i === 1 && !S.dial && S.phase === 'rings') { askDial(); return; }
+            if (g.i === 0) { feedback(still() ? 'The inner ring is level. Nothing moves it now.' : S.plumb === 'none' ? 'The inner ring rocks on its pivots: nothing holds it level.' : 'The inner ring rocks with the bob. Still the bob.', ''); return; }
+            if (pinned(g.i)) { feedback('The pin holds this ring. Pull the pin out if you want to turn it.', ''); return; }
+            if (S.phase === 'plumb') feedback('Set the plumb line first, or every bearing lies.', '');
+            return;
+          }
+          if (g.i > 0) releaseRing(g.i, performance.now() - g.t > 90 ? 0 : g.vel);
+        };
+        c.addEventListener('pointerup', end);
+        c.addEventListener('pointercancel', end);
+        c.addEventListener('pointerleave', () => { if (!view.grab) { view.hover = -1; c.classList.remove('is-ring', 'is-grab'); } });
+        // the wheel turns the ring under the pointer (or the chosen one): a notch is one degree
+        c.addEventListener('wheel', (e) => {
+          if (!W || busy() || isDone() || (S.phase !== 'rings' && S.phase !== 'plumb')) return;
+          e.preventDefault();
+          const i = view.hover > 0 ? view.hover : S.sel;
+          if (i < 1) return;
+          if (S.sel !== i) pick(i, true);
+          stepRing(i, e.deltaY > 0 ? 1 : -1);
+        }, { passive: false });
+      }
+      // ---- The second way: the keys, and the buttons of the panel. A ring turned by steps rests after a breath ----
+      function stepRing(i, deg) {
+        if ((S.phase !== 'rings' && S.phase !== 'plumb') || busy()) return;
+        if (!turnRing(i, deg)) { if (pinned(i)) feedback('The pin holds this ring. Pull the pin out if you want to turn it.', ''); else if (i === 0) feedback(still() ? 'The inner ring is level. Nothing moves it now.' : 'The inner ring does not turn. It rocks until the plumb line is still.', ''); return; }
+        clearTimeout(view.restTimer);
+        view.restTimer = setTimeout(() => { if (modal.style.display !== 'none' && !rings[i].held && !rings[i].by) restRing(i); }, 300);
+      }
+      function plumbAction() { if (S.plumb === 'none') askBob(); else if (S.plumb === 'swing') stillBob(); }
+      function pinAction() {
+        if (!S.pinOut || S.phase !== 'rings' || busy()) return;
+        if (S.pin) { pullPin(); return; }
+        if (S.sel < 1) { feedback('Choose the middle ring or the outer ring first.', ''); return; }
+        pinInto(S.sel);
+      }
+      let liftKey = false;
+      function keys(e) {
+        if (isDone() || busy() || e.altKey || e.ctrlKey || e.metaKey) return;
+        const k = e.key;
+        if (S.phase === 'lift') { if (k === 'ArrowUp' || k === ' ' || k === 'Enter') { e.preventDefault(); liftKey = true; S.liftAsk = 1; } return; }
+        if (S.phase !== 'plumb' && S.phase !== 'rings') return;
+        if (k === 'Tab') { if (e.shiftKey || S.sel >= 2) return; e.preventDefault(); pick(S.sel + 1); return; }
+        if (k === '1' || k === '2' || k === '3') { e.preventDefault(); pick(Number(k) - 1); return; }
+        if (k === ' ' || k === 'Enter') { e.preventDefault(); if (S.plumb !== 'still') plumbAction(); else if (S.sel === 1 && !S.dial) askDial(); else if (S.pinOut) pinAction(); return; }
+        if (k === 'p' || k === 'P') { e.preventDefault(); pinAction(); return; }
+        if (k === 'c' || k === 'C') { e.preventDefault(); toggleLoupe(); return; }
+        const dir = k === 'ArrowRight' || k === 'ArrowUp' ? 1 : k === 'ArrowLeft' || k === 'ArrowDown' ? -1 : 0;
+        if (!dir) return;
+        e.preventDefault();
+        stepRing(S.sel, dir * (e.shiftKey ? 5 : 1));
+      }
+      if (el.stage) {
+        el.stage.addEventListener('keydown', (e) => { if (e.target === el.stage) keys(e); });
+        el.stage.addEventListener('keyup', (e) => { if (liftKey && (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'Enter')) { liftKey = false; if (S.phase === 'lift') S.liftAsk = 0; } });
+        el.stage.addEventListener('blur', () => { if (liftKey) { liftKey = false; if (S.phase === 'lift') S.liftAsk = 0; } });
+      }
+      const press = (btn, fn, repeat) => {
+        if (!btn) return;
+        let rep = 0;
+        const stop = () => { clearInterval(rep); rep = 0; };
+        btn.addEventListener('click', (e) => { if (e.detail === 0) fn(); });   // the keyboard's click; a pointer acts on its press, below
+        btn.addEventListener('pointerdown', () => { if (btn.disabled) return; fn(); stop(); if (repeat) rep = setInterval(fn, 130); });
+        ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((n) => btn.addEventListener(n, stop));
+      };
+      el.turns.forEach(([b, d]) => press(b, () => stepRing(S.sel, d), true));
+      el.picks.forEach((b, i) => { if (b) b.addEventListener('click', () => pick(i)); });
+      if (el.plumbBtn) el.plumbBtn.addEventListener('click', plumbAction);
+      if (el.dialBtn) el.dialBtn.addEventListener('click', askDial);
+      if (el.pinBtn) el.pinBtn.addEventListener('click', pinAction);
+      if (el.chartBtn) el.chartBtn.addEventListener('click', () => toggleLoupe());
+      if (el.liftBtn) {
+        // held, it lifts; let go, the Astrolabe sinks back. From the keyboard one press draws it all the way up
+        const up = () => { if (S.phase === 'lift') S.liftAsk = 1; }, down = () => { if (S.phase === 'lift' && !liftKey) S.liftAsk = 0; };
+        el.liftBtn.addEventListener('pointerdown', up);
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach((n) => el.liftBtn.addEventListener(n, down));
+        el.liftBtn.addEventListener('click', (e) => { if (e.detail === 0 && S.phase === 'lift') { liftKey = true; S.liftAsk = 1; } });
+      }
+      if (window.RelicUse && window.RelicUse.register) {
+        const open = () => modal.style.display !== 'none' && !isDone();
+        window.RelicUse.register('brass_plumb_bob', () => (open() && S.plumb === 'none' ? hangBob(false) : false));
+        window.RelicUse.register('meridian_dial', () => (open() && !S.dial && S.phase === 'rings' ? seatDial(false) : false));
+      }
+
+      // ---- On the scene: the read-out of the ring in hand, his sand-glass, and (the first time) a ghost hand that turns a ring ----
+      let ghostEl = null;
+      function buildHud() {
+        const hud = el.stage && el.stage.querySelector('.chasm3d-hud');
+        if (!hud || ghostEl) return;
+        ghostEl = document.createElement('div');
+        ghostEl.className = 'alignment-ghost'; ghostEl.hidden = true; ghostEl.setAttribute('aria-hidden', 'true');
+        ghostEl.innerHTML = '<i></i><svg viewBox="0 0 48 58"><path d="M19 31V9a4 4 0 0 1 8 0v14l2.2-.5a3.6 3.6 0 0 1 4.4 2.4l.4 1.2 1.7-.3a3.4 3.4 0 0 1 3.9 2.6l.3 1.5h1a3.2 3.2 0 0 1 3.1 3.5l-.6 9.1C42.9 49.5 37.8 54 30.8 54h-3c-4.4 0-7.6-1.6-10.4-5.2L8.5 37.2a3.4 3.4 0 0 1 5.2-4.3L19 38z"/></svg><b>Press a ring · turn it round</b>';
+        hud.appendChild(ghostEl);
+      }
+      const GHOST_S = 3.4;
+      function placeGhost(dt, now, rm) {
+        if (!ghostEl) return;
+        let on = false;
+        if (S.phase === 'rings' && !isDone() && !busy() && !view.grab && !him.move && get(GESTURE_KEY) !== 'true' && view.ghostRuns < 3 && now - view.openT > 4200 && view.turned < 4) {
+          if (view.ghostT < 0) view.ghostT = 0; else view.ghostT += dt;
+          const u = view.ghostT / GHOST_S;
+          if (u >= 1) { view.ghostT = -1; view.ghostRuns += rm ? 3 : 1; }
+          else {
+            on = true;
+            const r = el.stage.getBoundingClientRect(), k = rm ? 0.5 : ease(clamp((u - 0.14) / 0.66, 0, 1)), p = ringPoint(2, 315 + 70 * k), s = screenOf(p[0], p[1], p[2]);
+            ghostEl.style.transform = 'translate(' + clamp(s[0] - r.left, 40, Math.max(40, r.width - 40)).toFixed(1) + 'px,' + clamp(s[1] - r.top, 20, Math.max(20, r.height - 80)).toFixed(1) + 'px)';
+            ghostEl.style.opacity = (rm ? 0.95 : clamp(u / 0.1, 0, 1) * clamp((1 - u) / 0.12, 0, 1)).toFixed(2);
+            ghostEl.style.setProperty('--press', (rm ? 1 : clamp((u - 0.06) / 0.08, 0, 1)).toFixed(2));
+          }
+        } else if (view.ghostT >= 0) view.ghostT = -1;
+        if (on !== view.ghostOn) { view.ghostOn = on; ghostEl.hidden = !on; }
+      }
+      function drawReadout(t) {
+        if (!el.readout) return;
+        const show = (S.phase === 'rings' || S.phase === 'plumb') && !isDone() && !(cine && cine.active);
+        const i = view.grab && view.grab.kind === 'ring' ? view.grab.i : S.sel, r = rings[i];
+        let text = '', cls = '';
+        if (show && r) {
+          if (i === 0) { text = 'Inner ring · ' + (still() ? 'level' : S.plumb === 'none' ? 'not level' : 'swinging'); cls = still() ? 'is-true' : 'is-false'; }
+          else {
+            const drift = still() ? 0 : 9 * Math.sin(t * 0.83 + i) + 5 * Math.sin(t * 2.1 + i * 2);
+            text = RINGS[i].name + ' · ' + (still() ? '' : '≈ ') + (Math.round(norm(r.a + drift)) % 360) + '°' + (pinned(i) ? ' · pinned' : '');
+            cls = !still() ? 'is-false' : r.was && isLit(i) ? 'is-true' : r.was ? 'is-set' : '';
+          }
+        }
+        const key = text + '|' + cls;
+        if (key === view.readKey) return;
+        view.readKey = key;
+        el.readout.hidden = !text; el.readout.textContent = text; el.readout.className = 'alignment-readout ' + cls;
+      }
+
+      // ---- The camera: over the pedestal, looking south, while she works (it never moves under her hand); the films have their own ----
+      function playShot() {
+        const asp = W.camera.aspect || 1.4;
+        if (asp >= 1.05) return { p: [0.06, 2.9, 2.0], l: [0.13, 1.12, -0.5] };
+        // a tall, narrow stage (a phone): closer, so that the rings fill its width and the mask still looks down from the top
+        const k = clamp((1.05 - asp) / 0.3, 0, 1);
+        return { p: [0.06 - 0.01 * k, 2.9, 2.0 - 0.45 * k], l: [0.13 - 0.03 * k, 1.12 + 0.03 * k, -0.5] };
+      }
+      function placeCamera(dt) {
+        const cam = W.camera, c = W.cam, cf = cine && cine.active ? cine.frame(dt) : null;
+        let p, l, snap = false;
+        if (cf) { p = cf.p; l = cf.l; snap = true; }
+        else { const s = playShot(); p = s.p; l = s.l; if (view.snapNext) { snap = true; view.snapNext = false; } }
+        if (!c.p || snap) { c.p = p.slice(); c.l = l.slice(); }
+        else { const k = 1 - Math.exp(-dt * 1.6); for (let i = 0; i < 3; i++) { c.p[i] += (p[i] - c.p[i]) * k; c.l[i] += (l[i] - c.l[i]) * k; } }
+        cam.position.set(c.p[0], c.p[1], c.p[2]); cam.up.set(0, 1, 0);
+        cam.lookAt(c.l[0], c.l[1], c.l[2]);
+        cam.updateMatrixWorld();
+      }
+      function openingShots() {
+        const s = playShot();
+        return [
+          { from: { p: [1.0, 1.5, 5.3], l: [0.1, 1.2, 0] }, to: { p: [1.25, 1.75, 3.8], l: [0.15, 1.2, -0.4] }, dur: 6.5, kicker: 'STATION 31', title: 'THE ALIGNMENT', line: 'The terrace stair opens. Snow, stars, and the brass dome at your back. On the pedestal, the Astrolabe.' },
+          { from: { p: [-0.9, 1.15, 0.55], l: [HIM[0], 1.72, HIM[1]] }, to: { p: [-0.62, 1.3, 0.3], l: [HIM[0], 1.8, HIM[1]] }, dur: 6.5, line: 'On the far side stands the man in the mask. He does not speak. He does not come closer.' },
+          { from: { p: [1.5, 1.9, 0.9], l: [0.1, 1.05, -0.2] }, to: s, dur: 6, line: 'One gloved hand rests near the rings. A lantern burns at his feet, and a small sand-glass waits on the stone.' }
+        ];
+      }
+      function linesShots() {
+        const s = playShot(), g = dirOf(GORGE);
+        return [
+          { from: { p: W.cam.p ? W.cam.p.slice() : s.p, l: s.l }, to: { p: [0.2, 3.5, 2.5], l: [0.12, 1.1, -0.5] }, dur: 5, line: 'He lifts both hands away, and steps back.' },
+          { from: { p: [1.3, 2.3, -6.4], l: [0, 1.5, 0.6] }, to: { p: [1.0, 3.3, -8.2], l: [0, 2.4, 1.0] }, dur: 7.5, line: 'Three lines of light run out over the snow, and meet at one point.' },
+          { from: { p: [-g[0] * 1.9 + 0.3, 1.9, -g[1] * 1.9 + 0.4], l: [g[0] * 4, 0.2, g[1] * 4] }, to: { p: [-g[0] * 1.5 + 0.2, 1.75, -g[1] * 1.5 + 0.3], l: [g[0] * 6, -1.6, g[1] * 6] }, dur: 7.5, line: 'The sighting rule swings by itself, and points down into the gorge.' },
+          { from: { p: bridgePt(16, BRIDGE.deck + 4, 28), l: bridgePt(15, BRIDGE.deck - 3, 0) }, to: { p: bridgePt(10, BRIDGE.floor + 7, 11), l: bridgePt(1.4, BRIDGE.floor + 1.6, 0) }, dur: 8.5, line: 'Far below, the Southern Bridge stands broken over the gorge. The rule points under its first arch.' }
+        ];
+      }
+      const LINES_AT = [0, 5, 12.5, 20];
+      function closingShots() {
+        const g = dirOf(GORGE);
+        return [
+          { from: { p: [0.5, 1.5, 2.7], l: [0, 1.5, 0] }, to: { p: [0.3, 1.7, 2.2], l: [0, 1.75, 0] }, dur: 5, line: 'Silvia lifts the Astrolabe from the stone. It is heavy, and it is hers.' },
+          { from: { p: [-0.5, 1.95, 0.95], l: [0.08, 1.05, -0.2] }, to: { p: [-0.32, 1.78, 0.72], l: [0.07, 1.04, -0.16] }, dur: 7, line: 'Two gloved hands set a mask of blackened silver down on the empty pedestal.' },
+          { from: { p: [2.1, 2.3, 0.5], l: [g[0] * 4.4, 0.9, g[1] * 4.4] }, to: { p: [1.5, 2.0, 0.1], l: [g[0] * 6.2, 0.3, g[1] * 6.2] }, dur: 8, line: 'He takes up his lantern and goes down the gorge stair, his back to them. He does not turn.' }
+        ];
+      }
+      const CLOSE_AT = [0, 5, 12];
+      // the films act themselves out here
+      function stepFilm(dt) {
+        if (view.film === 'lines') {
+          const t = (view.filmT += dt);
+          him.upK = Math.min(1, him.upK + dt / 1.6); him.backK = smooth(1.6, 4.2, t);
+          view.linesK = clamp((t - LINES_AT[1] + 0.6) / 5.2, 0, 1); view.ruleK = clamp((t - LINES_AT[2] - 0.4) / 4.6, 0, 1);
+        } else if (view.film === 'close') {
+          const t = (view.filmT += dt);
+          view.goneK = smooth(0.2, 3.6, t);
+          view.maskK = clamp((t - CLOSE_AT[1] + 0.8) / 5.6, 0, 1);
+          view.walkK = clamp((t - CLOSE_AT[2] + 0.9) / 8, 0, 1);
+        } else if (S.phase === 'lift' || S.phase === 'done') {
+          him.upK = Math.min(1, him.upK + dt / 1.2); him.backK = Math.min(1, him.backK + dt / 2);
+        }
+      }
+      // gold dust and a swell of light where a ring comes true
+      function sceneTrue(i) {
+        if (!W) return;
+        const at = i === 0 ? [0, ringY() + 0.05, 0] : seatAt(i);
+        if (W.fx) { try { W.fx.sparks.emit({ x: at[0], y: at[1] + 0.02, z: at[2] }, 16, { color: 0xffe2a8, size: [0.012, 0.028], speed: [0.03, 0.2], up: [0.2, 0.6], life: [0.6, 1.3], gravity: 0.1, spread: 0.02 }); if (W.fx.post && W.fx.post.pulse) W.fx.post.pulse(0.2, 0.9); } catch (e) {} }
+      }
+      // the tremor: the frame shakes, and snow comes down across what she sees
+      function sceneTremor() {
+        if (!W || !W.fx) return;
+        try {
+          W.fx.shake.add(0.9);
+          for (let k = 0; k < 6; k++) W.fx.dust.emit({ x: (Math.random() - 0.5) * 2.6, y: 2.4 + Math.random() * 0.8, z: 0.4 + Math.random() * 1.2 }, 9, { color: 0xe6eeff, size: [0.05, 0.14], grow: 1.4, speed: [0.05, 0.4], up: [-0.9, -0.3], gravity: -0.9, drag: 0.4, life: [1.6, 2.8], alpha: 0.5, fadeIn: 0.1, spread: 1.4 });
+          W.fx.dust.emit({ x: 0, y: YP + 0.05, z: 0 }, 14, { color: 0xe6eeff, size: [0.03, 0.08], grow: 1.6, speed: [0.2, 0.7], up: [0.1, 0.4], gravity: -0.6, life: [0.8, 1.5], alpha: 0.4, spread: 1.3 });
+        } catch (e) {}
+      }
+
+      // ---- The frame ----
+      function stepGame(dt) {
+        const rm = reduced();
+        // the plumb line
+        if (S.plumb === 'swing') { bob.k = Math.min(1, bob.k + dt / 0.9); if (bob.k >= 1) bob.ph += dt * TAU / period(); }
+        else if (S.plumb === 'still') { bob.k = 1; bob.amp = rm ? 0 : bob.amp * Math.exp(-dt * 5); if (bob.amp > 0.002) bob.ph += dt * TAU / period(); }
+        // the two rings that turn
+        for (let i = 1; i < 3; i++) {
+          const r = rings[i], m = r.by;
+          if (m) {
+            m.t += dt;
+            const before = Math.floor(r.t);
+            r.t = m.from + m.by * ease(clamp((m.t - 0.7) / 2.2, 0, 1));
+            if (Math.floor(r.t) !== before && Math.floor(r.t) % 3 === 0) cue('tick', { f: 700, v: 0.03 });
+            if (m.t >= 3.5) endHisMove(m);
+          } else if (!r.held && r.v) {
+            const before = Math.floor(r.t);
+            r.t += r.v * dt; r.v *= Math.exp(-dt * 3.4);
+            if (Math.floor(r.t) !== before) tickSound(r.t);
+            if (Math.abs(r.v) < 6) restRing(i);
+          }
+          if (isSet(i)) { r.setT += dt; if (!r.was && r.setT > 0.32) onTrue(i); } else { r.setT = 0; if (r.was) offTrue(i); }
+        }
+        if (S.phase !== 'rings' || !still()) return;
+        // his hand: the clock, or (without the clock) one move after each ring she sets, or the last move of all
+        if (!S.lastDone && !him.move) {
+          if (S.discs) { S.lastWait -= dt; if (S.lastWait <= 0 && !hisMove(true)) S.lastWait = 0.4; }
+          else if (noClock()) { if (S.afterTrue > 0) { S.afterTrue -= dt; if (S.afterTrue <= 0) { S.afterTrue = -1; hisMove(false); } } }
+          else { S.clock -= dt; if (S.clock <= 0) { if (!hisMove(false)) { S.clock = CLOCK; view.glassFlip = 1; } } }
+        }
+        if (S.lastDone && !him.move && allLit()) aligned();
+      }
+      const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+      function drawFrame(now, dt) {
+        if (!W) return;
+        const t = now / 1000, rm = reduced(), T = W.T, ph = S.phase, done = isDone();
+        if (!busy() && ph !== 'memory' && ph !== 'done') stepGame(dt);
+        if (ph === 'lift' && !busy()) {
+          S.liftK = clamp(S.liftK + clamp(S.liftAsk - S.liftK, -dt * 0.8, dt * 0.5), 0, 1);
+          if (S.liftK >= 0.985) complete();
+        }
+        stepFilm(dt);
+        placeCamera(dt);
+        const kf = (rate) => (rm ? 1 : 1 - Math.exp(-dt * rate));
+        // the instrument: lifted, it comes up off the stone and tips a little toward her
+        const ly = liftY(), gone = ease(view.goneK);
+        W.astro.visible = gone < 0.98;
+        W.astro.position.set(0, YP + ly + gone * 1.1, gone * 1.6); W.astro.rotation.x = -0.1 * ease(S.liftK) - 0.5 * gone;
+        // the rings
+        const swing = 0.4 * bob.amp * Math.sin(bob.ph);
+        rings.forEach((r, i) => {
+          const o = W.ringObjs[i];
+          let want = r.t; const n5 = Math.round(want / 5) * 5;
+          if (r.held && Math.abs(want - n5) < 0.55) want = n5;   // the soft detent at every fifth degree
+          r.a += (want - r.a) * kf(r.held ? 26 : 16);
+          view.give[i] *= Math.exp(-dt * 9);
+          o.g.rotation.y = -(r.a + view.give[i]) * DEG;
+          if (i === 0) {
+            const loose = S.plumb === 'none' ? 1 : still() ? bob.amp : 1;
+            o.g.rotation.x = rm ? (still() ? 0 : 0.03) : loose * (S.plumb === 'none' ? 0.035 * Math.sin(t * 1.3) : 0.09 * swing);
+            o.g.rotation.z = rm ? 0 : loose * (S.plumb === 'none' ? 0.03 * Math.cos(t * 1.1) : 0.2 * swing);
+          }
+          const lit = (i === 0 ? still() : r.was && isLit(i)) || ph === 'lines' || ph === 'lift' || done;
+          r.glow = Math.max(0, r.glow - dt * 0.6);
+          const g = r.glow * 0.5 + (lit ? 0.1 + (rm ? 0 : 0.03 * Math.sin(t * 2 + i)) : 0);
+          o.mat.emissive.setRGB(0.55 * g, 0.4 * g, 0.14 * g);
+          o.halo.material.opacity = r.glow * 0.5;
+          o.gem.material.opacity += ((lit ? 0.95 : 0) - o.gem.material.opacity) * kf(6); o.gem.scale.setScalar(0.07 + 0.08 * r.glow);
+          const held = view.grab && view.grab.kind === 'ring' && view.grab.i === i;
+          o.pickGlow.material.opacity = ph !== 'rings' && ph !== 'plumb' ? 0 : (held ? 0.1 : 0) + (view.hover === i && !held ? 0.07 : 0) + (S.sel === i && !lit ? 0.05 + (rm ? 0 : 0.025 * Math.sin(t * 3.2)) : 0);
+        });
+        // the plumb line
+        W.pend.visible = S.plumb !== 'none';
+        W.pend.rotation.z = swing; W.pend.scale.y = 0.2 + 0.8 * ease(bob.k);
+        W.hook.visible = true;
+        W.hookGlow.material.opacity = S.plumb === 'none' && ph === 'plumb' && !busy() ? 0.5 + (rm ? 0 : 0.3 * Math.sin(t * 3)) : 0;
+        const inWin = S.plumb === 'swing' && bob.k >= 1 && inWindow();
+        view.hubGlow += (((inWin ? 0.95 : still() ? 0.22 : 0.04) + view.linesK * 0.25) - view.hubGlow) * kf(inWin ? 30 : 9);
+        W.hubGlow.material.opacity = Math.min(1, view.hubGlow); W.hubGlow.scale.setScalar(0.12 + 0.12 * view.hubGlow);
+        W.bobGlow.material.opacity = inWin ? 0.7 : 0;
+        // the dial and its needle; the two discs and their three openings
+        view.dialK = S.dial ? Math.min(1, (view.dialK || 0) + dt / 0.5) : 0;
+        W.dial.visible = S.dial; W.dial.position.y = 0.002 + (1 - ease(view.dialK || 0)) * 0.14;
+        const wander = still() || rm ? 0 : 13 * Math.sin(t * 0.83) + 7 * Math.sin(t * 2.1 + 1);
+        W.needle.rotation.y = (rings[1].a - STAGE_BEARING - wander) * DEG;
+        W.seatMark.material.opacity = !S.dial && ph === 'rings' && !busy() ? 0.5 + (rm ? 0 : 0.3 * Math.sin(t * 3)) : 0;
+        if (S.discs && view.discK < 1) view.discK = Math.min(1, view.discK + dt / 3.2);
+        const seat = seatAt(2), dk = S.discs ? ease(clamp(view.discK / 0.55, 0, 1)) : 0, from = [-0.95, YP + 0.36, 0.86];
+        W.twin.visible = S.discs && gone < 0.98;
+        const tp = lerp3(from, [seat[0], seat[1] + 0.012 + gone * 1.1, seat[2] + gone * 1.6], dk);
+        W.twin.position.set(tp[0], tp[1] + Math.sin(dk * Math.PI) * 0.1, tp[2]); W.twin.rotation.y = -rings[2].a * DEG;
+        const open = S.discs && dk >= 1 && (rings[2].was || ph === 'lines' || ph === 'lift' || done) ? 0.95 : S.discs && dk >= 1 ? 0.12 : 0;
+        W.openings.forEach((s, n) => { s.material.opacity += (open * (rm ? 1 : 0.9 + 0.1 * Math.sin(t * 5 + n * 2)) - s.material.opacity) * kf(5); });
+        // Aurelia's hand comes into what she sees with the pin, and with the disc
+        view.auHand = Math.max(0, view.auHand - dt / 2.6);
+        const reach = S.discs && view.discK < 1 ? Math.sin(Math.min(1, view.discK / 0.9) * Math.PI) : view.auHand > 0 ? Math.sin((1 - view.auHand) * Math.PI) : 0;
+        if (reach > 0.02 && !rm) {
+          const tgt = S.discs && view.discK < 1 ? [seat[0] - 0.02, seat[1] + 0.05, seat[2] + 0.03] : [W.PIN_HOME[0] - 0.02, YP + 0.05, W.PIN_HOME[1] + 0.04], far = [W.AURELIA_AT[0] + 0.25, 1.32, W.AURELIA_AT[1] - 0.1];
+          const hp = lerp3(far, tgt, ease(reach));
+          W.auHand.visible = true; W.auHand.position.set(hp[0], hp[1], hp[2]); W.auHand.rotation.set(0.2, Math.atan2(tgt[0] - far[0], tgt[2] - far[2]), 0);
+        } else W.auHand.visible = false;
+        // the pin: on the stone, in her hand, or through a ring
+        view.pinK = S.pinOut ? Math.min(1, view.pinK + dt / 1.2) : 0;
+        W.pin.visible = S.pinOut && !done && ph !== 'lines' && ph !== 'lift' || (S.pinOut && S.pin && gone < 0.98);
+        if (W.pin.visible) {
+          const inHand = view.grab && view.grab.kind === 'pin';
+          let p, lie = 0;
+          if (inHand) p = [view.grab.at[0], ringY() + 0.2, view.grab.at[1]];
+          else if (S.pin) { p = pinAt(); p[1] += gone * 1.1; p[2] += gone * 1.6; }
+          else { p = [W.PIN_HOME[0] - (1 - ease(view.pinK)) * 0.5, YP + 0.012 + (1 - ease(view.pinK)) * 0.2, W.PIN_HOME[1] + (1 - ease(view.pinK)) * 0.3]; lie = 1; }
+          const k = kf(inHand ? 30 : 12), q = W.pin.position;
+          q.set(q.x + (p[0] - q.x) * k, q.y + (p[1] - q.y) * k, q.z + (p[2] - q.z) * k);
+          W.pin.rotation.z += (lie * (Math.PI / 2 - 0.06) - W.pin.rotation.z) * k; W.pin.rotation.y = 0.5;
+          W.pinGlow.material.opacity = !S.pin && !inHand && ph === 'rings' && !busy() ? 0.4 + (rm ? 0 : 0.25 * Math.sin(t * 3)) : 0;
+        }
+        // his sand-glass
+        view.glassFlip = Math.max(0, view.glassFlip - dt * 1.3);
+        const resting = noClock() || S.lastDone || ph !== 'rings' || !still(), sk = noClock() ? 0.5 : clamp(S.clock / CLOCK, 0, 1);
+        W.sand.visible = !done || gone < 1;
+        W.sand.rotation.z += ((S.lastDone || noClock() ? Math.PI / 2 : ease(view.glassFlip) * Math.PI) - W.sand.rotation.z) * kf(8);
+        W.sand.position.y = YP + 0.095 - (S.lastDone || noClock() ? 0.047 : 0);
+        const s1 = Math.max(0.06, Math.pow(sk, 1 / 3)), s2 = Math.max(0.06, Math.pow(1 - sk, 1 / 3));
+        W.sandTop.scale.setScalar(s1); W.sandTop.position.y = 0.006 + 0.031 * s1; W.sandBot.scale.setScalar(s2); W.sandBot.position.y = -0.073 + 0.031 * s2;
+        W.sandFall.visible = !resting && !him.move && !busy();
+        if (el.glass && !el.glass.hidden) el.glass.style.setProperty('--k', sk.toFixed(3));
+        // the three lines, the point where they meet, the rule that swings and points down
+        const lk = view.linesK * (1 - ease(S.liftK)) * (1 - gone), kv = clamp(lk / 0.3, 0, 1);
+        W.plumbBeam.visible = lk > 0.001; W.pv[0].scale.y = W.pv[1].scale.y = 1 + 170 * ease(kv);
+        W.pv[0].material.opacity = 0.9 * kv; W.pv[1].material.opacity = 0.14 * kv;
+        W.beams.forEach((b, n) => {
+          const k = ease(clamp((lk - 0.18 - n * 0.16) / 0.6, 0, 1));
+          b.g.visible = k > 0.001;
+          b.parts.forEach((m, j) => { m.scale.x = 0.01 + W.FAR * k; m.material.opacity = (j === 2 ? 0.2 : 0.9) * Math.min(1, k * 4) * (rm ? 1 : 0.93 + 0.07 * Math.sin(t * 3 + n)); });
+          b.sn.scale.x = 0.01 + 4.2 * clamp(k * W.FAR / 6, 0, 1); b.sn.material.opacity = 0.34 * Math.min(1, k * 4);
+        });
+        const sk2 = clamp((lk - 0.2) / 0.4, 0, 1);
+        W.star.material.opacity = 0.9 * sk2; W.star.scale.setScalar(0.08 + 0.12 * sk2 + (rm ? 0 : 0.015 * Math.sin(t * 4)));
+        W.starHalo.material.opacity = 0.22 * sk2; W.starHalo.scale.setScalar(0.3 + 0.5 * sk2);
+        W.astroLight.intensity = 0.25 * [0, 1, 2].filter((i) => (i === 0 ? still() : rings[i].was && isLit(i))).length + 0.35 * lk;
+        const g = dirOf(GORGE), rk = view.ruleK;
+        W.rule.position.y = W.HY + 0.012 + 0.2 * ease(clamp(rk * 3, 0, 1));
+        W.rule.rotation.y = ease(clamp((rk - 0.12) / 0.56, 0, 1)) * Math.atan2(-g[1], g[0]);
+        W.rule.rotation.z = -0.42 * ease(clamp((rk - 0.62) / 0.38, 0, 1));
+        // the man in the mask
+        const m = him.move, back = ease(clamp(him.backK, 0, 1)), hl = Math.hypot(HIM[0], HIM[1]), bx = HIM[0] / hl, bz = HIM[1] / hl;
+        const mk = clamp(view.maskK, 0, 1), wk = clamp(view.walkK, 0, 1);
+        const forward = smooth(0, 0.3, mk) * (1 - smooth(0.9, 1, mk) * 0);   // he comes back to the stone to set the mask down
+        let px = HIM[0] + bx * (0.62 * back - 0.72 * forward * back), pz = HIM[1] + bz * (0.62 * back - 0.72 * forward * back), py = 0, yaw = Math.atan2(-HIM[0], -HIM[1]);
+        if (wk > 0) {
+          const p0 = [px, 0, pz], p1 = [g[0] * 5.5, 0, g[1] * 5.5], p2 = [g[0] * 8.6, -1.9, g[1] * 8.6], u = wk * 1.45;
+          const turn = smooth(0, 0.16, wk), q = u < 1 ? lerp3(p0, p1, smooth(0.1, 1, u)) : lerp3(p1, p2, clamp((u - 1) / 0.45, 0, 1));
+          px = q[0]; py = q[1]; pz = q[2];
+          const wy = Math.atan2(p1[0] - p0[0], p1[2] - p0[2]); yaw += angDiff((wy - yaw) / DEG) * DEG * turn;
+          if (!rm) py += 0.015 * Math.abs(Math.sin(t * 5.2)) * (u < 1.45 ? 1 : 0);
+        }
+        W.mm.visible = !(done && !view.film && view.walkK >= 1);
+        W.mm.position.set(px, py, pz); W.mm.rotation.y = yaw;
+        W.mm.scale.y = 1 + (rm ? 0 : 0.004 * Math.sin(t * 1.1));
+        him.nod = Math.max(0, him.nod - dt * 0.8);
+        W.headG.rotation.x = 0.2 - 0.14 * back + 0.1 * Math.sin(him.nod * Math.PI) + 0.25 * smooth(0.1, 0.5, mk) * (1 - wk);
+        W.headG.rotation.y += ((wk > 0 ? 0 : -(view.ptrX || 0) * 0.16) - W.headG.rotation.y) * kf(1.2);
+        W.mask.visible = mk < 0.45;
+        W.mm.updateMatrixWorld(true);
+        // his hands. The right one rests on the frame, near the rings; it is the one that moves them
+        const hk = m ? (m.t < 0.7 ? ease(m.t / 0.7) : m.t < 2.9 ? 1 : 1 - ease((m.t - 2.9) / 0.6)) : 0, up = ease(clamp(him.upK, 0, 1));
+        const facePt = W.v3.set(0, -0.005, 0.2).applyMatrix4(W.headG.matrixWorld).toArray();
+        const slabPt = [0.06, YP + 0.07, -0.16];
+        W.arms2.forEach((a) => {
+          const sh = W.v3.set(a.s * 0.25, 1.5, 0.06).applyMatrix4(W.mm.matrixWorld).toArray();
+          const restB = HIM_BEARING + a.s * 21, rd = dirOf(restB);
+          let h = a.s < 0 ? [rd[0] * (PLATE_R - 0.03), YP + 0.055 + ly, rd[1] * (PLATE_R - 0.03)] : W.v3.set(0.17, 1.02, 0.25).applyMatrix4(W.mm.matrixWorld).toArray();
+          if (a.s < 0 && m && hk > 0) { const e2 = ease(clamp((m.t - 0.7) / 2.2, 0, 1)), ride = clamp(m.by * e2, -15, 15) * Math.sin(Math.PI * clamp((m.t - 0.7) / 2.2, 0, 1)), q = ringPoint(m.i, HIM_BEARING - 10 + ride); h = lerp3(h, [q[0], q[1] + 0.03, q[2]], hk); }
+          const upPt = W.v3.set(a.s * 0.3, 1.3, 0.3).applyMatrix4(W.mm.matrixWorld).toArray();
+          h = lerp3(h, upPt, up);
+          // the mask: both hands go to the face, then carry it down to the stone, then let it be
+          if (mk > 0) {
+            const toFace = smooth(0.05, 0.4, mk), down = smooth(0.48, 0.88, mk), away = smooth(0.92, 1, mk);
+            const side = W.v3.set(a.s * 0.1, 0, 0).applyQuaternion(W.mm.quaternion).toArray();
+            const carry = lerp3(facePt, slabPt, down); carry[1] += Math.sin(down * Math.PI) * 0.08;
+            h = lerp3(lerp3(h, [carry[0] + side[0], carry[1], carry[2] + side[2]], toFace), wk > 0 ? W.v3.set(a.s * 0.22, 1.0, 0.2).applyMatrix4(W.mm.matrixWorld).toArray() : upPt, away);
+            if (a.s < 0) { W.maskDown.visible = mk >= 0.45; W.maskDown.position.set(carry[0], carry[1], carry[2]); W.maskDown.rotation.set(-Math.PI / 2 * down * 0.86, yaw * (1 - down * 0.4), 0, 'YXZ'); }
+          }
+          if (a.s < 0 && wk > 0.12) h = W.v3.set(-0.34, 0.98, 0.16).applyMatrix4(W.mm.matrixWorld).toArray();   // the hand that carries the lantern
+          const k2 = kf(m || mk > 0 ? 14 : 5);
+          a.at.set(a.at.x + (h[0] - a.at.x) * k2, a.at.y + (h[1] - a.at.y) * k2, a.at.z + (h[2] - a.at.z) * k2);
+          const dx = a.at.x - sh[0], dy = a.at.y - sh[1], dz = a.at.z - sh[2], len = Math.hypot(dx, dy, dz) || 1;
+          a.sleeve.position.set(sh[0], sh[1], sh[2]); a.sleeve.scale.set(1, Math.max(0.2, len - 0.05), 1);
+          a.sleeve.quaternion.setFromUnitVectors(W.up.set(0, -1, 0), W.v3.set(dx / len, dy / len, dz / len));
+          a.hand.position.copy(a.at); a.hand.rotation.set(-1.25 * up * (1 - smooth(0.05, 0.4, mk)), Math.atan2(dx, dz), 0, 'YXZ');
+          a.hand.visible = a.sleeve.visible = W.mm.visible && (a.s < 0 || up > 0.03 || mk > 0);
+        });
+        if (done && !view.film) { W.maskDown.visible = true; W.maskDown.position.set(slabPt[0], slabPt[1], slabPt[2]); W.maskDown.rotation.set(-Math.PI / 2 * 0.86, Math.atan2(-HIM[0], -HIM[1]) * 0.6, 0, 'YXZ'); }
+        // his lantern: at his feet, then in his hand, then a small light far down the stair
+        const fl = rm ? 0 : 0.5 * Math.sin(t * 9.1) + 0.3 * Math.sin(t * 23) + 0.2 * Math.sin(t * 3.7);
+        if (wk > 0.12) { const a = W.arms2[0].at; W.lantern.position.set(a.x, a.y - 0.47, a.z); } else W.lantern.position.set(W.LANTERN_AT[0], 0.01, W.LANTERN_AT[1]);
+        W.lantern.visible = W.mm.visible;
+        W.lFlame.scale.set(0.09 + 0.006 * fl, 0.14 + 0.014 * fl, 1); W.lanternLight.intensity = W.lantern.visible ? 1.5 + 0.14 * fl : 0; W.lHalo.material.opacity = (wk > 0.12 ? 0.6 : 0.3) + 0.03 * fl;
+        W.doorHint.material.opacity = done && !view.film ? 0.5 + 0.05 * fl : Math.max(0.5 * smooth(0.9, 1, wk), view.film === 'lines' ? 0.4 * smooth(LINES_AT[3] + 2, LINES_AT[3] + 5, view.filmT) : 0);
+        // the air
+        const sp = W.snPos;
+        W.snSeed.forEach((d, i) => { if (!rm) { d[1] -= dt * 0.22 * d[3]; if (d[1] < 0) d[1] += 6; } sp[i * 3] = d[0] + (rm ? 0 : Math.sin(t * 0.4 * d[3] + i) * 0.12); sp[i * 3 + 1] = d[1]; sp[i * 3 + 2] = d[2] + (rm ? 0 : Math.cos(t * 0.3 * d[3] + i) * 0.08); });
+        W.snowAir.geometry.attributes.position.needsUpdate = true;
+        if (W.sky && W.sky.uniforms.uTime) W.sky.uniforms.uTime.value = t;
+        if (W.fx && !rm) {
+          view.tremor = Math.max(0, view.tremor - dt * 0.42);
+          if (view.tremor > 0.05) W.fx.shake.add(0.05 * view.tremor);
+          W.breathT -= dt;
+          if (W.breathT <= 0) {
+            W.breathT = 2.8 + Math.random() * 1.6;
+            const puff = (x, y, z, n, a) => W.fx.dust.emit({ x, y, z }, n, { color: 0xdfe8ff, size: [0.07, 0.14], grow: 2.2, speed: [0.04, 0.12], up: [0.03, 0.1], gravity: 0, drag: 0.6, life: [0.9, 1.6], alpha: a, fadeIn: 0.2, spread: 0.05 });
+            [W.hermes, W.aurelia].forEach((c) => { if (c) puff(c.position.x + Math.sin(c.rotation.y + Math.PI) * 0.22, 1.6, c.position.z + Math.cos(c.rotation.y + Math.PI) * 0.22, 2, 0.2); });
+            if (W.mm.visible && wk === 0) { const f = W.v3.set(0, -0.06, 0.26).applyMatrix4(W.headG.matrixWorld); puff(f.x, f.y, f.z, 1, 0.12); }
+          }
+        }
+        placeGhost(dt, now, rm);
+        drawReadout(t);
+        if (W.fx) { W.fx.frame(dt, W.camera); W.fx.render(W.scene, W.camera, dt); } else W.renderer.render(W.scene, W.camera);
+        if (W.adapt) W.adapt(dt); else if (P.fitSpeed) W.adapt = P.fitSpeed(W.renderer);
+      }
+      function frame(ts) {
+        if (!W || modal.style.display === 'none') return;
+        const dt = lastT ? Math.min(0.05, (ts - lastT) / 1000) : 0.016;
+        lastT = ts;
+        drawFrame(ts, dt);
+        raf = requestAnimationFrame(frame);
+      }
+      function fit() {
+        if (!el.stage || !W) return;
+        const w = el.stage.clientWidth || 800, h = el.stage.clientHeight || 500, a = w / Math.max(1, h);
+        W.renderer.setSize(w, h, false);
+        W.camera.aspect = a; W.camera.fov = a >= 1.05 ? 44 : 50; W.camera.updateProjectionMatrix();
+      }
+
+      // ---- Open / close ----
+      const watch = () => { try { return window.EclipsePeakWatch ? window.EclipsePeakWatch.remaining(NODE) : 0; } catch (e) { return 0; } };
+      const tester = () => typeof window.isAdminTester === 'function' && window.isAdminTester();
+      function canOpen() {
+        if (isDone() || tester()) return true;
+        return get(PREV) === 'true' && !watch();
+      }
+      function showHowto(page) {
+        if (!el.howto) return;
+        howtoPage = page || 0;
+        el.howto.hidden = false;
+        el.howto.querySelectorAll('.chasm3d-howto-page').forEach((p) => { p.hidden = Number(p.getAttribute('data-page')) !== howtoPage; });
+        const count = $('alignment3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of 4';
+        const dots = $('alignment3d-howto-dots'); if (dots) dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('is-on', n === howtoPage));
+        const next = $('btn-alignment-howto-next'); if (next) next.textContent = howtoPage === 3 ? 'Begin' : 'Next →';
+      }
+      const focusTarget = () => (isDone() ? el.done : el.stage);
+      function hideHowto() {
+        if (el.howto) el.howto.hidden = true;
+        set(HOWTO_KEY, 'seen');
+        view.openT = performance.now() - 2400;
+        const target = focusTarget();
+        if (target && modal.style.display !== 'none') target.focus({ preventScroll: true });
+      }
+      if (el.help) el.help.addEventListener('click', () => showHowto(0));
+      const hb = $('btn-alignment-howto-back'), hn = $('btn-alignment-howto-next'), hs = $('btn-alignment-howto-skip');
+      if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
+      if (hn) hn.addEventListener('click', () => { if (howtoPage >= 3) hideHowto(); else showHowto(howtoPage + 1); });
+      if (hs) hs.addEventListener('click', hideHowto);
+
+      // the printed page, inside the game (the button stays hidden for as long as its picture is missing)
+      let pageView = null;
+      function closePage() { if (!pageView) return; const back = pageView.__back; pageView.remove(); pageView = null; if (back && back.focus) back.focus({ preventScroll: true }); }
+      function openPage() {
+        closePage();
+        if (sfx && sfx.playPaperRustle) { try { sfx.playPaperRustle(); } catch (e) {} }
+        const v = document.createElement('div');
+        v.className = 'journal-page-viewer'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Your journal: the page The Burnt Chart');
+        v.innerHTML = '<div class="jpv-bar"><span>📖 Your journal · “The Burnt Chart”</span><button type="button" class="jpv-close" aria-label="Close the page">✕ Close</button></div>'
+          + '<div class="jpv-scroll"><img class="jpv-page" src="' + PAGE_IMG + '" alt="The printed page The Burnt Chart"></div><div class="jpv-tip">The block “The Alignment” is the lower half of the page. The paper in your hands is the real one.</div>';
+        v.__back = el.pageBtn;
+        v.addEventListener('click', (e) => { if (e.target === v || (e.target.closest && e.target.closest('.jpv-close'))) closePage(); });
+        document.body.appendChild(v); pageView = v;
+        const c = v.querySelector('.jpv-close'); if (c) c.focus();
+      }
+      if (el.pageBtn) el.pageBtn.addEventListener('click', (e) => { e.stopPropagation(); openPage(); });
+
+      let returnFocusTo = null, scrollLockY = 0;
+      function lockHubScroll(on) {
+        const root = document.documentElement, body = document.body;
+        if (!root || !body) return;
+        if (on) {
+          scrollLockY = window.scrollY || window.pageYOffset || 0;
+          root.classList.add('game-open');
+          body.style.overflow = 'hidden'; body.style.position = 'fixed'; body.style.top = '-' + scrollLockY + 'px';
+          body.style.left = '0'; body.style.right = '0'; body.style.width = '100%';
+        } else {
+          body.style.overflow = ''; body.style.position = ''; body.style.top = ''; body.style.left = ''; body.style.right = ''; body.style.width = '';
+          window.scrollTo(0, scrollLockY || 0);
+        }
+      }
+      function stopHubScroll(e) {
+        if (e.target.closest && (e.target.closest('.chasm3d-reward') || e.target.closest('.journal-page-viewer') || e.target.closest('.bridge-memory'))) return;
+        const panel = el.dispatch && el.dispatch.closest('.chasm3d-panel');
+        if (panel && panel.contains(e.target) && (panel.scrollHeight > panel.clientHeight + 1 || panel.parentElement.scrollHeight > panel.parentElement.clientHeight + 1)) return;
+        if (el.howto && el.howto.contains(e.target)) return;
+        e.preventDefault();
+      }
+      function mood() { const amb = window.EclipseAmbience; if (amb && amb.intensity) { try { amb.intensity(isDone() ? 0.6 : 0.2 + 0.1 * [0, 1, 2].filter(isLit).length); } catch (e) {} } }
+      function loadState() {
+        const done = isDone();
+        Object.assign(S, { plumb: done || get(KEYS.plumb) === 'still' ? 'still' : 'none', dial: done || get(KEYS.dial) === 'set', pinOut: done || get(KEYS.pinOut) === 'true', pin: get(KEYS.pin) || '',
+          memory: done || get(KEYS.memory) === 'seen', discs: done || get(KEYS.discs) === 'joined', lastDone: done || get(KEYS.last) === 'done', lastWait: 3, moves: num(KEYS.moves), misses: num(KEYS.misses),
+          clock: CLOCK, sel: 1, liftAsk: 0, liftK: done ? 1 : 0, afterTrue: -1, afterRing: -1 });
+        S.phase = done ? 'done' : S.plumb === 'still' ? 'rings' : 'plumb';
+        if (S.phase === 'plumb') S.sel = 0;
+        Object.assign(bob, { ph: 0, amp: S.plumb === 'still' ? 0 : 1, win: 0.3, k: S.plumb === 'still' ? 1 : 0 });
+        Object.assign(him, { move: null, handK: 0, upK: done ? 1 : 0, backK: done ? 1 : 0, nod: 0 });
+        makeRings();
+      }
+      function openAlignModal() {
+        if (!canOpen()) {
+          const toast = typeof window.showDesertToast === 'function' ? window.showDesertToast : null;
+          if (!toast) return;
+          let wait = '';
+          try { wait = window.EclipsePeakWatch && window.EclipsePeakWatch.opensIn ? window.EclipsePeakWatch.opensIn(NODE) : ''; } catch (e) {}
+          if (get(PREV) !== 'true') toast('✦ THE STAIR IS SHUT ✦ The terrace opens after the Burnt Chart (Station 30).');
+          else toast('Hermes is keeping watch at the foot of the terrace stair. The watch ends in ' + (wait || 'a little while') + '.');
+          return;
+        }
+        if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        try { if (document.fonts && document.fonts.load) { document.fonts.load('italic 40px "EB Garamond"'); document.fonts.load('600 40px "Cinzel"'); } } catch (e) {}
+        modal.style.display = 'flex';
+        modal.classList.remove('closing');
+        lockHubScroll(true);
+        modal.addEventListener('wheel', stopHubScroll, { passive: false });
+        modal.addEventListener('touchmove', stopHubScroll, { passive: false });
+        returnFocusTo = document.activeElement;
+        loadState();
+        if (!W && el.stage3d) { try { W = buildWorld(); } catch (e) { W = null; if (window.console) console.warn('The Alignment: no 3D', e); } }
+        if (W) { bindPointer(); buildHud(); }
+        dropGrab();
+        const done = isDone();
+        view.endTimers.forEach(clearTimeout); view.endTimers = [];
+        Object.assign(view, { openT: performance.now(), film: '', shot: -1, shotT: 0, filmT: 0, linesK: 0, ruleK: done ? 1 : 0, maskK: done ? 1 : 0, walkK: done ? 1 : 0, goneK: done ? 1 : 0, tremor: 0,
+          discK: S.discs ? 1 : 0, pinK: S.pinOut ? 1 : 0, dialK: S.dial ? 1 : 0, glassFlip: 0, hover: -1, ghostT: -1, ghostRuns: 0, snapNext: true, readKey: '', loupe: false, hubGlow: 0, give: [0, 0, 0], auHand: 0, turned: 0, ptrX: 0 });
+        if (view.standIn) { view.standIn.remove(); view.standIn = null; }
+        if (W) { W.cam.p = null; W.arms2.forEach((a) => a.at.set(HIM[0], 1.1, HIM[1] + 0.5)); W.pin.position.set(W.PIN_HOME[0], YP + 0.012, W.PIN_HOME[1]); W.pin.rotation.z = S.pin ? 0 : Math.PI / 2 - 0.06; W.sand.rotation.z = 0; }
+        if (W && !cine && el.stage && P.cinema) {
+          cine = P.cinema(el.stage, {
+            reduced,
+            onShot: (i, sh) => {
+              view.shot = i; view.shotT = 0;
+              if (sh.line) subtitle(sh.line, sh.dur - 0.4);
+              if (view.film === 'lines' && i === 2) { if (!towerSound('ring_turn_loop', { volume: 0.5 })) cue('brassTurn', {}); }
+              if (view.film === 'close' && i === 1) { if (!towerSound('mask_down', { volume: 0.7 })) later(3300, () => cue('tick', { f: 420, v: 0.1 })); }
+              if (view.film === 'close' && i === 2) { if (!towerSound('call_glass', { volume: 0.5 })) cue('bell', { v: 0.04 }); }
+            }
+          });
+        }
+        if (el.stage) el.stage.classList.toggle('is-flat', !W);
+        if (W && 'ResizeObserver' in window && !el.stage.__alignmentFit) { el.stage.__alignmentFit = true; new ResizeObserver(fit).observe(el.stage); }
+        fit();
+        if (el.fade) el.fade.classList.remove('is-on');
+        [el.fbPlumb, el.fbRings, el.fbLift].forEach((b) => { if (b) b.textContent = ''; });
+        if (done) { applyVictory(); say('The pedestal is empty but for a mask, Silvia, and the snow is filling his footprints. I have not touched it. Aurelia looked at it for a long time, and said only: it is not the same man.'); }
+        else if (S.phase === 'rings') say('We are as we were. The plumb line is still. He has not moved from his place, and he has not let the rings alone.');
+        else say('He has it, Silvia. There, on the stone. Do not speak to him: he will not answer. The plumb line is gone from it. Hang one, and still it. Set it first, or every bearing lies.');
+        // a visit that was broken off in the middle of something takes it up again
+        if (!done && S.pin && !S.memory) later(1800, () => { if (S.phase === 'rings') startMemory(); });
+        if (!done && S.memory && !S.discs) joinDiscs(true);
+        render();
+        setTimeout(mood, 700);
+        const finishOpen = () => {
+          view.film = '';
+          if (get(HOWTO_KEY) !== 'seen' && !isDone()) { showHowto(0); return; }
+          const target = focusTarget();
+          if (target) setTimeout(() => { if (modal.style.display !== 'none') target.focus({ preventScroll: true }); }, 60);
+        };
+        lastT = 0;
+        cancelAnimationFrame(raf);
+        if (W) raf = requestAnimationFrame(frame);
+        if (W && cine && !reduced() && !done && S.phase === 'plumb' && get(CINE_INTRO) !== 'seen') {
+          set(CINE_INTRO, 'seen');
+          view.film = 'open';
+          cine.start(openingShots(), finishOpen);
+        } else finishOpen();
+      }
+      function closeAlignModal() {
+        if (modal.style.display === 'none') return;
+        if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        closePage();
+        if (cine && cine.active) cine.skip();
+        if (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen()) window.RelicUse.close();
+        dropGrab();
+        clearTimeout(view.restTimer);
+        view.endTimers.forEach(clearTimeout); view.endTimers = [];
+        clearTimeout(rewardTimer);
+        if (view.standIn) { view.standIn.remove(); view.standIn = null; }
+        if (S.phase === 'lines') endOfLines();
+        if (reward) reward.hide(true);
+        if (el.fade) el.fade.classList.remove('is-on');
+        modal.classList.add('closing');
+        modal.removeEventListener('wheel', stopHubScroll);
+        modal.removeEventListener('touchmove', stopHubScroll);
+        cancelAnimationFrame(raf);
+        setTimeout(() => { modal.style.display = 'none'; modal.classList.remove('closing'); lockHubScroll(false); }, 220);
+        if (returnFocusTo && typeof returnFocusTo.focus === 'function' && document.contains(returnFocusTo)) returnFocusTo.focus();
+        returnFocusTo = null;
+        if (justSet) { justSet = false; showDome(); }
+      }
+      window.openAlignmentModal = openAlignModal;
+      window.closeAlignmentModal = closeAlignModal;
+      window.PEAK_OPENERS = window.PEAK_OPENERS || {};
+      window.PEAK_OPENERS[NODE] = openAlignModal;
+      if (el.close) el.close.addEventListener('click', closeAlignModal);
+      if (el.done) el.done.addEventListener('click', showReward);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeAlignModal(); });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || modal.style.display === 'none') return;
+        if (pageView) { e.stopImmediatePropagation(); e.preventDefault(); closePage(); return; }
+        if (S.phase === 'memory' && !view.standIn) return;   // the memory has its own keys
+        if (cine && cine.active) { e.stopImmediatePropagation(); e.preventDefault(); cine.skip(); return; }
+        if (el.howto && !el.howto.hidden) { e.stopImmediatePropagation(); hideHowto(); return; }
+        if (reward && reward.isOpen()) { if (reward.escape()) e.stopImmediatePropagation(); return; }
+        if (view.loupe) { e.stopImmediatePropagation(); toggleLoupe(false); return; }
+        closeAlignModal();
+      }, true);
+
+      // ---- The card of the room on the map of the dome ----
+      window.PEAK_CARDS = window.PEAK_CARDS || {};
+      window.PEAK_CARDS[NODE] = function () {
+        const done = isDone();
+        return {
+          title: 'The Alignment', sub: 'Station 31 · the roof terrace',
+          state: done ? 'won' : canOpen() ? 'open' : 'shut',
+          note: done ? 'Three lines met on the terrace, the rule pointed down into the gorge, and the Astrolabe is in your hands. A mask lies on the empty pedestal.'
+            : canOpen() ? 'The Astrolabe on its pedestal, three rings to set true at one moment, and a man in a mask who will not let them rest.'
+            : get(PREV) !== 'true' ? 'A lamp burns on the roof terrace. The stair to it is still shut.' : 'The watch is not over yet.'
+        };
+      };
+
+      // For the smoke tests: what is true, where everything is on the screen, and a way to do each part without the mouse
+      const r1 = (v) => +v.toFixed(2);
+      window.__alignment = {
+        node: NODE, keys: KEYS, bearings: { stage: STAGE_BEARING, sand: SAND_BEARING, pin: PIN_B, him: r1(HIM_BEARING) },
+        state: () => ({ phase: S.phase, plumb: S.plumb, dial: S.dial, pin: S.pin, pinOut: S.pinOut, memory: S.memory, discs: S.discs, lastDone: S.lastDone, moves: S.moves, misses: S.misses,
+          clock: r1(S.clock), noclock: noClock(), selected: S.sel, done: isDone(), window: r1(bob.win), inWindow: S.plumb === 'swing' && bob.k >= 1 && inWindow(), lift: r1(S.liftK), film: view.film,
+          hisHand: !!him.move, hisRing: him.move ? RINGS[him.move.i].id : null, busy: !!busy(), loupe: view.loupe, hintLevel: [plumbHints.level(), ringsHints.level(), pinHints.level()],
+          rings: rings.map((r, i) => ({ id: RINGS[i].id, a: r1(norm(r.a)), want: RINGS[i].want, asked: r1(norm(r.t)), set: isSet(i), lit: isLit(i) && (i === 0 || r.was), held: r.held, pinned: pinned(i), by: !!r.by })) }),
+        // client pixels: the centre, the bob, the hook, the pin, the sand-glass, and for each ring its mark, its seat and a point to press it by
+        at: () => {
+          if (!W) return null;
+          const px = (p) => screenOf(p[0], p[1], p[2]).map(Math.round);
+          return { centre: px([0, ringY(), 0]), bob: px(bobAt()), hook: px([0, YP + W.TOPY, 0]), pin: px(pinAt()), glass: px([W.GLASS_AT[0], YP + 0.1, W.GLASS_AT[1]]), mask: px(W.v3.set(0, 0, 0.2).applyMatrix4(W.headG.matrixWorld).toArray()),
+            rings: rings.map((r, i) => ({ id: RINGS[i].id, mark: px(ringPoint(i, r.a, RINGS[i].r1 - 0.012)), seat: px(seatAt(i)), grip: px(ringPoint(i, 300)), pinHole: px(ringPoint(i, PIN_B)) })) };
+        },
+        // a point of ring i at a bearing (client pixels), and the bearing under a client point: for dragging a ring along its own arc
+        ringPoint: (i, b) => (W ? screenOf.apply(null, ringPoint(i, b)).map((v) => +v.toFixed(1)) : null),
+        bearingAt: (cx, cy) => { if (!W) return null; const u = planeAt(cx, cy, ringY()); return u ? { bearing: r1(bearingOf(u[0], u[1])), radius: +Math.hypot(u[0], u[1]).toFixed(3), ring: ringAt(u[0], u[1], 0.006) } : null; },
+        hang: (lent) => hangBob(!!lent), still: (force) => stillBob(!!force), seatDial: (lent) => seatDial(!!lent), pick: (i) => pick(i, true),
+        turn: (i, deg) => { const ok = turnRing(i, deg); if (ok) restRing(i); return ok; },
+        setRing: (i, a) => { const r = rings[i]; if (!r || i === 0 || pinned(i) || S.phase !== 'rings') return false; r.t = r.a = a; r.v = 0; r.by = null; restRing(i); return true; },
+        offerPin: () => offerPin(), pinTo: (id) => pinInto(RINGS.findIndex((d) => d.id === id)), unpin: () => pullPin(),
+        hisMove: () => hisMove(false), setClock: (s) => { S.clock = s; }, endHisMove: () => { if (him.move) him.move.t = 3.49; },
+        endMemory: () => { if (view.standIn) { const b = view.standIn.querySelector('button'); if (b) b.click(); return true; } return false; },
+        noClock: (on) => setNoClock(!!on), lift: (k) => { if (S.phase === 'lift') { S.liftAsk = k; return true; } return false; },
+        gfx: () => W,
+        world: () => (W ? { gl: true, post: !!(W.fx && W.fx.post), linesK: r1(view.linesK), ruleK: r1(view.ruleK), maskK: r1(view.maskK), walkK: r1(view.walkK), upK: r1(him.upK), backK: r1(him.backK),
+          needle: r1(norm(rings[1].a - STAGE_BEARING)), bob: S.plumb !== 'none', dial: W.dial.visible, twin: W.twin.visible, openings: r1(W.openings[0].material.opacity), pinVisible: W.pin.visible,
+          masked: W.mm.visible, maskOnFace: W.mask.visible, maskOnStone: W.maskDown.visible, astro: W.astro.visible, hand: view.ghostOn, held: view.grab ? view.grab.kind : '', tremor: r1(view.tremor),
+          gems: W.ringObjs.map((o) => r1(o.gem.material.opacity)), beams: W.beams.map((b) => r1(b.parts[0].material.opacity)) } : { gl: false }),
+        gestureSeen: () => get(GESTURE_KEY) === 'true',
+        cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
+        showReward: () => showReward(), rewardOpen: () => !!(reward && reward.isOpen()),
+        frames: (n, dt) => { for (let i = 0; i < (n || 1); i++) drawFrame(performance.now() + i * 33, dt || 1 / 30); }
+      };
+    })();

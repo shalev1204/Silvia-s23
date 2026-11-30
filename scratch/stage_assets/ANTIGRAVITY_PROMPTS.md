@@ -315,7 +315,16 @@ Mientras el espejo está roto, cada fragmento muestra su propio detalle del luga
 
 ```text
 RULES FOR THIS TASK
-(paste the common rules here)
+- You are producing media assets only. Do NOT edit, create or delete any file outside
+  scratch/stage_assets/ in this repository. Do not touch web/, docs/, scripts/ or journal/.
+  Do not run git commit or git push.
+- Save every file with the exact name and folder given below. If you make alternatives,
+  add a suffix: name_alt1.ext, name_alt2.ext.
+- No text, letters, numbers, logos, watermarks or signatures inside any image.
+- Everything must be original. Do not imitate or quote any existing musical work, film
+  score, game soundtrack or artwork.
+- When you finish, write scratch/stage_assets/REPORT.md: one line per file with the tool
+  or model used, the prompt you actually sent, and anything you could not do.
 
 TASK A: nine close-up photographs of details of ONE building, the same building, night, snow and
 light as scratch/stage_assets/mirror/mirror_reflection.png (open it first and use it as the

@@ -1,0 +1,143 @@
+  <!-- ===================================================================
+       STATION 31: THE ALIGNMENT (Tower I, the return · node 51)
+       The roof terrace of the Alpine Observatory, at night, in snow. The Astrolabe stands on a stone pedestal; on the far
+       side of it, the man in the mask. The printed block "The Alignment" of the page “The Burnt Chart” gives the three
+       rings. She stills the plumb line, turns the rings with her hand, holds one with Aurelia's iron pin while his hand
+       moves the other, and lifts the Astrolabe when the three lines have met. He never speaks and no face is drawn.
+       =================================================================== -->
+  <div class="chasm-modal-backdrop is-peak-room" id="modal-alignment" data-peak-node="51" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="alignment-modal-title">
+    <div class="chasm-workbench-window chasm3d-window alignment3d-window">
+      <div class="map-frame-corner corner-tl"></div>
+      <div class="map-frame-corner corner-tr"></div>
+      <div class="map-frame-corner corner-bl"></div>
+      <div class="map-frame-corner corner-br"></div>
+
+      <div class="chasm-header-bar">
+        <div class="chasm-header-title-wrap">
+          <span class="chasm-header-icon">✦</span>
+          <div>
+            <div class="chasm-header-title" id="alignment-modal-title">The Alignment · Station 31</div>
+            <div class="chasm-header-subtitle">Tower I · The roof terrace · page “The Burnt Chart”</div>
+          </div>
+        </div>
+        <button type="button" class="chasm-close-btn" id="btn-close-alignment" title="Close" aria-label="Close The Alignment">✕</button>
+      </div>
+
+      <div class="chasm3d-body">
+        <div class="chasm3d-stage" id="alignment3d-stage" tabindex="0" role="application" aria-label="The Astrolabe on its pedestal. Keys 1, 2 and 3 choose a ring, the arrow keys turn it by one degree, with Shift by five. Space stills the plumb-bob. P sets or pulls the pin. C reads the chart.">
+          <canvas id="alignment3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
+          <div class="chasm3d-flat alignment-flat" aria-hidden="true"></div>
+          <div class="chasm3d-hud">
+            <div class="chasm3d-status">
+              <div class="chasm3d-clock" id="alignment3d-status">The plumb line is gone</div>
+            </div>
+            <div class="alignment-glass" id="alignment-glass" hidden role="img" aria-label="His sand-glass: when it runs out, his hand moves one free ring"><i></i><span>his sand-glass</span></div>
+            <div class="alignment-readout" id="alignment-readout" hidden aria-live="off"></div>
+            <div class="alignment-loupe" id="alignment-loupe" hidden>
+              <canvas id="alignment-loupe-canvas" width="360" height="360" role="img" aria-label="The loupe on the mended chart: near its foot, in Aurelia’s hand: II looks to us at 41 degrees. He never checks my sums. A."></canvas>
+              <span class="alignment-loupe-tag">The chart, through the rings</span>
+            </div>
+          </div>
+          <div class="chasm3d-subtitle" id="alignment3d-subtitle" role="status" aria-live="polite"></div>
+          <div class="chasm3d-fade" id="alignment3d-fade"></div>
+        </div>
+
+        <div class="chasm3d-panel" data-calm="⏚|◎|✦">
+          <div class="chasm3d-voice-label">📻 Hermes, in a whisper</div>
+          <div class="chasm3d-voice" id="alignment-dispatch-text" role="status" aria-live="polite"></div>
+
+          <div class="alignment-step" id="alignment-plumb-step" data-calm-step data-calm-title="The plumb line">
+            <div class="station-page-pill" id="alignment-page-pill" hidden>Your page: <button type="button" class="journal-ref-pill alignment-page-btn" id="btn-alignment-page" aria-haspopup="dialog" title="See the printed page The Burnt Chart"><span class="pill-icon">📖</span> The Burnt Chart</button></div>
+            <div class="chasm3d-where">I · <strong>Inner ring · this tower · the plumb line.</strong> Set it first, or every bearing lies. Hang a plumb-bob on the empty hook over the rings, then <strong>press on it as it crosses the centre</strong>.</div>
+            <button type="button" class="chasm3d-btn is-way alignment-wide" id="btn-alignment-plumb">Hang a plumb-bob on the hook</button>
+            <div class="monolith-feedback" id="alignment-plumb-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="alignment-step" id="alignment-rings-step" data-calm-step data-calm-title="The rings" style="display: none;">
+            <div class="chasm3d-where">II · <strong>Press a ring and turn it round</strong> until its mark stands on its bearing. All three must be true at one moment, and his hand will not let them rest.</div>
+            <div class="alignment-table" role="group" aria-label="The three rings, as your page gives them. Choose one to turn it with the buttons below.">
+              <button type="button" class="alignment-row" id="btn-alignment-ring-0" aria-pressed="false"><b>Inner ring</b><span>this tower · the plumb line</span><em class="alignment-row-state"></em></button>
+              <button type="button" class="alignment-row" id="btn-alignment-ring-1" aria-pressed="false"><b>Middle ring</b><span>the Stage Tower · 354° North</span><em class="alignment-row-state"></em></button>
+              <button type="button" class="alignment-row" id="btn-alignment-ring-2" aria-pressed="false"><b>Outer ring</b><span>the Sandstone Sanctuary · its bearing is written on the mended chart</span><em class="alignment-row-state"></em></button>
+            </div>
+            <div class="alignment-turns" role="group" aria-label="Turn the chosen ring, without dragging">
+              <button type="button" class="chasm3d-btn alignment-key" id="btn-alignment-m5" aria-label="Turn the chosen ring back by five degrees">⟲ 5°</button>
+              <button type="button" class="chasm3d-btn alignment-key" id="btn-alignment-m1" aria-label="Turn the chosen ring back by one degree">‹ 1°</button>
+              <button type="button" class="chasm3d-btn alignment-key" id="btn-alignment-p1" aria-label="Turn the chosen ring on by one degree">1° ›</button>
+              <button type="button" class="chasm3d-btn alignment-key" id="btn-alignment-p5" aria-label="Turn the chosen ring on by five degrees">5° ⟳</button>
+            </div>
+            <button type="button" class="chasm3d-btn is-way alignment-wide" id="btn-alignment-dial" hidden>Set something in the seat of the middle ring</button>
+            <button type="button" class="chasm3d-btn is-way alignment-wide" id="btn-alignment-pin" hidden>Pin a ring</button>
+            <button type="button" class="chasm3d-btn alignment-wide" id="btn-alignment-chart">Read the chart under the rings</button>
+            <label class="alignment-switch"><input type="checkbox" id="alignment-noclock"> <span>Without the clock: he moves a ring only after I set one true</span></label>
+            <div class="monolith-feedback" id="alignment-rings-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="alignment-step" id="alignment-lift-step" data-calm-step data-calm-title="The Astrolabe" style="display: none;">
+            <div class="chasm3d-where">III · Three lines, one point. <strong>Press on the Astrolabe and draw it upward</strong>, and keep drawing: it is heavy.</div>
+            <button type="button" class="chasm3d-btn is-way alignment-wide" id="btn-alignment-lift">Hold to lift the Astrolabe</button>
+            <div class="monolith-feedback" id="alignment-lift-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="drw-done" id="alignment-victory" style="display: none;">
+            <div class="drw-done-title">✦ The Astrolabe is yours</div>
+            <div class="chasm-victory-text" id="alignment-victory-text"></div>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-alignment-reward">🏆 See your reward</button>
+          </div>
+          <button type="button" class="chasm3d-btn chasm3d-help" id="btn-alignment-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
+
+          <details class="chasm3d-laws">
+            <summary>The Astrolabe</summary>
+            <ul class="laby-rules">
+              <li>You are looking south, the way you came. North is cut into the frame at your side, east on your left.</li>
+              <li>Each ring has one mark. The frame round the rings is cut in degrees.</li>
+              <li>Inner ring · this tower · the plumb line. Set it first, or every bearing lies.</li>
+              <li>Middle ring · the Stage Tower · 354° North.</li>
+              <li>Outer ring · the Sandstone Sanctuary · its bearing is written on the mended chart.</li>
+              <li>The man in the mask moves one free ring at a time. Never the one in your hand, never the inner ring once it is level, never a ring with the pin through it.</li>
+              <li>Nothing can be lost: a ring he has moved can always be set again.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="chasm3d-howto" id="alignment3d-howto" hidden role="region" aria-label="How to play">
+        <div class="chasm3d-howto-card">
+          <div class="chasm3d-howto-count" id="alignment3d-howto-count">1 of 4</div>
+          <div class="chasm3d-howto-dots" id="alignment3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <section class="chasm3d-howto-page" data-page="0">
+            <h3>What you are doing</h3>
+            <p>The <strong>Astrolabe</strong> stands on the pedestal. Set its <strong>three rings true at the same moment</strong>, and it is yours.</p>
+            <p>The man in the mask will not speak and will not touch you. He only moves the rings.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="1" hidden>
+            <h3>The plumb line first</h3>
+            <ol class="chasm3d-howto-steps">
+              <li><strong>Hang a plumb-bob</strong> on the empty hook over the rings.</li>
+              <li>It swings. <strong>Press on it as it crosses the centre</strong>: a small light wakes there each time.</li>
+              <li>A miss costs nothing, and the centre grows wider.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="2" hidden>
+            <h3>Turn the rings</h3>
+            <ol class="chasm3d-howto-steps">
+              <li><strong>Press a ring and turn it round its centre.</strong> It follows your hand, and clicks at every degree.</li>
+              <li>Keys: <strong>1, 2, 3</strong> choose a ring, the <strong>arrows</strong> turn it one degree (<strong>Shift</strong>: five). The buttons in the panel do the same.</li>
+              <li>The bearings are on your page, <strong>“The Burnt Chart”</strong>, in the block “The Alignment”.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="3" hidden>
+            <h3>His hand, and the pin</h3>
+            <p>When <strong>his sand-glass</strong> runs out, his hand moves one free ring off its mark. You can always set it again.</p>
+            <p>An <strong>iron pin</strong> holds one ring. Drag it onto a ring that sits on its mark.</p>
+            <label class="alignment-switch"><input type="checkbox" id="alignment-noclock-howto"> <span>Play without the clock</span></label>
+          </section>
+          <div class="chasm3d-howto-nav">
+            <button type="button" class="chasm3d-btn" id="btn-alignment-howto-back">← Back</button>
+            <button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-alignment-howto-next">Next →</button>
+          </div>
+          <button type="button" class="chasm3d-howto-skip" id="btn-alignment-howto-skip">Skip, I know how to play</button>
+        </div>
+      </div>
+    </div>
+  </div>

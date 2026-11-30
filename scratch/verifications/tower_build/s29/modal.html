@@ -1,0 +1,128 @@
+  <!-- ===================================================================
+       STATION 29: THE COLD DOME (Tower I, the return · node 49)
+       The round observatory room at night. Part I: push the dome round until Polaris stands in the slit.
+       Part II: turn the seven mirrors by hand and carry her thread of light to the burning-glass of the chart shelf.
+       The room is the plan of the printed page “The Cold Dome” (hub/js/stations/s29-cold-dome.js).
+       =================================================================== -->
+  <div class="chasm-modal-backdrop is-peak-room" id="modal-cold-dome" data-peak-node="49" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="colddome-modal-title">
+    <div class="chasm-workbench-window chasm3d-window colddome3d-window">
+      <div class="map-frame-corner corner-tl"></div>
+      <div class="map-frame-corner corner-tr"></div>
+      <div class="map-frame-corner corner-bl"></div>
+      <div class="map-frame-corner corner-br"></div>
+
+      <div class="chasm-header-bar">
+        <div class="chasm-header-title-wrap">
+          <span class="chasm-header-icon">🔭</span>
+          <div>
+            <div class="chasm-header-title" id="colddome-modal-title">The Cold Dome · Station 29</div>
+            <div class="chasm-header-subtitle">Tower I · The Thread of Polaris · page “The Cold Dome”</div>
+          </div>
+        </div>
+        <button type="button" class="chasm-close-btn" id="btn-close-colddome" title="Close" aria-label="Close The Cold Dome">✕</button>
+      </div>
+
+      <div class="chasm3d-body">
+        <div class="chasm3d-stage" id="colddome3d-stage" tabindex="-1" aria-label="The observatory room. Left and right arrows push the dome, then turn the chosen mirror; keys 1 to 7 choose a mirror; P looks from above.">
+          <canvas id="colddome3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
+          <div class="chasm3d-flat colddome-flat" aria-hidden="true"><img src="./assets/thumbnails/cold_dome_preview.webp" alt=""><p>This room needs 3D graphics, which this browser has turned off. Every step can still be played from the panel: push the dome with its two buttons, then choose a mirror and turn it.</p></div>
+          <div class="chasm3d-hud">
+            <button type="button" class="colddome-planbtn" id="btn-colddome-plan" aria-pressed="false" hidden>▽ Look from above</button>
+            <div class="chasm3d-status">
+              <div class="chasm3d-clock" id="colddome3d-status">The dome is dark</div>
+            </div>
+          </div>
+          <div class="chasm3d-subtitle" id="colddome3d-subtitle" role="status" aria-live="polite"></div>
+          <div class="chasm3d-fade" id="colddome3d-fade"></div>
+        </div>
+
+        <div class="chasm3d-panel" data-calm="🔭|✦">
+          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice" id="colddome-dispatch-text" role="status" aria-live="polite"></div>
+
+          <div class="colddome-step" id="colddome-dome-step" data-calm-step data-calm-title="The dome">
+            <div class="colddome-page-row" id="colddome-page-row" hidden>Your page: <button type="button" class="colddome-page-btn" id="btn-colddome-page" aria-haspopup="dialog"><span aria-hidden="true">📖</span> The Cold Dome</button></div>
+            <div class="chasm3d-where">The slit of the dome looks the wrong way. <strong>Press on the dome and push it round</strong> until the slit faces north and a star stands in it. It is heavy: it comes slowly, and it runs on when you let go.</div>
+            <div class="pillars-row colddome-row">
+              <button type="button" class="chasm3d-btn" id="btn-colddome-dome-left" aria-label="Push the dome so the slit moves to the left, toward the west">⟲ Push west</button>
+              <button type="button" class="chasm3d-btn" id="btn-colddome-dome-right" aria-label="Push the dome so the slit moves to the right, toward the east">Push east ⟳</button>
+            </div>
+            <div class="monolith-feedback" id="colddome-dome-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="colddome-step" id="colddome-light-step" data-calm-step data-calm-title="The light" style="display: none;">
+            <div class="chasm3d-where">One thread of light is on <strong>Mirror I</strong>. <strong>Press on a mirror and turn it</strong>: its beam moves as you turn, twice as fast as the glass. Carry the light from mirror to mirror into the <strong>burning-glass</strong> of the chart shelf, and hold it there.</div>
+            <div class="colddome-picks" id="colddome-picks" role="group" aria-label="Choose a mirror"></div>
+            <div class="pillars-row colddome-row colddome-turns" role="group" aria-label="Turn the chosen mirror">
+              <button type="button" class="chasm3d-btn" id="btn-colddome-turn-left" aria-label="Turn the chosen mirror to the left">⟲</button>
+              <button type="button" class="chasm3d-btn colddome-fine" id="btn-colddome-fine-left" aria-label="Turn the chosen mirror a hair to the left">‹</button>
+              <button type="button" class="chasm3d-btn colddome-fine" id="btn-colddome-fine-right" aria-label="Turn the chosen mirror a hair to the right">›</button>
+              <button type="button" class="chasm3d-btn" id="btn-colddome-turn-right" aria-label="Turn the chosen mirror to the right">⟳</button>
+            </div>
+            <div class="colddome-chain" id="colddome-chain" aria-live="polite"></div>
+            <button type="button" class="chasm3d-btn is-way" id="btn-colddome-lamp" hidden>🎒 Hand Hermes something that shows the dust</button>
+            <div class="monolith-feedback" id="colddome-light-feedback" role="status" aria-live="polite"></div>
+          </div>
+          <div class="laby-hint" id="colddome-hint" style="display: none;"></div>
+
+          <div class="chasm-victory-card" id="colddome-victory" style="display: none;">
+            <div class="chasm-victory-title"><span>✦</span><span>The Shelf Is Open</span></div>
+            <div class="chasm-victory-text" id="colddome-victory-text"></div>
+            <div class="colddome-relic-row">
+              <img class="colddome-relic-img" id="colddome-relic-img" alt="" hidden>
+              <div>
+                <strong class="colddome-relic-name">The Chart Case</strong>
+                <span>Tin, with brass caps and a leather strap, scorched along one side. Aurelia carried it out of the fire in 1971.</span>
+              </div>
+            </div>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-colddome-reward">🏆 See your reward</button>
+          </div>
+          <button type="button" class="chasm3d-btn chasm3d-help" id="btn-colddome-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
+
+          <details class="chasm3d-laws">
+            <summary>The Cold Dome</summary>
+            <ul class="laby-rules">
+              <li>Turn the dome until the star stands in the slit. Her light falls on Mirror I.</li>
+              <li>A mirror sends the light on to any stand it can see. Smoke, stone and iron stop it.</li>
+              <li>The glass of Mirror III is broken. Light that reaches it dies there.</li>
+              <li>The burning-glass on the shelf looks at one stand only. The light must come from that one.</li>
+              <li><em>Aurelia:</em> He used to say a mirror gives back twice what you turn it. So turn it gently.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="chasm3d-howto" id="colddome3d-howto" hidden role="region" aria-label="How to play">
+        <div class="chasm3d-howto-card">
+          <div class="chasm3d-howto-count" id="colddome3d-howto-count">1 of 4</div>
+          <div class="chasm3d-howto-dots" id="colddome3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <section class="chasm3d-howto-page" data-page="0">
+            <h3>What you are doing</h3>
+            <p>Hermes and Aurelia are in the round room of the <strong>Alpine Observatory</strong>, at night. The charts are locked in a shelf that opens only to light, and the room is dark.</p>
+            <p>One star is enough. Let her light in, and carry it across the room to the shelf. The page <strong>“The Cold Dome”</strong> shows the room from above.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="1" hidden>
+            <h3>I · Turn the dome</h3>
+            <p><strong>Press on the dome and push it round</strong>, with the mouse or a finger. It is heavy: it follows your hand slowly and runs on when you let go.</p>
+            <p>When the slit faces <strong>north</strong>, a star stands in it and the dome settles. You can also use the left and right arrow keys, or the two buttons in the panel.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="2" hidden>
+            <h3>II · Turn a mirror</h3>
+            <p><strong>Press on a mirror and turn it</strong>, as you would turn it with your hand. Its beam moves while you turn, <strong>twice as fast as the glass</strong>. When the beam comes to rest on another stand, you will feel the mirror catch.</p>
+            <p>A mirror that has the light glows, and sends it on. Drag the floor to look round the room, or press <strong>Look from above</strong> to see it as the page draws it.</p>
+            <p>Keys: 1 to 7 choose a mirror, the arrows turn it, Shift turns it a hair.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="3" hidden>
+            <h3>The burning-glass</h3>
+            <p>Smoke, stone and iron stop the light. So does a broken glass.</p>
+            <p>Bring the light into the <strong>burning-glass</strong> on the chart shelf and <strong>hold it there</strong> until its ring is full. The glass does not take light from every side. Hints wait under <em>Ask Hermes</em>.</p>
+          </section>
+          <div class="chasm3d-howto-nav">
+            <button type="button" class="chasm3d-btn" id="btn-colddome-howto-back">← Back</button>
+            <button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-colddome-howto-next">Next →</button>
+          </div>
+          <button type="button" class="chasm3d-howto-skip" id="btn-colddome-howto-skip">Skip, I know how to play</button>
+        </div>
+      </div>
+    </div>
+  </div>

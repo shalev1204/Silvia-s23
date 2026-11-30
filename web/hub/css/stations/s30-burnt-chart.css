@@ -1,0 +1,103 @@
+/* Station 30 · The Burnt Chart (Tower I, the return). The shared look of the 3D rooms lives in s10-chasm-walk.css and
+   calm-panel.css; here: the night blue and cold brass of the chart room, the loupe, the ghost hand, Hermes's table of six lines. */
+#modal-burnt-chart [hidden] { display: none !important; }
+#modal-burnt-chart .chasm3d-window { background: #0a1020; border-color: #b08d3c; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.95), 0 0 36px rgba(90, 130, 220, 0.22); }
+#modal-burnt-chart .chasm-header-bar { background: linear-gradient(180deg, rgba(18, 30, 60, 0.98), rgba(10, 16, 34, 0.98)); border-bottom-color: rgba(176, 141, 60, 0.5); }
+#modal-burnt-chart .chasm-header-title { color: #f6dc9a; }
+#modal-burnt-chart .chasm-header-subtitle { color: rgba(190, 210, 240, 0.78); }
+#modal-burnt-chart .chasm3d-panel { background: linear-gradient(180deg, #0d162c, #090e1c); }
+#modal-burnt-chart .chasm3d-hud { z-index: 3; }
+#modal-burnt-chart .chasm3d-fade { background: #02030a; }
+#modal-burnt-chart .chasm3d-stage { background: #03050c; outline: none; }
+#modal-burnt-chart .chasm3d-stage:focus-visible { box-shadow: inset 0 0 0 2px rgba(246, 220, 154, 0.7); }
+#modal-burnt-chart .chasm3d-canvas { cursor: default; touch-action: none; }
+#modal-burnt-chart .chasm3d-canvas.is-grab { cursor: grab; }
+#modal-burnt-chart .chasm3d-canvas.is-held { cursor: grabbing; }
+#modal-burnt-chart .chasm3d-canvas.is-rim, #modal-burnt-chart .chasm3d-canvas.is-turning {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 5a11 11 0 1 0 10.4 7.4' fill='none' stroke='%23120c04' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M16 5a11 11 0 1 0 10.4 7.4' fill='none' stroke='%23fde68a' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M21.500 11.500l5.400 1.500 1.300-5.600z' fill='%23fde68a' stroke='%23120c04' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") 16 16, alias;
+}
+
+/* what is said over the table goes to its top edge: the foot of the chart is where she works */
+#modal-burnt-chart .calm-toast { bottom: auto; top: 12px; max-width: min(62%, 520px); }
+#modal-burnt-chart .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { bottom: 8px; max-width: min(56%, 600px); font-size: 0.96rem; line-height: 1.3; padding: 6px 12px; }
+
+/* the loupe: the piece under her hand, larger, in a ring of cold brass */
+#modal-burnt-chart .burntchart-loupe {
+  position: absolute; right: 12px; top: 12px; width: clamp(104px, 17%, 176px); pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; animation: burntchart-in 0.25s ease both;
+}
+#modal-burnt-chart .burntchart-loupe canvas {
+  width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; display: block;
+  border: 3px solid #b08d3c; box-shadow: 0 0 0 1px #2c1f0a, 0 0 0 5px rgba(60, 44, 16, 0.9), 0 8px 22px rgba(0, 0, 0, 0.7), inset 0 0 18px rgba(0, 0, 0, 0.35);
+  background: #1a1408;
+}
+#modal-burnt-chart .burntchart-loupe-tag {
+  padding: 2px 9px; border-radius: 9px; background: rgba(8, 12, 24, 0.82); border: 1px solid rgba(176, 141, 60, 0.45);
+  color: #f6dc9a; font-family: 'Cinzel', serif; font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+}
+@keyframes burntchart-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* the ghost hand that slides a piece and turns it, the first time */
+#modal-burnt-chart .burntchart-ghost { --press: 0; --turn: 0deg; --arc: 0; position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; will-change: transform, opacity; }
+#modal-burnt-chart .burntchart-ghost svg {
+  position: absolute; left: -21px; top: -5px; width: 44px; height: auto; overflow: visible;
+  fill: rgba(255, 248, 230, 0.94); stroke: #1a1408; stroke-width: 1.6; stroke-linejoin: round;
+  filter: drop-shadow(0 0 7px rgba(253, 230, 138, 0.75)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.6));
+  transform-origin: 21px 5px; transform: rotate(var(--turn)) scale(calc(1.1 - 0.12 * var(--press)));
+}
+#modal-burnt-chart .burntchart-ghost i {
+  position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid rgba(253, 230, 138, 0.95); background: rgba(253, 230, 138, 0.16);
+  opacity: var(--press); transform: scale(calc(1.5 - 0.5 * var(--press)));
+}
+#modal-burnt-chart .burntchart-ghost em {
+  position: absolute; left: 18px; top: -34px; font-style: normal; font-size: 30px; line-height: 1; color: #fde68a; opacity: var(--arc);
+  text-shadow: 0 0 8px rgba(253, 230, 138, 0.8), 0 2px 4px rgba(0, 0, 0, 0.8); transform: rotate(var(--turn)); transform-origin: 50% 50%;
+}
+#modal-burnt-chart .burntchart-ghost b {
+  position: absolute; left: 0; top: 58px; transform: translateX(-50%); white-space: nowrap;
+  padding: 4px 10px; border-radius: 10px; background: rgba(8, 12, 24, 0.84); border: 1px solid rgba(176, 141, 60, 0.5);
+  color: #fde68a; font-family: 'Cinzel', serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1.2;
+}
+
+/* the panel: Hermes's table of the six stars (always whole, always the same), the eight pieces counted, the second way to play */
+#modal-burnt-chart .burntchart-table { padding: 10px 12px 8px; border: 1px solid rgba(176, 141, 60, 0.42); border-radius: 12px; background: rgba(12, 22, 46, 0.6); }
+#modal-burnt-chart .burntchart-table-title { font-family: 'Cinzel', serif; font-size: 0.86rem; color: #f6dc9a; letter-spacing: 0.03em; margin-bottom: 6px; }
+#modal-burnt-chart .burntchart-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+#modal-burnt-chart .burntchart-lines li { font-family: 'EB Garamond', Georgia, serif; font-size: 0.98rem; line-height: 1.3; color: #e6ecf8; padding-left: 14px; position: relative; }
+#modal-burnt-chart .burntchart-lines li::before { content: '✦'; position: absolute; left: 0; top: 0.1em; font-size: 0.6rem; color: #c9a24a; }
+#modal-burnt-chart .burntchart-lines b { color: #fde68a; font-weight: 600; }
+#modal-burnt-chart .burntchart-rule { margin: 8px 0 0; padding-top: 7px; border-top: 1px solid rgba(176, 141, 60, 0.25); font-family: 'EB Garamond', Georgia, serif; font-size: 0.92rem; line-height: 1.35; font-style: italic; color: rgba(214, 226, 246, 0.86); }
+#modal-burnt-chart .burntchart-count { display: flex; gap: 7px; justify-content: center; margin: 10px 0 2px; }
+#modal-burnt-chart .burntchart-count i { width: 13px; height: 13px; border-radius: 50%; border: 1px solid rgba(176, 141, 60, 0.6); background: rgba(8, 12, 24, 0.7); transition: background 0.5s ease, box-shadow 0.5s ease; }
+#modal-burnt-chart .burntchart-count i.is-on { background: #fde68a; box-shadow: 0 0 8px rgba(253, 230, 138, 0.8); }
+#modal-burnt-chart .burntchart-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+#modal-burnt-chart .burntchart-key { min-height: 44px; padding: 0 4px; font-size: 0.78rem; white-space: nowrap; touch-action: manipulation; }
+#modal-burnt-chart .burntchart-satchel { width: 100%; min-height: 44px; margin-top: 8px; color: #fde68a; border-color: rgba(253, 230, 138, 0.5); }
+#modal-burnt-chart .monolith-feedback { min-height: 1.2em; margin-top: 8px; font-size: 0.9rem; line-height: 1.4; color: #c8d4ea; }
+#modal-burnt-chart .monolith-feedback:empty { min-height: 0; margin-top: 0; }
+#modal-burnt-chart .monolith-feedback.is-ok { color: #fde68a; }
+#modal-burnt-chart .burntchart-margin { margin: 4px 0 10px; font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1.14rem; line-height: 1.35; color: #fde68a; }
+#modal-burnt-chart .burntchart-page-btn { cursor: pointer; font: inherit; }
+
+/* without WebGL the table cannot be drawn: say so, plainly */
+#modal-burnt-chart .burntchart-flat { background: radial-gradient(circle at 50% 46%, #f2dfb8 0 17%, #b08d3c 17.5% 21%, #2a1c10 21.5% 44%, #05070e 45%); }
+#modal-burnt-chart .burntchart-flat::after { content: 'The light table needs WebGL to be drawn. Turn on graphics acceleration in your browser, or open the Hub in another one.'; position: absolute; left: 8%; right: 8%; bottom: 8%; padding: 10px 14px; border-radius: 10px; background: rgba(8, 12, 24, 0.86); border: 1px solid rgba(176, 141, 60, 0.5); color: #e6ecf8; font-size: 0.9rem; line-height: 1.4; text-align: center; }
+
+/* the reward: the six stars come up, then the figures are drawn across the joins */
+.burntchart-reward .burntchart-rw-star { opacity: 0; animation: burntchart-in 0.6s var(--t, 0.6s) ease both; }
+.burntchart-reward .burntchart-rw-line { stroke-dasharray: 60; stroke-dashoffset: 60; animation: burntchart-draw 1.1s var(--t, 1.2s) ease forwards; }
+@keyframes burntchart-draw { to { stroke-dashoffset: 0; } }
+
+@media (max-width: 760px) {
+  #modal-burnt-chart .burntchart-loupe { right: 8px; top: 8px; width: 104px; }
+  #modal-burnt-chart .calm-toast { left: calc(50% - 58px); max-width: calc(100% - 136px); top: 8px; }
+  #modal-burnt-chart .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { bottom: 44px; max-width: 92%; font-size: 0.86rem; }
+  #modal-burnt-chart .burntchart-loupe-tag { font-size: 0.56rem; }
+  #modal-burnt-chart .burntchart-lines li { font-size: 0.94rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-burnt-chart .burntchart-loupe { animation: none; }
+  #modal-burnt-chart .burntchart-count i { transition: none; }
+  .burntchart-reward .burntchart-rw-star, .burntchart-reward .burntchart-rw-line { animation: none; opacity: 1; stroke-dashoffset: 0; }
+}

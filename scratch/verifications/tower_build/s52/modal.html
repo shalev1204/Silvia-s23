@@ -1,0 +1,163 @@
+  <!-- ===================================================================
+       THE FOURTH DOOR (Tower I, the return · node 52) · the door of the Vault of the Grand Eclipse, and the Vault
+       At the foot of the gorge, under the first arch of the Southern Bridge, by the dry riverbed, at night, in snow. A lamp
+       hangs on an iron hook beside a bronze door with six rings and no keyhole. She knocks Aurelia's call on the bronze
+       (three short, a pause, two long), then turns the six rings by hand to her own name in the Order's numbers, read in
+       her own Ledger. Inside: the Book of Seekers, a letter, a sealed envelope, a new constellation, and the end of the
+       journey: "The Order thanks its Keeper." (hub/js/stations/s52-fourth-door.js)
+       =================================================================== -->
+  <div class="chasm-modal-backdrop is-peak-room" id="modal-fourth-door" data-peak-node="52" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="fourthdoor-modal-title">
+    <div class="chasm-workbench-window chasm3d-window fourthdoor3d-window">
+      <div class="map-frame-corner corner-tl"></div>
+      <div class="map-frame-corner corner-tr"></div>
+      <div class="map-frame-corner corner-bl"></div>
+      <div class="map-frame-corner corner-br"></div>
+
+      <div class="chasm-header-bar">
+        <div class="chasm-header-title-wrap">
+          <span class="chasm-header-icon">◐</span>
+          <div>
+            <div class="chasm-header-title" id="fourthdoor-modal-title">The Fourth Door</div>
+            <div class="chasm-header-subtitle" id="fourthdoor-modal-sub">Tower I · Under the first arch of the Southern Bridge · page “The Fourth Door”</div>
+          </div>
+        </div>
+        <button type="button" class="chasm-close-btn" id="btn-close-fourthdoor" title="Close" aria-label="Close The Fourth Door">✕</button>
+      </div>
+
+      <div class="chasm3d-body">
+        <div class="chasm3d-stage" id="fourthdoor3d-stage" tabindex="0" role="application" aria-label="The bronze door. Space knocks on it: tap for a short knock, hold for a long one. Then the left and right arrow keys choose a ring, the up and down arrow keys turn it one number, and Enter tries the door.">
+          <canvas id="fourthdoor3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
+          <div class="chasm3d-flat fourthdoor-flat" aria-hidden="true"></div>
+          <div class="chasm3d-hud">
+            <div class="chasm3d-status">
+              <div class="chasm3d-clock" id="fourthdoor3d-status">A lamp on an iron hook</div>
+            </div>
+            <div class="fourthdoor-call" id="fourthdoor-call" hidden aria-hidden="true">
+              <span class="fourthdoor-call-who" id="fourthdoor-call-who">Your knocks</span>
+              <span class="fourthdoor-call-marks" id="fourthdoor-call-marks"></span>
+            </div>
+            <div class="fourthdoor-plates" id="fourthdoor-plates" aria-hidden="true"></div>
+          </div>
+          <div class="chasm3d-subtitle" id="fourthdoor3d-subtitle" role="status" aria-live="polite"></div>
+          <div class="chasm3d-fade" id="fourthdoor3d-fade"></div>
+        </div>
+
+        <div class="chasm3d-panel" data-calm="✊|◎|◐|✦">
+          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice" id="fourthdoor-dispatch-text" role="status" aria-live="polite"></div>
+
+          <div class="fourthdoor-step" id="fourthdoor-call-step" data-calm-step data-calm-title="The call">
+            <div class="station-page-pill" id="fourthdoor-page-pill" hidden>Your page: <button type="button" class="journal-ref-pill fourthdoor-page-btn" id="btn-fourthdoor-page" aria-haspopup="dialog" title="See the printed page The Fourth Door"><span class="pill-icon">📖</span> The Fourth Door</button></div>
+            <div class="chasm3d-where">I · <strong>Knock on the bronze</strong> and answer Aurelia’s call. A short knock is a tap. A long knock is a knock you <strong>hold</strong> until the bronze hums.</div>
+            <div class="fourthdoor-knocks" id="fourthdoor-knocks" role="img" aria-label="No knock yet"></div>
+            <button type="button" class="chasm3d-btn is-way fourthdoor-wide" id="btn-fourthdoor-knock">✊ Knock · hold it for a long knock</button>
+            <button type="button" class="chasm3d-btn fourthdoor-wide" id="btn-fourthdoor-hum">Ask Aurelia to hum it again</button>
+            <div class="monolith-feedback" id="fourthdoor-call-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="fourthdoor-step" id="fourthdoor-rings-step" data-calm-step data-calm-title="The six rings" style="display: none;">
+            <div class="chasm3d-where">II · <strong>Press a ring and carry it round</strong>: it follows your hand and clicks at every number, from 1 to 26. Then press the <strong>◐</strong> above the rings to try the door.</div>
+            <div class="fourthdoor-aurelia">Aurelia: “The key is the one she answers to.”</div>
+            <div class="fourthdoor-picker" id="fourthdoor-picker" role="group" aria-label="The six rings. Choose one to turn it with the buttons below.">
+              <button type="button" class="fourthdoor-pick" data-ring="0" aria-pressed="true"><small>I</small><b>·</b></button>
+              <button type="button" class="fourthdoor-pick" data-ring="1" aria-pressed="false"><small>II</small><b>·</b></button>
+              <button type="button" class="fourthdoor-pick" data-ring="2" aria-pressed="false"><small>III</small><b>·</b></button>
+              <button type="button" class="fourthdoor-pick" data-ring="3" aria-pressed="false"><small>IV</small><b>·</b></button>
+              <button type="button" class="fourthdoor-pick" data-ring="4" aria-pressed="false"><small>V</small><b>·</b></button>
+              <button type="button" class="fourthdoor-pick" data-ring="5" aria-pressed="false"><small>VI</small><b>·</b></button>
+            </div>
+            <div class="fourthdoor-turns" role="group" aria-label="Turn the chosen ring, without dragging">
+              <button type="button" class="chasm3d-btn fourthdoor-key" id="btn-fourthdoor-down" aria-label="Turn the chosen ring back one number">‹ one back</button>
+              <button type="button" class="chasm3d-btn fourthdoor-key" id="btn-fourthdoor-up" aria-label="Turn the chosen ring on one number">one on ›</button>
+            </div>
+            <button type="button" class="chasm3d-btn is-way fourthdoor-wide" id="btn-fourthdoor-try">◐ Try the door</button>
+            <div class="monolith-feedback" id="fourthdoor-rings-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="fourthdoor-step" id="fourthdoor-book-step" data-calm-step data-calm-title="The Book of Seekers" style="display: none;">
+            <div class="chasm3d-where">III · On the lectern, <strong>the Book of Seekers</strong>, shut with a brass clasp. Three lines in it, and the last one is empty.</div>
+            <button type="button" class="chasm3d-btn is-way fourthdoor-wide" id="btn-fourthdoor-clasp">Open the clasp</button>
+            <button type="button" class="chasm3d-btn is-way fourthdoor-wide" id="btn-fourthdoor-sign" hidden>✒ Sign the last line</button>
+            <div class="monolith-feedback" id="fourthdoor-book-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="fourthdoor-step" id="fourthdoor-keep-step" data-calm-step data-calm-title="What the Vault keeps" style="display: none;">
+            <div class="chasm3d-where">IV · <strong>What the Vault keeps</strong>: a new figure in the sky of the ceiling, a line in the polished back of the Meridian Dial, and on the cedar shelf a letter and an envelope.</div>
+            <div class="fourthdoor-voices" id="fourthdoor-voices" aria-live="polite"></div>
+            <div class="fourthdoor-things" role="group" aria-label="What the Vault keeps">
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-letter">✉ The letter</button>
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-envelope">◐ The envelope</button>
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-sky">✦ The sky</button>
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-glass">◑ The glass</button>
+            </div>
+            <button type="button" class="chasm3d-btn is-way fourthdoor-wide" id="btn-fourthdoor-transmission" hidden>📻 Hermes’s last transmission</button>
+            <button type="button" class="chasm3d-btn is-way fourthdoor-wide" id="btn-fourthdoor-thanks" hidden>◐ The Order thanks its Keeper</button>
+            <div class="monolith-feedback" id="fourthdoor-keep-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="drw-done" id="fourthdoor-victory" style="display: none;">
+            <div class="drw-done-title">◐ The Vault of the Grand Eclipse</div>
+            <div class="chasm-victory-text" id="fourthdoor-victory-text"></div>
+            <div class="fourthdoor-things" role="group" aria-label="The Vault, as you left it">
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-m-letter">✉ The letter</button>
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-m-envelope">◐ The envelope</button>
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-m-sky">✦ The sky</button>
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-m-glass">◑ The glass</button>
+            </div>
+            <button type="button" class="chasm3d-btn fourthdoor-wide" id="btn-fourthdoor-m-transmission">📻 Hermes’s last transmission</button>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-fourthdoor-end">◐ The Order thanks its Keeper</button>
+          </div>
+          <button type="button" class="chasm3d-btn chasm3d-help" id="btn-fourthdoor-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
+
+          <details class="chasm3d-laws">
+            <summary>The door</summary>
+            <ul class="laby-rules">
+              <li>A door of bronze in the rock of the gorge, under the first arch of the Southern Bridge. Six rings in a row, and no keyhole.</li>
+              <li>The rule of the founders: it does not open to a word, a number or a star. It opens to a name.</li>
+              <li>Each ring turns from 1 to 26 and clicks at every number. The number at its top, under the small gold mark, is the one it gives.</li>
+              <li>The rings carry no letters. The Order writes its letters as numbers, and your Cipher Ledger holds them.</li>
+              <li>Nothing breaks. A ring can be turned again as often as you like.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="chasm3d-howto" id="fourthdoor3d-howto" hidden role="region" aria-label="How to play">
+        <div class="chasm3d-howto-card">
+          <div class="chasm3d-howto-count" id="fourthdoor3d-howto-count">1 of 4</div>
+          <div class="chasm3d-howto-dots" id="fourthdoor3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <section class="chasm3d-howto-page" data-page="0">
+            <h3>What you are doing</h3>
+            <p>At the foot of the gorge, under the bridge, a <strong>door of bronze</strong> with six rings and no keyhole.</p>
+            <p>First it must hear the right knock. Then it must be told a name.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="1" hidden>
+            <h3>The call</h3>
+            <ol class="chasm3d-howto-steps">
+              <li><strong>Knock on the bronze</strong> with your hand: a tap is a short knock.</li>
+              <li><strong>Press and hold</strong> for a long knock: the bronze hums while you hold it.</li>
+              <li>Answer the call Aurelia hums. <strong>Space</strong> knocks too, and so does the button in the panel.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="2" hidden>
+            <h3>The six rings</h3>
+            <ol class="chasm3d-howto-steps">
+              <li><strong>Press a ring and carry it round</strong>, as you would turn a heavy dial. It clicks at every number.</li>
+              <li>The number under the small gold mark at its top is the one it gives. It is written again just below the ring.</li>
+              <li>Keys: <strong>← →</strong> choose a ring, <strong>↑ ↓</strong> turn it, <strong>Enter</strong> tries the door. Or press the <strong>◐</strong> above the rings.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="3" hidden>
+            <h3>Inside</h3>
+            <p>Whatever is inside is yours to look at. There is a <strong>book</strong> that asks for a signature: sign it with your finger or the mouse.</p>
+            <p>Take your time. Nothing in the Vault will close behind you.</p>
+          </section>
+          <div class="chasm3d-howto-nav">
+            <button type="button" class="chasm3d-btn" id="btn-fourthdoor-howto-back">← Back</button>
+            <button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-fourthdoor-howto-next">Next →</button>
+          </div>
+          <button type="button" class="chasm3d-howto-skip" id="btn-fourthdoor-howto-skip">Skip, I know how to play</button>
+        </div>
+      </div>
+    </div>
+  </div>

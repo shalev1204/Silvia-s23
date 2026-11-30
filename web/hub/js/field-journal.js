@@ -163,6 +163,26 @@ s26: {
           note: 'Tower III, the Hall of Mirrors. Every pane gave me back another Hermes with another candle. Silvia counted me through it in Venetian paces, by lantern and by shadow, and where the raiders had taken the light she folded the hall in half. Twenty paces, and the twentieth on the threshold.',
           quote: 'Never trust the corridor that shows you your own face.',
           earned: ['Fragment VII of the mirror', 'The twin of the golden feather', 'A man in the glass, walking ahead, who never turned round'], sketch: T + 'hall_of_mirrors_preview.webp'
+        },
+        s29: {
+          note: 'Tower I, my own dome, dark and cold, with the braziers of the Ashes smoking on the floor and every mirror turned to the wall. Silvia pushed the dome round to the north and carried one thread of Polaris from glass to glass, past the broken one, into the burning-glass of the chart shelf.',
+          quote: 'A mirror gives back twice what you turn it. So turn it gently.',
+          earned: ['The chart case, shut since 1971', 'A lamp still burning up the terrace stair'], sketch: T + 'cold_dome_preview.webp'
+        },
+        s30: {
+          note: 'Tower I, the chart room. Eight burnt pieces of one round chart on the light table, six brass studs under them, and no names left on the vellum. Silvia knew each star by its neighbours.',
+          quote: 'II looks to us at 41°. He never checks my sums.',
+          earned: ['The Vow Chart', 'Aurelia’s line in the margin: the bearing of Tower II']
+        },
+        s31: {
+          note: 'Tower I, the roof terrace, in snow. The Astrolabe on my pedestal, and across it a man in a mask who said nothing and moved one ring at a time. Silvia stilled the plumb line, set 354 and 41, and held one ring with Aurelia’s pin.',
+          quote: 'Three lines, one point. He drew it for me once on a frosted window.',
+          earned: ['The Astrolabe', 'The Mask of Ash', 'Where the rule points: under the first arch']
+        },
+        s52: {
+          note: 'Tower I, the foot of the gorge, under the first arch of the Southern Bridge. A door of bronze with six rings and no keyhole. Silvia knocked Aurelia’s call, turned the rings to her own name, and signed the last line of the Book of Seekers.',
+          quote: 'It does not open to a word, a number or a star. It opens to a name.',
+          earned: ['The Vault of the Grand Eclipse', 'Her line in the Book of Seekers', 'A constellation of her own']
         }
       };
 
@@ -228,6 +248,21 @@ s26: {
             if (s.choice === 'hide') earned.push(noteFor('s16-sigil'));
             return { note: out.join(' ').trim(), earned: earned, sketch: T + 'bridge_spyglass_preview.webp' };
           }
+        },
+        {
+          // The reveal of Tower I (Field Wire 82): every sign the man in the mask left on the Stage Path, with the hour she
+          // first saw it (order_ashes_clues). The texts and the list live in hub/js/wire-script-peaks.js (window.PeaksWire).
+          id: 'mask', after: 's31', key: 'order_ashes_clues', tag: 'Station 31', label: 'The Man in the Mask', hour: 'The terrace, when the mask was set down',
+          done: function () { return (parseInt(get('order_field_wire_step') || '0', 10) || 0) >= 82; },
+          page: function () {
+            var W = window.PeaksWire, list = W ? W.clues() : [], saw = list.filter(function (c) { return c.at; }).length;
+            return {
+              note: 'He set the mask down on the empty pedestal, face up, and went down into the gorge with the lamp, and never turned round. I did not know. I am an old fool with a notebook, so here is the notebook: every sign he left us on the Stage, with the hour Silvia first saw it. ' +
+                (saw >= 6 ? 'She saw nearly all of them. I saw none.' : 'Some of them we both walked past. He hid them in plain sight, which is the best place.'),
+              quote: 'You were never only the seeker. You were always the treasure.', quoteSrc: ' (inside the mask, signed C.)',
+              earned: list.map(function (c) { return c.text + (c.at ? ' · ' + W.when(c.at) : ' · She walked past this one.'); })
+            };
+          }
         }
       ];
 
@@ -235,7 +270,7 @@ s26: {
       function jsonOf(k) {
         try { var o = JSON.parse(get(k) || 'null'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; }
       }
-      function sceneDone(sc) { return !!jsonOf(sc.key).done; }
+      function sceneDone(sc) { return sc.done ? !!sc.done() : !!jsonOf(sc.key).done; }
       function load() {
         var j = null;
         try { j = JSON.parse(get(KEY) || 'null'); } catch (e) { j = null; }

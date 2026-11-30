@@ -12,7 +12,7 @@
     /* Path theme (constellation | desert | stage) is set before first paint to avoid a flash of the wrong backdrop. */
     try {
       var savedPath = localStorage.getItem('order_active_map_path');
-      document.documentElement.setAttribute('data-map-path', (savedPath === 'desert' || savedPath === 'stage') ? savedPath : 'constellation');
+      document.documentElement.setAttribute('data-map-path', (savedPath === 'desert' || savedPath === 'stage' || savedPath === 'peaks') ? savedPath : 'constellation');
     } catch (e) {
       document.documentElement.setAttribute('data-map-path', 'constellation');
     }
@@ -36,6 +36,7 @@
   <script src="./assets/js/camera-city-data.js"></script>
   <script src="./assets/js/whisper-gallery-data.js"></script>
   <script src="./assets/js/stage-mirror.js"></script>
+  <script src="./assets/js/tower-dome.js"></script>
 
   <!-- Preload Critical Archival Plates (WebP Optimized for Instant Load) -->
   <link rel="preload" as="image" href="./assets/emails/email-01-parchment.webp" type="image/webp">
@@ -55,6 +56,7 @@
   <link rel="stylesheet" href="./hub/css/base.css">
   <link rel="stylesheet" href="./hub/css/path-themes.css">
   <link rel="stylesheet" href="./hub/css/living-mirror.css">
+  <link rel="stylesheet" href="./hub/css/tower-dome.css">
   <link rel="stylesheet" href="./hub/css/layout.css">
   <link rel="stylesheet" href="./hub/css/view-transmissions.css">
   <link rel="stylesheet" href="./hub/css/view-trail.css">
@@ -100,6 +102,11 @@
   <link rel="stylesheet" href="./hub/css/stations/s25b-shadow-3d.css">
   <link rel="stylesheet" href="./hub/css/stations/s26-hall-of-mirrors.css">
   <link rel="stylesheet" href="./hub/css/stations/s26b-mirrors-3d.css">
+  <link rel="stylesheet" href="./hub/css/stations/s29-cold-dome.css">
+  <link rel="stylesheet" href="./hub/css/stations/s30-burnt-chart.css">
+  <link rel="stylesheet" href="./hub/css/stations/s31b-bridge-memory.css">
+  <link rel="stylesheet" href="./hub/css/stations/s31-alignment.css">
+  <link rel="stylesheet" href="./hub/css/stations/s52-fourth-door.css">
   <link rel="stylesheet" href="./hub/css/hint-ladder.css">
   <link rel="stylesheet" href="./hub/css/previously.css">
   <link rel="stylesheet" href="./hub/css/field-journal.css">
@@ -123,6 +130,7 @@
   <link rel="stylesheet" href="./hub/css/game-toolbar.css">
   <link rel="stylesheet" href="./hub/css/desert-farewell.css">
   <link rel="stylesheet" href="./hub/css/stage-frame.css">
+  <link rel="stylesheet" href="./hub/css/tower-frame.css">
   <link rel="stylesheet" href="./hub/css/a11y.css">
 </head>
 <body>
@@ -497,6 +505,18 @@
               </span>
             </span>
             <span class="path-tab-state" id="path-state-stage">Open path</span>
+          </button>
+          <button type="button" class="map-path-tab-btn is-peaks" id="btn-tab-path-peaks" data-path="peaks" style="display: none;">
+            <span class="path-tab-emblem">🔭</span>
+            <span class="path-tab-body">
+              <span class="path-tab-kicker">The return · The Alpine Observatory</span>
+              <span class="path-tab-name">The Cold Dome</span>
+              <span class="path-tab-progress">
+                <span class="path-tab-bar"><span class="path-tab-bar-fill" id="path-progress-peaks"></span></span>
+                <span class="path-tab-count" id="path-count-peaks">—</span>
+              </span>
+            </span>
+            <span class="path-tab-state" id="path-state-peaks">Open path</span>
           </button>
         </nav>
 
@@ -1331,6 +1351,11 @@
           <!-- The Stage Path map: the Living Mirror of Tower III (assets/js/stage-mirror.js) -->
           <div id="stage-map-canvas-wrap" style="display: none;">
             <div id="stage-mirror-mount"></div>
+          </div>
+
+          <!-- Tower I, the return: the dome of the Alpine Observatory seen from the floor (assets/js/tower-dome.js) -->
+          <div id="peaks-map-canvas-wrap" style="display: none;">
+            <div id="peaks-dome-mount"></div>
           </div>
 
           <!-- The Grand Desert Map Container (Two-Act Odyssey & 4-Quadrant Survey) -->
@@ -6089,15 +6114,588 @@
     </div>
   </div>
 
+  <!-- ===================================================================
+       STATION 29: THE COLD DOME (Tower I, the return · node 49)
+       The round observatory room at night. Part I: push the dome round until Polaris stands in the slit.
+       Part II: turn the seven mirrors by hand and carry her thread of light to the burning-glass of the chart shelf.
+       The room is the plan of the printed page “The Cold Dome” (hub/js/stations/s29-cold-dome.js).
+       =================================================================== -->
+  <div class="chasm-modal-backdrop is-peak-room" id="modal-cold-dome" data-peak-node="49" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="colddome-modal-title">
+    <div class="chasm-workbench-window chasm3d-window colddome3d-window">
+      <div class="map-frame-corner corner-tl"></div>
+      <div class="map-frame-corner corner-tr"></div>
+      <div class="map-frame-corner corner-bl"></div>
+      <div class="map-frame-corner corner-br"></div>
+
+      <div class="chasm-header-bar">
+        <div class="chasm-header-title-wrap">
+          <span class="chasm-header-icon">🔭</span>
+          <div>
+            <div class="chasm-header-title" id="colddome-modal-title">The Cold Dome · Station 29</div>
+            <div class="chasm-header-subtitle">Tower I · The Thread of Polaris · page “The Cold Dome”</div>
+          </div>
+        </div>
+        <button type="button" class="chasm-close-btn" id="btn-close-colddome" title="Close" aria-label="Close The Cold Dome">✕</button>
+      </div>
+
+      <div class="chasm3d-body">
+        <div class="chasm3d-stage" id="colddome3d-stage" tabindex="-1" aria-label="The observatory room. Left and right arrows push the dome, then turn the chosen mirror; keys 1 to 7 choose a mirror; P looks from above.">
+          <canvas id="colddome3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
+          <div class="chasm3d-flat colddome-flat" aria-hidden="true"><img src="./assets/thumbnails/cold_dome_preview.webp" alt=""><p>This room needs 3D graphics, which this browser has turned off. Every step can still be played from the panel: push the dome with its two buttons, then choose a mirror and turn it.</p></div>
+          <div class="chasm3d-hud">
+            <button type="button" class="colddome-planbtn" id="btn-colddome-plan" aria-pressed="false" hidden>▽ Look from above</button>
+            <div class="chasm3d-status">
+              <div class="chasm3d-clock" id="colddome3d-status">The dome is dark</div>
+            </div>
+          </div>
+          <div class="chasm3d-subtitle" id="colddome3d-subtitle" role="status" aria-live="polite"></div>
+          <div class="chasm3d-fade" id="colddome3d-fade"></div>
+        </div>
+
+        <div class="chasm3d-panel" data-calm="🔭|✦">
+          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice" id="colddome-dispatch-text" role="status" aria-live="polite"></div>
+
+          <div class="colddome-step" id="colddome-dome-step" data-calm-step data-calm-title="The dome">
+            <div class="colddome-page-row" id="colddome-page-row" hidden>Your page: <button type="button" class="colddome-page-btn" id="btn-colddome-page" aria-haspopup="dialog"><span aria-hidden="true">📖</span> The Cold Dome</button></div>
+            <div class="chasm3d-where">The slit of the dome looks the wrong way. <strong>Press on the dome and push it round</strong> until the slit faces north and a star stands in it. It is heavy: it comes slowly, and it runs on when you let go.</div>
+            <div class="pillars-row colddome-row">
+              <button type="button" class="chasm3d-btn" id="btn-colddome-dome-left" aria-label="Push the dome so the slit moves to the left, toward the west">⟲ Push west</button>
+              <button type="button" class="chasm3d-btn" id="btn-colddome-dome-right" aria-label="Push the dome so the slit moves to the right, toward the east">Push east ⟳</button>
+            </div>
+            <div class="monolith-feedback" id="colddome-dome-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="colddome-step" id="colddome-light-step" data-calm-step data-calm-title="The light" style="display: none;">
+            <div class="chasm3d-where">One thread of light is on <strong>Mirror I</strong>. <strong>Press on a mirror and turn it</strong>: its beam moves as you turn, twice as fast as the glass. Carry the light from mirror to mirror into the <strong>burning-glass</strong> of the chart shelf, and hold it there.</div>
+            <div class="colddome-picks" id="colddome-picks" role="group" aria-label="Choose a mirror"></div>
+            <div class="pillars-row colddome-row colddome-turns" role="group" aria-label="Turn the chosen mirror">
+              <button type="button" class="chasm3d-btn" id="btn-colddome-turn-left" aria-label="Turn the chosen mirror to the left">⟲</button>
+              <button type="button" class="chasm3d-btn colddome-fine" id="btn-colddome-fine-left" aria-label="Turn the chosen mirror a hair to the left">‹</button>
+              <button type="button" class="chasm3d-btn colddome-fine" id="btn-colddome-fine-right" aria-label="Turn the chosen mirror a hair to the right">›</button>
+              <button type="button" class="chasm3d-btn" id="btn-colddome-turn-right" aria-label="Turn the chosen mirror to the right">⟳</button>
+            </div>
+            <div class="colddome-chain" id="colddome-chain" aria-live="polite"></div>
+            <button type="button" class="chasm3d-btn is-way" id="btn-colddome-lamp" hidden>🎒 Hand Hermes something that shows the dust</button>
+            <div class="monolith-feedback" id="colddome-light-feedback" role="status" aria-live="polite"></div>
+          </div>
+          <div class="laby-hint" id="colddome-hint" style="display: none;"></div>
+
+          <div class="chasm-victory-card" id="colddome-victory" style="display: none;">
+            <div class="chasm-victory-title"><span>✦</span><span>The Shelf Is Open</span></div>
+            <div class="chasm-victory-text" id="colddome-victory-text"></div>
+            <div class="colddome-relic-row">
+              <img class="colddome-relic-img" id="colddome-relic-img" alt="" hidden>
+              <div>
+                <strong class="colddome-relic-name">The Chart Case</strong>
+                <span>Tin, with brass caps and a leather strap, scorched along one side. Aurelia carried it out of the fire in 1971.</span>
+              </div>
+            </div>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-colddome-reward">🏆 See your reward</button>
+          </div>
+          <button type="button" class="chasm3d-btn chasm3d-help" id="btn-colddome-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
+
+          <details class="chasm3d-laws">
+            <summary>The Cold Dome</summary>
+            <ul class="laby-rules">
+              <li>Turn the dome until the star stands in the slit. Her light falls on Mirror I.</li>
+              <li>A mirror sends the light on to any stand it can see. Smoke, stone and iron stop it.</li>
+              <li>The glass of Mirror III is broken. Light that reaches it dies there.</li>
+              <li>The burning-glass on the shelf looks at one stand only. The light must come from that one.</li>
+              <li><em>Aurelia:</em> He used to say a mirror gives back twice what you turn it. So turn it gently.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="chasm3d-howto" id="colddome3d-howto" hidden role="region" aria-label="How to play">
+        <div class="chasm3d-howto-card">
+          <div class="chasm3d-howto-count" id="colddome3d-howto-count">1 of 4</div>
+          <div class="chasm3d-howto-dots" id="colddome3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <section class="chasm3d-howto-page" data-page="0">
+            <h3>What you are doing</h3>
+            <p>Hermes and Aurelia are in the round room of the <strong>Alpine Observatory</strong>, at night. The charts are locked in a shelf that opens only to light, and the room is dark.</p>
+            <p>One star is enough. Let her light in, and carry it across the room to the shelf. The page <strong>“The Cold Dome”</strong> shows the room from above.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="1" hidden>
+            <h3>I · Turn the dome</h3>
+            <p><strong>Press on the dome and push it round</strong>, with the mouse or a finger. It is heavy: it follows your hand slowly and runs on when you let go.</p>
+            <p>When the slit faces <strong>north</strong>, a star stands in it and the dome settles. You can also use the left and right arrow keys, or the two buttons in the panel.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="2" hidden>
+            <h3>II · Turn a mirror</h3>
+            <p><strong>Press on a mirror and turn it</strong>, as you would turn it with your hand. Its beam moves while you turn, <strong>twice as fast as the glass</strong>. When the beam comes to rest on another stand, you will feel the mirror catch.</p>
+            <p>A mirror that has the light glows, and sends it on. Drag the floor to look round the room, or press <strong>Look from above</strong> to see it as the page draws it.</p>
+            <p>Keys: 1 to 7 choose a mirror, the arrows turn it, Shift turns it a hair.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="3" hidden>
+            <h3>The burning-glass</h3>
+            <p>Smoke, stone and iron stop the light. So does a broken glass.</p>
+            <p>Bring the light into the <strong>burning-glass</strong> on the chart shelf and <strong>hold it there</strong> until its ring is full. The glass does not take light from every side. Hints wait under <em>Ask Hermes</em>.</p>
+          </section>
+          <div class="chasm3d-howto-nav">
+            <button type="button" class="chasm3d-btn" id="btn-colddome-howto-back">← Back</button>
+            <button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-colddome-howto-next">Next →</button>
+          </div>
+          <button type="button" class="chasm3d-howto-skip" id="btn-colddome-howto-skip">Skip, I know how to play</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       STATION 30: THE BURNT CHART (Tower I, the return · node 50)
+       The printed page “The Burnt Chart” gives six lines to know a star by its neighbours. In the chart room under the dome,
+       eight burnt pieces of one round star chart come out of the tin case. She slides and turns each piece on the light table
+       until the light of its brass stud comes up through the pin-hole burnt through its star; two pieces hold no great star
+       and join by their lines. Nothing here names a bearing before the chart is whole: the station writes it at the end.
+       =================================================================== -->
+  <div class="chasm-modal-backdrop is-peak-room" id="modal-burnt-chart" data-peak-node="50" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="burntchart-modal-title">
+    <div class="chasm-workbench-window chasm3d-window burntchart3d-window">
+      <div class="map-frame-corner corner-tl"></div>
+      <div class="map-frame-corner corner-tr"></div>
+      <div class="map-frame-corner corner-bl"></div>
+      <div class="map-frame-corner corner-br"></div>
+
+      <div class="chasm-header-bar">
+        <div class="chasm-header-title-wrap">
+          <span class="chasm-header-icon">✦</span>
+          <div>
+            <div class="chasm-header-title" id="burntchart-modal-title">The Burnt Chart · Station 30</div>
+            <div class="chasm-header-subtitle">Tower I · The chart room under the dome · page “The Burnt Chart”</div>
+          </div>
+        </div>
+        <button type="button" class="chasm-close-btn" id="btn-close-burntchart" title="Close" aria-label="Close The Burnt Chart">✕</button>
+      </div>
+
+      <div class="chasm3d-body">
+        <div class="chasm3d-stage" id="burntchart3d-stage" tabindex="0" role="application" aria-label="The light table. Tab picks the next piece, the arrow keys slide it, Q and E turn it, Enter lets it go.">
+          <canvas id="burntchart3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
+          <div class="chasm3d-flat burntchart-flat" aria-hidden="true"></div>
+          <div class="chasm3d-hud">
+            <div class="chasm3d-status">
+              <div class="chasm3d-clock" id="burntchart3d-status">Eight pieces on the table</div>
+            </div>
+            <div class="burntchart-loupe" id="burntchart-loupe" hidden>
+              <canvas id="burntchart-loupe-canvas" width="336" height="336" role="img" aria-label="The loupe: the piece under your hand, larger"></canvas>
+              <span class="burntchart-loupe-tag" id="burntchart-loupe-tag">Loupe</span>
+            </div>
+          </div>
+          <div class="chasm3d-subtitle" id="burntchart3d-subtitle" role="status" aria-live="polite"></div>
+          <div class="chasm3d-fade" id="burntchart3d-fade"></div>
+        </div>
+
+        <div class="chasm3d-panel" data-calm="✦">
+          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice" id="burntchart-dispatch-text" role="status" aria-live="polite"></div>
+
+          <div class="laby3d-game" id="burntchart-step">
+            <div class="station-page-pill" id="burntchart-page-pill" hidden>Your page: <button type="button" class="journal-ref-pill burntchart-page-btn" id="btn-burntchart-page" aria-haspopup="dialog" title="See the printed page The Burnt Chart"><span class="pill-icon">📖</span> The Burnt Chart</button></div>
+            <div class="chasm3d-where">I · The eight pieces: lay each pin-hole on its stud, and turn the piece until the light comes through</div>
+            <div class="monolith-game-inner">
+              <div class="burntchart-table" id="burntchart-table">
+                <div class="burntchart-table-title">To know a star by its neighbours</div>
+                <ul class="burntchart-lines">
+                  <li><b>Polaris</b> · alone at the centre. The Little Bear hangs from it.</li>
+                  <li><b>Vega</b> · beside a small slanted box of four stars.</li>
+                  <li><b>Deneb</b> · at the head of a great cross.</li>
+                  <li><b>Altair</b> · one bright star between two faint ones, all in a line.</li>
+                  <li><b>Arcturus</b> · at the foot of a kite. The handle of the Plough points to it.</li>
+                  <li><b>Aldebaran</b> · the red eye in a V of small stars.</li>
+                </ul>
+                <p class="burntchart-rule">Each piece that holds one of the six has a pin-hole burnt through its star. Lay the hole on its stud. Two pieces hold none of the six. They join by their lines.</p>
+              </div>
+              <div class="burntchart-count" id="burntchart-count" role="img" aria-label="No piece laid yet"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="burntchart-keys" role="group" aria-label="The piece in your hand, without dragging">
+                <button type="button" class="chasm3d-btn burntchart-key" id="btn-burntchart-prev" aria-label="Pick the piece before">◀ Piece</button>
+                <button type="button" class="chasm3d-btn burntchart-key" id="btn-burntchart-next" aria-label="Pick the next piece">Piece ▶</button>
+                <button type="button" class="chasm3d-btn burntchart-key" id="btn-burntchart-ccw" aria-label="Turn the piece to the left">↺ Turn</button>
+                <button type="button" class="chasm3d-btn burntchart-key" id="btn-burntchart-cw" aria-label="Turn the piece to the right">Turn ↻</button>
+              </div>
+              <button type="button" class="chasm3d-btn burntchart-satchel" id="btn-burntchart-satchel" hidden>🎒 Look in the satchel</button>
+              <div class="monolith-feedback" id="burntchart-feedback" role="status" aria-live="polite"></div>
+            </div>
+            <div class="monolith-lock-note">The case is still shut.</div>
+          </div>
+
+          <div class="drw-done" id="burntchart-victory" style="display: none;">
+            <div class="drw-done-title">✦ The chart is whole</div>
+            <div class="burntchart-margin" id="burntchart-margin" aria-live="polite"></div>
+            <div class="chasm-victory-text" id="burntchart-victory-text"></div>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-burntchart-reward">🏆 See your reward</button>
+          </div>
+          <button type="button" class="chasm3d-btn chasm3d-help" id="btn-burntchart-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
+
+          <details class="chasm3d-laws">
+            <summary>The light table</summary>
+            <ul class="laby-rules">
+              <li>A round table of brass with a top of pale glass, lit from below by one oil lamp. Its rim is engraved with the twelve months, September at the foot.</li>
+              <li>Six brass studs stand up through the glass: one for each star the Astrolabe measures by itself.</li>
+              <li>Where vellum covers the glass, the light is warm and dim. A pin-hole over open glass is a bright point; over the wrong stud it stays dark.</li>
+              <li>A piece that lies true stays where it is. Nothing can be lost or torn.</li>
+              <li>The page “The Burnt Chart” says how to know each star by its neighbours.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="chasm3d-howto" id="burntchart3d-howto" hidden role="region" aria-label="How to play">
+        <div class="chasm3d-howto-card">
+          <div class="chasm3d-howto-count" id="burntchart3d-howto-count">1 of 4</div>
+          <div class="chasm3d-howto-dots" id="burntchart3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <section class="chasm3d-howto-page" data-page="0">
+            <h3>What you are doing</h3>
+            <p>This is Hermes’s <strong>chart room</strong>, under the dome. Out of the tin case come <strong>eight burnt pieces</strong> of one round star chart.</p>
+            <p>Put the sky of that night back together on the light table.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="1" hidden>
+            <h3>Slide and turn</h3>
+            <ol class="chasm3d-howto-steps">
+              <li><strong>Press a piece and slide it</strong> over the glass. It follows your hand.</li>
+              <li><strong>Turn it</strong> with the mouse wheel, with a second finger, or by dragging it by its burnt edge.</li>
+              <li>Keys: <strong>Tab</strong> picks the next piece, the <strong>arrows</strong> slide it, <strong>Q</strong> and <strong>E</strong> turn it. The buttons in the panel do the same.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="2" hidden>
+            <h3>The six studs</h3>
+            <p>Six brass <strong>studs</strong> stand up through the glass. Six pieces have a <strong>pin-hole</strong> burnt through one great star.</p>
+            <p>Lay the hole on its stud and turn the piece until <strong>the light comes up through it</strong>. The names were burnt away: your page, <strong>“The Burnt Chart”</strong>, says how to know each star by its neighbours.</p>
+            <p>A hole on the wrong stud stays dark. Nothing is lost.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="3" hidden>
+            <h3>The two without a star</h3>
+            <p>Two pieces hold none of the six. They <strong>join by their lines</strong>, once their neighbours are down.</p>
+            <p>The <strong>loupe</strong> in the corner shows the piece in your hand, larger. Hints wait under <em>Ask Hermes</em>.</p>
+          </section>
+          <div class="chasm3d-howto-nav">
+            <button type="button" class="chasm3d-btn" id="btn-burntchart-howto-back">← Back</button>
+            <button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-burntchart-howto-next">Next →</button>
+          </div>
+          <button type="button" class="chasm3d-howto-skip" id="btn-burntchart-howto-skip">Skip, I know how to play</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       STATION 31: THE ALIGNMENT (Tower I, the return · node 51)
+       The roof terrace of the Alpine Observatory, at night, in snow. The Astrolabe stands on a stone pedestal; on the far
+       side of it, the man in the mask. The printed block "The Alignment" of the page “The Burnt Chart” gives the three
+       rings. She stills the plumb line, turns the rings with her hand, holds one with Aurelia's iron pin while his hand
+       moves the other, and lifts the Astrolabe when the three lines have met. He never speaks and no face is drawn.
+       =================================================================== -->
+  <div class="chasm-modal-backdrop is-peak-room" id="modal-alignment" data-peak-node="51" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="alignment-modal-title">
+    <div class="chasm-workbench-window chasm3d-window alignment3d-window">
+      <div class="map-frame-corner corner-tl"></div>
+      <div class="map-frame-corner corner-tr"></div>
+      <div class="map-frame-corner corner-bl"></div>
+      <div class="map-frame-corner corner-br"></div>
+
+      <div class="chasm-header-bar">
+        <div class="chasm-header-title-wrap">
+          <span class="chasm-header-icon">✦</span>
+          <div>
+            <div class="chasm-header-title" id="alignment-modal-title">The Alignment · Station 31</div>
+            <div class="chasm-header-subtitle">Tower I · The roof terrace · page “The Burnt Chart”</div>
+          </div>
+        </div>
+        <button type="button" class="chasm-close-btn" id="btn-close-alignment" title="Close" aria-label="Close The Alignment">✕</button>
+      </div>
+
+      <div class="chasm3d-body">
+        <div class="chasm3d-stage" id="alignment3d-stage" tabindex="0" role="application" aria-label="The Astrolabe on its pedestal. Keys 1, 2 and 3 choose a ring, the arrow keys turn it by one degree, with Shift by five. Space stills the plumb-bob. P sets or pulls the pin. C reads the chart.">
+          <canvas id="alignment3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
+          <div class="chasm3d-flat alignment-flat" aria-hidden="true"></div>
+          <div class="chasm3d-hud">
+            <div class="chasm3d-status">
+              <div class="chasm3d-clock" id="alignment3d-status">The plumb line is gone</div>
+            </div>
+            <div class="alignment-glass" id="alignment-glass" hidden role="img" aria-label="His sand-glass: when it runs out, his hand moves one free ring"><i></i><span>his sand-glass</span></div>
+            <div class="alignment-readout" id="alignment-readout" hidden aria-live="off"></div>
+            <div class="alignment-loupe" id="alignment-loupe" hidden>
+              <canvas id="alignment-loupe-canvas" width="360" height="360" role="img" aria-label="The loupe on the mended chart: near its foot, in Aurelia’s hand: II looks to us at 41 degrees. He never checks my sums. A."></canvas>
+              <span class="alignment-loupe-tag">The chart, through the rings</span>
+            </div>
+          </div>
+          <div class="chasm3d-subtitle" id="alignment3d-subtitle" role="status" aria-live="polite"></div>
+          <div class="chasm3d-fade" id="alignment3d-fade"></div>
+        </div>
+
+        <div class="chasm3d-panel" data-calm="⏚|◎|✦">
+          <div class="chasm3d-voice-label">📻 Hermes, in a whisper</div>
+          <div class="chasm3d-voice" id="alignment-dispatch-text" role="status" aria-live="polite"></div>
+
+          <div class="alignment-step" id="alignment-plumb-step" data-calm-step data-calm-title="The plumb line">
+            <div class="station-page-pill" id="alignment-page-pill" hidden>Your page: <button type="button" class="journal-ref-pill alignment-page-btn" id="btn-alignment-page" aria-haspopup="dialog" title="See the printed page The Burnt Chart"><span class="pill-icon">📖</span> The Burnt Chart</button></div>
+            <div class="chasm3d-where">I · <strong>Inner ring · this tower · the plumb line.</strong> Set it first, or every bearing lies. Hang a plumb-bob on the empty hook over the rings, then <strong>press on it as it crosses the centre</strong>.</div>
+            <button type="button" class="chasm3d-btn is-way alignment-wide" id="btn-alignment-plumb">Hang a plumb-bob on the hook</button>
+            <div class="monolith-feedback" id="alignment-plumb-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="alignment-step" id="alignment-rings-step" data-calm-step data-calm-title="The rings" style="display: none;">
+            <div class="chasm3d-where">II · <strong>Press a ring and turn it round</strong> until its mark stands on its bearing. All three must be true at one moment, and his hand will not let them rest.</div>
+            <div class="alignment-table" role="group" aria-label="The three rings, as your page gives them. Choose one to turn it with the buttons below.">
+              <button type="button" class="alignment-row" id="btn-alignment-ring-0" aria-pressed="false"><b>Inner ring</b><span>this tower · the plumb line</span><em class="alignment-row-state"></em></button>
+              <button type="button" class="alignment-row" id="btn-alignment-ring-1" aria-pressed="false"><b>Middle ring</b><span>the Stage Tower · 354° North</span><em class="alignment-row-state"></em></button>
+              <button type="button" class="alignment-row" id="btn-alignment-ring-2" aria-pressed="false"><b>Outer ring</b><span>the Sandstone Sanctuary · its bearing is written on the mended chart</span><em class="alignment-row-state"></em></button>
+            </div>
+            <div class="alignment-turns" role="group" aria-label="Turn the chosen ring, without dragging">
+              <button type="button" class="chasm3d-btn alignment-key" id="btn-alignment-m5" aria-label="Turn the chosen ring back by five degrees">⟲ 5°</button>
+              <button type="button" class="chasm3d-btn alignment-key" id="btn-alignment-m1" aria-label="Turn the chosen ring back by one degree">‹ 1°</button>
+              <button type="button" class="chasm3d-btn alignment-key" id="btn-alignment-p1" aria-label="Turn the chosen ring on by one degree">1° ›</button>
+              <button type="button" class="chasm3d-btn alignment-key" id="btn-alignment-p5" aria-label="Turn the chosen ring on by five degrees">5° ⟳</button>
+            </div>
+            <button type="button" class="chasm3d-btn is-way alignment-wide" id="btn-alignment-dial" hidden>Set something in the seat of the middle ring</button>
+            <button type="button" class="chasm3d-btn is-way alignment-wide" id="btn-alignment-pin" hidden>Pin a ring</button>
+            <button type="button" class="chasm3d-btn alignment-wide" id="btn-alignment-chart">Read the chart under the rings</button>
+            <label class="alignment-switch"><input type="checkbox" id="alignment-noclock"> <span>Without the clock: he moves a ring only after I set one true</span></label>
+            <div class="monolith-feedback" id="alignment-rings-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="alignment-step" id="alignment-lift-step" data-calm-step data-calm-title="The Astrolabe" style="display: none;">
+            <div class="chasm3d-where">III · Three lines, one point. <strong>Press on the Astrolabe and draw it upward</strong>, and keep drawing: it is heavy.</div>
+            <button type="button" class="chasm3d-btn is-way alignment-wide" id="btn-alignment-lift">Hold to lift the Astrolabe</button>
+            <div class="monolith-feedback" id="alignment-lift-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="drw-done" id="alignment-victory" style="display: none;">
+            <div class="drw-done-title">✦ The Astrolabe is yours</div>
+            <div class="chasm-victory-text" id="alignment-victory-text"></div>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-alignment-reward">🏆 See your reward</button>
+          </div>
+          <button type="button" class="chasm3d-btn chasm3d-help" id="btn-alignment-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
+
+          <details class="chasm3d-laws">
+            <summary>The Astrolabe</summary>
+            <ul class="laby-rules">
+              <li>You are looking south, the way you came. North is cut into the frame at your side, east on your left.</li>
+              <li>Each ring has one mark. The frame round the rings is cut in degrees.</li>
+              <li>Inner ring · this tower · the plumb line. Set it first, or every bearing lies.</li>
+              <li>Middle ring · the Stage Tower · 354° North.</li>
+              <li>Outer ring · the Sandstone Sanctuary · its bearing is written on the mended chart.</li>
+              <li>The man in the mask moves one free ring at a time. Never the one in your hand, never the inner ring once it is level, never a ring with the pin through it.</li>
+              <li>Nothing can be lost: a ring he has moved can always be set again.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="chasm3d-howto" id="alignment3d-howto" hidden role="region" aria-label="How to play">
+        <div class="chasm3d-howto-card">
+          <div class="chasm3d-howto-count" id="alignment3d-howto-count">1 of 4</div>
+          <div class="chasm3d-howto-dots" id="alignment3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <section class="chasm3d-howto-page" data-page="0">
+            <h3>What you are doing</h3>
+            <p>The <strong>Astrolabe</strong> stands on the pedestal. Set its <strong>three rings true at the same moment</strong>, and it is yours.</p>
+            <p>The man in the mask will not speak and will not touch you. He only moves the rings.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="1" hidden>
+            <h3>The plumb line first</h3>
+            <ol class="chasm3d-howto-steps">
+              <li><strong>Hang a plumb-bob</strong> on the empty hook over the rings.</li>
+              <li>It swings. <strong>Press on it as it crosses the centre</strong>: a small light wakes there each time.</li>
+              <li>A miss costs nothing, and the centre grows wider.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="2" hidden>
+            <h3>Turn the rings</h3>
+            <ol class="chasm3d-howto-steps">
+              <li><strong>Press a ring and turn it round its centre.</strong> It follows your hand, and clicks at every degree.</li>
+              <li>Keys: <strong>1, 2, 3</strong> choose a ring, the <strong>arrows</strong> turn it one degree (<strong>Shift</strong>: five). The buttons in the panel do the same.</li>
+              <li>The bearings are on your page, <strong>“The Burnt Chart”</strong>, in the block “The Alignment”.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="3" hidden>
+            <h3>His hand, and the pin</h3>
+            <p>When <strong>his sand-glass</strong> runs out, his hand moves one free ring off its mark. You can always set it again.</p>
+            <p>An <strong>iron pin</strong> holds one ring. Drag it onto a ring that sits on its mark.</p>
+            <label class="alignment-switch"><input type="checkbox" id="alignment-noclock-howto"> <span>Play without the clock</span></label>
+          </section>
+          <div class="chasm3d-howto-nav">
+            <button type="button" class="chasm3d-btn" id="btn-alignment-howto-back">← Back</button>
+            <button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-alignment-howto-next">Next →</button>
+          </div>
+          <button type="button" class="chasm3d-howto-skip" id="btn-alignment-howto-skip">Skip, I know how to play</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       THE FOURTH DOOR (Tower I, the return · node 52) · the door of the Vault of the Grand Eclipse, and the Vault
+       At the foot of the gorge, under the first arch of the Southern Bridge, by the dry riverbed, at night, in snow. A lamp
+       hangs on an iron hook beside a bronze door with six rings and no keyhole. She knocks Aurelia's call on the bronze
+       (three short, a pause, two long), then turns the six rings by hand to her own name in the Order's numbers, read in
+       her own Ledger. Inside: the Book of Seekers, a letter, a sealed envelope, a new constellation, and the end of the
+       journey: "The Order thanks its Keeper." (hub/js/stations/s52-fourth-door.js)
+       =================================================================== -->
+  <div class="chasm-modal-backdrop is-peak-room" id="modal-fourth-door" data-peak-node="52" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="fourthdoor-modal-title">
+    <div class="chasm-workbench-window chasm3d-window fourthdoor3d-window">
+      <div class="map-frame-corner corner-tl"></div>
+      <div class="map-frame-corner corner-tr"></div>
+      <div class="map-frame-corner corner-bl"></div>
+      <div class="map-frame-corner corner-br"></div>
+
+      <div class="chasm-header-bar">
+        <div class="chasm-header-title-wrap">
+          <span class="chasm-header-icon">◐</span>
+          <div>
+            <div class="chasm-header-title" id="fourthdoor-modal-title">The Fourth Door</div>
+            <div class="chasm-header-subtitle" id="fourthdoor-modal-sub">Tower I · Under the first arch of the Southern Bridge · page “The Fourth Door”</div>
+          </div>
+        </div>
+        <button type="button" class="chasm-close-btn" id="btn-close-fourthdoor" title="Close" aria-label="Close The Fourth Door">✕</button>
+      </div>
+
+      <div class="chasm3d-body">
+        <div class="chasm3d-stage" id="fourthdoor3d-stage" tabindex="0" role="application" aria-label="The bronze door. Space knocks on it: tap for a short knock, hold for a long one. Then the left and right arrow keys choose a ring, the up and down arrow keys turn it one number, and Enter tries the door.">
+          <canvas id="fourthdoor3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
+          <div class="chasm3d-flat fourthdoor-flat" aria-hidden="true"></div>
+          <div class="chasm3d-hud">
+            <div class="chasm3d-status">
+              <div class="chasm3d-clock" id="fourthdoor3d-status">A lamp on an iron hook</div>
+            </div>
+            <div class="fourthdoor-call" id="fourthdoor-call" hidden aria-hidden="true">
+              <span class="fourthdoor-call-who" id="fourthdoor-call-who">Your knocks</span>
+              <span class="fourthdoor-call-marks" id="fourthdoor-call-marks"></span>
+            </div>
+            <div class="fourthdoor-plates" id="fourthdoor-plates" aria-hidden="true"></div>
+          </div>
+          <div class="chasm3d-subtitle" id="fourthdoor3d-subtitle" role="status" aria-live="polite"></div>
+          <div class="chasm3d-fade" id="fourthdoor3d-fade"></div>
+        </div>
+
+        <div class="chasm3d-panel" data-calm="✊|◎|◐|✦">
+          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice" id="fourthdoor-dispatch-text" role="status" aria-live="polite"></div>
+
+          <div class="fourthdoor-step" id="fourthdoor-call-step" data-calm-step data-calm-title="The call">
+            <div class="station-page-pill" id="fourthdoor-page-pill" hidden>Your page: <button type="button" class="journal-ref-pill fourthdoor-page-btn" id="btn-fourthdoor-page" aria-haspopup="dialog" title="See the printed page The Fourth Door"><span class="pill-icon">📖</span> The Fourth Door</button></div>
+            <div class="chasm3d-where">I · <strong>Knock on the bronze</strong> and answer Aurelia’s call. A short knock is a tap. A long knock is a knock you <strong>hold</strong> until the bronze hums.</div>
+            <div class="fourthdoor-knocks" id="fourthdoor-knocks" role="img" aria-label="No knock yet"></div>
+            <button type="button" class="chasm3d-btn is-way fourthdoor-wide" id="btn-fourthdoor-knock">✊ Knock · hold it for a long knock</button>
+            <button type="button" class="chasm3d-btn fourthdoor-wide" id="btn-fourthdoor-hum">Ask Aurelia to hum it again</button>
+            <div class="monolith-feedback" id="fourthdoor-call-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="fourthdoor-step" id="fourthdoor-rings-step" data-calm-step data-calm-title="The six rings" style="display: none;">
+            <div class="chasm3d-where">II · <strong>Press a ring and carry it round</strong>: it follows your hand and clicks at every number, from 1 to 26. Then press the <strong>◐</strong> above the rings to try the door.</div>
+            <div class="fourthdoor-aurelia">Aurelia: “The key is the one she answers to.”</div>
+            <div class="fourthdoor-picker" id="fourthdoor-picker" role="group" aria-label="The six rings. Choose one to turn it with the buttons below.">
+              <button type="button" class="fourthdoor-pick" data-ring="0" aria-pressed="true"><small>I</small><b>·</b></button>
+              <button type="button" class="fourthdoor-pick" data-ring="1" aria-pressed="false"><small>II</small><b>·</b></button>
+              <button type="button" class="fourthdoor-pick" data-ring="2" aria-pressed="false"><small>III</small><b>·</b></button>
+              <button type="button" class="fourthdoor-pick" data-ring="3" aria-pressed="false"><small>IV</small><b>·</b></button>
+              <button type="button" class="fourthdoor-pick" data-ring="4" aria-pressed="false"><small>V</small><b>·</b></button>
+              <button type="button" class="fourthdoor-pick" data-ring="5" aria-pressed="false"><small>VI</small><b>·</b></button>
+            </div>
+            <div class="fourthdoor-turns" role="group" aria-label="Turn the chosen ring, without dragging">
+              <button type="button" class="chasm3d-btn fourthdoor-key" id="btn-fourthdoor-down" aria-label="Turn the chosen ring back one number">‹ one back</button>
+              <button type="button" class="chasm3d-btn fourthdoor-key" id="btn-fourthdoor-up" aria-label="Turn the chosen ring on one number">one on ›</button>
+            </div>
+            <button type="button" class="chasm3d-btn is-way fourthdoor-wide" id="btn-fourthdoor-try">◐ Try the door</button>
+            <div class="monolith-feedback" id="fourthdoor-rings-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="fourthdoor-step" id="fourthdoor-book-step" data-calm-step data-calm-title="The Book of Seekers" style="display: none;">
+            <div class="chasm3d-where">III · On the lectern, <strong>the Book of Seekers</strong>, shut with a brass clasp. Three lines in it, and the last one is empty.</div>
+            <button type="button" class="chasm3d-btn is-way fourthdoor-wide" id="btn-fourthdoor-clasp">Open the clasp</button>
+            <button type="button" class="chasm3d-btn is-way fourthdoor-wide" id="btn-fourthdoor-sign" hidden>✒ Sign the last line</button>
+            <div class="monolith-feedback" id="fourthdoor-book-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="fourthdoor-step" id="fourthdoor-keep-step" data-calm-step data-calm-title="What the Vault keeps" style="display: none;">
+            <div class="chasm3d-where">IV · <strong>What the Vault keeps</strong>: a new figure in the sky of the ceiling, a line in the polished back of the Meridian Dial, and on the cedar shelf a letter and an envelope.</div>
+            <div class="fourthdoor-voices" id="fourthdoor-voices" aria-live="polite"></div>
+            <div class="fourthdoor-things" role="group" aria-label="What the Vault keeps">
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-letter">✉ The letter</button>
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-envelope">◐ The envelope</button>
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-sky">✦ The sky</button>
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-glass">◑ The glass</button>
+            </div>
+            <button type="button" class="chasm3d-btn is-way fourthdoor-wide" id="btn-fourthdoor-transmission" hidden>📻 Hermes’s last transmission</button>
+            <button type="button" class="chasm3d-btn is-way fourthdoor-wide" id="btn-fourthdoor-thanks" hidden>◐ The Order thanks its Keeper</button>
+            <div class="monolith-feedback" id="fourthdoor-keep-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="drw-done" id="fourthdoor-victory" style="display: none;">
+            <div class="drw-done-title">◐ The Vault of the Grand Eclipse</div>
+            <div class="chasm-victory-text" id="fourthdoor-victory-text"></div>
+            <div class="fourthdoor-things" role="group" aria-label="The Vault, as you left it">
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-m-letter">✉ The letter</button>
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-m-envelope">◐ The envelope</button>
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-m-sky">✦ The sky</button>
+              <button type="button" class="chasm3d-btn fourthdoor-thing" id="btn-fourthdoor-m-glass">◑ The glass</button>
+            </div>
+            <button type="button" class="chasm3d-btn fourthdoor-wide" id="btn-fourthdoor-m-transmission">📻 Hermes’s last transmission</button>
+            <button type="button" class="chasm3d-btn chasm3d-again" id="btn-fourthdoor-end">◐ The Order thanks its Keeper</button>
+          </div>
+          <button type="button" class="chasm3d-btn chasm3d-help" id="btn-fourthdoor-howto" aria-label="How to play: what everything on the screen means">📖 How to play</button>
+
+          <details class="chasm3d-laws">
+            <summary>The door</summary>
+            <ul class="laby-rules">
+              <li>A door of bronze in the rock of the gorge, under the first arch of the Southern Bridge. Six rings in a row, and no keyhole.</li>
+              <li>The rule of the founders: it does not open to a word, a number or a star. It opens to a name.</li>
+              <li>Each ring turns from 1 to 26 and clicks at every number. The number at its top, under the small gold mark, is the one it gives.</li>
+              <li>The rings carry no letters. The Order writes its letters as numbers, and your Cipher Ledger holds them.</li>
+              <li>Nothing breaks. A ring can be turned again as often as you like.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="chasm3d-howto" id="fourthdoor3d-howto" hidden role="region" aria-label="How to play">
+        <div class="chasm3d-howto-card">
+          <div class="chasm3d-howto-count" id="fourthdoor3d-howto-count">1 of 4</div>
+          <div class="chasm3d-howto-dots" id="fourthdoor3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <section class="chasm3d-howto-page" data-page="0">
+            <h3>What you are doing</h3>
+            <p>At the foot of the gorge, under the bridge, a <strong>door of bronze</strong> with six rings and no keyhole.</p>
+            <p>First it must hear the right knock. Then it must be told a name.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="1" hidden>
+            <h3>The call</h3>
+            <ol class="chasm3d-howto-steps">
+              <li><strong>Knock on the bronze</strong> with your hand: a tap is a short knock.</li>
+              <li><strong>Press and hold</strong> for a long knock: the bronze hums while you hold it.</li>
+              <li>Answer the call Aurelia hums. <strong>Space</strong> knocks too, and so does the button in the panel.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="2" hidden>
+            <h3>The six rings</h3>
+            <ol class="chasm3d-howto-steps">
+              <li><strong>Press a ring and carry it round</strong>, as you would turn a heavy dial. It clicks at every number.</li>
+              <li>The number under the small gold mark at its top is the one it gives. It is written again just below the ring.</li>
+              <li>Keys: <strong>← →</strong> choose a ring, <strong>↑ ↓</strong> turn it, <strong>Enter</strong> tries the door. Or press the <strong>◐</strong> above the rings.</li>
+            </ol>
+          </section>
+          <section class="chasm3d-howto-page" data-page="3" hidden>
+            <h3>Inside</h3>
+            <p>Whatever is inside is yours to look at. There is a <strong>book</strong> that asks for a signature: sign it with your finger or the mouse.</p>
+            <p>Take your time. Nothing in the Vault will close behind you.</p>
+          </section>
+          <div class="chasm3d-howto-nav">
+            <button type="button" class="chasm3d-btn" id="btn-fourthdoor-howto-back">← Back</button>
+            <button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-fourthdoor-howto-next">Next →</button>
+          </div>
+          <button type="button" class="chasm3d-howto-skip" id="btn-fourthdoor-howto-skip">Skip, I know how to play</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="./hub/js/hint-ladder.js"></script>
   <script src="./hub/js/gates-road.js"></script>
   <script src="./hub/js/stage-pause.js"></script>
+  <script src="./hub/js/peak-watch.js"></script>
   <script src="./hub/js/sheet-seals.js"></script>
   <script src="./hub/js/wire-script-monolith.js"></script>
   <script src="./hub/js/wire-script-bridge.js"></script>
   <script src="./hub/js/wire-script-tower.js"></script>
   <script src="./hub/js/wire-script-stage.js"></script>
   <script src="./hub/js/wire-script-mirror.js"></script>
+  <script src="./hub/js/wire-script-peaks.js"></script>
   <script src="./hub/js/wire-script-marches.js"></script>
   <script src="./hub/js/wire-ceremony.js"></script>
   <script src="./hub/js/hub-core.js"></script>
@@ -6134,6 +6732,7 @@
   <script src="./hub/js/reward-screen.js"></script>
   <script src="./hub/js/glyph-card.js"></script>
   <script src="./hub/js/stage-frame.js"></script>
+  <script src="./hub/js/tower-frame.js"></script>
   <script src="./hub/js/stations/s20-masks-gate.js"></script>
   <script src="./hub/js/stations/s21-camera-obscura.js"></script>
   <script src="./hub/js/stations/s22-whispering-gallery.js"></script>
@@ -6143,6 +6742,11 @@
   <script src="./hub/js/stations/s28-mirror-stage.js"></script>
   <script src="./hub/js/stations/s25-shadow-theatre.js"></script>
   <script src="./hub/js/stations/s26-hall-of-mirrors.js"></script>
+  <script src="./hub/js/stations/s29-cold-dome.js"></script>
+  <script src="./hub/js/stations/s30-burnt-chart.js"></script>
+  <script src="./hub/js/stations/s31b-bridge-memory.js"></script>
+  <script src="./hub/js/stations/s31-alignment.js"></script>
+  <script src="./hub/js/stations/s52-fourth-door.js"></script>
   <script src="./hub/js/sandstorm-lockdown.js"></script>
   <script src="./hub/js/previously.js"></script>
   <script src="./hub/js/field-journal.js"></script>

@@ -1,0 +1,114 @@
+/* Station 31 · The Alignment (Tower I, the return). The shared look of the 3D rooms lives in s10-chasm-walk.css and
+   calm-panel.css; here: the night blue and cold brass of the terrace, the read-out of the ring in hand, his sand-glass,
+   the loupe on the chart, the ghost hand, the three rings of the printed block, and the room's own stand-in for the memory. */
+#modal-alignment [hidden] { display: none !important; }
+#modal-alignment .chasm3d-window { background: #0a1020; border-color: #b08d3c; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.95), 0 0 36px rgba(90, 130, 220, 0.22); }
+#modal-alignment .chasm-header-bar { background: linear-gradient(180deg, rgba(18, 30, 60, 0.98), rgba(10, 16, 34, 0.98)); border-bottom-color: rgba(176, 141, 60, 0.5); }
+#modal-alignment .chasm-header-title { color: #f6dc9a; }
+#modal-alignment .chasm-header-subtitle { color: rgba(190, 210, 240, 0.78); }
+#modal-alignment .chasm3d-panel { background: linear-gradient(180deg, #0d162c, #090e1c); }
+#modal-alignment .chasm3d-hud { z-index: 3; }
+#modal-alignment .chasm3d-fade { background: #02030a; }
+#modal-alignment .chasm3d-stage { background: #03050c; outline: none; }
+#modal-alignment .chasm3d-stage:focus-visible { box-shadow: inset 0 0 0 2px rgba(246, 220, 154, 0.7); }
+#modal-alignment .chasm3d-canvas { cursor: default; touch-action: none; }
+#modal-alignment .chasm3d-canvas.is-grab { cursor: grab; }
+#modal-alignment .chasm3d-canvas.is-held { cursor: grabbing; }
+#modal-alignment .chasm3d-canvas.is-ring, #modal-alignment .chasm3d-canvas.is-turning {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 5a11 11 0 1 0 10.4 7.4' fill='none' stroke='%23120c04' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M16 5a11 11 0 1 0 10.4 7.4' fill='none' stroke='%23fde68a' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M21.5 11.5l5.4 1.5 1.3-5.6z' fill='%23fde68a' stroke='%23120c04' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") 16 16, alias;
+}
+#modal-alignment .calm-toast { bottom: auto; top: 12px; left: 12px; right: auto; transform: none; max-width: min(36%, 330px); text-align: left; }
+#modal-alignment .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { bottom: 54px; max-width: min(66%, 640px); font-size: 0.96rem; line-height: 1.3; padding: 6px 12px; }
+
+/* the read-out of the ring in hand: brass figures, drifting and pale while the plumb line is not set */
+#modal-alignment .alignment-readout {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
+  padding: 6px 16px; border-radius: 16px; background: rgba(8, 12, 24, 0.86); border: 1px solid rgba(176, 141, 60, 0.6);
+  color: #e6ecf8; font-family: 'Cinzel', serif; font-size: 1.02rem; font-weight: 600; letter-spacing: 0.04em; font-variant-numeric: tabular-nums;
+  transition: color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+#modal-alignment .alignment-readout.is-false { color: rgba(170, 190, 230, 0.75); border-style: dashed; }
+#modal-alignment .alignment-readout.is-set { color: #f6dc9a; }
+#modal-alignment .alignment-readout.is-true { color: #fde68a; border-color: #fde68a; box-shadow: 0 0 16px rgba(253, 230, 138, 0.45); }
+#modal-alignment .alignment-readout.is-true::after { content: ' · true'; }
+
+/* his sand-glass, so that it can be read on a small screen too: a thin ring that empties */
+#modal-alignment .alignment-glass { --k: 1; position: absolute; right: 12px; top: 12px; display: flex; align-items: center; gap: 8px; pointer-events: none;
+  padding: 5px 11px 5px 6px; border-radius: 16px; background: rgba(8, 12, 24, 0.8); border: 1px solid rgba(176, 141, 60, 0.45); color: #c8d4ea; font-family: 'Cinzel', serif; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; }
+#modal-alignment .alignment-glass i { width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(#e8c880 calc(var(--k) * 360deg), rgba(60, 70, 100, 0.6) 0); -webkit-mask: radial-gradient(circle, transparent 5px, #000 6px); mask: radial-gradient(circle, transparent 5px, #000 6px); }
+#modal-alignment .alignment-glass.is-down i { background: rgba(60, 70, 100, 0.6); }
+#modal-alignment .alignment-glass.is-down span::after { content: ' · laid down'; }
+
+/* the loupe on the mended chart */
+#modal-alignment .alignment-loupe { position: absolute; left: 12px; top: 118px; width: clamp(150px, 26%, 250px); pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 6px; animation: alignment-in 0.25s ease both; }
+#modal-alignment .alignment-loupe canvas { width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; display: block; border: 3px solid #b08d3c; box-shadow: 0 0 0 1px #2c1f0a, 0 0 0 5px rgba(60, 44, 16, 0.9), 0 8px 22px rgba(0, 0, 0, 0.7), inset 0 0 18px rgba(0, 0, 0, 0.35); background: #d6bd86; }
+#modal-alignment .alignment-loupe-tag { padding: 2px 9px; border-radius: 9px; background: rgba(8, 12, 24, 0.82); border: 1px solid rgba(176, 141, 60, 0.45); color: #f6dc9a; font-family: 'Cinzel', serif; font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+@keyframes alignment-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* the ghost hand that turns a ring, the first time */
+#modal-alignment .alignment-ghost { --press: 0; position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; will-change: transform, opacity; }
+#modal-alignment .alignment-ghost svg { position: absolute; left: -21px; top: -5px; width: 44px; height: auto; overflow: visible; fill: rgba(255, 248, 230, 0.94); stroke: #1a1408; stroke-width: 1.6; stroke-linejoin: round;
+  filter: drop-shadow(0 0 7px rgba(253, 230, 138, 0.75)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.6)); transform-origin: 21px 5px; transform: scale(calc(1.1 - 0.12 * var(--press))); }
+#modal-alignment .alignment-ghost i { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; border-radius: 50%; box-sizing: border-box; border: 2px solid rgba(253, 230, 138, 0.95); background: rgba(253, 230, 138, 0.16); opacity: var(--press); transform: scale(calc(1.5 - 0.5 * var(--press))); }
+#modal-alignment .alignment-ghost b { position: absolute; left: 0; top: 58px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border-radius: 10px; background: rgba(8, 12, 24, 0.84); border: 1px solid rgba(176, 141, 60, 0.5); color: #fde68a; font-family: 'Cinzel', serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1.2; }
+
+/* the panel: the three rings as the page gives them, the second way to turn them */
+#modal-alignment .alignment-table { display: grid; gap: 6px; margin: 8px 0; }
+#modal-alignment .alignment-row { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; text-align: left; min-height: 48px; padding: 7px 11px; border-radius: 11px; cursor: pointer;
+  border: 1px solid rgba(176, 141, 60, 0.38); background: rgba(12, 22, 46, 0.6); color: #e6ecf8; font-family: 'EB Garamond', Georgia, serif; touch-action: manipulation; }
+#modal-alignment .alignment-row b { font-family: 'Cinzel', serif; font-size: 0.82rem; font-weight: 600; color: #f6dc9a; letter-spacing: 0.03em; }
+#modal-alignment .alignment-row span { grid-column: 1 / -1; font-size: 0.94rem; line-height: 1.25; color: rgba(214, 226, 246, 0.9); }
+#modal-alignment .alignment-row em { grid-row: 1; grid-column: 2; font-style: normal; font-family: 'Cinzel', serif; font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; color: #9fb2dc; align-self: center; }
+#modal-alignment .alignment-row.is-on { border-color: #9ab8ff; box-shadow: inset 0 0 0 1px rgba(154, 184, 255, 0.5); }
+#modal-alignment .alignment-row.is-true { border-color: #fde68a; background: rgba(60, 48, 16, 0.5); }
+#modal-alignment .alignment-row.is-true em { color: #fde68a; }
+#modal-alignment .alignment-row.is-pinned em { color: #d0d8ea; }
+#modal-alignment .alignment-row:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
+#modal-alignment .alignment-turns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+#modal-alignment .alignment-key { min-height: 44px; padding: 0 4px; font-size: 0.82rem; white-space: nowrap; touch-action: manipulation; }
+#modal-alignment .alignment-wide { width: 100%; min-height: 44px; margin-top: 8px; touch-action: manipulation; }
+#modal-alignment .alignment-switch { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; min-height: 44px; padding: 6px 2px; font-family: 'EB Garamond', Georgia, serif; font-size: 0.94rem; line-height: 1.3; color: rgba(214, 226, 246, 0.9); cursor: pointer; }
+#modal-alignment .alignment-switch input { width: 20px; height: 20px; margin-top: 2px; accent-color: #c9a24a; flex: none; }
+#modal-alignment .monolith-feedback { min-height: 1.2em; margin-top: 8px; font-size: 0.9rem; line-height: 1.4; color: #c8d4ea; }
+#modal-alignment .monolith-feedback:empty { min-height: 0; margin-top: 0; }
+#modal-alignment .monolith-feedback.is-ok { color: #fde68a; }
+#modal-alignment .alignment-page-btn { cursor: pointer; font: inherit; }
+
+/* while the bridge memory itself is missing: white, three lines, and a way back */
+#modal-alignment .alignment-memory { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; background: #f4f1ea; opacity: 0; transition: opacity 0.9s ease; }
+#modal-alignment .alignment-memory.is-on { opacity: 1; }
+#modal-alignment .alignment-memory-lines { flex: none; max-width: 520px; text-align: center; }
+#modal-alignment .alignment-memory-lines p { margin: 0 0 14px; font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1.22rem; line-height: 1.45; color: #2a2620; opacity: 0; animation: alignment-in 1.2s ease forwards; }
+#modal-alignment .alignment-memory-lines p:nth-child(1) { animation-delay: 0.9s; }
+#modal-alignment .alignment-memory-lines p:nth-child(2) { animation-delay: 2.6s; }
+#modal-alignment .alignment-memory-lines p:nth-child(3) { animation-delay: 4.3s; }
+#modal-alignment .alignment-memory-back { flex: none; width: auto; min-height: 44px; padding: 0 18px; background: #1a2238; color: #f6dc9a; border-color: #b08d3c; opacity: 0; animation: alignment-in 1s 5.6s ease forwards; }
+
+/* without WebGL the terrace cannot be drawn: say so, plainly */
+#modal-alignment .alignment-flat { background: radial-gradient(circle at 50% 56%, #c9a24a 0 3%, #2a1c10 3.5% 9%, #b08d3c 9.5% 12%, #2a1c10 12.5% 16%, #b08d3c 16.5% 19%, #0a1020 20% 46%, #03050c 47%); }
+#modal-alignment .alignment-flat::after { content: 'The terrace needs WebGL to be drawn. Turn on graphics acceleration in your browser, or open the Hub in another one.'; position: absolute; left: 8%; right: 8%; bottom: 8%; padding: 10px 14px; border-radius: 10px; background: rgba(8, 12, 24, 0.86); border: 1px solid rgba(176, 141, 60, 0.5); color: #e6ecf8; font-size: 0.9rem; line-height: 1.4; text-align: center; }
+
+/* the reward: the rings come up, then the lines are drawn through them */
+.alignment-reward .alignment-rw-ring { opacity: 0; animation: alignment-in 0.6s var(--t, 0.6s) ease both; }
+.alignment-reward .alignment-rw-line { stroke-dasharray: 120; stroke-dashoffset: 120; animation: alignment-draw 1.1s var(--t, 1.2s) ease forwards; }
+.alignment-reward .rw-glyphbox { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; justify-items: center; }
+.alignment-reward .rw-glyphbox .rw-label { grid-column: 1 / -1; }
+@keyframes alignment-draw { to { stroke-dashoffset: 0; } }
+
+@media (max-width: 760px) {
+  #modal-alignment .alignment-readout { font-size: 0.8rem; padding: 5px 10px; bottom: 8px; left: auto; right: 8px; transform: none; max-width: 56%; overflow: hidden; text-overflow: ellipsis; }
+  #modal-alignment .chasm3d-status { max-width: 40%; }
+  #modal-alignment .chasm3d-clock { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  #modal-alignment .alignment-glass { right: 8px; top: 8px; }
+  #modal-alignment .alignment-glass span { display: none; }
+  #modal-alignment .alignment-glass { padding: 5px 6px; }
+  #modal-alignment .alignment-loupe { left: 8px; top: 96px; width: 140px; }
+  #modal-alignment .calm-toast { max-width: calc(100% - 64px); top: 6px; left: 6px; font-size: 0.8rem; line-height: 1.3; padding: 6px 10px; }
+  #modal-alignment .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { bottom: auto; top: 84px; max-width: 94%; font-size: 0.82rem; }
+  #modal-alignment .alignment-memory-lines p { font-size: 1.05rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-alignment .alignment-loupe, #modal-alignment .alignment-memory-lines p, #modal-alignment .alignment-memory-back { animation: none; opacity: 1; }
+  #modal-alignment .alignment-memory { transition: none; }
+  .alignment-reward .alignment-rw-ring, .alignment-reward .alignment-rw-line { animation: none; opacity: 1; stroke-dashoffset: 0; }
+}

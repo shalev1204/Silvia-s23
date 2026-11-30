@@ -147,6 +147,26 @@
           'At the top of the mountain someone is keeping the dome cold and waiting for the key. The road opens when the snow allows.'
         ]
       }
+    },
+    83: {
+      close: {
+        num: 'IX', title: 'Back to the Peaks', place: 'Tower I · The Alpine Observatory',
+        epilogue: [
+          'A dark dome lit by one star, carried from glass to glass to a cedar shelf that had waited fifty-five years.',
+          'A sky of September mended on the light table, with a bearing in the margin that nobody had ever checked.',
+          'Three lines that met on a frozen terrace, a bridge remembered at last, and a mask set down on an empty pedestal.',
+          'The Astrolabe is home, in the hands of the one it was waiting for.'
+        ],
+        prize: 'The Astrolabe'
+      },
+      open: {
+        num: 'X', title: 'The Fourth Door', place: 'Under the First Arch · The Vault of the Grand Eclipse',
+        prologue: [
+          'Down a stair cut in the rock, a lamp waits at every turn, moved ahead by a hand nobody saw.',
+          'At the foot of the gorge, under the first arch of the Southern Bridge, a door of bronze with six rings and no keyhole.',
+          'The founders shut it before Hermes or Aurelia was born. It does not open to a word, a number or a star.'
+        ]
+      }
     }
   };
 

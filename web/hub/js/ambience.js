@@ -73,6 +73,10 @@
         'modal-mirror-stage': { name: 'empty stage', drone: [0.05, 61.7, 92.5], drips: [0.03, 0.1], music: 'stage', track: 'mirror_stage' },
         'modal-shadow-theatre': { name: 'shadow theatre', drone: [0.04, 55, 82.4], drips: [0.03, 0.1], music: 'stage', track: 'shadow_theatre' },
         'modal-hall-of-mirrors': { name: 'hall of mirrors', drone: [0.045, 73.4, 110], drips: [0.04, 0.12], music: 'stage', track: 'hall_of_mirrors' },
+        'modal-cold-dome': { name: 'the cold dome', drone: [0.045, 61.7, 92.5], drips: [0.02, 0.08], music: 'night' },
+        'modal-burnt-chart': { name: 'chart room at night', drone: [0.045, 73.42, 110], drips: [0.02, 0.08], music: 'night' },
+        'modal-alignment': { name: 'terrace at night', drone: [0.035, 55, 82.41], music: 'night' },
+        'modal-fourth-door': { name: 'the vault of the grand eclipse', drone: [0.045, 65.41, 98], drips: [0.015, 0.06], music: 'night' },
         // Field Wire sits last so any open station modal keeps priority over the chat ambience
         'wire-ambient-probe': { name: 'the wire', wind: [0.13, 520, 0.7, 0.04], drone: [0.045, 73.42, 110], music: 'wireDawn' }
       };

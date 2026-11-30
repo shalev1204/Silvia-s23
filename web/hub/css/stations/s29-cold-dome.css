@@ -1,0 +1,141 @@
+/* Station 29 · The Cold Dome (Tower I, the return). The shared look of the 3D rooms lives in s10-chasm-walk.css;
+   here: the night blue and cold gold of the northern tower, the marks over the scene, the panel of the two parts. */
+#modal-cold-dome [hidden] { display: none !important; }
+#modal-cold-dome .colddome3d-window { background: #070b18; border-color: #b9974a; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.95), 0 0 36px rgba(96, 132, 220, 0.24); }
+#modal-cold-dome .chasm-header-bar { background: rgba(9, 15, 34, 0.98); }
+#modal-cold-dome .chasm3d-stage { background: #03050c; }
+#modal-cold-dome .chasm3d-panel { background: rgba(9, 14, 30, 0.82); border-color: rgba(185, 151, 74, 0.34); }
+#modal-cold-dome .chasm3d-hud { z-index: 3; }
+#modal-cold-dome .chasm3d-fade { background: #02030a; }
+#modal-cold-dome .chasm3d-canvas { cursor: default; touch-action: none; }
+#modal-cold-dome .chasm3d-stage[data-phase="room"] .chasm3d-canvas { cursor: move; }
+#modal-cold-dome .chasm3d-canvas.is-grab { cursor: grab; }
+#modal-cold-dome .chasm3d-canvas.is-held { cursor: grabbing; }
+#modal-cold-dome .chasm3d-status { background: rgba(6, 10, 24, 0.74); border: 1px solid rgba(185, 151, 74, 0.3); max-width: calc(100% - 24px); }
+#modal-cold-dome .chasm3d-clock { color: #dbe6ff; }
+#modal-cold-dome .chasm3d-subtitle.is-act { color: #e6eeff; background: rgba(5, 8, 20, 0.8); border-color: rgba(150, 178, 240, 0.3); }
+#modal-cold-dome .chasm3d-subtitle.is-act::before { color: #9db8f2; }
+#modal-cold-dome .colddome-flat { background: #03050c; }
+#modal-cold-dome .colddome-flat img { opacity: 0.4; }
+#modal-cold-dome .colddome-flat p { position: absolute; left: 8%; right: 8%; top: 16%; margin: 0; padding: 12px 16px; border-radius: 12px; color: #dbe3f6; font-size: 0.95rem; line-height: 1.5; text-align: center; background: rgba(6, 10, 24, 0.82); border: 1px solid rgba(185, 151, 74, 0.35); }
+
+/* what happens is said at the top of the scene, and a hand goes through it to the mirrors */
+#modal-cold-dome .calm-toast { top: 14px; bottom: auto; pointer-events: none; max-width: min(64%, 520px); background: rgba(6, 10, 24, 0.86); }
+
+/* ---- over the scene: the numerals of the stands, north, the burning-glass and its ring, the two finds ---- */
+#modal-cold-dome .colddome-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; }
+#modal-cold-dome .colddome-marks.is-on { opacity: 1; }
+#modal-cold-dome .colddome-marks > * { position: absolute; left: 0; top: 0; will-change: transform; }
+#modal-cold-dome .cd-mark {
+  display: none; min-width: 34px; height: 30px; padding: 0 7px; margin: 0; box-sizing: border-box; pointer-events: none;   /* a hand goes through the numeral to the mirror under it; the keyboard still reaches it */
+  border: 1px solid rgba(214, 178, 96, 0.8); border-radius: 15px; background: rgba(7, 11, 26, 0.82); color: #f1dca4;
+  font-family: 'Cinzel', serif; font-size: 0.86rem; font-weight: 700; letter-spacing: 0.04em; line-height: 28px; text-align: center;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6); transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+#modal-cold-dome .colddome-marks.is-room .cd-mark { display: block; }
+#modal-cold-dome .cd-mark.is-lit { color: #0a1024; background: radial-gradient(circle at 40% 30%, #ffffff, #cfe1ff 72%); border-color: #eaf2ff; box-shadow: 0 0 0 2px rgba(190, 214, 255, 0.4), 0 0 16px rgba(170, 204, 255, 0.95); }
+#modal-cold-dome .cd-mark.is-sel { outline: 2px solid #ffd27a; outline-offset: 2px; }
+#modal-cold-dome .cd-mark.is-cracked { border-style: dashed; color: #a9b3cc; }
+#modal-cold-dome .cd-mark.is-cracked.is-lit { color: #a9b3cc; background: rgba(7, 11, 26, 0.82); border-color: rgba(169, 179, 204, 0.8); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6); }
+#modal-cold-dome .cd-mark:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
+#modal-cold-dome .cd-north {
+  width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(214, 178, 96, 0.85); background: rgba(7, 11, 26, 0.8); color: #ffe2a0;
+  font-family: 'Cinzel', serif; font-size: 0.8rem; font-weight: 700; line-height: 24px; text-align: center; box-shadow: 0 0 10px rgba(255, 214, 120, 0.3);
+}
+#modal-cold-dome .cd-north::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 9px; background: rgba(214, 178, 96, 0.85); }
+#modal-cold-dome .cd-glass { display: none; width: 44px; height: 44px; }
+#modal-cold-dome .colddome-marks.is-room .cd-glass { display: block; }
+#modal-cold-dome .cd-glass svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+#modal-cold-dome .cd-ring-bg { fill: none; stroke: rgba(255, 226, 160, 0.45); stroke-width: 2; stroke-dasharray: 2.5 3; }
+#modal-cold-dome .cd-ring { fill: none; stroke: #fff2c8; stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 5px rgba(255, 226, 160, 0.95)); }
+#modal-cold-dome .cd-glass b {
+  position: absolute; left: 50%; top: -8px; transform: translate(-50%, -100%); white-space: nowrap; padding: 3px 9px; border-radius: 10px;
+  background: rgba(7, 11, 26, 0.82); border: 1px solid rgba(214, 178, 96, 0.55); color: #f1dca4;
+  font-family: 'Cinzel', serif; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1.2;
+}
+#modal-cold-dome .cd-glass.is-edge b { left: auto; right: 4px; transform: translate(0, -100%); }
+#modal-cold-dome .cd-glass.is-hot b { color: #1a1206; background: #ffe6a0; border-color: #fff2c8; box-shadow: 0 0 16px rgba(255, 214, 120, 0.9); }
+#modal-cold-dome .colddome-marks.is-room .cd-glass.is-done { display: none; }
+#modal-cold-dome .cd-find {
+  display: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; pointer-events: auto; cursor: help;
+}
+#modal-cold-dome .colddome-marks.is-room .cd-find { display: block; }
+#modal-cold-dome .cd-find i { display: block; font-style: normal; font-size: 0.95rem; line-height: 44px; text-align: center; color: #cfe1ff; text-shadow: 0 0 8px rgba(170, 204, 255, 0.9); animation: colddome-glint 3.4s ease-in-out infinite; }
+#modal-cold-dome .cd-find:hover i, #modal-cold-dome .cd-find:focus-visible i { animation: none; opacity: 1; transform: scale(1.35); color: #ffffff; }
+#modal-cold-dome .cd-find:focus-visible { outline: 2px solid #ffd27a; outline-offset: -8px; }
+#modal-cold-dome .cd-find.is-found i { animation: none; opacity: 0.55; color: #ffe2a0; text-shadow: none; }
+@keyframes colddome-glint { 0%, 62%, 100% { opacity: 0.12; transform: scale(0.8); } 76% { opacity: 0.95; transform: scale(1.2); } }
+#modal-cold-dome .chasm3d-stage.is-flat .colddome-marks, #modal-cold-dome .chasm3d-stage.is-cine .colddome-marks,
+#modal-cold-dome .chasm3d-stage.is-flat .colddome-ghost, #modal-cold-dome .chasm3d-stage.is-flat .colddome-planbtn { display: none; }
+
+/* the button that looks straight down, so the room lies as the page draws it */
+#modal-cold-dome .colddome-planbtn {
+  position: absolute; right: 12px; top: 12px; z-index: 2; pointer-events: auto; min-height: 44px; padding: 0 14px; border-radius: 22px; white-space: nowrap; cursor: pointer;
+  border: 1px solid rgba(214, 178, 96, 0.7); background: rgba(7, 11, 26, 0.86); color: #f1dca4;
+  font-family: 'Cinzel', serif; font-size: 0.76rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+#modal-cold-dome .colddome-planbtn:hover { background: rgba(26, 38, 78, 0.95); }
+#modal-cold-dome .colddome-planbtn[aria-pressed="true"] { color: #0a1024; background: #f1dca4; }
+#modal-cold-dome .colddome-planbtn:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
+
+/* the ghost hand that shows the push on the dome, and the turn of a mirror, the first time */
+#modal-cold-dome .colddome-ghost { --press: 0; position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; will-change: transform, opacity; }
+#modal-cold-dome .colddome-ghost svg {
+  position: absolute; left: -21px; top: -5px; width: 44px; height: auto; overflow: visible;
+  fill: rgba(240, 246, 255, 0.95); stroke: #0a1024; stroke-width: 1.6; stroke-linejoin: round;
+  filter: drop-shadow(0 0 7px rgba(170, 204, 255, 0.8)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.6));
+  transform-origin: 21px 5px; transform: scale(calc(1.1 - 0.12 * var(--press)));
+}
+#modal-cold-dome .colddome-ghost i {
+  position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid rgba(207, 225, 255, 0.95); background: rgba(207, 225, 255, 0.16); opacity: var(--press); transform: scale(calc(1.5 - 0.5 * var(--press)));
+}
+#modal-cold-dome .colddome-ghost b {
+  position: absolute; left: 0; top: 56px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border-radius: 10px;
+  background: rgba(7, 11, 26, 0.84); border: 1px solid rgba(214, 178, 96, 0.5); color: #f1dca4;
+  font-family: 'Cinzel', serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1.2;
+}
+
+/* ---- the panel ---- */
+#modal-cold-dome .colddome-step { display: flex; flex-direction: column; gap: 9px; }
+#modal-cold-dome .colddome-step .chasm3d-where { margin: 0; font-size: 0.88rem; line-height: 1.5; color: #dbe3f6; }
+#modal-cold-dome .colddome-step .chasm3d-where strong { color: #f1dca4; }
+#modal-cold-dome .colddome-row { display: flex; gap: 8px; margin: 0; }
+#modal-cold-dome .colddome-row .chasm3d-btn { flex: 1 1 0; min-height: 44px; }
+#modal-cold-dome .colddome-turns .chasm3d-btn { font-size: 1.15rem; }
+#modal-cold-dome .colddome-turns .colddome-fine { flex: 0.6 1 0; }
+#modal-cold-dome .colddome-picks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+#modal-cold-dome .colddome-pick {
+  min-height: 44px; padding: 0; border-radius: 10px; cursor: pointer; border: 1px solid rgba(214, 178, 96, 0.45); background: rgba(12, 18, 40, 0.8); color: #d9c48e;
+  font-family: 'Cinzel', serif; font-size: 0.82rem; font-weight: 700;
+}
+#modal-cold-dome .colddome-pick.is-lit { color: #eaf2ff; border-color: rgba(190, 214, 255, 0.85); box-shadow: inset 0 0 10px rgba(150, 190, 255, 0.4); }
+#modal-cold-dome .colddome-pick.is-on { color: #0a1024; background: #f1dca4; border-color: #fff2c8; }
+#modal-cold-dome .colddome-pick:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
+#modal-cold-dome .colddome-chain { min-height: 1.3em; font-family: 'Cinzel', serif; font-size: 0.8rem; letter-spacing: 0.03em; color: #cfe1ff; }
+#modal-cold-dome .colddome-chain:empty { display: none; }
+#modal-cold-dome .colddome-page-row { font-size: 0.8rem; color: #b9c3dc; }
+#modal-cold-dome .colddome-page-btn { min-height: 34px; margin-left: 4px; padding: 3px 12px; border-radius: 16px; cursor: pointer; border: 1px solid rgba(214, 178, 96, 0.55); background: rgba(12, 18, 40, 0.8); color: #f1dca4; font-family: 'Cinzel', serif; font-size: 0.78rem; }
+#modal-cold-dome .monolith-feedback { min-height: 1.2em; font-size: 0.88rem; color: #c9d3ea; }
+#modal-cold-dome .monolith-feedback:empty { min-height: 0; }
+#modal-cold-dome .monolith-feedback.is-ok { color: #bbf7d0; }
+#modal-cold-dome .monolith-feedback.is-error { color: #fecaca; }
+#modal-cold-dome .colddome-relic-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; margin: 8px 0 10px; font-size: 0.84rem; line-height: 1.45; color: #dbe3f6; }
+#modal-cold-dome .colddome-relic-img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(214, 178, 96, 0.5); }
+#modal-cold-dome .colddome-relic-name { display: block; font-family: 'Cinzel', serif; color: #f1dca4; }
+.colddome-reward .colddome-rw-way { stroke-dasharray: 1; stroke-dashoffset: 1; animation: colddome-way 2.4s ease-out 1.2s forwards; filter: drop-shadow(0 0 3px rgba(170, 204, 255, 0.9)); }
+@keyframes colddome-way { to { stroke-dashoffset: 0; } }
+.colddome-page-viewer { z-index: 12000; }
+
+@media (max-width: 760px) {
+  #modal-cold-dome .colddome-planbtn { right: 8px; top: 8px; padding: 0 11px; font-size: 0.7rem; }
+  #modal-cold-dome .cd-mark { min-width: 30px; height: 26px; line-height: 24px; font-size: 0.78rem; }
+  #modal-cold-dome .cd-glass b { font-size: 0.64rem; }
+  #modal-cold-dome .calm-toast { max-width: 92%; top: 8px; font-size: 0.84rem; padding: 7px 12px; }
+  #modal-cold-dome .chasm3d-stage[data-phase="room"] .calm-toast { top: 58px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-cold-dome .colddome-marks, #modal-cold-dome .cd-mark { transition: none; }
+  #modal-cold-dome .cd-find i { animation: none; opacity: 0.7; }
+  .colddome-reward .colddome-rw-way { animation: none; stroke-dashoffset: 0; }
+}

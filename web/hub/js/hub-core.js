@@ -1270,6 +1270,22 @@
           complete() { (r.complete || []).forEach((kv) => set(kv[0], kv[1])); set(r.flag, 'true'); },
           reset() { dels([r.flag, 'order_stage_pause_skipped_' + (r.node + 1), 'order_speaker_line_' + (r.node + 1)].concat(r.keys || [])); }
         })));
+        // Tower I, the return (Stations 29 to 31 and the Fourth Door) for the tester, as the rooms of Tower III above
+        const PEAK_TESTER_ROOMS = [
+          { id: 's29', station: 29, node: 49, label: 'The Cold Dome', flag: 'order_cold_dome_completed', complete: [['order_cold_dome_slit', 'true'], ['order_cold_dome_stats', '{"turns":4,"deaths":0,"way":["I","IV","VII","V"]}'], ['order_glyph_a', 's29']],
+            keys: ['order_cold_dome_slit', 'order_cold_dome_mirrors', 'order_cold_dome_finds', 'order_cold_dome_stats', 'order_cold_dome_lamp', 'order_cold_dome_howto', 'order_cold_dome_cine_intro', 'order_cold_dome_gesture_seen', 'order_cold_dome_dome_pushed', 'order_glyph_a'] },
+          { id: 's30', station: 30, node: 50, label: 'The Burnt Chart', flag: 'order_burnt_chart_completed', complete: [['order_burnt_chart_placed', '["polaris","vega","deneb","altair","arcturus","aldebaran","plough","cass"]'], ['order_burnt_chart_cine_intro', 'seen'], ['order_burnt_chart_howto', 'seen'], ['order_burnt_chart_gesture_seen', 'true'], ['order_glyph_e', 's30']],
+            keys: ['order_burnt_chart_placed', 'order_burnt_chart_wrong_rests', 'order_burnt_chart_spectacles', 'order_burnt_chart_howto', 'order_burnt_chart_cine_intro', 'order_burnt_chart_gesture_seen', 'order_glyph_e'] },
+          { id: 's31', station: 31, node: 51, label: 'The Alignment', flag: 'order_alignment_completed', complete: [['order_alignment_plumb', 'still'], ['order_alignment_dial', 'set'], ['order_alignment_pin_out', 'true'], ['order_alignment_pin', 'middle'], ['order_alignment_first_pin', 'middle'], ['order_alignment_memory', 'seen'], ['order_bridge_memory', 'seen'], ['order_alignment_discs', 'joined'], ['order_alignment_last_move', 'done'], ['order_alignment_cine_intro', 'seen'], ['order_alignment_howto', 'seen'], ['order_alignment_gesture_seen', 'true'], ['order_glyph_o', 's31'], ['order_glyph_t', 's31']],
+            keys: ['order_alignment_plumb', 'order_alignment_dial', 'order_alignment_pin', 'order_alignment_pin_out', 'order_alignment_first_pin', 'order_alignment_memory', 'order_alignment_memory_throws', 'order_alignment_discs', 'order_alignment_last_move', 'order_alignment_moves', 'order_alignment_misses', 'order_alignment_noclock', 'order_alignment_lent', 'order_alignment_howto', 'order_alignment_cine_intro', 'order_alignment_gesture_seen', 'order_bridge_memory', 'order_glyph_o', 'order_glyph_t'] },
+          { id: 's52', tag: 'Tower I', station: 32, node: 52, label: 'The Fourth Door', flag: 'order_fourth_door_completed', complete: [['order_fourth_door_called', 'true'], ['order_vault_opened', 'true'], ['order_fourth_door_cine_intro', 'seen'], ['order_fourth_door_cine_open', 'seen'], ['order_fourth_door_howto', 'seen'], ['order_fourth_door_gesture_seen', 'true']],
+            keys: ['order_fourth_door_called', 'order_vault_opened', 'order_fourth_door_cine_intro', 'order_fourth_door_cine_open', 'order_fourth_door_howto', 'order_fourth_door_gesture_seen', 'order_fourth_door_rings', 'order_fourth_door_tries', 'order_vault_clasp', 'order_vault_tone', 'order_vault_signature', 'order_game_finished_at'] }
+        ];
+        PEAK_TESTER_ROOMS.forEach((r) => GAMES.push({
+          id: r.id, tag: r.tag || 'Station ' + r.station, label: r.label + ' · Tower I', flag: r.flag, built: true,
+          complete() { (r.complete || []).forEach((kv) => set(kv[0], kv[1])); set(r.flag, 'true'); },
+          reset() { dels([r.flag, 'order_peak_won_at_' + r.node, 'order_peak_watch_skipped_' + (r.node + 1)].concat(r.keys || [])); }
+        }));
         // A reset game also forgets the hints its puzzles had climbed to (hub/js/hint-ladder.js)
         const HINT_PREFIX = { cairn1: 'cairn1-', chasm: 's10-', playa: 's11-', lexicon: 's12-', clepsydra: 's13-' };
         GAMES.forEach((g) => {
@@ -1285,10 +1301,11 @@
 
         // Where the Hermes chat should stand for the games that are done
         function syncWire(direction) {
+          const p52 = isDone('s52'), p31 = isDone('s31'), p30 = isDone('s30'), p29 = isDone('s29');
           const a28 = isDone('s28'), a27 = isDone('s27'), a26 = isDone('s26'), a25 = isDone('s25'), a24 = isDone('s24'), a23 = isDone('s23');
           const a22 = isDone('s22'), a21 = isDone('s21'), a20 = isDone('s20'), a19 = isDone('s19'), a18 = isDone('s18'), a17 = isDone('s17'), c4 = isDone('s16'), lab = isDone('s15'), m = isDone('s14'), g = isDone('gates'), c = isDone('clepsydra'), l = isDone('lexicon'), ch = isDone('chasm'), p = isDone('playa'), k = isDone('cairn1');
-          const floor = a28 ? 67 : a27 ? 63 : a26 ? 59 : a25 ? 55 : a24 ? 51 : a23 ? 47 : a22 ? 43 : a21 ? 39 : a20 ? 35 : a19 ? 31 : a18 ? 27 : a17 ? 23 : c4 ? 19 : lab ? 15 : m ? 11 : g ? 10 : c ? 8 : l ? 6 : (ch || k || p) ? 4 : 0;
-          const cap = a28 ? 68 : a27 ? 66 : a26 ? 62 : a25 ? 58 : a24 ? 54 : a23 ? 50 : a22 ? 46 : a21 ? 42 : a20 ? 38 : a19 ? 32 : a18 ? 30 : a17 ? 26 : c4 ? 22 : lab ? 18 : m ? 14 : g ? 10 : c ? 9 : l ? 6 : 4;   // until the Lexicon is read, the chat stays on the road of the Chasm and the salt (step 4)
+          const floor = p52 ? 85 : p31 ? 81 : p30 ? 77 : p29 ? 73 : a28 ? 67 : a27 ? 63 : a26 ? 59 : a25 ? 55 : a24 ? 51 : a23 ? 47 : a22 ? 43 : a21 ? 39 : a20 ? 35 : a19 ? 31 : a18 ? 27 : a17 ? 23 : c4 ? 19 : lab ? 15 : m ? 11 : g ? 10 : c ? 8 : l ? 6 : (ch || k || p) ? 4 : 0;
+          const cap = p52 ? 86 : p31 ? 82 : p30 ? 78 : p29 ? 74 : a28 ? 72 : a27 ? 66 : a26 ? 62 : a25 ? 58 : a24 ? 54 : a23 ? 50 : a22 ? 46 : a21 ? 42 : a20 ? 38 : a19 ? 32 : a18 ? 30 : a17 ? 26 : c4 ? 22 : lab ? 18 : m ? 14 : g ? 10 : c ? 9 : l ? 6 : 4;   // until the Lexicon is read, the chat stays on the road of the Chasm and the salt (step 4)
           let step = parseInt(get('order_field_wire_step') || '0', 10) || 0;
           step = direction === 'complete' ? Math.max(step, floor) : Math.min(step, cap);
           set('order_field_wire_step', String(step));
@@ -1316,9 +1333,10 @@
           s21: { wire: 38, node: 41 },
           s22: { wire: 42, node: 42 },
           s23: { wire: 46, node: 43 }, s24: { wire: 50, node: 44 }, s25: { wire: 54, node: 45 },
-          s26: { wire: 58, node: 46 }, s27: { wire: 62, node: 47 }, s28: { wire: 66, node: 48 }
+          s26: { wire: 58, node: 46 }, s27: { wire: 62, node: 47 }, s28: { wire: 66, node: 48 },
+          s29: { wire: 72, node: 49, walk: 'order_peaks_march_bypassed' }, s30: { wire: 76, node: 50 }, s31: { wire: 80, node: 51 }, s52: { wire: 84, node: 52 }
         };
-        const WALKS = ['order_clepsydra_march_bypassed', 'order_gates_march_bypassed', 'order_chasm_march_bypassed', 'order_playa_march_bypassed', 'order_lexicon_march_bypassed', 'order_monolith_march_bypassed', 'order_labyrinth_march_bypassed', 'order_cairn4_march_bypassed', 'order_cairn5_march_bypassed', 'order_stele_march_bypassed', 'order_oracle_stair_bypassed', 'order_masks_march_bypassed'];
+        const WALKS = ['order_clepsydra_march_bypassed', 'order_gates_march_bypassed', 'order_chasm_march_bypassed', 'order_playa_march_bypassed', 'order_lexicon_march_bypassed', 'order_monolith_march_bypassed', 'order_labyrinth_march_bypassed', 'order_cairn4_march_bypassed', 'order_cairn5_march_bypassed', 'order_stele_march_bypassed', 'order_oracle_stair_bypassed', 'order_masks_march_bypassed', 'order_peaks_march_bypassed'];
 
         // Puts the Hermes chat exactly at `step`: the replies before it are kept (first reply if none was saved)
         function setWire(step) {
@@ -2499,6 +2517,45 @@
                 btnDisabled: true,
                 action: () => null
               };
+            };
+          });
+          return cards;
+        })(),
+        // Tower I, the return · Stations 29–31 and the last door (nodes 49–52; assets/js/tower-dome.js). A built room adds to its card through PEAK_CARDS.
+        ...(() => {
+          const cards = {};
+          const teasers = {
+            49: ['27A', 'The Cold Dome', 'Hermes’s own observatory, dark and cold. The mirrors are turned to the wall, but the slit still opens to the north.', [{ icon: '📖', label: 'Journal page “The Cold Dome”', desc: 'The plan of the room' }]],
+            50: ['28A', 'The Burnt Chart', 'A chart Aurelia carried out of the fire, broken in eight, and a table of light to mend it on.', [{ icon: '📖', label: 'Journal page “The Burnt Chart”', desc: 'Six stars and their neighbours' }]],
+            51: ['28A', 'The Burnt Chart', 'Three rings, one for each tower. Someone is waiting on the terrace beside them.', [{ icon: '📖', label: 'Journal page “The Burnt Chart”', desc: 'The three rings' }]],
+            52: ['28B', 'The Fourth Door', 'A door with six rings and no keyhole.', [{ icon: '📖', label: 'Journal page “The Fourth Door”', desc: 'The last page of the journal' }]]
+          };
+          (window.TowerDome ? window.TowerDome.rooms : []).forEach((room) => {
+            const node = room.node;
+            cards[node] = () => {
+              const D = window.TowerDome, s = D.state(node), t = teasers[node];
+              const tester = typeof window.isAdminTester === 'function' && window.isAdminTester();
+              const built = window.PEAK_CARDS && typeof window.PEAK_CARDS[node] === 'function' ? (window.PEAK_CARDS[node]() || {}) : {};
+              const open = () => (typeof (window.PEAK_OPENERS || {})[node] === 'function' ? window.PEAK_OPENERS[node]() : (window.showDesertToast && window.showDesertToast(room.room + ': Hermes has not reached it yet.')));
+              const card = {
+                badge: (room.station ? 'STATION ' + room.station : 'THE LAST DOOR') + ' // THE RETURN',
+                status: s === 'won' ? (built.status || 'WON ✓') : D.line(room).toUpperCase() + ' ✦',
+                statusClass: s === 'won' ? 'status-done-badge' : 'status-live-badge',
+                title: built.title || room.room,
+                thumb: built.thumb || './assets/thumbnails/chronicle_station8_locked.webp',
+                lore: (s === 'won' && built.note) || built.sub || t[2],
+                rewards: built.rewards || t[3],
+                btnText: s === 'won' ? 'Go back in ➔' : s === 'open' ? '✦ ENTER ➔' : '🔒 ' + D.line(room),
+                btnDisabled: !(s === 'won' || s === 'open'),
+                action: s === 'won' || s === 'open' ? open : () => null
+              };
+              if (tester && card.btnDisabled) {
+                card.btnText = '⏩ Tester: open it now'; card.btnDisabled = false;
+                card.action = () => { if (window.EclipsePeakWatch) window.EclipsePeakWatch.skip(node); if (window.EclipseSheetSeals && window.EclipseSheetSeals.skip) window.EclipseSheetSeals.skip(node); return open(); };
+              }
+              if (s === 'seal') card.lore = t[2] + ' Its door opens with the seal printed on “' + t[1] + '”. Scan it with your camera.';
+              if (s === 'watch') card.lore = t[2] + ' Hermes and Aurelia are keeping watch in the cold: ' + D.line(room).toLowerCase() + '.';
+              return card;
             };
           });
           return cards;
@@ -6380,6 +6437,285 @@
           step: 68,
           completed: true,
           hermesFinal: "We sleep under the whole mirror. Fragment IX is set: nine of nine. At first light we turn north, toward Tower I."
+        },
+        {
+          // Tower I, the return (texts in wire-script-peaks.js): dawn at Tower III, the white dove, north on 354°
+          step: 69,
+          hermesInitial: "…",
+          choices: [
+            {
+              id: "choice-69-north",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-69-lead",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-69-arm",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          // the climb up the Chasm Pass (march leg 70, three hours): the dove comes back, the package under the stone
+          step: 70,
+          completed: true,
+          hermesFinal: "…"
+        },
+        {
+          // Station 29: the observatory at dusk, the mirrors turned to the wall, the lamp on the terrace
+          step: 71,
+          hermesInitial: "…",
+          choices: [
+            {
+              id: "choice-71-turn",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-71-house",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-71-aurelia",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          // the way in: the crank and the first mirror
+          step: 72,
+          completed: true,
+          hermesFinal: "…"
+        },
+        {
+          // Station 29 debrief: the cedar shelf opens, the chart case, a blue thumbprint
+          step: 73,
+          hermesInitial: "…",
+          choices: [
+            {
+              id: "choice-73-stair",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-73-sit",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-73-dome",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          // the watch: two hours at the foot of the terrace stair
+          step: 74,
+          completed: true,
+          hermesFinal: "…"
+        },
+        {
+          // Station 30: who opens the case (she, Hermes or Aurelia)
+          step: 75,
+          hermesInitial: "…",
+          choices: [
+            {
+              id: "choice-75-silvia",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-75-hermes",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-75-aurelia",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          // the way in: eight pieces on the light table
+          step: 76,
+          completed: true,
+          hermesFinal: "…"
+        },
+        {
+          // Station 30 debrief: the sky of the vow mended, 41° in the margin
+          step: 77,
+          hermesInitial: "…",
+          choices: [
+            {
+              id: "choice-77-sums",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-77-date",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-77-moment",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          // the watch: three hours, the lamp on the terrace
+          step: 78,
+          completed: true,
+          hermesFinal: "…"
+        },
+        {
+          // Station 31: the terrace, the Astrolabe and the man in the mask
+          step: 79,
+          hermesInitial: "…",
+          choices: [
+            {
+              id: "choice-79-walk",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-79-speak",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-79-aurelia",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          // the way in: the line goes quiet
+          step: 80,
+          completed: true,
+          hermesFinal: "…"
+        },
+        {
+          // Station 31 debrief: the bridge of 1971, the two discs, the Astrolabe in her hands
+          step: 81,
+          hermesInitial: "…",
+          choices: [
+            {
+              id: "choice-81-yours",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-81-thanks",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-81-mask",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          // the mask set down, the note inside it, and the notebook of the clues (the reveal); then the watch
+          step: 82,
+          completed: true,
+          hermesFinal: "…"
+        },
+        {
+          // down into the gorge: the lamp on its hook, the door under the first arch of the Southern Bridge
+          step: 83,
+          hermesInitial: "…",
+          choices: [
+            {
+              id: "choice-83-knock",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-83-lamp",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-83-aurelia",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          // the way in: the door and the lamp
+          step: 84,
+          completed: true,
+          hermesFinal: "…"
+        },
+        {
+          // inside the Vault of the Grand Eclipse
+          step: 85,
+          hermesInitial: "…",
+          choices: [
+            {
+              id: "choice-85-thanks",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-85-now",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            },
+            {
+              id: "choice-85-book",
+              text: "…",
+              silviaMsg: "…",
+              hermesReply: "…"
+            }
+          ]
+        },
+        {
+          // the last words on the wire: the Order thanks its Keeper
+          step: 86,
+          completed: true,
+          hermesFinal: "…"
         }
       ];
 
@@ -7031,6 +7367,62 @@
           category: "Tower III",
           group: "stage",
           answer: "A man in a dark cloak, seen from behind. He walked from pane to pane a stretch ahead of me, east, then north, then along the north wall to the mirrored alcove, and there he was gone. He never turned round. There was nobody in the corridor at all. At the threshold of the chamber he had left a golden feather, the twin of yours. I do not know who he is. I know he did us no harm."
+        },
+        {
+          id: "inq-dome-twice",
+          title: "Why does the beam turn twice as fast as the mirror?",
+          category: "Tower I",
+          group: "peaks",
+          answer: "Because light leaves a mirror at the same angle at which it came. Turn the glass by one degree, and the light arrives one degree steeper and leaves one degree steeper: two degrees in all. Every surveyor of the Order learns it the first week, and forgets it the first night at the instrument. Aurelia says I used to tell her so at breakfast: a mirror gives back twice what you turn it. So turn it gently."
+        },
+        {
+          id: "inq-dome-shelf",
+          title: "What was in the chart shelf?",
+          category: "Tower I",
+          group: "peaks",
+          answer: "One thing that matters: the chart case. Tin, with brass caps and a leather strap, scorched along one side. Aurelia carried it out of the fire in 1971, and it has stood behind the burning-glass ever since. The shelf was made to open to light and to nothing else, so that no hand in a hurry could ever open it. The Ashes tried iron, and the marks are on the door. You tried a star."
+        },
+        {
+          id: "inq-chart-studs",
+          title: "Why six studs, and why these six stars?",
+          category: "Tower I",
+          group: "peaks",
+          answer: "Because the Astrolabe measures six stars by itself, Silvia, and no more: Polaris, Vega, Deneb, Altair, Arcturus, Aldebaran. The founders set one brass stud in the light table for each, so that any chart of the northern sky could be laid true in the dark. A chart with a pin-hole through each of the six sits on the studs like a coat on its pegs. The names on this one were burnt away, so we know each star as sailors do, by its neighbours."
+        },
+        {
+          id: "inq-chart-night",
+          title: "What night does the chart show?",
+          category: "Tower I",
+          group: "peaks",
+          answer: "The evening of the twenty-third of September 1970. I gave Aurelia the disc that night, on the terrace, and she drew the sky before she slept, so that neither of us could say afterwards that it had been cloudy. She ground the ink herself. In the fire of 1971 she went back for the chart case and for nothing else."
+        },
+        {
+          id: "inq-align-plumb",
+          title: "Why must the plumb line be set first?",
+          category: "Tower I",
+          group: "peaks",
+          answer: "Because a bearing is an angle on a level plate, Silvia, and a plate is only level when something tells it where down is. The founders hung a bob over the centre of the Astrolabe for that. While it swings, the inner ring rocks on its pivots and every number on the frame is a little wrong, and wrong differently each moment. Still the bob and this tower is set: one line of the three, the one that goes straight down. The other two can only be trusted after it."
+        },
+        {
+          id: "inq-align-mask",
+          title: "Why did he move the rings, and never touch us?",
+          category: "Tower I",
+          group: "peaks",
+          answer: "I have asked myself that every hour since. He had the Astrolabe for a season and could have kept it, or thrown it into the gorge. He set it on my pedestal instead, lit a lamp so that we would find it, and waited. He moved one ring at a time, slowly, so that you could see his hand. That is not how a thief behaves, Silvia. That is how an examiner behaves. One of his notes said the fourth door yields to no one but the key. I think he wanted to see the key turn."
+        },
+        {
+          id: "inq-door-name",
+          title: "Why does the door open to a name?",
+          category: "Tower I",
+          group: "peaks",
+          answer: "Because a word can be overheard, Silvia, a number can be stolen and a star can be found in any almanac. The founders wanted a door that only the next keeper could open, and they did not know yet who that would be. So they wrote it in the Order's numbers and left the rings blank. For fifty-five years I believed the name was lost. Aurelia says it was never lost. It was only waiting to be born."
+        },
+        {
+          id: "inq-door-book",
+          title: "What is the Book of Seekers?",
+          category: "Tower I",
+          group: "peaks",
+          answer: "The founders' register, Silvia. One line for each keeper the Order ever had. There were only ever two: mine, and Aurelia's, in the autumn of 1970, in brown ink gone gold. The third line was ruled the same night and left empty, with a small ◐ at the start of it. Aurelia said a book should always end on a line that is waiting. It waited a long time."
         }
       ];
       window.FIELD_INQUIRIES = FIELD_INQUIRIES;
@@ -7115,7 +7507,19 @@
         { node: 48, station: 28, start: 65, flag: 'order_mirror_stage_completed', name: 'The Stage of the Mirror Speaker', prev: 'Fragment VIII Is Set · 8 of 9',
           awaits: 'Open Path III on the Quest Map and set the nine fragments in the frame. Keep the page “The Stage of the Mirror Speaker” close.' }
       ];
-      const WIRE_LAST_STEP = 68;   // the last step of the expedition thread (end of Station 28, the Stage of the Mirror Speaker)
+      // The rooms of Tower I (the return), as the wire walks them: the same four steps a room; the door of each waits for its watch
+      // (hub/js/peak-watch.js), and the first for the climb up the Chasm Pass (march leg 70)
+      const PEAK_WIRE_ROOMS = [
+        { node: 49, station: 29, start: 71, flag: 'order_cold_dome_completed', name: 'The Cold Dome', prev: '',
+          awaits: 'Open the Peaks on the Quest Map and turn the dome with Hermes. Keep the page “The Cold Dome” close.' },
+        { node: 50, station: 30, start: 75, flag: 'order_burnt_chart_completed', name: 'The Burnt Chart', prev: 'The Chart Case Is Found',
+          awaits: 'Open the Peaks on the Quest Map and mend the chart on the light table. Keep the page “The Burnt Chart” close.' },
+        { node: 51, station: 31, start: 79, flag: 'order_alignment_completed', name: 'The Alignment', prev: 'The Sky of the Vow Is Mended',
+          awaits: 'Open the Peaks on the Quest Map and set the three rings of the Astrolabe. Keep the page “The Burnt Chart” open at the Alignment.' },
+        { node: 52, station: 0, start: 83, flag: 'order_fourth_door_completed', name: 'The Fourth Door', prev: 'The Astrolabe Is Yours',
+          awaits: 'Open the Peaks on the Quest Map, knock on the bronze and turn the six rings. Keep the page “The Fourth Door” close.' }
+      ];
+      const WIRE_LAST_STEP = 86;   // the last step of the expedition thread (the Vault of the Grand Eclipse, Tower I)
       if (wireCurrentStep > WIRE_LAST_STEP) wireCurrentStep = WIRE_LAST_STEP;
       while (wireHistory.length < wireCurrentStep) {
         wireHistory.push(0);
@@ -7198,7 +7602,11 @@
         mirrors: { key: 'order_hall_of_mirrors_completed', label: 'Station 26' },
         lantern: { key: 'order_kaleidoscope_lantern_completed', label: 'Station 27' },
         mirrorstage: { key: 'order_mirror_stage_completed', label: 'Station 28' },
-        shadow: { key: 'order_shadow_theatre_completed', label: 'Station 25' }
+        shadow: { key: 'order_shadow_theatre_completed', label: 'Station 25' },
+        dome: { key: 'order_cold_dome_completed', label: 'Station 29' },
+        chart: { key: 'order_burnt_chart_completed', label: 'Station 30' },
+        align: { key: 'order_alignment_completed', label: 'Station 31' },
+        door: { key: 'order_fourth_door_completed', label: 'the Fourth Door' }
       };
       const INQUIRY_REQUIREMENTS = {
         'inq-desert-oracle': 'lexicon',
@@ -7255,13 +7663,22 @@
         'inq-shadow-lamps': 'flytower',
         'inq-twin-disc': 'shadow',
         'inq-mirrors-paces': 'shadow',
-        'inq-mirrors-glass': 'mirrors'
+        'inq-mirrors-glass': 'mirrors',
+        'inq-dome-twice': 'mirrorstage',
+        'inq-dome-shelf': 'dome',
+        'inq-chart-studs': 'dome',
+        'inq-chart-night': 'chart',
+        'inq-align-plumb': 'chart',
+        'inq-align-mask': 'align',
+        'inq-door-name': 'align',
+        'inq-door-book': 'door'
       };
       FIELD_INQUIRIES.forEach((inq) => { if (INQUIRY_REQUIREMENTS[inq.id]) inq.requires = INQUIRY_REQUIREMENTS[inq.id]; });
       const INQUIRY_GROUPS = [
         { id: 'all', label: 'All Questions' },
         { id: 'desert', label: 'The Desert' },
         { id: 'stage', label: 'The Stage' },
+        { id: 'peaks', label: 'The Peaks' },
         { id: 'constellation', label: 'The Constellation' },
         { id: 'astrolabe', label: 'The Astrolabe' },
         { id: 'workshop', label: 'The Workshop' }
@@ -7773,7 +8190,7 @@
           id: "watch_page",
           name: "The Last Line of the Watch",
           category: "Road Gift",
-          image: "assets/items/item_watch_page.svg",
+          image: "assets/items/item_watch_page.jpg",
           origin: "The Gates of Tower II · the farewell",
           summary: "A page torn from the Servant's watch-book: one entry in a tiny, patient hand, and a new line under it in Hermes's.",
           lore: "October 1998: “A surveyor on the north ridge at dusk. He did not come down. He will.” Twenty-eight years later Hermes finished the line, and the Servant tore it out for him."
@@ -7782,7 +8199,7 @@
           id: "servant_spectacles",
           name: "The Servant's Spectacles",
           category: "Road Gift",
-          image: "assets/items/item_servant_spectacles.svg",
+          image: "assets/items/item_servant_spectacles.jpg",
           origin: "The Gates of Tower II · the farewell",
           summary: "Round wire spectacles with a bent bridge. The left lens is cracked clean across, and shows every light twice.",
           lore: "Found on the bare stone of the burning atrium, given back at the well, and given away at the gates. “In a theatre, surveyor, look twice at everything.”"
@@ -7994,6 +8411,51 @@
           summary: "A golden feather, the twin of the one in the satchel since the first day.",
           lore: "It lay across the threshold of the chamber, where the man in the glass had walked ahead of Hermes without ever turning round."
         },
+        chart_case: {
+          id: "chart_case",
+          name: "The Chart Case",
+          category: "Order Relic",
+          image: "assets/items/item_chart_case.jpg",
+          origin: "The chart shelf of the Alpine Observatory · Tower I · Station 29",
+          summary: "A cylindrical case of tin with brass caps and a leather strap, scorched along one side.",
+          lore: "Aurelia carried it out of the fire in 1971, with the charts of the Order inside. It stood in the shelf behind the burning-glass for fifty-five years, until Silvia carried one thread of starlight across the dome to open it."
+        },
+        vow_chart: {
+          id: "vow_chart",
+          name: "The Vow Chart",
+          category: "Chart of the Order",
+          image: "assets/items/item_vow_chart.jpg",
+          origin: "The chart room · Tower I · Station 30",
+          summary: "A round star chart on vellum, burnt into eight pieces and mended on the light table.",
+          lore: "The star chart Aurelia carried out of the fire in 1971: the sky of the night of 23 September 1970. In the margin, in her hand: “II looks to us at 41°. He never checks my sums. A.”"
+        },
+        astrolabe: {
+          id: "astrolabe",
+          name: "The Astrolabe",
+          category: "Instrument of the Order",
+          image: "assets/items/item_astrolabe.jpg",
+          origin: "The roof terrace of the Alpine Observatory · Tower I · Station 31",
+          summary: "The stolen instrument of the Order: three brass rings over a frame cut in degrees, a sighting rule and a plumb line. It measures six stars by itself.",
+          lore: "Taken from the observatory in the spring of 2026 and carried across the desert ahead of Hermes. On the roof terrace of Tower I Silvia set its three rings true at one moment, against a hand that kept moving them, and lifted it from the stone. Its rule had already swung by itself, and pointed down into the gorge."
+        },
+        ash_mask: {
+          id: "ash_mask",
+          name: "The Mask of Ash",
+          category: "Trace of the Ashes",
+          image: "assets/items/item_ash_mask.jpg",
+          origin: "The empty pedestal · the roof terrace of Tower I · Station 31",
+          summary: "A calm mask of blackened silver, with closed eyes and no mouth. The seal of the Ashes, a circle cut by a line, is engraved small on its brow.",
+          lore: "The man in the mask never spoke on the terrace and never came closer. When the three lines met he took the mask off, set it down on the stone where the Astrolabe had stood, and went down the gorge stair with his lantern, without turning round."
+        },
+        joined_discs: {
+          id: "joined_discs",
+          name: "The Joined Discs",
+          category: "Relic",
+          image: "assets/items/item_joined_discs.jpg",
+          origin: "The outer ring of the Astrolabe · the roof terrace of Tower I · Station 31",
+          summary: "Two discs of bronze, one lying on the other, each with twenty-four rays and three small openings. Where they overlap, the openings meet and the light comes through all three.",
+          lore: "The disc Hermes engraved by hand in 1970, and the twin Aurelia cast in bronze and never told him about. On the terrace of Tower I she laid hers over his without a word, and the outer ring read true. They have not been apart since."
+        },
         water_skins: {
           id: "water_skins",
           name: "The Four Water Skins",
@@ -8135,7 +8597,7 @@
         }
         // the Seals of Cairns II to V and the Fragments of the Mirror are in the satchel as soon as they are won (their flags are the truth)
         [2, 3, 4, 5].forEach((n) => { if (localStorage.getItem('order_seal_cairn_' + n) === 'true' && !list.includes('seal_cairn_' + n)) list.push('seal_cairn_' + n); });
-        [['order_masks_gate_completed', 'mirror_fragment_1'], ['order_camera_obscura_completed', 'mirror_fragment_2'], ['order_whispering_gallery_completed', 'mirror_fragment_3'], ['order_automaton_orchestra_completed', 'mirror_fragment_4'], ['order_automaton_orchestra_completed', 'lutenist_key'], ['order_fly_tower_completed', 'mirror_fragment_5'], ['order_fly_tower_completed', 'brass_plumb_bob'], ['order_kaleidoscope_lantern_completed', 'mirror_fragment_8'], ['order_kaleidoscope_lantern_completed', 'aurelia_iron_pin'], ['order_mirror_stage_completed', 'mirror_fragment_9'], ['order_mirror_stage_completed', 'meridian_dial'], ['order_shadow_theatre_completed', 'mirror_fragment_6'], ['order_shadow_theatre_completed', 'twin_disc'], ['order_hall_of_mirrors_completed', 'mirror_fragment_7'], ['order_hall_of_mirrors_completed', 'feather_twin']]
+        [['order_masks_gate_completed', 'mirror_fragment_1'], ['order_camera_obscura_completed', 'mirror_fragment_2'], ['order_whispering_gallery_completed', 'mirror_fragment_3'], ['order_automaton_orchestra_completed', 'mirror_fragment_4'], ['order_automaton_orchestra_completed', 'lutenist_key'], ['order_fly_tower_completed', 'mirror_fragment_5'], ['order_fly_tower_completed', 'brass_plumb_bob'], ['order_kaleidoscope_lantern_completed', 'mirror_fragment_8'], ['order_kaleidoscope_lantern_completed', 'aurelia_iron_pin'], ['order_mirror_stage_completed', 'mirror_fragment_9'], ['order_mirror_stage_completed', 'meridian_dial'], ['order_shadow_theatre_completed', 'mirror_fragment_6'], ['order_shadow_theatre_completed', 'twin_disc'], ['order_hall_of_mirrors_completed', 'mirror_fragment_7'], ['order_hall_of_mirrors_completed', 'feather_twin'], ['order_cold_dome_completed', 'chart_case'], ['order_burnt_chart_completed', 'vow_chart'], ['order_alignment_completed', 'astrolabe'], ['order_alignment_completed', 'ash_mask'], ['order_alignment_completed', 'joined_discs']]
           .forEach(([flag, id]) => { if (localStorage.getItem(flag) === 'true' && !list.includes(id)) list.push(id); });
         if (localStorage.getItem('order_cairn_iv_completed') === 'true' && !list.includes('tuning_pebble')) list.push('tuning_pebble');
         // the Signal Mirror lies under the Seal of Cairn V: it is hers from the dawn on
@@ -8157,7 +8619,7 @@
       }
       const INVENTORY_ORDER = ['gilded_feather', 'order_wax_seal', 'surveyor_compass', 'flint_tinder', 'spyglass_lens', 'seal_cairn_1', 'water_skins', 'falcon_weight', 'lamp_oil',
         'red_cord', 'servant_coin', 'statue_seal', 'ibis_figure', 'seal_cairn_2', 'seal_cairn_3', 'founders_lamp', 'raiders_survey', 'tuning_pebble', 'seal_cairn_4', 'signal_mirror', 'seal_cairn_5',
-        'servant_key', 'gilded_star', 'watch_page', 'servant_spectacles', 'mirror_fragment_1', 'mirror_fragment_2', 'mirror_fragment_3', 'mirror_fragment_4', 'lutenist_key', 'mirror_fragment_5', 'brass_plumb_bob', 'mirror_fragment_8', 'aurelia_iron_pin', 'mirror_fragment_9', 'meridian_dial', 'mirror_fragment_6', 'twin_disc', 'mirror_fragment_7', 'feather_twin'];
+        'servant_key', 'gilded_star', 'watch_page', 'servant_spectacles', 'mirror_fragment_1', 'mirror_fragment_2', 'mirror_fragment_3', 'mirror_fragment_4', 'lutenist_key', 'mirror_fragment_5', 'brass_plumb_bob', 'mirror_fragment_8', 'aurelia_iron_pin', 'mirror_fragment_9', 'meridian_dial', 'mirror_fragment_6', 'twin_disc', 'mirror_fragment_7', 'feather_twin', 'chart_case', 'vow_chart', 'astrolabe', 'ash_mask', 'joined_discs'];
 
       // Hermes finds the flask in the nomads' cache at Camp VIII and says so on the Field Wire (step 7). A save that is
       // already past that step has it too. It stays until the oil is spent on the road (the fire, the duel, the night).
@@ -8617,6 +9079,36 @@
           nodeId: 46,
           inscription: "Gold, light as breath · laid across a threshold, the quill towards the chamber.",
           hermesNote: () => "Lay it beside your own feather: they are one pair. Somebody wanted us to have both."
+        },
+        chart_case: {
+          filterGroup: 'relic',
+          nodeId: 49,
+          inscription: "Tin, brass caps, a strap mended twice · one side black from the fire of 1971.",
+          hermesNote: () => "She will not let me carry it, Silvia. I do not blame her. I have not dared to ask what is still inside."
+        },
+        vow_chart: {
+          filterGroup: 'relic',
+          nodeId: 50,
+          inscription: "Vellum, brown ink she ground herself · eight pieces, joined along their burns.",
+          hermesNote: () => "I checked every one of her sums, Silvia. For fifty-five years. She was right each time."
+        },
+        astrolabe: {
+          filterGroup: 'relic',
+          nodeId: 51,
+          inscription: "Three brass rings, a frame cut in degrees, a rule on its pin · the plumb line wound round the crane.",
+          hermesNote: () => "It is in your hands, Silvia. Fifty-five years I kept it, and one season he did. It was waiting for you all along."
+        },
+        ash_mask: {
+          filterGroup: 'relic',
+          nodeId: 51,
+          inscription: "Blackened silver, closed eyes, no mouth · the circle cut by a line, small on the brow.",
+          hermesNote: () => "He set it down face up, Silvia, as you would set down a cup you had finished with. I have looked inside it more than once."
+        },
+        joined_discs: {
+          filterGroup: 'relic',
+          nodeId: 51,
+          inscription: "Bronze on bronze · twenty-four rays each · three openings, and light in all three.",
+          hermesNote: () => "Her disc, over mine. I never knew she had cast one, Silvia. Fifty-five years, and she still had a secret for me."
         }
       };
 
@@ -9188,6 +9680,7 @@
         if (t[step]) return t[step];
         // Tower III: every room lends the chat its own light (hub/css/stage-frame.css)
         if (step >= 45 && step <= 68) return ['velvet', 'ropes', 'linen', 'glass', 'prism', 'limelight'][Math.floor((step - 45) / 4)];
+        if (step >= 69 && step <= 84) return 'night';   // Tower I: snow and stars
         return 'lamp';
       }
       function applyWireMood() {
@@ -9210,7 +9703,7 @@
       const WIRE_CHAPTER_ZERO = 'The Red Storm · The Salt Road and the Four Wells';
       // Desert Path in three chapters, Stage Path in two (the Operator's division, 15 Nov 2026). The key is the first wire step of the chapter.
       const WIRE_CHAPTERS = { 9: 'The Five Cairns · Seals of the Sun', 25: 'Tower II in Flames · The Oracle', 33: 'The Mirror Sanctuary · Tower III', 41: 'The Whispering Gallery',
-        49: 'The Machinery of the Stage', 57: 'The Hall of Glass', 65: 'The Mirror Speaker', 69: 'Back to the Peaks · Tower I' };   // 69 is never reached on the wire: its ceremony closes the Stage Path
+        49: 'The Machinery of the Stage', 57: 'The Hall of Glass', 65: 'The Mirror Speaker', 69: 'Back to the Peaks · Tower I', 83: 'The Fourth Door · The Vault' };
       let wireChapterList = [{ name: WIRE_CHAPTER_ZERO }], wireChapterIdx = 0, wireFirstChapter = 0, wireMilestoneFilter = 'all';
       function resetWireChapters() { wireChapterList = [{ name: WIRE_CHAPTER_ZERO }]; wireChapterIdx = 0; wireFirstChapter = 0; }
       // The card that closes a chapter: what Hermes brought back, how it ended, and what Silvia chose. It opens the next chapter (so it is
@@ -9223,7 +9716,8 @@
         4: { prize: 'Fragments III and IV of the mirror', note: 'A tune heard backwards in the gallery, and three musicians who played it on their pins.', relics: ['mirror_fragment_3', 'mirror_fragment_4', 'lutenist_key'] },
         5: { prize: 'Fragments V and VI · the Twin Disc', note: 'An iron curtain raised against the clock, and a vow the shadows spoke: ALWAYS.', relics: ['mirror_fragment_5', 'brass_plumb_bob', 'mirror_fragment_6', 'twin_disc'] },
         6: { prize: 'Fragments VII and VIII of the mirror', note: 'Twenty paces through the glass behind a man who never turned, and a lantern turned north.', relics: ['mirror_fragment_7', 'feather_twin', 'mirror_fragment_8', 'aurelia_iron_pin'] },
-        7: { prize: 'The mirror whole · the WHERE', note: 'Nine pieces set in the order they were won, and the house in the glass.', relics: ['mirror_fragment_9', 'meridian_dial'] }
+        7: { prize: 'The mirror whole · the WHERE', note: 'Nine pieces set in the order they were won, and the house in the glass.', relics: ['mirror_fragment_9', 'meridian_dial'] },
+        8: { prize: 'The Astrolabe', note: 'A cold dome lit by one star, a sky mended on the light table, three lines that met, and a mask set down.', relics: ['chart_case', 'vow_chart', 'astrolabe', 'ash_mask'] }
       };
       // The ceremony (hub/js/wire-ceremony.js) that closes a chapter waits at the end of it, for the new chapters from Tower II on.
       const WIRE_CLOSED_KEY = 'order_wire_chapters_closed';
@@ -9843,7 +10337,9 @@
       const WIRE_STEP_DIVIDERS = { 5: 'Camp VII · The Nomad Ruins', 7: 'Camp VIII · The Four Wells', 9: 'Tower II · The Gates', 11: 'The Ridge of the Sun · Cairn II', 13: 'First Light · The Arches of the West Wind', 15: 'The Sandstone Labyrinth · Cairn III', 17: 'The Next Evening · The Edge of the Hardpan', 19: 'The Southern Mouth of the Gorge · Cairn IV', 21: 'That Evening · Leaving the Singing Pillars', 23: 'The Arch of the Solstice · Cairn V', 25: 'Under the Arch · Smoke over Tower II', 27: 'Tower II · The Well of the Atrium', 29: 'Tower II · The Inner Stair', 31: 'Tower II · The Inner Chamber', 33: 'Tower II · The Morning of Departure', 35: 'Tower III · The Gate of a Thousand Masks', 37: 'Tower III · The Dark Room', 39: 'Tower III · The Narrow House', 41: 'Tower III · The Whispering Gallery', 43: 'Tower III · The Little Door of the Gallery',
         45: 'Tower III · The Automaton Orchestra', 47: 'Tower III · The Drawer of the Cylinder', 49: 'Tower III · The Fly Tower', 51: 'Tower III · The Curtain Rises',
         53: 'Tower III · The Shadow Theatre', 55: 'Tower III · The Vow', 57: 'Tower III · The Hall of Mirrors', 59: 'Tower III · The Inner Chamber',
-        61: 'Tower III · The Kaleidoscope Lantern', 63: 'Tower III · The Terrace Under the Stars', 65: 'Tower III · The Great Stage', 67: 'Tower III · The Mirror Made Whole' };
+        61: 'Tower III · The Kaleidoscope Lantern', 63: 'Tower III · The Terrace Under the Stars', 65: 'Tower III · The Great Stage', 67: 'Tower III · The Mirror Made Whole',
+        69: 'Tower III · The Morning of the Dove', 71: 'Tower I · The Cold Dome', 73: 'Tower I · The Cedar Shelf', 75: 'Tower I · The Light Table', 77: 'Tower I · The Sky of the Vow',
+        79: 'Tower I · The Roof Terrace', 81: 'Tower I · Three Lines, One Point', 83: 'The Gorge · Under the First Arch', 85: 'The Vault of the Grand Eclipse' };
 
       // Seals of the five Cairns in Hermes's satchel (order_seal_cairn_1..5)
       function countCairnSeals() {
@@ -9913,7 +10409,16 @@
         62: () => '✦ THE LANTERN · THIRTY PACES UP · “THE KALEIDOSCOPE LANTERN” READY · THE NORTHERN ANGLE ✦',
         64: () => '✦ THE TERRACE OPENED · THE LIGHT TURNED NORTH' + (localStorage.getItem('order_kaleidoscope_lantern_answer') === 'true' ? ' · A SECOND WORD IN THE SPLIT LIGHT' : '') + ' · A THIRD NOTE SEALED IN ASH · FRAGMENT VIII SET · 8 / 9 ✦',
         66: () => '✦ THE GREAT STAGE · AN EMPTY FRAME · “THE STAGE OF THE MIRROR SPEAKER” READY · IN THE ORDER THEY WERE WON ✦',
-        68: () => '✦ THE MIRROR RESTORED · 9 / 9 · THE WHERE: ' + ((window.StageMirror && window.StageMirror.reflectedName) ? window.StageMirror.reflectedName() : 'IN THE GLASS') + ' · THE STAGE PATH IS COMPLETE ✦'
+        68: () => '✦ THE MIRROR RESTORED · 9 / 9 · THE WHERE: ' + ((window.StageMirror && window.StageMirror.reflectedName) ? window.StageMirror.reflectedName() : 'IN THE GLASS') + ' · THE STAGE PATH IS COMPLETE ✦',
+        70: () => '✦ NORTH ON 354° · UP THE CHASM PASS TO TOWER I (3 H) · FRESH SNOW · ONE SET OF TRACKS AHEAD ✦',
+        72: () => '✦ THE ALPINE OBSERVATORY · SEVEN MIRRORS TURNED TO THE WALL · “THE COLD DOME” READY · A LAMP ON THE TERRACE ✦',
+        74: () => '✦ THE CEDAR SHELF OPENED · THE CHART CASE FOUND · A NEW GLYPH: A · WATCH OF 2 H ✦',
+        76: () => '✦ THE LIGHT TABLE · EIGHT BURNT PIECES · “THE BURNT CHART” READY · KNOW A STAR BY ITS NEIGHBOURS ✦',
+        78: () => '✦ THE SKY OF 23 SEPTEMBER 1970 MENDED · TOWER II LOOKS TO TOWER I AT 41° · A NEW GLYPH: E · WATCH OF 3 H ✦',
+        80: () => '✦ THE ROOF TERRACE · THE ASTROLABE ON ITS PEDESTAL · A MAN IN A MASK · THE LINE GOES QUIET ✦',
+        82: () => '✦ THREE LINES, ONE POINT · THE ASTROLABE RECOVERED · NEW GLYPHS: O AND T · THE MASK SET DOWN · “THE MAN IN THE MASK” IN THE NOTEBOOK · WATCH OF 2 H ✦',
+        84: () => '✦ THE FOURTH DOOR · UNDER THE FIRST ARCH OF THE SOUTHERN BRIDGE · SIX RINGS, NO KEYHOLE · IT OPENS TO A NAME ✦',
+        86: () => '✦ THE VAULT OF THE GRAND ECLIPSE IS OPEN · THREE PATHS WALKED · THE ORDER THANKS ITS KEEPER ✦'
       };
 
       // ---- Events on the march ----
@@ -10038,7 +10543,8 @@
 
       // When Hermes says he has the seal or the fragment, it is in her satchel too: a line in the chat that opens it
       const WIRE_FINAL_RELIC = { 12: 'seal_cairn_2', 16: 'seal_cairn_3', 20: 'seal_cairn_4', 24: 'seal_cairn_5', 36: 'mirror_fragment_1', 40: 'mirror_fragment_2', 44: 'mirror_fragment_3',
-        48: 'mirror_fragment_4', 52: 'mirror_fragment_5', 56: 'mirror_fragment_6', 60: 'mirror_fragment_7', 64: 'mirror_fragment_8', 68: 'mirror_fragment_9' };
+        48: 'mirror_fragment_4', 52: 'mirror_fragment_5', 56: 'mirror_fragment_6', 60: 'mirror_fragment_7', 64: 'mirror_fragment_8', 68: 'mirror_fragment_9',
+        74: 'chart_case', 78: 'vow_chart', 82: 'astrolabe' };
       function appendWireRelicChip(stepIdx) {
         const id = WIRE_FINAL_RELIC[stepIdx], relic = id && SATCHEL_RELICS[id];
         if (!relic || !wireMessagesStream || !getOwnedRelicIds().includes(id)) return;
@@ -10291,7 +10797,7 @@
       // hand; 'speaker' is the Mirror Speaker, written backwards until Silvia turns the glass; 'echo' is the glass repeating Hermes;
       // 'live' is Hermes from inside a room, in short lines; 'quiet' is the line gone silent (an interval). { tune: 'FACADE', label }
       // is a tune she can play. A sequence is cut wherever the voice changes; her optional asks keep their numbers across the cuts.
-      const WIRE_VOICES = { aurelia: 'AURELIA', speaker: 'THE MIRROR SPEAKER', echo: 'HERMES · IN THE GLASS', live: 'HERMES · LIVE', quiet: '' };
+      const WIRE_VOICES = { aurelia: 'AURELIA', speaker: 'THE MIRROR SPEAKER', echo: 'HERMES · IN THE GLASS', live: 'HERMES · LIVE', quiet: '', sealed: '◐' };
       function wireSeq(text) {
         const flat = [], out = [];
         const walk = (item) => { if (Array.isArray(item)) item.forEach(walk); else if (item != null) flat.push(item); };
@@ -10961,6 +11467,11 @@
 
       // Station 20: the 18-hour crossing of the plateau from Tower II to the gate of Tower III (wire step 33 starts it)
       const masksMarch = makeMarch(18, { start: 'order_masks_march_start', bypassed: 'order_masks_march_bypassed', done: 'order_masks_gate_completed' });
+      // Tower I: the climb up the Chasm Pass, three hours from her answer at step 69 (hub/js/peak-watch.js reads the same keys)
+      const peaksMarch = makeMarch(() => (window.EclipsePeakWatch && window.EclipsePeakWatch.CLIMB_HOURS) || 3,
+        { start: 'order_peaks_march_start', bypassed: 'order_peaks_march_bypassed', done: 'order_cold_dome_completed', onStart: () => { if (window.TowerDome && window.TowerDome.refresh) setTimeout(window.TowerDome.refresh, 0); } });
+      window.isPeaksMarchOver = peaksMarch.over;
+      window.skipPeaksMarch = peaksMarch.skip;
       window.getMasksMarchProgress = masksMarch.progress;
       window.isMasksMarchStarted = masksMarch.started;
       window.isMasksMarchOver = masksMarch.over;
@@ -11016,6 +11527,14 @@
           etaLabel: 'AT THE DOOR',
           arrivedTitle: "The Inner Chamber · Station 19 Awaits",
           arrivedDesc: "Hermes is at the door of the Oracle, at the bottom of the inner stair. Open the Grand Desert Map and speak the sigil of the Oracle (Station 19, the page “The Oracle's Horizon”)."
+        },
+        70: {
+          step: 70, march: peaksMarch, doneKey: null,   // the climb ends at the door of the dome; the room is step 72
+          walkingTitle: '✦ Up the Chasm Pass · North on 354° to Tower I ✦',
+          walkingDesc: 'Hermes and Aurelia are climbing the pass in fresh snow, on the bearing of 354°. Keep the page “Back to the Peaks” close.',
+          etaLabel: 'ARRIVAL AT THE OBSERVATORY',
+          arrivedTitle: 'The Alpine Observatory · Hermes Is Calling',
+          arrivedDesc: 'Hermes and Aurelia are at the door of the dome. Answer him on the Field Wire.'
         },
         34: {
           step: 34, march: masksMarch, doneKey: 'order_masks_gate_completed',
@@ -11073,7 +11592,7 @@
         arrivedTitle: 'At the Gates of Tower II · Hermes Is Calling',
         arrivedDesc: 'Hermes is standing on the steps of Tower II. Answer him on the Field Wire.'
       };
-      const MARCH_STARTED_BY_ANSWER = { 9: monolithMarch, 13: labyrinthMarch, 17: cairnFourMarch, 21: solsticeMarch, 25: steleMarch, 29: oracleStair, 33: masksMarch };
+      const MARCH_STARTED_BY_ANSWER = { 9: monolithMarch, 13: labyrinthMarch, 17: cairnFourMarch, 21: solsticeMarch, 25: steleMarch, 29: oracleStair, 33: masksMarch, 69: peaksMarch };
 
       function dawnMessageText(i) {
         const d = DAWN_THREAD[i];
@@ -11904,7 +12423,7 @@
             window.__wireMarchTimer = setInterval(updateTrek, window.__wireFast ? 30000 : 1000);
             return true;
           }
-          if (localStorage.getItem(leg.doneKey) !== 'true') {
+          if (leg.doneKey && localStorage.getItem(leg.doneKey) !== 'true') {
             showWaypointBar(leg.arrivedTitle, leg.arrivedDesc, leg.step);
             return true;
           }
@@ -12020,10 +12539,39 @@
             advanceTo(room.start + 2);
           }
         }
+        // Tower I, the return: the mirror is whole, the book of the Stage Path closes (wire-ceremony.js, 69) and the dove flies north
+        if (wireCurrentStep === 68) advanceTo(69);
+        if (wireCurrentStep === 70) {
+          if (showMarchLeg(MARCH_LEGS[70])) return;
+          advanceTo(71);   // at the door of the dome, at dusk
+        }
+        {
+          const watchFor = (node) => (window.EclipsePeakWatch && window.EclipsePeakWatch.opensIn ? window.EclipsePeakWatch.opensIn(node) : '');
+          const room = PEAK_WIRE_ROOMS.find((r) => wireCurrentStep === r.start - 1 || wireCurrentStep === r.start + 1);
+          if (room && wireCurrentStep === room.start - 1 && room.node !== 49) {
+            const wait = watchFor(room.node);
+            if (wait) {
+              showWaypointBar(room.prev, '🕯 Watch. Next: ' + room.name + (room.station ? ' (Station ' + room.station + ')' : '') + '. The watch ends in ' + wait + '.', wireCurrentStep);
+              if (window.__wireDoorTimer) clearInterval(window.__wireDoorTimer);
+              window.__wireDoorTimer = setInterval(() => {
+                if (!wireCompletedBar || wireCompletedBar.style.display === 'none' || !watchFor(room.node)) {
+                  clearInterval(window.__wireDoorTimer); window.__wireDoorTimer = null;
+                  if (!watchFor(room.node)) renderWireChoices();
+                }
+              }, 30000);
+              return;
+            }
+            advanceTo(room.start);
+          } else if (room && wireCurrentStep === room.start + 1) {
+            if (localStorage.getItem(room.flag) !== 'true') {
+              showWaypointBar(room.name + (room.station ? ' · Station ' + room.station : '') + ' Awaits', room.awaits, wireCurrentStep);
+              return;
+            }
+            advanceTo(room.start + 2);
+          }
+        }
         if (wireCurrentStep >= WIRE_LAST_STEP) {
-          // the mirror is whole: the book of the Stage Path closes (wire-ceremony.js, 69), and the wire waits for Tower I
-          if (window.WireCeremony && window.WireCeremony.has(69) && !wireChapterClosed(69)) { showChapterClose(69); return; }
-          showWaypointBar('The Mirror Is Whole · 9 of 9', 'The Stage Path is complete. Next: back to the peaks, to Tower I and the Alpine Observatory. That road is not open yet.', WIRE_LAST_STEP);
+          showWaypointBar('The Order Thanks Its Keeper', 'The three paths are walked and the Vault of the Grand Eclipse is open. The Hub stays open as a keepsake: every room can be played again.', WIRE_LAST_STEP);
           return;
         }
         if (wireCurrentStep === 8) {
@@ -12670,6 +13218,12 @@
         else if (!done('order_shadow_theatre_completed')) ['inq-shadow-lamps', 'inq-twin-disc', 'inq-fly-cradle', 'inq-ash-note', 'inq-three-towers'].forEach((x) => tags.add(x));
         else if (!done('order_hall_of_mirrors_completed')) ['inq-mirrors-paces', 'inq-mirrors-glass', 'inq-twin-disc', 'inq-ash-note'].forEach((x) => tags.add(x));
         else if (!done('order_kaleidoscope_lantern_completed')) ['inq-lantern-angle', 'inq-lantern-terrace', 'inq-mirrors-glass', 'inq-ash-note'].forEach((x) => tags.add(x));
+        else if (done('order_mirror_stage_completed') && !done('order_cold_dome_completed')) ['inq-dome-twice', 'inq-mstage-house', 'inq-three-towers'].forEach((x) => tags.add(x));
+        else if (done('order_mirror_stage_completed') && !done('order_burnt_chart_completed')) ['inq-chart-studs', 'inq-dome-shelf', 'inq-dome-twice'].forEach((x) => tags.add(x));
+        else if (done('order_fourth_door_completed')) ['inq-door-book', 'inq-door-name', 'inq-align-mask', 'inq-chart-night'].forEach((x) => tags.add(x));
+        else if (done('order_alignment_completed')) ['inq-door-name', 'inq-align-mask', 'inq-align-plumb', 'inq-chart-night'].forEach((x) => tags.add(x));
+        else if (done('order_burnt_chart_completed')) ['inq-align-plumb', 'inq-chart-night', 'inq-chart-studs', 'inq-dome-shelf'].forEach((x) => tags.add(x));
+        else if (done('order_mirror_stage_completed')) ['inq-chart-night', 'inq-chart-studs', 'inq-dome-shelf', 'inq-three-towers'].forEach((x) => tags.add(x));
         else ['inq-mstage-pieces', 'inq-mstage-house', 'inq-lantern-terrace', 'inq-three-towers'].forEach((x) => tags.add(x));
         return tags.has(inq.id);
       }
