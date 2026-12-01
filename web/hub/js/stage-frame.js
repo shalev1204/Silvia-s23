@@ -170,6 +170,7 @@
         var check = function () {
           var now = !!(modal.style.display && modal.style.display !== 'none');
           if (now && !open) curtain(modal);
+          if (now !== open) inRoom();
           open = now;
           if (!now) return;
           var box = modal.querySelector('.chasm3d-reward');
@@ -181,6 +182,12 @@
           new MutationObserver(check).observe(modal, { attributes: true, attributeFilter: ['style'] });
           new MutationObserver(check).observe(modal, { childList: true, subtree: true });
         } catch (e) {}
+      }
+      // while a room of Tower III is open, the screens it shares with the rest of the Hub (the satchel's tray, the card of a new
+      // relic, the satchel itself) dress in the Stage's crimson and silver too (hub/css/stage-theme.css, html.in-stage-room)
+      function inRoom() {
+        var any = ROOMS.some(function (id) { var m = document.getElementById(id); return !!(m && m.style.display && m.style.display !== 'none'); });
+        document.documentElement.classList.toggle('in-stage-room', any);
       }
       // the map of the Stage Path opens the same way, once in a visit: the curtain parts on the mirror of Tower III
       function watchMap() {
@@ -199,5 +206,5 @@
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-      return { rooms: ROOMS, note: note, play: play, motif: motif, curtain: curtain, sound: sound, sounds: SOUNDS, loaded: function (name) { return !!buffers['sfx/' + name]; } };
+      return { rooms: ROOMS, inRoom: inRoom, note: note, play: play, motif: motif, curtain: curtain, sound: sound, sounds: SOUNDS, loaded: function (name) { return !!buffers['sfx/' + name]; } };
     })();

@@ -1,0 +1,1084 @@
+/* The look of Tower III, the Stage Path (decided by the Operator, 01-12-2026): a playhouse, not the desert.
+   Crimson velvet (#1a0609 → #3b0d16) and mirror silver (#c9ced8 → #eef1f6) instead of sand and gold; ivory text (#f4ead8);
+   the warm limelight (#ffe7b0) only on what shines. A playbill's type: titles in Playfair Display SC, what is told in
+   Cormorant Garamond italic, what she must do in Inter. The frame is a proscenium: a silver fillet with corner brackets,
+   a small velvet valance under the title, dim footlights along the foot, and buttons like bevelled mirror tiles.
+   Scope: the nine rooms (.is-stage-frame:not(#_): the class stage-frame.js gives them, with an id's weight so the theme
+   outranks each room's own #modal-… rules), the shared screens while a room is open
+   (html.in-stage-room), the Velvet Stage map (html[data-map-path="stage"]) and the Field Wire on steps 34–68 (.is-stage-wire).
+   This file is generated: scratch/verifications/stage_audit/theme/build_theme.py turns `S` in stage-theme.src.css into the
+   nine rooms. Edit the source and run it again (or edit here and copy back). */
+
+/* ================================================================== 0 · the translation of the nine rooms' own stylesheets (generated) */
+/* · s20-masks-gate.css */
+.is-stage-frame:not(#_) .masks-canvas { border: 1px solid rgba(141, 148, 162, 0.45); }
+.is-stage-frame:not(#_) .masks-fragment-name { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+/* · s20b-masks-3d.css */
+#modal-masks-gate.is-stage-frame .masks3d-glass { border: 1.5px solid rgba(201, 206, 216, 0.6); }
+#modal-masks-gate.is-stage-frame .monolith-feedback { color: #c9ced8; }
+#modal-masks-gate.is-stage-frame .masks-draw-lead { color: #e2e6ed; }
+#modal-masks-gate.is-stage-frame .masks-draw-count { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+@media (prefers-reduced-motion: reduce) {
+#modal-masks-gate.is-stage-frame .masks-hm.is-new:not(.is-held) .masks-hm-lens { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6), 0 0 0 5px rgba(201, 206, 216, 0.4); }
+}
+/* · s21-camera-obscura.css */
+.is-stage-frame:not(#_) .camera-wall { border: 1px solid rgba(141, 148, 162, 0.45); }
+.is-stage-frame:not(#_) .camera-sky { fill: rgba(226, 230, 237, 0.05); }
+.is-stage-frame:not(#_) .camera-wall-edge { stroke: rgba(141, 148, 162, 0.2); }
+.is-stage-frame:not(#_) .camera-line { stroke: #e2e6ed; }
+.is-stage-frame:not(#_) .camera-line.is-wall { fill: rgba(226, 230, 237, 0.1); }
+.is-stage-frame:not(#_) .camera-line.is-roof { fill: rgba(226, 230, 237, 0.26); }
+.is-stage-frame:not(#_) .camera-smoke { stroke: #e2e6ed; }
+.is-stage-frame:not(#_) .camera-city.is-sharp .camera-spot:hover { stroke: rgba(201, 206, 216, 0.7); fill: rgba(201, 206, 216, 0.06); }
+.is-stage-frame:not(#_) .camera-spot:focus-visible { stroke: #c9ced8; fill: rgba(201, 206, 216, 0.08); }
+.is-stage-frame:not(#_) .camera-ring-track { stroke: rgba(141, 148, 162, 0.6); }
+.is-stage-frame:not(#_) .camera-ring-lens { stroke: rgba(226, 230, 237, 0.35); }
+.is-stage-frame:not(#_) .camera-ring-mark { fill: #c9ced8; }
+.is-stage-frame:not(#_) .camera-ring-knob { fill: #c9ced8; stroke: #24080e; }
+.is-stage-frame:not(#_) .camera-lead { color: #e2e6ed; }
+.is-stage-frame:not(#_) .camera-ring-keys { color: #b8beca; }
+.is-stage-frame:not(#_) .camera-change { border: 1px dashed rgba(141, 148, 162, 0.45); color: #b8beca; }
+.is-stage-frame:not(#_) .camera-change.is-found { border-color: #c9ced8; color: #c9ced8; background: rgba(201, 206, 216, 0.08); }
+.is-stage-frame:not(#_) .camera-rw-changes .is-missed { color: #8d94a2; }
+/* · s21b-camera-3d.css */
+#modal-camera-obscura.is-stage-frame .camera-line { stroke: #eef1f6; }
+#modal-camera-obscura.is-stage-frame .chasm3d-stage.is-flat .camera3d-picture { border: 1px solid rgba(141, 148, 162, 0.45); }
+#modal-camera-obscura.is-stage-frame .monolith-feedback { color: #c9ced8; }
+.is-stage-frame:not(#_) .camera-lens-collar { stroke: #5a1626; }
+.is-stage-frame:not(#_) .camera-lens-screw { fill: #5a1626; stroke: #140407; }
+.is-stage-frame:not(#_) .camera-lens-body { stroke: #24080e; }
+.is-stage-frame:not(#_) .camera-lens-knurl { stroke: rgba(20, 4, 7, 0.55); }
+.is-stage-frame:not(#_) .camera-lens-tick { stroke: rgba(20, 4, 7, 0.8); }
+.is-stage-frame:not(#_) .camera-lens-arrow { fill: #24080e; }
+.is-stage-frame:not(#_) .camera-lens-stud { fill: #c9ced8; stroke: #24080e; }
+.is-stage-frame:not(#_) .camera-lens-sheen { stroke: #eef1f6; }
+.is-stage-frame:not(#_) .camera-lens-groove { stroke: rgba(20, 4, 7, 0.65); }
+.is-stage-frame:not(#_) .camera-lens-glass { stroke: #24080e; }
+.is-stage-frame:not(#_) .camera-lens-index { fill: #c9ced8; stroke: #24080e; }
+.is-stage-frame:not(#_) .camera-lens-way { stroke: #e2e6ed; }
+.is-stage-frame:not(#_) .camera-lens-wayhead { fill: #e2e6ed; }
+.is-stage-frame:not(#_) .camera-lens-touch { fill: rgba(238, 241, 246, 0.5); }
+.is-stage-frame:not(#_) .camera-lens-ripple { stroke: rgba(238, 241, 246, 0.7); }
+#modal-camera-obscura.is-stage-frame .camera3d-lens-tip { border: 1px solid rgba(141, 148, 162, 0.45); color: #c9ced8; font-family: 'Playfair Display SC', serif; }
+/* · s22-whispering-gallery.css */
+.is-stage-frame:not(#_) .gallery-sound { color: #b8beca; }
+.is-stage-frame:not(#_) .gallery-hall { border: 1px solid rgba(141, 148, 162, 0.45); }
+.is-stage-frame:not(#_) .gallery-plan:focus-visible { outline: 3px solid #c9ced8; }
+.is-stage-frame:not(#_) .gallery-wall-out { stroke: rgba(141, 148, 162, 0.35); }
+.is-stage-frame:not(#_) .gallery-floor { fill: rgba(226, 230, 237, 0.04); stroke: #e2e6ed; }
+.is-stage-frame:not(#_) .gallery-axis { stroke: rgba(226, 230, 237, 0.28); }
+.is-stage-frame:not(#_) .gallery-column { fill: rgba(226, 230, 237, 0.12); stroke: #e2e6ed; }
+.is-stage-frame:not(#_) .gallery-label { fill: #c9ced8; }
+.is-stage-frame:not(#_) .gallery-scale { fill: #e2e6ed; }
+.is-stage-frame:not(#_) .gallery-scale.is-odd { fill: rgba(226, 230, 237, 0.25); }
+.is-stage-frame:not(#_) .gallery-hermes-ring { fill: rgba(201, 206, 216, 0.15); stroke: #c9ced8; }
+.is-stage-frame:not(#_) .gallery-hermes-dot { fill: #c9ced8; }
+.is-stage-frame:not(#_) .gallery-heard { color: #e2e6ed; }
+.is-stage-frame:not(#_) .gallery-bell { border: 1px solid rgba(141, 148, 162, 0.5); color: #c9ced8; }
+.is-stage-frame:not(#_) .gallery-bell svg { fill: rgba(201, 206, 216, 0.18); stroke: #c9ced8; }
+.is-stage-frame:not(#_) .gallery-bell:focus-visible { outline: 3px solid #c9ced8; }
+.is-stage-frame:not(#_) .gallery-bell.is-ringing { background: rgba(201, 206, 216, 0.35); }
+.is-stage-frame:not(#_) .gallery-bell.is-ringing svg { fill: #c9ced8; }
+.is-stage-frame:not(#_) .gallery-played-dot { border: 1px dashed rgba(141, 148, 162, 0.6); }
+.is-stage-frame:not(#_) .gallery-played-dot.is-on { border-color: #c9ced8; background: #c9ced8; }
+/* · s22b-gallery-3d.css */
+#modal-whispering-gallery.is-stage-frame .gallery3d-map { border: 1px solid rgba(141, 148, 162, 0.45); }
+#modal-whispering-gallery.is-stage-frame .gallery-where { color: #e2e6ed; }
+#modal-whispering-gallery.is-stage-frame .gallery-listen { color: #c9ced8; border-color: rgba(201, 206, 216, 0.55); }
+#modal-whispering-gallery.is-stage-frame .gallery-bells-card { border: 1px solid rgba(141, 148, 162, 0.4); }
+#modal-whispering-gallery.is-stage-frame .gallery-bells-title { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-whispering-gallery.is-stage-frame .monolith-feedback { color: #c9ced8; }
+#modal-whispering-gallery.is-stage-frame .gallery-letter-note { color: #e2e6ed; }
+#modal-whispering-gallery.is-stage-frame .gallery3d-listen { border: 1px solid rgba(201, 206, 216, 0.75); color: #c9ced8; font-family: 'Playfair Display SC', serif; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 14px rgba(201, 206, 216, 0.18); }
+#modal-whispering-gallery.is-stage-frame .gallery3d-listen:hover { background: rgba(36, 8, 14, 0.95); }
+#modal-whispering-gallery.is-stage-frame .gallery3d-listen:focus-visible { outline: 3px solid #c9ced8; }
+#modal-whispering-gallery.is-stage-frame .gallery3d-ghost svg { fill: rgba(238, 241, 246, 0.94); stroke: #24080e; }
+#modal-whispering-gallery.is-stage-frame .gallery3d-ghost i { border: 2px solid rgba(201, 206, 216, 0.95); background: rgba(201, 206, 216, 0.16); }
+#modal-whispering-gallery.is-stage-frame .gallery3d-ghost b { border: 1px solid rgba(141, 148, 162, 0.45); color: #c9ced8; font-family: 'Playfair Display SC', serif; }
+/* · s23-automaton-orchestra.css */
+#modal-automaton-orchestra.is-stage-frame .orchestra-lead { color: #e2e6ed; }
+#modal-automaton-orchestra.is-stage-frame .orchestra-sound { color: #b8beca; }
+#modal-automaton-orchestra.is-stage-frame .monolith-feedback { color: #c9ced8; }
+#modal-automaton-orchestra.is-stage-frame #btn-orchestra-listen { color: #c9ced8; border-color: rgba(201, 206, 216, 0.55); }
+#modal-automaton-orchestra.is-stage-frame .orchestra-drum-wrap { border: 1px solid rgba(141, 148, 162, 0.45); background: linear-gradient(180deg, rgba(59, 13, 22, 0.55), rgba(20, 4, 7, 0.75)); }
+#modal-automaton-orchestra.is-stage-frame .orchestra-drum-title { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-automaton-orchestra.is-stage-frame .orch-grid-head span { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
+#modal-automaton-orchestra.is-stage-frame .orch-rim { color: #7a1f33 !important; }
+#modal-automaton-orchestra.is-stage-frame .orch-letter { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-automaton-orchestra.is-stage-frame .orch-cell { background:
+        linear-gradient(90deg, transparent calc(50% - 0.5px), rgba(201, 206, 216, 0.12) calc(50% - 0.5px), rgba(201, 206, 216, 0.12) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        radial-gradient(circle at 50% 50%, #1a0e06 0 4px, rgba(0, 0, 0, 0) 5px),
+        linear-gradient(180deg, #7a1f33, #5a1626); box-shadow: inset 0 1px 0 rgba(226, 230, 237, 0.25), inset 0 -1px 0 rgba(0, 0, 0, 0.35); }
+#modal-automaton-orchestra.is-stage-frame .orch-cell:hover:not(:disabled) { box-shadow: inset 0 0 0 2px rgba(201, 206, 216, 0.8), 0 0 10px rgba(201, 206, 216, 0.35); }
+#modal-automaton-orchestra.is-stage-frame .orch-cell:focus-visible { outline: 3px solid #c9ced8; }
+#modal-automaton-orchestra.is-stage-frame .orch-rust { border: 3px solid #7a1f33; box-shadow: 0 0 4px rgba(122, 31, 51, 0.6); }
+#modal-automaton-orchestra.is-stage-frame .orch-cell.is-ringing { background-color: #c9ced8; box-shadow: inset 0 0 0 2px #c9ced8, 0 0 16px rgba(201, 206, 216, 0.9); }
+#modal-automaton-orchestra.is-stage-frame .orch-cell.is-ringing .orch-pin { background: radial-gradient(circle at 36% 30%, #eef1f6, #c9ced8 55%, #8d94a2); box-shadow: 0 0 12px rgba(201, 206, 216, 1); }
+#modal-automaton-orchestra.is-stage-frame .orchestra-drum-key { color: #c9ced8; }
+#modal-automaton-orchestra.is-stage-frame .k-rust { border: 2.5px solid #7a1f33; }
+#modal-automaton-orchestra.is-stage-frame #btn-orchestra-play { color: #c9ced8; border-color: rgba(201, 206, 216, 0.55); }
+/* · s23b-orchestra-3d.css */
+#modal-automaton-orchestra.is-stage-frame .game-radio { border-color: rgba(141, 148, 162, 0.55); }
+#modal-automaton-orchestra.is-stage-frame .orch3d-bolts { border: 1px solid rgba(141, 148, 162, 0.45); }
+#modal-automaton-orchestra.is-stage-frame .orch3d-bolts-label { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
+#modal-automaton-orchestra.is-stage-frame .orch3d-bolts-row b { border: 1px solid rgba(141, 148, 162, 0.5); }
+#modal-automaton-orchestra.is-stage-frame .orch3d-bolts-row b.is-on { background: linear-gradient(180deg, #e2e6ed, #b8beca); box-shadow: 0 0 8px rgba(201, 206, 216, 0.8); }
+#modal-automaton-orchestra.is-stage-frame .orch3d-score { border: 1px solid rgba(141, 148, 162, 0.45); }
+#modal-automaton-orchestra.is-stage-frame .orch3d-score-label { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
+#modal-automaton-orchestra.is-stage-frame .orch3d-score-row small { font-family: 'Playfair Display SC', serif; }
+#modal-automaton-orchestra.is-stage-frame .orch3d-score-row b { font-family: 'Playfair Display SC', serif; color: #5a1626; border: 1px solid rgba(141, 148, 162, 0.3); }
+#modal-automaton-orchestra.is-stage-frame .orch3d-score-row i.is-on b { color: #24080e; background: radial-gradient(circle at 36% 30%, #e2e6ed, #c9ced8 70%); }
+#modal-automaton-orchestra.is-stage-frame .om-n { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; background: radial-gradient(circle at 36% 30%, #3b0d16, #24080e 72%); border: 1px solid rgba(201, 206, 216, 0.75); }
+#modal-automaton-orchestra.is-stage-frame .om-n.is-hot { color: #24080e; background: radial-gradient(circle at 36% 30%, #e2e6ed, #c9ced8 70%); box-shadow: 0 0 0 2px rgba(226, 230, 237, 0.5), 0 0 14px rgba(201, 206, 216, 0.9); }
+#modal-automaton-orchestra.is-stage-frame .om-rim { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; }
+#modal-automaton-orchestra.is-stage-frame .orch-crank { color: #e2e6ed; }
+#modal-automaton-orchestra.is-stage-frame .orch-crank:focus-visible { outline: 3px solid #c9ced8; }
+#modal-automaton-orchestra.is-stage-frame .oc-arc { stroke: #e2e6ed; }
+#modal-automaton-orchestra.is-stage-frame .oc-head { fill: #e2e6ed; }
+#modal-automaton-orchestra.is-stage-frame .orch-crank-ghost path { fill: rgba(238, 241, 246, 0.92); stroke: rgba(36, 8, 14, 0.9); }
+#modal-automaton-orchestra.is-stage-frame .orch-crank-tag { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; border: 1px solid rgba(141, 148, 162, 0.45); }
+/* · s24-fly-tower.css */
+#modal-fly-tower.is-stage-frame .monolith-feedback { color: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fly-clock-card { border: 1px solid rgba(141, 148, 162, 0.38); }
+#modal-fly-tower.is-stage-frame .fly-clock-text { color: #e2e6ed; }
+#modal-fly-tower.is-stage-frame .fly-calm-btn[aria-pressed="true"] { color: #c9ced8; border-color: rgba(201, 206, 216, 0.6); background: rgba(59, 13, 22, 0.45); }
+#modal-fly-tower.is-stage-frame .fly-reading { background: radial-gradient(ellipse at 50% 0%, rgba(90, 22, 38, 0.35), rgba(16, 10, 6, 0.6) 70%); border: 1px solid rgba(141, 148, 162, 0.35); }
+#modal-fly-tower.is-stage-frame .fly-reading-num { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fly-reading-state { font-family: 'Cormorant Garamond', serif; color: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fly-step.is-settling .fly-reading { border-color: rgba(201, 206, 216, 0.75); box-shadow: 0 0 16px rgba(201, 206, 216, 0.35); }
+#modal-fly-tower.is-stage-frame .fly-add b { color: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fly-add em { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fly-load { border: 1px dashed rgba(141, 148, 162, 0.4); }
+#modal-fly-tower.is-stage-frame .fly-load-empty { color: #8d94a2; }
+#modal-fly-tower.is-stage-frame .fly-chip { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; }
+#modal-fly-tower.is-stage-frame .fly-chip.is-sack { color: #24080e; background: linear-gradient(180deg, #c9ced8, #8d94a2); border: 1px solid #5a1626; }
+#modal-fly-tower.is-stage-frame .fly-chip:hover, #modal-fly-tower.is-stage-frame .fly-chip:focus-visible { box-shadow: 0 0 0 2px rgba(201, 206, 216, 0.6); }
+#modal-fly-tower.is-stage-frame .fly-load-total { color: #e2e6ed; }
+#modal-fly-tower.is-stage-frame .fly-load-total b { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fly-load-total span { color: #8d94a2; }
+/* · s24b-fly-3d.css */
+#modal-fly-tower.is-stage-frame .fly3d-clock { border: 1px solid rgba(141, 148, 162, 0.45); }
+#modal-fly-tower.is-stage-frame .fly3d-clock-label { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fly3d-lines i { background: linear-gradient(180deg, #c9ced8, #7a1f33); box-shadow: 0 0 6px rgba(201, 206, 216, 0.4); }
+#modal-fly-tower.is-stage-frame .fly3d-lines i.is-cut { background: #5a1626; }
+#modal-fly-tower.is-stage-frame .fly3d-next i { background: linear-gradient(90deg, #8d94a2, #b8beca); }
+#modal-fly-tower.is-stage-frame .fm-dial { border: 1px solid rgba(201, 206, 216, 0.8); }
+#modal-fly-tower.is-stage-frame .fm-dial b { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #e2e6ed; }
+#modal-fly-tower.is-stage-frame .fm-dial i { font-family: 'Cormorant Garamond', serif; color: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fm-dial.is-still { background: rgba(36, 8, 14, 0.92); box-shadow: 0 0 16px rgba(201, 206, 216, 0.8); }
+#modal-fly-tower.is-stage-frame .fm-tag { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; border: 1px solid rgba(201, 206, 216, 0.55); }
+#modal-fly-tower.is-stage-frame .fm-tag.is-hot { color: #24080e; background: #e2e6ed; box-shadow: 0 0 16px rgba(201, 206, 216, 0.9); }
+#modal-fly-tower.is-stage-frame .fm-aim { font-family: 'Cormorant Garamond', serif; color: #e2e6ed; border: 1px solid rgba(201, 206, 216, 0.5); }
+#modal-fly-tower.is-stage-frame .fm-pull { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; background: radial-gradient(circle at 50% 35%, rgba(59, 13, 22, 0.92), rgba(24, 14, 6, 0.9)); border: 1.5px solid rgba(201, 206, 216, 0.85); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6), 0 0 0 0 rgba(201, 206, 216, 0.5); }
+#modal-fly-tower.is-stage-frame .fm-pull.is-hot { color: #24080e; background: radial-gradient(circle at 50% 35%, #e2e6ed, #b8beca); box-shadow: 0 0 20px rgba(201, 206, 216, 0.95), 0 0 0 5px rgba(201, 206, 216, 0.28); }
+#modal-fly-tower.is-stage-frame .fm-ghost .fg-ring circle { stroke: rgba(226, 230, 237, 0.3); }
+#modal-fly-tower.is-stage-frame .fm-ghost .fg-ring .fg-fill { stroke: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fm-ghost .fg-hand path { fill: rgba(238, 241, 246, 0.9); stroke: #3b0d16; }
+#modal-fly-tower.is-stage-frame .fm-ghost em { font-family: 'Cormorant Garamond', serif; color: #e2e6ed; border: 1px solid rgba(201, 206, 216, 0.6); }
+/* · s25-shadow-theatre.css */
+#modal-shadow-theatre.is-stage-frame .monolith-feedback { color: #c9ced8; }
+#modal-shadow-theatre.is-stage-frame .shadow-hands { border: 1px solid rgba(141, 148, 162, 0.4); }
+#modal-shadow-theatre.is-stage-frame .shadow-chip { font-family: 'Playfair Display SC', serif; color: #e2e6ed; border: 1px solid rgba(141, 148, 162, 0.38); }
+#modal-shadow-theatre.is-stage-frame .shadow-chip:hover { border-color: rgba(201, 206, 216, 0.7); }
+#modal-shadow-theatre.is-stage-frame .shadow-chip:focus-visible { outline: 2px solid #c9ced8; }
+#modal-shadow-theatre.is-stage-frame .shadow-chip.is-on { color: #24080e; background: linear-gradient(180deg, #e2e6ed, #b8beca); border-color: #c9ced8; box-shadow: 0 0 12px rgba(201, 206, 216, 0.45); }
+#modal-shadow-theatre.is-stage-frame .shadow-chip.is-on kbd { color: #3b0d16; }
+#modal-shadow-theatre.is-stage-frame .shadow-chip.is-lit:not(.is-on) { border-color: rgba(184, 190, 202, 0.85); box-shadow: inset 0 0 10px rgba(184, 190, 202, 0.35); }
+#modal-shadow-theatre.is-stage-frame .shadow-readout { color: #c9ced8; }
+#modal-shadow-theatre.is-stage-frame .shadow-readout b { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-shadow-theatre.is-stage-frame .shadow-book { color: #24080e; background: linear-gradient(180deg, #e2e6ed, #c9ced8); border: 1px solid #8d94a2; box-shadow: inset 0 0 18px rgba(90, 22, 38, 0.3), 0 4px 12px rgba(0, 0, 0, 0.4); }
+#modal-shadow-theatre.is-stage-frame .shadow-book-head { border-bottom: 1px solid rgba(59, 13, 22, 0.35); }
+#modal-shadow-theatre.is-stage-frame .shadow-book-head small { color: #5a1626; }
+#modal-shadow-theatre.is-stage-frame .shadow-book-head b { font-family: 'Playfair Display SC', serif; color: #24080e; }
+#modal-shadow-theatre.is-stage-frame .shadow-lines li { font-family: 'Cormorant Garamond', serif; }
+#modal-shadow-theatre.is-stage-frame .shadow-tick { color: #7a1f33; border: 1px solid rgba(59, 13, 22, 0.4); }
+#modal-shadow-theatre.is-stage-frame .shadow-book-done, #modal-shadow-theatre.is-stage-frame .shadow-book-end { font-family: 'Playfair Display SC', serif; color: #5a1626; }
+#modal-shadow-theatre.is-stage-frame .shadow-slot { font-family: 'Playfair Display SC', serif; color: #5a1626; border: 1px solid rgba(141, 148, 162, 0.3); }
+#modal-shadow-theatre.is-stage-frame .shadow-slot.is-on { color: #24080e; background: radial-gradient(circle at 36% 30%, #e2e6ed, #c9ced8 70%); box-shadow: 0 0 10px rgba(201, 206, 216, 0.55); }
+#modal-shadow-theatre.is-stage-frame .shadow-word-input, #modal-shadow-theatre.is-stage-frame #shadow-word-input { font-family: 'Playfair Display SC', serif; }
+#modal-shadow-theatre.is-stage-frame .shadow-victory-text { color: #e2e6ed; }
+/* · s25b-shadow-3d.css */
+#modal-shadow-theatre.is-stage-frame .shadow-view-btn { font-family: 'Playfair Display SC', serif; color: #c9ced8; border: 1px solid rgba(141, 148, 162, 0.55); }
+#modal-shadow-theatre.is-stage-frame .shadow-view-btn:hover { background: rgba(20, 4, 7, 0.9); }
+#modal-shadow-theatre.is-stage-frame .shadow-view-btn:focus-visible { outline: 2px solid #c9ced8; }
+#modal-shadow-theatre.is-stage-frame .shadow-view-btn[aria-pressed="true"] { color: #24080e; background: linear-gradient(180deg, #e2e6ed, #b8beca); }
+#modal-shadow-theatre.is-stage-frame .shadow-hud-strip { border: 1px solid rgba(141, 148, 162, 0.45); }
+#modal-shadow-theatre.is-stage-frame .sm-n { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; background: radial-gradient(circle at 36% 30%, #3b0d16, #24080e 72%); border: 1px solid rgba(201, 206, 216, 0.75); }
+#modal-shadow-theatre.is-stage-frame .sm-n.is-hot { color: #24080e; background: radial-gradient(circle at 36% 30%, #e2e6ed, #c9ced8 70%); box-shadow: 0 0 0 2px rgba(226, 230, 237, 0.45), 0 0 12px rgba(201, 206, 216, 0.85); }
+#modal-shadow-theatre.is-stage-frame .sm-tick { background: rgba(201, 206, 216, 0.55); }
+#modal-shadow-theatre.is-stage-frame .sm-tick.is-hot { background: #e2e6ed; box-shadow: 0 0 8px rgba(201, 206, 216, 0.9); }
+#modal-shadow-theatre.is-stage-frame .sm-wing, #modal-shadow-theatre.is-stage-frame .sm-cap { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #8d94a2; }
+#modal-shadow-theatre.is-stage-frame .sm-tag { border: 1px solid rgba(201, 206, 216, 0.6); }
+#modal-shadow-theatre.is-stage-frame .sm-tag b { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-shadow-theatre.is-stage-frame .sm-tag i { color: #c9ced8; }
+#modal-shadow-theatre.is-stage-frame .sm-tag::after { border-top-color: rgba(201, 206, 216, 0.6); }
+#modal-shadow-theatre.is-stage-frame .shadow-taper .st-glow { background: radial-gradient(circle, rgba(201, 206, 216, 0.55) 0, rgba(184, 190, 202, 0.22) 36%, rgba(184, 190, 202, 0) 70%); }
+#modal-shadow-theatre.is-stage-frame .shadow-taper .st-stick { background: linear-gradient(90deg, #eef1f6, #c9ced8 55%, #8d94a2); box-shadow: 0 0 0 0.6px rgba(20, 4, 7, 0.65), 0 2px 4px rgba(0, 0, 0, 0.5); }
+#modal-shadow-theatre.is-stage-frame .shadow-taper .st-grip { border: 1.5px solid rgba(226, 230, 237, 0); }
+#modal-shadow-theatre.is-stage-frame .shadow-taper.is-grab .st-grip { border-color: rgba(226, 230, 237, 0.9); }
+#modal-shadow-theatre.is-stage-frame .shadow-taper.is-drag .st-grip { border-color: #e2e6ed; background: rgba(201, 206, 216, 0.45); }
+#modal-shadow-theatre.is-stage-frame .shadow-wick .sw-track { fill: rgba(201, 206, 216, 0.07); stroke: rgba(226, 230, 237, 0.4); }
+#modal-shadow-theatre.is-stage-frame .shadow-wick .sw-fill { stroke: #e2e6ed; }
+#modal-shadow-theatre.is-stage-frame .shadow-puff i { background: radial-gradient(ellipse, rgba(226, 230, 237, 0.75), rgba(200, 190, 176, 0) 70%); }
+#modal-shadow-theatre.is-stage-frame .shadow-taper.is-ghost::after { border: 1.5px dashed rgba(201, 206, 216, 0.75); }
+#modal-shadow-theatre.is-stage-frame .shadow-wick.is-ghost span { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; border: 1px solid rgba(201, 206, 216, 0.55); }
+#modal-shadow-theatre.is-stage-frame .sm-hook.has-lamp::after { background: #5a1626; border: 1px solid rgba(201, 206, 216, 0.75); }
+#modal-shadow-theatre.is-stage-frame .shadow-flat-linen { border: 6px solid #24080e; }
+/* · s26-hall-of-mirrors.css */
+#modal-hall-of-mirrors.is-stage-frame .mirrors-read { color: #e2e6ed; }
+#modal-hall-of-mirrors.is-stage-frame .mirrors-replay { color: #c9ced8; border-color: rgba(201, 206, 216, 0.55); }
+#modal-hall-of-mirrors.is-stage-frame .monolith-feedback { color: #c9ced8; }
+.is-stage-frame:not(#_) .mirrors-plan-floor { fill: rgba(226, 230, 237, 0.05); }
+.is-stage-frame:not(#_) .mirrors-plan-wall { stroke: #e2e6ed; }
+.is-stage-frame:not(#_) .mirrors-plan-chamber { fill: rgba(201, 206, 216, 0.14); stroke: #e2e6ed; }
+.is-stage-frame:not(#_) .mirrors-plan-stone { stroke: #e2e6ed; }
+.is-stage-frame:not(#_) .mirrors-plan-alcove { stroke: #e2e6ed; }
+.is-stage-frame:not(#_) .mirrors-plan-num { fill: #c9ced8; font-family: 'Playfair Display SC', serif; }
+.is-stage-frame:not(#_) .mirrors-plan-label { fill: #c9ced8; font-family: 'Playfair Display SC', serif; }
+.is-stage-frame:not(#_) .mirrors-plan-trail { stroke: #c9ced8; }
+.is-stage-frame:not(#_) .mirrors-plan-ring { fill: rgba(201, 206, 216, 0.18); stroke: #c9ced8; }
+.is-stage-frame:not(#_) .mirrors-plan-dot { fill: #c9ced8; }
+/* · s26b-mirrors-3d.css */
+#modal-hall-of-mirrors.is-stage-frame .chasm3d-stage:focus-visible { outline: 3px solid #c9ced8; }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-map { border: 1px solid rgba(141, 148, 162, 0.45); }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-label { font-family: 'Playfair Display SC', serif; color: #e2e6ed; border: 1px solid rgba(141, 148, 162, 0.4); }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-label.is-num { color: #c9ced8; }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-pace { border: 1px solid rgba(141, 148, 162, 0.45); }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-pace-text { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-pace-ticks { border: 1.5px solid #e2e6ed; }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-pace-ticks i { border-right: 1px solid rgba(226, 230, 237, 0.45); }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-pace-ticks i:nth-child(even) { background: rgba(226, 230, 237, 0.12); }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-pace-ticks i.is-on { background: #b8beca; }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-pace-scale { color: #b8beca; }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-padbtn { color: #c9ced8; background: radial-gradient(circle at 40% 30%, rgba(90, 22, 38, 0.85), rgba(30, 18, 10, 0.9)); border: 1px solid rgba(201, 206, 216, 0.55); }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-padbtn:hover { background: radial-gradient(circle at 40% 30%, rgba(122, 31, 51, 0.95), rgba(36, 8, 14, 0.95)); }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-padbtn:focus-visible { outline: 3px solid #c9ced8; }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-ghost-hand path { fill: rgba(226, 230, 237, 0.95); stroke: #140407; }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-ghost-ring { border: 2px solid rgba(201, 206, 216, 0.9); box-shadow: 0 0 14px rgba(201, 206, 216, 0.55); }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-ghost-cap { font-family: 'Playfair Display SC', serif; color: #c9ced8; border: 1px solid rgba(201, 206, 216, 0.5); }
+/* · s27-kaleidoscope-lantern.css */
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-lead { color: #e2e6ed; }
+#modal-kaleidoscope-lantern.is-stage-frame .monolith-feedback { color: #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .chasm3d-btn.is-way { color: #c9ced8; border-color: rgba(201, 206, 216, 0.55); }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-meter b { border: 1px solid rgba(141, 148, 162, 0.55); }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-meter b.is-on { background: radial-gradient(circle at 36% 30%, #e2e6ed, #b8beca 70%); box-shadow: 0 0 8px rgba(201, 206, 216, 0.8); }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-plan-wrap, #modal-kaleidoscope-lantern.is-stage-frame .lantern-dial-wrap { border: 1px solid rgba(141, 148, 162, 0.45); }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-plan-title { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-plan:focus-visible { outline: 3px solid #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .lp-floor { stroke: rgba(141, 148, 162, 0.35); }
+#modal-kaleidoscope-lantern.is-stage-frame .lp-lantern { fill: #b8beca; stroke: #e2e6ed; }
+#modal-kaleidoscope-lantern.is-stage-frame .lp-beam { fill: rgba(201, 206, 216, 0); }
+#modal-kaleidoscope-lantern.is-stage-frame .lp-beam.is-on { fill: rgba(201, 206, 216, 0.42); }
+#modal-kaleidoscope-lantern.is-stage-frame .lp-arch { stroke: #8d94a2; }
+#modal-kaleidoscope-lantern.is-stage-frame .lp-mark { fill: #b8beca; font-family: 'Cormorant Garamond', serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .lp-mark.is-stair { font-family: 'Playfair Display SC', serif; fill: #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .lp-bay:hover .lp-arch { stroke: #c9ced8; fill: #24080e; }
+#modal-kaleidoscope-lantern.is-stage-frame .lp-bay.is-lit .lp-arch { fill: #c9ced8; stroke: #e2e6ed; }
+#modal-kaleidoscope-lantern.is-stage-frame .lp-bay.is-lit .lp-mark { fill: #e2e6ed; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-lit { color: #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .ld-lily { fill: #c9ced8; font-family: 'Cormorant Garamond', serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .ld-band { fill: rgba(201, 206, 216, 0.16); stroke: #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .ld-notch { stroke: rgba(141, 148, 162, 0.75); }
+#modal-kaleidoscope-lantern.is-stage-frame .ld-num { font-family: 'Playfair Display SC', serif; fill: #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .ld-letter { font-family: 'Playfair Display SC', serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .ld-ghost { font-family: 'Playfair Display SC', serif; fill: #e2e6ed; }
+#modal-kaleidoscope-lantern.is-stage-frame .ld-answer.is-seen .ld-window { fill: #24080e; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-pname { font-family: 'Playfair Display SC', serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-word { border: 1px solid rgba(141, 148, 162, 0.55); color: #c9ced8; font-family: 'Playfair Display SC', serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-word:focus-visible { outline: 3px solid #c9ced8; }
+/* · s27b-lantern-3d.css */
+#modal-kaleidoscope-lantern.is-stage-frame .game-radio { border-color: rgba(141, 148, 162, 0.55); }
+#modal-kaleidoscope-lantern.is-stage-frame .lm-arch { border: 1px solid rgba(141, 148, 162, 0.5); font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .lm-arch b { font-family: 'Cormorant Garamond', serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .lm-arch.is-lit { color: #24080e; background: radial-gradient(circle at 36% 30%, #e2e6ed, #b8beca 75%); box-shadow: 0 0 0 2px rgba(226, 230, 237, 0.45), 0 0 16px rgba(201, 206, 216, 0.85); }
+#modal-kaleidoscope-lantern.is-stage-frame .lm-arch.is-hover { border-color: #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .lm-track { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-toggle { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; border: 1px solid rgba(141, 148, 162, 0.75); }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-toggle:hover { background: rgba(36, 8, 14, 0.92); border-color: #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-act { color: #24080e; background: radial-gradient(circle at 38% 30%, #eef1f6, #b8beca 62%, #7a1f33); border: 2px solid #e2e6ed; box-shadow: 0 0 0 3px rgba(20, 12, 6, 0.6), 0 0 26px rgba(201, 206, 216, 0.75); }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-act span { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-act:hover { background: radial-gradient(circle at 38% 30%, #ffffff, #c9ced8 62%, #8d94a2); }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-act:focus-visible, #modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-toggle:focus-visible { outline: 3px solid #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-cap { border: 1px solid rgba(141, 148, 162, 0.5); color: #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-howto-eye { border-top: 1px solid rgba(141, 148, 162, 0.3); }
+/* · s28-mirror-stage.css */
+#modal-mirror-stage.is-stage-frame .mstage-next { color: #e2e6ed; }
+#modal-mirror-stage.is-stage-frame .mstage-next strong { color: #c9ced8; }
+#modal-mirror-stage.is-stage-frame .mstage-lead { color: #e2e6ed; }
+#modal-mirror-stage.is-stage-frame .monolith-feedback { color: #c9ced8; }
+#modal-mirror-stage.is-stage-frame .mstage-pieces { border: 1px solid rgba(141, 148, 162, 0.45); }
+#modal-mirror-stage.is-stage-frame .mstage-piece { border: 1px solid rgba(201, 206, 216, 0.32); color: #e2e6ed; background: linear-gradient(180deg, rgba(238, 241, 246, 0.08), rgba(0, 0, 0, 0.18)); }
+#modal-mirror-stage.is-stage-frame .mstage-piece:hover:not(:disabled) { border-color: rgba(201, 206, 216, 0.85); box-shadow: 0 0 12px rgba(201, 206, 216, 0.35); }
+#modal-mirror-stage.is-stage-frame .mstage-piece:focus-visible { outline: 3px solid #c9ced8; }
+#modal-mirror-stage.is-stage-frame .mstage-piece.is-warm { border-color: #c9ced8; box-shadow: 0 0 0 2px rgba(201, 206, 216, 0.45), 0 0 18px rgba(184, 190, 202, 0.7); }
+#modal-mirror-stage.is-stage-frame .mstage-ninth-btn { color: #c9ced8; border-color: rgba(201, 206, 216, 0.6); }
+#modal-mirror-stage.is-stage-frame .mstage-facade { border: 1px solid rgba(141, 148, 162, 0.45); }
+#modal-mirror-stage.is-stage-frame .mstage-arch { border: 1px solid rgba(226, 230, 237, 0.45); background: linear-gradient(180deg, #e2e6ed, #b8beca); }
+#modal-mirror-stage.is-stage-frame .mstage-arch span { background: linear-gradient(180deg, #2a2230, #3b0d16); }
+#modal-mirror-stage.is-stage-frame .mstage-arch.is-door { background: linear-gradient(180deg, #c9ced8, #b8beca); }
+#modal-mirror-stage.is-stage-frame .mstage-arch.is-door span { background: linear-gradient(180deg, #24080e, #22170e); }
+#modal-mirror-stage.is-stage-frame .mstage-arch:hover:not(:disabled) { box-shadow: 0 0 0 2px rgba(201, 206, 216, 0.75), 0 0 12px rgba(201, 206, 216, 0.35); }
+#modal-mirror-stage.is-stage-frame .mstage-arch:focus-visible { outline: 3px solid #c9ced8; }
+#modal-mirror-stage.is-stage-frame .mstage-arch.is-counted span { background: radial-gradient(ellipse at 50% 70%, #e2e6ed, #b8beca 60%, #7a1f33); box-shadow: 0 0 14px rgba(201, 206, 216, 0.9); }
+#modal-mirror-stage.is-stage-frame .mstage-count i { border: 1px solid rgba(201, 206, 216, 0.7); }
+#modal-mirror-stage.is-stage-frame .mstage-count i.is-on { background: radial-gradient(circle at 36% 30%, #e2e6ed, #c9ced8 70%); box-shadow: 0 0 10px rgba(201, 206, 216, 0.85); }
+#modal-mirror-stage.is-stage-frame .mstage-liturgy { border: 1px solid rgba(141, 148, 162, 0.35); background: linear-gradient(180deg, rgba(20, 4, 7, 0.6), rgba(18, 10, 6, 0.75)); }
+#modal-mirror-stage.is-stage-frame .mstage-liturgy-title { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
+#modal-mirror-stage.is-stage-frame .mstage-liturgy-lines { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; color: #e2e6ed; }
+#modal-mirror-stage.is-stage-frame .mstage-liturgy-lines li::marker { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
+#modal-mirror-stage.is-stage-frame .mstage-liturgy-lines li.is-veiled { color: rgba(201, 206, 216, 0.3); }
+#modal-mirror-stage.is-stage-frame .mstage-name { font-family: 'Playfair Display SC', serif; color: #e2e6ed; text-shadow: 0 0 14px rgba(226, 230, 237, 0.75); }
+/* · s28b-mirror-3d.css */
+#modal-mirror-stage.is-stage-frame .game-radio { border-color: rgba(141, 148, 162, 0.55); }
+#modal-mirror-stage.is-stage-frame .ms-n { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: rgba(201, 206, 216, 0.85); background: radial-gradient(circle at 36% 30%, rgba(59, 13, 22, 0.85), rgba(30, 18, 10, 0.85) 72%); border: 1px solid rgba(201, 206, 216, 0.5); }
+#modal-mirror-stage.is-stage-frame .ms-next { background: rgba(20, 4, 7, 0.86); border: 1px solid #c9ced8; box-shadow: 0 0 0 2px rgba(226, 230, 237, 0.25), 0 0 18px rgba(201, 206, 216, 0.7); }
+#modal-mirror-stage.is-stage-frame .ms-next b { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #e2e6ed; }
+#modal-mirror-stage.is-stage-frame .ms-next i { color: #c9ced8; }
+#modal-mirror-stage.is-stage-frame .ms-hover { border: 1px solid rgba(201, 206, 216, 0.6); }
+#modal-mirror-stage.is-stage-frame .ms-hover b { color: #eef1f6; }
+#modal-mirror-stage.is-stage-frame .ms-hover i { color: #c9ced8; }
+#modal-mirror-stage.is-stage-frame .ms-arch { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #24080e; background: radial-gradient(circle at 36% 30%, #e2e6ed, #c9ced8 70%); box-shadow: 0 0 0 2px rgba(226, 230, 237, 0.45), 0 0 14px rgba(201, 206, 216, 0.9); }
+#modal-mirror-stage.is-stage-frame .mstage-panel-tab { border: 1px solid rgba(141, 148, 162, 0.6); background: rgba(20, 4, 7, 0.88); color: #c9ced8; font: 600 0.76rem 'Playfair Display SC', 'Cormorant Garamond', serif; }
+#modal-mirror-stage.is-stage-frame .mstage-panel-tab:hover { background: rgba(90, 22, 38, 0.92); color: #e2e6ed; }
+#modal-mirror-stage.is-stage-frame .mstage-panel-tab:focus-visible { outline: 3px solid #c9ced8; }
+#modal-mirror-stage.is-stage-frame .ms-ghost .gh-hand { fill: rgba(238, 241, 246, 0.94); stroke: #3b0d16; }
+#modal-mirror-stage.is-stage-frame .ms-ghost .gh-piece { stroke: #c9ced8; }
+#modal-mirror-stage.is-stage-frame .ms-dot { background: radial-gradient(circle, #fffbe8 0 34%, rgba(201, 206, 216, 0.75) 56%, rgba(201, 206, 216, 0) 74%); box-shadow: 0 0 8px rgba(201, 206, 216, 0.7); }
+#modal-mirror-stage.is-stage-frame .ms-ghost-cap { border: 1px solid rgba(201, 206, 216, 0.7); color: #eef1f6; }
+@media (max-width: 980px) {
+#modal-mirror-stage.is-stage-frame .mstage-panel-tab { border-right: 1px solid rgba(141, 148, 162, 0.6); }
+}
+/* · the reward (s10-chasm-walk.css, desert-reward.css) */
+.is-stage-frame:not(#_) .chasm3d-reward { background: radial-gradient(circle at 50% 30%, rgba(90, 22, 38, 0.6), rgba(10, 6, 3, 0.94) 72%); }
+.is-stage-frame:not(#_) .rw-rays { background: repeating-conic-gradient(from 0deg, rgba(201, 206, 216, 0.16) 0deg 6deg, transparent 6deg 18deg); }
+.is-stage-frame:not(#_) .rw-sparks i { background: #c9ced8; box-shadow: 0 0 10px #8d94a2; }
+.is-stage-frame:not(#_) .chasm3d-reward-card { border: 2px solid #8d94a2; background: linear-gradient(170deg, #24080e, #160e07 60%); box-shadow: 0 0 0 5px rgba(141, 148, 162, 0.14), 0 26px 70px rgba(0, 0, 0, 0.85), 0 0 80px rgba(201, 206, 216, 0.22); color: #e2e6ed; font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; }
+.is-stage-frame:not(#_) .chasm3d-reward-card::before { background: linear-gradient(105deg, transparent 42%, rgba(201, 206, 216, 0.1) 50%, transparent 58%); }
+.is-stage-frame:not(#_) .chasm3d-reward-kicker { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
+.is-stage-frame:not(#_) .chasm3d-reward-title { font-family: 'Playfair Display SC', serif; color: #c9ced8; text-shadow: 0 0 26px rgba(201, 206, 216, 0.55); }
+.is-stage-frame:not(#_) .rw-sub { color: #e2e6ed; }
+.is-stage-frame:not(#_) .rw-label, .is-stage-frame:not(#_) .rw-ledger-kicker { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
+.is-stage-frame:not(#_) .rw-map { background: radial-gradient(circle at 50% 40%, #e2e6ed, #c9ced8 75%); color: #3b0d16; box-shadow: inset 0 0 26px rgba(90, 22, 38, 0.45), 0 10px 30px rgba(0, 0, 0, 0.5); }
+.is-stage-frame:not(#_) .rw-map .rw-label { color: #5a1626; }
+.is-stage-frame:not(#_) .rw-walls { fill: rgba(59, 13, 22, 0.72); }
+.is-stage-frame:not(#_) .rw-road { stroke: #7a1f33; }
+.is-stage-frame:not(#_) .rw-road-glow { stroke: rgba(141, 148, 162, 0.45); }
+.is-stage-frame:not(#_) .rw-end { fill: #5a1626; }
+.is-stage-frame:not(#_) .rw-cairn circle { fill: #c9ced8; stroke: #5a1626; }
+.is-stage-frame:not(#_) .rw-cairn text { font: 700 1.15px 'Playfair Display SC', serif; }
+.is-stage-frame:not(#_) .rw-ends { font-family: 'Playfair Display SC', serif; color: #5a1626; }
+.is-stage-frame:not(#_) .rw-map .chasm3d-reward-stats { border-top: 1px dashed rgba(90, 22, 38, 0.45); }
+.is-stage-frame:not(#_) .rw-map .chasm3d-reward-stats b { font: 700 1.2rem 'Playfair Display SC', serif; }
+.is-stage-frame:not(#_) .rw-map .chasm3d-reward-stats span { color: #5a1626; }
+.is-stage-frame:not(#_) .rw-flawless { font: 700 0.9rem 'Playfair Display SC', serif; color: #5a1626; }
+.is-stage-frame:not(#_) .chasm3d-medal { background: radial-gradient(circle at 50% 30%, rgba(141, 148, 162, 0.5), rgba(36, 8, 14, 0.85) 70%); border: 1.5px solid rgba(201, 206, 216, 0.7); box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.5), 0 0 14px rgba(201, 206, 216, 0.2); }
+.is-stage-frame:not(#_) .chasm3d-medal svg { stroke: #c9ced8; }
+.is-stage-frame:not(#_) .chasm3d-medal b { font: 700 1.4rem 'Playfair Display SC', serif; color: #e2e6ed; text-shadow: 0 0 10px #8d94a2; }
+.is-stage-frame:not(#_) .chasm3d-medal small { font-family: 'Playfair Display SC', serif; color: #e2e6ed; }
+.is-stage-frame:not(#_) .chasm3d-reward-word > span { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
+.is-stage-frame:not(#_) .chasm3d-reward-word strong { font: 700 2.6rem 'Playfair Display SC', serif; color: #c9ced8; text-shadow: 0 0 20px rgba(141, 148, 162, 0.85); }
+.is-stage-frame:not(#_) .chasm3d-reward-word small { color: #b8beca; }
+.is-stage-frame:not(#_) .rw-ledger { background: linear-gradient(160deg, #e2e6ed, #b8beca); color: #24080e; box-shadow: inset 0 0 22px rgba(90, 22, 38, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45); }
+.is-stage-frame:not(#_) .rw-seal::before { border: 1.5px dashed rgba(226, 230, 237, 0.45); }
+.is-stage-frame:not(#_) .rw-glyph { background: linear-gradient(180deg, rgba(90, 22, 38, 0.14), rgba(90, 22, 38, 0.04)); border: 1.5px solid rgba(90, 22, 38, 0.45); box-shadow: inset 0 0 0 3px rgba(238, 241, 246, 0.35), 0 2px 8px rgba(36, 8, 14, 0.25); }
+.is-stage-frame:not(#_) .rw-glyph figcaption span { font: 700 0.7rem 'Playfair Display SC', serif; color: #5a1626; }
+.is-stage-frame:not(#_) .rw-glyph figcaption u { font: 700 1.1rem 'Playfair Display SC', serif; color: #5a1626; }
+.is-stage-frame:not(#_) .rw-letter { font: 700 2rem 'Playfair Display SC', serif; background: rgba(238, 241, 246, 0.7); }
+.is-stage-frame:not(#_) .rw-seal svg { stroke: #eef1f6; }
+.is-stage-frame:not(#_) .rw-seal svg .dot { fill: #eef1f6; }
+.is-stage-frame:not(#_) .rw-ledger .rw-ledger-kicker { color: #5a1626; }
+.is-stage-frame:not(#_) .rw-ledger-title { font: 700 1.05rem 'Playfair Display SC', serif; color: #3b0d16; }
+.is-stage-frame:not(#_) .rw-eq { font: 700 1.5rem 'Playfair Display SC', serif; color: #24080e; }
+.is-stage-frame:not(#_) .rw-eq i { border: 2px solid #5a1626; background: rgba(238, 241, 246, 0.6); }
+.is-stage-frame:not(#_) .rw-eq u { color: #5a1626; }
+.is-stage-frame:not(#_) .rw-ledger p { color: #3b0d16; }
+.is-stage-frame:not(#_) .rw-next { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
+.is-stage-frame:not(#_) .chasm3d-reward-wire { border: 1.5px solid #c9ced8; background: linear-gradient(#5a1626, #3b0d16); color: #e2e6ed; font-family: 'Playfair Display SC', serif; }
+.is-stage-frame:not(#_) .chasm3d-reward-wire:focus-visible, .is-stage-frame:not(#_) .chasm3d-reward-stay:focus-visible { outline: 3px solid #c9ced8; }
+.is-stage-frame:not(#_) .drw-done-title { font: 700 1rem 'Playfair Display SC', serif; color: #c9ced8; }
+.is-stage-frame:not(#_) .drw-relic { background: radial-gradient(circle at 50% 38%, rgba(201, 206, 216, 0.18), rgba(20, 12, 6, 0.6) 70%); border: 1.5px solid rgba(201, 206, 216, 0.45); }
+.is-stage-frame:not(#_) .drw-relic:hover { border-color: #c9ced8; }
+.is-stage-frame:not(#_) .drw-relic:focus-visible { outline: 3px solid #c9ced8; }
+.is-stage-frame:not(#_) .drw-pic::before { background: radial-gradient(circle, rgba(201, 206, 216, 0.42), transparent 68%); }
+.is-stage-frame:not(#_) .drw-name b { font: 700 0.95rem 'Playfair Display SC', serif; color: #c9ced8; }
+.is-stage-frame:not(#_) .drw-name small { color: #c9ced8; }
+.is-stage-frame:not(#_) .drw-relic.is-new { border-color: #c9ced8; }
+.is-stage-frame:not(#_) .drw-words { font: 700 1.2rem 'Playfair Display SC', serif; }
+.is-stage-frame:not(#_) .drw-words u { color: #7a1f33; }
+.is-stage-frame:not(#_) .drw-lines { color: #e2e6ed; }
+.is-stage-frame:not(#_) .drw-spent li { border: 1px dashed rgba(141, 148, 162, 0.4); color: #c9ced8; }
+.is-stage-frame:not(#_) .drw-spent b { font: 700 0.72rem 'Playfair Display SC', serif; color: #e2e6ed; }
+.is-stage-frame:not(#_) .stele-rw-floor { fill: #b8beca; stroke: #5a1626; }
+.is-stage-frame:not(#_) .stele-rw-cell { stroke: rgba(59, 13, 22, 0.25); }
+.is-stage-frame:not(#_) .stele-rw-cell.is-fuel { fill: rgba(90, 22, 38, 0.22); }
+.is-stage-frame:not(#_) .stele-rw-cell.is-stone { fill: rgba(238, 241, 246, 0.35); }
+.is-stage-frame:not(#_) .stele-rw-cell.is-col { fill: #3b0d16; }
+.is-stage-frame:not(#_) .stele-rw-mark { font: 700 4.2px 'Playfair Display SC', serif; fill: #24080e; }
+.is-stage-frame:not(#_) .stele-rw-hatch circle { stroke: #c9ced8; }
+.is-stage-frame:not(#_) .stele-rw-find { font: 700 5px 'Playfair Display SC', serif; fill: rgba(90, 22, 38, 0.55); }
+.is-stage-frame:not(#_) .stele-rw-find.is-have { fill: #7a1f33; }
+.is-stage-frame:not(#_) .drw-find { border: 1.5px solid rgba(141, 148, 162, 0.4); }
+.is-stage-frame:not(#_) .drw-find.is-have { border-color: rgba(201, 206, 216, 0.7); box-shadow: 0 0 12px rgba(201, 206, 216, 0.18); }
+.is-stage-frame:not(#_) .drw-find b { font: 700 0.8rem 'Playfair Display SC', serif; color: #c9ced8; }
+.is-stage-frame:not(#_) .drw-find small { color: #c9ced8; }
+.is-stage-frame:not(#_) .arch-rw-floor { fill: #b8beca; stroke: #5a1626; }
+.is-stage-frame:not(#_) .arch-rw-cell { fill: rgba(238, 241, 246, 0.22); stroke: rgba(59, 13, 22, 0.25); }
+.is-stage-frame:not(#_) .arch-rw-pillar { fill: #3b0d16; }
+.is-stage-frame:not(#_) .arch-rw-entry { font: 700 4.8px 'Playfair Display SC', serif; fill: #5a1626; stroke: #e2e6ed; }
+.is-stage-frame:not(#_) .arch-rw-altar circle { fill: #c9ced8; stroke: #5a1626; }
+.is-stage-frame:not(#_) .arch-rw-altar text { fill: #5a1626; }
+.is-stage-frame:not(#_) .arch-rw-signal { border: 1px solid rgba(90, 22, 38, 0.4); }
+.is-stage-frame:not(#_) .arch-rw-signal.is-last { color: #c9ced8; }
+.is-stage-frame:not(#_) .oracle-rw-ring { stroke: #5a1626; }
+.is-stage-frame:not(#_) .oracle-rw-spoke { stroke: rgba(90, 22, 38, 0.35); }
+.is-stage-frame:not(#_) .oracle-rw-letter { font: 700 6px 'Playfair Display SC', serif; fill: #24080e; }
+.is-stage-frame:not(#_) .oracle-rw-jewel { stroke: #c9ced8; }
+.is-stage-frame:not(#_) .oracle-rw-when { font: 700 0.74rem 'Playfair Display SC', serif; color: #5a1626; }
+.is-stage-frame:not(#_) .oracle-rw-when small { font: italic 400 1rem 'Cormorant Garamond', 'Cormorant Garamond', serif; color: #5a1626; }
+.is-stage-frame:not(#_) .rw-glyphbox { border: 1.5px solid rgba(201, 206, 216, 0.3); }
+.is-stage-frame:not(#_) .rw-glyphbox .rw-glyph figcaption span, .is-stage-frame:not(#_) .rw-glyphbox .rw-glyph figcaption u { color: #e2e6ed; }
+.is-stage-frame:not(#_) .oracle-rw-glyphbox { border: 1.5px solid rgba(201, 206, 216, 0.3); }
+.is-stage-frame:not(#_) .oracle-rw-glyphbox .rw-glyph figcaption span, .is-stage-frame:not(#_) .oracle-rw-glyphbox .rw-glyph figcaption u { color: #e2e6ed; }
+.is-stage-frame:not(#_) .masks-rw-mask ellipse { fill: #e2e6ed; stroke: #5a1626; }
+.is-stage-frame:not(#_) .masks-rw-mask text { font: 700 8px 'Playfair Display SC', serif; }
+.is-stage-frame:not(#_) .masks-rw-mask.is-liar ellipse { fill: #c9ced8; }
+.is-stage-frame:not(#_) .masks-rw-mask.is-liar text { fill: #7a1f33; }
+.is-stage-frame:not(#_) .masks-rw-mask.is-true ellipse { fill: #eef1f6; stroke: #7a1f33; }
+.is-stage-frame:not(#_) .masks-rw-face .is-hers { stroke: #3b0d16; }
+.is-stage-frame:not(#_) .masks-rw-face .is-hers.is-feather { stroke: #7a1f33; }
+.is-stage-frame:not(#_) .masks-rw-face figcaption { font: 700 0.68rem 'Playfair Display SC', serif; color: #5a1626; }
+/* · the satchel's tray, the card of a new relic, the satchel (relic-use.css, camp-messenger.css) */
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-box { border: 1px solid rgba(141, 148, 162, 0.55); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(226, 230, 237, 0.08); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-kicker { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-ask { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-reply { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-empty { color: #b8beca; font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-item { border: 1px solid rgba(141, 148, 162, 0.28); color: #e2e6ed; font-family: 'Playfair Display SC', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-item:hover, :is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-item:focus-visible { border-color: #8d94a2; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-cancel { border: 1px solid rgba(141, 148, 162, 0.45); color: #e2e6ed; font-family: 'Playfair Display SC', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-cancel:hover, :is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-cancel:focus-visible { border-color: #8d94a2; color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn.si-tool-use { border-color: rgba(141, 148, 162, 0.7); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .btn-satchel-inventory { color: #8d94a2; font-family: 'Playfair Display SC', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .btn-satchel-inventory:hover { border-bottom-color: rgba(141, 148, 162, 0.7); text-shadow: 0 0 10px rgba(141, 148, 162, 0.45); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .btn-satchel-inventory .bsi-badge { color: #b8beca; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .btn-satchel-inventory .bsi-badge::before { color: rgba(141, 148, 162, 0.55); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .btn-satchel-inventory .bsi-badge::after { color: rgba(141, 148, 162, 0.55); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .btn-satchel-inventory:hover .bsi-badge { color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .btn-satchel-inventory .bsi-new-dot { background: #8d94a2; box-shadow: 0 0 8px #8d94a2; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .item-acquired-card { border: 1.5px solid rgba(184, 190, 202, 0.7); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 40px rgba(184, 190, 202, 0.25), inset 0 1px 1px rgba(226, 230, 237, 0.3); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-frame-corner { border: 2px solid #b8beca; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-header { font-family: 'Playfair Display SC', serif; color: #b8beca; text-shadow: 0 0 10px rgba(184, 190, 202, 0.6); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-sparkles { color: rgba(184, 190, 202, 0.6); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-art-glow { background: radial-gradient(circle, rgba(184, 190, 202, 0.45) 0%, rgba(184, 190, 202, 0.15) 50%, transparent 70%); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-category { font-family: 'Playfair Display SC', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-title { font-family: 'Playfair Display SC', serif; color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-origin { color: #b8beca; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-lore { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-btn-collect { background: linear-gradient(135deg, #8d94a2 0%, #5a1626 100%); border: 1.5px solid #e2e6ed; font-family: 'Playfair Display SC', serif; box-shadow: 0 4px 16px rgba(141, 148, 162, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-btn-collect:hover { box-shadow: 0 6px 22px rgba(226, 230, 237, 0.6); background: linear-gradient(135deg, #b8beca 0%, #5a1626 100%); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .satchel-inventory-window { border: 1.5px solid rgba(141, 148, 162, 0.6); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-panel-header { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-count-pill { background: rgba(141, 148, 162, 0.15); border: 1px solid rgba(141, 148, 162, 0.35); color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-filter-btn { border: 1px solid rgba(141, 148, 162, 0.28); color: #c9ced8; font-family: 'Playfair Display SC', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-filter-btn:hover { color: #e2e6ed; border-color: rgba(184, 190, 202, 0.6); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-filter-btn.active { background: linear-gradient(135deg, rgba(141, 148, 162, 0.25) 0%, rgba(90, 22, 38, 0.35) 100%); border-color: #b8beca; color: #e2e6ed; box-shadow: 0 0 10px rgba(141, 148, 162, 0.28); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-filter-btn:focus, :is(html.in-stage-room, html[data-map-path="stage"]) .si-filter-btn:focus-visible, :is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn:focus, :is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn:focus-visible, :is(html.in-stage-room, html[data-map-path="stage"]) .si-mc-slot:focus, :is(html.in-stage-room, html[data-map-path="stage"]) .si-mc-slot:focus-visible { outline: 2px solid #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-items-grid { border-right-color: rgba(141, 148, 162, 0.35); border-bottom-color: rgba(141, 148, 162, 0.35); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-mc-slot { border-right: 2.5px solid rgba(141, 148, 162, 0.28); border-bottom: 2.5px solid rgba(141, 148, 162, 0.28); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-mc-slot.is-filled:hover { border-right-color: #b8beca; border-bottom-color: #b8beca; box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.2), 0 0 12px rgba(184, 190, 202, 0.45); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-mc-slot.active { border: 2.5px solid #e2e6ed !important; box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.5), 0 0 16px rgba(226, 230, 237, 0.75); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-new-pip { background: #8d94a2; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-mc-empty-mark { background: rgba(141, 148, 162, 0.2); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-set-card { border: 1px solid rgba(141, 148, 162, 0.25); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-set-title { font-family: 'Playfair Display SC', serif; color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-set-count { color: #b8beca; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-set-sub { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-panel { border: 1px solid rgba(141, 148, 162, 0.3); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-art-wrap { background: radial-gradient(circle, rgba(184, 190, 202, 0.16) 0%, rgba(20, 28, 44, 0.6) 50%, transparent 70%); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-art-glint { background: radial-gradient(circle at var(--gx) var(--gy), rgba(226, 230, 237, 0.26) 0%, rgba(184, 190, 202, 0.08) 38%, transparent 65%); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-loupe-ring { border: 1.5px dashed rgba(226, 230, 237, 0.65); box-shadow: inset 0 0 24px rgba(141, 148, 162, 0.2); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-face-badge { background: #8d94a2; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn { border: 1px solid rgba(141, 148, 162, 0.4); color: #e2e6ed; font-family: 'Playfair Display SC', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn:hover { border-color: #8d94a2; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn.active, :is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn[aria-pressed="true"] { background: linear-gradient(135deg, #8d94a2 0%, #5a1626 100%); border-color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-reverse-box { border: 1px solid rgba(141, 148, 162, 0.45); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-reverse-kicker { color: #8d94a2; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-reverse-text { color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-category { font-family: 'Playfair Display SC', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-title { font-family: 'Playfair Display SC', serif; color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-origin { color: #b8beca; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-desc { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-hermes-note-box { border-left: 3px solid #b8beca; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-hermes-note-head { font-family: 'Playfair Display SC', serif; color: #b8beca; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-hermes-note-text { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; color: #e2e6ed; }
+
+/* ================================================================== 1 · the palette and the type, on the nine rooms */
+.is-stage-frame:not(#_) {
+  --st-velvet-0: #1a0609; --st-velvet-1: #3b0d16; --st-velvet-2: #5a1626; --st-velvet-3: #7a1f33;
+  --st-silver: #c9ced8; --st-silver-hi: #eef1f6; --st-silver-lo: #8d94a2; --st-line: rgba(201, 206, 216, 0.34);
+  --st-ivory: #f4ead8; --st-ivory-dim: #d8ccba; --st-muted: #a99aa0;
+  --st-lime: #ffe7b0; --st-err: #ff9a8a; --st-ok: #c9f2d6;
+  --st-title: 'Playfair Display SC', 'Playfair Display', Georgia, serif;
+  --st-narr: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
+  --st-ui: 'Inter', system-ui, -apple-system, sans-serif;
+  /* the Hub's own brass variables, inside the rooms, turn to silver */
+  --brass-bright: #eef1f6; --brass-base: #c9ced8; --brass-dim: rgba(201, 206, 216, 0.35); --brass-glow: rgba(238, 241, 246, 0.4);
+  --parchment: #f4ead8; --parchment-base: #f4ead8; --parchment-dim: #d8ccba; --parchment-muted: #a99aa0;
+  --border-brass: 1.5px solid rgba(201, 206, 216, 0.42); --border-brass-bright: 1.5px solid rgba(238, 241, 246, 0.65);
+  background: radial-gradient(ellipse at 50% 32%, rgba(59, 13, 22, 0.96) 0%, rgba(12, 2, 5, 0.99) 78%);
+}
+
+/* ================================================================== 2 · the proscenium */
+.is-stage-frame:not(#_) .chasm-workbench-window {
+  background: var(--st-velvet-0);
+  border: 1.5px solid var(--st-silver);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.95), 0 0 0 4px rgba(26, 6, 9, 0.96), 0 0 0 5px rgba(201, 206, 216, 0.3), 0 0 48px rgba(122, 31, 51, 0.45);
+}
+/* the corner brackets: silver, with a small lozenge where the two arms meet */
+.is-stage-frame:not(#_) .map-frame-corner { border-color: var(--st-silver) !important; z-index: 7; }
+.is-stage-frame:not(#_) .map-frame-corner::after {
+  content: ''; position: absolute; width: 7px; height: 7px; background: var(--st-silver-hi); transform: rotate(45deg);
+  box-shadow: 0 0 6px rgba(238, 241, 246, 0.6);
+}
+.is-stage-frame:not(#_) .map-frame-corner.corner-tl::after { left: -5px; top: -5px; }
+.is-stage-frame:not(#_) .map-frame-corner.corner-tr::after { right: -5px; top: -5px; }
+.is-stage-frame:not(#_) .map-frame-corner.corner-bl::after { left: -5px; bottom: -5px; }
+.is-stage-frame:not(#_) .map-frame-corner.corner-br::after { right: -5px; bottom: -5px; }
+/* the header: velvet, a silver fillet, and a scalloped valance hanging under it */
+.is-stage-frame:not(#_) .chasm-header-bar {
+  position: relative;
+  background: linear-gradient(180deg, #52121f 0%, #3b0d16 55%, #2a0810 100%);
+  border-bottom: 1px solid rgba(201, 206, 216, 0.6);
+  box-shadow: inset 0 1px 0 rgba(238, 241, 246, 0.12);
+}
+.is-stage-frame:not(#_) .chasm-header-bar::before {   /* the valance: a row of velvet scallops, each edged in silver, hanging over the top of the scene */
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 15px; pointer-events: none; z-index: 6;
+  background: radial-gradient(circle at 50% 0, #4a0f1c 0 12px, #2e0911 12px 13px, rgba(201, 206, 216, 0.75) 13px 14.4px, transparent 15px) 0 0 / 30px 15px repeat-x;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.55));
+}S .chasm-header-title {
+  font-family: var(--st-title); font-weight: 700; color: var(--st-silver-hi); letter-spacing: 0.05em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7), 0 0 18px rgba(238, 241, 246, 0.16);
+}
+.is-stage-frame:not(#_) .chasm-header-subtitle { font-family: var(--st-narr); font-style: italic; font-size: 1.02em; color: var(--st-ivory-dim); }
+/* the footlights: a row of dim lamps along the foot of the frame, breathing slowly */
+.is-stage-frame:not(#_) .chasm3d-window::after {
+  content: ''; position: absolute; left: 3%; right: 3%; bottom: 0; height: 18px; pointer-events: none; z-index: 5;
+  background: radial-gradient(ellipse 16px 9px at 50% 100%, rgba(255, 231, 176, 0.62), rgba(255, 200, 130, 0.14) 60%, transparent 100%) 0 100% / 58px 18px repeat-x;
+  opacity: 0.5; animation: stFoot 6s ease-in-out infinite;
+}
+@keyframes stFoot { 0%, 100% { opacity: 0.42; } 45% { opacity: 0.62; } 70% { opacity: 0.38; } }
+
+/* ================================================================== 3 · the toolbar: bevelled mirror tiles */
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn) {
+  border: 1px solid rgba(201, 206, 216, 0.62) !important;
+  background: linear-gradient(145deg, #62202f 0%, #3b0d16 50%, #24070e 100%) !important;
+  color: var(--st-silver-hi) !important;
+  box-shadow: inset 1px 1px 0 rgba(238, 241, 246, 0.3), inset -1px -1px 0 rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+}
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn):hover {
+  color: #ffffff !important; border-color: var(--st-silver-hi) !important;
+  background: linear-gradient(145deg, #7a2a3b 0%, #4c1220 50%, #2c0911 100%) !important;
+}
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn):focus-visible { outline: 3px solid var(--st-silver-hi) !important; }
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar .chasm-close-btn:hover { color: #ffd3cb !important; border-color: rgba(255, 154, 138, 0.85) !important; background: linear-gradient(145deg, #7e1a26, #3f0a12) !important; }
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gr-toggle.is-off, #ambience-toggle[aria-pressed="true"]) { color: var(--st-muted) !important; background: linear-gradient(145deg, #2e0b13, #1a0609) !important; }
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar .gf-btn[aria-pressed="true"]:not(.gr-toggle) { background: linear-gradient(145deg, #86324a, #521526) !important; }
+.is-stage-frame:not(#_) .chasm-close-btn { border-color: rgba(201, 206, 216, 0.6); background: linear-gradient(145deg, #62202f, #24070e); color: var(--st-silver-hi); }
+
+/* ================================================================== 4 · the side panel */
+.is-stage-frame:not(#_) .chasm3d-panel { background: linear-gradient(180deg, rgba(46, 10, 18, 0.9), rgba(26, 6, 9, 0.94)); border-color: var(--st-line); }
+.is-stage-frame:not(#_) .calm-tabs { background: linear-gradient(rgba(38, 8, 14, 0.97) 80%, rgba(38, 8, 14, 0)); }
+.is-stage-frame:not(#_) .calm-tab { border-color: rgba(201, 206, 216, 0.24); color: #b9afb3; font-family: var(--st-title); letter-spacing: 0.06em; }
+.is-stage-frame:not(#_) .calm-tab:hover { color: var(--st-ivory); border-color: rgba(201, 206, 216, 0.5); }
+.is-stage-frame:not(#_) .calm-tab.is-on {
+  background: linear-gradient(145deg, rgba(238, 241, 246, 0.17), rgba(201, 206, 216, 0.05));
+  border-color: rgba(238, 241, 246, 0.72); color: var(--st-silver-hi); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.12);
+}
+.is-stage-frame:not(#_) .calm-tab:focus-visible { outline-color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .calm-bubble { background: rgba(59, 13, 22, 0.66); border-color: rgba(201, 206, 216, 0.3); }
+.is-stage-frame:not(#_) .calm-bubble.is-new { animation-name: stBubble; }
+@keyframes stBubble { 0% { border-color: rgba(238, 241, 246, 0.95); box-shadow: 0 0 0 3px rgba(238, 241, 246, 0.12); } 100% { border-color: rgba(201, 206, 216, 0.3); box-shadow: none; } }
+.is-stage-frame:not(#_) .calm-medal { background: radial-gradient(circle at 35% 30%, #6f2435, #2a0810 70%); border-color: rgba(201, 206, 216, 0.62); }
+.is-stage-frame:not(#_) .chasm3d-voice-label { font-family: var(--st-title); color: var(--st-silver); letter-spacing: 0.1em; }
+.is-stage-frame:not(#_) .chasm3d-voice-label::after {
+  background: linear-gradient(var(--st-silver), var(--st-silver)) 0 100% / 3px 40% no-repeat, linear-gradient(var(--st-silver), var(--st-silver)) 5px 100% / 3px 80% no-repeat,
+    linear-gradient(var(--st-silver), var(--st-silver)) 10px 100% / 3px 55% no-repeat;
+}
+.is-stage-frame:not(#_) .chasm3d-voice { font-family: var(--st-narr); font-style: italic; font-size: 1.1em; line-height: 1.38; color: var(--st-ivory); }
+.is-stage-frame:not(#_) .calm-more { color: var(--st-silver); font-family: var(--st-ui); }
+.is-stage-frame:not(#_) .calm-more:hover, .is-stage-frame:not(#_) .calm-more:focus-visible { color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .journal-ref-pill { background: rgba(201, 206, 216, 0.1); border-bottom-color: var(--st-silver); color: var(--st-ivory); }
+.is-stage-frame:not(#_) .journal-ref-pill:hover { background: rgba(201, 206, 216, 0.2); border-bottom-color: var(--st-silver-hi); box-shadow: 0 0 10px rgba(238, 241, 246, 0.18); }
+.is-stage-frame:not(#_) .calm-book { background: radial-gradient(circle at 35% 30%, #6f2435, #2a0810 75%); border: 1px solid rgba(201, 206, 216, 0.55); }
+.is-stage-frame:not(#_) .calm-chip { border-color: rgba(201, 206, 216, 0.24); color: #a1959a; font-family: var(--st-ui); }
+.is-stage-frame:not(#_) .calm-chip-num, .is-stage-frame:not(#_) .calm-chip-name { font-family: var(--st-title); }
+.is-stage-frame:not(#_) .calm-chip.is-now { color: var(--st-lime); border-color: rgba(255, 231, 176, 0.62); background: rgba(255, 231, 176, 0.08); box-shadow: 0 0 16px rgba(255, 231, 176, 0.12); }
+.is-stage-frame:not(#_) .calm-chip.is-now :is(.calm-chip-num, .calm-chip-name) { color: var(--st-lime); }
+.is-stage-frame:not(#_) .calm-chip.is-ahead { border-color: rgba(201, 206, 216, 0.18); }
+.is-stage-frame:not(#_) .calm-chip.is-done { color: var(--st-ok); border-color: rgba(201, 242, 214, 0.35); }
+.is-stage-frame:not(#_) .calm-chip:focus-visible { outline-color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .calm-peek { background: rgba(201, 242, 214, 0.06); border-color: rgba(201, 242, 214, 0.25); color: #e3f3e8; }
+.is-stage-frame:not(#_) .calm-peek b { color: var(--st-ok); }
+.is-stage-frame:not(#_) .calm-panel .calm-step, .is-stage-frame:not(#_) .calm-part.calm-step, .is-stage-frame:not(#_) .laby3d-game, .is-stage-frame:not(#_) .laby3d-sigil { background: rgba(46, 10, 18, 0.66); border-color: rgba(201, 206, 216, 0.3); }
+.is-stage-frame:not(#_) .calm-panel .chasm3d-where.calm-head { color: var(--st-ivory-dim); }
+.is-stage-frame:not(#_) .calm-head-icon { background: rgba(201, 206, 216, 0.1); border-color: rgba(201, 206, 216, 0.42); color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .calm-kicker { font-family: var(--st-title); font-style: normal; color: #b6a8ad; letter-spacing: 0.14em; }
+.is-stage-frame:not(#_) .calm-head-title { font-family: var(--st-title); color: var(--st-silver-hi); letter-spacing: 0.03em; }
+.is-stage-frame:not(#_) .calm-head-desc { font-family: var(--st-ui); color: var(--st-ivory); }
+.is-stage-frame:not(#_) .calm-notes .chasm3d-laws { background: rgba(46, 10, 18, 0.52); }
+.is-stage-frame:not(#_) .calm-notes-title { font-family: var(--st-title); color: var(--st-silver); }
+.is-stage-frame:not(#_) .calm-log-empty { color: var(--st-muted); }
+.is-stage-frame:not(#_) .calm-log li { color: var(--st-ivory-dim); background: rgba(46, 10, 18, 0.48); }
+.is-stage-frame:not(#_) .calm-log .calm-log-hermes { font-family: var(--st-narr); font-style: italic; color: var(--st-ivory); }
+.is-stage-frame:not(#_) .calm-log .calm-log-ok { color: var(--st-ok); }
+.is-stage-frame:not(#_) .calm-log .calm-log-error { color: var(--st-err); }
+.is-stage-frame:not(#_) .calm-toast { background: rgba(26, 6, 9, 0.93); border-color: rgba(201, 206, 216, 0.55); color: var(--st-silver-hi); font-family: var(--st-ui); }
+.is-stage-frame:not(#_) .calm-toast.is-ok { border-color: rgba(201, 242, 214, 0.6); color: var(--st-ok); }
+.is-stage-frame:not(#_) .calm-toast.is-ok::before { color: var(--st-ok); }
+.is-stage-frame:not(#_) .calm-toast.is-error { border-color: rgba(255, 154, 138, 0.6); color: #ffd3cb; }
+/* what she must do: plain and clear, in Inter, in ivory */
+.is-stage-frame:not(#_) :is(.chasm3d-panel p, .chasm3d-panel li) { color: var(--st-ivory); }
+.is-stage-frame:not(#_) .chasm3d-panel :is(strong, b):not(.calm-head-title) { color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .chasm3d-clock { font-family: var(--st-title); color: var(--st-silver-hi); letter-spacing: 0.06em; }
+.is-stage-frame:not(#_) .monolith-feedback { color: var(--st-ivory-dim); font-family: var(--st-ui); }
+.is-stage-frame:not(#_) .monolith-feedback.is-ok { color: var(--st-ok); }
+.is-stage-frame:not(#_) .monolith-feedback.is-error { color: var(--st-err); }
+.is-stage-frame:not(#_) .chasm3d-panel .mon3d-input, .is-stage-frame:not(#_) .chasm3d-panel input[type="text"] {
+  border: 1px solid rgba(201, 206, 216, 0.55); background: rgba(20, 4, 7, 0.82); color: var(--st-silver-hi); font-family: var(--st-title);
+}
+.is-stage-frame:not(#_) .chasm3d-panel .mon3d-input::placeholder { color: rgba(201, 206, 216, 0.45); }
+.is-stage-frame:not(#_) .chasm3d-panel .mon3d-input:focus-visible { outline: 2px solid var(--st-silver-hi); }
+
+/* ================================================================== 5 · buttons: mirror tiles; the way on is a silver mirror under the limelight */
+.is-stage-frame:not(#_) .chasm3d-btn {
+  border: 1px solid rgba(201, 206, 216, 0.6);
+  background: linear-gradient(145deg, #5c1c2a 0%, #3b0d16 50%, #26080f 100%);
+  color: var(--st-silver-hi); font-family: var(--st-title); letter-spacing: 0.05em;
+  box-shadow: inset 1px 1px 0 rgba(238, 241, 246, 0.24), inset -1px -1px 0 rgba(0, 0, 0, 0.5);
+}
+.is-stage-frame:not(#_) .chasm3d-btn small { font-family: var(--st-narr); font-style: italic; color: var(--st-ivory-dim); }
+.is-stage-frame:not(#_) .chasm3d-btn:hover:not(:disabled) {
+  background: linear-gradient(145deg, #742638 0%, #4a1120 50%, #2e0a12 100%);
+  box-shadow: inset 1px 1px 0 rgba(238, 241, 246, 0.32), 0 6px 18px rgba(238, 241, 246, 0.12);
+}
+.is-stage-frame:not(#_) .chasm3d-btn:focus-visible { outline: 3px solid var(--st-silver-hi); }
+.is-stage-frame:not(#_) .chasm3d-btn.is-way, .is-stage-frame:not(#_) .chasm3d-howto-next, .is-stage-frame:not(#_) .chasm3d-reward-wire {
+  border: 1px solid #f6f8fb !important;
+  background: linear-gradient(160deg, #f6f8fb 0%, #d8dde5 36%, #a9b0bc 52%, #e4e8ee 70%, #c4cad4 100%);
+  color: #2a0810 !important; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55); font-weight: 700;
+  box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.5), 0 0 22px rgba(255, 231, 176, 0.32), inset 0 1px 0 #ffffff;
+}
+.is-stage-frame:not(#_) .chasm3d-btn.is-way:hover:not(:disabled), .is-stage-frame:not(#_) .chasm3d-howto-next:hover, .is-stage-frame:not(#_) .chasm3d-reward-wire:hover {
+  background: linear-gradient(160deg, #ffffff 0%, #e3e7ee 36%, #b6bdc8 52%, #eef1f5 70%, #d0d5de 100%);
+  box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.75), 0 0 30px rgba(255, 231, 176, 0.5), inset 0 1px 0 #ffffff;
+}
+.is-stage-frame:not(#_) .chasm3d-btn.is-way:disabled { filter: saturate(0.3) brightness(0.7); }
+.is-stage-frame:not(#_) .chasm3d-btn.is-way small { color: #5a1626; }
+/* the films: the title card under the limelight, Skip a small mirror tile */
+.is-stage-frame:not(#_) .cine-title { font-family: var(--st-title); }
+.is-stage-frame:not(#_) .cine-title small { font-family: var(--st-ui); font-weight: 600; color: var(--st-lime); }
+.is-stage-frame:not(#_) .cine-title strong { color: var(--st-silver-hi); letter-spacing: 0.1em; }
+.is-stage-frame:not(#_) .cine-skip { border-color: rgba(238, 241, 246, 0.8); background: rgba(26, 6, 9, 0.75); color: var(--st-silver-hi); font-family: var(--st-title); }
+.is-stage-frame:not(#_) .cine-skip:hover { background: rgba(74, 17, 32, 0.9); }
+.is-stage-frame:not(#_) .cine-skip:focus-visible { outline-color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .chasm3d-help { background: rgba(46, 10, 18, 0.6); border-color: rgba(201, 206, 216, 0.42); color: var(--st-silver); }
+.is-stage-frame:not(#_) .chasm3d-btn.is-rest { background: linear-gradient(90deg, rgba(201, 206, 216, 0.34) calc(var(--p) * 100%), #3b0d16 calc(var(--p) * 100%)); }
+.is-stage-frame:not(#_) .chasm3d-btn.is-listen { border-color: rgba(201, 206, 216, 0.7); color: var(--st-silver-hi); background: linear-gradient(145deg, #3a2a40, #1f1220); }
+
+/* ================================================================== 6 · Hermes inside the game, the subtitles, the notes */
+.is-stage-frame:not(#_) .game-radio { background: rgba(26, 6, 9, 0.93); border-color: rgba(201, 206, 216, 0.55); color: var(--st-ivory); font-family: var(--st-narr); }
+.is-stage-frame:not(#_) .game-radio .gr-text { font-family: var(--st-narr); font-style: italic; font-size: 1.08em; color: var(--st-ivory); }
+.is-stage-frame:not(#_) .game-radio :is(.gr-who, .gr-ico) { font-family: var(--st-title); font-style: normal; color: var(--st-silver); }
+.is-stage-frame:not(#_) .chasm3d-subtitle { background: rgba(26, 6, 9, 0.86); color: var(--st-ivory); font-family: var(--st-narr); font-style: italic; font-size: 1.08em; }
+.is-stage-frame:not(#_) .chasm3d-subtitle.is-act { color: var(--st-silver-hi); background: rgba(26, 6, 9, 0.76); border-color: rgba(201, 206, 216, 0.32); }
+.is-stage-frame:not(#_) .chasm3d-subtitle.is-act::before { color: var(--st-silver); }
+.is-stage-frame:not(#_) .hint-ladder { border-color: rgba(201, 206, 216, 0.35); border-left-color: var(--st-silver); background: rgba(46, 10, 18, 0.6); font-family: var(--st-narr); font-style: italic; color: var(--st-ivory); }
+.is-stage-frame:not(#_) .hint-ladder-note + .hint-ladder-note { border-top-color: rgba(201, 206, 216, 0.26); }
+.is-stage-frame:not(#_) .hint-ladder-tag { font-family: var(--st-title); font-style: normal; color: var(--st-silver); }
+
+/* ================================================================== 7 · How to play: a page of the programme */
+.is-stage-frame:not(#_) .chasm3d-howto { background: rgba(14, 3, 6, 0.8); }
+.is-stage-frame:not(#_) .chasm3d-howto-card {
+  border: 1.5px solid rgba(201, 206, 216, 0.78);
+  background: linear-gradient(170deg, #34101a 0%, #1a0609 72%);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.8), 0 0 0 4px rgba(26, 6, 9, 0.9), 0 0 0 5px rgba(201, 206, 216, 0.25);
+  color: var(--st-ivory); font-family: var(--st-ui);
+}
+.is-stage-frame:not(#_) .chasm3d-howto-card h3 { font-family: var(--st-title); color: var(--st-silver-hi); letter-spacing: 0.04em; }
+.is-stage-frame:not(#_) .chasm3d-howto-card :is(strong, b) { color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .chasm3d-howto-card em { font-family: var(--st-narr); font-size: 1.08em; color: var(--st-lime); }
+.is-stage-frame:not(#_) .chasm3d-howto-count { font-family: var(--st-title); color: var(--st-silver); }
+.is-stage-frame:not(#_) .chasm3d-howto-pic { background: rgba(20, 4, 7, 0.75); }
+.is-stage-frame:not(#_) .chasm3d-howto-dots i { background: rgba(201, 206, 216, 0.3); }
+.is-stage-frame:not(#_) .chasm3d-howto-dots i.is-on { background: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .chasm3d-howto-skip { color: var(--st-ivory-dim); font-family: var(--st-narr); font-style: italic; font-size: 1.05em; }
+.is-stage-frame:not(#_) .chasm3d-howto-skip:focus-visible { outline-color: var(--st-silver-hi); }
+
+/* ================================================================== 8 · the end of a room: the victory card and the reward */
+.is-stage-frame:not(#_) .chasm-victory-card {
+  background: linear-gradient(150deg, rgba(59, 13, 22, 0.95), rgba(26, 6, 9, 0.98));
+  border: 1.5px solid var(--st-silver); box-shadow: 0 0 0 3px rgba(26, 6, 9, 0.9), 0 0 30px rgba(255, 231, 176, 0.18);
+}
+.is-stage-frame:not(#_) .chasm-victory-title { font-family: var(--st-title); color: var(--st-silver-hi); text-shadow: 0 0 16px rgba(255, 231, 176, 0.3); }
+.is-stage-frame:not(#_) .chasm-victory-text { font-family: var(--st-narr); font-style: italic; color: var(--st-ivory); }
+.is-stage-frame:not(#_) .chasm3d-reward { background: radial-gradient(circle at 50% 30%, rgba(122, 31, 51, 0.62), rgba(12, 2, 5, 0.95) 72%); }
+.is-stage-frame:not(#_) .rw-sparks i { background: var(--st-silver-hi); box-shadow: 0 0 10px rgba(255, 231, 176, 0.9); }
+.is-stage-frame:not(#_) .chasm3d-reward-card {
+  border: 1.5px solid var(--st-silver);
+  background: linear-gradient(170deg, #3b0d16 0%, #1a0609 62%);
+  box-shadow: 0 0 0 5px rgba(201, 206, 216, 0.12), 0 26px 70px rgba(0, 0, 0, 0.85), 0 0 80px rgba(255, 231, 176, 0.14);
+  color: var(--st-ivory); font-family: var(--st-narr);
+}
+.is-stage-frame:not(#_) .chasm3d-reward-card::before { background: linear-gradient(105deg, transparent 42%, rgba(238, 241, 246, 0.1) 50%, transparent 58%); }
+.is-stage-frame:not(#_) :is(.chasm3d-reward-kicker, .rw-label, .rw-ledger-kicker, .drw-label) { font-family: var(--st-title); color: var(--st-silver); }
+.is-stage-frame:not(#_) .chasm3d-reward-title { font-family: var(--st-title); color: var(--st-silver-hi); text-shadow: 0 0 26px rgba(255, 231, 176, 0.38); }
+.is-stage-frame:not(#_) .rw-sub { color: var(--st-ivory-dim); font-family: var(--st-narr); }
+.is-stage-frame:not(#_) .drw-done-title { font-family: var(--st-title); color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .drw-relic { background: radial-gradient(circle at 50% 38%, rgba(238, 241, 246, 0.16), rgba(26, 6, 9, 0.62) 70%); border-color: rgba(201, 206, 216, 0.5); }
+.is-stage-frame:not(#_) .drw-relic:hover, .is-stage-frame:not(#_) .drw-relic.is-new { border-color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .drw-relic:focus-visible { outline-color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .drw-pic::before { background: radial-gradient(circle, rgba(238, 241, 246, 0.38), transparent 68%); }
+.is-stage-frame:not(#_) .drw-name b { font-family: var(--st-title); color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .drw-name small { color: var(--st-ivory-dim); }
+.is-stage-frame:not(#_) .drw-lines { color: var(--st-ivory); }
+.is-stage-frame:not(#_) .drw-spent li { background: rgba(26, 6, 9, 0.55); border-color: rgba(201, 206, 216, 0.42); color: var(--st-ivory-dim); }
+.is-stage-frame:not(#_) .drw-spent b { font-family: var(--st-title); color: var(--st-ivory); }
+.is-stage-frame:not(#_) :is(.rw-glyphbox, .drw-find) { background: rgba(26, 6, 9, 0.52); border-color: rgba(201, 206, 216, 0.34); }
+.is-stage-frame:not(#_) .rw-glyphbox .rw-glyph figcaption :is(span, u) { color: var(--st-ivory); }
+.is-stage-frame:not(#_) .drw-find b { font-family: var(--st-title); color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .drw-find small { color: var(--st-ivory-dim); }
+/* the paper of the programme: ivory, printed in crimson */
+.is-stage-frame:not(#_) .rw-map { background: radial-gradient(circle at 50% 40%, #f8f1e4, #e6d8c2 78%); color: #4a0f1c; box-shadow: inset 0 0 26px rgba(90, 15, 30, 0.22), 0 10px 30px rgba(0, 0, 0, 0.5); }
+.is-stage-frame:not(#_) .rw-map .rw-label { color: #7a1f33; }
+.is-stage-frame:not(#_) .drw-words { font-family: var(--st-title); color: #5a1626; }
+.is-stage-frame:not(#_) .drw-words u { color: #8e2238; }
+.is-stage-frame:not(#_) .chasm3d-reward-wire { font-family: var(--st-title); }
+.is-stage-frame:not(#_) .chasm3d-reward-wire:focus-visible, .is-stage-frame:not(#_) .chasm3d-reward-stay:focus-visible { outline: 3px solid var(--st-silver-hi); }
+.is-stage-frame:not(#_) .sf-mirror { border-color: rgba(201, 206, 216, 0.5); background: linear-gradient(135deg, rgba(74, 16, 30, 0.75), rgba(26, 6, 9, 0.85)); }
+.is-stage-frame:not(#_) .sf-mirror-cap b { font-family: var(--st-title); color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .sf-mirror-cap span { font-family: var(--st-narr); color: var(--st-ivory-dim); }
+
+/* ================================================================== 9 · what each room writes on its scene
+   Four kinds of mark, the same in every room: a medallion on a part of the machine (velvet with a silver rim; lit, it is a
+   small mirror in the limelight), a tag or caption hung in the scene, a dark card laid over the scene, and the chips and
+   pads she presses. The lights of the scene itself (a taper, a lamp) keep their flame. */
+/* medallions */
+.is-stage-frame:not(#_) :is(.om-n, .sm-n, .ms-n, .lm-arch, .shadow-slot, .mirrors3d-padbtn, .fm-pull) {
+  font-family: var(--st-title); color: var(--st-silver-hi);
+  background: radial-gradient(circle at 36% 30%, #742638, #2a0810 74%);
+  border: 1px solid rgba(201, 206, 216, 0.78);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), inset 1px 1px 0 rgba(238, 241, 246, 0.22);
+}
+.is-stage-frame:not(#_) :is(.om-n, .sm-n, .ms-n, .lm-arch, .fm-pull, .ms-arch).is-hot, .is-stage-frame:not(#_) .lm-arch.is-lit, .is-stage-frame:not(#_) .shadow-slot.is-on, .is-stage-frame:not(#_) .ms-arch {
+  color: #2a0810; text-shadow: none;
+  background: radial-gradient(circle at 36% 30%, #ffffff, #dfe4ec 45%, #a9b0bc 100%);
+  border-color: #f6f8fb;
+  box-shadow: 0 0 0 2px rgba(255, 231, 176, 0.45), 0 0 16px rgba(255, 231, 176, 0.75);
+}
+.is-stage-frame:not(#_) .mirrors3d-padbtn:hover { background: radial-gradient(circle at 36% 30%, #8a2e44, #3b0d16 74%); }
+.is-stage-frame:not(#_) :is(.mirrors3d-padbtn, .shadow-view-btn, .lantern-eye-toggle, .shadow-chip, .mstage-piece, .mstage-arch, .gallery-bell):focus-visible { outline: 3px solid var(--st-silver-hi); }
+.is-stage-frame:not(#_) .lm-arch b { font-family: var(--st-title); }
+.is-stage-frame:not(#_) .lm-arch.is-hover { border-color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .sm-tick { background: rgba(201, 206, 216, 0.55); }
+.is-stage-frame:not(#_) .sm-tick.is-hot { background: var(--st-silver-hi); box-shadow: 0 0 8px rgba(255, 231, 176, 0.9); }
+.is-stage-frame:not(#_) .sm-hook.has-lamp::after { background: #5a1626; border-color: rgba(201, 206, 216, 0.75); }
+/* tags and captions hung in the scene */
+.is-stage-frame:not(#_) :is(.om-rim, .sm-wing, .sm-cap) { font-family: var(--st-title); color: var(--st-silver); text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.9); }
+.is-stage-frame:not(#_) :is(.orch-crank-tag, .fm-tag, .fm-aim, .camera3d-lens-tip, .mirrors3d-label, .mirrors3d-ghost-cap, .ms-ghost-cap, .lantern-eye-cap, .fm-ghost em) {
+  font-family: var(--st-title); font-style: normal; color: var(--st-silver-hi);
+  background: rgba(26, 6, 9, 0.84); border: 1px solid rgba(201, 206, 216, 0.55); text-shadow: 0 1px 2px #000;
+}
+.is-stage-frame:not(#_) .mirrors3d-label.is-num { color: var(--st-lime); }
+.is-stage-frame:not(#_) .fm-tag.is-hot { color: #2a0810; background: var(--st-silver-hi); box-shadow: 0 0 16px rgba(255, 231, 176, 0.9); text-shadow: none; }
+.is-stage-frame:not(#_) .sm-tag { background: rgba(26, 6, 9, 0.86); border-color: rgba(201, 206, 216, 0.62); }
+.is-stage-frame:not(#_) .sm-tag::after { border-top-color: rgba(201, 206, 216, 0.62); }
+.is-stage-frame:not(#_) :is(.sm-tag, .ms-next, .ms-hover, .fm-dial) b { font-family: var(--st-title); color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) :is(.sm-tag, .ms-next, .ms-hover, .fm-dial) i { font-family: var(--st-narr); font-style: italic; color: var(--st-ivory-dim); }
+.is-stage-frame:not(#_) .fm-dial { background: rgba(26, 6, 9, 0.88); border-color: rgba(201, 206, 216, 0.8); }
+.is-stage-frame:not(#_) .fm-dial.is-still { background: rgba(90, 22, 38, 0.92); box-shadow: 0 0 16px rgba(255, 231, 176, 0.75); }
+.is-stage-frame:not(#_) .ms-next { background: rgba(26, 6, 9, 0.88); border-color: var(--st-silver-hi); box-shadow: 0 0 0 2px rgba(238, 241, 246, 0.22), 0 0 18px rgba(255, 231, 176, 0.55); }
+.is-stage-frame:not(#_) .ms-hover { background: rgba(26, 6, 9, 0.92); border-color: rgba(201, 206, 216, 0.6); }
+.is-stage-frame:not(#_) .ms-dot { background: radial-gradient(circle, #ffffff 0 34%, rgba(255, 231, 176, 0.72) 56%, rgba(255, 231, 176, 0) 74%); box-shadow: 0 0 8px rgba(255, 231, 176, 0.7); }
+.is-stage-frame:not(#_) :is(.mirrors3d-ghost-ring) { border-color: rgba(238, 241, 246, 0.9); box-shadow: 0 0 14px rgba(238, 241, 246, 0.55); }
+.is-stage-frame:not(#_) .fm-ghost .fg-ring .fg-fill { stroke: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .masks3d-glass-cap { color: var(--st-ivory); background: none; border: 0; font-family: var(--st-narr); font-style: italic; font-size: 1.02em; letter-spacing: 0.02em; }
+/* dark cards laid over the scene */
+.is-stage-frame:not(#_) :is(.gallery3d-map, .orch3d-bolts, .fly3d-clock, .mirrors3d-map, .mirrors3d-pace, .shadow-view-btn, .lantern-eye-toggle, .mstage-panel-tab) {
+  background: rgba(26, 6, 9, 0.8); border: 1px solid rgba(201, 206, 216, 0.5); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+.is-stage-frame:not(#_) :is(.orch3d-bolts-label, .fly3d-clock-label, .mirrors3d-pace-text) { font-family: var(--st-title); color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .orch3d-bolts-row b { background: #2a0810; border-color: rgba(201, 206, 216, 0.5); }
+.is-stage-frame:not(#_) .orch3d-bolts-row b.is-on { background: linear-gradient(180deg, #ffffff, #c9ced8); box-shadow: 0 0 8px rgba(255, 231, 176, 0.8); }
+.is-stage-frame:not(#_) .fly3d-next i { background: linear-gradient(90deg, #8d94a2, #eef1f6); }
+.is-stage-frame:not(#_) .mirrors3d-pace-ticks { border-color: var(--st-silver); }
+.is-stage-frame:not(#_) .mirrors3d-pace-ticks i { border-right-color: rgba(201, 206, 216, 0.45); }
+.is-stage-frame:not(#_) .mirrors3d-pace-ticks i:nth-child(even) { background: rgba(201, 206, 216, 0.1); }
+.is-stage-frame:not(#_) .mirrors3d-pace-ticks i.is-on { background: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .mirrors3d-pace-ticks i.is-last { border-right: 0; }
+.is-stage-frame:not(#_) .mirrors3d-pace-scale { color: var(--st-muted); }
+.is-stage-frame:not(#_) :is(.shadow-view-btn, .lantern-eye-toggle, .mstage-panel-tab) { font-family: var(--st-title); color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) :is(.shadow-view-btn, .lantern-eye-toggle, .mstage-panel-tab):hover { background: rgba(74, 16, 30, 0.92); border-color: var(--st-silver-hi); color: #ffffff; }
+.is-stage-frame:not(#_) .shadow-view-btn[aria-pressed="true"] { color: #2a0810; background: linear-gradient(160deg, #f6f8fb, #c4cad4); }
+.is-stage-frame:not(#_) .lantern-eye-act { color: #2a0810; background: radial-gradient(circle at 38% 30%, #ffffff, #dfe4ec 58%, #8d94a2); border-color: #f6f8fb; }
+.is-stage-frame:not(#_) .lantern-eye-act span { font-family: var(--st-title); }
+.is-stage-frame:not(#_) .masks3d-glass { border-color: rgba(201, 206, 216, 0.62); background: linear-gradient(160deg, rgba(90, 22, 38, 0.5), rgba(14, 3, 6, 0.74)); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(238, 241, 246, 0.1); }
+.is-stage-frame:not(#_) .masks3d-glass .masks-canvas { background: radial-gradient(ellipse at 30% 40%, rgba(59, 13, 22, 0.88) 0%, rgba(20, 4, 7, 0.94) 75%); }
+.is-stage-frame:not(#_) .masks3d-glass .masks-canvas:focus-visible { outline-color: var(--st-silver-hi); }
+/* chips, pads and cards in the panel */
+.is-stage-frame:not(#_) :is(.fly-clock-card, .fly-reading, .shadow-hands, .mstage-liturgy, .mstage-pieces) { border-color: rgba(201, 206, 216, 0.38); background: rgba(46, 10, 18, 0.6); }
+.is-stage-frame:not(#_) .fly-reading { background: radial-gradient(ellipse at 50% 0%, rgba(122, 31, 51, 0.45), rgba(20, 4, 7, 0.65) 70%); }
+.is-stage-frame:not(#_) .fly-step.is-settling .fly-reading { border-color: rgba(255, 231, 176, 0.72); box-shadow: 0 0 16px rgba(255, 231, 176, 0.3); }
+.is-stage-frame:not(#_) :is(.fly-reading-num, .shadow-readout b, .mstage-liturgy-title, .mstage-name) { font-family: var(--st-title); color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) :is(.fly-reading-state, .fly-clock-text, .shadow-readout, .camera-ring-keys, .mstage-next, .mstage-lead) { font-family: var(--st-ui); color: var(--st-ivory-dim); }
+.is-stage-frame:not(#_) .mstage-next strong { color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .mstage-liturgy-lines { font-family: var(--st-narr); font-style: italic; font-size: 1.06em; color: var(--st-ivory); }
+.is-stage-frame:not(#_) .mstage-liturgy-lines li::marker { font-family: var(--st-title); color: var(--st-silver-lo); }
+.is-stage-frame:not(#_) .mstage-liturgy-lines li.is-veiled { color: rgba(216, 204, 186, 0.3); }
+.is-stage-frame:not(#_) .shadow-chip { font-family: var(--st-title); color: var(--st-ivory); background: rgba(46, 10, 18, 0.85); border-color: rgba(201, 206, 216, 0.4); }
+.is-stage-frame:not(#_) .shadow-chip:hover { border-color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .shadow-chip kbd { font-family: var(--st-ui); color: var(--st-muted); }
+.is-stage-frame:not(#_) .shadow-chip.is-on { color: #2a0810; background: linear-gradient(160deg, #f6f8fb, #c4cad4); border-color: #f6f8fb; box-shadow: 0 0 12px rgba(255, 231, 176, 0.45); }
+.is-stage-frame:not(#_) .shadow-chip.is-on kbd { color: #5a1626; }
+.is-stage-frame:not(#_) .shadow-chip.is-lit:not(.is-on) { border-color: rgba(255, 231, 176, 0.85); box-shadow: inset 0 0 10px rgba(255, 231, 176, 0.3); }
+.is-stage-frame:not(#_) .shadow-slot { color: #8a7d82; }
+.is-stage-frame:not(#_) .camera-change { border-color: rgba(201, 206, 216, 0.45); color: var(--st-ivory-dim); }
+.is-stage-frame:not(#_) .camera-change.is-found { border-color: var(--st-silver-hi); color: var(--st-silver-hi); background: rgba(238, 241, 246, 0.08); }
+.is-stage-frame:not(#_) .gallery-bell { border-color: rgba(201, 206, 216, 0.55); background: rgba(46, 10, 18, 0.78); color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .gallery-bell svg { fill: rgba(238, 241, 246, 0.16); stroke: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .gallery-bell.is-ringing { background: rgba(255, 231, 176, 0.3); }
+.is-stage-frame:not(#_) .gallery-bell.is-ringing svg { fill: var(--st-lime); }
+.is-stage-frame:not(#_) .gallery-played-dot { border-color: rgba(201, 206, 216, 0.6); }
+.is-stage-frame:not(#_) .gallery-played-dot.is-on { border-color: var(--st-silver-hi); background: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .mstage-piece { border-color: rgba(201, 206, 216, 0.34); color: var(--st-ivory); }
+.is-stage-frame:not(#_) .mstage-piece:hover:not(:disabled) { border-color: var(--st-silver-hi); box-shadow: 0 0 12px rgba(238, 241, 246, 0.3); }
+.is-stage-frame:not(#_) .mstage-piece.is-set::after { color: var(--st-ok); }
+.is-stage-frame:not(#_) .mstage-piece.is-warm { border-color: var(--st-lime); box-shadow: 0 0 0 2px rgba(255, 231, 176, 0.45), 0 0 18px rgba(255, 231, 176, 0.6); }
+.is-stage-frame:not(#_) .mstage-ninth-btn { color: var(--st-silver-hi); border-color: rgba(238, 241, 246, 0.6); }
+.is-stage-frame:not(#_) .mstage-arch:hover:not(:disabled) { box-shadow: 0 0 0 2px rgba(238, 241, 246, 0.75), 0 0 12px rgba(238, 241, 246, 0.35); }
+.is-stage-frame:not(#_) .mstage-count i { border-color: rgba(201, 206, 216, 0.7); background: #2a0810; }
+.is-stage-frame:not(#_) .mstage-count i.is-on { background: radial-gradient(circle at 36% 30%, #ffffff, #c9ced8 70%); box-shadow: 0 0 10px rgba(255, 231, 176, 0.8); }
+.is-stage-frame:not(#_) .lantern-satchel { color: var(--st-silver-hi); border-color: rgba(201, 206, 216, 0.5); }
+.is-stage-frame:not(#_) .masks-draw-count { font-family: var(--st-title); color: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .mirror-speaker-words { font-family: var(--st-narr); }
+
+/* ================================================================== 10 · the screens a room shares with the Hub (while a room is open) */
+:is(html.in-stage-room, html[data-map-path="stage"]) {
+  --st-velvet-0: #1a0609; --st-velvet-1: #3b0d16; --st-silver: #c9ced8; --st-silver-hi: #eef1f6; --st-ivory: #f4ead8; --st-ivory-dim: #d8ccba;
+  --st-muted: #a99aa0; --st-lime: #ffe7b0; --st-err: #ff9a8a; --st-ok: #c9f2d6;
+  --st-title: 'Playfair Display SC', 'Playfair Display', Georgia, serif; --st-narr: 'Cormorant Garamond', Georgia, serif; --st-ui: 'Inter', system-ui, sans-serif;
+}
+/* the satchel's tray: Hermes asks for something */
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray { background: rgba(14, 3, 6, 0.62); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-box {
+  background: linear-gradient(180deg, #3b0d16 0%, #1a0609 100%); border-color: rgba(201, 206, 216, 0.62);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6), 0 0 0 4px rgba(26, 6, 9, 0.92), 0 0 0 5px rgba(201, 206, 216, 0.24);
+}
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-kicker { font-family: var(--st-title); color: var(--st-silver); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-ask { font-family: var(--st-narr); font-style: italic; font-size: 1.18em; color: var(--st-ivory); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-reply { font-family: var(--st-narr); font-style: italic; font-size: 1.1em; color: var(--st-err); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-item { background: #26080f; border-color: rgba(201, 206, 216, 0.3); color: var(--st-ivory); font-family: var(--st-title); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-item:hover, :is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-item:focus-visible { background: #3b0d16; border-color: var(--st-silver-hi); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-cancel { border-color: rgba(201, 206, 216, 0.5); color: var(--st-ivory-dim); font-family: var(--st-title); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-cancel:hover, :is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-cancel:focus-visible { border-color: var(--st-silver-hi); color: var(--st-silver-hi); }
+/* the card of a new relic */
+:is(html.in-stage-room, html[data-map-path="stage"]) .item-acquired-overlay { background: radial-gradient(circle at center, rgba(59, 13, 22, 0.9) 0%, rgba(12, 2, 5, 0.97) 100%); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .item-acquired-card { background: linear-gradient(165deg, #3b0d16 0%, #1a0609 62%, #12040a 100%); border-color: rgba(201, 206, 216, 0.75); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-frame-corner { border-color: var(--st-silver-hi); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-header { font-family: var(--st-title); color: var(--st-silver-hi); text-shadow: 0 0 12px rgba(255, 231, 176, 0.45); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-art-glow { background: radial-gradient(circle, rgba(255, 231, 176, 0.36) 0%, rgba(238, 241, 246, 0.12) 50%, transparent 70%); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-category { font-family: var(--st-title); color: var(--st-muted); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-title { font-family: var(--st-title); color: var(--st-silver-hi); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-origin { color: var(--st-ivory-dim); font-family: var(--st-ui); letter-spacing: 0.02em; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-lore { font-family: var(--st-narr); font-style: italic; font-size: 1.08em; color: var(--st-ivory); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-btn-collect {
+  background: linear-gradient(160deg, #f6f8fb 0%, #d8dde5 36%, #a9b0bc 52%, #e4e8ee 70%, #c4cad4 100%); border-color: #f6f8fb; color: #2a0810; font-family: var(--st-title);
+  box-shadow: 0 0 0 3px rgba(255, 231, 176, 0.4), 0 4px 16px rgba(255, 231, 176, 0.3);
+}
+/* the satchel */
+:is(html.in-stage-room, html[data-map-path="stage"]) .satchel-inventory-window { background: linear-gradient(165deg, #3b0d16 0%, #1a0609 100%); border-color: rgba(201, 206, 216, 0.62); }
+:is(html.in-stage-room, html[data-map-path="stage"]) :is(.si-items-grid, .si-set-card, .si-inspect-panel, .si-reverse-box, .si-hermes-note-box) { background: rgba(26, 6, 9, 0.9); }
+:is(html.in-stage-room, html[data-map-path="stage"]) :is(.si-mc-slot, .si-filter-btn, .si-tool-btn) { background: #26080f; }
+:is(html.in-stage-room, html[data-map-path="stage"]) :is(.si-mc-slot.is-filled:hover, .si-mc-slot.is-empty:hover, .si-filter-btn:hover, .si-tool-btn:hover) { background: #3b0d16; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-mc-slot.active { background: #4a1020; }
+:is(html.in-stage-room, html[data-map-path="stage"]) :is(.si-inspect-desc, .si-hermes-note-text, .si-set-sub) { font-family: var(--st-narr); color: var(--st-ivory); }
+:is(html.in-stage-room, html[data-map-path="stage"]) :is(.si-inspect-title, .si-set-title, .si-panel-header, .si-hermes-note-head) { font-family: var(--st-title); color: var(--st-silver-hi); }
+:is(html.in-stage-room, html[data-map-path="stage"]) :is(.si-grid-legend, .si-inspect-category) { color: var(--st-muted); }
+
+/* the notice "A new glyph" (glyph-card.js): a silver-edged velvet card, the glyph in limelight */
+:is(html.in-stage-room, html[data-map-path="stage"]) .egc-card {
+  background: radial-gradient(120% 140% at 0% 0%, rgba(92, 28, 42, 0.97), rgba(20, 4, 8, 0.98)); border: 1.5px solid rgba(201, 206, 216, 0.7); color: var(--st-ivory);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.4) inset, 0 0 0 4px rgba(26, 6, 9, 0.7), 0 0 0 5px rgba(201, 206, 216, 0.28);
+}
+:is(html.in-stage-room, html[data-map-path="stage"]) .egc-seal { background: rgba(14, 3, 6, 0.6); border-color: rgba(201, 206, 216, 0.45); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .egc-seal svg { color: var(--st-silver-hi) !important; filter: drop-shadow(0 0 6px rgba(255, 231, 176, 0.7)); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .egc-kicker { font-family: var(--st-title); color: var(--st-silver); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .egc-title { font-family: var(--st-title); color: var(--st-silver-hi); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .egc-line { font-family: var(--st-narr); font-style: italic; font-size: 1.02rem; color: var(--st-ivory); }
+
+/* ================================================================== 11 · the Velvet Stage map: the sidebar, the header, the three paths, the card of the room, the frame of the mirror */
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) {
+  --st-silver: #c9ced8; --st-silver-hi: #eef1f6; --st-ivory: #f4ead8; --st-ivory-dim: #d8ccba; --st-muted: #a99aa0; --st-lime: #ffe7b0;
+  --st-title: 'Playfair Display SC', 'Playfair Display', Georgia, serif; --st-narr: 'Cormorant Garamond', Georgia, serif; --st-ui: 'Inter', system-ui, sans-serif;
+}
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .hub-sidebar { background: linear-gradient(180deg, rgba(46, 10, 18, 0.97) 0%, rgba(18, 4, 8, 0.99) 100%); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .brand-order-title { font-family: var(--st-title); color: var(--st-silver-hi); letter-spacing: 0.06em; max-width: 8.4em; white-space: normal; }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .brand-sigil { color: var(--st-silver-hi); filter: drop-shadow(0 0 10px rgba(255, 231, 176, 0.55)); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .brand-sigil-ring { border-color: rgba(201, 206, 216, 0.62); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .brand-sigil-ring-inner { border-color: rgba(255, 231, 176, 0.38); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .nav-menu-btn, :is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .nav-menu-btn span { font-family: var(--st-title); letter-spacing: 0.06em; }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .nav-menu-btn:not(.active) { background: rgba(40, 9, 16, 0.55); border-color: rgba(201, 206, 216, 0.18); color: var(--st-ivory-dim); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .nav-menu-btn:not(.active):hover { background: rgba(201, 206, 216, 0.1); border-color: rgba(201, 206, 216, 0.46); color: var(--st-silver-hi); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .nav-menu-btn.active {
+  background: linear-gradient(160deg, #f6f8fb 0%, #d8dde5 36%, #a9b0bc 52%, #e4e8ee 70%, #c4cad4 100%); border-color: #f6f8fb; color: #2a0810;
+  box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.4), 0 4px 18px rgba(255, 231, 176, 0.22), inset 0 1px 0 #ffffff;
+}
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .nav-menu-btn.active span { color: #2a0810; }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .sidebar-footer-lore { border-color: rgba(201, 206, 216, 0.15); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .crest-star { color: var(--st-silver); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .crest-star.active { color: var(--st-lime); text-shadow: 0 0 10px rgba(255, 231, 176, 0.6); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .footer-lore-text { font-family: var(--st-title); color: var(--st-ivory-dim); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .footer-lore-sub { font-family: var(--st-narr); font-style: italic; font-size: 0.95rem; letter-spacing: 0.02em; color: var(--st-silver); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) :is(.sidebar-collapse-btn, .btn-floating-sidebar-toggle) { background: rgba(40, 9, 16, 0.92); border-color: rgba(201, 206, 216, 0.4); color: var(--st-silver-hi); }
+/* the header: the Field Wire, the seals of the Cairns, the satchel, the seeker */
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) :is(.btn-header-messenger, .satchel-wrap, .seeker-pill) { background: rgba(40, 9, 16, 0.85); border-color: rgba(201, 206, 216, 0.42); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .satchel-label { font-family: var(--st-title); color: var(--st-ivory-dim); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .satchel-slot.filled { background: radial-gradient(circle at 35% 30%, #f6f8fb 0%, #c9ced8 45%, #7c8594 100%); border-color: #eef1f6; color: #2a0810; font-family: var(--st-title); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .satchel-slot-tip { background: rgba(20, 4, 8, 0.95); border-color: rgba(201, 206, 216, 0.45); color: var(--st-ivory); font-family: var(--st-title); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .seeker-dot { background: var(--st-lime); box-shadow: 0 0 8px rgba(255, 231, 176, 0.7); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) #seeker-name-display { font-family: var(--st-ui); font-weight: 600; color: var(--st-silver-hi); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .btn-seeker-switch { background: rgba(201, 206, 216, 0.08); border-color: rgba(201, 206, 216, 0.35); color: var(--st-silver); font-family: var(--st-ui); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .bsi-text { font-family: var(--st-title); color: var(--st-silver); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .bsi-badge { font-family: var(--st-ui); color: var(--st-silver-hi); }
+/* the head of the map: a playbill title */
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .view-tagline { font-family: var(--st-ui); font-weight: 600; letter-spacing: 0.24em; color: var(--st-silver); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .view-title { font-family: var(--st-title); font-weight: 900; letter-spacing: 0.05em; color: var(--st-silver-hi); text-shadow: 0 2px 0 #2a0810, 0 0 28px rgba(255, 231, 176, 0.22); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .view-desc { font-family: var(--st-narr); font-size: 1.24rem; color: var(--st-ivory-dim); }
+/* the three paths */
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .map-path-tab-btn { background: linear-gradient(135deg, rgba(40, 9, 16, 0.93) 0%, rgba(0, 0, 0, 0.35) 100%); border-color: rgba(201, 206, 216, 0.28); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .map-path-tab-btn:hover { border-color: rgba(238, 241, 246, 0.6); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .map-path-tab-btn.active, :is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .map-path-tab-btn.is-stage.active {
+  background: linear-gradient(135deg, rgba(238, 241, 246, 0.14) 0%, rgba(59, 13, 22, 0.95) 46%, rgba(26, 6, 9, 0.96) 100%); border-color: rgba(238, 241, 246, 0.72);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 24px rgba(255, 231, 176, 0.16);
+}
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .path-tab-emblem, :is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .map-path-tab-btn.is-stage .path-tab-emblem { background: radial-gradient(circle at 35% 30%, rgba(238, 241, 246, 0.16) 0%, rgba(26, 6, 9, 0.7) 100%); border-color: rgba(201, 206, 216, 0.62); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .map-path-tab-btn.active .path-tab-emblem { border-color: var(--st-silver-hi); box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.5), 0 0 16px rgba(255, 231, 176, 0.3); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .path-tab-kicker { font-family: var(--st-ui); font-weight: 600; color: var(--st-silver); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .path-tab-name { font-family: var(--st-title); color: var(--st-silver-hi); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .path-tab-bar { background: rgba(201, 206, 216, 0.12); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .path-tab-bar-fill { background: linear-gradient(90deg, #7c8594 0%, #eef1f6 100%); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .map-path-tab-btn.is-stage .path-tab-bar-fill { background: linear-gradient(90deg, #c9ced8 0%, #ffe7b0 100%); box-shadow: 0 0 8px rgba(255, 231, 176, 0.45); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) :is(.path-tab-count, .path-tab-state) { font-family: var(--st-ui); color: var(--st-ivory-dim); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .path-tab-state { border-color: rgba(201, 206, 216, 0.35); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .map-path-tab-btn.active .path-tab-state { background: linear-gradient(160deg, #f6f8fb, #c9ced8 55%, #e4e8ee); border-color: #f6f8fb; color: #2a0810; font-weight: 700; }
+/* the card of the room: a page of the programme, under the limelight */
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .star-inspector-panel { border-color: rgba(201, 206, 216, 0.55); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(238, 241, 246, 0.1); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .inspector-thumb-frame { border-color: rgba(201, 206, 216, 0.45); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .inspector-badge { font-family: var(--st-ui); font-weight: 600; letter-spacing: 0.2em; color: var(--st-silver); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .inspector-status { font-family: var(--st-ui); font-weight: 600; }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .inspector-status.status-live-badge { color: var(--st-lime); background: rgba(255, 231, 176, 0.1); border-color: rgba(255, 231, 176, 0.6); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .inspector-title { font-family: var(--st-title); font-weight: 700; letter-spacing: 0.02em; color: var(--st-silver-hi); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .inspector-lore { font-family: var(--st-narr); font-size: 1.24rem; line-height: 1.5; color: var(--st-ivory); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .meta-spec-item { font-family: var(--st-ui); color: var(--st-silver); background: rgba(201, 206, 216, 0.06); border-color: rgba(201, 206, 216, 0.25); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) :is(.relics-icon, .relics-title) { font-family: var(--st-ui); font-weight: 600; color: var(--st-silver-hi); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .relic-chip-text { font-family: var(--st-title); font-size: 0.98em; }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .relic-chip-desc { font-family: var(--st-ui); color: var(--st-ivory-dim); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .btn-inspector-launch {
+  background: linear-gradient(160deg, #f6f8fb 0%, #d8dde5 36%, #a9b0bc 52%, #e4e8ee 70%, #c4cad4 100%); color: #2a0810; border-color: #f6f8fb;
+  font-family: var(--st-title); font-weight: 900; letter-spacing: 0.08em; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.5), 0 0 22px rgba(255, 231, 176, 0.32), inset 0 1px 0 #ffffff;
+}
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .btn-inspector-launch:hover { filter: brightness(1.06); box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.75), 0 0 30px rgba(255, 231, 176, 0.5), inset 0 1px 0 #ffffff; }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .btn-inspector-cinematic { background: rgba(40, 9, 16, 0.85); color: var(--st-silver-hi); border-color: rgba(201, 206, 216, 0.6); font-family: var(--st-title); }
+/* the frame around the mirror */
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .map-divider-label { font-family: var(--st-title); color: var(--st-silver); letter-spacing: 0.1em; }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .constellation-map-frame { background: linear-gradient(135deg, rgba(26, 6, 9, 0.99) 0%, rgba(42, 9, 17, 0.98) 55%, rgba(20, 4, 8, 0.99) 100%); border-color: rgba(201, 206, 216, 0.5); }
+:is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .map-frame-corner { border-color: var(--st-silver-hi); }
+
+/* ================================================================== 12 · the Field Wire inside Tower III: a velvet box at the theatre.
+   Each room still lends the chat its own light (data-mood, stage-frame.css) and every other voice keeps its own hand (.wire-voice-*). */
+#view-field-wire .messenger-app-window.is-stage-wire {
+  --st-silver: #c9ced8; --st-silver-hi: #eef1f6; --st-ivory: #f4ead8; --st-ivory-dim: #d8ccba; --st-muted: #a99aa0; --st-lime: #ffe7b0;
+  --st-title: 'Playfair Display SC', 'Playfair Display', Georgia, serif; --st-narr: 'Cormorant Garamond', Georgia, serif; --st-ui: 'Inter', system-ui, sans-serif;
+  background: linear-gradient(180deg, rgba(40, 9, 16, 0.94) 0%, rgba(20, 4, 8, 0.96) 100%); border-color: rgba(201, 206, 216, 0.5);
+}
+#view-field-wire .messenger-app-window.is-stage-wire .wire-fixed-head { background: linear-gradient(180deg, rgba(46, 10, 18, 0.98), rgba(30, 6, 12, 0.98)); border-bottom: 1px solid rgba(201, 206, 216, 0.28); }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-top-bar { background: radial-gradient(420px 80px at 8% 50%, rgba(238, 241, 246, 0.1) 0%, transparent 70%), linear-gradient(180deg, #3b0d16 0%, #26080f 100%); border-bottom-color: rgba(201, 206, 216, 0.3); }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-avatar.workshop-avatar { background: linear-gradient(135deg, #4a1120, #26080f); border-color: var(--st-silver); }
+#view-field-wire .messenger-app-window.is-stage-wire .avatar-gear-ring { border-color: rgba(201, 206, 216, 0.7); }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-contact-name { font-family: var(--st-title); color: var(--st-silver-hi); letter-spacing: 0.04em; }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-live-telemetry { font-family: var(--st-ui); color: var(--st-ivory-dim); }
+#view-field-wire .messenger-app-window.is-stage-wire :is(.signal-label, .signal-val, .status-indicator-text) { font-family: var(--st-ui); }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-mode-switcher { background: rgba(20, 4, 8, 0.94); border-color: rgba(201, 206, 216, 0.4); }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-toggle-btn { font-family: var(--st-ui); }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-toggle-btn.active, #view-field-wire .messenger-app-window.is-stage-wire .messenger-toggle-btn.active span {
+  background: linear-gradient(160deg, #f6f8fb 0%, #d8dde5 36%, #a9b0bc 52%, #e4e8ee 70%, #c4cad4 100%); border-color: #f6f8fb; color: #2a0810;
+}
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-toggle-btn.active span { background: none; }
+/* the chapter strip and the cards of chapters gone by */
+#view-field-wire .messenger-app-window.is-stage-wire .wire-chapter-strip { background: linear-gradient(180deg, rgba(52, 12, 22, 0.96), rgba(34, 7, 13, 0.96)); border-color: rgba(201, 206, 216, 0.2); }
+#view-field-wire .messenger-app-window.is-stage-wire :is(.wcs-kicker, #wcs-total) { font-family: var(--st-ui); color: var(--st-muted); }
+#view-field-wire .messenger-app-window.is-stage-wire #wcs-num { color: var(--st-lime); }
+#view-field-wire .messenger-app-window.is-stage-wire .wcs-name { font-family: var(--st-title); color: var(--st-silver-hi); }
+#view-field-wire .messenger-app-window.is-stage-wire :is(.wcs-picker-btn, .wcs-earlier) { font-family: var(--st-title); color: var(--st-silver-hi); background: rgba(201, 206, 216, 0.07); border-color: rgba(201, 206, 216, 0.4); }
+#view-field-wire .messenger-app-window.is-stage-wire .wire-earlier-card { background: rgba(40, 9, 16, 0.7); border-color: rgba(201, 206, 216, 0.45); color: var(--st-silver-hi); font-family: var(--st-title); }
+#view-field-wire .messenger-app-window.is-stage-wire .wire-earlier-card small { font-family: var(--st-narr); font-style: italic; font-size: 1.05em; color: var(--st-ivory-dim); }
+#view-field-wire .messenger-app-window.is-stage-wire .wire-chapter-card { background: radial-gradient(at 30% 0%, rgba(238, 241, 246, 0.1), rgba(40, 9, 16, 0.86) 70%); border-color: rgba(201, 206, 216, 0.55); }
+#view-field-wire .messenger-app-window.is-stage-wire :is(.wcc-kicker, .wcc-choices-title) { font-family: var(--st-ui); color: var(--st-muted); }
+#view-field-wire .messenger-app-window.is-stage-wire .wcc-title { font-family: var(--st-title); color: var(--st-silver-hi); }
+#view-field-wire .messenger-app-window.is-stage-wire .wcc-prize { font-family: var(--st-title); color: var(--st-ivory); }
+#view-field-wire .messenger-app-window.is-stage-wire .wcc-note { font-family: var(--st-narr); font-style: italic; font-size: 1.08em; color: var(--st-ivory-dim); }
+#view-field-wire .messenger-app-window.is-stage-wire .wire-chapter-card li { color: var(--st-ivory-dim); }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-date-pill { font-family: var(--st-title); color: var(--st-silver); background: linear-gradient(90deg, transparent, rgba(201, 206, 216, 0.08), transparent); border-color: rgba(201, 206, 216, 0.28); }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-date-pill.wire-chapter-start { color: var(--st-silver-hi); }
+/* Hermes writes like a novel; Silvia answers plainly */
+#view-field-wire .messenger-app-window.is-stage-wire .chat-bubble-wrap:not(.wire-voice) .chat-sender-name { font-family: var(--st-title); color: var(--st-silver); }
+#view-field-wire .messenger-app-window.is-stage-wire .chat-bubble-wrap.incoming:not(.wire-voice):not(.system-event) .chat-bubble {
+  background: linear-gradient(145deg, rgba(46, 10, 18, 0.92), rgba(26, 6, 9, 0.96)); border-color: rgba(201, 206, 216, 0.38);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(238, 241, 246, 0.08);
+}
+#view-field-wire .messenger-app-window.is-stage-wire .chat-bubble-wrap.incoming:not(.wire-voice):not(.system-event) .chat-bubble-text { font-family: var(--st-narr); font-size: 1.2em; line-height: 1.42; color: var(--st-ivory); }
+#view-field-wire .messenger-app-window.is-stage-wire .chat-bubble-wrap.outgoing .chat-bubble { background: linear-gradient(145deg, rgba(238, 241, 246, 0.13), rgba(59, 13, 22, 0.9) 60%); border-color: rgba(238, 241, 246, 0.5); }
+#view-field-wire .messenger-app-window.is-stage-wire .chat-bubble-wrap.outgoing .chat-bubble-text { font-family: var(--st-ui); color: var(--st-silver-hi); }
+#view-field-wire .messenger-app-window.is-stage-wire .chat-bubble-wrap .chat-bubble-time { font-family: var(--st-ui); color: var(--st-muted); }
+#view-field-wire .messenger-app-window.is-stage-wire .silvia-avatar-stamp { border-color: var(--st-silver); }
+#view-field-wire .messenger-app-window.is-stage-wire .chat-bubble-wrap.system-event .chat-bubble { background: rgba(26, 6, 9, 0.72); border-color: rgba(201, 206, 216, 0.45); color: var(--st-silver-hi); font-family: var(--st-title); }
+#view-field-wire .messenger-app-window.is-stage-wire .chat-bubble-wrap.wire-voice-quiet .chat-bubble-text { font-family: var(--st-title); color: rgba(238, 241, 246, 0.6); }
+#view-field-wire .messenger-app-window.is-stage-wire .journal-ref-pill { background: rgba(201, 206, 216, 0.1); color: var(--st-silver-hi); font-family: var(--st-title); }
+#view-field-wire .messenger-app-window.is-stage-wire .wire-aside-bar { border-color: rgba(201, 206, 216, 0.22); }
+#view-field-wire .messenger-app-window.is-stage-wire .wire-aside-label { font-family: var(--st-ui); color: var(--st-muted); }
+#view-field-wire .messenger-app-window.is-stage-wire .wire-aside-chip { background: rgba(40, 9, 16, 0.94); border-color: rgba(201, 206, 216, 0.38); color: var(--st-ivory); font-family: var(--st-ui); }
+#view-field-wire .messenger-app-window.is-stage-wire .wire-aside-chip:hover { border-color: var(--st-silver-hi); }
+#view-field-wire .messenger-app-window.is-stage-wire .wire-relic-btn { background: linear-gradient(180deg, rgba(59, 13, 22, 0.96), rgba(30, 6, 12, 0.98)); border-color: rgba(201, 206, 216, 0.65); }
+#view-field-wire .messenger-app-window.is-stage-wire .wrb-kicker { font-family: var(--st-ui); color: var(--st-muted); }
+#view-field-wire .messenger-app-window.is-stage-wire .wrb-name { font-family: var(--st-title); color: var(--st-silver-hi); }
+#view-field-wire .messenger-app-window.is-stage-wire .wrb-open { font-family: var(--st-title); color: var(--st-silver); }
+#view-field-wire .messenger-app-window.is-stage-wire .wire-tune-label { font-family: var(--st-title); color: var(--st-ivory-dim); }
+#view-field-wire .messenger-app-window.is-stage-wire .wire-tune button { border-color: rgba(201, 206, 216, 0.6); background: linear-gradient(180deg, #4a1120, #26080f); color: var(--st-silver-hi); font-family: var(--st-title); }
+#view-field-wire .messenger-app-window.is-stage-wire .wire-tune button:hover, #view-field-wire .messenger-app-window.is-stage-wire .wire-tune button:focus-visible { box-shadow: 0 0 14px rgba(255, 231, 176, 0.45); }
+#view-field-wire .messenger-app-window.is-stage-wire .wire-tune button.is-ringing { background: linear-gradient(180deg, #f6f8fb, #a9b0bc); color: #2a0810; box-shadow: 0 0 20px rgba(255, 231, 176, 0.8); }
+/* the replies: mirror tiles in the velvet */
+#view-field-wire .messenger-app-window.is-stage-wire :is(.messenger-reply-deck, .messenger-typing-bar) { background: linear-gradient(180deg, rgba(40, 9, 16, 0.96) 0%, rgba(22, 5, 9, 0.98) 100%); border-color: rgba(201, 206, 216, 0.35); }
+#view-field-wire .messenger-app-window.is-stage-wire :is(.messenger-reply-header, .messenger-prompt-header, .typing-name) { font-family: var(--st-title); color: var(--st-silver); }
+#view-field-wire .messenger-app-window.is-stage-wire .typing-dot { background: var(--st-silver); }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-choice-pill {
+  background: linear-gradient(145deg, rgba(74, 17, 32, 0.8), rgba(38, 8, 15, 0.86)); border-color: rgba(201, 206, 216, 0.42); color: var(--st-ivory);
+  box-shadow: inset 1px 1px 0 rgba(238, 241, 246, 0.14), 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-choice-pill:hover:not(:disabled) { background: linear-gradient(145deg, rgba(110, 26, 46, 0.9), rgba(52, 11, 21, 0.94)); border-color: var(--st-silver-hi); box-shadow: inset 0 0 0 1px rgba(238, 241, 246, 0.3), 0 0 18px rgba(255, 231, 176, 0.18); }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-choice-tag { font-family: var(--st-title); color: var(--st-silver); }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-choice-pill:hover:not(:disabled) .messenger-choice-tag { color: var(--st-lime); }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-waypoint-card { background: linear-gradient(180deg, rgba(59, 13, 22, 0.9) 0%, rgba(30, 6, 12, 0.95) 100%); border-color: rgba(201, 206, 216, 0.5); }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-waypoint-title { font-family: var(--st-title); color: var(--st-silver-hi); }
+#view-field-wire .messenger-app-window.is-stage-wire .messenger-waypoint-desc { font-family: var(--st-ui); color: var(--st-ivory-dim); }
+#view-field-wire .messenger-app-window.is-stage-wire :is(.btn-messenger-to-map, .btn-wire-ceremony) {
+  background: linear-gradient(160deg, #f6f8fb 0%, #d8dde5 36%, #a9b0bc 52%, #e4e8ee 70%, #c4cad4 100%); border-color: #f6f8fb; color: #2a0810;
+  box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.45), 0 0 20px rgba(255, 231, 176, 0.28), inset 0 1px 0 #ffffff;
+}
+#view-field-wire .messenger-app-window.is-stage-wire :is(.btn-messenger-to-map, .btn-wire-ceremony) span { font-family: var(--st-title); color: #2a0810; }
+#view-field-wire .messenger-app-window.is-stage-wire .btn-wire-ceremony {
+  background: linear-gradient(160deg, #f6f8fb 0%, #d8dde5 36%, #a9b0bc 52%, #e4e8ee 70%, #c4cad4 100%) !important; color: #2a0810 !important; border-color: #f6f8fb !important;
+  animation: stWcerPulse 2.4s ease-in-out infinite;
+}
+@keyframes stWcerPulse { 0%, 100% { box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.35), 0 0 14px rgba(255, 231, 176, 0.2); } 50% { box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.7), 0 0 28px rgba(255, 231, 176, 0.5); } }
+
+@media (prefers-reduced-motion: reduce) { .is-stage-frame:not(#_) .chasm3d-window::after, #view-field-wire .messenger-app-window.is-stage-wire .btn-wire-ceremony { animation: none; } }

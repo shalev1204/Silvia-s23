@@ -33,6 +33,7 @@
     .camera-ring-mark { fill: #fde68a; }
     .camera-ring-knob { fill: #f7dc8c; stroke: #3b2a17; stroke-width: 2; }
     .camera-ring-text { font-size: 0.84rem; line-height: 1.4; }
+    .camera-lead { margin: 0 0 8px; font-size: 0.84rem; line-height: 1.45; color: #e7dcc8; }
     .camera-ring-keys { margin-top: 4px; font-size: 0.74rem; color: #b8a07a; }
     .camera-changes { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
     .camera-change { padding: 3px 10px; border-radius: 999px; border: 1px dashed rgba(201, 154, 59, 0.45); font-size: 0.76rem; color: #b8a07a; }

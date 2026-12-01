@@ -176,24 +176,24 @@
     var a = DATA.arch;
     var outer = 'M ' + (a.left - 34) + ' ' + a.cy + ' A ' + (a.r + 34) + ' ' + (a.r + 34) + ' 0 0 1 ' + (a.right + 34) + ' ' + a.cy +
       ' L ' + (a.right + 34) + ' ' + (a.bottom + 34) + ' L ' + (a.left - 34) + ' ' + (a.bottom + 34) + ' Z';
-    el('path', { d: outer + ' ' + glassPath(), 'fill-rule': 'evenodd', fill: 'url(#sm-gold)', stroke: '#5a3d12', 'stroke-width': 2 }, g);
-    el('path', { d: glassPath(), fill: 'none', stroke: '#fff1c1', 'stroke-opacity': 0.55, 'stroke-width': 1.5 }, g);
-    el('path', { d: outer, fill: 'none', stroke: '#3b2508', 'stroke-width': 3 }, g);
+    el('path', { d: outer + ' ' + glassPath(), 'fill-rule': 'evenodd', fill: 'url(#sm-silver)', stroke: '#2e323b', 'stroke-width': 2 }, g);
+    el('path', { d: glassPath(), fill: 'none', stroke: '#f4f6fa', 'stroke-opacity': 0.6, 'stroke-width': 1.5 }, g);
+    el('path', { d: outer, fill: 'none', stroke: '#1c1f26', 'stroke-width': 3 }, g);
     // carved scrolls along the frame
     for (var i = 0; i < 26; i++) {
       var th = Math.PI + Math.PI * (i + 0.5) / 26, rr = a.r + 17;
       var x = a.cx + rr * Math.cos(th), y = a.cy + rr * Math.sin(th);
-      el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 4.2, fill: 'none', stroke: '#7a5419', 'stroke-width': 1.2 }, g);
+      el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 4.2, fill: 'none', stroke: '#5d6472', 'stroke-width': 1.2 }, g);
     }
     for (var j = 0; j < 9; j++) {
       var yy = a.cy + (a.bottom - a.cy) * (j + 0.5) / 9;
-      [a.left - 17, a.right + 17].forEach(function (xx) { el('circle', { cx: xx, cy: yy.toFixed(1), r: 4.2, fill: 'none', stroke: '#7a5419', 'stroke-width': 1.2 }, g); });
+      [a.left - 17, a.right + 17].forEach(function (xx) { el('circle', { cx: xx, cy: yy.toFixed(1), r: 4.2, fill: 'none', stroke: '#5d6472', 'stroke-width': 1.2 }, g); });
     }
     // the crest: the Mirror Speaker's signature, a single horizontal line under a small sun
     var top = a.cy - a.r - 34;
-    el('path', { d: 'M ' + (a.cx - 46) + ' ' + (top + 4) + ' Q ' + a.cx + ' ' + (top - 54) + ' ' + (a.cx + 46) + ' ' + (top + 4) + ' Z', fill: 'url(#sm-gold)', stroke: '#5a3d12', 'stroke-width': 2 }, g);
-    el('circle', { cx: a.cx, cy: top - 16, r: 8, fill: '#fff1c1', stroke: '#7a5419', 'stroke-width': 1.5 }, g);
-    el('line', { x1: a.cx - 26, y1: top - 2, x2: a.cx + 26, y2: top - 2, stroke: '#3b2508', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, g);
+    el('path', { d: 'M ' + (a.cx - 46) + ' ' + (top + 4) + ' Q ' + a.cx + ' ' + (top - 54) + ' ' + (a.cx + 46) + ' ' + (top + 4) + ' Z', fill: 'url(#sm-silver)', stroke: '#2e323b', 'stroke-width': 2 }, g);
+    el('circle', { cx: a.cx, cy: top - 16, r: 8, fill: '#ffe7b0', stroke: '#5d6472', 'stroke-width': 1.5 }, g);
+    el('line', { x1: a.cx - 26, y1: top - 2, x2: a.cx + 26, y2: top - 2, stroke: '#1c1f26', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, g);
   }
 
   // A quill about 80 units long, drawn along the x axis from the nib (0, 0)
@@ -217,8 +217,11 @@
     var defs = el('defs', null, svg);
     var gold = el('linearGradient', { id: 'sm-gold', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
     [['0', '#f7dc8c'], ['0.35', '#c99a3b'], ['0.6', '#8a5d1d'], ['1', '#e3b95c']].forEach(function (s) { el('stop', { offset: s[0], 'stop-color': s[1] }, gold); });
+    // Tower III is a house of velvet and silver: the frame is silvered, only the feather on the sill stays gilded
+    var silver = el('linearGradient', { id: 'sm-silver', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
+    [['0', '#f6f8fb'], ['0.3', '#c9ced8'], ['0.55', '#7c8594'], ['0.78', '#e4e8ee'], ['1', '#aeb6c6']].forEach(function (s) { el('stop', { offset: s[0], 'stop-color': s[1] }, silver); });
     var warm = el('radialGradient', { id: 'sm-warm', cx: '50%', cy: '62%', r: '70%' }, defs);
-    [['0', '#4a2a18'], ['0.55', '#2a1430'], ['1', '#120a1c']].forEach(function (s) { el('stop', { offset: s[0], 'stop-color': s[1] }, warm); });
+    [['0', '#4a1020'], ['0.55', '#2a0812'], ['1', '#14040a']].forEach(function (s) { el('stop', { offset: s[0], 'stop-color': s[1] }, warm); });
     var clip = el('clipPath', { id: 'sm-glass' }, defs);
     el('path', { d: glassPath() }, clip);
 
@@ -245,7 +248,7 @@
           var lines = el('g', { 'clip-path': 'url(#sm-shard-' + i + ')', fill: 'none', stroke: '#f6e3b0', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.92 }, g);
           DATA.facade.forEach(function (pl) { el('path', { d: pathOf(pl, false) }, lines); });
         }
-        el('path', { class: 'sm-sheen', d: pathOf(sh.points, true), fill: 'url(#sm-gold)', opacity: 0 }, g);
+        el('path', { class: 'sm-sheen', d: pathOf(sh.points, true), fill: 'url(#sm-silver)', opacity: 0 }, g);
       } else {
         el('path', { d: pathOf(sh.points, true), fill: 'rgba(10, 6, 20, 0.35)' }, g);
         var c = sh.center;
@@ -286,7 +289,7 @@
     var a = DATA.arch;
     var cart = el('g', { 'aria-hidden': 'true' }, svg);
     var cw = done ? 460 : 300;   // the name of the house is longer than the title of the mirror
-    el('rect', { x: a.cx - cw / 2, y: a.bottom + 46, width: cw, height: 44, rx: 10, fill: 'url(#sm-gold)', stroke: '#5a3d12', 'stroke-width': 2 }, cart);
+    el('rect', { x: a.cx - cw / 2, y: a.bottom + 46, width: cw, height: 44, rx: 10, fill: 'url(#sm-silver)', stroke: '#2e323b', 'stroke-width': 2 }, cart);
     el('text', { x: a.cx, y: a.bottom + 74, 'text-anchor': 'middle', class: 'sm-cartouche' }, cart).textContent = done ? reflectedName() : 'The Mirror of Tower III';
 
     if (caption) caption.textContent = done

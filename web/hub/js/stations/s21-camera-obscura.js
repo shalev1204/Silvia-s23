@@ -650,8 +650,7 @@
         if (el.ring) el.ring.setAttribute('aria-disabled', done ? 'true' : 'false');
         const controls = el.ring && el.ring.closest('.camera-controls');
         if (controls) controls.style.display = done ? 'none' : '';
-        const where = modal.querySelector('.chasm3d-where');
-        if (where) where.style.display = done ? 'none' : '';
+        modal.querySelectorAll('.chasm3d-where, .camera-lead').forEach((n) => { n.style.display = done ? 'none' : ''; });
         if (done && angle !== 0) setAngle(0);
         syncWorld();
         // the dark room has no music, but its bed follows the hunt like the others

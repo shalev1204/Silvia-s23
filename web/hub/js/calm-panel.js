@@ -111,7 +111,7 @@
           if (where && m && !where.children.length) {
             where.classList.add('calm-head');
             where.innerHTML = '<span class="calm-head-icon" aria-hidden="true">' + esc(icons[i] || '✦') + '</span>' +
-              '<span class="calm-head-text"><em class="calm-kicker">Part ' + esc(num) + ' of ' + NUMS[steps.length - 1] + '</em>' +
+              '<span class="calm-head-text"><em class="calm-kicker">' + (steps.length > 1 ? 'Part ' + esc(num) + ' of ' + NUMS[steps.length - 1] : 'Your task') + '</em>' +
               '<b class="calm-head-title">' + esc(title.charAt(0).toUpperCase() + title.slice(1)) + '</b>' +
               (desc ? '<span class="calm-head-desc">' + esc(desc.charAt(0).toUpperCase() + desc.slice(1)) + '</span>' : '') + '</span>';
           }

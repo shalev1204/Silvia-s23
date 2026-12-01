@@ -16,6 +16,9 @@
       -webkit-user-select: none;
     }
     .masks-canvas.is-carved { cursor: default; }
+    /* with the Gilded Feather in Hermes's hand: a fine gold nib instead of the cross */
+    .masks-canvas.is-feather { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M2 22 L9 15 C13 7 18 3 22 2 C21 6 17 11 9 15' fill='%23f1c75b' stroke='%235b3a1e' stroke-width='1'/%3E%3C/svg%3E") 2 22, crosshair; }
+    .masks-canvas.is-feather.is-carved { cursor: default; }
     .masks-fragment-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: center; margin: 10px 0; }
     .masks-fragment { width: 120px; height: 120px; display: block; }
     .masks-fragment-row span { display: block; font-size: 0.8rem; color: #d9bfd1; }

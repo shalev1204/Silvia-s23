@@ -7,7 +7,7 @@
 // - The cloud save (Supabase) and anything else outside the site are never touched.
 'use strict';
 // <offline-list> written by scripts/web/offline_list.py; do not edit by hand
-var VERSION = '1828a72b2403';  // 417 files, 76.7 MB
+var VERSION = '8f040e794a3a';  // 418 files, 76.9 MB
 var PRECACHE = [
   "./",
   "./assets/audio/stage/music/automaton_orchestra.mp3",
@@ -287,6 +287,7 @@ var PRECACHE = [
   "./hub/css/relic-use.css",
   "./hub/css/sandstorm.css",
   "./hub/css/stage-frame.css",
+  "./hub/css/stage-theme.css",
   "./hub/css/stations/desert-reward.css",
   "./hub/css/stations/s10-chasm-walk.css",
   "./hub/css/stations/s10-whispering-chasm.css",

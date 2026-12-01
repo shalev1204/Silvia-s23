@@ -1393,7 +1393,8 @@ ORACLE_SEED_EXTRA = dict(order_sun_monolith_completed="true", order_seal_cairn_2
                          order_arch_solstice_completed="true", order_seal_cairn_5="true", order_five_seals_celebrated="true",
                          order_cairn5_seals_at_altar="5", order_polybius_stele_completed="true", order_stele_awake="true",
                          order_stele_knocks="4", order_stele_march_start="1", order_stele_seals_at_well="5",
-                         order_field_wire_step="28", order_field_wire_choices=json.dumps([2, 0, 1, 0] + [0] * 24))
+                         order_field_wire_step="28", order_field_wire_choices=json.dumps([2, 0, 1, 0] + [0] * 24),
+                         order_masks_feather="declined")   # (S20's question for the Gilded Feather has its own section, s20feather)
 
 
 def test_oracle_horizon(browser):
@@ -7343,6 +7344,14 @@ def test_stage_frame(browser):
     print("\n63. The Stage frame: the curtain, the mirror call, and the voices of the Field Wire inside Tower III")
     ctx, page, errors = stage_page(browser, dict(stage_wire_seed(44, 3, [25, 33, 41]), order_orchestra_cine_intro="", order_orchestra_howto="seen"))
     js = page.evaluate
+    panels = js("""() => window.StageFrame && ['modal-masks-gate', 'modal-camera-obscura', 'modal-whispering-gallery', 'modal-automaton-orchestra', 'modal-fly-tower', 'modal-shadow-theatre',
+      'modal-hall-of-mirrors', 'modal-kaleidoscope-lantern', 'modal-mirror-stage'].map((id) => { const m = document.getElementById(id), p = m && m.querySelector('.chasm3d-panel');
+        const steps = p ? [...p.querySelectorAll('.calm-now > .calm-step, .calm-now > .calm-off')] : [];
+        return { id, calm: !!(p && p.classList.contains('calm-panel')), book: !!(p && p.querySelector('.calm-bubble .calm-book')), radio: !!(m && m.querySelector('.chasm-header-bar .gf-tools')),
+          heads: steps.length > 0 && steps.every((st) => st.querySelector('.calm-head')) }; })""")
+    bad = [x for x in (panels or []) if not (x["calm"] and x["book"] and x["heads"] and x["radio"])]
+    check(len(panels or []) == 9 and not bad,
+          "every room of Tower III has the panel of the Desert's last stations: Now and Notes, Hermes's bubble with the page as a 📖 button, a titled card for each part, and the brass toolbar", bad)
     js("window.STAGE_OPENERS[43]()"); page.wait_for_timeout(350)
     cur = js("(() => { const c = document.querySelector('#modal-automaton-orchestra .stage-curtain'); if (!c) return null; const r = c.getBoundingClientRect(), w = c.parentNode.getBoundingClientRect();"
              " return { first: c.classList.contains('is-first'), clicks: getComputedStyle(c).pointerEvents, covers: r.width >= w.width - 12 && r.height >= w.height - 12, lamps: c.querySelectorAll('.sc-foot i').length }; })()")
@@ -8074,6 +8083,92 @@ def test_shadow_theatre_gesture(browser):
     ctx.close()
 
 
+def test_masks_feather(browser):
+    print("\nStation 20 · the Gilded Feather: Hermes asks for a fine point, it writes in gold and steadies the hand, and it is spent at the end")
+    seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_oracle_horizon_completed": "true",
+            "order_masks_gate_awake": "true", "order_masks_march_bypassed": "true", "order_masks_gesture_seen": "true", "order_masks_feather": "",
+            "order_field_wire_step": "34", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 30), **WIRE_PASSED}
+    ctx, page, errors = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    js = page.evaluate
+    get = lambda key: js("k => localStorage.getItem(k)", key)
+    tray_on = lambda: js("!!document.querySelector('#relic-tray.is-on')")
+    feather = lambda: js("window.__masks.feather()")
+    js("window.selectStageStation(40)")
+    for _ in range(40):
+        if tray_on():
+            break
+        page.wait_for_timeout(250)
+    check(tray_on() and "fine point" in js("document.getElementById('relic-tray-ask').innerText") and feather()["state"] == "",
+          "once the glass stands before her, Hermes asks the satchel for something with a fine point", feather())
+    check(js("window.__masks.mirror().ghost") is False, "the hand mirror's lesson waits while the satchel is open")
+    page.click('#relic-tray [data-relic="surveyor_compass"]'); page.wait_for_timeout(200)
+    check(tray_on() and "scratch the glass" in js("document.querySelector('#relic-tray .rt-reply').innerText") and feather()["state"] == "",
+          "the compass is turned down with its own line, and the satchel stays open")
+    page.click('#relic-tray [data-relic="gilded_feather"]'); page.wait_for_timeout(400)
+    f = feather()
+    check(not tray_on() and f["state"] == "pen" and f["on"] and f["nib"] and f["ink"].lower() == "#f1c75b"
+          and "gilded_feather" in js("JSON.parse(localStorage.getItem('order_inventory_relics') || '[]')"),
+          "the feather is handed over: her ink turns gold and the cursor becomes a nib; it stays in the satchel until the end", f)
+    # a steadier hand: the same shaking stroke drawn with the mouse comes out closer to a straight line with the feather
+    box = page.locator("#masks-canvas").bounding_box()
+    w, h = js("window.__masks.size")
+    for k, stroke in enumerate(js("window.__masks.targets()")):
+        pts = [(box["x"] + (x + 5 * ((i * 7 + k) % 3 - 1)) * box["width"] / w, box["y"] + (y + 5 * ((i * 5 + k) % 3 - 1)) * box["height"] / h)
+               for i, (x, y) in enumerate(stroke)]
+        page.mouse.move(*pts[0]); page.mouse.down()
+        for q in pts[1:]:
+            page.mouse.move(*q, steps=2)
+        page.mouse.up()
+    page.click("#btn-masks-hold"); page.wait_for_timeout(1700)
+    check(js("window.__masks.carved()") == 1, "with the feather, a shaking hand still makes the first mask whole")
+    js("window.__masks.drawTrue()"); page.click("#btn-masks-hold"); page.wait_for_timeout(1700)
+    check(get("order_masks_feather") == "pen" and js("window.__masks.carved()") == 2, "the feather is not spent while a face is still open")
+    js("window.__masks.drawTrue()"); page.click("#btn-masks-hold"); page.wait_for_timeout(400)
+    spent = js("JSON.parse(localStorage.getItem('order_relics_spent') || '[]')")
+    check(get("order_masks_gate_completed") == "true" and get("order_masks_feather") == "spent" and "gilded_feather" in spent
+          and "gilded_feather" not in js("JSON.parse(localStorage.getItem('order_inventory_relics') || '[]')"),
+          "the third face closes and the feather leaves the satchel: its gold is on the glass now", spent)
+    js("window.__masks.showReward()"); page.wait_for_timeout(500)
+    text = js("(r => r ? r.innerText : '')(document.querySelector('#modal-masks-gate .chasm3d-reward'))")
+    check("the satchel gave" in text.lower() and "Gilded Feather" in text and js("document.querySelectorAll('#modal-masks-gate .masks-rw-face .is-hers.is-feather').length") == 3,
+          "the reward lists what the satchel gave, and the three faces show her half in gold",
+          [("the satchel gave" in text.lower()), ("Gilded Feather" in text), js("document.querySelectorAll('#modal-masks-gate .masks-rw-face .is-hers.is-feather').length")])
+    ctx.close()
+
+    # "His finger will do": no feather, ivory ink; later the satchel's Use hands it over while a face is still open
+    seed["order_masks_feather"] = ""
+    ctx, page, errors2 = new_page(browser, seed)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    js = page.evaluate
+    get = lambda key: js("k => localStorage.getItem(k)", key)
+    tray_on = lambda: js("!!document.querySelector('#relic-tray.is-on')")
+    feather = lambda: js("window.__masks.feather()")
+    js("window.selectStageStation(40)")
+    for _ in range(40):
+        if tray_on():
+            break
+        page.wait_for_timeout(250)
+    page.click("#relic-tray .rt-cancel"); page.wait_for_timeout(300)
+    f = feather()
+    check(not tray_on() and f["state"] == "declined" and not f["on"] and not f["nib"] and f["ink"].lower() == "#f4ead8",
+          "“His finger will do”: the satchel closes and she draws in ivory", f)
+    page.wait_for_timeout(2500)
+    check(not tray_on(), "the question is asked once, never again on its own")
+    js("window.RelicUse.offer('gilded_feather')"); page.wait_for_timeout(300)
+    f = feather()
+    check(f["state"] == "pen" and f["on"] and f["nib"], "later, the feather offered from the satchel is taken all the same", f)
+    js("window.__masks.drawTrue()"); page.click("#btn-masks-hold"); page.wait_for_timeout(1700)
+    js("window.__masks.drawTrue()"); page.click("#btn-masks-hold"); page.wait_for_timeout(1700)
+    js("window.__masks.drawTrue()"); page.click("#btn-masks-hold"); page.wait_for_timeout(400)
+    check(get("order_masks_feather") == "spent" and "gilded_feather" in js("JSON.parse(localStorage.getItem('order_relics_spent') || '[]')"),
+          "given late, it is spent all the same when the gate opens")
+    check(not errors and not errors2, "no page errors", (errors + errors2)[:3])
+    ctx.close()
+
+
 def test_masks_gesture(browser):
     print("\nStation 20 · the hand mirror: she drags it over the mask, its glass folds the two halves together, and it never judges")
     seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_oracle_horizon_completed": "true",
@@ -8527,6 +8622,7 @@ SECTIONS = {
     "s22gesture": test_gallery_gesture,
     "s27gesture": test_kaleidoscope_lantern_gesture,
     "s20gesture": test_masks_gesture,
+    "s20feather": test_masks_feather,
     "s25gesture": test_shadow_theatre_gesture,
     "s26gesture": test_hall_of_mirrors_gesture,
     "s28gesture": test_mirror_stage_gesture,

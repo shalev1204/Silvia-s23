@@ -15,7 +15,8 @@
 }
 #modal-masks-gate .masks3d-glass .masks-canvas { max-width: none; width: auto; height: calc(100% - 26px); background: radial-gradient(ellipse at 30% 40%, rgba(42, 11, 36, 0.86) 0%, rgba(18, 4, 14, 0.92) 75%); }
 #modal-masks-gate .masks3d-glass .masks-canvas:focus-visible { outline: 2px solid #e9d5ff; outline-offset: 2px; }
-#modal-masks-gate .masks3d-glass-cap { margin: 0; font-size: 0.68rem; color: #e9d5ff; text-align: center; letter-spacing: 0.03em; }
+/* the caption stands above the pane: the hand mirror rests in its lower corner and would cover it there */
+#modal-masks-gate .masks3d-glass-cap { order: -1; margin: 0; font-size: 0.68rem; color: #e9d5ff; text-align: center; letter-spacing: 0.03em; }
 
 /* the panel */
 #modal-masks-gate .laby3d-sigil { display: flex; flex-direction: column; gap: 8px; }
@@ -29,6 +30,7 @@
 #modal-masks-gate .laby3d-game:not(.is-locked) .monolith-lock-note { display: none; }
 #modal-masks-gate .monolith-game-inner { display: flex; flex-direction: column; gap: 8px; }
 #modal-masks-gate .masks-draw-lead { margin: 0; font-size: 0.84rem; color: #e7dcc8; }
+#modal-masks-gate .masks-draw-count { margin: 0; font-family: 'Cinzel', serif; font-size: 0.78rem; letter-spacing: 0.08em; color: #f7dc8c; }
 #modal-masks-gate .pillars-row { margin-top: 0; display: flex; gap: 8px; flex-wrap: wrap; }
 #modal-masks-gate .pillars-row .chasm3d-btn { flex: 1 1 auto; }
 #modal-masks-gate .masks-fragment-row { grid-template-columns: 96px minmax(0, 1fr); }

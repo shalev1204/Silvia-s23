@@ -1,0 +1,581 @@
+/* The look of Tower III, the Stage Path (decided by the Operator, 01-12-2026): a playhouse, not the desert.
+   Crimson velvet (#1a0609 → #3b0d16) and mirror silver (#c9ced8 → #eef1f6) instead of sand and gold; ivory text (#f4ead8);
+   the warm limelight (#ffe7b0) only on what shines. A playbill's type: titles in Playfair Display SC, what is told in
+   Cormorant Garamond italic, what she must do in Inter. The frame is a proscenium: a silver fillet with corner brackets,
+   a small velvet valance under the title, dim footlights along the foot, and buttons like bevelled mirror tiles.
+   Scope: the nine rooms (.is-stage-frame:not(#_): the class stage-frame.js gives them, with an id's weight so the theme
+   outranks each room's own #modal-… rules), the shared screens while a room is open
+   (html.in-stage-room), the Velvet Stage map (html[data-map-path="stage"]) and the Field Wire on steps 34–68 (.is-stage-wire).
+   This file is generated: scratch/verifications/stage_audit/theme/build_theme.py turns `S` in stage-theme.src.css into the
+   nine rooms. Edit the source and run it again (or edit here and copy back). */
+
+/* ================================================================== 1 · the palette and the type, on the nine rooms */
+S {
+  --st-velvet-0: #1a0609; --st-velvet-1: #3b0d16; --st-velvet-2: #5a1626; --st-velvet-3: #7a1f33;
+  --st-silver: #c9ced8; --st-silver-hi: #eef1f6; --st-silver-lo: #8d94a2; --st-line: rgba(201, 206, 216, 0.34);
+  --st-ivory: #f4ead8; --st-ivory-dim: #d8ccba; --st-muted: #a99aa0;
+  --st-lime: #ffe7b0; --st-err: #ff9a8a; --st-ok: #c9f2d6;
+  --st-title: 'Playfair Display SC', 'Playfair Display', Georgia, serif;
+  --st-narr: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
+  --st-ui: 'Inter', system-ui, -apple-system, sans-serif;
+  /* the Hub's own brass variables, inside the rooms, turn to silver */
+  --brass-bright: #eef1f6; --brass-base: #c9ced8; --brass-dim: rgba(201, 206, 216, 0.35); --brass-glow: rgba(238, 241, 246, 0.4);
+  --parchment: #f4ead8; --parchment-base: #f4ead8; --parchment-dim: #d8ccba; --parchment-muted: #a99aa0;
+  --border-brass: 1.5px solid rgba(201, 206, 216, 0.42); --border-brass-bright: 1.5px solid rgba(238, 241, 246, 0.65);
+  background: radial-gradient(ellipse at 50% 32%, rgba(59, 13, 22, 0.96) 0%, rgba(12, 2, 5, 0.99) 78%);
+}
+
+/* ================================================================== 2 · the proscenium */
+S .chasm-workbench-window {
+  background: var(--st-velvet-0);
+  border: 1.5px solid var(--st-silver);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.95), 0 0 0 4px rgba(26, 6, 9, 0.96), 0 0 0 5px rgba(201, 206, 216, 0.3), 0 0 48px rgba(122, 31, 51, 0.45);
+}
+/* the corner brackets: silver, with a small lozenge where the two arms meet */
+S .map-frame-corner { border-color: var(--st-silver) !important; z-index: 7; }
+S .map-frame-corner::after {
+  content: ''; position: absolute; width: 7px; height: 7px; background: var(--st-silver-hi); transform: rotate(45deg);
+  box-shadow: 0 0 6px rgba(238, 241, 246, 0.6);
+}
+S .map-frame-corner.corner-tl::after { left: -5px; top: -5px; }
+S .map-frame-corner.corner-tr::after { right: -5px; top: -5px; }
+S .map-frame-corner.corner-bl::after { left: -5px; bottom: -5px; }
+S .map-frame-corner.corner-br::after { right: -5px; bottom: -5px; }
+/* the header: velvet, a silver fillet, and a scalloped valance hanging under it */
+S .chasm-header-bar {
+  position: relative;
+  background: linear-gradient(180deg, #52121f 0%, #3b0d16 55%, #2a0810 100%);
+  border-bottom: 1px solid rgba(201, 206, 216, 0.6);
+  box-shadow: inset 0 1px 0 rgba(238, 241, 246, 0.12);
+}
+S .chasm-header-bar::before {   /* the valance: a row of velvet scallops, each edged in silver, hanging over the top of the scene */
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 15px; pointer-events: none; z-index: 6;
+  background: radial-gradient(circle at 50% 0, #4a0f1c 0 12px, #2e0911 12px 13px, rgba(201, 206, 216, 0.75) 13px 14.4px, transparent 15px) 0 0 / 30px 15px repeat-x;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.55));
+}S .chasm-header-title {
+  font-family: var(--st-title); font-weight: 700; color: var(--st-silver-hi); letter-spacing: 0.05em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7), 0 0 18px rgba(238, 241, 246, 0.16);
+}
+S .chasm-header-subtitle { font-family: var(--st-narr); font-style: italic; font-size: 1.02em; color: var(--st-ivory-dim); }
+/* the footlights: a row of dim lamps along the foot of the frame, breathing slowly */
+S .chasm3d-window::after {
+  content: ''; position: absolute; left: 3%; right: 3%; bottom: 0; height: 18px; pointer-events: none; z-index: 5;
+  background: radial-gradient(ellipse 16px 9px at 50% 100%, rgba(255, 231, 176, 0.62), rgba(255, 200, 130, 0.14) 60%, transparent 100%) 0 100% / 58px 18px repeat-x;
+  opacity: 0.5; animation: stFoot 6s ease-in-out infinite;
+}
+@keyframes stFoot { 0%, 100% { opacity: 0.42; } 45% { opacity: 0.62; } 70% { opacity: 0.38; } }
+
+/* ================================================================== 3 · the toolbar: bevelled mirror tiles */
+S .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn) {
+  border: 1px solid rgba(201, 206, 216, 0.62) !important;
+  background: linear-gradient(145deg, #62202f 0%, #3b0d16 50%, #24070e 100%) !important;
+  color: var(--st-silver-hi) !important;
+  box-shadow: inset 1px 1px 0 rgba(238, 241, 246, 0.3), inset -1px -1px 0 rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+}
+S .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn):hover {
+  color: #ffffff !important; border-color: var(--st-silver-hi) !important;
+  background: linear-gradient(145deg, #7a2a3b 0%, #4c1220 50%, #2c0911 100%) !important;
+}
+S .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn):focus-visible { outline: 3px solid var(--st-silver-hi) !important; }
+S .chasm-header-bar.gt-bar .chasm-close-btn:hover { color: #ffd3cb !important; border-color: rgba(255, 154, 138, 0.85) !important; background: linear-gradient(145deg, #7e1a26, #3f0a12) !important; }
+S .chasm-header-bar.gt-bar :is(.gr-toggle.is-off, #ambience-toggle[aria-pressed="true"]) { color: var(--st-muted) !important; background: linear-gradient(145deg, #2e0b13, #1a0609) !important; }
+S .chasm-header-bar.gt-bar .gf-btn[aria-pressed="true"]:not(.gr-toggle) { background: linear-gradient(145deg, #86324a, #521526) !important; }
+S .chasm-close-btn { border-color: rgba(201, 206, 216, 0.6); background: linear-gradient(145deg, #62202f, #24070e); color: var(--st-silver-hi); }
+
+/* ================================================================== 4 · the side panel */
+S .chasm3d-panel { background: linear-gradient(180deg, rgba(46, 10, 18, 0.9), rgba(26, 6, 9, 0.94)); border-color: var(--st-line); }
+S .calm-tabs { background: linear-gradient(rgba(38, 8, 14, 0.97) 80%, rgba(38, 8, 14, 0)); }
+S .calm-tab { border-color: rgba(201, 206, 216, 0.24); color: #b9afb3; font-family: var(--st-title); letter-spacing: 0.06em; }
+S .calm-tab:hover { color: var(--st-ivory); border-color: rgba(201, 206, 216, 0.5); }
+S .calm-tab.is-on {
+  background: linear-gradient(145deg, rgba(238, 241, 246, 0.17), rgba(201, 206, 216, 0.05));
+  border-color: rgba(238, 241, 246, 0.72); color: var(--st-silver-hi); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.12);
+}
+S .calm-tab:focus-visible { outline-color: var(--st-silver-hi); }
+S .calm-bubble { background: rgba(59, 13, 22, 0.66); border-color: rgba(201, 206, 216, 0.3); }
+S .calm-bubble.is-new { animation-name: stBubble; }
+@keyframes stBubble { 0% { border-color: rgba(238, 241, 246, 0.95); box-shadow: 0 0 0 3px rgba(238, 241, 246, 0.12); } 100% { border-color: rgba(201, 206, 216, 0.3); box-shadow: none; } }
+S .calm-medal { background: radial-gradient(circle at 35% 30%, #6f2435, #2a0810 70%); border-color: rgba(201, 206, 216, 0.62); }
+S .chasm3d-voice-label { font-family: var(--st-title); color: var(--st-silver); letter-spacing: 0.1em; }
+S .chasm3d-voice-label::after {
+  background: linear-gradient(var(--st-silver), var(--st-silver)) 0 100% / 3px 40% no-repeat, linear-gradient(var(--st-silver), var(--st-silver)) 5px 100% / 3px 80% no-repeat,
+    linear-gradient(var(--st-silver), var(--st-silver)) 10px 100% / 3px 55% no-repeat;
+}
+S .chasm3d-voice { font-family: var(--st-narr); font-style: italic; font-size: 1.1em; line-height: 1.38; color: var(--st-ivory); }
+S .calm-more { color: var(--st-silver); font-family: var(--st-ui); }
+S .calm-more:hover, S .calm-more:focus-visible { color: var(--st-silver-hi); }
+S .journal-ref-pill { background: rgba(201, 206, 216, 0.1); border-bottom-color: var(--st-silver); color: var(--st-ivory); }
+S .journal-ref-pill:hover { background: rgba(201, 206, 216, 0.2); border-bottom-color: var(--st-silver-hi); box-shadow: 0 0 10px rgba(238, 241, 246, 0.18); }
+S .calm-book { background: radial-gradient(circle at 35% 30%, #6f2435, #2a0810 75%); border: 1px solid rgba(201, 206, 216, 0.55); }
+S .calm-chip { border-color: rgba(201, 206, 216, 0.24); color: #a1959a; font-family: var(--st-ui); }
+S .calm-chip-num, S .calm-chip-name { font-family: var(--st-title); }
+S .calm-chip.is-now { color: var(--st-lime); border-color: rgba(255, 231, 176, 0.62); background: rgba(255, 231, 176, 0.08); box-shadow: 0 0 16px rgba(255, 231, 176, 0.12); }
+S .calm-chip.is-now :is(.calm-chip-num, .calm-chip-name) { color: var(--st-lime); }
+S .calm-chip.is-ahead { border-color: rgba(201, 206, 216, 0.18); }
+S .calm-chip.is-done { color: var(--st-ok); border-color: rgba(201, 242, 214, 0.35); }
+S .calm-chip:focus-visible { outline-color: var(--st-silver-hi); }
+S .calm-peek { background: rgba(201, 242, 214, 0.06); border-color: rgba(201, 242, 214, 0.25); color: #e3f3e8; }
+S .calm-peek b { color: var(--st-ok); }
+S .calm-panel .calm-step, S .calm-part.calm-step, S .laby3d-game, S .laby3d-sigil { background: rgba(46, 10, 18, 0.66); border-color: rgba(201, 206, 216, 0.3); }
+S .calm-panel .chasm3d-where.calm-head { color: var(--st-ivory-dim); }
+S .calm-head-icon { background: rgba(201, 206, 216, 0.1); border-color: rgba(201, 206, 216, 0.42); color: var(--st-silver-hi); }
+S .calm-kicker { font-family: var(--st-title); font-style: normal; color: #b6a8ad; letter-spacing: 0.14em; }
+S .calm-head-title { font-family: var(--st-title); color: var(--st-silver-hi); letter-spacing: 0.03em; }
+S .calm-head-desc { font-family: var(--st-ui); color: var(--st-ivory); }
+S .calm-notes .chasm3d-laws { background: rgba(46, 10, 18, 0.52); }
+S .calm-notes-title { font-family: var(--st-title); color: var(--st-silver); }
+S .calm-log-empty { color: var(--st-muted); }
+S .calm-log li { color: var(--st-ivory-dim); background: rgba(46, 10, 18, 0.48); }
+S .calm-log .calm-log-hermes { font-family: var(--st-narr); font-style: italic; color: var(--st-ivory); }
+S .calm-log .calm-log-ok { color: var(--st-ok); }
+S .calm-log .calm-log-error { color: var(--st-err); }
+S .calm-toast { background: rgba(26, 6, 9, 0.93); border-color: rgba(201, 206, 216, 0.55); color: var(--st-silver-hi); font-family: var(--st-ui); }
+S .calm-toast.is-ok { border-color: rgba(201, 242, 214, 0.6); color: var(--st-ok); }
+S .calm-toast.is-ok::before { color: var(--st-ok); }
+S .calm-toast.is-error { border-color: rgba(255, 154, 138, 0.6); color: #ffd3cb; }
+/* what she must do: plain and clear, in Inter, in ivory */
+S :is(.chasm3d-panel p, .chasm3d-panel li) { color: var(--st-ivory); }
+S .chasm3d-panel :is(strong, b):not(.calm-head-title) { color: var(--st-silver-hi); }
+S .chasm3d-clock { font-family: var(--st-title); color: var(--st-silver-hi); letter-spacing: 0.06em; }
+S .monolith-feedback { color: var(--st-ivory-dim); font-family: var(--st-ui); }
+S .monolith-feedback.is-ok { color: var(--st-ok); }
+S .monolith-feedback.is-error { color: var(--st-err); }
+S .chasm3d-panel .mon3d-input, S .chasm3d-panel input[type="text"] {
+  border: 1px solid rgba(201, 206, 216, 0.55); background: rgba(20, 4, 7, 0.82); color: var(--st-silver-hi); font-family: var(--st-title);
+}
+S .chasm3d-panel .mon3d-input::placeholder { color: rgba(201, 206, 216, 0.45); }
+S .chasm3d-panel .mon3d-input:focus-visible { outline: 2px solid var(--st-silver-hi); }
+
+/* ================================================================== 5 · buttons: mirror tiles; the way on is a silver mirror under the limelight */
+S .chasm3d-btn {
+  border: 1px solid rgba(201, 206, 216, 0.6);
+  background: linear-gradient(145deg, #5c1c2a 0%, #3b0d16 50%, #26080f 100%);
+  color: var(--st-silver-hi); font-family: var(--st-title); letter-spacing: 0.05em;
+  box-shadow: inset 1px 1px 0 rgba(238, 241, 246, 0.24), inset -1px -1px 0 rgba(0, 0, 0, 0.5);
+}
+S .chasm3d-btn small { font-family: var(--st-narr); font-style: italic; color: var(--st-ivory-dim); }
+S .chasm3d-btn:hover:not(:disabled) {
+  background: linear-gradient(145deg, #742638 0%, #4a1120 50%, #2e0a12 100%);
+  box-shadow: inset 1px 1px 0 rgba(238, 241, 246, 0.32), 0 6px 18px rgba(238, 241, 246, 0.12);
+}
+S .chasm3d-btn:focus-visible { outline: 3px solid var(--st-silver-hi); }
+S .chasm3d-btn.is-way, S .chasm3d-howto-next, S .chasm3d-reward-wire {
+  border: 1px solid #f6f8fb !important;
+  background: linear-gradient(160deg, #f6f8fb 0%, #d8dde5 36%, #a9b0bc 52%, #e4e8ee 70%, #c4cad4 100%);
+  color: #2a0810 !important; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55); font-weight: 700;
+  box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.5), 0 0 22px rgba(255, 231, 176, 0.32), inset 0 1px 0 #ffffff;
+}
+S .chasm3d-btn.is-way:hover:not(:disabled), S .chasm3d-howto-next:hover, S .chasm3d-reward-wire:hover {
+  background: linear-gradient(160deg, #ffffff 0%, #e3e7ee 36%, #b6bdc8 52%, #eef1f5 70%, #d0d5de 100%);
+  box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.75), 0 0 30px rgba(255, 231, 176, 0.5), inset 0 1px 0 #ffffff;
+}
+S .chasm3d-btn.is-way:disabled { filter: saturate(0.3) brightness(0.7); }
+S .chasm3d-btn.is-way small { color: #5a1626; }
+/* the films: the title card under the limelight, Skip a small mirror tile */
+S .cine-title { font-family: var(--st-title); }
+S .cine-title small { font-family: var(--st-ui); font-weight: 600; color: var(--st-lime); }
+S .cine-title strong { color: var(--st-silver-hi); letter-spacing: 0.1em; }
+S .cine-skip { border-color: rgba(238, 241, 246, 0.8); background: rgba(26, 6, 9, 0.75); color: var(--st-silver-hi); font-family: var(--st-title); }
+S .cine-skip:hover { background: rgba(74, 17, 32, 0.9); }
+S .cine-skip:focus-visible { outline-color: var(--st-silver-hi); }
+S .chasm3d-help { background: rgba(46, 10, 18, 0.6); border-color: rgba(201, 206, 216, 0.42); color: var(--st-silver); }
+S .chasm3d-btn.is-rest { background: linear-gradient(90deg, rgba(201, 206, 216, 0.34) calc(var(--p) * 100%), #3b0d16 calc(var(--p) * 100%)); }
+S .chasm3d-btn.is-listen { border-color: rgba(201, 206, 216, 0.7); color: var(--st-silver-hi); background: linear-gradient(145deg, #3a2a40, #1f1220); }
+
+/* ================================================================== 6 · Hermes inside the game, the subtitles, the notes */
+S .game-radio { background: rgba(26, 6, 9, 0.93); border-color: rgba(201, 206, 216, 0.55); color: var(--st-ivory); font-family: var(--st-narr); }
+S .game-radio .gr-text { font-family: var(--st-narr); font-style: italic; font-size: 1.08em; color: var(--st-ivory); }
+S .game-radio :is(.gr-who, .gr-ico) { font-family: var(--st-title); font-style: normal; color: var(--st-silver); }
+S .chasm3d-subtitle { background: rgba(26, 6, 9, 0.86); color: var(--st-ivory); font-family: var(--st-narr); font-style: italic; font-size: 1.08em; }
+S .chasm3d-subtitle.is-act { color: var(--st-silver-hi); background: rgba(26, 6, 9, 0.76); border-color: rgba(201, 206, 216, 0.32); }
+S .chasm3d-subtitle.is-act::before { color: var(--st-silver); }
+S .hint-ladder { border-color: rgba(201, 206, 216, 0.35); border-left-color: var(--st-silver); background: rgba(46, 10, 18, 0.6); font-family: var(--st-narr); font-style: italic; color: var(--st-ivory); }
+S .hint-ladder-note + .hint-ladder-note { border-top-color: rgba(201, 206, 216, 0.26); }
+S .hint-ladder-tag { font-family: var(--st-title); font-style: normal; color: var(--st-silver); }
+
+/* ================================================================== 7 · How to play: a page of the programme */
+S .chasm3d-howto { background: rgba(14, 3, 6, 0.8); }
+S .chasm3d-howto-card {
+  border: 1.5px solid rgba(201, 206, 216, 0.78);
+  background: linear-gradient(170deg, #34101a 0%, #1a0609 72%);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.8), 0 0 0 4px rgba(26, 6, 9, 0.9), 0 0 0 5px rgba(201, 206, 216, 0.25);
+  color: var(--st-ivory); font-family: var(--st-ui);
+}
+S .chasm3d-howto-card h3 { font-family: var(--st-title); color: var(--st-silver-hi); letter-spacing: 0.04em; }
+S .chasm3d-howto-card :is(strong, b) { color: var(--st-silver-hi); }
+S .chasm3d-howto-card em { font-family: var(--st-narr); font-size: 1.08em; color: var(--st-lime); }
+S .chasm3d-howto-count { font-family: var(--st-title); color: var(--st-silver); }
+S .chasm3d-howto-pic { background: rgba(20, 4, 7, 0.75); }
+S .chasm3d-howto-dots i { background: rgba(201, 206, 216, 0.3); }
+S .chasm3d-howto-dots i.is-on { background: var(--st-silver-hi); }
+S .chasm3d-howto-skip { color: var(--st-ivory-dim); font-family: var(--st-narr); font-style: italic; font-size: 1.05em; }
+S .chasm3d-howto-skip:focus-visible { outline-color: var(--st-silver-hi); }
+
+/* ================================================================== 8 · the end of a room: the victory card and the reward */
+S .chasm-victory-card {
+  background: linear-gradient(150deg, rgba(59, 13, 22, 0.95), rgba(26, 6, 9, 0.98));
+  border: 1.5px solid var(--st-silver); box-shadow: 0 0 0 3px rgba(26, 6, 9, 0.9), 0 0 30px rgba(255, 231, 176, 0.18);
+}
+S .chasm-victory-title { font-family: var(--st-title); color: var(--st-silver-hi); text-shadow: 0 0 16px rgba(255, 231, 176, 0.3); }
+S .chasm-victory-text { font-family: var(--st-narr); font-style: italic; color: var(--st-ivory); }
+S .chasm3d-reward { background: radial-gradient(circle at 50% 30%, rgba(122, 31, 51, 0.62), rgba(12, 2, 5, 0.95) 72%); }
+S .rw-sparks i { background: var(--st-silver-hi); box-shadow: 0 0 10px rgba(255, 231, 176, 0.9); }
+S .chasm3d-reward-card {
+  border: 1.5px solid var(--st-silver);
+  background: linear-gradient(170deg, #3b0d16 0%, #1a0609 62%);
+  box-shadow: 0 0 0 5px rgba(201, 206, 216, 0.12), 0 26px 70px rgba(0, 0, 0, 0.85), 0 0 80px rgba(255, 231, 176, 0.14);
+  color: var(--st-ivory); font-family: var(--st-narr);
+}
+S .chasm3d-reward-card::before { background: linear-gradient(105deg, transparent 42%, rgba(238, 241, 246, 0.1) 50%, transparent 58%); }
+S :is(.chasm3d-reward-kicker, .rw-label, .rw-ledger-kicker, .drw-label) { font-family: var(--st-title); color: var(--st-silver); }
+S .chasm3d-reward-title { font-family: var(--st-title); color: var(--st-silver-hi); text-shadow: 0 0 26px rgba(255, 231, 176, 0.38); }
+S .rw-sub { color: var(--st-ivory-dim); font-family: var(--st-narr); }
+S .drw-done-title { font-family: var(--st-title); color: var(--st-silver-hi); }
+S .drw-relic { background: radial-gradient(circle at 50% 38%, rgba(238, 241, 246, 0.16), rgba(26, 6, 9, 0.62) 70%); border-color: rgba(201, 206, 216, 0.5); }
+S .drw-relic:hover, S .drw-relic.is-new { border-color: var(--st-silver-hi); }
+S .drw-relic:focus-visible { outline-color: var(--st-silver-hi); }
+S .drw-pic::before { background: radial-gradient(circle, rgba(238, 241, 246, 0.38), transparent 68%); }
+S .drw-name b { font-family: var(--st-title); color: var(--st-silver-hi); }
+S .drw-name small { color: var(--st-ivory-dim); }
+S .drw-lines { color: var(--st-ivory); }
+S .drw-spent li { background: rgba(26, 6, 9, 0.55); border-color: rgba(201, 206, 216, 0.42); color: var(--st-ivory-dim); }
+S .drw-spent b { font-family: var(--st-title); color: var(--st-ivory); }
+S :is(.rw-glyphbox, .drw-find) { background: rgba(26, 6, 9, 0.52); border-color: rgba(201, 206, 216, 0.34); }
+S .rw-glyphbox .rw-glyph figcaption :is(span, u) { color: var(--st-ivory); }
+S .drw-find b { font-family: var(--st-title); color: var(--st-silver-hi); }
+S .drw-find small { color: var(--st-ivory-dim); }
+/* the paper of the programme: ivory, printed in crimson */
+S .rw-map { background: radial-gradient(circle at 50% 40%, #f8f1e4, #e6d8c2 78%); color: #4a0f1c; box-shadow: inset 0 0 26px rgba(90, 15, 30, 0.22), 0 10px 30px rgba(0, 0, 0, 0.5); }
+S .rw-map .rw-label { color: #7a1f33; }
+S .drw-words { font-family: var(--st-title); color: #5a1626; }
+S .drw-words u { color: #8e2238; }
+S .chasm3d-reward-wire { font-family: var(--st-title); }
+S .chasm3d-reward-wire:focus-visible, S .chasm3d-reward-stay:focus-visible { outline: 3px solid var(--st-silver-hi); }
+S .sf-mirror { border-color: rgba(201, 206, 216, 0.5); background: linear-gradient(135deg, rgba(74, 16, 30, 0.75), rgba(26, 6, 9, 0.85)); }
+S .sf-mirror-cap b { font-family: var(--st-title); color: var(--st-silver-hi); }
+S .sf-mirror-cap span { font-family: var(--st-narr); color: var(--st-ivory-dim); }
+
+/* ================================================================== 9 · what each room writes on its scene
+   Four kinds of mark, the same in every room: a medallion on a part of the machine (velvet with a silver rim; lit, it is a
+   small mirror in the limelight), a tag or caption hung in the scene, a dark card laid over the scene, and the chips and
+   pads she presses. The lights of the scene itself (a taper, a lamp) keep their flame. */
+/* medallions */
+S :is(.om-n, .sm-n, .ms-n, .lm-arch, .shadow-slot, .mirrors3d-padbtn, .fm-pull) {
+  font-family: var(--st-title); color: var(--st-silver-hi);
+  background: radial-gradient(circle at 36% 30%, #742638, #2a0810 74%);
+  border: 1px solid rgba(201, 206, 216, 0.78);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), inset 1px 1px 0 rgba(238, 241, 246, 0.22);
+}
+S :is(.om-n, .sm-n, .ms-n, .lm-arch, .fm-pull, .ms-arch).is-hot, S .lm-arch.is-lit, S .shadow-slot.is-on, S .ms-arch {
+  color: #2a0810; text-shadow: none;
+  background: radial-gradient(circle at 36% 30%, #ffffff, #dfe4ec 45%, #a9b0bc 100%);
+  border-color: #f6f8fb;
+  box-shadow: 0 0 0 2px rgba(255, 231, 176, 0.45), 0 0 16px rgba(255, 231, 176, 0.75);
+}
+S .mirrors3d-padbtn:hover { background: radial-gradient(circle at 36% 30%, #8a2e44, #3b0d16 74%); }
+S :is(.mirrors3d-padbtn, .shadow-view-btn, .lantern-eye-toggle, .shadow-chip, .mstage-piece, .mstage-arch, .gallery-bell):focus-visible { outline: 3px solid var(--st-silver-hi); }
+S .lm-arch b { font-family: var(--st-title); }
+S .lm-arch.is-hover { border-color: var(--st-silver-hi); }
+S .sm-tick { background: rgba(201, 206, 216, 0.55); }
+S .sm-tick.is-hot { background: var(--st-silver-hi); box-shadow: 0 0 8px rgba(255, 231, 176, 0.9); }
+S .sm-hook.has-lamp::after { background: #5a1626; border-color: rgba(201, 206, 216, 0.75); }
+/* tags and captions hung in the scene */
+S :is(.om-rim, .sm-wing, .sm-cap) { font-family: var(--st-title); color: var(--st-silver); text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.9); }
+S :is(.orch-crank-tag, .fm-tag, .fm-aim, .camera3d-lens-tip, .mirrors3d-label, .mirrors3d-ghost-cap, .ms-ghost-cap, .lantern-eye-cap, .fm-ghost em) {
+  font-family: var(--st-title); font-style: normal; color: var(--st-silver-hi);
+  background: rgba(26, 6, 9, 0.84); border: 1px solid rgba(201, 206, 216, 0.55); text-shadow: 0 1px 2px #000;
+}
+S .mirrors3d-label.is-num { color: var(--st-lime); }
+S .fm-tag.is-hot { color: #2a0810; background: var(--st-silver-hi); box-shadow: 0 0 16px rgba(255, 231, 176, 0.9); text-shadow: none; }
+S .sm-tag { background: rgba(26, 6, 9, 0.86); border-color: rgba(201, 206, 216, 0.62); }
+S .sm-tag::after { border-top-color: rgba(201, 206, 216, 0.62); }
+S :is(.sm-tag, .ms-next, .ms-hover, .fm-dial) b { font-family: var(--st-title); color: var(--st-silver-hi); }
+S :is(.sm-tag, .ms-next, .ms-hover, .fm-dial) i { font-family: var(--st-narr); font-style: italic; color: var(--st-ivory-dim); }
+S .fm-dial { background: rgba(26, 6, 9, 0.88); border-color: rgba(201, 206, 216, 0.8); }
+S .fm-dial.is-still { background: rgba(90, 22, 38, 0.92); box-shadow: 0 0 16px rgba(255, 231, 176, 0.75); }
+S .ms-next { background: rgba(26, 6, 9, 0.88); border-color: var(--st-silver-hi); box-shadow: 0 0 0 2px rgba(238, 241, 246, 0.22), 0 0 18px rgba(255, 231, 176, 0.55); }
+S .ms-hover { background: rgba(26, 6, 9, 0.92); border-color: rgba(201, 206, 216, 0.6); }
+S .ms-dot { background: radial-gradient(circle, #ffffff 0 34%, rgba(255, 231, 176, 0.72) 56%, rgba(255, 231, 176, 0) 74%); box-shadow: 0 0 8px rgba(255, 231, 176, 0.7); }
+S :is(.mirrors3d-ghost-ring) { border-color: rgba(238, 241, 246, 0.9); box-shadow: 0 0 14px rgba(238, 241, 246, 0.55); }
+S .fm-ghost .fg-ring .fg-fill { stroke: var(--st-silver-hi); }
+S .masks3d-glass-cap { color: var(--st-ivory); background: none; border: 0; font-family: var(--st-narr); font-style: italic; font-size: 1.02em; letter-spacing: 0.02em; }
+/* dark cards laid over the scene */
+S :is(.gallery3d-map, .orch3d-bolts, .fly3d-clock, .mirrors3d-map, .mirrors3d-pace, .shadow-view-btn, .lantern-eye-toggle, .mstage-panel-tab) {
+  background: rgba(26, 6, 9, 0.8); border: 1px solid rgba(201, 206, 216, 0.5); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+S :is(.orch3d-bolts-label, .fly3d-clock-label, .mirrors3d-pace-text) { font-family: var(--st-title); color: var(--st-silver-hi); }
+S .orch3d-bolts-row b { background: #2a0810; border-color: rgba(201, 206, 216, 0.5); }
+S .orch3d-bolts-row b.is-on { background: linear-gradient(180deg, #ffffff, #c9ced8); box-shadow: 0 0 8px rgba(255, 231, 176, 0.8); }
+S .fly3d-next i { background: linear-gradient(90deg, #8d94a2, #eef1f6); }
+S .mirrors3d-pace-ticks { border-color: var(--st-silver); }
+S .mirrors3d-pace-ticks i { border-right-color: rgba(201, 206, 216, 0.45); }
+S .mirrors3d-pace-ticks i:nth-child(even) { background: rgba(201, 206, 216, 0.1); }
+S .mirrors3d-pace-ticks i.is-on { background: var(--st-silver-hi); }
+S .mirrors3d-pace-ticks i.is-last { border-right: 0; }
+S .mirrors3d-pace-scale { color: var(--st-muted); }
+S :is(.shadow-view-btn, .lantern-eye-toggle, .mstage-panel-tab) { font-family: var(--st-title); color: var(--st-silver-hi); }
+S :is(.shadow-view-btn, .lantern-eye-toggle, .mstage-panel-tab):hover { background: rgba(74, 16, 30, 0.92); border-color: var(--st-silver-hi); color: #ffffff; }
+S .shadow-view-btn[aria-pressed="true"] { color: #2a0810; background: linear-gradient(160deg, #f6f8fb, #c4cad4); }
+S .lantern-eye-act { color: #2a0810; background: radial-gradient(circle at 38% 30%, #ffffff, #dfe4ec 58%, #8d94a2); border-color: #f6f8fb; }
+S .lantern-eye-act span { font-family: var(--st-title); }
+S .masks3d-glass { border-color: rgba(201, 206, 216, 0.62); background: linear-gradient(160deg, rgba(90, 22, 38, 0.5), rgba(14, 3, 6, 0.74)); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(238, 241, 246, 0.1); }
+S .masks3d-glass .masks-canvas { background: radial-gradient(ellipse at 30% 40%, rgba(59, 13, 22, 0.88) 0%, rgba(20, 4, 7, 0.94) 75%); }
+S .masks3d-glass .masks-canvas:focus-visible { outline-color: var(--st-silver-hi); }
+/* chips, pads and cards in the panel */
+S :is(.fly-clock-card, .fly-reading, .shadow-hands, .mstage-liturgy, .mstage-pieces) { border-color: rgba(201, 206, 216, 0.38); background: rgba(46, 10, 18, 0.6); }
+S .fly-reading { background: radial-gradient(ellipse at 50% 0%, rgba(122, 31, 51, 0.45), rgba(20, 4, 7, 0.65) 70%); }
+S .fly-step.is-settling .fly-reading { border-color: rgba(255, 231, 176, 0.72); box-shadow: 0 0 16px rgba(255, 231, 176, 0.3); }
+S :is(.fly-reading-num, .shadow-readout b, .mstage-liturgy-title, .mstage-name) { font-family: var(--st-title); color: var(--st-silver-hi); }
+S :is(.fly-reading-state, .fly-clock-text, .shadow-readout, .camera-ring-keys, .mstage-next, .mstage-lead) { font-family: var(--st-ui); color: var(--st-ivory-dim); }
+S .mstage-next strong { color: var(--st-silver-hi); }
+S .mstage-liturgy-lines { font-family: var(--st-narr); font-style: italic; font-size: 1.06em; color: var(--st-ivory); }
+S .mstage-liturgy-lines li::marker { font-family: var(--st-title); color: var(--st-silver-lo); }
+S .mstage-liturgy-lines li.is-veiled { color: rgba(216, 204, 186, 0.3); }
+S .shadow-chip { font-family: var(--st-title); color: var(--st-ivory); background: rgba(46, 10, 18, 0.85); border-color: rgba(201, 206, 216, 0.4); }
+S .shadow-chip:hover { border-color: var(--st-silver-hi); }
+S .shadow-chip kbd { font-family: var(--st-ui); color: var(--st-muted); }
+S .shadow-chip.is-on { color: #2a0810; background: linear-gradient(160deg, #f6f8fb, #c4cad4); border-color: #f6f8fb; box-shadow: 0 0 12px rgba(255, 231, 176, 0.45); }
+S .shadow-chip.is-on kbd { color: #5a1626; }
+S .shadow-chip.is-lit:not(.is-on) { border-color: rgba(255, 231, 176, 0.85); box-shadow: inset 0 0 10px rgba(255, 231, 176, 0.3); }
+S .shadow-slot { color: #8a7d82; }
+S .camera-change { border-color: rgba(201, 206, 216, 0.45); color: var(--st-ivory-dim); }
+S .camera-change.is-found { border-color: var(--st-silver-hi); color: var(--st-silver-hi); background: rgba(238, 241, 246, 0.08); }
+S .gallery-bell { border-color: rgba(201, 206, 216, 0.55); background: rgba(46, 10, 18, 0.78); color: var(--st-silver-hi); }
+S .gallery-bell svg { fill: rgba(238, 241, 246, 0.16); stroke: var(--st-silver-hi); }
+S .gallery-bell.is-ringing { background: rgba(255, 231, 176, 0.3); }
+S .gallery-bell.is-ringing svg { fill: var(--st-lime); }
+S .gallery-played-dot { border-color: rgba(201, 206, 216, 0.6); }
+S .gallery-played-dot.is-on { border-color: var(--st-silver-hi); background: var(--st-silver-hi); }
+S .mstage-piece { border-color: rgba(201, 206, 216, 0.34); color: var(--st-ivory); }
+S .mstage-piece:hover:not(:disabled) { border-color: var(--st-silver-hi); box-shadow: 0 0 12px rgba(238, 241, 246, 0.3); }
+S .mstage-piece.is-set::after { color: var(--st-ok); }
+S .mstage-piece.is-warm { border-color: var(--st-lime); box-shadow: 0 0 0 2px rgba(255, 231, 176, 0.45), 0 0 18px rgba(255, 231, 176, 0.6); }
+S .mstage-ninth-btn { color: var(--st-silver-hi); border-color: rgba(238, 241, 246, 0.6); }
+S .mstage-arch:hover:not(:disabled) { box-shadow: 0 0 0 2px rgba(238, 241, 246, 0.75), 0 0 12px rgba(238, 241, 246, 0.35); }
+S .mstage-count i { border-color: rgba(201, 206, 216, 0.7); background: #2a0810; }
+S .mstage-count i.is-on { background: radial-gradient(circle at 36% 30%, #ffffff, #c9ced8 70%); box-shadow: 0 0 10px rgba(255, 231, 176, 0.8); }
+S .lantern-satchel { color: var(--st-silver-hi); border-color: rgba(201, 206, 216, 0.5); }
+S .masks-draw-count { font-family: var(--st-title); color: var(--st-silver-hi); }
+S .mirror-speaker-words { font-family: var(--st-narr); }
+
+/* ================================================================== 10 · the screens a room shares with the Hub (while a room is open) */
+html.in-stage-room {
+  --st-velvet-0: #1a0609; --st-velvet-1: #3b0d16; --st-silver: #c9ced8; --st-silver-hi: #eef1f6; --st-ivory: #f4ead8; --st-ivory-dim: #d8ccba;
+  --st-muted: #a99aa0; --st-lime: #ffe7b0; --st-err: #ff9a8a; --st-ok: #c9f2d6;
+  --st-title: 'Playfair Display SC', 'Playfair Display', Georgia, serif; --st-narr: 'Cormorant Garamond', Georgia, serif; --st-ui: 'Inter', system-ui, sans-serif;
+}
+/* the satchel's tray: Hermes asks for something */
+html.in-stage-room .relic-tray { background: rgba(14, 3, 6, 0.62); }
+html.in-stage-room .relic-tray .rt-box {
+  background: linear-gradient(180deg, #3b0d16 0%, #1a0609 100%); border-color: rgba(201, 206, 216, 0.62);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6), 0 0 0 4px rgba(26, 6, 9, 0.92), 0 0 0 5px rgba(201, 206, 216, 0.24);
+}
+html.in-stage-room .relic-tray .rt-kicker { font-family: var(--st-title); color: var(--st-silver); }
+html.in-stage-room .relic-tray .rt-ask { font-family: var(--st-narr); font-style: italic; font-size: 1.18em; color: var(--st-ivory); }
+html.in-stage-room .relic-tray .rt-reply { font-family: var(--st-narr); font-style: italic; font-size: 1.1em; color: var(--st-err); }
+html.in-stage-room .relic-tray .rt-item { background: #26080f; border-color: rgba(201, 206, 216, 0.3); color: var(--st-ivory); font-family: var(--st-title); }
+html.in-stage-room .relic-tray .rt-item:hover, html.in-stage-room .relic-tray .rt-item:focus-visible { background: #3b0d16; border-color: var(--st-silver-hi); }
+html.in-stage-room .relic-tray .rt-cancel { border-color: rgba(201, 206, 216, 0.5); color: var(--st-ivory-dim); font-family: var(--st-title); }
+html.in-stage-room .relic-tray .rt-cancel:hover, html.in-stage-room .relic-tray .rt-cancel:focus-visible { border-color: var(--st-silver-hi); color: var(--st-silver-hi); }
+/* the card of a new relic */
+html.in-stage-room .item-acquired-overlay { background: radial-gradient(circle at center, rgba(59, 13, 22, 0.9) 0%, rgba(12, 2, 5, 0.97) 100%); }
+html.in-stage-room .item-acquired-card { background: linear-gradient(165deg, #3b0d16 0%, #1a0609 62%, #12040a 100%); border-color: rgba(201, 206, 216, 0.75); }
+html.in-stage-room .iac-frame-corner { border-color: var(--st-silver-hi); }
+html.in-stage-room .iac-header { font-family: var(--st-title); color: var(--st-silver-hi); text-shadow: 0 0 12px rgba(255, 231, 176, 0.45); }
+html.in-stage-room .iac-art-glow { background: radial-gradient(circle, rgba(255, 231, 176, 0.36) 0%, rgba(238, 241, 246, 0.12) 50%, transparent 70%); }
+html.in-stage-room .iac-category { font-family: var(--st-title); color: var(--st-muted); }
+html.in-stage-room .iac-title { font-family: var(--st-title); color: var(--st-silver-hi); }
+html.in-stage-room .iac-origin { color: var(--st-ivory-dim); font-family: var(--st-ui); letter-spacing: 0.02em; }
+html.in-stage-room .iac-lore { font-family: var(--st-narr); font-style: italic; font-size: 1.08em; color: var(--st-ivory); }
+html.in-stage-room .iac-btn-collect {
+  background: linear-gradient(160deg, #f6f8fb 0%, #d8dde5 36%, #a9b0bc 52%, #e4e8ee 70%, #c4cad4 100%); border-color: #f6f8fb; color: #2a0810; font-family: var(--st-title);
+  box-shadow: 0 0 0 3px rgba(255, 231, 176, 0.4), 0 4px 16px rgba(255, 231, 176, 0.3);
+}
+/* the satchel */
+html.in-stage-room .satchel-inventory-window { background: linear-gradient(165deg, #3b0d16 0%, #1a0609 100%); border-color: rgba(201, 206, 216, 0.62); }
+html.in-stage-room :is(.si-items-grid, .si-set-card, .si-inspect-panel, .si-reverse-box, .si-hermes-note-box) { background: rgba(26, 6, 9, 0.9); }
+html.in-stage-room :is(.si-mc-slot, .si-filter-btn, .si-tool-btn) { background: #26080f; }
+html.in-stage-room :is(.si-mc-slot.is-filled:hover, .si-mc-slot.is-empty:hover, .si-filter-btn:hover, .si-tool-btn:hover) { background: #3b0d16; }
+html.in-stage-room .si-mc-slot.active { background: #4a1020; }
+html.in-stage-room :is(.si-inspect-desc, .si-hermes-note-text, .si-set-sub) { font-family: var(--st-narr); color: var(--st-ivory); }
+html.in-stage-room :is(.si-inspect-title, .si-set-title, .si-panel-header, .si-hermes-note-head) { font-family: var(--st-title); color: var(--st-silver-hi); }
+html.in-stage-room :is(.si-grid-legend, .si-inspect-category) { color: var(--st-muted); }
+
+/* the notice "A new glyph" (glyph-card.js): a silver-edged velvet card, the glyph in limelight */
+html.in-stage-room .egc-card {
+  background: radial-gradient(120% 140% at 0% 0%, rgba(92, 28, 42, 0.97), rgba(20, 4, 8, 0.98)); border: 1.5px solid rgba(201, 206, 216, 0.7); color: var(--st-ivory);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.4) inset, 0 0 0 4px rgba(26, 6, 9, 0.7), 0 0 0 5px rgba(201, 206, 216, 0.28);
+}
+html.in-stage-room .egc-seal { background: rgba(14, 3, 6, 0.6); border-color: rgba(201, 206, 216, 0.45); }
+html.in-stage-room .egc-seal svg { color: var(--st-silver-hi) !important; filter: drop-shadow(0 0 6px rgba(255, 231, 176, 0.7)); }
+html.in-stage-room .egc-kicker { font-family: var(--st-title); color: var(--st-silver); }
+html.in-stage-room .egc-title { font-family: var(--st-title); color: var(--st-silver-hi); }
+html.in-stage-room .egc-line { font-family: var(--st-narr); font-style: italic; font-size: 1.02rem; color: var(--st-ivory); }
+
+/* ================================================================== 11 · the Velvet Stage map: the sidebar, the header, the three paths, the card of the room, the frame of the mirror */
+M {
+  --st-silver: #c9ced8; --st-silver-hi: #eef1f6; --st-ivory: #f4ead8; --st-ivory-dim: #d8ccba; --st-muted: #a99aa0; --st-lime: #ffe7b0;
+  --st-title: 'Playfair Display SC', 'Playfair Display', Georgia, serif; --st-narr: 'Cormorant Garamond', Georgia, serif; --st-ui: 'Inter', system-ui, sans-serif;
+}
+M .hub-sidebar { background: linear-gradient(180deg, rgba(46, 10, 18, 0.97) 0%, rgba(18, 4, 8, 0.99) 100%); }
+M .brand-order-title { font-family: var(--st-title); color: var(--st-silver-hi); letter-spacing: 0.06em; max-width: 8.4em; white-space: normal; }
+M .brand-sigil { color: var(--st-silver-hi); filter: drop-shadow(0 0 10px rgba(255, 231, 176, 0.55)); }
+M .brand-sigil-ring { border-color: rgba(201, 206, 216, 0.62); }
+M .brand-sigil-ring-inner { border-color: rgba(255, 231, 176, 0.38); }
+M .nav-menu-btn, M .nav-menu-btn span { font-family: var(--st-title); letter-spacing: 0.06em; }
+M .nav-menu-btn:not(.active) { background: rgba(40, 9, 16, 0.55); border-color: rgba(201, 206, 216, 0.18); color: var(--st-ivory-dim); }
+M .nav-menu-btn:not(.active):hover { background: rgba(201, 206, 216, 0.1); border-color: rgba(201, 206, 216, 0.46); color: var(--st-silver-hi); }
+M .nav-menu-btn.active {
+  background: linear-gradient(160deg, #f6f8fb 0%, #d8dde5 36%, #a9b0bc 52%, #e4e8ee 70%, #c4cad4 100%); border-color: #f6f8fb; color: #2a0810;
+  box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.4), 0 4px 18px rgba(255, 231, 176, 0.22), inset 0 1px 0 #ffffff;
+}
+M .nav-menu-btn.active span { color: #2a0810; }
+M .sidebar-footer-lore { border-color: rgba(201, 206, 216, 0.15); }
+M .crest-star { color: var(--st-silver); }
+M .crest-star.active { color: var(--st-lime); text-shadow: 0 0 10px rgba(255, 231, 176, 0.6); }
+M .footer-lore-text { font-family: var(--st-title); color: var(--st-ivory-dim); }
+M .footer-lore-sub { font-family: var(--st-narr); font-style: italic; font-size: 0.95rem; letter-spacing: 0.02em; color: var(--st-silver); }
+M :is(.sidebar-collapse-btn, .btn-floating-sidebar-toggle) { background: rgba(40, 9, 16, 0.92); border-color: rgba(201, 206, 216, 0.4); color: var(--st-silver-hi); }
+/* the header: the Field Wire, the seals of the Cairns, the satchel, the seeker */
+M :is(.btn-header-messenger, .satchel-wrap, .seeker-pill) { background: rgba(40, 9, 16, 0.85); border-color: rgba(201, 206, 216, 0.42); }
+M .satchel-label { font-family: var(--st-title); color: var(--st-ivory-dim); }
+M .satchel-slot.filled { background: radial-gradient(circle at 35% 30%, #f6f8fb 0%, #c9ced8 45%, #7c8594 100%); border-color: #eef1f6; color: #2a0810; font-family: var(--st-title); }
+M .satchel-slot-tip { background: rgba(20, 4, 8, 0.95); border-color: rgba(201, 206, 216, 0.45); color: var(--st-ivory); font-family: var(--st-title); }
+M .seeker-dot { background: var(--st-lime); box-shadow: 0 0 8px rgba(255, 231, 176, 0.7); }
+M #seeker-name-display { font-family: var(--st-ui); font-weight: 600; color: var(--st-silver-hi); }
+M .btn-seeker-switch { background: rgba(201, 206, 216, 0.08); border-color: rgba(201, 206, 216, 0.35); color: var(--st-silver); font-family: var(--st-ui); }
+M .bsi-text { font-family: var(--st-title); color: var(--st-silver); }
+M .bsi-badge { font-family: var(--st-ui); color: var(--st-silver-hi); }
+/* the head of the map: a playbill title */
+M .view-tagline { font-family: var(--st-ui); font-weight: 600; letter-spacing: 0.24em; color: var(--st-silver); }
+M .view-title { font-family: var(--st-title); font-weight: 900; letter-spacing: 0.05em; color: var(--st-silver-hi); text-shadow: 0 2px 0 #2a0810, 0 0 28px rgba(255, 231, 176, 0.22); }
+M .view-desc { font-family: var(--st-narr); font-size: 1.24rem; color: var(--st-ivory-dim); }
+/* the three paths */
+M .map-path-tab-btn { background: linear-gradient(135deg, rgba(40, 9, 16, 0.93) 0%, rgba(0, 0, 0, 0.35) 100%); border-color: rgba(201, 206, 216, 0.28); }
+M .map-path-tab-btn:hover { border-color: rgba(238, 241, 246, 0.6); }
+M .map-path-tab-btn.active, M .map-path-tab-btn.is-stage.active {
+  background: linear-gradient(135deg, rgba(238, 241, 246, 0.14) 0%, rgba(59, 13, 22, 0.95) 46%, rgba(26, 6, 9, 0.96) 100%); border-color: rgba(238, 241, 246, 0.72);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 24px rgba(255, 231, 176, 0.16);
+}
+M .path-tab-emblem, M .map-path-tab-btn.is-stage .path-tab-emblem { background: radial-gradient(circle at 35% 30%, rgba(238, 241, 246, 0.16) 0%, rgba(26, 6, 9, 0.7) 100%); border-color: rgba(201, 206, 216, 0.62); }
+M .map-path-tab-btn.active .path-tab-emblem { border-color: var(--st-silver-hi); box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.5), 0 0 16px rgba(255, 231, 176, 0.3); }
+M .path-tab-kicker { font-family: var(--st-ui); font-weight: 600; color: var(--st-silver); }
+M .path-tab-name { font-family: var(--st-title); color: var(--st-silver-hi); }
+M .path-tab-bar { background: rgba(201, 206, 216, 0.12); }
+M .path-tab-bar-fill { background: linear-gradient(90deg, #7c8594 0%, #eef1f6 100%); }
+M .map-path-tab-btn.is-stage .path-tab-bar-fill { background: linear-gradient(90deg, #c9ced8 0%, #ffe7b0 100%); box-shadow: 0 0 8px rgba(255, 231, 176, 0.45); }
+M :is(.path-tab-count, .path-tab-state) { font-family: var(--st-ui); color: var(--st-ivory-dim); }
+M .path-tab-state { border-color: rgba(201, 206, 216, 0.35); }
+M .map-path-tab-btn.active .path-tab-state { background: linear-gradient(160deg, #f6f8fb, #c9ced8 55%, #e4e8ee); border-color: #f6f8fb; color: #2a0810; font-weight: 700; }
+/* the card of the room: a page of the programme, under the limelight */
+M .star-inspector-panel { border-color: rgba(201, 206, 216, 0.55); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(238, 241, 246, 0.1); }
+M .inspector-thumb-frame { border-color: rgba(201, 206, 216, 0.45); }
+M .inspector-badge { font-family: var(--st-ui); font-weight: 600; letter-spacing: 0.2em; color: var(--st-silver); }
+M .inspector-status { font-family: var(--st-ui); font-weight: 600; }
+M .inspector-status.status-live-badge { color: var(--st-lime); background: rgba(255, 231, 176, 0.1); border-color: rgba(255, 231, 176, 0.6); }
+M .inspector-title { font-family: var(--st-title); font-weight: 700; letter-spacing: 0.02em; color: var(--st-silver-hi); }
+M .inspector-lore { font-family: var(--st-narr); font-size: 1.24rem; line-height: 1.5; color: var(--st-ivory); }
+M .meta-spec-item { font-family: var(--st-ui); color: var(--st-silver); background: rgba(201, 206, 216, 0.06); border-color: rgba(201, 206, 216, 0.25); }
+M :is(.relics-icon, .relics-title) { font-family: var(--st-ui); font-weight: 600; color: var(--st-silver-hi); }
+M .relic-chip-text { font-family: var(--st-title); font-size: 0.98em; }
+M .relic-chip-desc { font-family: var(--st-ui); color: var(--st-ivory-dim); }
+M .btn-inspector-launch {
+  background: linear-gradient(160deg, #f6f8fb 0%, #d8dde5 36%, #a9b0bc 52%, #e4e8ee 70%, #c4cad4 100%); color: #2a0810; border-color: #f6f8fb;
+  font-family: var(--st-title); font-weight: 900; letter-spacing: 0.08em; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.5), 0 0 22px rgba(255, 231, 176, 0.32), inset 0 1px 0 #ffffff;
+}
+M .btn-inspector-launch:hover { filter: brightness(1.06); box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.75), 0 0 30px rgba(255, 231, 176, 0.5), inset 0 1px 0 #ffffff; }
+M .btn-inspector-cinematic { background: rgba(40, 9, 16, 0.85); color: var(--st-silver-hi); border-color: rgba(201, 206, 216, 0.6); font-family: var(--st-title); }
+/* the frame around the mirror */
+M .map-divider-label { font-family: var(--st-title); color: var(--st-silver); letter-spacing: 0.1em; }
+M .constellation-map-frame { background: linear-gradient(135deg, rgba(26, 6, 9, 0.99) 0%, rgba(42, 9, 17, 0.98) 55%, rgba(20, 4, 8, 0.99) 100%); border-color: rgba(201, 206, 216, 0.5); }
+M .map-frame-corner { border-color: var(--st-silver-hi); }
+
+/* ================================================================== 12 · the Field Wire inside Tower III: a velvet box at the theatre.
+   Each room still lends the chat its own light (data-mood, stage-frame.css) and every other voice keeps its own hand (.wire-voice-*). */
+W {
+  --st-silver: #c9ced8; --st-silver-hi: #eef1f6; --st-ivory: #f4ead8; --st-ivory-dim: #d8ccba; --st-muted: #a99aa0; --st-lime: #ffe7b0;
+  --st-title: 'Playfair Display SC', 'Playfair Display', Georgia, serif; --st-narr: 'Cormorant Garamond', Georgia, serif; --st-ui: 'Inter', system-ui, sans-serif;
+  background: linear-gradient(180deg, rgba(40, 9, 16, 0.94) 0%, rgba(20, 4, 8, 0.96) 100%); border-color: rgba(201, 206, 216, 0.5);
+}
+W .wire-fixed-head { background: linear-gradient(180deg, rgba(46, 10, 18, 0.98), rgba(30, 6, 12, 0.98)); border-bottom: 1px solid rgba(201, 206, 216, 0.28); }
+W .messenger-top-bar { background: radial-gradient(420px 80px at 8% 50%, rgba(238, 241, 246, 0.1) 0%, transparent 70%), linear-gradient(180deg, #3b0d16 0%, #26080f 100%); border-bottom-color: rgba(201, 206, 216, 0.3); }
+W .messenger-avatar.workshop-avatar { background: linear-gradient(135deg, #4a1120, #26080f); border-color: var(--st-silver); }
+W .avatar-gear-ring { border-color: rgba(201, 206, 216, 0.7); }
+W .messenger-contact-name { font-family: var(--st-title); color: var(--st-silver-hi); letter-spacing: 0.04em; }
+W .messenger-live-telemetry { font-family: var(--st-ui); color: var(--st-ivory-dim); }
+W :is(.signal-label, .signal-val, .status-indicator-text) { font-family: var(--st-ui); }
+W .messenger-mode-switcher { background: rgba(20, 4, 8, 0.94); border-color: rgba(201, 206, 216, 0.4); }
+W .messenger-toggle-btn { font-family: var(--st-ui); }
+W .messenger-toggle-btn.active, W .messenger-toggle-btn.active span {
+  background: linear-gradient(160deg, #f6f8fb 0%, #d8dde5 36%, #a9b0bc 52%, #e4e8ee 70%, #c4cad4 100%); border-color: #f6f8fb; color: #2a0810;
+}
+W .messenger-toggle-btn.active span { background: none; }
+/* the chapter strip and the cards of chapters gone by */
+W .wire-chapter-strip { background: linear-gradient(180deg, rgba(52, 12, 22, 0.96), rgba(34, 7, 13, 0.96)); border-color: rgba(201, 206, 216, 0.2); }
+W :is(.wcs-kicker, #wcs-total) { font-family: var(--st-ui); color: var(--st-muted); }
+W #wcs-num { color: var(--st-lime); }
+W .wcs-name { font-family: var(--st-title); color: var(--st-silver-hi); }
+W :is(.wcs-picker-btn, .wcs-earlier) { font-family: var(--st-title); color: var(--st-silver-hi); background: rgba(201, 206, 216, 0.07); border-color: rgba(201, 206, 216, 0.4); }
+W .wire-earlier-card { background: rgba(40, 9, 16, 0.7); border-color: rgba(201, 206, 216, 0.45); color: var(--st-silver-hi); font-family: var(--st-title); }
+W .wire-earlier-card small { font-family: var(--st-narr); font-style: italic; font-size: 1.05em; color: var(--st-ivory-dim); }
+W .wire-chapter-card { background: radial-gradient(at 30% 0%, rgba(238, 241, 246, 0.1), rgba(40, 9, 16, 0.86) 70%); border-color: rgba(201, 206, 216, 0.55); }
+W :is(.wcc-kicker, .wcc-choices-title) { font-family: var(--st-ui); color: var(--st-muted); }
+W .wcc-title { font-family: var(--st-title); color: var(--st-silver-hi); }
+W .wcc-prize { font-family: var(--st-title); color: var(--st-ivory); }
+W .wcc-note { font-family: var(--st-narr); font-style: italic; font-size: 1.08em; color: var(--st-ivory-dim); }
+W .wire-chapter-card li { color: var(--st-ivory-dim); }
+W .messenger-date-pill { font-family: var(--st-title); color: var(--st-silver); background: linear-gradient(90deg, transparent, rgba(201, 206, 216, 0.08), transparent); border-color: rgba(201, 206, 216, 0.28); }
+W .messenger-date-pill.wire-chapter-start { color: var(--st-silver-hi); }
+/* Hermes writes like a novel; Silvia answers plainly */
+W .chat-bubble-wrap:not(.wire-voice) .chat-sender-name { font-family: var(--st-title); color: var(--st-silver); }
+W .chat-bubble-wrap.incoming:not(.wire-voice):not(.system-event) .chat-bubble {
+  background: linear-gradient(145deg, rgba(46, 10, 18, 0.92), rgba(26, 6, 9, 0.96)); border-color: rgba(201, 206, 216, 0.38);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(238, 241, 246, 0.08);
+}
+W .chat-bubble-wrap.incoming:not(.wire-voice):not(.system-event) .chat-bubble-text { font-family: var(--st-narr); font-size: 1.2em; line-height: 1.42; color: var(--st-ivory); }
+W .chat-bubble-wrap.outgoing .chat-bubble { background: linear-gradient(145deg, rgba(238, 241, 246, 0.13), rgba(59, 13, 22, 0.9) 60%); border-color: rgba(238, 241, 246, 0.5); }
+W .chat-bubble-wrap.outgoing .chat-bubble-text { font-family: var(--st-ui); color: var(--st-silver-hi); }
+W .chat-bubble-wrap .chat-bubble-time { font-family: var(--st-ui); color: var(--st-muted); }
+W .silvia-avatar-stamp { border-color: var(--st-silver); }
+W .chat-bubble-wrap.system-event .chat-bubble { background: rgba(26, 6, 9, 0.72); border-color: rgba(201, 206, 216, 0.45); color: var(--st-silver-hi); font-family: var(--st-title); }
+W .chat-bubble-wrap.wire-voice-quiet .chat-bubble-text { font-family: var(--st-title); color: rgba(238, 241, 246, 0.6); }
+W .journal-ref-pill { background: rgba(201, 206, 216, 0.1); color: var(--st-silver-hi); font-family: var(--st-title); }
+W .wire-aside-bar { border-color: rgba(201, 206, 216, 0.22); }
+W .wire-aside-label { font-family: var(--st-ui); color: var(--st-muted); }
+W .wire-aside-chip { background: rgba(40, 9, 16, 0.94); border-color: rgba(201, 206, 216, 0.38); color: var(--st-ivory); font-family: var(--st-ui); }
+W .wire-aside-chip:hover { border-color: var(--st-silver-hi); }
+W .wire-relic-btn { background: linear-gradient(180deg, rgba(59, 13, 22, 0.96), rgba(30, 6, 12, 0.98)); border-color: rgba(201, 206, 216, 0.65); }
+W .wrb-kicker { font-family: var(--st-ui); color: var(--st-muted); }
+W .wrb-name { font-family: var(--st-title); color: var(--st-silver-hi); }
+W .wrb-open { font-family: var(--st-title); color: var(--st-silver); }
+W .wire-tune-label { font-family: var(--st-title); color: var(--st-ivory-dim); }
+W .wire-tune button { border-color: rgba(201, 206, 216, 0.6); background: linear-gradient(180deg, #4a1120, #26080f); color: var(--st-silver-hi); font-family: var(--st-title); }
+W .wire-tune button:hover, W .wire-tune button:focus-visible { box-shadow: 0 0 14px rgba(255, 231, 176, 0.45); }
+W .wire-tune button.is-ringing { background: linear-gradient(180deg, #f6f8fb, #a9b0bc); color: #2a0810; box-shadow: 0 0 20px rgba(255, 231, 176, 0.8); }
+/* the replies: mirror tiles in the velvet */
+W :is(.messenger-reply-deck, .messenger-typing-bar) { background: linear-gradient(180deg, rgba(40, 9, 16, 0.96) 0%, rgba(22, 5, 9, 0.98) 100%); border-color: rgba(201, 206, 216, 0.35); }
+W :is(.messenger-reply-header, .messenger-prompt-header, .typing-name) { font-family: var(--st-title); color: var(--st-silver); }
+W .typing-dot { background: var(--st-silver); }
+W .messenger-choice-pill {
+  background: linear-gradient(145deg, rgba(74, 17, 32, 0.8), rgba(38, 8, 15, 0.86)); border-color: rgba(201, 206, 216, 0.42); color: var(--st-ivory);
+  box-shadow: inset 1px 1px 0 rgba(238, 241, 246, 0.14), 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+W .messenger-choice-pill:hover:not(:disabled) { background: linear-gradient(145deg, rgba(110, 26, 46, 0.9), rgba(52, 11, 21, 0.94)); border-color: var(--st-silver-hi); box-shadow: inset 0 0 0 1px rgba(238, 241, 246, 0.3), 0 0 18px rgba(255, 231, 176, 0.18); }
+W .messenger-choice-tag { font-family: var(--st-title); color: var(--st-silver); }
+W .messenger-choice-pill:hover:not(:disabled) .messenger-choice-tag { color: var(--st-lime); }
+W .messenger-waypoint-card { background: linear-gradient(180deg, rgba(59, 13, 22, 0.9) 0%, rgba(30, 6, 12, 0.95) 100%); border-color: rgba(201, 206, 216, 0.5); }
+W .messenger-waypoint-title { font-family: var(--st-title); color: var(--st-silver-hi); }
+W .messenger-waypoint-desc { font-family: var(--st-ui); color: var(--st-ivory-dim); }
+W :is(.btn-messenger-to-map, .btn-wire-ceremony) {
+  background: linear-gradient(160deg, #f6f8fb 0%, #d8dde5 36%, #a9b0bc 52%, #e4e8ee 70%, #c4cad4 100%); border-color: #f6f8fb; color: #2a0810;
+  box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.45), 0 0 20px rgba(255, 231, 176, 0.28), inset 0 1px 0 #ffffff;
+}
+W :is(.btn-messenger-to-map, .btn-wire-ceremony) span { font-family: var(--st-title); color: #2a0810; }
+W .btn-wire-ceremony {
+  background: linear-gradient(160deg, #f6f8fb 0%, #d8dde5 36%, #a9b0bc 52%, #e4e8ee 70%, #c4cad4 100%) !important; color: #2a0810 !important; border-color: #f6f8fb !important;
+  animation: stWcerPulse 2.4s ease-in-out infinite;
+}
+@keyframes stWcerPulse { 0%, 100% { box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.35), 0 0 14px rgba(255, 231, 176, 0.2); } 50% { box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.7), 0 0 28px rgba(255, 231, 176, 0.5); } }
+
+@media (prefers-reduced-motion: reduce) { S .chasm3d-window::after, W .btn-wire-ceremony { animation: none; } }

@@ -135,8 +135,9 @@
 .masks-rw-face { margin: 0; text-align: center; }
 .masks-rw-face svg { display: block; width: 100%; max-width: 86px; margin: 0 auto; }
 .masks-rw-face path { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
-.masks-rw-face .is-gold { stroke: #b45309; }
-.masks-rw-face .is-silver { stroke: #6b7280; }
+.masks-rw-face .is-carved { stroke: #7c8594; }                 /* the carved half: the silver of the house's mirrors */
+.masks-rw-face .is-hers { stroke: #5b3a1e; }                   /* her half, drawn with Hermes's finger */
+.masks-rw-face .is-hers.is-feather { stroke: #b8860b; }        /* her half, written in the gold of the feather */
 .masks-rw-face figcaption { font: 700 0.68rem 'Cinzel', serif; letter-spacing: 0.06em; color: #7a4a18; text-transform: uppercase; }
 .chasm3d-reward.is-on .masks-rw-face { animation: chasm-rise 0.45s ease var(--t) both; }
 .masks-reward .drw-relics { grid-template-columns: minmax(0, 1fr); }

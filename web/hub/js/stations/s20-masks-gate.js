@@ -31,7 +31,8 @@
         drawFails: 'order_masks_draw_fails',
         drawHint: 'order_masks_draw_hint',
         misses: 'order_masks_draw_misses',     // every time a half held to the mirror did not close the face (all three masks)
-        helped: 'order_masks_speaker_carved'   // halves the Mirror Speaker carved for her
+        helped: 'order_masks_speaker_carved',  // halves the Mirror Speaker carved for her
+        feather: 'order_masks_feather'         // the Gilded Feather: '' not asked yet, 'pen' in Hermes's hand, 'declined', 'spent' (the gate is open)
       };
       const WORD = 'SILVER', TRAP = 'GOLDEN';
       // the twelve great masks of the wall, in the order of the page (4 across, 3 down): true ones carry SILVER, liars GOLDEN
@@ -241,12 +242,12 @@
         ctx.clearRect(0, 0, W, H);
         // the mirror: a pale glass on the right half
         const g = ctx.createLinearGradient(AX, 0, W, H);
-        g.addColorStop(0, 'rgba(216, 180, 254, 0.10)');
+        g.addColorStop(0, 'rgba(214, 222, 236, 0.10)');
         g.addColorStop(0.5, 'rgba(255, 255, 255, 0.04)');
-        g.addColorStop(1, 'rgba(216, 180, 254, 0.12)');
+        g.addColorStop(1, 'rgba(190, 40, 70, 0.10)');
         ctx.fillStyle = g;
         ctx.fillRect(AX, 0, W - AX, H);
-        ctx.strokeStyle = 'rgba(247, 220, 140, 0.55)';
+        ctx.strokeStyle = 'rgba(214, 222, 236, 0.55)';
         ctx.setLineDash([6, 6]);
         ctx.lineWidth = 1;
         path([[AX, 8], [AX, H - 8]]);
@@ -254,17 +255,17 @@
         ctx.setLineDash([]);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        // the carved half, in gold
-        ctx.strokeStyle = '#f7dc8c';
+        // the carved half, in the silver of the house's mirrors
+        ctx.strokeStyle = SILVER;
         ctx.lineWidth = 3;
         mask.strokes.forEach((s) => { path(s.map(toCanvas(-1))); ctx.stroke(); });
-        // where her half already answers it, the carved gold lights up: the progress, never the shape on her side
+        // where her half already answers it, the carved silver lights up: the progress, never the shape on her side
         if (!solvedNow) {
           const L = litNow();
           ctx.save();
-          ctx.shadowColor = 'rgba(255, 236, 170, 0.95)';
+          ctx.shadowColor = 'rgba(226, 236, 255, 0.95)';
           ctx.shadowBlur = 9;
-          ctx.strokeStyle = '#fff6d6';
+          ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 4.2;
           L.pts.forEach((pts, k) => {
             const on = L.flags[k];
@@ -278,35 +279,40 @@
         }
         // the guide the Mirror Speaker shows after three tries
         if (guideShown() && !solvedNow) {
-          ctx.strokeStyle = 'rgba(233, 213, 255, 0.45)';
+          ctx.strokeStyle = 'rgba(226, 232, 244, 0.45)';
           ctx.setLineDash([2, 7]);
           ctx.lineWidth = 2.5;
           mask.strokes.forEach((s) => { path(s.map(toCanvas(1))); ctx.stroke(); });
           ctx.setLineDash([]);
         }
+        const ink = herInk();
         if (solvedNow) {
-          // carved true: the mirror shows the whole face in gold
-          ctx.shadowColor = 'rgba(247, 220, 140, 0.8)';
+          // carved true: the mirror shows the whole face, her half in her own ink
+          ctx.shadowColor = ink.glow;
           ctx.shadowBlur = 10;
-          ctx.strokeStyle = '#f7dc8c';
+          ctx.strokeStyle = ink.line;
           ctx.lineWidth = 3;
           mask.strokes.forEach((s) => { path(s.map(toCanvas(1))); ctx.stroke(); });
           ctx.shadowBlur = 0;
         } else {
-          ctx.strokeStyle = '#e9e4f5';
-          ctx.lineWidth = 3;
+          // her lines: ivory from a finger, gold leaf from the feather (with a little shine)
+          ctx.save();
+          if (ink.gold) { ctx.shadowColor = ink.glow; ctx.shadowBlur = 5; }
+          ctx.strokeStyle = ink.line;
+          ctx.lineWidth = ink.gold ? 3.3 : 3;
           strokes.concat(current ? [current] : []).forEach((s) => {
-            if (s.length === 1) { ctx.beginPath(); ctx.arc(s[0][0], s[0][1], 1.5, 0, 2 * Math.PI); ctx.fillStyle = '#e9e4f5'; ctx.fill(); return; }
+            if (s.length === 1) { ctx.beginPath(); ctx.arc(s[0][0], s[0][1], 1.6, 0, 2 * Math.PI); ctx.fillStyle = ink.line; ctx.fill(); return; }
             path(s); ctx.stroke();
           });
+          ctx.restore();
           // the keyboard pen: a ring while it hovers, filled while it draws
           if (pen && document.activeElement === el.canvas) {
             ctx.beginPath();
             ctx.arc(pen[0], pen[1], 5, 0, 2 * Math.PI);
             ctx.lineWidth = 1.5;
-            ctx.strokeStyle = '#e9d5ff';
+            ctx.strokeStyle = ink.line;
             ctx.stroke();
-            if (activePointer === 'keys') { ctx.fillStyle = '#e9d5ff'; ctx.fill(); }
+            if (activePointer === 'keys') { ctx.fillStyle = ink.line; ctx.fill(); }
           }
         }
       }
@@ -330,8 +336,12 @@
         });
         el.canvas.addEventListener('pointermove', (e) => {
           if (!current || e.pointerId !== activePointer) return;
-          const p = pointAt(e), last = current[current.length - 1];
-          if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 1.5) { current.push(p); scratch(); draw(); }
+          let p = pointAt(e);
+          const last = current[current.length - 1];
+          if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 1.5) return;
+          // in the feather the hand is steadier: each new point follows the finger a little behind, so a tremor is smoothed away
+          if (featherOn()) p = [last[0] + (p[0] - last[0]) * STEADY, last[1] + (p[1] - last[1]) * STEADY];
+          current.push(p); scratch(); draw();
         });
         const end = (e) => {
           if (!current || (e && e.pointerId !== activePointer)) return;
@@ -433,6 +443,82 @@
         strokes = MASKS[maskIdx()].strokes.map((s) => s.map(toCanvas(1)));
         set(KEYS.helped, String((parseInt(get(KEYS.helped) || '0', 10) || 0) + 1));
         carveTrue();
+      }
+
+      // ---- The Gilded Feather: the relic of this room (relic-use.js) ----
+      // When the pane of glass first stands before her, Hermes asks for something with a fine point: his finger smears the old
+      // glass. The feather of his last pigeon, its tip dipped in the gold of the observatory, writes on it in gold leaf, and
+      // its gold steadies the hand (a tremor is smoothed; a missing line is still missing). "Not now" leaves his finger, and she
+      // can still hand him the feather from the satchel while there are halves to draw. It is spent when the third face closes.
+      const FEATHER = 'gilded_feather';
+      const SILVER = '#dfe5ef', STEADY = 0.42;
+      const RU = () => window.RelicUse || null;
+      const featherOn = () => get(KEYS.feather) === 'pen' || get(KEYS.feather) === 'spent';
+      const featherFree = () => { const ru = RU(); return !!ru && ru.has(FEATHER) && !ru.isSpent(FEATHER); };
+      const featherWaiting = () => !get(KEYS.feather) && featherFree() && isAwake() && !isDone();
+      function herInk() {
+        return featherOn() ? { gold: true, line: '#f1c75b', glow: 'rgba(255, 210, 110, 0.75)' } : { gold: false, line: '#f4ead8', glow: 'rgba(244, 234, 216, 0.7)' };
+      }
+      function givePen(fromSatchel) {
+        if (featherOn() || !isAwake() || isDone()) return false;
+        set(KEYS.feather, 'pen');
+        if (!stageSound('quill_scratch', { volume: 0.45 })) cue('shimmer', { deg: 6 });
+        if (el.canvas) el.canvas.classList.add('is-feather');
+        subtitle('Hermes takes the gilded feather. Its tip leaves a thread of gold on the glass.', 4.6, 'act');
+        say(fromSatchel
+          ? "The feather of my last pigeon! Of course. Its tip still holds the gold of the observatory, Silvia, and on this glass it writes like a pen in ink. Steadier, too: Aurelia says gold never trembles."
+          : "The feather of my last pigeon, the one that carried your journal over the Alps. Its tip still holds the gold of the observatory, and on this glass it writes like a pen in ink. Steadier, too: Aurelia says gold never trembles.");
+        refreshFaces();
+        render();
+        return true;
+      }
+      function askFeather() {
+        const ru = RU();
+        if (!ru || !featherWaiting() || ru.isOpen()) return false;
+        ru.ask({
+          ask: 'The glass is soft with age, Silvia, and my finger smears it. Have we anything with a fine point, something that writes without a scratch?',
+          want: FEATHER,
+          wrong: {
+            signal_mirror: 'A mirror, to draw on a mirror? This house has plenty of those already.',
+            surveyor_compass: 'The point of the compass would scratch the glass for good.',
+            lamp_oil: 'Oil on the glass, and nothing would ever stay on it.',
+            servant_key: 'The key would cut it, not write on it.'
+          },
+          cancel: 'His finger will do',
+          onRight: () => givePen(false),
+          onCancel: () => { set(KEYS.feather, 'declined'); say("My finger, then. If you think of something finer, hand it to me from the satchel."); render(); }
+        });
+        return true;
+      }
+      // it asks once the pane has arrived and the room is hers: no film, no How to play, no curtain, no reward, nothing in her hand
+      let featherT = 0;
+      function featherArm() {
+        clearInterval(featherT);
+        if (!featherWaiting()) return;
+        let ready = 0;
+        featherT = setInterval(() => {
+          if (modal.style.display === 'none' || !featherWaiting()) { clearInterval(featherT); return; }
+          const ok = !el.glass.hidden && !el.glass.classList.contains('is-arriving') && !busyOverlay() && !modal.querySelector('.stage-curtain')
+            && canDraw() && activePointer === null && !hmHeld() && !rewardOpen();
+          ready = ok ? ready + 1 : 0;
+          if (ready < 2) return;
+          clearInterval(featherT);
+          askFeather();
+        }, 700);
+      }
+      // offered from the satchel on her own, while there is a half to draw
+      if (window.RelicUse) window.RelicUse.register(FEATHER, () => modal.style.display !== 'none' && givePen(true));
+      // the feather leaves the satchel when the third face closes: its gold is on the glass now
+      function spendFeather() {
+        if (get(KEYS.feather) !== 'pen') return;
+        set(KEYS.feather, 'spent');
+        const ru = RU();
+        if (ru) ru.spend(FEATHER, { silent: true });
+      }
+      // the masks of the corridor show the half she gave in her own ink
+      function refreshFaces() {
+        if (!G || !G.stations) return;
+        G.stations.forEach((st, i) => { st.whole.image = faceCanvas(MASKS[i], [true, true], { lines: [SILVER_3D, herInk().gold ? GOLD_3D : IVORY_3D] }); st.whole.needsUpdate = true; });
       }
 
       // ---- The hand mirror: the gesture of this room ----
@@ -589,7 +675,7 @@
           g.fillStyle = deep; g.fillRect(0, 0, S, S);
           g.translate(R - hm.x * u, R - hm.y * u); g.scale(u, u);
           g.lineCap = 'round'; g.lineJoin = 'round';
-          g.strokeStyle = 'rgba(247, 220, 140, 0.6)'; g.setLineDash([6, 6]); g.lineWidth = 1;
+          g.strokeStyle = 'rgba(214, 222, 236, 0.6)'; g.setLineDash([6, 6]); g.lineWidth = 1;
           g.beginPath(); g.moveTo(AX, 8); g.lineTo(AX, H - 8); g.stroke(); g.setLineDash([]);
           const L = hmLayers();
           const lines = (list, color, wd) => {
@@ -600,10 +686,11 @@
             });
           };
           // the reflections first, paler; then the things themselves over them
-          lines(L.goldFold, 'rgba(247, 220, 140, 0.6)', 3.2);
-          lines(L.hersFold, 'rgba(214, 208, 240, 0.6)', 3.2);
-          lines(L.gold, '#f7dc8c', 3);
-          lines(L.hers, '#f1edfa', 3);
+          const ink = herInk();
+          lines(L.goldFold, 'rgba(223, 229, 239, 0.6)', 3.2);
+          lines(L.hersFold, ink.gold ? 'rgba(241, 199, 91, 0.6)' : 'rgba(244, 234, 216, 0.6)', 3.2);
+          lines(L.gold, SILVER, 3);
+          lines(L.hers, ink.line, 3);
         }
         g.restore();
         // the light on the glass
@@ -705,7 +792,7 @@
         hm.armT = setInterval(() => {
           if (modal.style.display === 'none' || hmSeen() || hm.demoed) { clearInterval(hm.armT); return; }
           const ok = !el.glass.hidden && !el.glass.classList.contains('is-arriving') && !busyOverlay() && !modal.querySelector('.stage-curtain')
-            && canDraw() && !hmHeld() && activePointer === null && !rewardOpen();
+            && canDraw() && !hmHeld() && activePointer === null && !rewardOpen() && !featherWaiting() && !(RU() && RU().isOpen());
           // nor while Hermes's line on the radio lies over the corner where the mirror rests
           const radio = modal.querySelector('.game-radio.is-on'), rr = radio && radio.getBoundingClientRect(), lr = hm.lens.getBoundingClientRect();
           const covered = !!(rr && rr.width && rr.left < lr.right && rr.right > lr.left && rr.top < lr.bottom && rr.bottom > lr.top);
@@ -738,6 +825,7 @@
       })();
 
       function completeStation() {
+        spendFeather();
         set(KEYS.done, 'true');
         set(KEYS.carved, String(MASKS.length));
         if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
@@ -799,11 +887,11 @@
         return '<svg class="masks-rw-wall" viewBox="0 0 100 80" role="img" aria-label="The twelve great masks of the wall: the six true ones spell SILVER, the six that lie are struck out">' + out + '</svg>';
       }
       function rewardFaces() {
-        // the three masks made whole: the carved half in gold, the half she gave them in pale silver
+        // the three masks made whole: the carved half in silver, the half she gave them in her own ink (gold from the feather)
         return MASKS.map((m, i) => {
           const d = (sgn) => m.strokes.map((st) => st.map(toCanvas(sgn)).map((p, j) => (j ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')).join(' ');
           return '<figure class="masks-rw-face" style="--t:' + (3.2 + i * 0.35).toFixed(2) + 's"><svg viewBox="20 30 260 340" aria-hidden="true">'
-            + '<path class="is-gold" d="' + d(-1) + '"/><path class="is-silver" d="' + d(1) + '"/></svg>'
+            + '<path class="is-carved" d="' + d(-1) + '"/><path class="is-hers' + (featherOn() ? ' is-feather' : '') + '" d="' + d(1) + '"/></svg>'
             + '<figcaption>' + m.name.replace(/^the /, '') + '</figcaption></figure>';
         }).join('');
       }
@@ -853,6 +941,7 @@
           + '<button type="button" class="drw-relic' + (justWon ? ' is-new' : '') + '" data-relic="mirror_fragment_1" aria-label="Fragment I of the mirror: open the card"><span class="drw-pic"><img src="./assets/items/item_mirror_fragment_1.jpg" alt="" width="140" height="140"></span><span class="drw-name"><b>Fragment I</b><small>One ninth of the mirror of Tower III</small></span></button>'
           + '</div>'
           + (window.EclipseGlyphCard ? '<div class="rw-glyphbox"><div class="rw-label">A new glyph</div>' + window.EclipseGlyphCard.html('W') + '</div>' : '')
+          + (get(KEYS.feather) === 'spent' ? '<div class="rw-label drw-label">The satchel gave</div><ul class="drw-spent"><li><img src="./assets/items/item_gilded_feather.png" alt=""><span><b>The Messenger\'s Gilded Feather</b>Its gold is on the glass now: three faces written with it.</span></li></ul>' : '')
           + '<div class="rw-label drw-label">In the glass, a woman in grey</div>'
           + '<ul class="drw-lines"><li style="--t:4.6s">“You saw what was not equal. Come in, and be patient with this house.”</li><li style="--t:5s">She signs with a straight line.</li></ul>'
           + '<div class="rw-label drw-label">Pinned on the last mask</div>'
@@ -950,6 +1039,7 @@
         feedback(el.keyFeedback, 'SILVER. The wall of masks opens like a curtain.', 'ok');
         say("SILVER... and the whole wall moved, Silvia! Every mask turned on its nail at once, like a theatre full of heads, and then it opened down the middle like a curtain. Inside: a corridor of mirrors, and three masks carved on one side only. Aurelia says the house wants us to finish them.");
         render();
+        featherArm();
         if (el.hold) setTimeout(() => el.hold.focus({ preventScroll: true }), 60);
       }
 
@@ -1007,6 +1097,7 @@
       const busyOverlay = () => (cine && cine.active) || (el.howto && !el.howto.hidden);
 
       // ---- A mask as a painted face: ivory, gold lines on the carved side, eyes cut through; the blank side smooth ----
+      const SILVER_3D = '#aeb6c6', GOLD_3D = '#d9a640', IVORY_3D = '#d8cdb8';   // the carved silver, and her half in gold leaf or plain
       function faceCanvas(mask, sides, o) {
         o = o || {};
         const S = 2, cv = document.createElement('canvas');
@@ -1035,8 +1126,8 @@
           mask.strokes.forEach((s, i) => {
             const pts = s.map(toCanvas(sgn));
             g.strokeStyle = 'rgba(70,40,10,0.55)'; g.lineWidth = 5.5; trace(pts.map((p) => [p[0] + 1, p[1] + 1.5])); g.stroke();
-            g.strokeStyle = o.line || '#d9a640'; g.lineWidth = i ? 3.4 : 4.4; trace(pts); g.stroke();
-            g.strokeStyle = 'rgba(255,240,190,0.7)'; g.lineWidth = 1.2; trace(pts.map((p) => [p[0] - 0.8, p[1] - 0.8])); g.stroke();
+            g.strokeStyle = (o.lines && o.lines[k]) || o.line || SILVER_3D; g.lineWidth = i ? 3.4 : 4.4; trace(pts); g.stroke();
+            g.strokeStyle = 'rgba(255,248,236,0.7)'; g.lineWidth = 1.2; trace(pts.map((p) => [p[0] - 0.8, p[1] - 0.8])); g.stroke();
           });
         });
         return cv;
@@ -1426,7 +1517,7 @@
           const nail = new T.Group(); nail.position.set(0.8, 2.05, 0.16); frame.add(nail);
           solid(new T.CylinderGeometry(0.004, 0.004, 0.2, 4), paint({ color: 0x2a1a10 }), 0, -0.1, 0, nail).castShadow = false;
           const half = new T.CanvasTexture(faceCanvas(MASKS[i], [true, false])); half.encoding = T.sRGBEncoding; half.anisotropy = 4;
-          const whole = new T.CanvasTexture(faceCanvas(MASKS[i], [true, true])); whole.encoding = T.sRGBEncoding; whole.anisotropy = 4;
+          const whole = new T.CanvasTexture(faceCanvas(MASKS[i], [true, true], { lines: [SILVER_3D, featherOn() ? GOLD_3D : IVORY_3D] })); whole.encoding = T.sRGBEncoding; whole.anisotropy = 4;
           const mat = paint({ map: half, alphaTest: 0.5, side: T.DoubleSide }, 0xffe0c0, 0.32);
           const face = new T.Mesh(hangGeo, mat); face.position.y = -0.48; face.castShadow = true; nail.add(face);
           const halo = glow(0xffd890); halo.scale.set(0.95, 1.15, 1); halo.position.set(0, -0.48, -0.05); nail.add(halo);
@@ -1928,7 +2019,9 @@
         hm.x = HM_REST[0]; hm.y = HM_REST[1]; hm.vx = 0; hm.vy = 0; hm.lift = 0; hm.ang = HM_LEAN; hm.demoed = false;
         render();
         sizeCanvas();
+        if (el.canvas) el.canvas.classList.toggle('is-feather', featherOn());
         hmArm();
+        featherArm();
         setTimeout(mood, 700);   // the bed starts on its next poll (600 ms) and resets the intensity to 0.5
         const finishOpen = () => {
           if (get(HOWTO_KEY) !== 'seen' && !isDone()) { showHowto(0); return; }
@@ -2050,6 +2143,9 @@
         gfx: () => G,
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
         showReward: () => showReward(), rewardOpen: () => rewardOpen(),
+        // the Gilded Feather: its state, whether her ink is gold, and the colours the corridor's whole masks were painted with
+        feather: () => ({ state: get(KEYS.feather) || '', on: featherOn(), nib: !!(el.canvas && el.canvas.classList.contains('is-feather')),
+          ink: herInk().line, waiting: featherWaiting(), steady: STEADY }),
         world: () => {
           if (!G) return { gl: false };
           return {

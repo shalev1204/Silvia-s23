@@ -105,42 +105,42 @@
     html[data-map-path="desert"] body[data-active-view="view-trail"] .sidebar-collapse-btn,
     html[data-map-path="desert"] body[data-active-view="view-trail"] .btn-floating-sidebar-toggle { background: rgba(44, 25, 12, 0.92); }
     html[data-map-path="desert"] body[data-active-view="view-trail"] #desert-map-canvas-wrap { background: #02040a; }
-    /* Stage: a velvet house, curtains drawn back, footlights glowing */
+    /* Stage: a velvet house, curtains drawn back, footlights glowing (crimson and silver, 01-12-2026; the rest of the house in hub/css/stage-theme.css) */
     .hub-theme-backdrop.is-stage {
       background:
-        radial-gradient(ellipse 50% 30% at 50% 100%, rgba(255, 196, 120, 0.28) 0%, transparent 70%),
-        repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 26px, rgba(255, 255, 255, 0.025) 26px 52px),
-        radial-gradient(ellipse 70% 60% at 50% 40%, #3a0f2e 0%, #1e0718 55%, #0b0309 100%);
+        radial-gradient(ellipse 50% 30% at 50% 100%, rgba(255, 231, 176, 0.2) 0%, transparent 70%),
+        repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.26) 0 26px, rgba(255, 255, 255, 0.022) 26px 52px),
+        radial-gradient(ellipse 70% 60% at 50% 40%, #3b0d16 0%, #1a0609 55%, #0a0204 100%);
     }
     html[data-map-path="stage"] body[data-active-view="view-trail"] .hub-theme-backdrop.is-stage { opacity: 1; }
     html[data-map-path="stage"] body[data-active-view="view-trail"] .cosmic-nebula-layer { opacity: 0; animation: none; }
     html[data-map-path="stage"] body[data-active-view="view-trail"] .cosmic-vignette {
-      background: radial-gradient(circle at 50% 50%, transparent 46%, rgba(10, 2, 8, 0.8) 100%);
+      background: radial-gradient(circle at 50% 50%, transparent 46%, rgba(10, 2, 4, 0.82) 100%);
     }
-    /* ---- Stage chrome: velvet and gilt ---- */
+    /* ---- Stage chrome: velvet and silver, limelight only on what shines ---- */
     html[data-map-path="stage"] body[data-active-view="view-trail"] {
-      --bg-darkest: #10040c;
-      --bg-panel: rgba(36, 10, 30, 0.93);
-      --bg-panel-hover: rgba(52, 16, 42, 0.97);
-      --brass-bright: #f7dc8c;
-      --brass-base: #c99a3b;
-      --brass-dim: rgba(201, 154, 59, 0.35);
-      --brass-glow: rgba(247, 220, 140, 0.45);
-      --cyan-beam: #d8b4fe;
-      --cyan-glow: rgba(216, 180, 254, 0.45);
-      --parchment: #f6e9f2;
-      --parchment-dim: #d9bfd1;
-      --parchment-muted: #9d7f93;
-      --border-brass: 1.5px solid rgba(201, 154, 59, 0.42);
-      --border-brass-bright: 1.5px solid rgba(247, 220, 140, 0.65);
+      --bg-darkest: #0f0306;
+      --bg-panel: rgba(40, 9, 16, 0.93);
+      --bg-panel-hover: rgba(59, 13, 22, 0.97);
+      --brass-bright: #eef1f6;
+      --brass-base: #c9ced8;
+      --brass-dim: rgba(201, 206, 216, 0.32);
+      --brass-glow: rgba(238, 241, 246, 0.38);
+      --cyan-beam: #ffe7b0;
+      --cyan-glow: rgba(255, 231, 176, 0.42);
+      --parchment: #f4ead8;
+      --parchment-dim: #d8ccba;
+      --parchment-muted: #a99aa0;
+      --border-brass: 1.5px solid rgba(201, 206, 216, 0.4);
+      --border-brass-bright: 1.5px solid rgba(238, 241, 246, 0.7);
     }
     html[data-map-path="stage"] body[data-active-view="view-trail"] .hub-sidebar {
-      background: linear-gradient(180deg, rgba(42, 11, 34, 0.97) 0%, rgba(18, 5, 14, 0.99) 100%);
+      background: linear-gradient(180deg, rgba(46, 10, 18, 0.97) 0%, rgba(18, 4, 8, 0.99) 100%);
     }
     html[data-map-path="stage"] body[data-active-view="view-trail"] .star-inspector-panel {
-      background: linear-gradient(180deg, rgba(48, 14, 40, 0.94) 0%, rgba(24, 6, 20, 0.97) 100%);
+      background: linear-gradient(180deg, rgba(52, 12, 22, 0.94) 0%, rgba(24, 5, 10, 0.97) 100%);
     }
-    html[data-map-path="stage"] body[data-active-view="view-trail"] .inspector-relics-card { background: rgba(58, 18, 48, 0.55); border-color: rgba(216, 180, 254, 0.35); }
-    html[data-map-path="stage"] body[data-active-view="view-trail"] .relic-chip { background: rgba(30, 8, 24, 0.88); border-color: rgba(216, 180, 254, 0.38); }
-    html[data-map-path="stage"] body[data-active-view="view-trail"] .relic-chip-text { color: #f3d9ff; }
+    html[data-map-path="stage"] body[data-active-view="view-trail"] .inspector-relics-card { background: rgba(26, 6, 9, 0.55); border-color: rgba(201, 206, 216, 0.32); }
+    html[data-map-path="stage"] body[data-active-view="view-trail"] .relic-chip { background: rgba(26, 6, 9, 0.88); border-color: rgba(201, 206, 216, 0.36); }
+    html[data-map-path="stage"] body[data-active-view="view-trail"] .relic-chip-text { color: #eef1f6; }
 
