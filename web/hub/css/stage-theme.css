@@ -18,6 +18,7 @@
 #modal-masks-gate.is-stage-frame .monolith-feedback { color: #c9ced8; }
 #modal-masks-gate.is-stage-frame .masks-draw-lead { color: #e2e6ed; }
 #modal-masks-gate.is-stage-frame .masks-draw-count { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-masks-gate.is-stage-frame .masks-word-dock { border-top: 1.5px solid rgba(141, 148, 162, 0.5); }
 @media (prefers-reduced-motion: reduce) {
 #modal-masks-gate.is-stage-frame .masks-hm.is-new:not(.is-held) .masks-hm-lens { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6), 0 0 0 5px rgba(201, 206, 216, 0.4); }
 }
@@ -37,6 +38,8 @@
 .is-stage-frame:not(#_) .camera-mark.is-fire { stroke: #c9ced8; }
 .is-stage-frame:not(#_) .camera-spark path { stroke: #eef1f6; }
 .is-stage-frame:not(#_) .camera-spark circle { fill: #eef1f6; }
+.is-stage-frame:not(#_) .camera-smoke-col circle { fill: rgba(238, 241, 246, 0.12); stroke: #eef1f6; }
+.is-stage-frame:not(#_) .camera-city.is-finale .camera-smoke-col circle { fill: rgba(238, 241, 246, 0.2); }
 .is-stage-frame:not(#_) .camera-ring-track { stroke: rgba(141, 148, 162, 0.6); }
 .is-stage-frame:not(#_) .camera-ring-lens { stroke: rgba(226, 230, 237, 0.35); }
 .is-stage-frame:not(#_) .camera-ring-mark { fill: #c9ced8; }
@@ -87,6 +90,10 @@
 .is-stage-frame:not(#_) .gallery-bell.is-ringing svg { fill: #c9ced8; }
 .is-stage-frame:not(#_) .gallery-played-dot { border: 1px dashed rgba(141, 148, 162, 0.6); }
 .is-stage-frame:not(#_) .gallery-played-dot.is-on { border-color: #c9ced8; background: #c9ced8; }
+.is-stage-frame:not(#_) .gallery-heard-label { font-family: 'Playfair Display SC', serif; color: #b8beca; }
+.is-stage-frame:not(#_) .gallery-heard-note { font: 700 0.8rem 'Playfair Display SC', serif; color: rgba(141, 148, 162, 0.6); border: 1px dashed rgba(141, 148, 162, 0.45); }
+.is-stage-frame:not(#_) .gallery-heard-note.is-on { color: #24080e; }
+.is-stage-frame:not(#_) .gallery-rw-thread { stroke: #8d94a2; }
 /* · s22b-gallery-3d.css */
 #modal-whispering-gallery.is-stage-frame .gallery3d-map { border: 1px solid rgba(141, 148, 162, 0.45); }
 #modal-whispering-gallery.is-stage-frame .gallery-where { color: #e2e6ed; }
@@ -101,6 +108,10 @@
 #modal-whispering-gallery.is-stage-frame .gallery3d-ghost svg { fill: rgba(238, 241, 246, 0.94); stroke: #24080e; }
 #modal-whispering-gallery.is-stage-frame .gallery3d-ghost i { border: 2px solid rgba(201, 206, 216, 0.95); background: rgba(201, 206, 216, 0.16); }
 #modal-whispering-gallery.is-stage-frame .gallery3d-ghost b { border: 1px solid rgba(141, 148, 162, 0.45); color: #c9ced8; font-family: 'Playfair Display SC', serif; }
+#modal-whispering-gallery.is-stage-frame .gallery3d-word { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; }
+#modal-whispering-gallery.is-stage-frame .gallery3d-word.is-clear { color: #c9ced8; text-shadow: 0 0 10px rgba(201, 206, 216, 0.8), 0 1px 2px rgba(0, 0, 0, 0.9); }
+#modal-whispering-gallery.is-stage-frame .gallery3d-bellnums b { font-family: 'Playfair Display SC', serif; color: #24080e; background: #c9ced8; border: 1px solid #eef1f6; box-shadow: 0 0 14px rgba(201, 206, 216, 0.85), 0 2px 6px rgba(0, 0, 0, 0.6); }
+#modal-whispering-gallery.is-stage-frame .gallery-bell-dock { border-top: 1.5px solid rgba(141, 148, 162, 0.5); }
 /* · s23-automaton-orchestra.css */
 #modal-automaton-orchestra.is-stage-frame .orchestra-lead { color: #e2e6ed; }
 #modal-automaton-orchestra.is-stage-frame .orchestra-sound { color: #b8beca; }
@@ -866,6 +877,8 @@
 .is-stage-frame:not(#_) .gallery-bell.is-ringing svg { fill: var(--st-lime); }
 .is-stage-frame:not(#_) .gallery-played-dot { border-color: rgba(201, 206, 216, 0.6); }
 .is-stage-frame:not(#_) .gallery-played-dot.is-on { border-color: var(--st-silver-hi); background: var(--st-silver-hi); }
+.is-stage-frame:not(#_) .gallery-played.is-win .gallery-played-dot { animation-name: stDotWin; }
+@keyframes stDotWin { 0% { transform: none; } 45% { transform: scale(1.7); background: #fff; border-color: #fff; box-shadow: 0 0 16px rgba(238, 241, 246, 0.95); } 100% { transform: scale(1.15); background: var(--st-silver-hi); border-color: var(--st-silver-hi); box-shadow: 0 0 10px rgba(255, 231, 176, 0.6); } }
 .is-stage-frame:not(#_) .mstage-piece { border-color: rgba(201, 206, 216, 0.34); color: var(--st-ivory); }
 .is-stage-frame:not(#_) .mstage-piece:hover:not(:disabled) { border-color: var(--st-silver-hi); box-shadow: 0 0 12px rgba(238, 241, 246, 0.3); }
 .is-stage-frame:not(#_) .mstage-piece.is-set::after { color: var(--st-ok); }

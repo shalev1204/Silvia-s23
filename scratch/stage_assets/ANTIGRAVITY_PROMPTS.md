@@ -303,6 +303,8 @@ Notes: C4, D4, E4, F4, G4, A4. One file per note, each [1.5 to 2.5].
 | `textures/*` | Telón, flecos, programa de mano y candilejas del marco común |
 | `music/*` | Cama musical por sala; el leitmotiv F–A–C–A–D–E se toca encima en código |
 | `sfx/*` | Marco (tres golpes, telón, candilejas), Wire (pluma de Aurelia, giro del espejo) y salas |
+| `scenes/room_s2X_*.jpg` | Lámina de cada sala S20–S22: tarjeta del mapa, cuaderno de campo y cabecera de la recompensa |
+| `scenes/aurelia_note_blank.jpg` | Papel de la nota de Aurelia en la recompensa de S22; el texto lo pongo yo encima |
 
 Yo convierto los WAV a MP3 y ajusto pesos (la lista offline admite unos 15 MB más).
 
@@ -391,4 +393,74 @@ Size: 1024 x 1024 px, JPEG quality 90. Folder: scratch/stage_assets/objects/
 
  <file_name>.jpg   <one or two sentences: what it is, its material, its size, the one detail
                    that makes it this object and no other>
+```
+
+---
+
+## PROMPT 8 · S20–S22: tres láminas de las salas y la nota de Aurelia (4 imágenes)
+
+Las tres salas tienen hoy como lámina un esquema plano de 760 × 480 (tarjeta del mapa, cuaderno de campo y pantalla
+de recompensa). Con estas imágenes cada sala tiene su grabado, y la nota de Aurelia de S22 su papel de verdad
+(el texto «Listen, and answer.» lo pongo yo encima con su letra; la imagen va SIN escritura).
+
+```text
+RULES FOR THIS TASK
+- You are producing media assets only. Do NOT edit, create or delete any file outside
+  scratch/stage_assets/ in this repository. Do not touch web/, docs/, scripts/ or journal/.
+  Do not run git commit or git push.
+- Save every file with the exact name and folder given below. If you make alternatives,
+  add a suffix: name_alt1.ext, name_alt2.ext.
+- No text, letters, numbers, logos, watermarks or signatures inside any image.
+- Everything must be original. Do not imitate or quote any existing musical work, film
+  score, game soundtrack or artwork.
+- When you finish, write scratch/stage_assets/REPORT.md: one line per file with the tool
+  or model used, the prompt you actually sent, and anything you could not do.
+
+TASK A: three engravings, one per room of an old theatre tower (the "Stage Tower"), for a
+mystery game. They are shown as the picture of each room on a map card, in a field journal
+and on the screen she sees when she solves the room.
+STYLE (the same for all three, so they read as one set): a Renaissance copper engraving in
+the manner of a 16th-century master printmaker: fine burin lines, cross-hatching for the
+shadows, deep perspective, no colour except a faint cool silver-grey tone on warm old paper,
+like a print pulled in silver ink. Theatrical, quiet, a little uncanny. No people except where
+said below; any person is small in the scene and seen from behind or far away. No frame, no
+border, no caption. Landscape, 1536 x 960 px (16:10), JPEG quality 90. Keep everything that
+matters inside the middle 80% of the width: I crop the edges to 760 x 480 for the small card.
+Folder: scratch/stage_assets/scenes/   (create it)
+
+ room_s20_masks_gate.jpg
+   A tall stone wall closing the end of a hall, like a theatre curtain made of stone.
+   Twelve great carved masks hang on it in three rows of four, all alike at first glance,
+   calm faces with empty eyes; look closer and some are not equal (one has a crack, one a
+   tear under the eye, one a feather, one a tassel). In the centre of the wall a narrow
+   opening has just appeared, a line of light running down from top to bottom, as if the
+   wall were starting to part like a curtain. Low light from candles on the floor.
+
+ room_s21_camera_obscura.jpg
+   A dark round room with one small hole of light in the left wall. Through it a beam
+   crosses the room and throws a picture onto the curved right wall: a whole small city
+   of towers, roofs and chimneys, UPSIDE DOWN, glowing pale. One single chimney in that
+   upside-down city sends up (down) a thin thread of smoke. In the foreground, the brass
+   ring of a big lens on a wooden stand. The rest of the room in deep cross-hatched dark.
+
+ room_s22_whispering_gallery.jpg
+   An oval gallery seen from high above one end: a long smooth elliptical stone wall,
+   a polished floor with faint oval rings inlaid in it, as if sound had ripples. At the
+   far end of the oval, a small low niche with a little closed bronze door. Near the middle
+   of the floor, a tiny figure of an old man seen from behind, holding a brass ear-trumpet
+   up to listen. Faint curved lines of light run along the wall from one end of the oval to
+   the other, like a whisper travelling round. A row of five small hanging bells beside the
+   niche.
+
+TASK B: one photograph of a small blank card of old paper, for a note written by an old
+woman. It must be COMPLETELY BLANK: no writing, no letters, no marks that look like words.
+STYLE: a small card of thick cream rag paper, about the size of a playing card, lying flat
+and seen straight from above, edges soft and slightly torn by hand on one side, corners
+rounded by age, foxing spots, a faint fold across the middle, a ghost of a small wax seal
+removed long ago (just a pale round stain, no design). Lit evenly by a soft warm light, no
+hard shadow. The card fills about 85% of the frame on a pure black (#000000) background.
+Landscape, 1200 x 800 px, JPEG quality 90.
+Folder: scratch/stage_assets/scenes/
+
+ aurelia_note_blank.jpg
 ```

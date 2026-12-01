@@ -6,7 +6,7 @@
     //
     //   const rw = EclipseReward.create({ modal, label, onWire, back: () => element, cue });
     //   rw.show({ kicker, title, sub, mapLabel, map, word, stats: [[n, 'one', 'many'], ...], flawless,
-    //             relics: [{ id, img, name, desc, isNew }], blocks: [{ label, lines: [...] }], next, wire, stay });
+    //             relics: [{ id, img, name, desc, isNew }], blocks: [{ label, lines: [...], paper? }], next, wire, stay });
     //   rw.hide(quietly) · rw.isOpen()   (a station's Escape handler asks isOpen() first, and hides it)
     // `map` is trusted markup built by the station; every other text is escaped here.
     window.EclipseReward = (function () {
@@ -34,6 +34,10 @@
               + '<span class="drw-name"><b>' + esc(r.name) + '</b><small>' + esc(r.desc) + '</small></span></button>';
           }).join('');
           var blocks = (c.blocks || []).map(function (b) {
+            if (b.paper) {   // the lines written by hand on a card of old paper (b.paper is its picture, blank)
+              return '<div class="rw-label drw-label">' + esc(b.label) + '</div><figure class="rw-note" style="--t:' + next() + 's"><img src="' + esc(b.paper) + '" alt="" width="300" height="200">'
+                + '<figcaption>' + b.lines.map(function (l) { return '<span>' + esc(l) + '</span>'; }).join('') + '</figcaption></figure>';
+            }
             return '<div class="rw-label drw-label">' + esc(b.label) + '</div><ul class="drw-lines">'
               + b.lines.map(function (l) { return '<li style="--t:' + next() + 's">' + esc(l) + '</li>'; }).join('') + '</ul>';
           }).join('');

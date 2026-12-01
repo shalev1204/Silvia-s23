@@ -278,6 +278,7 @@
             audio = { ctx, master, whisper: null };
           }
           if (audio.ctx.state !== 'running') Promise.resolve(audio.ctx.resume()).catch(() => {});
+          loadBells(audio);
           return audio;
         } catch (e) { return null; }
       }
@@ -357,11 +358,35 @@
         try { w.level.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.08); } catch (e) {}
         setTimeout(() => { try { w.src.stop(); w.lfo.stop(); if (w.voice) w.voice.stop(); } catch (e) {} }, 400);
       }
+      // the five bells of the niche, recorded (web/assets/audio/stage/sfx/bell_*.mp3, the same C5 D5 E5 G5 A5 as BELLS);
+      // until they have loaded, or if they cannot, the bells are drawn from sine partials as before
+      const BELL_FILES = ['C5', 'D5', 'E5', 'G5', 'A5'];
+      let bellBufs = null, bellsAsked = false;
+      function loadBells(a) {
+        if (bellBufs || bellsAsked || typeof fetch !== 'function') return;
+        bellsAsked = true;
+        Promise.all(BELL_FILES.map((n) => fetch('./assets/audio/stage/sfx/bell_' + n + '.mp3')
+          .then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+          .then((b) => new Promise((ok, no) => a.ctx.decodeAudioData(b, ok, no)))))
+          .then((bufs) => { bellBufs = bufs; })
+          .catch(() => { bellsAsked = false; });
+      }
       function bell(i, at, pan, vol) {
         const a = ensureAudio();
         if (!a) return;
         const { ctx } = a;
         const t = at || ctx.currentTime;
+        if (bellBufs && bellBufs[i]) {
+          try {
+            const src = ctx.createBufferSource(), g = ctx.createGain();
+            src.buffer = bellBufs[i]; g.gain.value = 0.62 * (vol || 1);
+            src.connect(g);
+            if (ctx.createStereoPanner && pan) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(a.master); }
+            else g.connect(a.master);
+            src.start(Math.max(t, ctx.currentTime));
+            return;
+          } catch (e) {}
+        }
         const out = ctx.createGain();
         out.gain.setValueAtTime(0.0001, t);
         out.gain.exponentialRampToValueAtTime(0.32 * (vol || 1), t + 0.01);
@@ -578,7 +603,8 @@
           relics: [{ id: 'mirror_fragment_3', img: './assets/items/item_mirror_fragment_3.jpg', name: 'Fragment III', desc: 'Three ninths of the mirror of Tower III', isNew: justWon }],
           blocks: [
             { label: 'In the niche', lines: ['On a bed of velvet gone grey with dust, a piece of mirror with an arch in it, and the edge of a balcony.', 'Nothing in this tower looks like either.'] },
-            { label: 'Inside the little door, in Aurelia’s old hand', lines: ['“Listen, and answer.”', 'Her first letter is waiting, sealed, in the Chronicles.'] }
+            { label: 'Inside the little door, in Aurelia’s old hand', paper: './assets/stage/aurelia_note.webp', lines: ['“Listen, and answer.”'] },
+            { label: 'Her first letter', lines: ['It is waiting, sealed, in the Chronicles.'] }
           ],
           next: 'Next · Hermes on the Field Wire', stay: 'Stay in the gallery'
         });
@@ -2263,7 +2289,7 @@
             gl: true, phase: view.phase, post: !!(W.fx && W.fx.post),
             hermes: W.hermes ? [r2(W.hermes.position.x), r2(W.hermes.position.z)] : null,
             aurelia: W.aurelia ? [r2(W.aurelia.position.x), r2(W.aurelia.position.z)] : null,
-            rays: r2(W.rayK), misses: misses.length, heard: heardN, plate: W.west.plate.visible, door: r2(W.doorOpen),
+            rays: r2(W.rayK), misses: misses.length, heard: heardN, bells: bellBufs ? 'recorded' : 'synth', plate: W.west.plate.visible, door: r2(W.doorOpen),
             raiders: W.raiders.filter((r) => r.g.visible).length, ghost: false,
             // the listening horn: where it is (varas), the size (metres) and light of its rings, her hold on it, the chip and the ghost hand
             horn: earAt().map(r2), ring: view.ring.map(r2), held: !!(view.grab && view.grab.live), chip: view.chipOn, hand: view.ghostOn

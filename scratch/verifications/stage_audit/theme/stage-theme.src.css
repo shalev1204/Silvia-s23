@@ -357,6 +357,8 @@ S .gallery-bell.is-ringing { background: rgba(255, 231, 176, 0.3); }
 S .gallery-bell.is-ringing svg { fill: var(--st-lime); }
 S .gallery-played-dot { border-color: rgba(201, 206, 216, 0.6); }
 S .gallery-played-dot.is-on { border-color: var(--st-silver-hi); background: var(--st-silver-hi); }
+S .gallery-played.is-win .gallery-played-dot { animation-name: stDotWin; }
+@keyframes stDotWin { 0% { transform: none; } 45% { transform: scale(1.7); background: #fff; border-color: #fff; box-shadow: 0 0 16px rgba(238, 241, 246, 0.95); } 100% { transform: scale(1.15); background: var(--st-silver-hi); border-color: var(--st-silver-hi); box-shadow: 0 0 10px rgba(255, 231, 176, 0.6); } }
 S .mstage-piece { border-color: rgba(201, 206, 216, 0.34); color: var(--st-ivory); }
 S .mstage-piece:hover:not(:disabled) { border-color: var(--st-silver-hi); box-shadow: 0 0 12px rgba(238, 241, 246, 0.3); }
 S .mstage-piece.is-set::after { color: var(--st-ok); }

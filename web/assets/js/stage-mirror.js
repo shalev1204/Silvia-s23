@@ -80,6 +80,25 @@
     };
   }
 
+  // Each fragment also has its own close-up (assets/stage/glimpse_N.webp, a square photograph of that detail, installed by the same
+  // script): while the mirror is broken a fragment shows it, centred on the shard and just covering it; the cut of the big photo is
+  // only the fallback until it has loaded.
+  var GLIMPSE_READY = [];
+  function glimpseHref(i) { return './assets/stage/glimpse_' + (i + 1) + '.webp'; }
+  function glimpseOf(i) {
+    var pts = DATA.shards[i].points, xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var side = Math.max(x1 - x0, y1 - y0);
+    return { x: (x0 + x1) / 2 - side / 2, y: (y0 + y1) / 2 - side / 2, width: side, height: side, href: glimpseHref(i) };
+  }
+  // the picture fragment i shows: the whole photo once the mirror is whole, else its close-up, else its part of the photo
+  function pictureOf(i, whole) {
+    if (whole && PHOTO.ready) { var w = placeOf(i, true); w.href = PHOTO.href; return w; }
+    if (GLIMPSE_READY[i]) return glimpseOf(i);
+    if (PHOTO.ready) { var at = placeOf(i, whole); at.href = PHOTO.href; return at; }
+    return null;
+  }
+
   var VIEW = { x: -40, y: -40, w: 680, h: 920 };   // the SVG viewBox (frame and cartouche around the glass)
   var root = null, svg = null, canvas = null, ctx = null, ribbon = null, caption = null, speaker = null, clock = null, tower = null, tabs = null;
   var angle = 0, spin = 0.0016, drag = null, raf = null, visible = true, lastT = 0;
@@ -238,11 +257,11 @@
       el('path', { d: pathOf(sh.points, true) }, shardClip);
       if (have[i]) {
         el('path', { d: pathOf(sh.points, true), fill: 'url(#sm-warm)' }, g);
-        if (PHOTO.ready) {
-          var at = placeOf(i, done);
+        var at = pictureOf(i, done);
+        if (at) {
           var pic = el('image', { class: 'sm-photo', x: at.x.toFixed(1), y: at.y.toFixed(1), width: at.width.toFixed(1), height: at.height.toFixed(1), preserveAspectRatio: 'none', 'clip-path': 'url(#sm-shard-' + i + ')' }, g);
-          pic.setAttributeNS('http://www.w3.org/1999/xlink', 'href', PHOTO.href);
-          pic.setAttribute('href', PHOTO.href);
+          pic.setAttributeNS('http://www.w3.org/1999/xlink', 'href', at.href);
+          pic.setAttribute('href', at.href);
           el('path', { d: pathOf(sh.points, true), fill: 'rgba(120, 140, 200, 0.09)' }, g);   // old silvered glass: a cool cast
         } else {
           var lines = el('g', { 'clip-path': 'url(#sm-shard-' + i + ')', fill: 'none', stroke: '#f6e3b0', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.92 }, g);
@@ -493,6 +512,11 @@
     var im = new Image();
     im.onload = function () { PHOTO.ready = true; if (root) render([]); };
     im.src = PHOTO.href;
+    DATA.shards.forEach(function (sh, i) {
+      var g = new Image();
+      g.onload = function () { GLIMPSE_READY[i] = true; if (root && owned()[i]) render([]); };
+      g.src = glimpseHref(i);
+    });
     var tw = new Image();
     tw.onload = function () { TOWER.ready = true; if (root) showView(); };
     tw.src = TOWER.href;
@@ -501,6 +525,6 @@
   window.StageMirror = {
     mount: mount, refresh: refresh, stations: STATIONS, reflectedName: reflectedName,
     // where the photograph lies for fragment i (hub/js/stage-frame.js draws the same mirror in small); null until it has loaded
-    photo: function (i, whole) { if (!PHOTO.ready) return null; var at = placeOf(i, whole); at.href = PHOTO.href; return at; }
+    photo: function (i, whole) { return pictureOf(i, whole); }
   };
 })();

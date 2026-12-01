@@ -6,6 +6,8 @@
  · mirror/mirror_reflection.jpg  -> web/assets/stage/mirror_reflection.webp (the reflection of the Living Mirror) and the nine
    relic pictures web/assets/items/item_mirror_fragment_N.jpg, each cut from that photo along the outline of its shard
    (web/assets/js/stage-mirror-data.js), so the piece in the satchel is the piece of the map.
+ · mirror/glimpse_N.jpg          -> web/assets/stage/glimpse_N.webp: fragment N's own close-up, shown by that fragment in the
+   map while the mirror is broken, and the source of its relic picture.
  · objects/<id>.jpg              -> web/assets/items/item_<id>.jpg, and every "item_<id>.svg" in web/hub/js becomes ".jpg".
 The placing of the photo in the glass (PHOTO) is the same in web/assets/js/stage-mirror.js: change both together."""
 import json, os, re, shutil, subprocess, sys
@@ -30,6 +32,13 @@ def place_of(points, g):
     w = max((x1 - x0) / g[2], x1 - x0, (y1 - y0) / ratio)
     h = w * ratio
     return (min(x0, max(x1 - w, (x0 + x1) / 2 - g[0] * w)), min(y0, max(y1 - h, (y0 + y1) / 2 - g[1] * h)), w, h)
+def glimpse_place(points):
+    """Where a close-up (mirror/glimpse_N.jpg, square) lies for its fragment: centred on the shard and just covering it (the
+    same sum as glimpseOf in stage-mirror.js)."""
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    side = max(max(xs) - min(xs), max(ys) - min(ys))
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    return (cx - side / 2, cy - side / 2, side, side)
 OBJECTS = {"lutenist_key": "lutenist_key", "brass_plumb_bob": "brass_plumb_bob", "twin_disc": "twin_disc", "feather_twin": "feather_twin",
            "aurelia_iron_pin": "aurelia_iron_pin", "meridian_dial_front": "meridian_dial", "watch_page": "watch_page", "servant_spectacles": "servant_spectacles"}
 check_only = "--check" in sys.argv
@@ -53,16 +62,26 @@ def install_mirror():
     print("✓ mirror: assets/stage/mirror_reflection.webp, %d KB" % (os.path.getsize(out) // 1024))
     D = mirror_data()
     done = []
+    close = 0
     for i, sh in enumerate(D["shards"]):
-        px, py, pw, ph = place_of(sh["points"], GLIMPSE[i])
-        sx, sy = photo.width / pw, photo.height / ph
+        # a fragment shows its own close-up when Antigravity made one (mirror/glimpse_N.jpg), else its part of the photo
+        gp = os.path.join(SRC, "mirror/glimpse_%d.jpg" % (i + 1))
+        if os.path.exists(gp):
+            src_img = Image.open(gp).convert("RGB")
+            src_img.resize((640, 640), Image.LANCZOS).save(os.path.join(WEB, "assets/stage/glimpse_%d.webp" % (i + 1)), "WEBP", quality=80, method=6)
+            px, py, pw, ph = glimpse_place(sh["points"])
+            close += 1
+        else:
+            src_img = photo
+            px, py, pw, ph = place_of(sh["points"], GLIMPSE[i])
+        sx, sy = src_img.width / pw, src_img.height / ph
         pts = [((x - px) * sx, (y - py) * sy) for x, y in sh["points"]]
         x0, y0 = min(p[0] for p in pts), min(p[1] for p in pts)
         x1, y1 = max(p[0] for p in pts), max(p[1] for p in pts)
         pad = 8
         box = (int(x0) - pad, int(y0) - pad, int(x1) + pad, int(y1) + pad)
         piece = Image.new("RGB", (box[2] - box[0], box[3] - box[1]), (10, 8, 16))
-        piece.paste(photo.crop((max(0, box[0]), max(0, box[1]), min(photo.width, box[2]), min(photo.height, box[3]))), (max(0, -box[0]), max(0, -box[1])))
+        piece.paste(src_img.crop((max(0, box[0]), max(0, box[1]), min(src_img.width, box[2]), min(src_img.height, box[3]))), (max(0, -box[0]), max(0, -box[1])))
         local = [(x - box[0], y - box[1]) for x, y in pts]
         mask = Image.new("L", piece.size, 0)
         ImageDraw.Draw(mask).polygon(local, fill=255)
@@ -89,7 +108,7 @@ def install_mirror():
         out = os.path.join(ITEMS, "item_mirror_fragment_%d.jpg" % (i + 1))
         canvas.save(out, "JPEG", quality=88)
         done.append("mirror_fragment_%d" % (i + 1))
-    print("✓ mirror: %d relic pictures, each fragment with its own glimpse of the photo (item_mirror_fragment_N.jpg)" % len(done))
+    print("✓ mirror: %d relic pictures (item_mirror_fragment_N.jpg), %d of them from their own close-up (assets/stage/glimpse_N.webp)" % (len(done), close))
     return done
 
 
@@ -169,7 +188,35 @@ def install_pictures():
         print("✓ picture: assets/stage/%s.webp, %d KB" % (name, os.path.getsize(out) // 1024))
 
 
+def install_scenes():
+    """scenes/room_s2X_*.jpg -> the picture of each room (760 x 480 on the Quest Map card and the Field Journal) and
+    scenes/aurelia_note_blank.jpg -> web/assets/stage/aurelia_note.webp (the card the S22 reward writes her three words on).
+    The masks plate shows flaws on some masks, so it is a new file (masks_gate_scene.webp) used only once S20 is solved."""
+    thumbs = os.path.join(WEB, "assets/thumbnails")
+    for name, out in (("room_s20_masks_gate", "masks_gate_scene"), ("room_s21_camera_obscura", "camera_obscura_preview"),
+                      ("room_s22_whispering_gallery", "whispering_gallery_preview")):
+        path = os.path.join(SRC, "scenes", name + ".jpg")
+        if not os.path.exists(path):
+            print("· scene: scenes/%s.jpg has not arrived" % name); continue
+        if check_only:
+            print("✓ scene: %s.jpg is there" % name); continue
+        dst = os.path.join(thumbs, out + ".webp")
+        Image.open(path).convert("RGB").resize((760, 480), Image.LANCZOS).save(dst, "WEBP", quality=84, method=6)
+        print("✓ scene: assets/thumbnails/%s.webp, %d KB" % (out, os.path.getsize(dst) // 1024))
+    path = os.path.join(SRC, "scenes/aurelia_note_blank.jpg")
+    if os.path.exists(path) and not check_only:
+        im = Image.open(path).convert("RGB")
+        # trim the black around the card (it fills about 85% of the frame), then keep the paper's own colour out to the edges
+        px = im.convert("L").point(lambda v: 255 if v > 40 else 0)
+        box = px.getbbox()
+        im = im.crop(box).resize((600, round(600 * (box[3] - box[1]) / (box[2] - box[0]))), Image.LANCZOS)
+        dst = os.path.join(WEB, "assets/stage/aurelia_note.webp")
+        im.save(dst, "WEBP", quality=84, method=6)
+        print("✓ scene: assets/stage/aurelia_note.webp, %d KB, %dx%d" % (os.path.getsize(dst) // 1024, im.width, im.height))
+
+
 if __name__ == "__main__":
+    install_scenes()
     install_pictures()
     install_audio()
     ids = install_mirror() + install_objects()

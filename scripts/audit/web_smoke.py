@@ -7407,7 +7407,7 @@ def test_stage_frame(browser):
     check(rows[3]["state"].startswith("Interval · opens in 2 h") and rows[3]["candle"] is not None and 0.5 < rows[3]["candle"] < 0.75,
           "the room that waits shows its interval and a candle as tall as the wait that is left (two of three hours)", str(rows[3]))
     glass = js("({ photo: document.querySelectorAll('.stage-mirror-svg .sm-photo').length, snow: document.querySelectorAll('.stage-mirror-svg .sm-snow').length, lights: document.querySelectorAll('.stage-mirror-svg .sm-light').length,"
-               " xs: [...new Set([...document.querySelectorAll('.stage-mirror-svg .sm-photo')].map(i => i.getAttribute('x')))].length })")
+               " xs: [...new Set([...document.querySelectorAll('.stage-mirror-svg .sm-photo')].map(i => i.getAttribute('href') + '@' + i.getAttribute('x') + ',' + i.getAttribute('y')))].length })")   # its own close-up (glimpse_N.webp), or its own part of the photo
     check(glass["photo"] == 3 and glass["xs"] == 3 and glass["snow"] > 20 and glass["lights"] == 0,
           "each fragment set in the broken mirror holds its own glimpse of the place, and snow falls in the glass", str(glass))
     check(js("!document.querySelector('.stage-curtain')") and not errors, "the curtain is gone and nothing broke on the map", "; ".join(sorted(set(errors))[:3]))

@@ -7,7 +7,7 @@
 // - The cloud save (Supabase) and anything else outside the site are never touched.
 'use strict';
 // <offline-list> written by scripts/web/offline_list.py; do not edit by hand
-var VERSION = 'ebf9e59f8295';  // 420 files, 77.2 MB
+var VERSION = 'beb8c85aa488';  // 431 files, 78.0 MB
 var PRECACHE = [
   "./",
   "./assets/audio/stage/music/automaton_orchestra.mp3",
@@ -218,9 +218,19 @@ var PRECACHE = [
   "./assets/maps/grand_desert_map_spread2.webp",
   "./assets/radio_station_bg.jpg",
   "./assets/silvia_navigator_avatar.jpg",
+  "./assets/stage/aurelia_note.webp",
   "./assets/stage/camera_city_ink.webp",
   "./assets/stage/camera_city_light.webp",
   "./assets/stage/footlight_shell.webp",
+  "./assets/stage/glimpse_1.webp",
+  "./assets/stage/glimpse_2.webp",
+  "./assets/stage/glimpse_3.webp",
+  "./assets/stage/glimpse_4.webp",
+  "./assets/stage/glimpse_5.webp",
+  "./assets/stage/glimpse_6.webp",
+  "./assets/stage/glimpse_7.webp",
+  "./assets/stage/glimpse_8.webp",
+  "./assets/stage/glimpse_9.webp",
   "./assets/stage/gold_fringe.webp",
   "./assets/stage/mirror_reflection.webp",
   "./assets/stage/playbill_paper.webp",
@@ -239,6 +249,7 @@ var PRECACHE = [
   "./assets/thumbnails/hall_of_mirrors_preview.webp",
   "./assets/thumbnails/kaleidoscope_lantern_preview.webp",
   "./assets/thumbnails/masks_gate_preview.webp",
+  "./assets/thumbnails/masks_gate_scene.webp",
   "./assets/thumbnails/midnight_calibration_preview.webp",
   "./assets/thumbnails/midnight_transit_preview.webp",
   "./assets/thumbnails/mirror_stage_preview.webp",
