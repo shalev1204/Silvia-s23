@@ -22,8 +22,31 @@
     .camera-city.is-sharp .camera-spot { cursor: pointer; }
     .camera-city.is-sharp .camera-spot:hover { stroke: rgba(253, 230, 138, 0.7); fill: rgba(253, 230, 138, 0.06); }
     .camera-spot:focus-visible { stroke: #fde68a; stroke-width: 4; fill: rgba(253, 230, 138, 0.08); }
-    /* on a touch screen each place gets a wide invisible margin, so a finger on a narrow house still lands on a place */
-    @media (pointer: coarse) { .camera-spot:not(:focus-visible) { stroke-width: 80px; } }
+    /* on a touch screen each place gets a wide invisible margin, so a finger on a narrow house still lands on it: the first
+       touch only brings that part of the city closer (s21-camera-obscura.js, zoomAt), and once it is close a thin margin is enough */
+    @media (pointer: coarse) {
+      .camera-spot:not(:focus-visible) { stroke-width: 80px; }
+      .is-zoomed .camera-spot:not(:focus-visible) { stroke-width: 12px; }
+    }
+    /* the engraving of the page as light on plaster, and the four changes in the same pencil */
+    .camera-pencil { fill: none; stroke: #fff1cc; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.95; }
+    .camera-pencil-fill { fill: rgba(255, 241, 204, 0.16); stroke: none; }
+    .camera-smoke.is-new { stroke-width: 2.2; opacity: 0.95; }
+    /* a ring round each change already seen; a new one draws itself, with a small burst of light */
+    .camera-mark { fill: none; stroke: #ffe7a3; stroke-width: 3.2; stroke-linecap: round; opacity: 0.85; stroke-dasharray: 100; stroke-dashoffset: 0; }
+    .camera-mark.is-fire { stroke: #ffb27a; stroke-width: 4; }
+    .camera-mark.is-new { animation: camera-mark-draw 0.9s ease-out both; }
+    @keyframes camera-mark-draw { from { stroke-dashoffset: 100; opacity: 1; } to { stroke-dashoffset: 0; } }
+    .camera-spark { transform-box: view-box; transform-origin: 0 0; animation: camera-spark 1.1s ease-out both; }
+    .camera-spark path { stroke: #fff4cf; stroke-width: 3; stroke-linecap: round; }
+    .camera-spark circle { fill: #fff4cf; }
+    @keyframes camera-spark { 0% { transform: scale(0.3); opacity: 0; } 18% { opacity: 1; } 100% { transform: scale(1.45); opacity: 0; } }
+    /* the last stretch before upright: the city quivers, more the closer it comes */
+    .camera-city.is-near .camera-scene { animation: camera-near 0.18s steps(2, jump-none) infinite; }
+    @keyframes camera-near {
+      0% { transform: translate(calc(var(--near, 0) * 2.4px), calc(var(--near, 0) * -1.2px)); }
+      100% { transform: translate(calc(var(--near, 0) * -2.4px), calc(var(--near, 0) * 1.2px)); }
+    }
     .camera-controls { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
     .camera-ring { flex: 0 0 auto; width: 112px; height: 112px; border-radius: 50%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
     .camera-ring[aria-disabled="true"] { cursor: default; opacity: 0.6; }
@@ -38,7 +61,20 @@
     .camera-changes { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
     .camera-change { padding: 3px 10px; border-radius: 999px; border: 1px dashed rgba(201, 154, 59, 0.45); font-size: 0.76rem; color: #b8a07a; }
     .camera-change.is-found { border-style: solid; border-color: #f7dc8c; color: #f7dc8c; background: rgba(247, 220, 140, 0.08); }
-    @media (prefers-reduced-motion: reduce) { .camera-smoke { animation: none; } .camera-city { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .camera-smoke { animation: none; } .camera-city { transition: none; } .camera-city.is-near .camera-scene, .camera-mark.is-new, .camera-spark { animation: none; } }
     /* the reward (hub/js/reward-screen.js): the four changes on the wall, the fire last */
+    /* (the shared .rw-map svg rule makes plans square: this one is a wide strip of city) */
+    .camera-reward .rw-map svg.camera-rw-city { display: block; width: 100%; max-width: 520px; height: auto; aspect-ratio: 1376 / 494; margin: 2px auto 10px; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px rgba(90, 22, 38, 0.25); }
+    .camera-rw-paper { fill: #f4ecde; }
+    /* the city card stands at the top of its column and stays in sight while the right column scrolls */
+    .camera-reward .rw-grid { align-items: start; }
+    .camera-reward .rw-map { position: sticky; top: 8px; }
+    .camera-rw-city .camera-pencil { stroke: #3a221e; stroke-width: 2.6; opacity: 1; }
+    .camera-rw-city .camera-pencil-fill { fill: rgba(58, 34, 30, 0.14); }
+    .camera-rw-ring { fill: none; stroke: #5a1626; stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: camera-rw-ring 0.8s ease-out var(--t, 1s) forwards; }
+    .camera-rw-ring.is-fire { stroke: #b3122e; stroke-width: 6; }
+    .camera-rw-ring.is-missed { stroke: #8a6a66; stroke-width: 3; stroke-dasharray: 5 4; stroke-dashoffset: 0; animation: none; opacity: 0.8; }
+    @keyframes camera-rw-ring { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) { .camera-rw-ring { animation: none; stroke-dashoffset: 0; } }
     .camera-rw-changes { font-style: normal; text-align: left; }
     .camera-rw-changes .is-missed { color: #a8987f; }

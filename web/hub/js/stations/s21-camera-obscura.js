@@ -6,13 +6,89 @@
     // (a flag, a cart, a shutter, a chimney that smokes). Silvia turns the lens ring until the picture stands
     // upright and sharp, then points at the place where the raiders hide: the house whose chimney was cold on the
     // sheet and smokes now. Only a sharp picture can be pointed at.
-    // The city is drawn from web/assets/js/camera-city-data.js (scripts/journal/camera_city.py), the same
-    // geometry as the sheet. Reward: Fragment II of the mirror of Tower III.
+    // The wall shows the very engraving printed on the page, upright (web/assets/stage/camera_city_light.webp, made by
+    // scratch/utils/camera_engraving_assets.py from journal/page20/assets/city_upright_alpha.png), with the four changes
+    // drawn over it in the same pencil (CHANGE_ART). Reward: Fragment II of the mirror of Tower III.
     // =========================================================================
     (function initCameraObscura() {
       const modal = document.getElementById('modal-camera-obscura');
-      const CITY = window.CAMERA_CITY;
-      if (!modal || !CITY) return;
+      // ENGRAVING units are the engraving's own pixels (1376 wide, the band of rows crop[0]..crop[1] kept); they sit in
+      // the city's 1200 × 640 viewBox through EK and EY. Each place's box is drawn round what the engraving shows.
+      const ENGRAVING = { light: './assets/stage/camera_city_light.webp', ink: './assets/stage/camera_city_ink.webp', w: 1376, crop: [66, 560] };
+      const EK = 0.95, EX = (1280 - 1376 * 0.95) / 2 - 40, EY = 12;
+      const CITY = {
+        width: 1200, height: 640, target: 'house_d',
+        places: [
+          ['windmill', 'the windmill', null, [35, 225, 232, 518]],
+          ['house_a', 'the house by the mill', null, [235, 240, 392, 518]],
+          ['tower', 'the clock tower', 'flag', [398, 96, 474, 518]],
+          ['fountain', 'the fountain', null, [462, 436, 556, 520]],
+          ['theatre', 'the domed hall', null, [556, 168, 790, 518]],
+          ['house_d', 'the narrow house by the market', 'smoke', [790, 256, 868, 518]],
+          ['market', 'the market', 'cart', [846, 440, 1002, 528]],
+          ['house_b', 'the market lodge', null, [900, 236, 1002, 440]],
+          ['house_c', 'the house with the shutters', 'shutter', [1002, 330, 1118, 518]],
+          ['bridge', 'the stone bridge', null, [1100, 452, 1250, 548]],
+          ['gate', 'the city gate', null, [1245, 318, 1358, 518]]
+        ].map(([id, name, change, b]) => ({ id, name, change, box: [b[0] * EK + EX, b[1] * EK + EY, b[2] * EK + EX, b[3] * EK + EY] })),
+        // the three chimneys that smoke on the wall (the third is the new one), in city units
+        smoke: [[285, 322], [929, 310], [849, 330]].map(([x, y]) => ({ x: x * EK + EX, y: y * EK + EY }))
+      };
+      // The four changes, in the engraving's pencil: its lines and its light wash; mark is the ring drawn round it once Silvia
+      // has seen it [x, y, r]. What the cart and the closed shutters cover (the stalls' foot, the two open leaves) is already
+      // wiped out of the engraving files by scratch/utils/camera_engraving_assets.py (WIPES), so nothing dark is painted here
+      const CHANGE_ART = {
+        flag: {
+          fill: ['M429 104C441 99 452 109 467 104C462 112 463 119 469 125C455 130 442 120 429 126Z'],
+          line: ['M428.5 152V102', 'M427 150V103', 'M429 104C441 99 452 109 467 104C462 112 463 119 469 125C455 130 442 120 429 126',
+            'M435 107L437 121M442 107L444 122M449 108L451 123M456 107L458 124M462 107L463 120'],
+          mark: [449, 116, 34]
+        },
+        cart: {
+          fill: ['M880 480L954 480L949 500L885 500Z', 'M888 480C889 468 905 465 909 480ZM911 480C913 469 929 467 933 480Z'],
+          line: ['M880 480L954 480L949 500L885 500Z', 'M883 487L952 487M884 494L950 494', 'M899 480V500M916 480V500M933 480V500',
+            'M888 480C889 468 905 465 909 480M911 480C913 469 929 467 933 480M922 471L925 476',
+            'M907 505A11 11 0 1 1 885 505A11 11 0 1 1 907 505ZM896 494V516M885 505H907M888 497L904 513M904 497L888 513',
+            'M947 505A11 11 0 1 1 925 505A11 11 0 1 1 947 505ZM936 494V516M925 505H947M928 497L944 513M944 497L928 513',
+            'M884 492L850 510M884 497L852 513', 'M880 517H960'],
+          mark: [905, 492, 52]
+        },
+        shutter: {
+          fill: ['M1044 382H1080V430H1044Z'],
+          line: ['M1043 381H1081V431H1043Z', 'M1062 381V431',
+            'M1046 387H1060M1046 392H1060M1046 397H1060M1046 402H1060M1046 407H1060M1046 412H1060M1046 417H1060M1046 422H1060M1046 427H1060',
+            'M1064 387H1078M1064 392H1078M1064 397H1078M1064 402H1078M1064 407H1078M1064 412H1078M1064 417H1078M1064 422H1078M1064 427H1078',
+            'M1043 389H1049M1043 423H1049M1081 389H1075M1081 423H1075', 'M1038 433H1086',
+            'M1029 392H1040M1031 405H1041M1028 418H1039M1084 394H1094M1086 407H1095M1083 420H1093'],
+          mark: [1062, 406, 40]
+        },
+        smoke: {
+          fill: [],
+          line: ['M849 338C842 327 856 319 850 307C844 295 860 289 856 277C852 266 866 259 870 249',
+            'M845 322C838 319 839 309 847 309C848 302 858 302 860 308C867 307 869 316 862 319',
+            'M851 294C844 290 846 281 854 282C857 275 867 277 867 284C874 285 874 294 867 295',
+            'M859 266C854 261 858 254 865 256C869 250 878 253 877 260C883 262 882 270 875 270',
+            'M868 246C866 240 872 236 877 239C881 235 889 239 886 245'],
+          mark: [856, 296, 48]
+        }
+      };
+      // the changes as SVG markup, in engraving units (the wall and the reward's small city share it)
+      const changesMarkup = () => Object.keys(CHANGE_ART).map((c) => {
+        const a = CHANGE_ART[c];
+        return '<g class="camera-change-art" data-change="' + c + '">'
+          + a.fill.map((d) => '<path class="camera-pencil-fill" d="' + d + '"/>').join('')
+          + a.line.map((d) => '<path class="camera-pencil" d="' + d + '"/>').join('') + '</g>';
+      }).join('');
+      // a ring drawn by hand round a change: a little out of round, and its end runs past its start
+      const handRing = (x, y, r) => {
+        const pts = [];
+        for (let i = 0; i <= 40; i++) {
+          const t = -0.5 + i / 40 * (Math.PI * 2 + 0.55), k = 1 + 0.05 * Math.sin(3 * t + 0.7) + 0.02 * i / 40;
+          pts.push((x + Math.cos(t) * r * k).toFixed(1) + ' ' + (y + Math.sin(t) * r * 0.86 * k).toFixed(1));
+        }
+        return 'M' + pts.join('L');
+      };
+      if (!modal) return;
       const sfx = window.sfx || null;
       const $ = (id) => document.getElementById(id);
       const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -35,7 +111,7 @@
       const CHANGES = {
         flag: { chip: 'A flag', text: 'A new flag flies from the clock tower: it was not on the sheet. That is one of the four changes, but nobody hides there.' },
         cart: { chip: 'A cart', text: 'A cart stands in the street that was not on the sheet: another change. But nobody hides there.' },
-        shutter: { chip: 'A shutter', text: 'The shutter of that house stood open on the sheet and is closed now: another change. But nobody hides there.' },
+        shutter: { chip: 'A shutter', text: 'The shutters of that window stood open on the sheet and are closed now: another change. But nobody hides there.' },
         smoke: { chip: 'A fire', text: '' }
       };
       const CHANGE_ORDER = ['flag', 'cart', 'shutter', 'smoke'];
@@ -72,7 +148,7 @@
         texts: [
           'Four things changed since the page “The Camera Obscura” was drawn, Silvia: something in the sky, something in the street, a shutter, and something on a roof. Which of the four is a fire?',
           'On the page “The Camera Obscura” two chimneys smoke. Turn the lens until the wall stands upright and count the smoking chimneys there: there are three. One of them is new.',
-          'Let us look together. Start at the market and look up, past the awnings, at the narrow house behind them. Now find that house on the sheet, upside down: is its chimney smoking there?'
+          'Let us look together. Find the market stalls under their awnings. Just to their left stands a narrow house, tall and thin, with one chimney. Now find that house on the page, upside down (there it stands just to the right of the stalls): is its chimney smoking there?'
         ]
       });
 
@@ -93,12 +169,14 @@
         const turn = mk('g', { id: 'camera-turn' }, el.svg);
         const scene = mk('g', { class: 'camera-scene' }, turn);
         mk('rect', { x: 0, y: 0, width: W, height: H, class: 'camera-sky' }, scene);
-        CITY.items.filter((it) => !it.o || it.o === 'now').forEach((it) => {
-          mk('path', { d: pathOf(it.pts, it.c), class: 'camera-line' + (it.c && it.f === 1 ? ' is-wall' : '') + (it.c && it.f === 2 ? ' is-roof' : '') }, scene);
-        });
-        CITY.smoke.filter((s) => !s.o || s.o === 'now').forEach((s, i) => {
+        // the engraving of the page, upright, and the four changes in the same pencil
+        const eng = mk('g', { class: 'camera-engraving', transform: 'translate(' + EX.toFixed(2) + ' ' + EY + ') scale(' + EK + ')' }, scene);
+        eng.innerHTML = '<image class="camera-engraving-img" href="' + ENGRAVING.light + '" x="0" y="' + ENGRAVING.crop[0] + '" width="' + ENGRAVING.w
+          + '" height="' + (ENGRAVING.crop[1] - ENGRAVING.crop[0]) + '" preserveAspectRatio="none"/>' + changesMarkup()
+          + '<g class="camera-marks"></g><g class="camera-sparks"></g>';
+        CITY.smoke.forEach((s, i) => {
           for (let k = 0; k < 3; k++) {
-            const puff = mk('circle', { cx: s.x + (k % 2 ? 6 : -4), cy: s.y - 8 - k * 15, r: 5 + k * 2.4, class: 'camera-smoke' }, scene);
+            const puff = mk('circle', { cx: s.x + (k % 2 ? 6 : -4), cy: s.y - 8 - k * 15, r: 5 + k * 2.4, class: 'camera-smoke' + (i === 2 ? ' is-new' : '') }, scene);
             puff.style.animationDelay = (-(i * 1.3 + k * 1.1)) + 's';
           }
         });
@@ -108,10 +186,107 @@
           const b = p.box;
           const spot = mk('rect', { x: b[0], y: b[1], width: b[2] - b[0], height: b[3] - b[1], class: 'camera-spot', 'data-place': p.id,
             tabindex: '0', role: 'button', 'aria-label': 'Point at ' + p.name }, spots);
-          spot.addEventListener('click', () => pick(p.id));
+          spot.addEventListener('click', (e) => tapSpot(p.id, e));
           spot.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(p.id); } });
         });
         mk('path', { d: pathOf([[-32, 8], [W + 32, 8], [W + 32, H - 8], [-32, H - 8]], true), class: 'camera-wall-edge' }, el.svg);
+        // a touch on the wall outside every place: closer if it is far, the whole city again if it is close
+        el.svg.addEventListener('click', (e) => {
+          if (e.target.closest && e.target.closest('.camera-spot')) return;
+          if (zoom.on) unzoom();
+          else if (zoomy() && sharp() && !isDone()) zoomAt(e);
+        });
+        drawMarks();
+        if (!engImg.src) engImg.src = ENGRAVING.light;   // for the 3D room's own copy of the picture
+      }
+      // The rings round the changes Silvia has seen (the fire's only once the hideout is found); a new one draws itself in
+      function drawMarks(fresh) {
+        const g = el.svg && el.svg.querySelector('.camera-marks');
+        if (!g) return;
+        const list = found();
+        g.textContent = '';
+        CHANGE_ORDER.forEach((c) => {
+          if (list.indexOf(c) < 0) return;
+          const m = CHANGE_ART[c].mark;
+          mk('path', { d: handRing(m[0], m[1], m[2]), pathLength: '100', class: 'camera-mark' + (c === 'smoke' ? ' is-fire' : '') + (c === fresh && !reduced() ? ' is-new' : '') }, g);
+        });
+      }
+      // a small burst of light where a change has just been seen
+      function sparkAt(change) {
+        const g = el.svg && el.svg.querySelector('.camera-sparks');
+        if (!g || reduced()) return;
+        const m = CHANGE_ART[change].mark, at = mk('g', { transform: 'translate(' + m[0] + ' ' + m[1] + ')' }, g), s = mk('g', { class: 'camera-spark' }, at);
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4 + 0.2, r0 = m[2] * 0.35, r1 = m[2] * (i % 2 ? 0.8 : 1.15);
+          mk('path', { d: 'M' + (Math.cos(a) * r0).toFixed(1) + ' ' + (Math.sin(a) * r0).toFixed(1) + 'L' + (Math.cos(a) * r1).toFixed(1) + ' ' + (Math.sin(a) * r1).toFixed(1) }, s);
+        }
+        mk('circle', { r: (m[2] * 0.22).toFixed(1) }, s);
+        setTimeout(() => at.remove(), 1300);
+      }
+
+      // ---- On a small or touch screen the first touch on the sharp picture brings that part of the city closer; the
+      // second points. A touch outside the places, the button or a turn of the lens gives back the whole city ----
+      const VB0 = [-40, 0, 1280, 640], ZOOM = 2.4;
+      const zoom = { on: false, vb: VB0.slice(), raf: 0, btn: null };
+      const zoomy = () => !!((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (el.picture && el.picture.getBoundingClientRect().width < 560));
+      function viewTo(target, instant) {
+        cancelAnimationFrame(zoom.raf);
+        const from = zoom.vb.slice(), t0 = performance.now(), dur = instant || reduced() ? 0 : 420;
+        const step = (now) => {
+          const u = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - u, 3);
+          zoom.vb = from.map((v, i) => v + (target[i] - v) * e);
+          if (el.svg) el.svg.setAttribute('viewBox', zoom.vb.map((v) => v.toFixed(1)).join(' '));
+          if (u < 1) zoom.raf = requestAnimationFrame(step);
+        };
+        step(t0);
+      }
+      function zoomAt(e) {
+        if (!el.svg || !el.svg.getScreenCTM) return;
+        const m = el.svg.getScreenCTM();
+        if (!m) return;
+        const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+        const w = VB0[2] / ZOOM, h = VB0[3] / ZOOM, vb = zoom.vb;
+        zoom.on = true;
+        // anchored at the finger: what was under it stays under it, so a second touch on the same spot points at it
+        viewTo([clamp(pt.x - (pt.x - vb[0]) / ZOOM, VB0[0], VB0[0] + VB0[2] - w), clamp(pt.y - (pt.y - vb[1]) / ZOOM, 0, VB0[3] - h), w, h]);
+        if (el.picture) el.picture.classList.add('is-zoomed');
+        zoomButton(true);
+        cue('tick', { f: 2600, v: 0.05 });
+        if (el.ringHelp) el.ringHelp.textContent = 'Closer. Touch a place to point at it, or the edge of the picture to see the whole city.';
+      }
+      function unzoom(instant) {
+        if (!zoom.on) return;
+        zoom.on = false;
+        viewTo(VB0, instant);
+        if (el.picture) el.picture.classList.remove('is-zoomed');
+        zoomButton(false);
+        if (el.ringHelp && !instant) el.ringHelp.textContent = sharpHelp();
+      }
+      function zoomButton(show) {
+        if (!zoom.btn && show && el.picture && el.picture.parentNode) {
+          zoom.btn = document.createElement('button');
+          zoom.btn.type = 'button';
+          zoom.btn.className = 'camera3d-unzoom';
+          zoom.btn.textContent = '⤢ The whole city';
+          zoom.btn.addEventListener('click', () => unzoom());
+          el.picture.parentNode.insertBefore(zoom.btn, el.picture.nextSibling);
+        }
+        if (!zoom.btn) return;
+        zoom.btn.classList.toggle('is-on', !!show);
+        zoom.btn.tabIndex = show ? 0 : -1;
+        placeZoomButton();
+      }
+      function placeZoomButton() {
+        if (!zoom.btn || !el.picture) return;
+        // just above the picture's top left corner, so it covers none of the city
+        zoom.btn.style.left = (el.picture.offsetLeft + 4) + 'px';
+        zoom.btn.style.top = Math.max(4, el.picture.offsetTop - 34) + 'px';
+      }
+      const sharpHelp = () => (zoomy() ? 'Sharp. Touch the picture to bring that part closer, then point.' : 'Sharp. Point at a place in the picture.');
+      function tapSpot(id, e) {
+        // a click from the keyboard (detail 0) always points; so does a touch on a picture already close
+        if (e && e.detail !== 0 && !zoom.on && zoomy() && sharp() && !isDone()) { zoomAt(e); return; }
+        pick(id);
       }
       // The picture turns about the middle of the wall and shrinks just enough to stay whole
       const deviation = () => Math.min(angle, 360 - angle);
@@ -125,7 +300,12 @@
           const dev = deviation();
           el.svg.style.filter = dev <= SHARP_DEG ? 'none' : 'blur(' + (0.6 + 2.6 * Math.pow(dev / 180, 0.8)).toFixed(2) + 'px)';
           el.svg.classList.toggle('is-sharp', dev <= SHARP_DEG);
+          // the last stretch before upright: the picture quivers, more the closer it comes, then holds still when sharp
+          const near = dev > SHARP_DEG && dev < 34 ? 1 - (dev - SHARP_DEG) / (34 - SHARP_DEG) : 0;
+          el.svg.style.setProperty('--near', near.toFixed(3));
+          el.svg.classList.toggle('is-near', near > 0);
         }
+        if (!sharp()) unzoom(true);
         if (el.knob) {
           const r = 46, c = 56;
           el.knob.setAttribute('cx', (c + r * Math.sin(a)).toFixed(2));
@@ -135,7 +315,7 @@
           el.ring.setAttribute('aria-valuenow', String(Math.round(angle) % 360));
           el.ring.setAttribute('aria-valuetext', sharp() ? 'upright and sharp' : (deviation() > 150 ? 'upside down and blurred' : 'turned ' + Math.round(angle) + ' degrees, blurred'));
         }
-        if (el.ringHelp) el.ringHelp.textContent = sharp() ? 'Sharp. Point at a place in the picture.' : 'Blurred. Turn the lens until the city stands upright.';
+        if (el.ringHelp && !zoom.on) el.ringHelp.textContent = sharp() ? sharpHelp() : 'Blurred. Turn the lens until the city stands upright.';
         lensTurned();
         statusLine();
       }
@@ -144,7 +324,14 @@
         angle = ((deg % 360) + 360) % 360;
         applyAngle();
         if (sharp() && !before && !detentSound(0) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        if (sharp() && !before && navigator.vibrate && zoomy()) { try { navigator.vibrate(14); } catch (e) {} }   // the click of the lens, felt in the hand
         if (sharp() !== before) sceneSharp(sharp());
+        // the notice that the picture was blurred is out of date the moment it comes sharp
+        if (sharp() && !before && el.feedback && el.feedback.classList.contains('is-error') && /still blurred/.test(el.feedback.textContent)) {
+          feedback('', '');   // the status line and Hermes already say it is sharp; the shared notice (calm-panel.js) ignores an empty text, so it is put away here
+          const toast = el.stage && el.stage.querySelector('.calm-toast');
+          if (toast) toast.classList.remove('is-on');
+        }
       }
       // Silvia's hand on the ring: a tick for every 15-degree notch it passes (higher as the picture nears upright), at most one every 80 ms
       let lastNotch = Math.floor(START_DEG / 15), lastTick = 0;
@@ -284,6 +471,7 @@
         if (b.sw !== sw || b.sh !== sh || Math.abs(D - b.D) > 8 || Math.abs(cy - b.cy) > 8) {
           b.sw = sw; b.sh = sh; b.D = D; b.cx = cx; b.cy = cy;
           Object.assign(gs.el.style, { left: cx + 'px', top: cy + 'px', width: D + 'px', height: D + 'px' });
+          if (el.stage) [['--lens-x', cx], ['--lens-y', cy], ['--lens-d', D]].forEach(([k, v]) => el.stage.style.setProperty(k, v + 'px'));   // (the notice stands beside it)
           gs.beam.setAttribute('viewBox', '0 0 ' + sw + ' ' + sh);
           if (gs.tip) Object.assign(gs.tip.style, { left: (cx + D / 2 + 6) + 'px', top: cy + 'px' });
           gs.beamKey = '';
@@ -295,6 +483,7 @@
         if (!gs.el || show === gs.shown) return;
         gs.shown = show;
         [gs.el, gs.beam, gs.tip].forEach((n) => { if (n) n.classList.toggle('is-away', !show); });
+        if (el.stage) el.stage.classList.toggle('has-lens', show);
         if (show) { gs.beamKey = ''; drawBeam(); }
       }
       // without WebGL the picture keeps its own place on the stage: the lens takes its measure from the page
@@ -517,6 +706,7 @@
         scenePick(id, place.change && place.change !== 'smoke' ? 'change' : 'same');
         if (place.change && place.change !== 'smoke') {
           remember(place.change);
+          if (fresh) { sparkAt(place.change); drawMarks(place.change); }
           feedback(CHANGES[place.change].text, 'error');
         } else {
           feedback('Look at ' + place.name + ' on the page “The Camera Obscura”, upside down: it is exactly as it was. The raiders are not there.', 'error');
@@ -530,6 +720,8 @@
         stopCoast();
         remember('smoke');
         set(KEYS.done, 'true');
+        unzoom();
+        sparkAt('smoke'); drawMarks('smoke');
         sceneFound();
         cue('flame', { dur: 1.4 });   // the raiders' fire, still warm
         if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
@@ -547,7 +739,7 @@
           showMirror();
         }
         justWon = true;
-        say("The narrow house behind the market, Silvia. Cold yesterday, smoking today. Aurelia laid her hand flat on the wall where its chimney was, and the whole picture trembled. The raiders were not in the house: only a fire still warm in the cellar, and on the hearth, wrapped in a sooty cloth, a piece of mirror the size of my hand. Fragment II. There is a window in it, with a candle in the window, and no window in this city has a candle like it. In the dark glass behind us a woman in a grey gown tilted her head and drew her straight line in the air.");
+        say("The narrow house by the market, Silvia. Cold yesterday, smoking today. Aurelia laid her hand flat on the wall where its chimney was, and the whole picture trembled. The raiders were not in the house: only a fire still warm in the cellar, and on the hearth, wrapped in a sooty cloth, a piece of mirror the size of my hand. Fragment II. There is a window in it, with a candle in the window, and no window in this city has a candle like it. In the dark glass behind us a woman in a grey gown tilted her head and drew her straight line in the air.");
       }
       let justSet = false;
 
@@ -562,14 +754,26 @@
       function showReward() {
         clearTimeout(rewardTimer);
         if (!reward || !isDone() || modal.style.display === 'none') return;
-        const list = found(), seen = list.filter((c) => c !== 'smoke').length, notes = cityHints.level(), misses = fails();
+        const list = found(), seen = list.length, notes = cityHints.level(), misses = fails();
         let t = 1.4;
-        const map = '<ul class="drw-lines camera-rw-changes">' + CHANGE_ORDER.map((c) => {
+        // the city of the page, upright and in ink, with the four changes drawn in and ringed: the fire last, in red
+        const [cy0, cy1] = ENGRAVING.crop;
+        const city = '<svg class="camera-rw-city" viewBox="0 ' + cy0 + ' ' + ENGRAVING.w + ' ' + (cy1 - cy0) + '" role="img" aria-label="The city on the wall, upright, with the four changes ringed">'
+          + '<rect class="camera-rw-paper" x="0" y="' + cy0 + '" width="' + ENGRAVING.w + '" height="' + (cy1 - cy0) + '"/>'
+          + '<image href="' + ENGRAVING.ink + '" x="0" y="' + cy0 + '" width="' + ENGRAVING.w + '" height="' + (cy1 - cy0) + '" preserveAspectRatio="none"/>'
+          + changesMarkup()
+          + CHANGE_ORDER.map((c, i) => {
+            const m = CHANGE_ART[c].mark, has = list.indexOf(c) >= 0;
+            return '<path class="camera-rw-ring' + (c === 'smoke' ? ' is-fire' : '') + (has ? '' : ' is-missed') + '" pathLength="100" style="--t:' + (1.2 + i * 0.35).toFixed(2) + 's" d="' + handRing(m[0], m[1], m[2] * 1.05) + '"/>';
+          }).join('') + '</svg>';
+        const map = city + '<ul class="drw-lines camera-rw-changes">' + CHANGE_ORDER.map((c) => {
           const has = list.indexOf(c) >= 0, v = (t += 0.3).toFixed(2);
           return '<li class="' + (has ? 'is-found' : 'is-missed') + '" style="--t:' + v + 's">' + (has ? '✓ ' : '· ') + CHANGES[c].chip
-            + (c === 'smoke' ? ', above the narrow house behind the market' : has ? '' : ': not seen') + '</li>';
+            + (c === 'smoke' ? ', above the narrow house by the market' : has ? '' : ': not seen') + '</li>';
         }).join('') + '</ul>';
         if (window.EclipseGlyphCard) window.EclipseGlyphCard.grant('N', 's21');
+        // Hermes's radio line and the last notice step aside: the reward covers the stage, and they would lie over it
+        modal.querySelectorAll('.game-radio.is-on, .calm-toast.is-on').forEach((n) => n.classList.remove('is-on'));
         reward.show({
           kicker: 'Station 21 · The Camera Obscura', title: 'The Hideout Is Found',
           sub: 'The city hung upright on the wall, and a third chimney breathed fire where none should burn.',
@@ -621,7 +825,7 @@
       function applyVictory() {
         if (el.victoryText) {
           const seen = found().filter((c) => c !== 'smoke').map((c) => ({ flag: 'a flag', cart: 'a cart', shutter: 'a shutter' })[c]);
-          const also = seen.length ? 'saw what had changed: ' + seen.join(', ') + (seen.length > 1 ? ',' : '') + ' and, above the narrow house behind the market, a third chimney breathing fire' : 'went straight to what mattered: above the narrow house behind the market, a third chimney breathing fire';
+          const also = seen.length ? 'saw what had changed: ' + seen.join(', ') + (seen.length > 1 ? ',' : '') + ' and, above the narrow house by the market, a third chimney breathing fire' : 'went straight to what mattered: above the narrow house by the market, a third chimney breathing fire';
           el.victoryText.textContent = 'Silvia held the page “The Camera Obscura” against the city on the wall, turned the lens until the picture stood upright, and ' + also + '. Where the raiders had lit their hearth, the second piece of the mirror of Tower III was waiting in the ashes.';
         }
         drawFragment();
@@ -674,23 +878,25 @@
       const placeAt = (id) => { const p = placeById[id]; return p ? wallPoint((p.box[0] + p.box[2]) / 2, (p.box[1] + p.box[3]) / 2) : [0, PY, WALL_Z]; };
 
       // The city as light on plaster, for the moments the camera does not look straight at the wall (the opening, the end)
-      function cityCanvas() {
-        const cv = document.createElement('canvas');
+      // (the same engraving and the same four changes as the picture she points at; painted again once the engraving has loaded)
+      const engImg = new Image();
+      engImg.decoding = 'async';
+      function cityCanvas(cv) {
+        cv = cv || document.createElement('canvas');
         cv.width = 1024; cv.height = 512;
         const g = cv.getContext('2d'), k = 1024 / 1280;
         g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 512);
         g.save(); g.scale(k, k); g.translate(40, 0);
+        g.save(); g.translate(EX, EY); g.scale(EK, EK);
+        if (engImg.complete && engImg.naturalWidth) g.drawImage(engImg, 0, ENGRAVING.crop[0], ENGRAVING.w, ENGRAVING.crop[1] - ENGRAVING.crop[0]);
         g.lineJoin = 'round'; g.lineCap = 'round';
-        CITY.items.filter((it) => !it.o || it.o === 'now').forEach((it) => {
-          g.beginPath();
-          it.pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
-          if (it.c) {
-            g.closePath();
-            if (it.f) { g.fillStyle = it.f === 2 ? 'rgba(246,227,176,0.26)' : 'rgba(246,227,176,0.1)'; g.fill(); }
-          }
-          g.strokeStyle = 'rgba(243,226,184,0.9)'; g.lineWidth = 2.6; g.stroke();
+        Object.keys(CHANGE_ART).forEach((c) => {
+          const a = CHANGE_ART[c];
+          g.fillStyle = 'rgba(255,241,204,0.16)'; a.fill.forEach((d) => g.fill(new Path2D(d)));
+          g.strokeStyle = 'rgba(255,241,204,0.95)'; g.lineWidth = 2.4; a.line.forEach((d) => g.stroke(new Path2D(d)));
         });
-        CITY.smoke.filter((s) => !s.o || s.o === 'now').forEach((s) => {
+        g.restore();
+        CITY.smoke.forEach((s) => {
           for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(s.x + (i % 2 ? 6 : -4), s.y - 8 - i * 15, 5 + i * 2.4, 0, Math.PI * 2); g.strokeStyle = 'rgba(243,226,184,0.6)'; g.lineWidth = 1.6; g.stroke(); }
         });
         g.restore();
@@ -1070,6 +1276,10 @@
         wallGlow.position.set(0, PY, WALL_Z + 0.02); scene.add(wallGlow);
         const cityTex = new T.CanvasTexture(cityCanvas());
         cityTex.encoding = T.sRGBEncoding; cityTex.center.set(0.5, 0.5); cityTex.anisotropy = 4;
+        if (!(engImg.complete && engImg.naturalWidth)) {
+          engImg.addEventListener('load', () => { cityCanvas(cityTex.image); cityTex.needsUpdate = true; }, { once: true });
+          if (!engImg.src) engImg.src = ENGRAVING.light;
+        }
         const cityPlane = new T.Mesh(new T.PlaneGeometry(PW, PH), new T.MeshBasicMaterial({ map: cityTex, transparent: true, opacity: 0.85, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
         cityPlane.position.set(0, PY, WALL_Z + 0.025); scene.add(cityPlane);
 
@@ -1228,6 +1438,7 @@
         if (key === view.rect) return;
         view.rect = key;
         Object.assign(el.picture.style, { left: x0.toFixed(1) + 'px', top: y0.toFixed(1) + 'px', width: (x1 - x0).toFixed(1) + 'px', height: (y1 - y0).toFixed(1) + 'px' });
+        placeZoomButton();
       }
       function openingShots() {
         return [
@@ -1441,6 +1652,7 @@
         }
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         drawCity();
+        unzoom(true); drawMarks();
         modal.style.display = 'flex';
         modal.classList.remove('closing');
         lockHubScroll(true);
@@ -1494,6 +1706,7 @@
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         if (cine && cine.active) cine.skip();
         stopCoast(); clearTimeout(gs.ghostT);
+        unzoom(true);
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         clearTimeout(rewardTimer);
         if (reward) reward.hide(true);
@@ -1540,7 +1753,7 @@
             statusClass: 'status-done-badge',
             title: 'The Camera Obscura · Tower III',
             thumb,
-            lore: 'Silvia held the page “The Camera Obscura” against the city on the wall and watched where the smoke rose. A third chimney breathed fire where none should burn: the raiders had hidden in the narrow house behind the market, and the second piece of the mirror of Tower III lay in their ashes.',
+            lore: 'Silvia held the page “The Camera Obscura” against the city on the wall and watched where the smoke rose. A third chimney breathed fire where none should burn: the raiders had hidden in the narrow house by the market, and the second piece of the mirror of Tower III lay in their ashes.',
             rewards: [
               { icon: '🪞', label: 'Fragment II', desc: 'Set in the mirror of Tower III' },
               { icon: '🏠', label: 'The Narrow House', desc: 'Where the raiders hid' }

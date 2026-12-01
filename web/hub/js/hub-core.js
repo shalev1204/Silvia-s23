@@ -7268,7 +7268,7 @@
           title: "What did we find in the narrow house?",
           category: "Tower III",
           group: "stage",
-          answer: "The narrow house behind the market had a cold chimney on the page “The Camera Obscura” and a smoking one on the wall. The Ashes had lit a fire in its cellar so that someone would look, and they left Fragment II in the chimney, wrapped in a sooty cloth. The other three changes were only the city living its day: a new flag on the clock tower, a cart in the street and a shutter that someone had closed."
+          answer: "The narrow house by the market had a cold chimney on the page “The Camera Obscura” and a smoking one on the wall. The Ashes had lit a fire in its cellar so that someone would look, and they left Fragment II in the chimney, wrapped in a sooty cloth. The other three changes were only the city living its day: a new flag on the clock tower, a cart in the street and a shutter that someone had closed."
         },
         {
           id: "inq-gallery-pins",

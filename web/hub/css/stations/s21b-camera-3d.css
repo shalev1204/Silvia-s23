@@ -105,11 +105,29 @@ circle.camera-lens-groove:not([fill]) { fill: none; }
 }
 #modal-camera-obscura .camera3d-lens-tip.is-on { opacity: 1; }
 #modal-camera-obscura .camera3d-lens-tip.is-away { opacity: 0; }
-/* the notice of the calm panel sits at the foot of the stage here, where the subtitles go: the middle of the floor belongs to the lens */
-@media (min-width: 601px) { #modal-camera-obscura .calm-toast, #modal-camera-obscura .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { bottom: 46px; } }
-@media (max-width: 600px) { #modal-camera-obscura .camera3d-lens-tip { font-size: 0.6rem; padding: 4px 8px; letter-spacing: 0.04em; } }
-  /* on a phone the stage direction runs the width of the stage, in a few lines under the lens */
+/* the subtitles sit at the foot of the stage here: the middle of the floor belongs to the lens. The notice of the calm panel
+   stands beside the lens, on its left (the "Turn the lens" tip has its right), so it never covers the subtitles, the picture or
+   the lens; the script keeps --lens-x, --lens-y and --lens-d on the stage (placeLens). Her hand goes through it. */
+@media (min-width: 601px) {
+  #modal-camera-obscura .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { bottom: 46px; }
+  #modal-camera-obscura .chasm3d-stage.has-lens .calm-toast {
+    left: auto; bottom: auto; right: calc(100% - var(--lens-x) + var(--lens-d) / 2 + 22px); top: var(--lens-y);
+    transform: translate(0, calc(-50% + 8px)); width: max-content; max-width: min(340px, calc(var(--lens-x) - var(--lens-d) / 2 - 40px));
+    text-align: right; pointer-events: none;
+  }
+  #modal-camera-obscura .chasm3d-stage.has-lens .calm-toast.is-on { transform: translate(0, -50%); }
+}
+@media (max-width: 600px) {
+  #modal-camera-obscura .camera3d-lens-tip { font-size: 0.6rem; padding: 4px 8px; letter-spacing: 0.04em; }
+  /* on a phone the stage direction runs the width of the stage, in a few lines under the lens; a notice takes its place for
+     a moment (at the top it covered the picture) */
   #modal-camera-obscura .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { left: 4%; right: 4%; transform: none; max-width: none; bottom: 46px; }
+  #modal-camera-obscura .calm-toast { top: auto; bottom: 46px; left: 4%; right: 4%; max-width: none; transform: translate(0, 8px); }
+  #modal-camera-obscura .calm-toast.is-on { transform: none; }
+  #modal-camera-obscura .chasm3d-stage:has(.calm-toast.is-on) .chasm3d-subtitle { opacity: 0; }
+  /* Hermes's radio line sits in the same strip on a phone (game-radio.css): it steps aside while the notice speaks (the note it
+     announces waits in the panel) */
+  #modal-camera-obscura .chasm3d-stage:has(.calm-toast.is-on) > .game-radio { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   #modal-camera-obscura .camera3d-beam, .camera-beam-rest, .camera-beam-over, #modal-camera-obscura .camera3d-lens, #modal-camera-obscura .camera3d-lens svg, .camera-lens-dim { transition: none; }
@@ -117,3 +135,14 @@ circle.camera-lens-groove:not([fill]) { fill: none; }
   .camera3d-lens.is-teach .camera-lens-teach, .camera3d-lens.is-click .camera-lens-index { animation: none; }
   .camera3d-lens.is-ghost .camera-lens-finger, .camera3d-lens.is-ghost .camera-lens-ripple { animation: none; opacity: 0; }
 }
+
+/* ---- On a touch screen the picture comes closer (s21-camera-obscura.js, zoomAt); this gives back the whole city ---- */
+#modal-camera-obscura .camera3d-unzoom {
+  position: absolute; z-index: 4; transform: translateY(-6px); opacity: 0; pointer-events: none;
+  padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(238, 241, 246, 0.55); background: rgba(14, 8, 10, 0.82);
+  color: #eef1f6; font: 600 0.78rem/1.2 Inter, system-ui, sans-serif; letter-spacing: 0.03em; cursor: pointer;
+  transition: opacity 0.25s ease, transform 0.25s ease; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+#modal-camera-obscura .camera3d-unzoom.is-on { opacity: 1; transform: none; pointer-events: auto; }
+#modal-camera-obscura .camera3d-unzoom:focus-visible { outline: 2px solid #eef1f6; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { #modal-camera-obscura .camera3d-unzoom { transition: none; } }

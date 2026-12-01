@@ -268,7 +268,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
           { text: "Soot suits you.", silviaMsg: "Aurelia is right. Soot suits you.",
             reply: ["She drew me with it. I now exist in her sketchbook as a chimney sweep.", "I have decided to be flattered."] }
         ] },
-        "In the narrow house behind the market the hearth was still warm, and the Ashes’ sign was scratched on every wall. They left in a hurry.",
+        "In the narrow house by the market the hearth was still warm, and the Ashes’ sign was scratched on every wall. They left in a hurry.",
         c === 1 ? "Now I see why the city was upside down: that room was built to let someone underground watch the streets." : null,
         "Aurelia stood in the street a long time, looking up at the chimney. She says a fire like that is not lit by people who want to hide.",
         "It was lit so that someone would look. So tell me, Silvia: who were they hoping would look?"
