@@ -527,18 +527,20 @@ W .wcc-note { font-family: var(--st-narr); font-style: italic; font-size: 1.08em
 W .wire-chapter-card li { color: var(--st-ivory-dim); }
 W .messenger-date-pill { font-family: var(--st-title); color: var(--st-silver); background: linear-gradient(90deg, transparent, rgba(201, 206, 216, 0.08), transparent); border-color: rgba(201, 206, 216, 0.28); }
 W .messenger-date-pill.wire-chapter-start { color: var(--st-silver-hi); }
-/* Hermes writes like a novel; Silvia answers plainly */
+/* Hermes writes like a novel; Silvia answers plainly. The bubbles are smoked glass, not velvet: the light of the room Hermes is in
+   (data-mood) shows through them and edges them, so every room keeps its own colour (the Operator's choice, 01-12-2026). */
 W .chat-bubble-wrap:not(.wire-voice) .chat-sender-name { font-family: var(--st-title); color: var(--st-silver); }
 W .chat-bubble-wrap.incoming:not(.wire-voice):not(.system-event) .chat-bubble {
-  background: linear-gradient(145deg, rgba(46, 10, 18, 0.92), rgba(26, 6, 9, 0.96)); border-color: rgba(201, 206, 216, 0.38);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(238, 241, 246, 0.08);
+  background: linear-gradient(145deg, rgba(16, 12, 14, 0.56), rgba(8, 6, 8, 0.66)); border-color: var(--mood-edge);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), 0 0 16px var(--mood-edge), inset 0 1px 0 rgba(238, 241, 246, 0.08);
+  transition: border-color 0.65s ease, box-shadow 0.65s ease;
 }
 W .chat-bubble-wrap.incoming:not(.wire-voice):not(.system-event) .chat-bubble-text { font-family: var(--st-narr); font-size: 1.2em; line-height: 1.42; color: var(--st-ivory); }
-W .chat-bubble-wrap.outgoing .chat-bubble { background: linear-gradient(145deg, rgba(238, 241, 246, 0.13), rgba(59, 13, 22, 0.9) 60%); border-color: rgba(238, 241, 246, 0.5); }
+W .chat-bubble-wrap.outgoing .chat-bubble { background: linear-gradient(145deg, rgba(238, 241, 246, 0.14), rgba(14, 11, 13, 0.6) 60%); border-color: rgba(238, 241, 246, 0.5); }
 W .chat-bubble-wrap.outgoing .chat-bubble-text { font-family: var(--st-ui); color: var(--st-silver-hi); }
 W .chat-bubble-wrap .chat-bubble-time { font-family: var(--st-ui); color: var(--st-muted); }
 W .silvia-avatar-stamp { border-color: var(--st-silver); }
-W .chat-bubble-wrap.system-event .chat-bubble { background: rgba(26, 6, 9, 0.72); border-color: rgba(201, 206, 216, 0.45); color: var(--st-silver-hi); font-family: var(--st-title); }
+W .chat-bubble-wrap.system-event .chat-bubble { background: rgba(10, 8, 10, 0.5); border-color: rgba(201, 206, 216, 0.45); color: var(--st-silver-hi); font-family: var(--st-title); }
 W .chat-bubble-wrap.wire-voice-quiet .chat-bubble-text { font-family: var(--st-title); color: rgba(238, 241, 246, 0.6); }
 W .journal-ref-pill { background: rgba(201, 206, 216, 0.1); color: var(--st-silver-hi); font-family: var(--st-title); }
 W .wire-aside-bar { border-color: rgba(201, 206, 216, 0.22); }
