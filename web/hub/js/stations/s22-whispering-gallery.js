@@ -95,7 +95,23 @@
         return n;
       };
       const X = (x) => x * K, Y = (y) => -y * K;
-      let hermes = null, waves = null;
+      let hermes = null, waves = null, missG = null;
+      // where he has listened in vain this visit: a little cross on the plan for each place, the older ones fading
+      let misses = [];
+      function paintMisses() {
+        if (!missG) return;
+        missG.textContent = '';
+        misses.forEach((m, i) => {
+          const age = misses.length - 1 - i, o = Math.max(0.2, 0.95 - age * 0.15), s = 13;
+          const g = mk('g', { class: 'gallery-miss' + (age === 0 ? ' is-new' : ''), transform: 'translate(' + X(m[0]) + ' ' + Y(m[1]) + ')', style: 'opacity:' + o.toFixed(2) }, missG);
+          mk('line', { x1: -s, y1: -s, x2: s, y2: s }, g);
+          mk('line', { x1: -s, y1: s, x2: s, y2: -s }, g);
+        });
+      }
+      function markMiss(x, y) {
+        misses = misses.filter((m) => m[0] !== x || m[1] !== y).concat([[x, y]]).slice(-6);
+        paintMisses();
+      }
       function drawPlan() {
         if (drawn || !el.plan) return;
         drawn = true;
@@ -107,6 +123,7 @@
         mk('rect', { x: -0.45 * K, y: Y(-G.b) - 10, width: 0.9 * K, height: 24, class: 'gallery-door' }, el.plan);
         const label = (t, x, y, anchor) => { const n = mk('text', { x, y, class: 'gallery-label', 'text-anchor': anchor || 'middle' }, el.plan); n.textContent = t; };
         label('W', X(-G.a) - 30, 12); label('E', X(G.a) + 30, 12); label('N', 0, Y(G.b) - 24); label('door', 0, Y(-G.b) + 52);
+        missG = mk('g', { class: 'gallery-misses', 'aria-hidden': 'true' }, el.plan);
         waves = mk('g', { class: 'gallery-waves' }, el.plan);
         hermes = mk('g', { class: 'gallery-hermes' }, el.plan);
         mk('circle', { r: 22, class: 'gallery-hermes-ring' }, hermes);
@@ -190,8 +207,9 @@
       const earAt = () => (W && W.hermes && !atFocus() ? [W.hermes.position.x / U, -W.hermes.position.z / U] : pos);
       const liveClarity = () => Math.max(0, 1 - dist(earAt(), listenAt) / HEAR);
       function whereText() {
-        const ew = pos[0] === 0 ? 'on the short axis' : Math.abs(pos[0]) + ' varas ' + (pos[0] < 0 ? 'west' : 'east');
-        const ns = pos[1] === 0 ? 'on the long axis' : Math.abs(pos[1]) + ' varas ' + (pos[1] < 0 ? 'south' : 'north');
+        const varas = (v) => v === 0.5 ? 'half a vara' : v === 1 ? '1 vara' : v + ' varas';
+        const ew = pos[0] === 0 ? 'on the short axis' : varas(Math.abs(pos[0])) + ' ' + (pos[0] < 0 ? 'west' : 'east');
+        const ns = pos[1] === 0 ? 'on the long axis' : varas(Math.abs(pos[1])) + ' ' + (pos[1] < 0 ? 'south' : 'north');
         return 'Hermes stands ' + (pos[0] === 0 && pos[1] === 0 ? 'in the middle of the gallery' : ew + ', ' + ns) + '.';
       }
       // The whisper as it reaches the ear: the farther, the more of it is lost (always the same letters for the same place)
@@ -379,6 +397,9 @@
       function listenHere() {
         if (atFocus()) return;
         if (clear()) {
+          // what he was about to say about the whisper is overtaken: he is listening now
+          clearTimeout(radioT);
+          try { if (window.GameRadio && window.GameRadio.hush) window.GameRadio.hush(); } catch (e) {}
           set(KEYS.focus, 'true');
           pos = listenAt.slice();
           paintHermes();
@@ -393,6 +414,7 @@
         }
         if (!cue('wrong') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         focusFeedback(clarity() > 0 ? 'Words, almost, but they slip away. Not quite where the pin stood.' : 'Hermes holds still and listens. Nothing reaches him here.', 'error');
+        markMiss(pos[0], pos[1]);
         sceneMiss();
         focusHints.fail();
         render();
@@ -400,10 +422,13 @@
 
       // ---- the second half: play the tune back as a mirror does ----
       let playing = false, entered = [];
+      var heardN = 0;   // how many notes of the tune are written down (var: the row is built further on)
       function playTune() {
         if (playing || isDone() || !atFocus()) return;
         playing = true;
         entered = [];
+        heardN = 0;
+        if (typeof paintHeard === 'function') paintHeard();
         paintEntered();
         render();
         const a = ensureAudio();
@@ -412,7 +437,7 @@
         sceneTune();
         TUNE.forEach((b, k) => {
           if (a) bell(b, t0 + k * NOTE_S, 0.55);
-          setTimeout(() => { glow(b); sceneBell(b, true); }, 100 + k * NOTE_S * 1000);
+          setTimeout(() => { glow(b); sceneBell(b, true); heardN = Math.max(heardN, k + 1); paintHeard(k); }, 100 + k * NOTE_S * 1000);
         });
         setTimeout(() => { playing = false; echoFeedback('Six notes, from the east. Now answer from here, on the bells beside Hermes.', ''); render(); }, 200 + TUNE.length * NOTE_S * 1000);
       }
@@ -434,15 +459,27 @@
         if (entered.length < TUNE.length) return;
         const got = entered.join(',');
         entered = [];
-        if (got === MIRROR.join(',')) { setTimeout(completeStation, 500); return; }
-        setTimeout(paintEntered, 700);
+        if (got === MIRROR.join(',')) {
+          // her six dots turn gold from the last to the first, the way the mirror reads them, and then the plate sinks
+          playing = true;
+          const quick = reduced();
+          if (el.played && !quick) {
+            Array.prototype.forEach.call(el.played.children, (d, k) => d.style.setProperty('--d', ((TUNE.length - 1 - k) * 0.12).toFixed(2) + 's'));
+            el.played.classList.add('is-win');
+          }
+          setTimeout(completeStation, quick ? 500 : 1300);
+          return;
+        }
+        // a wrong answer: the six dots shake and empty
+        if (el.played && !reduced()) { el.played.classList.remove('is-miss'); void el.played.offsetWidth; el.played.classList.add('is-miss'); }
+        setTimeout(() => { if (el.played) el.played.classList.remove('is-miss'); paintEntered(); }, 700);
         setTimeout(() => cue('wrong'), 400);   // after the sixth bell has spoken
         const straight = got === TUNE.join(',');
         echoFeedback(straight ? 'Note for note, exactly as the raiders played it. The niche stays shut, as theirs did for them.' : 'The bells answer, but the niche stays shut.', 'error');
         sceneMiss();
         echoHints.fail();
         // after the ladder's own word on a miss: Hermes tells the two kinds apart
-        radio(straight ? 'Exactly as the raiders played it, and it stayed shut for them too. It wants something else, Silvia.'
+        radio(straight ? 'They tried exactly that, Silvia. The niche wants an answer, not an echo.'
           : 'Not that order. I can ask the niche to play its tune again, if you want to hear it once more.');
         render();
       }
@@ -460,6 +497,8 @@
       }
 
       function completeStation() {
+        playing = false;
+        if (el.played) el.played.classList.remove('is-win');
         set(KEYS.done, 'true');
         cue('stone', { dur: 1.6 });   // the bronze plate sinks and the niche swings open
         if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
@@ -533,7 +572,7 @@
           kicker: 'Station 22 · The Whispering Gallery', title: 'The Niche Is Open',
           sub: 'Silvia found where the pins had stood, heard every word the Ashes whispered, and played their tune back the way a mirror would.',
           mapLabel: 'The tune of the niche', map: rewardTune(),
-          stats: [[pins, 'step off the pin', 'steps off the pin'], [tunes, 'tune that stayed shut', 'tunes that stayed shut'], [notes, 'note from Aurelia', 'notes from Aurelia']],
+          stats: [[pins, 'time he listened off the pin', 'times he listened off the pin'], [tunes, 'tune that stayed shut', 'tunes that stayed shut'], [notes, 'note from Hermes', 'notes from Hermes']],
           flawless: pins === 0 && tunes === 0 && notes === 0 ? '✦ The pin found and the tune turned at the first try ✦' : '',
           glyph: 'S',
           relics: [{ id: 'mirror_fragment_3', img: './assets/items/item_mirror_fragment_3.jpg', name: 'Fragment III', desc: 'Three ninths of the mirror of Tower III', isNew: justWon }],
@@ -640,13 +679,37 @@
       })();
       var bellMq = window.matchMedia ? window.matchMedia('(max-width: 980px)') : null;
       var bellHome = el.bells ? el.bells.previousElementSibling : null;   // the lead of the card
+      // the tune written down as the niche plays it, one bell number to a note, so that her memory is free for the answer
+      var heardRow = (() => {
+        if (!el.bells) return null;
+        const r = document.createElement('div');
+        r.className = 'gallery-heard-tune';
+        r.setAttribute('role', 'img');
+        r.innerHTML = '<span class="gallery-heard-label">The niche played</span><span class="gallery-heard-notes"></span>';
+        el.bells.before(r);
+        return r;
+      })();
+      function paintHeard(fresh) {
+        if (!heardRow) return;
+        const box = heardRow.querySelector('.gallery-heard-notes');
+        box.textContent = '';
+        TUNE.forEach((b, k) => {
+          const n = document.createElement('span');
+          n.className = 'gallery-heard-note' + (k < heardN ? ' is-on' : '') + (k === fresh ? ' is-new' : '');
+          n.textContent = k < heardN ? String(b + 1) : '·';
+          box.appendChild(n);
+        });
+        heardRow.setAttribute('aria-label', heardN ? 'The niche played: ' + TUNE.slice(0, heardN).map((b) => 'bell ' + (b + 1)).join(', ') : 'The tune has not been played yet');
+      }
+      paintHeard();
       function bellDockSync() {
         if (!bellDock || !bellHome) return;
         const on = !!(bellMq && bellMq.matches) && atFocus() && !isDone() && modal.style.display !== 'none';
         bellDock.hidden = !on;
         if (on === (el.bells.parentNode === bellDock)) return;
         const had = el.bells.contains(document.activeElement) ? Array.prototype.indexOf.call(el.bells.children, document.activeElement) : -1;
-        if (on) bellDock.append(el.bells, el.played); else bellHome.after(el.bells, el.played);
+        const moved = [heardRow, el.bells, el.played].filter(Boolean);
+        if (on) bellDock.append(...moved); else bellHome.after(...moved);
         if (had >= 0 && el.bells.children[had]) el.bells.children[had].focus({ preventScroll: true });
       }
       if (bellMq) { if (bellMq.addEventListener) bellMq.addEventListener('change', bellDockSync); else if (bellMq.addListener) bellMq.addListener(bellDockSync); }
@@ -1304,7 +1367,9 @@
         const rayPos = new Float32Array(NR * 3), rays = [];
         for (let i = 0; i < NR; i++) rays.push({ th: Math.random() * Math.PI * 2, u: Math.random(), sp: 0.22 + Math.random() * 0.12, y: 1.2 + Math.random() * 0.6 });
         const rayGeo = new T.BufferGeometry(); rayGeo.setAttribute('position', new T.BufferAttribute(rayPos, 3));
-        const rayMat = new T.PointsMaterial({ map: glowTex, color: 0xbfe0ff, size: 0.07, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
+        // each mote's own brightness (additive, so a dim one is a faint one): while she searches they wake as they near the horn
+        const rayCol = new Float32Array(NR * 3).fill(1); rayGeo.setAttribute('color', new T.BufferAttribute(rayCol, 3));
+        const rayMat = new T.PointsMaterial({ map: glowTex, color: 0xbfe0ff, size: 0.07, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, vertexColors: true });
         const rayPts = new T.Points(rayGeo, rayMat); rayPts.frustumCulled = false; scene.add(rayPts);
 
         // ---- The listening horn: a brass ear-horn at Hermes's ear, its mouth turned up and out to the hall. On the floor round his
@@ -1349,7 +1414,7 @@
         if (!carrier) { carrier = new T.Group(); scene.add(carrier); }
         carrier.add(horn);
 
-        return { horn, hornPose, hornGlow, handle, aimDot, handleK: 0, hornFlash: 0, T, renderer, scene, camera, lowPower, west, east, sectors, flames, flamePos, glowPos, flamePts, glowPts, lampLights, shafts, air, raiders, ember, coals, emberLight, rings, rays, rayPos, rayGeo, rayMat, rayK: 0, rayBurst: 0, rayDir: 1, rayGold: 0,
+        return { horn, hornPose, hornGlow, handle, aimDot, handleK: 0, hornFlash: 0, T, renderer, scene, camera, lowPower, west, east, sectors, flames, flamePos, glowPos, flamePts, glowPts, lampLights, shafts, air, raiders, ember, coals, emberLight, rings, rays, rayPos, rayCol, rayGeo, rayMat, rayK: 0, rayBurst: 0, rayDir: 1, rayGold: 0,
           H: HM, hermes: carrier, hermesLight, aurelia, lampLight, fx, dust, dustAcc: 0, aMove: null, aSpot: null, plateSink: 0, doorOpen: 0, gone: 0,
           cam: { p: null, l: null, dist: 1, tDist: 1 } };
       }
@@ -1408,10 +1473,19 @@
       function shotFor(ph) {
         const asp = W.camera.aspect || 1.6, tv = Math.tan(W.camera.fov * Math.PI / 360);
         if (ph === 'hall') {
-          // far enough that the whole oval fits, seen at about fifty degrees, leaning a little toward Hermes
-          const d = Math.max((AW + 1.0) / (tv * asp), (BW + 1.0) / tv * 0.9);
+          // far enough that the whole oval fits, seen at about fifty degrees, leaning a little toward Hermes. On a tall narrow
+          // screen the whole oval would be a thumbnail: there it frames two thirds of the length and follows Hermes along it,
+          // and the pan holds still while she holds the horn, so the floor never slides away under her finger
+          const narrow = asp < 0.95;
+          const d = Math.max((narrow ? AW * 0.62 + 0.9 : AW + 1.0) / (tv * asp), (BW + 1.0) / tv * 0.9);
           const hx = W.hermes ? W.hermes.position.x : 0;
-          return { p: [hx * 0.1, d * 0.88, 0.4 + d * 0.48], l: [hx * 0.06, 0, 0.35] };
+          const hz = W.hermes ? W.hermes.position.z : 0;
+          if (!(view.grab && view.grab.live) || view.panX === undefined) {
+            view.panX = narrow ? Math.max(-AW * 0.4, Math.min(AW * 0.4, hx * 0.6)) : hx * 0.1;
+            view.panZ = narrow ? Math.max(-BW * 0.3, Math.min(BW * 0.3, hz * 0.35)) : 0;
+          }
+          const px = view.panX, pz = view.panZ;
+          return { p: [px, d * 0.88, 0.4 + d * 0.48 + pz], l: [narrow ? px : px * 0.6, 0, 0.35 + pz] };
         }
         if (ph === 'east') {
           // from over Hermes's shoulder on the west pin, down the long axis to the far pin and the bowl of embers
@@ -1691,9 +1765,10 @@
       }
 
       // ---- The frame ----
-      function rayPoint(th, u, dir, out) {
+      function rayPoint(th, u, dir, out, toAt) {
         // from one pin to the wall at angle th and on to the other pin; dir 1 runs east to west, -1 west to east
-        const from = dir > 0 ? EAST.focus : WEST.focus, to = dir > 0 ? WEST.focus : EAST.focus;
+        // (toAt: while she searches, the second leg runs to a point near the horn instead, see the paths of the whisper)
+        const from = dir > 0 ? EAST.focus : WEST.focus, to = toAt || (dir > 0 ? WEST.focus : EAST.focus);
         const px = AW * Math.cos(th), pz = BW * Math.sin(th);
         const l1 = Math.hypot(px - from[0], pz - from[1]), l2 = Math.hypot(to[0] - px, to[1] - pz), s = u * (l1 + l2);
         if (s < l1) { out[0] = from[0] + (px - from[0]) * s / l1; out[1] = from[1] + (pz - from[1]) * s / l1; }
@@ -1806,23 +1881,39 @@
           const ex = W.hermes.position.x / U;
           if (Math.abs(c - view.heardC) > 0.004 || (c > 0 && Math.abs(ex - view.heardX) > 0.01)) { view.heardC = c; view.heardX = ex; whisperSound(c); }
         }
-        // the paths of the whisper, only once he stands on the pin; a burst of gold for each bell
+        // the paths of the whisper: once he stands on the pin, every path off the wall runs to him; a burst of gold for each bell.
+        // While she searches and the whisper reaches him, the paths come off the wall to the horn, scattered round it far off and
+        // gathering on it as it nears the pin: warmer and colder made visible, never the place itself
         W.rayBurst = Math.max(0, W.rayBurst - dt * 0.55);
-        const base = focus && !done ? 0.28 : 0;
+        const seek = !focus && !done && c > 0 && !!W.hermes && !(cine && cine.active);
+        const base = focus && !done ? 0.28 : seek ? 0.35 + 0.55 * c : 0;
         const want = rm ? 0 : Math.min(1, base + W.rayBurst);
         W.rayK += (want - W.rayK) * Math.min(1, dt * 3);
         W.rayMat.opacity = W.rayK;
+        // from the camera high over the hall the motes are drawn larger, or the paths would be lost on the floor
+        W.rayMat.size += ((seek ? 0.17 : 0.07) - W.rayMat.size) * Math.min(1, dt * 3);
         W.rayGold = Math.max(0, W.rayGold - dt * 0.6);
         W.rayMat.color.setRGB(0.75 + 0.25 * W.rayGold, 0.88 - 0.02 * W.rayGold, 1 - 0.45 * W.rayGold);
         if (W.rayK > 0.01) {
-          const o = [0, 0];
+          const o = [0, 0], at = [0, 0], spread = (1 - c) * 1.7;
           W.rays.forEach((r, i) => {
             r.u += dt * r.sp;
-            if (r.u > 1) { r.u -= 1; r.th = Math.random() * Math.PI * 2; }
-            rayPoint(r.th, r.u, W.rayDir, o);
+            if (r.u > 1) { r.u -= 1; r.th = Math.random() * Math.PI * 2; r.ja = Math.random() * Math.PI * 2; r.jr = Math.sqrt(Math.random()); }
+            if (seek) {
+              if (r.ja === undefined) { r.ja = Math.random() * Math.PI * 2; r.jr = Math.sqrt(Math.random()); }
+              at[0] = W.hermes.position.x + Math.cos(r.ja) * r.jr * spread;
+              at[1] = W.hermes.position.z + Math.sin(r.ja) * r.jr * spread;
+              // only the last leg, off the wall and in to the horn, so that the eye reads them gathering on him
+              const wx0 = AW * Math.cos(r.th), wz0 = BW * Math.sin(r.th), k = r.u * r.u;
+              o[0] = wx0 + (at[0] - wx0) * k; o[1] = wz0 + (at[1] - wz0) * k;
+              W.rayCol[i * 3] = W.rayCol[i * 3 + 1] = W.rayCol[i * 3 + 2] = 0.08 + 0.92 * k * k;
+            } else {
+              rayPoint(r.th, r.u, W.rayDir, o);
+              W.rayCol[i * 3] = W.rayCol[i * 3 + 1] = W.rayCol[i * 3 + 2] = 1;
+            }
             W.rayPos[i * 3] = o[0]; W.rayPos[i * 3 + 1] = r.y; W.rayPos[i * 3 + 2] = o[1];
           });
-          W.rayGeo.attributes.position.needsUpdate = true;
+          W.rayGeo.attributes.position.needsUpdate = true; W.rayGeo.attributes.color.needsUpdate = true;
         }
         // the bells swing when they ring
         [W.west, W.east].forEach((sh) => sh.bells.forEach((b) => {
@@ -2037,6 +2128,7 @@
         dropGrab();
         Object.assign(view, { settle: false, heardC: -1, restT: 0, openT: performance.now(), ghostT: -1, ghostRuns: 0 });
         heardLevel = 0; ashSaid = false;
+        misses = []; paintMisses();
         view.vel[0] = view.vel[1] = 0;
         if (W && !cine && el.stage && P.cinema) {
           cine = P.cinema(el.stage, {
@@ -2171,7 +2263,7 @@
             gl: true, phase: view.phase, post: !!(W.fx && W.fx.post),
             hermes: W.hermes ? [r2(W.hermes.position.x), r2(W.hermes.position.z)] : null,
             aurelia: W.aurelia ? [r2(W.aurelia.position.x), r2(W.aurelia.position.z)] : null,
-            rays: r2(W.rayK), plate: W.west.plate.visible, door: r2(W.doorOpen),
+            rays: r2(W.rayK), misses: misses.length, heard: heardN, plate: W.west.plate.visible, door: r2(W.doorOpen),
             raiders: W.raiders.filter((r) => r.g.visible).length, ghost: false,
             // the listening horn: where it is (varas), the size (metres) and light of its rings, her hold on it, the chip and the ghost hand
             horn: earAt().map(r2), ring: view.ring.map(r2), held: !!(view.grab && view.grab.live), chip: view.chipOn, hand: view.ghostOn

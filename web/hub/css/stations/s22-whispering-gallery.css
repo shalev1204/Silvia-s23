@@ -46,6 +46,28 @@
     .gallery-played-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px dashed rgba(201, 154, 59, 0.6); }
     .gallery-played-dot.is-on { border-style: solid; border-color: #f7dc8c; background: #f7dc8c; }
     @media (prefers-reduced-motion: reduce) { .gallery-bell { transition: none; } .gallery-bell.is-ringing { transform: none; } }
+    /* where he listened in vain: a cross on the plan for each place, the newest drawn in, the older ones fading (paintMisses) */
+    .gallery-miss line { stroke: #f0a58f; stroke-width: 4.5; stroke-linecap: round; }
+    .gallery-miss.is-new line { stroke-dasharray: 40; animation: gallery-miss-draw 0.45s ease-out both; }
+    @keyframes gallery-miss-draw { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+    /* the tune written down as the niche plays it (paintHeard) */
+    .gallery-heard-tune { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .gallery-heard-label { font-family: 'Cinzel', serif; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: #b8a07a; }
+    .gallery-heard-notes { display: flex; gap: 5px; }
+    .gallery-heard-note {
+      width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+      font: 700 0.8rem 'Cinzel', serif; color: rgba(201, 154, 59, 0.6); border: 1px dashed rgba(201, 154, 59, 0.45);
+    }
+    .gallery-heard-note.is-on { color: #2a1a0c; background: #c8dcf0; border: 1px solid #e6f0fa; }
+    .gallery-heard-note.is-new { animation: gallery-note-in 0.4s ease-out both; }
+    @keyframes gallery-note-in { from { transform: scale(1.6); box-shadow: 0 0 14px rgba(200, 220, 240, 0.9); } to { transform: none; box-shadow: none; } }
+    /* her answer: the six dots shake and empty on a wrong tune, and turn gold from the last to the first on the mirrored one */
+    .gallery-played.is-miss { animation: gallery-dots-shake 0.5s ease both; }
+    .gallery-played.is-miss .gallery-played-dot.is-on { border-color: #f0a58f; background: #f0a58f; transition: background 0.5s ease 0.2s, border-color 0.5s ease 0.2s; }
+    @keyframes gallery-dots-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+    .gallery-played.is-win .gallery-played-dot { animation: gallery-dot-gold 0.42s ease-out var(--d, 0s) both; }
+    @keyframes gallery-dot-gold { 0% { transform: none; } 45% { transform: scale(1.7); background: #fff4cf; border-color: #fff4cf; box-shadow: 0 0 16px rgba(253, 230, 138, 0.95); } 100% { transform: scale(1.15); background: #fde68a; border-color: #fde68a; box-shadow: 0 0 8px rgba(253, 230, 138, 0.7); } }
+    @media (prefers-reduced-motion: reduce) { .gallery-miss.is-new line, .gallery-heard-note.is-new, .gallery-played.is-miss, .gallery-played.is-win .gallery-played-dot { animation: none; } }
     /* the reward (hub/js/reward-screen.js): the raiders' six bells, then the same six in the mirror, ringing in one by one */
     .chasm3d-reward.is-on .gallery-rw-bell { animation: chasm-rise 0.45s ease var(--t) both; }
     /* (the shared .rw-map svg rule makes plans square: the tune is two wide rows) */
@@ -58,4 +80,5 @@
     .chasm3d-reward.is-on .gallery-rw-thread { stroke-dasharray: 1; stroke-dashoffset: 1; animation: gallery-rw-thread 0.32s ease-out var(--t) forwards; }
     @keyframes gallery-rw-thread { to { stroke-dashoffset: 0; } }
     @media (prefers-reduced-motion: reduce) { .chasm3d-reward.is-on .gallery-rw-thread, .chasm3d-reward.is-on .gallery-rw-mirror { animation: none; stroke-dashoffset: 0; } }
+    .gallery-reward .rw-grid { align-items: start; }
     .gallery-reward .rw-map svg.gallery-rw-tune { display: block; width: 100%; max-width: 340px; height: auto; aspect-ratio: 162 / 92; margin: 6px auto 8px; }

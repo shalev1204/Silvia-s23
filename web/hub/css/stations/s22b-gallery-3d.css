@@ -96,6 +96,8 @@
 #modal-whispering-gallery .gallery-bell-dock .gallery-bells { width: 100%; max-width: 420px; margin: 0; justify-content: space-between; flex-wrap: nowrap; }
 #modal-whispering-gallery .gallery-bell-dock .gallery-bell { min-height: 52px; min-width: 52px; }
 #modal-whispering-gallery .gallery-bell-dock .gallery-played { margin: 0; }
+#modal-whispering-gallery .gallery-bell-dock .gallery-heard-tune { gap: 8px; }
+#modal-whispering-gallery .gallery-bell-dock .gallery-heard-note { width: 21px; height: 21px; font-size: 0.74rem; }
 #modal-whispering-gallery .chasm3d-window:has(.chasm3d-stage.is-cine, #gallery3d-howto:not([hidden]), .chasm3d-reward.is-on) .gallery-bell-dock { display: none; }
 @keyframes gallery-dock-in { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #modal-whispering-gallery .gallery-bell-dock { animation: none; } }
@@ -107,6 +109,9 @@
    go above the fingertip there, so the line never covers them */
 @media (max-width: 600px) {
   #modal-whispering-gallery .gallery3d-ghost b { top: -44px; }
+  /* the message of the moment sits top left, beside the little plan in the corner rather than over it */
+  #modal-whispering-gallery .calm-toast { left: 8px; max-width: calc(66% - 18px); transform: translateY(8px); }
+  #modal-whispering-gallery .calm-toast.is-on { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   #modal-whispering-gallery .gallery3d-map { transition: none; }

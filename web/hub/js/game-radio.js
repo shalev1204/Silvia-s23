@@ -228,5 +228,5 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
       else init();
 
-      window.GameRadio = { say: function (t) { return say(t, true); }, quiet: quiet };
+      window.GameRadio = { say: function (t) { return say(t, true); }, quiet: quiet, hush: hush };
     })();

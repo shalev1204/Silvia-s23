@@ -3554,7 +3554,7 @@ def test_whispering_gallery(browser):
     for b in js("window.__gallery.mirror"):
         page.click("#gallery-bells .gallery-bell:nth-child(%d)" % (b + 1))
         page.wait_for_timeout(120)
-    page.wait_for_timeout(900)
+    page.wait_for_timeout(1700)   # her six dots turn gold, last to first, before the plate sinks (1.3 s)
     check(get("order_whispering_gallery_completed") == "true" and shown("gallery-victory") and "niche is open" in text("gallery3d-status"),
           "the tune played back from its last bell to its first opens the niche")
     opened = 0
