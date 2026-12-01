@@ -20,7 +20,7 @@
 #modal-whispering-gallery .gallery-where { margin-top: 0; font-size: 0.84rem; color: #e8dcc0; }
 #modal-whispering-gallery .gallery-heard { margin: 0; }
 #modal-whispering-gallery .gallery-heard:empty { display: none; }
-#modal-whispering-gallery .gallery-sound { margin: 0; }
+#modal-whispering-gallery .gallery-sound { margin: 0 0 6px; }
 #modal-whispering-gallery .gallery-actions { margin-top: 0; }
 #modal-whispering-gallery .gallery-listen { font-weight: 600; color: #fde68a; border-color: rgba(253, 230, 138, 0.55); }
 #modal-whispering-gallery .gallery-bells-card { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid rgba(201, 154, 59, 0.4); border-radius: 12px; background: rgba(20, 8, 16, 0.55); }
@@ -69,8 +69,44 @@
 }
 #modal-whispering-gallery .chasm3d-stage.is-flat .gallery3d-listen, #modal-whispering-gallery .chasm3d-stage.is-flat .gallery3d-ghost { display: none; }
 
+/* the whisper made visible (s22-whispering-gallery.js wordsFx): words off the far walls drifting to the horn, pale far off,
+   gold and whole on the pin; and the number of each bell, rising over it as it rings (bellNumFx) */
+#modal-whispering-gallery .gallery3d-words, #modal-whispering-gallery .gallery3d-bellnums { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+#modal-whispering-gallery .gallery3d-word {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform, opacity; opacity: 0;
+  font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1.05rem; letter-spacing: 0.06em;
+  color: #c8dcf0; text-shadow: 0 0 8px rgba(156, 200, 230, 0.7), 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+#modal-whispering-gallery .gallery3d-word.is-clear { color: #fde68a; font-weight: 600; text-shadow: 0 0 10px rgba(253, 230, 138, 0.8), 0 1px 2px rgba(0, 0, 0, 0.9); }
+#modal-whispering-gallery .gallery3d-bellnums b {
+  position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity;
+  min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; box-sizing: border-box; text-align: center;
+  font-family: 'Cinzel', serif; font-size: 0.86rem; font-weight: 700; line-height: 24px; color: #2a1a0c;
+  background: #fde68a; border: 1px solid #fff4cf; box-shadow: 0 0 14px rgba(253, 230, 138, 0.85), 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+@media (max-width: 600px) { #modal-whispering-gallery .gallery3d-word { font-size: 0.92rem; } }
+
+/* the bells at the foot of the window on a narrow screen, under the frame she rings them in (s22-whispering-gallery.js bellDockSync) */
+#modal-whispering-gallery .gallery-bell-dock {
+  position: relative; z-index: 4; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(42, 10, 22, 0.96), rgba(24, 6, 12, 0.98)); border-top: 1.5px solid rgba(201, 154, 59, 0.5);
+  box-shadow: 0 -8px 22px rgba(0, 0, 0, 0.45); animation: gallery-dock-in 0.45s ease both;
+}
+#modal-whispering-gallery .gallery-bell-dock .gallery-bells { width: 100%; max-width: 420px; margin: 0; justify-content: space-between; flex-wrap: nowrap; }
+#modal-whispering-gallery .gallery-bell-dock .gallery-bell { min-height: 52px; min-width: 52px; }
+#modal-whispering-gallery .gallery-bell-dock .gallery-played { margin: 0; }
+#modal-whispering-gallery .chasm3d-window:has(.chasm3d-stage.is-cine, #gallery3d-howto:not([hidden]), .chasm3d-reward.is-on) .gallery-bell-dock { display: none; }
+@keyframes gallery-dock-in { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #modal-whispering-gallery .gallery-bell-dock { animation: none; } }
+
 @media (max-width: 760px) {
   #modal-whispering-gallery .gallery3d-map { width: 34%; right: 8px; top: 8px; }
+}
+/* on a phone Hermes's radio line sits low on the scene, just under the door where the horn starts: the ghost hand's words
+   go above the fingertip there, so the line never covers them */
+@media (max-width: 600px) {
+  #modal-whispering-gallery .gallery3d-ghost b { top: -44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #modal-whispering-gallery .gallery3d-map { transition: none; }

@@ -406,11 +406,11 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         : "You walked me out to the rose, and the whole hall poured its whispers into my ear. I have never heard so clearly in my life.",
       "The Ashes were at the far pin, over a bowl of embers. They played the tune of the niche note for note, and the niche stayed shut for them.",
       { ask: [
-        { text: "What did they look like?", silviaMsg: "What did they look like, Hermes?",
+        { text: "What did the Ashes look like?", silviaMsg: "What did the Ashes look like, Hermes?",
           reply: ["Two shadows over a bowl of embers, hoods up. One tall.", "I did not stay to learn more."] },
-        { text: "Did they see you?", silviaMsg: "Did they see you, Hermes? Did they hear you?",
+        { text: "Did the Ashes see you?", silviaMsg: "Did the Ashes see you, Hermes? Did they hear you?",
           reply: ["No. The hall carries whispers, not light.", "But I held my breath so long I saw colours."] },
-        { text: "Were they good musicians?", silviaMsg: "Were they at least good musicians?",
+        { text: "Can the Ashes play?", silviaMsg: "Were the Ashes at least good musicians?",
           reply: ["Dreadful. Every note correct, and not one note of feeling. Aurelia winced twice."] }
       ] },
       "Before they left I heard their last words: ‘Leave it. She will come.’ They are not hunting us, Silvia. They are waiting for you.",

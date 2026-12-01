@@ -48,3 +48,14 @@
     @media (prefers-reduced-motion: reduce) { .gallery-bell { transition: none; } .gallery-bell.is-ringing { transform: none; } }
     /* the reward (hub/js/reward-screen.js): the raiders' six bells, then the same six in the mirror, ringing in one by one */
     .chasm3d-reward.is-on .gallery-rw-bell { animation: chasm-rise 0.45s ease var(--t) both; }
+    /* (the shared .rw-map svg rule makes plans square: the tune is two wide rows) */
+    /* the mirror between the two rows, and a thread of gold from each of their bells to its place in hers (rewardTune) */
+    .gallery-rw-mirror line { stroke: #8b1e2e; stroke-width: 0.8; stroke-dasharray: 3 2.4; opacity: 0.6; }
+    .gallery-rw-mirror circle { fill: #f4ecde; stroke: #8b1e2e; stroke-width: 0.9; }
+    .gallery-rw-label { paint-order: stroke; stroke: #f4ecde; stroke-width: 2.6px; stroke-linejoin: round; }
+    .gallery-rw-thread { fill: none; stroke: #c9962f; stroke-width: 1.1; stroke-linecap: round; opacity: 0.6; }
+    .chasm3d-reward.is-on .gallery-rw-mirror { animation: chasm-rise 0.5s ease var(--t) both; }
+    .chasm3d-reward.is-on .gallery-rw-thread { stroke-dasharray: 1; stroke-dashoffset: 1; animation: gallery-rw-thread 0.32s ease-out var(--t) forwards; }
+    @keyframes gallery-rw-thread { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) { .chasm3d-reward.is-on .gallery-rw-thread, .chasm3d-reward.is-on .gallery-rw-mirror { animation: none; stroke-dashoffset: 0; } }
+    .gallery-reward .rw-map svg.gallery-rw-tune { display: block; width: 100%; max-width: 340px; height: auto; aspect-ratio: 162 / 92; margin: 6px auto 8px; }
