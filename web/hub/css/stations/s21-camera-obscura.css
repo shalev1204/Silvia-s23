@@ -47,6 +47,16 @@
       0% { transform: translate(calc(var(--near, 0) * 2.4px), calc(var(--near, 0) * -1.2px)); }
       100% { transform: translate(calc(var(--near, 0) * -2.4px), calc(var(--near, 0) * 1.2px)); }
     }
+    /* the finale (s21-camera-obscura.js finale): a column of smoke climbs from the narrow house, thicker while the picture
+       glides up to it, and it goes on breathing there once the hideout is found */
+    .camera-smoke-col circle { fill: rgba(255, 241, 204, 0.12); stroke: #fff1cc; stroke-width: 1.4; transform-box: fill-box; transform-origin: center;
+      animation: camera-smoke-col 2.66s ease-out infinite both; }
+    .camera-city.is-finale .camera-smoke-col circle { stroke-width: 2; fill: rgba(255, 241, 204, 0.2); }
+    @keyframes camera-smoke-col {
+      0% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+      15% { opacity: 0.95; }
+      100% { opacity: 0; transform: translate(14px, -96px) scale(2.6); }
+    }
     .camera-controls { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
     .camera-ring { flex: 0 0 auto; width: 112px; height: 112px; border-radius: 50%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
     .camera-ring[aria-disabled="true"] { cursor: default; opacity: 0.6; }
@@ -61,7 +71,8 @@
     .camera-changes { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
     .camera-change { padding: 3px 10px; border-radius: 999px; border: 1px dashed rgba(201, 154, 59, 0.45); font-size: 0.76rem; color: #b8a07a; }
     .camera-change.is-found { border-style: solid; border-color: #f7dc8c; color: #f7dc8c; background: rgba(247, 220, 140, 0.08); }
-    @media (prefers-reduced-motion: reduce) { .camera-smoke { animation: none; } .camera-city { transition: none; } .camera-city.is-near .camera-scene, .camera-mark.is-new, .camera-spark { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .camera-smoke { animation: none; } .camera-city { transition: none; } .camera-city.is-near .camera-scene, .camera-mark.is-new, .camera-spark { animation: none; }
+      .camera-smoke-col circle { animation: none; opacity: 0.6; } .camera-smoke-col circle + circle { display: none; } }
     /* the reward (hub/js/reward-screen.js): the four changes on the wall, the fire last */
     /* (the shared .rw-map svg rule makes plans square: this one is a wide strip of city) */
     .camera-reward .rw-map svg.camera-rw-city { display: block; width: 100%; max-width: 520px; height: auto; aspect-ratio: 1376 / 494; margin: 2px auto 10px; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px rgba(90, 22, 38, 0.25); }

@@ -111,12 +111,14 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         praise,
         "Inside, a corridor of mirrors, and in each a woman in a grey gown beside us. I turn: nobody. She signs with a straight line, Aurelia says.",
         { ask: [
-          { text: "Bow to her. Politely.", silviaMsg: "Bow to her, Hermes. Politely. We are guests.",
+          // (an ask sits at the foot of the whole message, under its last question: each one names the grey gown, so it reads
+          // as an aside about her and not as an answer to "Where shall I look first?")
+          { text: "Bow to the woman in grey.", silviaMsg: "Bow to the woman in grey, Hermes. Politely. We are guests.",
             reply: ["I bowed to the glass. In the mirror, she bowed back, a heartbeat late.", "I turned round again. Only the empty corridor, and my own old face."] },
-          { text: "Does she say anything?", silviaMsg: "Does she say anything at all?",
+          { text: "Does the woman in grey speak?", silviaMsg: "The woman in grey: does she say anything at all?",
             reply: ["Not one word. She tilts her head, as if I were the one who owed her an explanation.", "Aurelia looked at me that way in 1970. I learned then when to be quiet."] },
-          { text: "Ask her where the fragment is.", silviaMsg: "Ask her where Fragment I is, Hermes. Politely.",
-            reply: ["I did. She turned and walked ahead of us, in the glass only, and we followed her reflections.", "It is like following a rumour. Very tidy, and no explanations."] }
+          { text: "Did she lead you to the niche?", silviaMsg: "The woman in grey: did she lead you to the niche?",
+            reply: ["She did. She turned and walked ahead of us, in the glass only, and we followed her reflections to the velvet.", "It is like following a rumour. Very tidy, and no explanations."] }
         ] },
         "Three masks got their missing halves, the mirrors swung open, and in a velvet niche lay Fragment I, with a moon inside that is not in the sky.",
         "There is one more thing. On the last mask someone had pinned a note: paper that smells of smoke, sealed with ash. A circle, with a line across it.",
@@ -261,9 +263,9 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         "Fragment II is in my hands, Silvia, and my hands are black to the wrists.",
         "You spotted it on the wall: a chimney cold on your page, smoking in the dark. We found the fragment on the hearth below it, in a cloth that smelled of old smoke.",
         { ask: [
-          { text: "Are you hurt?", silviaMsg: "Black to the wrists? Are you hurt, Hermes?",
+          { text: "Black hands? Are you hurt?", silviaMsg: "Black to the wrists? Are you hurt, Hermes?",
             reply: ["Only soot and pride. I knelt in the hearth to lift it, and the hearth won.", "Aurelia says soot suits me."] },
-          { text: "What does it look like?", silviaMsg: "What does Fragment II look like?",
+          { text: "What does Fragment II look like?", silviaMsg: "What does Fragment II look like?",
             reply: ["Smaller than the first, and warmer, as if someone held it a long time. Inside it there is a little window with a candle in it."] },
           { text: "Soot suits you.", silviaMsg: "Aurelia is right. Soot suits you.",
             reply: ["She drew me with it. I now exist in her sketchbook as a chimney sweep.", "I have decided to be flattered."] }
@@ -271,7 +273,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         "In the narrow house by the market the hearth was still warm, and the Ashes’ sign was scratched on every wall. They left in a hurry.",
         c === 1 ? "Now I see why the city was upside down: that room was built to let someone underground watch the streets." : null,
         "Aurelia stood in the street a long time, looking up at the chimney. She says a fire like that is not lit by people who want to hide.",
-        "It was lit so that someone would look. So tell me, Silvia: who were they hoping would look?"
+        "It was lit so that someone would look. After that note at the gate, Silvia, I think I know who."
       ]);
     },
     choices: [

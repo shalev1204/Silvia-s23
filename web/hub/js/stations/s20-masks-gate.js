@@ -872,14 +872,23 @@
       const reward = { box: null, back: null, timer: 0 };
       let justWon = false;
       const rewardOpen = () => !!reward.box && !reward.box.hidden;
+      const rwTimes = {
+        hang: (i) => (0.3 + i * 0.04).toFixed(2) + 's',        // the twelve appear
+        strike: (j) => (1.0 + j * 0.17).toFixed(2) + 's',      // the six liars struck out
+        glow: (k) => (2.15 + k * 0.28).toFixed(2) + 's',       // the six true ones shine, in the order of the word
+        drop: (k) => (2.3 + k * 0.28).toFixed(2) + 's',        // ... and each letter drops into the word
+        face: (i) => (4.0 + i * 0.45).toFixed(2) + 's'         // the three faces draw themselves, the carved half, then hers
+      };
       function rewardWall() {
         // the twelve great masks in the order of the page: the true ones keep their letter in gold, the liars are struck out
+        // (it plays as a little scene: the twelve hang, the six liars are struck out one by one, then the true ones shine
+        // in the order of the word, and each letter drops into SILVER below; times in rwTimes, shared with the word)
         const TRUE = [0, 2, 5, 6, 8, 11];
-        let out = '', k = 0;
+        let out = '', k = 0, j = 0;
         GREAT.forEach((ch, i) => {
           const x = 14 + (i % 4) * 24, y = 14 + Math.floor(i / 4) * 26, ok = TRUE.indexOf(i) >= 0;
-          const t = ok ? (0.9 + (k++) * 0.28).toFixed(2) : '0.6';
-          out += '<g class="masks-rw-mask ' + (ok ? 'is-true' : 'is-liar') + '" style="--t:' + t + 's">'
+          const when = ok ? '--g:' + rwTimes.glow(k++) : '--s:' + rwTimes.strike(j++);
+          out += '<g class="masks-rw-mask ' + (ok ? 'is-true' : 'is-liar') + '" style="--t:' + rwTimes.hang(i) + ';' + when + '">'
             + '<ellipse cx="' + x + '" cy="' + y + '" rx="8.5" ry="10.5"/>'
             + '<text x="' + x + '" y="' + (y + 3.4) + '">' + ch + '</text>'
             + (ok ? '' : '<line x1="' + (x - 6) + '" y1="' + (y + 6) + '" x2="' + (x + 6) + '" y2="' + (y - 6) + '"/>') + '</g>';
@@ -890,8 +899,8 @@
         // the three masks made whole: the carved half in silver, the half she gave them in her own ink (gold from the feather)
         return MASKS.map((m, i) => {
           const d = (sgn) => m.strokes.map((st) => st.map(toCanvas(sgn)).map((p, j) => (j ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')).join(' ');
-          return '<figure class="masks-rw-face" style="--t:' + (3.2 + i * 0.35).toFixed(2) + 's"><svg viewBox="20 30 260 340" aria-hidden="true">'
-            + '<path class="is-carved" d="' + d(-1) + '"/><path class="is-hers' + (featherOn() ? ' is-feather' : '') + '" d="' + d(1) + '"/></svg>'
+          return '<figure class="masks-rw-face" style="--t:' + rwTimes.face(i) + '"><svg viewBox="20 30 260 340" aria-hidden="true">'
+            + '<path class="is-carved" pathLength="1" d="' + d(-1) + '"/><path class="is-hers' + (featherOn() ? ' is-feather' : '') + '" pathLength="1" d="' + d(1) + '"/></svg>'
             + '<figcaption>' + m.name.replace(/^the /, '') + '</figcaption></figure>';
         }).join('');
       }
@@ -915,7 +924,7 @@
         const num = (k) => parseInt(get(k) || '0', 10) || 0;
         const misses = num(KEYS.misses), helped = num(KEYS.helped), tries = num(KEYS.fails) + 1;
         const stat = (n, one, many) => '<div><b>' + n + '</b><span>' + (n === 1 ? one : many) + '</span></div>';
-        const word = WORD.split('').map((c, i) => '<span class="drw-word" style="--t:' + (2.6 + i * 0.18).toFixed(2) + 's">' + c + '</span>').join('');
+        const word = WORD.split('').map((c, i) => '<span class="drw-word" style="--t:' + rwTimes.drop(i) + '">' + c + '</span>').join('');
         reward.box.innerHTML = '<div class="rw-rays" aria-hidden="true"></div>'
           + '<div class="rw-sparks" aria-hidden="true">' + Array.from({ length: 18 }, (_, i) => '<i style="--a:' + ((i * 360 / 18) | 0) + 'deg;--d:' + (120 + (i % 5) * 36) + 'px;--t:' + (0.9 + (i % 4) * 0.2).toFixed(2) + 's"></i>').join('') + '</div>'
           + '<div class="chasm3d-reward-card">'
@@ -1024,6 +1033,10 @@
         if (typed !== WORD) {
           set(KEYS.fails, String((parseInt(get(KEYS.fails) || '0', 10) || 0) + 1));
           if (!cue('wrong') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+          if (typed === TRAP) {
+            view.trapT = performance.now();
+            subtitle('The six that lie grin on their nails and rock, as if the whole wall were laughing.', 3.2, 'act');
+          }
           feedback(el.keyFeedback, typed === TRAP
             ? 'GOLDEN... and every mask on the wall smiles at once. Those are the letters of the six that lie, Silvia: trust only what is reflected true.'
             : 'The masks stay still. Look again at the two halves of each mask on the page “The Gate of a Thousand Masks”, then read the letters of the true ones on the wall.', 'error');
@@ -1074,6 +1087,7 @@
           el.hint.textContent = hint;
         }
         if (el.victory) el.victory.style.display = done ? '' : 'none';
+        dockSync();
         draw();
         hmSync();
         syncWorld();
@@ -1093,7 +1107,7 @@
       const ease = (u) => u * u * (3 - 2 * u);
       const faceYaw = (dx, dz) => Math.atan2(-dx, -dz);
       let G = null, raf = 0, lastT = 0, cine = null, howtoPage = 0;
-      const view = { snapNext: true, phase: '', wordT: 0, endT: 0, missT: 0, leanT: 0, turnT: [0, 0, 0], endTimers: [] };
+      const view = { snapNext: true, phase: '', wordT: 0, endT: 0, missT: 0, leanT: 0, turnT: [0, 0, 0], endTimers: [], typed: '', trapT: 0 };
       const busyOverlay = () => (cine && cine.active) || (el.howto && !el.howto.hidden);
 
       // ---- A mask as a painted face: ivory, gold lines on the carved side, eyes cut through; the blank side smooth ----
@@ -1435,20 +1449,33 @@
 
         // ---- The twelve great masks, in the order of the page: plain faces (the flaws are only on paper), a letter on each brow ----
         const greatGeo = maskGeometry(T, 0.84);
+        const TRUE_AT = [0, 2, 5, 6, 8, 11];   // the six true ones, in the order of SILVER
         const great = GREAT.map((ch, i) => {
           const col = i % 4, row = Math.floor(i / 4), x = -1.44 + col * 0.96, y = 4.62 - row * 1.18;
-          const cv = faceCanvas(MASKS[0], [true, true], { tint: '#fbf3e2' });
-          const g = cv.getContext('2d');
-          g.font = '700 84px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-          g.fillStyle = 'rgba(255,248,230,0.9)'; g.fillRect(AX - 38, CY - 142, 76, 84);   // a smooth brow, the letter cut into it
-          g.fillStyle = 'rgba(70,30,10,0.5)'; g.fillText(ch, AX + 2, CY - 98 + 3);
-          g.fillStyle = '#8a1c12'; g.fillText(ch, AX, CY - 98);
-          const tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding; tex.anisotropy = 4;
+          const k = TRUE_AT.indexOf(i);
+          // its face, and (for a liar) the same face with a grin cut under it, for the moment she speaks their word
+          const face = (grin) => {
+            const cv = faceCanvas(MASKS[0], [true, true], { tint: '#fbf3e2' });
+            const g = cv.getContext('2d');
+            g.font = '700 84px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.fillStyle = 'rgba(255,248,230,0.9)'; g.fillRect(AX - 38, CY - 142, 76, 84);   // a smooth brow, the letter cut into it
+            g.fillStyle = 'rgba(70,30,10,0.5)'; g.fillText(ch, AX + 2, CY - 98 + 3);
+            g.fillStyle = '#8a1c12'; g.fillText(ch, AX, CY - 98);
+            if (grin) {
+              g.lineCap = 'round';
+              g.beginPath(); g.moveTo(AX - 50, CY + 58); g.quadraticCurveTo(AX, CY + 112, AX + 50, CY + 58); g.quadraticCurveTo(AX, CY + 84, AX - 50, CY + 58);
+              g.fillStyle = '#1a0c10'; g.fill();
+              g.strokeStyle = SILVER_3D; g.lineWidth = 3.4; g.stroke();
+            }
+            const tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding; tex.anisotropy = 4;
+            return tex;
+          };
+          const tex = face(false), grin = k < 0 ? face(true) : null;
           const mat = paint({ map: tex, alphaTest: 0.5, side: T.DoubleSide }, 0xffd9a0, 0.28);
           const m = new T.Mesh(greatGeo, mat); m.castShadow = true; m.receiveShadow = true;
           m.position.set(x, y, 0.05);
           halves[x < 0 ? 0 : 1].add(m);
-          return { m, mat, x, y, delay: Math.abs(x) * 0.12 + (2 - row) * 0.1, ph: i * 1.7 };
+          return { m, mat, tex, grin, ch, k, x, y, gl: 0, delay: Math.abs(x) * 0.12 + (2 - row) * 0.1, ph: i * 1.7 };
         });
         // two lanterns hang before them; their light flickers on the letters
         const lanterns = [-1, 1].map((sd) => { const l = new T.PointLight(0xffb060, 0.9, 5.5, 1.6); l.position.set(sd * 1.0, 3.5, 1.4); scene.add(l); return l; });
@@ -1761,6 +1788,7 @@
           }
         } else if (isAwake()) G.gateOpen = 1;
         if (!G.turning) G.poseGreat(null, rm ? 0 : t);
+        greatFx(now, dt, rm);
         G.lanterns.forEach((l, i) => { l.intensity = (1 - G.gateOpen) * (rm ? 0.9 : 0.8 + 0.25 * Math.sin(t * 9.1 + i * 2) * Math.sin(t * 3.7 + i)); });
         G.halves.forEach((h, i) => { h.position.x = (i ? 1 : -1) * G.gateOpen * (GATE_W / 2 + 0.3); });
         // each mask made whole turns on its nail, and then its mirror swings open on the hinge
@@ -1856,6 +1884,25 @@
         if (G.fx) G.fx.render(G.scene, G.camera, dt); else G.renderer.render(G.scene, G.camera);
         if (G.adapt) G.adapt(dt); else if (P.fitSpeed) G.adapt = P.fitSpeed(G.renderer);
       }
+      // The twelve great masks answer her: each letter she types lights the masks that carry it; the word of the liars makes
+      // those six grin and rock on their nails as if laughing; the true word lights the six, one after another, as SILVER
+      function greatFx(now, dt, rm) {
+        const typed = isAwake() ? '' : view.typed;
+        const trapE = view.trapT ? (now - view.trapT) / 1000 : 99;
+        const wordE = view.wordT ? (now - view.wordT) / 1000 : 99;
+        G.great.forEach((gm) => {
+          let want = typed.indexOf(gm.ch) >= 0 ? 0.55 : 0;
+          if (gm.k >= 0 && wordE < 4) want = Math.max(want, wordE >= gm.k * 0.22 ? 1.3 * Math.max(0, 1 - (wordE - gm.k * 0.22) / 1.8) : 0);
+          const grinning = !!gm.grin && trapE < 2.8;
+          if (grinning) want = Math.max(want, 0.35);
+          gm.gl += (want - gm.gl) * (rm ? 1 : Math.min(1, dt * 9));
+          gm.mat.emissiveIntensity += gm.gl;
+          gm.m.position.z = 0.05 + (rm ? 0 : 0.07 * Math.min(1, gm.gl));   // a lit mask leans a little out of the wall
+          const map = grinning ? gm.grin : gm.tex;
+          if (gm.mat.map !== map) { gm.mat.map = map; gm.mat.needsUpdate = true; }
+          gm.m.rotation.z = grinning && !rm ? Math.sin(trapE * 21 + gm.ph) * 0.09 * (1 - trapE / 2.8) : 0;
+        });
+      }
       function frame(t) {
         if (!G || modal.style.display === 'none') return;
         const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0.016;
@@ -1914,6 +1961,39 @@
       // ---- Controls ----
       if (el.speak) el.speak.addEventListener('click', speakWord);
       if (el.keyInput) el.keyInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') speakWord(); });
+      // On a narrow screen the panel lies under the wall, and the word would be typed out of sight of the masks it is read
+      // from: until the gate opens, the field and its button stand in a bar at the foot of the window instead (the same
+      // two elements, moved, so nothing has to be kept in step), and go back into the card when the screen widens
+      var dock = (() => {   // (var: render() may run before this line, and finds it simply not there yet)
+        const win = modal.querySelector('.chasm3d-window');
+        if (!win || !el.keyInput || !el.speak) return null;
+        const d = document.createElement('div');
+        d.className = 'masks-word-dock';
+        d.setAttribute('role', 'group');
+        d.setAttribute('aria-label', 'The word of the gate');
+        d.hidden = true;
+        win.appendChild(d);
+        return d;
+      })();
+      var dockMq = window.matchMedia ? window.matchMedia('(max-width: 980px)') : null;
+      var dockHome = el.keyInput ? el.keyInput.previousElementSibling : null;   // the field's label, in the card
+      function dockSync() {
+        if (!dock || !dockHome) return;
+        const on = !!(dockMq && dockMq.matches) && !isAwake() && modal.style.display !== 'none';
+        dock.hidden = !on;
+        const inDock = el.keyInput.parentNode === dock;
+        if (on === inDock) return;
+        const had = document.activeElement === el.keyInput;
+        if (on) dock.append(el.keyInput, el.speak); else dockHome.after(el.keyInput, el.speak);
+        if (had) el.keyInput.focus({ preventScroll: true });
+      }
+      if (dockMq) { if (dockMq.addEventListener) dockMq.addEventListener('change', dockSync); else if (dockMq.addListener) dockMq.addListener(dockSync); }
+      // each letter she types lights the great masks that carry it (greatFx), with a soft tick a little higher each time
+      if (el.keyInput) el.keyInput.addEventListener('input', () => {
+        const now = letters(el.keyInput.value);
+        if (now.length > view.typed.length) cue('tick', { f: 1500 + 90 * Math.min(8, now.length), v: 0.04 });
+        view.typed = now;
+      });
       if (el.undo) el.undo.addEventListener('click', () => { strokes.pop(); cue('tick', { f: 1800, v: 0.06 }); feedback(el.drawFeedback, '', null); render(); });
       if (el.clear) el.clear.addEventListener('click', () => { strokes = []; cue('paper'); feedback(el.drawFeedback, '', null); render(); });
       if (el.hold) el.hold.addEventListener('click', holdToMirror);
@@ -2131,6 +2211,9 @@
       // For the smoke tests: the state of the drawing, and a perfect or a wrong drawing on demand
       window.__masks = {
         carved, strokes: () => strokes.length,
+        // the great masks of the wall: their letter, how lit they are, whether they grin; and where the word is typed
+        great: () => (G ? G.great.map((gm) => ({ ch: gm.ch, lit: +gm.gl.toFixed(2), grin: gm.mat.map === gm.grin })) : null),
+        dock: () => ({ shown: !!dock && !dock.hidden, input: !!dock && el.keyInput && el.keyInput.parentNode === dock }),
         targets: () => MASKS[maskIdx()].strokes.map((s) => s.map(toCanvas(1))),
         size: [W, H],
         pen: () => pen,

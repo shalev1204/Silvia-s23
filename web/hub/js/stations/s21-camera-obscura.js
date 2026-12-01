@@ -109,9 +109,12 @@
 
       // What each change is, as Silvia meets it when she points at it
       const CHANGES = {
-        flag: { chip: 'A flag', text: 'A new flag flies from the clock tower: it was not on the sheet. That is one of the four changes, but nobody hides there.' },
-        cart: { chip: 'A cart', text: 'A cart stands in the street that was not on the sheet: another change. But nobody hides there.' },
-        shutter: { chip: 'A shutter', text: 'The shutters of that window stood open on the sheet and are closed now: another change. But nobody hides there.' },
+        flag: { chip: 'A flag', text: 'A new flag flies from the clock tower: it was not on the page. That is one of the four changes, but nobody hides there.',
+          radio: 'A flag on the clock tower! Someone climbed all the way up there since the page was drawn.' },
+        cart: { chip: 'A cart', text: 'A cart stands in the street that was not on the page: another change. But nobody hides there.',
+          radio: 'A cart in the street. New, yes, but carts come and go. Keep looking.' },
+        shutter: { chip: 'A shutter', text: 'The shutters of that window stood open on the page and are closed now: another change. But nobody hides there.',
+          radio: 'Shutters closed that stood open. Someone wanted that window dark, but not to hide in.' },
         smoke: { chip: 'A fire', text: '' }
       };
       const CHANGE_ORDER = ['flag', 'cart', 'shutter', 'smoke'];
@@ -229,11 +232,11 @@
       const VB0 = [-40, 0, 1280, 640], ZOOM = 2.4;
       const zoom = { on: false, vb: VB0.slice(), raf: 0, btn: null };
       const zoomy = () => !!((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (el.picture && el.picture.getBoundingClientRect().width < 560));
-      function viewTo(target, instant) {
+      function viewTo(target, instant, ms) {
         cancelAnimationFrame(zoom.raf);
-        const from = zoom.vb.slice(), t0 = performance.now(), dur = instant || reduced() ? 0 : 420;
+        const from = zoom.vb.slice(), t0 = performance.now(), dur = instant || reduced() ? 0 : (ms || 420);
         const step = (now) => {
-          const u = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - u, 3);
+          const u = dur ? Math.min(1, (now - t0) / dur) : 1, e = ms ? u * u * (3 - 2 * u) : 1 - Math.pow(1 - u, 3);
           zoom.vb = from.map((v, i) => v + (target[i] - v) * e);
           if (el.svg) el.svg.setAttribute('viewBox', zoom.vb.map((v) => v.toFixed(1)).join(' '));
           if (u < 1) zoom.raf = requestAnimationFrame(step);
@@ -255,7 +258,8 @@
         if (el.ringHelp) el.ringHelp.textContent = 'Closer. Touch a place to point at it, or the edge of the picture to see the whole city.';
       }
       function unzoom(instant) {
-        if (!zoom.on) return;
+        // (not zoomed by her, but the picture may still stand close after the finale: an instant reset gives the whole city back)
+        if (!zoom.on) { if (instant && zoom.vb.some((v, i) => v !== VB0[i])) viewTo(VB0, true); return; }
         zoom.on = false;
         viewTo(VB0, instant);
         if (el.picture) el.picture.classList.remove('is-zoomed');
@@ -281,6 +285,26 @@
         // just above the picture's top left corner, so it covers none of the city
         zoom.btn.style.left = (el.picture.offsetLeft + 4) + 'px';
         zoom.btn.style.top = Math.max(4, el.picture.offsetTop - 34) + 'px';
+      }
+      // The finale: the picture glides slowly up to the narrow house while a column of smoke climbs from its chimney, and
+      // only then does Aurelia cross the beam (sceneFound waits FINALE_MS for it). Her finger's own zoom is let go first.
+      const FINALE_MS = 2800;
+      function finale() {
+        const c = CITY.smoke[2], g = el.svg && el.svg.querySelector('.camera-scene');
+        if (g && !g.querySelector('.camera-smoke-col')) {
+          const col = mk('g', { class: 'camera-smoke-col', 'aria-hidden': 'true' }, g);
+          for (let k = 0; k < 7; k++) {
+            const puff = mk('circle', { cx: c.x + (k % 2 ? 3 : -3), cy: c.y - 6, r: 6 }, col);
+            puff.style.animationDelay = (k * 0.38).toFixed(2) + 's';
+          }
+        }
+        if (el.svg) el.svg.classList.add('is-finale');
+        zoom.on = false;
+        if (el.picture) el.picture.classList.remove('is-zoomed');
+        zoomButton(false);
+        if (reduced()) return;
+        const w = VB0[2] / 2.1, h = VB0[3] / 2.1;
+        viewTo([clamp(c.x - w / 2, VB0[0], VB0[0] + VB0[2] - w), clamp(c.y - h * 0.38, 0, VB0[3] - h), w, h], false, FINALE_MS - 300);
       }
       const sharpHelp = () => (zoomy() ? 'Sharp. Touch the picture to bring that part closer, then point.' : 'Sharp. Point at a place in the picture.');
       function tapSpot(id, e) {
@@ -681,6 +705,12 @@
       function statusLine() {
         if (el.status) el.status.textContent = isDone() ? '✦ The hideout is found · Fragment II' : (sharp() ? 'Upright and sharp' : 'Upside down · blurred') + ' · ' + found().length + ' of 4 changes';
       }
+      // a short line from Hermes on the radio (hub/js/game-radio.js), also left in his note in the panel for a small screen
+      function radio(text) {
+        if (!text) return;
+        if (window.GameRadio && window.GameRadio.say) window.GameRadio.say(text);
+        say(text);
+      }
       function feedback(text, kind) {
         if (!el.feedback) return;
         el.feedback.textContent = text;
@@ -706,7 +736,11 @@
         scenePick(id, place.change && place.change !== 'smoke' ? 'change' : 'same');
         if (place.change && place.change !== 'smoke') {
           remember(place.change);
-          if (fresh) { sparkAt(place.change); drawMarks(place.change); }
+          if (fresh) {
+            sparkAt(place.change); drawMarks(place.change);
+            // Hermes, on the radio, hears each new change as she finds it (and, after the third, that one is left)
+            radio(found().filter((c) => c !== 'smoke').length >= 3 ? 'Three changes, and nobody behind any of them. One left, Silvia.' : CHANGES[place.change].radio);
+          }
           feedback(CHANGES[place.change].text, 'error');
         } else {
           feedback('Look at ' + place.name + ' on the page “The Camera Obscura”, upside down: it is exactly as it was. The raiders are not there.', 'error');
@@ -720,12 +754,13 @@
         stopCoast();
         remember('smoke');
         set(KEYS.done, 'true');
-        unzoom();
+        finale();
         sparkAt('smoke'); drawMarks('smoke');
+        radio('There! Smoke where there was none. Aurelia is already at the wall.');
         sceneFound();
         cue('flame', { dur: 1.4 });   // the raiders' fire, still warm
         if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
-        feedback('The chimney of the narrow house was cold on the sheet, and it smokes now. The raiders hide there.', 'ok');
+        feedback('The chimney of the narrow house was cold on the page, and it smokes now. The raiders hide there.', 'ok');
         applyVictory();
         render();
         if (typeof window.updatePathTabsUI === 'function') window.updatePathTabsUI();
@@ -734,7 +769,7 @@
           if (el.done) setTimeout(() => el.done.focus({ preventScroll: true }), 60);
           // once Aurelia's hand and the Mirror Speaker's line have been seen, the reward rises by itself
           clearTimeout(rewardTimer);
-          rewardTimer = setTimeout(showReward, G && !reduced() ? 15500 : 900);
+          rewardTimer = setTimeout(showReward, G && !reduced() ? 15500 + FINALE_MS : 900);
         } else {
           showMirror();
         }
@@ -846,7 +881,7 @@
         }
         statusLine();
         if (el.hint) {
-          const hint = !done && cityHints.level() >= 2 ? '✦ Aurelia: hold the sheet so that it matches the wall. What was cold, and is warm now?' : '';
+          const hint = !done && cityHints.level() >= 2 ? '✦ Aurelia: hold the page so that it matches the wall. What was cold, and is warm now?' : '';
           el.hint.style.display = hint ? '' : 'none';
           el.hint.textContent = hint;
         }
@@ -1570,19 +1605,26 @@
         }
       }
       function sceneFound() {
-        view.foundT = performance.now();
+        // the room's own scene waits while the picture glides to the smoking chimney (finale); everything after is put back by it
+        const lead = reduced() ? 0 : FINALE_MS, open = () => modal.style.display !== 'none';
+        view.foundT = performance.now() + lead;
         react('wonder');
-        setTimeout(() => {
-          if (!G || modal.style.display === 'none') return;
-          aureliaDoes('offer');
-          const at = placeAt(CITY.target);
-          if (G.fx) { G.fx.triumph({ x: at[0], y: at[1], z: at[2] + 0.1 }, 0.6); G.fx.shake.add(0.02); }
-        }, reduced() ? 0 : 1600);
-        subtitle('Aurelia crosses the beam and lays her hand flat on the wall, over the narrow house. The whole picture trembles under her fingers.', 4.2, 'act');
         view.endTimers.forEach(clearTimeout);
         view.endTimers = [
-          setTimeout(() => { if (modal.style.display !== 'none') subtitle('Cold yesterday, smoking today. Under the house, the raiders\' fire is still warm, and on the hearth lies Fragment II.', 5, 'act'); }, reduced() ? 4500 : 4600),
-          setTimeout(() => { if (modal.style.display !== 'none') subtitle('In the dark glass behind them, a woman in a grey gown tilts her head, and draws her straight line in the air.', 5.5, 'act'); }, reduced() ? 9500 : 9600)
+          setTimeout(() => {
+            if (!G || !open()) return;
+            aureliaDoes('offer');
+            const at = placeAt(CITY.target);
+            if (G.fx) { G.fx.triumph({ x: at[0], y: at[1], z: at[2] + 0.1 }, 0.6); G.fx.shake.add(0.02); }
+          }, reduced() ? 0 : lead + 1600),
+          setTimeout(() => {
+            if (!open()) return;
+            subtitle('Aurelia crosses the beam and lays her hand flat on the wall, over the narrow house. The whole picture trembles under her fingers.', 4.2, 'act');
+            if (el.svg) el.svg.classList.remove('is-finale');
+            viewTo(VB0, true);   // the picture is out of sight now; it comes back as the whole city
+          }, lead),
+          setTimeout(() => { if (open()) subtitle('Cold yesterday, smoking today. Under the house, the raiders\' fire is still warm, and on the hearth lies Fragment II.', 5, 'act'); }, reduced() ? 4500 : lead + 4600),
+          setTimeout(() => { if (open()) subtitle('In the dark glass behind them, a woman in a grey gown tilts her head, and draws her straight line in the air.', 5.5, 'act'); }, reduced() ? 9500 : lead + 9600)
         ];
       }
 
@@ -1707,6 +1749,7 @@
         if (cine && cine.active) cine.skip();
         stopCoast(); clearTimeout(gs.ghostT);
         unzoom(true);
+        if (el.svg) el.svg.classList.remove('is-finale');
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         clearTimeout(rewardTimer);
         if (reward) reward.hide(true);

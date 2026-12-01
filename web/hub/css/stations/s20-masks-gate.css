@@ -26,3 +26,28 @@
     .masks-speaker-line { font-style: italic; color: #e9d5ff; font-size: 0.88rem; margin: 10px 0; }
     .masks-speaker-sign { display: block; width: 72px; height: 0; margin: 8px 0 0 auto; border-top: 2px solid rgba(233, 213, 255, 0.8); }
     @media (prefers-reduced-motion: reduce) { .masks-canvas { transition: none; } }
+    /* ---- the reward plays as a little scene (s20-masks-gate.js rwTimes): the twelve hang, the six liars are struck out one
+       by one and grow faint, the true ones shine in the order of the word while each letter drops into SILVER, and the three
+       faces draw themselves, the carved half first and then hers ---- */
+    .masks-reward .masks-rw-mask.is-liar { opacity: 1; }
+    .masks-reward .masks-rw-mask.is-liar :is(ellipse, text) { opacity: 0.45; }
+    .masks-reward .masks-rw-mask.is-liar line { stroke-dasharray: 17; stroke-dashoffset: 0; }
+    .masks-reward.is-on .masks-rw-mask.is-liar :is(ellipse, text) { animation: masks-rw-fade 0.4s ease var(--s) both; }
+    .masks-reward.is-on .masks-rw-mask.is-liar line { animation: masks-rw-strike 0.3s ease-in var(--s) both; }
+    .masks-reward.is-on .masks-rw-mask.is-true ellipse { animation: masks-rw-glow 1.1s ease-out var(--g) both; }
+    .masks-reward.is-on .masks-rw-word .drw-word { animation: masks-rw-drop 0.55s cubic-bezier(.2, .9, .3, 1.35) var(--t) both; }
+    .masks-reward .masks-rw-face path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+    .masks-reward.is-on .masks-rw-face .is-carved { animation: masks-rw-draw 1s ease-in-out var(--t) both; }
+    .masks-reward.is-on .masks-rw-face .is-hers { animation: masks-rw-draw 1.1s ease-in-out calc(var(--t) + 0.7s) both; }
+    @keyframes masks-rw-fade { from { opacity: 1; } to { opacity: 0.45; } }
+    @keyframes masks-rw-strike { from { stroke-dashoffset: 17; } to { stroke-dashoffset: 0; } }
+    @keyframes masks-rw-glow {
+      0% { stroke-width: 1; filter: none; }
+      35% { stroke-width: 2.4; filter: drop-shadow(0 0 2.5px rgba(247, 205, 110, 0.95)); }
+      100% { stroke-width: 1; filter: none; }
+    }
+    @keyframes masks-rw-drop { 0% { opacity: 0; transform: translateY(-58px) scale(1.7); } 70% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+    @keyframes masks-rw-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .masks-reward.is-on .masks-rw-mask :is(ellipse, text, line), .masks-reward.is-on .masks-rw-word .drw-word, .masks-reward.is-on .masks-rw-face path { animation: none !important; }
+    }

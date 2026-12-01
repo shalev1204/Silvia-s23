@@ -40,6 +40,23 @@
   #modal-masks-gate .masks3d-glass { right: 50%; transform: translate(50%, -52%); height: 86%; }
   #modal-masks-gate .masks3d-glass-cap { display: none; }
 }
+/* on a phone the notice sits on the top of the stage, over the top row of great masks and the top of the pane: kept to a few
+   wide, small lines it stays above both, so she can read "rub them out" and still see the letters and lines it speaks of */
+@media (max-width: 600px) {
+  #modal-masks-gate .chasm3d-stage .calm-toast { top: 4px; max-width: 96%; width: max-content; padding: 6px 12px; font-size: 0.8rem; line-height: 1.3; }
+}
+
+/* the word typed at the foot of the window on a narrow screen, under the wall she reads it from (s20-masks-gate.js dockSync) */
+#modal-masks-gate .masks-word-dock {
+  position: relative; z-index: 4; flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(42, 10, 22, 0.96), rgba(24, 6, 12, 0.98)); border-top: 1.5px solid rgba(201, 154, 59, 0.5);
+  box-shadow: 0 -8px 22px rgba(0, 0, 0, 0.45); animation: masks-dock-in 0.45s ease both;
+}
+#modal-masks-gate .masks-word-dock #masks-key-input { flex: 1 1 auto; min-width: 0; min-height: 44px; margin: 0; font-size: 1.05rem; letter-spacing: 0.32em; text-align: center; }
+#modal-masks-gate .masks-word-dock #btn-masks-speak { flex: none; min-height: 44px; margin: 0; padding: 0 14px; white-space: nowrap; }
+#modal-masks-gate .masks3d-window:has(.chasm3d-stage.is-cine, #masks3d-howto:not([hidden]), .masks-reward:not([hidden])) .masks-word-dock { display: none; }
+@keyframes masks-dock-in { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #modal-masks-gate .masks-word-dock { animation: none; } }
 
 /* the glass appears once the wall of masks has parted */
 #modal-masks-gate .masks3d-glass.is-arriving { animation: masks3d-arrive 1.2s ease 4.4s both; }
