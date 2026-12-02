@@ -164,6 +164,12 @@
           if (!toast || !text) return;
           toast.textContent = text;
           toast.className = 'calm-toast is-on' + (kind ? ' is-' + kind : '');
+          // one line at a time over the scene: Hermes's line on the radio (game-radio.js) steps aside if the notice lands on it
+          var radio = stage.querySelector(':scope > .game-radio.is-on') || (modal && modal.querySelector('.game-radio.is-on'));
+          if (radio) {
+            var a = toast.getBoundingClientRect(), b = radio.getBoundingClientRect();
+            if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) radio.classList.remove('is-on');
+          }
           clearTimeout(notice.t);
           notice.t = setTimeout(function () { toast.classList.remove('is-on'); }, Math.max(4500, Math.min(11000, 2600 + text.length * 60)));
         }

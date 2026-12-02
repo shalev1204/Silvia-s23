@@ -125,6 +125,8 @@
   #modal-automaton-orchestra .chasm3d-status { left: 8px; bottom: 8px; max-width: 46%; padding: 5px 8px; }
   #modal-automaton-orchestra .chasm3d-status .chasm3d-clock { font-size: 0.68rem; line-height: 1.3; }
   #modal-automaton-orchestra .chasm3d-stage > .game-radio { top: 104px !important; bottom: auto !important; }
+  /* the notices go under the door and the song, over the boards: clear of the bolts and the score at the very top */
+  #modal-automaton-orchestra .calm-toast { top: 46px; }
   #modal-automaton-orchestra .orch-crank.is-tall .orch-crank-tag { font-size: 0.6rem; padding: 2px 7px; line-height: 1.5; }
 }
 @media (prefers-reduced-motion: reduce) {

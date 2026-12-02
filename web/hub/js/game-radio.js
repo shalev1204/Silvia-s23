@@ -114,7 +114,7 @@
         if (!force && now - last < GAP_MS) return false;
         if (busy(cur.modal)) return false;
         // a subtitle is on: a line that must be said waits for it, any other is let go
-        if (shown(cur.modal.querySelector('.chasm3d-subtitle.is-on'))) {
+        if (shown(cur.modal.querySelector('.chasm3d-subtitle.is-on')) || shown(cur.modal.querySelector('.calm-toast.is-on'))) {   // or a notice of the game (calm-panel.js)
           if (force) { clearTimeout(waitT); waitT = setTimeout(function () { say(text, true); }, 2500); }
           return false;
         }

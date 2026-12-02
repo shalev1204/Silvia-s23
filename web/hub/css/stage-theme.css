@@ -93,6 +93,7 @@
 .is-stage-frame:not(#_) .gallery-heard-label { font-family: 'Playfair Display SC', serif; color: #b8beca; }
 .is-stage-frame:not(#_) .gallery-heard-note { font: 700 0.8rem 'Playfair Display SC', serif; color: rgba(141, 148, 162, 0.6); border: 1px dashed rgba(141, 148, 162, 0.45); }
 .is-stage-frame:not(#_) .gallery-heard-note.is-on { color: #24080e; }
+.is-stage-frame:not(#_) .gallery-reward .rw-note figcaption span { font: italic 600 1.55rem/1.2 'Cormorant Garamond', 'Cormorant Garamond', serif; color: #24080e; text-shadow: 0 0 1px rgba(36, 8, 14, 0.35); }
 .is-stage-frame:not(#_) .gallery-rw-thread { stroke: #8d94a2; }
 /* · s22b-gallery-3d.css */
 #modal-whispering-gallery.is-stage-frame .gallery3d-map { border: 1px solid rgba(141, 148, 162, 0.45); }

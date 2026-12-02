@@ -161,16 +161,20 @@
       }
       // the song in the mirror, as the orchestra plays it: the lute alone, then the pipe joins, the dulcimer under both
       const SONG_BEAT = 0.5;
+      let songTimers = [];   // the recorded notes of the finale, put away if she leaves the room
       function orchestraSong() {
         const a = ensureAudio();
         if (!a) return;
-        const t0 = a.ctx.currentTime + 0.15, low = [174.61, 220, 130.81, 220, 146.83, 164.81];
+        const t0 = a.ctx.currentTime + 0.15;
+        songTimers.forEach(clearTimeout); songTimers = [];
         for (let pass = 0; pass < 2; pass++) {
           MIRROR.forEach((n, k) => {
-            const t = t0 + (pass * 6 + k) * SONG_BEAT, f = HZ[n] / 2;
-            voice('lute', f, t, SONG_BEAT * 0.9, 0.12, -0.45);
+            const t = t0 + (pass * 6 + k) * SONG_BEAT, f = HZ[n] / 2, N = NOTES[n];
+            // the lutenist: the recorded lute (stage-frame.js) when it is loaded, timed by the clock of the room's own sound
+            const ms = Math.max(0, (t - a.ctx.currentTime) * 1000);
+            songTimers.push(setTimeout(() => { if (modal.style.display === 'none') return; if (!snd('lute_' + N + '4', { volume: 0.42 })) voice('lute', f, a.ctx.currentTime, SONG_BEAT * 0.9, 0.12, -0.45); if (pass) snd('musicbox_' + N + '4', { volume: 0.32 }); }, ms));
             if (pass) voice('pipe', HZ[n], t, SONG_BEAT * 0.95, 0.07, 0.45);
-            if (k % 2 === 0) voice('dulcimer', low[MIRROR[k]] || 174.61, t, SONG_BEAT * 1.8, 0.07, 0.2);
+            if (k % 2 === 0) voice('dulcimer', HZ[n] / 4, t, SONG_BEAT * 1.8, 0.07, 0.2);   // two octaves under the note it carries
           });
         }
         const tEnd = t0 + 12 * SONG_BEAT;
@@ -187,6 +191,9 @@
         node.classList.toggle('is-ok', kind === 'ok');
       }
       const listenFeedback = (t, k) => feedbackTo(el.listenFeedback, t, k);
+      // a new turn of the drum: the last notice over the scene (calm-panel.js) goes, so an old line never sits over the new song
+      function clearNotice() { const t = modal.querySelector('.chasm3d-stage > .calm-toast.is-on'); if (t) t.classList.remove('is-on'); }
+      let jamAt = -1, jamT = 0;   // the measure whose pin caught the drum, flushed red on the grid for a moment
       const pinFeedback = (t, k) => feedbackTo(el.pinFeedback, t, k);
       let playing = null;      // null, or { mode: 'old' | 'mine', m: measure now ringing, released: bolts slid so far, song, letters, marks, hand: true when her hand turns it }
       // the crank of the drum (the room's own gesture). pos counts measures along the drum: one turn of the crank, one measure.
@@ -271,7 +278,15 @@
         el.drum.addEventListener('focusout', () => setTimeout(() => { if (!el.drum.contains(document.activeElement)) hoverFromPanel(-1, -1); }, 0));
       }
       const cellAt = (m, r) => cells.find((c) => +c.dataset.m === m && +c.dataset.r === r);
-      function focusCell() { const c = cellAt(cursor.m, cursor.r); if (c) c.focus({ preventScroll: false }); }
+      function focusCell(still) { const c = cellAt(cursor.m, cursor.r); if (c) c.focus({ preventScroll: !!still }); }
+      // the side panel scrolls to the top of Part II, its title clear of the sticky tabs (on a phone the panel is not its own scroller)
+      function showPinStep() {
+        const p = el.pinStep && el.pinStep.closest('.chasm3d-panel');
+        if (!p || p.scrollHeight <= p.clientHeight + 2 || getComputedStyle(p).overflowY === 'visible') { const c = cellAt(cursor.m, cursor.r); if (c) c.scrollIntoView({ block: 'nearest' }); return; }
+        const tabs = p.querySelector('.calm-tabs'), lift = tabs && getComputedStyle(tabs).position === 'sticky' ? tabs.offsetHeight : 0;
+        const top = el.pinStep.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop - lift - 8;
+        p.scrollTo({ top: Math.max(0, top), behavior: reduced() ? 'auto' : 'smooth' });
+      }
       function paintGrid(justM) {
         const lockedOut = !heard() || !!playing || isDone();
         cells.forEach((c) => {
@@ -280,6 +295,7 @@
           c.classList.toggle('has-rust', rust);
           c.classList.toggle('is-ringing', !!playing && playing.m === m && pin);
           c.classList.toggle('is-moved', pin && justM === m);
+          c.classList.toggle('is-jam', pin && jamAt === m);
           c.tabIndex = m === cursor.m && r === cursor.r ? 0 : -1;
           c.disabled = lockedOut;
           c.setAttribute('aria-label', 'Measure ' + ROMAN[m] + ', bell ' + NOTES[r] + (pin ? ': the pin of this measure is here' : rust ? ': the rust ring of the old pin' : ': empty'));
@@ -292,6 +308,7 @@
         if (!heard() || playing || isDone() || m < 0 || m > 5 || r < 0 || r > 5) return false;
         if (pins[m] === r) { if (!cue('tick', { f: 1500, v: 0.05 }) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick(); scenePinNudge(m); return false; }
         const from = pins[m];
+        if (jamAt === m) jamAt = -1;
         pins[m] = r;
         set(KEYS.pins, JSON.stringify(pins));
         if (!snd('pin_click', { volume: 0.6 }) && !cue('click') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
@@ -344,6 +361,7 @@
         const song = mode === 'old' ? ORIGINAL.slice() : pins.slice();
         playing = { mode, m: -1, released: 0, song, letters: [], marks: [] };
         clearPlay();
+        clearNotice(); jamAt = -1;
         crankLetGo(true);
         crank.pos = crank.want = 0;
         ensureAudio();
@@ -380,9 +398,25 @@
           : m === 0 ? 'Measure I rang ' + NOTES[song[0]] + ', and the drum caught at once. Not one bolt moved.'
             : released + (released === 1 ? ' bolt slid' : ' bolts slid') + ' back, then measure ' + ROMAN[m] + ' rang ' + NOTES[song[m]] + '. The drum caught, and the ' + (released === 1 ? 'bolt dropped' : 'bolts dropped') + ' back into place.', 'error');
         pinHints.fail();
+        jamWord(same ? -1 : released, m);
+        if (!same) { jamAt = m; clearTimeout(jamT); jamT = setTimeout(() => { jamAt = -1; paintGrid(); }, 3200); scenePinNudge(m); }
         setTimeout(() => { if (!playing && !isDone()) paintBolts(0); }, 1100);
         mood();
         render();
+      }
+      // Hermes answers each song that stuck, by how far it got: never the answer, only how close the door came
+      let jams = 0;
+      function jamWord(released, m) {
+        jams++;
+        const pick = (list) => list[(jams - 1) % list.length];
+        say(released < 0 ? pick(["That was the old song again, Silvia, note for note. The door knows it by heart and does not care for it.",
+              "The old song once more. The players liked it. The door did not move an inch."])
+          : released === 0 ? pick(["Not one bolt. The very first measure was wrong for the door, Silvia. Look again at where the song in the mirror begins.",
+              "It caught on the first note. The door wants a different start. Your page says where."])
+          : released >= 4 ? pick(["" + released + " bolts! I heard them slide, Silvia. Only measure " + ROMAN[m] + " stands between us and that door.",
+              "So close. " + released + " bolts gave, and then measure " + ROMAN[m] + " caught. Mend that one pin and wind it again."])
+            : pick([released + (released === 1 ? " bolt" : " bolts") + " slid back before measure " + ROMAN[m] + " caught. The measures before it are good. Keep going towards the right rim.",
+              "The door gave a little. Measure " + ROMAN[m] + " is the one that stopped it. Everything before it can stay as it is."]));
       }
       function endTurn(mode, song, byHand) {
         if (!playing) return;
@@ -394,7 +428,7 @@
           sceneStill();
           if (first) {
             say("That is their old song, the one the drum was pinned for. The players lifted their hands, and the door at the back did not even creak. Your page says the gate wants its reflection, Silvia. Move the pins and I will wind it again.");
-            const focusFirst = () => { if (modal.style.display !== 'none' && !(el.howto && !el.howto.hidden)) focusCell(); };
+            const focusFirst = () => { if (modal.style.display !== 'none' && !(el.howto && !el.howto.hidden)) { showPinStep(); focusCell(true); } };
             if (!byHand) setTimeout(focusFirst, 400);
           }
           mood();
@@ -504,6 +538,7 @@
         if (playing || isDone()) return;
         const mode = !heard() || pins.join() === ORIGINAL.join() ? 'old' : 'mine';   // every pin in its rust ring: that is the old song, heard again
         playing = { mode, m: -1, released: 0, hand: true, next: 0, song: mode === 'old' ? ORIGINAL.slice() : pins.slice(), letters: [], marks: [] };
+        clearNotice(); jamAt = -1;
         if (!snd('clockwork_wind', { volume: 0.45 })) cue('brassTurn');
         sceneWind(mode);
         paintBolts(0);
@@ -1182,6 +1217,28 @@
         const pear = paint({ map: rep(SC.tex.wood(0x9a6a3e, 41), 1, 1), color: 0xd8a878 }, 0xffd0a0, 0.25);
         const pearDark = paint({ map: rep(SC.tex.wood(0x6a4424, 43), 1, 1), color: 0xb08058 });
         const maskMat = paint({ color: 0xa88440 }, 0xfff0c0, 0.22);
+        // the painted faces the Field Wire speaks of (“their faces are painted, and very calm”): porcelain white, eyes half shut,
+        // a blush on each cheek; the canvas spans the front of the head, left to right as she looks, brow at the top
+        const faceTex = (lady) => P.canvasTex(256, 256, (c, w, h) => {
+          const g = c.createRadialGradient(w * 0.5, h * 0.5, 4, w * 0.5, h * 0.5, w * 0.52);
+          g.addColorStop(0, '#f6ead6'); g.addColorStop(0.7, '#ead6b8'); g.addColorStop(1, '#c9a77c');
+          c.fillStyle = g; c.fillRect(0, 0, w, h);
+          [0.4, 0.6].forEach((x) => { const r = c.createRadialGradient(w * x, h * 0.68, 1, w * x, h * 0.68, w * 0.07); r.addColorStop(0, lady ? 'rgba(214,96,96,0.55)' : 'rgba(200,110,90,0.4)'); r.addColorStop(1, 'rgba(214,96,96,0)'); c.fillStyle = r; c.fillRect(0, 0, w, h); });
+          c.strokeStyle = '#3a2412'; c.lineCap = 'round';
+          [-1, 1].forEach((sd) => {
+            const x = w * (0.5 + sd * 0.085);
+            c.lineWidth = 2.2; c.beginPath(); c.arc(x, h * 0.44, w * 0.05, Math.PI * 1.15, Math.PI * 1.85); c.stroke();          // the brow
+            c.lineWidth = 3; c.beginPath(); c.arc(x, h * 0.5, w * 0.042, Math.PI * 0.12, Math.PI * 0.88); c.stroke();             // the eye, half shut
+            if (lady) { c.lineWidth = 1.4; for (let k = 0; k < 3; k++) { const a = Math.PI * (0.3 + k * 0.2); c.beginPath(); c.moveTo(x + Math.cos(a) * w * 0.042, h * 0.5 + Math.sin(a) * w * 0.042); c.lineTo(x + Math.cos(a) * w * 0.056, h * 0.5 + Math.sin(a) * w * 0.056); c.stroke(); } }
+          });
+          c.strokeStyle = 'rgba(120,80,50,0.55)'; c.lineWidth = 2; c.beginPath(); c.moveTo(w * 0.5, h * 0.55); c.quadraticCurveTo(w * 0.515, h * 0.64, w * 0.495, h * 0.665); c.stroke();   // the nose
+          c.fillStyle = lady ? '#b8323a' : '#a24a3a';
+          c.beginPath(); c.moveTo(w * 0.46, h * 0.76); c.quadraticCurveTo(w * 0.5, h * 0.735, w * 0.54, h * 0.76); c.quadraticCurveTo(w * 0.5, h * 0.79, w * 0.46, h * 0.76); c.fill();   // the lips, a small calm smile
+        });
+        const faceMats = { man: paint({ map: faceTex(false), color: 0xffffff }, 0xfff0d8, 0.12), lady: paint({ map: faceTex(true), color: 0xffffff }, 0xfff0d8, 0.12) };
+        const hatMat = paint({ map: velvet, color: 0x8a2a3a }, 0xff9070, 0.12);
+        const hairMat = paint({ color: 0x0e0805 });   // near black: the warm stage light lifts it to a dark chestnut
+        const ruffMat = paint({ color: 0xf0e6d2 }, 0xffffff, 0.1);
         const MUS = [
           { kind: 'lute', x: -2.55, z: -2.35, yaw: 0.32 },
           { kind: 'pipe', x: -1.05, z: -3.05, yaw: 0.12 },
@@ -1194,7 +1251,7 @@
           for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2; const lg = solid(new T.CylinderGeometry(0.02, 0.025, 0.47, 6), pearDark, Math.cos(a) * 0.14, 0.235, Math.sin(a) * 0.14, root); lg.castShadow = false; }
           const body = new T.Group(); body.position.set(0, 0.5, 0); root.add(body);
           // legs: thighs forward, shins down, brass knees
-          [-1, 1].forEach((sd) => {
+          if (o.kind !== 'dulcimer') [-1, 1].forEach((sd) => {   // (the woman at the dulcimer has a skirt to the floor instead)
             solid(new T.CylinderGeometry(0.055, 0.06, 0.36, 10), pear, sd * 0.09, 0.04, 0.17, body).rotation.x = Math.PI / 2;
             solid(new T.SphereGeometry(0.06, 10, 8), brass, sd * 0.09, 0.04, 0.36, body);
             solid(new T.CylinderGeometry(0.045, 0.04, 0.44, 10), pear, sd * 0.09, -0.19, 0.38, body);
@@ -1210,9 +1267,24 @@
           // the head: pearwood, a brass mask with dark eyes, a little cap
           const head = new T.Group(); head.position.set(0, 0.7, 0); torso.add(head);
           const skull = solid(new T.SphereGeometry(0.11, 18, 14), pear, 0, 0, 0, head); skull.scale.set(0.9, 1.1, 0.95);
-          const mask = solid(new T.SphereGeometry(0.1, 18, 12, -Math.PI / 2 * 0.95, Math.PI * 0.95, 0.3, 1.9), maskMat, 0, -0.005, 0.025, head); mask.scale.set(0.92, 1.12, 0.95); mask.rotation.y = 0;
-          [-1, 1].forEach((sd) => { const eye = solid(new T.BoxGeometry(0.03, 0.008, 0.01), paint({ color: 0x0a0604 }), sd * 0.035, 0.02, 0.118, head); eye.castShadow = false; });
-          solid(new T.CylinderGeometry(0.075, 0.1, 0.05, 16), pearDark, 0, 0.11, 0, head);
+          // the painted face: a porcelain shell over the front of the head (centred on +z, the way the figure faces)
+          const lady = o.kind === 'dulcimer', FL = Math.PI * 0.85;
+          const face = solid(new T.SphereGeometry(0.1, 24, 16, Math.PI / 2 - FL / 2, FL, 0.35, 2.0), lady ? faceMats.lady : faceMats.man, 0, -0.005, 0.025, head); face.scale.set(0.92, 1.12, 0.95); face.castShadow = false;
+          solid(new T.TorusGeometry(0.075, 0.03, 8, 22), ruffMat, 0, -0.13, 0, head).rotation.x = Math.PI / 2;   // a white ruff at the neck
+          if (lady) {
+            // the woman at the dulcimer: dark hair drawn back into a knot, and a velvet skirt to the floor over her legs
+            const hair = solid(new T.SphereGeometry(0.108, 18, 12, Math.PI * 1.5 - 0.62 * Math.PI, 1.24 * Math.PI, 0, 2.15), hairMat, 0, 0.012, -0.004, head); hair.scale.set(0.95, 1.12, 0.98);
+            const crown = solid(new T.SphereGeometry(0.108, 18, 6, 0, Math.PI * 2, 0, 0.62), hairMat, 0, 0.012, -0.004, head); crown.scale.set(0.95, 1.12, 0.98);   // and over the crown, down to a hairline above the brow
+            solid(new T.SphereGeometry(0.052, 12, 10), hairMat, 0, 0.06, -0.1, head);
+            // (the profile runs from the hem up, so the lathe faces outwards)
+            const sk = [[0.001, -0.5], [0.3, -0.5], [0.3, -0.46], [0.29, -0.24], [0.26, 0], [0.2, 0.1], [0.001, 0.12]].map(([x, y]) => new T.Vector2(x, y));
+            const skirt = solid(new T.LatheGeometry(sk, 22), hatMat, 0, 0.02, 0.14, body); skirt.scale.set(1, 1, 1.25);
+          } else if (o.kind === 'lute') {
+            const beret = solid(new T.CylinderGeometry(0.13, 0.11, 0.04, 20), hatMat, 0.015, 0.1, -0.01, head); beret.rotation.z = -0.18;   // a velvet beret, worn aslant
+          } else {
+            solid(new T.CylinderGeometry(0.075, 0.1, 0.05, 16), hatMat, 0, 0.11, 0, head);
+            solid(new T.CylinderGeometry(0.085, 0.078, 0.07, 16), hatMat, 0, 0.165, 0, head);
+          }
           // the arms: shoulder and elbow pivots with brass balls, so they can play
           const arms = [-1, 1].map((sd) => {
             const sh = new T.Group(); sh.position.set(sd * 0.2, 0.42, 0); torso.add(sh);
@@ -2017,6 +2089,7 @@
         crankLetGo(true);
         clearTimeout(crankTeach.t);
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
+        songTimers.forEach(clearTimeout); songTimers = [];
         clearTimeout(rewardTimer);
         if (isDone()) grantGlyph();
         if (reward) reward.hide(true);
