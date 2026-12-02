@@ -7,7 +7,7 @@
 // - The cloud save (Supabase) and anything else outside the site are never touched.
 'use strict';
 // <offline-list> written by scripts/web/offline_list.py; do not edit by hand
-var VERSION = 'beb8c85aa488';  // 431 files, 78.0 MB
+var VERSION = '27a3bc914f96';  // 432 files, 78.1 MB
 var PRECACHE = [
   "./",
   "./assets/audio/stage/music/automaton_orchestra.mp3",
@@ -249,7 +249,6 @@ var PRECACHE = [
   "./assets/thumbnails/hall_of_mirrors_preview.webp",
   "./assets/thumbnails/kaleidoscope_lantern_preview.webp",
   "./assets/thumbnails/masks_gate_preview.webp",
-  "./assets/thumbnails/masks_gate_scene.webp",
   "./assets/thumbnails/midnight_calibration_preview.webp",
   "./assets/thumbnails/midnight_transit_preview.webp",
   "./assets/thumbnails/mirror_stage_preview.webp",
@@ -427,6 +426,8 @@ var PRECACHE = [
   "./hub/js/stations/s31b-bridge-memory.js",
   "./hub/js/stations/s52-fourth-door.js",
   "./hub/js/story-point.js",
+  "./hub/js/tester-answers-data.js",
+  "./hub/js/tester-answers.js",
   "./hub/js/tester-panel.js",
   "./hub/js/tower-frame.js",
   "./hub/js/wire-ceremony.js",
