@@ -96,6 +96,10 @@ def _watch_seal(fn):
 def install():
     """Load every builder and watch its text, its pastes and its seals."""
     import scripts.journal.build_entire_journal   # noqa: F401  (imports every sheet builder)
+    try:
+        import scripts.journal.build_tower_path   # noqa: F401  (Sheets 27-28)
+    except ImportError:
+        pass
     import scripts.journal.sheet_seal             # noqa: F401
     for name, mod in list(sys.modules.items()):
         if not name.startswith("scripts.journal.") or mod is None:
@@ -109,7 +113,13 @@ def install():
 def journal_sheets():
     install()
     from scripts.journal.build_entire_journal import JOURNAL_SHEETS
-    return JOURNAL_SHEETS
+    sheets = list(JOURNAL_SHEETS)
+    try:
+        from scripts.journal.build_tower_path import TOWER_SHEETS
+        sheets.extend(TOWER_SHEETS)
+    except ImportError:
+        pass
+    return sheets
 
 
 def _render(renderer):
@@ -271,7 +281,7 @@ def _overlay(canvas, drawing, hits, stem):
 
 def main():
     ap = argparse.ArgumentParser(description="Check the journal sheets before printing")
-    ap.add_argument("--sheets", default="1-26", help="a range such as 19-26, or a single sheet")
+    ap.add_argument("--sheets", default="1-28", help="a range such as 19-26 or 27-28, or a single sheet")
     args = ap.parse_args()
     lo, _, hi = args.sheets.partition("-")
     lo, hi = int(lo), int(hi or lo)
@@ -291,7 +301,7 @@ def main():
             if errors and not printed:
                 blocking += 1
     if blocking:
-        print("\n✗ %d faces of Sheets %d-26 need fixing before printing." % (blocking, FIRST_BLOCKING))
+        print("\n✗ %d faces of Sheets %d-%d need fixing before printing." % (blocking, max(FIRST_BLOCKING, lo), hi))
         sys.exit(1)
     print("\n✓ Nothing blocks the printing (Sheets 1-18 are printed already and only reported).")
 

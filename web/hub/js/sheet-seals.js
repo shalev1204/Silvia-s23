@@ -7,15 +7,23 @@
     // Loaded before hub-core.js, which asks it when it draws a card.
     window.EclipseSheetSeals = (function () {
       'use strict';
-      var SEALS = { 41: '9682e2b4', 42: null, 43: null, 44: null, 45: '77d1d1fa', 46: null, 47: null, 48: null };   // 45: the seal printed on “The Shadow Theatre” (A-11)
-      var FACE = { 41: '20A', 42: '20B', 43: '21B', 44: '22A', 45: '23A', 46: '24A', 47: '25A', 48: '26A' };
+      // 49: the seal printed on “The Cold Dome”, the first room of Tower I (journal/tower_seals.json)
+      var SEALS = { 41: '9682e2b4', 42: null, 43: null, 44: null, 45: '77d1d1fa', 46: null, 47: null, 48: null, 49: '99a901a7' };   // 45: the seal printed on “The Shadow Theatre” (A-11)
+      var FACE = { 41: '20A', 42: '20B', 43: '21B', 44: '22A', 45: '23A', 46: '24A', 47: '25A', 48: '26A', 49: '27A' };
       // The printed title of each face: the player never sees sheet numbers, only titles
       var TITLE = { 41: 'The Camera Obscura', 42: 'The Whispering Gallery', 43: 'The Automaton Orchestra', 44: 'The Fly Tower', 45: 'The Shadow Theatre',
-        46: 'The Hall of Mirrors', 47: 'The Kaleidoscope Lantern', 48: 'The Stage of the Mirror Speaker' };
+        46: 'The Hall of Mirrors', 47: 'The Kaleidoscope Lantern', 48: 'The Stage of the Mirror Speaker', 49: 'The Cold Dome' };
       function page(node) { return TITLE[node] ? 'the page “' + TITLE[node] + '”' : 'its page in your journal'; }
 
       function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-      function rooms() { return window.StageMirror ? window.StageMirror.stations : []; }
+      // Tower I (hub/../assets/js/tower-dome.js): its rooms follow the last room of Tower III, whose flag opens the chapter
+      var TOWER_I = [{ node: 49, room: 'The Cold Dome', flag: 'order_cold_dome_completed' }];
+      function towerRooms() {
+        var list = window.TowerDome && window.TowerDome.rooms ? window.TowerDome.rooms : TOWER_I;
+        return [{ node: 48, flag: 'order_mirror_stage_completed' }].concat(list);
+      }
+      function inTower(node) { return towerRooms().some(function (r) { return r.node === node; }) && node !== 48; }
+      function rooms(node) { return node && inTower(node) ? towerRooms() : (window.StageMirror ? window.StageMirror.stations : []); }
       // 32-bit FNV-1a, as sheet_seal.py: the Hub keeps only the hash of each code
       function hash(text) {
         var h = 0x811c9dc5;
@@ -31,7 +39,7 @@
       // The face whose seal the room at `node` is waiting for ('' when it needs none, has it, or it is not its turn)
       function missing(node) {
         if (!SEALS[node] || has(node)) return '';
-        var list = rooms(), i;
+        var list = rooms(node), i;
         for (i = 1; i < list.length; i++) if (list[i].node === node) break;
         if (i >= list.length || get(list[i - 1].flag) !== 'true' || get(list[i].flag) === 'true') return '';
         return FACE[node];
@@ -58,9 +66,18 @@
         } catch (e) {}
         var node = accept(code);
         var toast = function (msg) { if (typeof window.showDesertToast === 'function') window.showDesertToast(msg); };
-        if (!node) { toast('✦ This seal belongs to no door of Tower III ✦'); return; }
-        var st = rooms().filter(function (s) { return s.node === node; })[0];
-        toast('✦ The seal of ' + page(node) + ' turns in its lock: ' + (st ? st.room : 'a room of Tower III') + ' ✦');
+        if (!node) { toast('✦ This seal belongs to no door of the towers ✦'); return; }
+        var tower = inTower(node), where = tower ? 'a room of Tower I' : 'a room of Tower III';
+        var st = rooms(node).filter(function (s) { return s.node === node; })[0];
+        toast('✦ The seal of ' + page(node) + ' turns in its lock: ' + (st && st.room ? st.room : where) + ' ✦');
+        if (tower) {
+          // Tower I has its own map (the dome); it is shown only once the mirror of Tower III is whole
+          if (get('order_mirror_stage_completed') !== 'true') return;
+          if (typeof window.switchMapPath === 'function') { try { window.switchMapPath('peaks', false); } catch (e) {} }
+          // its card, as on the Stage Path: the toast has spoken, the door is hers to open
+          if (typeof window.selectMapNode === 'function') window.selectMapNode(node, true);
+          return;
+        }
         if (typeof window.switchMapPath === 'function' && get('order_oracle_horizon_completed') === 'true') window.switchMapPath('stage', false);
         if (typeof window.selectMapNode === 'function') window.selectMapNode(node, true);
       }

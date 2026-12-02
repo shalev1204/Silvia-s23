@@ -2172,7 +2172,7 @@
             status: 'THE GATE OPENED ✓',
             statusClass: 'status-done-badge',
             title: 'The Gate of a Thousand Masks · Tower III',
-            thumb: './assets/thumbnails/masks_gate_scene.webp',   // the engraving of the opened wall; it shows flaws, so only once she has solved the page
+            thumb,
             lore: 'Silvia found the six masks that tell the truth and spoke their word, and the wall of masks opened like a curtain. She gave three half-carved masks their missing halves, the way a mirror would, and the first piece of the mirror of Tower III was hers.',
             rewards: [
               { icon: '🪞', label: 'Fragment I', desc: 'Set in the mirror of Tower III' },

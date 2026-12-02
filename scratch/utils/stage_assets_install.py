@@ -32,6 +32,29 @@ def place_of(points, g):
     w = max((x1 - x0) / g[2], x1 - x0, (y1 - y0) / ratio)
     h = w * ratio
     return (min(x0, max(x1 - w, (x0 + x1) / 2 - g[0] * w)), min(y0, max(y1 - h, (y0 + y1) / 2 - g[1] * h)), w, h)
+# A close-up rebuilt from bands of itself, so that what the story says is in the fragment falls inside its shard: {N: [(from_y,
+# to_y), ...]} rows of mirror/glimpse_N.jpg stacked top to bottom (1024 rows in all; each seam is blended over 24 rows).
+# Fragment III is a wide triangle whose whole top edge is glass: the edge of a balcony runs along it, and the arch stands under
+# it at the right, as the loggia stands over the arches of the doors (S28 draws it so). Its photo has them the other way up.
+GLIMPSE_STACK = {3: [(660, 1012), (12, 708)]}
+
+
+def stacked(img, bands, seam=24):
+    out = Image.new("RGB", img.size)
+    y = 0
+    for k, (a, b) in enumerate(bands):
+        band = img.crop((0, a, img.width, b))
+        if k == 0:
+            out.paste(band, (0, 0))
+        else:   # the new band starts `seam` rows early and fades in over them
+            m = Image.new("L", band.size, 255); g = Image.linear_gradient("L").resize((img.width, seam))
+            m.paste(g, (0, 0))
+            y -= seam
+            out.paste(band, (0, y), m)
+        y += b - a
+    return out.crop((0, 0, img.width, min(img.height, y)))
+
+
 def glimpse_place(points):
     """Where a close-up (mirror/glimpse_N.jpg, square) lies for its fragment: centred on the shard and just covering it (the
     same sum as glimpseOf in stage-mirror.js)."""
@@ -68,6 +91,8 @@ def install_mirror():
         gp = os.path.join(SRC, "mirror/glimpse_%d.jpg" % (i + 1))
         if os.path.exists(gp):
             src_img = Image.open(gp).convert("RGB")
+            if i + 1 in GLIMPSE_STACK:
+                src_img = stacked(src_img, GLIMPSE_STACK[i + 1])
             src_img.resize((640, 640), Image.LANCZOS).save(os.path.join(WEB, "assets/stage/glimpse_%d.webp" % (i + 1)), "WEBP", quality=80, method=6)
             px, py, pw, ph = glimpse_place(sh["points"])
             close += 1
@@ -188,12 +213,38 @@ def install_pictures():
         print("✓ picture: assets/stage/%s.webp, %d KB" % (name, os.path.getsize(out) // 1024))
 
 
+def plain_masks(im):
+    """The masks plate came with four marked masks (a crack on 2, a tear on 7, a feather by 9, tassels on 12) that are not the
+    flaws of the printed page (2, 4, 5, 8, 10, 11). In the hall the twelve great masks are plain, the faces are only on paper:
+    so every mark is covered with a clean piece of the same column, one row of masks up or down (the folds run straight down)."""
+    src = im.copy()
+    def face(cx, cy, from_cy, rx=62, ry=84):
+        box = (cx - rx - 6, from_cy - ry - 6, cx + rx + 6, from_cy + ry + 6)
+        tile = src.crop(box)
+        m = Image.new("L", tile.size, 0); ImageDraw.Draw(m).ellipse((6, 6, tile.width - 7, tile.height - 7), fill=255)
+        im.paste(tile, (box[0], cy - ry - 6), m.filter(ImageFilter.GaussianBlur(3)))
+    def strip(x0, x1, s0, s1, d0):
+        tile = src.crop((x0, s0, x1, s1))
+        m = Image.new("L", tile.size, 0); ImageDraw.Draw(m).rectangle((4, 6, tile.width - 5, tile.height - 7), fill=255)
+        im.paste(tile, (x0, d0), m.filter(ImageFilter.GaussianBlur(3)))
+    face(625, 330, 517)                 # mask 2: the crack
+    face(910, 517, 330)                 # mask 7: the tear
+    strip(336, 400, 392, 612, 577)      # mask 9: the feather on the curtain at its left
+    face(455, 700, 517)                 #   and where its quill touched the face
+    strip(1000, 1031, 500, 640, 685)    # mask 12: the left tassel
+    strip(1137, 1172, 500, 645, 685)    #   the right tassel
+    face(1083, 700, 517)                #   and where the cords were tied
+    strip(343, 394, 400, 437, 770)      # the tip of the quill
+    strip(1028, 1046, 571, 610, 756)    # the end of the left cord
+    strip(1120, 1153, 573, 634, 758)    # the end of the right tassel
+    return im
+
+
 def install_scenes():
     """scenes/room_s2X_*.jpg -> the picture of each room (760 x 480 on the Quest Map card and the Field Journal) and
-    scenes/aurelia_note_blank.jpg -> web/assets/stage/aurelia_note.webp (the card the S22 reward writes her three words on).
-    The masks plate shows flaws on some masks, so it is a new file (masks_gate_scene.webp) used only once S20 is solved."""
+    scenes/aurelia_note_blank.jpg -> web/assets/stage/aurelia_note.webp (the card the S22 reward writes her three words on)."""
     thumbs = os.path.join(WEB, "assets/thumbnails")
-    for name, out in (("room_s20_masks_gate", "masks_gate_scene"), ("room_s21_camera_obscura", "camera_obscura_preview"),
+    for name, out in (("room_s20_masks_gate", "masks_gate_preview"), ("room_s21_camera_obscura", "camera_obscura_preview"),
                       ("room_s22_whispering_gallery", "whispering_gallery_preview")):
         path = os.path.join(SRC, "scenes", name + ".jpg")
         if not os.path.exists(path):
@@ -201,7 +252,10 @@ def install_scenes():
         if check_only:
             print("✓ scene: %s.jpg is there" % name); continue
         dst = os.path.join(thumbs, out + ".webp")
-        Image.open(path).convert("RGB").resize((760, 480), Image.LANCZOS).save(dst, "WEBP", quality=84, method=6)
+        im = Image.open(path).convert("RGB")
+        if name == "room_s20_masks_gate":
+            im = plain_masks(im)
+        im.resize((760, 480), Image.LANCZOS).save(dst, "WEBP", quality=84, method=6)
         print("✓ scene: assets/thumbnails/%s.webp, %d KB" % (out, os.path.getsize(dst) // 1024))
     path = os.path.join(SRC, "scenes/aurelia_note_blank.jpg")
     if os.path.exists(path) and not check_only:

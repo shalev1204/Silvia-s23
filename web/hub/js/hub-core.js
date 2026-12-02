@@ -3984,8 +3984,6 @@
         document.body.setAttribute('data-active-seeker', seeker);
         const stormDev = document.getElementById('storm-dev-controls');
         if (stormDev) stormDev.style.display = allowDev ? 'flex' : 'none';
-        const btnHeaderStormToggle = document.getElementById('btn-dev-storm-toggle-header');
-        if (btnHeaderStormToggle) btnHeaderStormToggle.style.display = allowDev ? 'inline-flex' : 'none';
         const testerPanel = document.getElementById('tester-panel');
         if (testerPanel) testerPanel.style.display = allowDev ? '' : 'none';
       }
@@ -12569,7 +12567,10 @@
             advanceTo(room.start);
           } else if (room && wireCurrentStep === room.start + 1) {
             if (localStorage.getItem(room.flag) !== 'true') {
-              showWaypointBar(room.name + (room.station ? ' · Station ' + room.station : '') + ' Awaits', room.awaits, wireCurrentStep);
+              // a room whose page carries a seal (the Cold Dome, hub/js/sheet-seals.js) asks for it first
+              const face = window.EclipseSheetSeals ? window.EclipseSheetSeals.missing(room.node) : '';
+              const awaits = face ? 'Its door opens with the seal printed on ' + window.EclipseSheetSeals.page(room.node) + ': scan it with your camera, then open the Peaks on the Quest Map.' : room.awaits;
+              showWaypointBar(room.name + (room.station ? ' · Station ' + room.station : '') + ' Awaits', awaits, wireCurrentStep);
               return;
             }
             advanceTo(room.start + 2);

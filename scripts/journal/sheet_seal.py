@@ -34,9 +34,12 @@ from scripts.journal.build_desert_games import GRAPHITE_COLOR, draw_sketchy_line
 
 HUB_URL = "https://the-eclipse-order.pages.dev/"
 CODES_FILE = os.path.join(PROJECT_ROOT, "journal", "stage_seals.json")
+TOWER_CODES_FILE = os.path.join(PROJECT_ROOT, "journal", "tower_seals.json")
 PREVIEW_DIR = os.path.join(PROJECT_ROOT, "journal", "seals")
 # game face -> node of its room in the Hub (Stations 21 to 28; Station 20 opened before the seals; 20B, 21B, 22A, 24A, 25A, and 26A use alternative creative methods)
-FACES = {"20A": 41, "23A": 45}
+STAGE_FACES = {"20A": 41, "23A": 45}
+TOWER_FACES = {"27A": 49}
+FACES = {**STAGE_FACES, **TOWER_FACES}
 
 
 def fnv1a(text):
@@ -48,23 +51,35 @@ def fnv1a(text):
     return format(h, "08x")
 
 
-def codes():
-    """The code of every face, made once (A-Z only, Rule 10) and kept in journal/stage_seals.json."""
+def _load_or_init_codes(path, face_map, include_hash=False):
     data = {}
-    if os.path.exists(CODES_FILE):
-        with open(CODES_FILE, encoding="utf-8") as f:
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
     changed = False
-    for face, node in FACES.items():
+    for face, node in face_map.items():
         if face not in data:
-            data[face] = {"node": node, "code": "".join(secrets.choice(string.ascii_uppercase) for _ in range(8))}
+            entry = {"node": node, "code": "".join(secrets.choice(string.ascii_uppercase) for _ in range(8))}
+            if include_hash:
+                entry["hash"] = fnv1a(entry["code"])
+            data[face] = entry
+            changed = True
+        elif include_hash and "hash" not in data[face]:
+            data[face]["hash"] = fnv1a(data[face]["code"])
             changed = True
     if changed:
-        os.makedirs(os.path.dirname(CODES_FILE), exist_ok=True)
-        with open(CODES_FILE, "w", encoding="utf-8") as f:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
             f.write("\n")
     return data
+
+
+def codes():
+    """The code of every face, made once (A-Z only, Rule 10) and kept in stage_seals.json / tower_seals.json."""
+    stage_data = _load_or_init_codes(CODES_FILE, STAGE_FACES, include_hash=False)
+    tower_data = _load_or_init_codes(TOWER_CODES_FILE, TOWER_FACES, include_hash=True)
+    return {**stage_data, **tower_data}
 
 
 def seal_url(face):
