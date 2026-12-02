@@ -2280,6 +2280,7 @@
         pos: () => pos.slice(), moveTo, listen: listenHere, strike, playing: () => playing, entered: () => entered.slice(),
         clarity, atFocus, tune: TUNE.slice(), mirror: MIRROR.slice(), listenAt: listenAt.slice(), raidersAt: raidersAt.slice(),
         gfx: () => W,
+        camShots: () => ({ open: openingShots(), close: [], phases: { hall: shotFor('hall'), east: shotFor('east'), niche: shotFor('niche'), bells: shotFor('bells') } }),
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
         showReward: () => showReward(), rewardOpen: () => !!(reward && reward.isOpen()),
         world: () => {

@@ -2173,6 +2173,7 @@
         playing: () => !!playing, heard, done: isDone, original: ORIGINAL.slice(), mirror: MIRROR.slice(), notes: NOTES.slice(),
         bolts: () => (playing ? playing.released : isDone() ? 6 : 0),
         gfx: () => W,
+        camShots: () => ({ open: openingShots(), close: closingShots(), phases: { drum: shotFor('drum'), room: shotFor('room') } }),
         // the crank: where its wheel and its grip lie on the screen (for real pointer events), and how far the drum has turned
         crank: () => {
           const u = crank.ui;

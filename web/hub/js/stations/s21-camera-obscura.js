@@ -1828,6 +1828,7 @@
         angle: () => angle, sharp, setAngle, pick, found, fails, target: CITY.target,
         places: () => CITY.places.map((p) => ({ id: p.id, change: p.change, box: p.box })),
         gfx: () => G,
+        camShots: () => ({ open: openingShots(), close: [], phases: { wall: shotFor('wall'), end: shotFor('end') } }),
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
         showReward: () => showReward(), rewardOpen: () => !!(reward && reward.isOpen()),
         world: () => {

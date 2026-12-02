@@ -1632,7 +1632,7 @@
         } catch (e) { fx = null; }
 
         return { T, renderer, scene, camera, lowPower, sky, lit, air, banners, mist, fogIn: new T.Color(0x07050e), fogOut: new T.Color(NIGHT), outK: -1,
-          halves, poseMasks, poseGreat, great, lanterns, inst, stations, candles, corLights, braziers, niche, shard, shardGlow, shardLight,
+          halves, poseMasks, poseGreat, great, lanterns, inst, stations, candles, corLights, braziers, niche, shard, shardGlow, shardLight, groundAt,
           speaker, signLine, H: HM, hermes: HM && HM.hermes, aurelia, lampLight, fx, dust, dustAcc: 0, gateOpen: 0, turning: false,
           hMove: null, aMove: null, spot: null, cam: { yaw: 0, pitch: 0, dist: 1, tYaw: 0, tPitch: 0, tDist: 1, p: null, l: null } };
       }
@@ -1714,17 +1714,31 @@
         if (isDone() && !revealed && !turning(now)) return 'end';
         return 'mask';
       }
-      function shotFor(ph) {
+      function shotFor(ph, idx) {
         if (ph === 'gate') return { p: [0.9, 2.2, 11.2], l: [0, 2.9, 0] };
         if (ph === 'open') return { p: [0.3, 2.2, 9.6], l: [0, 2.3, -2] };
         if (ph === 'end') return { p: [0.75, 1.72, COR_END + 5.0], l: [0.2, 1.45, COR_END] };
         // the mask sits left of centre: the pane of glass stands on the right of the picture
-        const z = STATION_Z[camIdx()], narrow = el.stage && el.stage.clientWidth < 700;
-        return narrow ? { p: [0, 1.7, z + 3.0], l: [0, 1.75, z] } : { p: [1.0, 1.72, z + 3.2], l: [0.62, 1.5, z] };
+        const z = STATION_Z[idx === undefined ? camIdx() : idx], narrow = el.stage && el.stage.clientWidth < 700;
+        // (on a narrow screen a little right of the middle: straight down the middle the eye stood in Aurelia's hood)
+        return narrow ? { p: [0.65, 1.72, z + 3.0], l: [0.1, 1.74, z] } : { p: [1.0, 1.72, z + 3.2], l: [0.62, 1.5, z] };
+      }
+      // Where her drag and her wheel may take the eye: above the plateau, and in the corridor between its walls, boards and
+      // ceiling. (Dragged down and wheeled out from the gate, the eye used to sink under the plateau and look up through it.)
+      const COR_IN = -0.75, COR_X = COR_W / 2 - 0.32, COR_LOW = 0.4, COR_TOP = COR_H - 0.35, OUT_LOW = 0.5;
+      const floorAt = (x, z) => (z < -0.05 && Math.abs(x) < 6.5 ? 0 : G.groundAt(x, z));   // the tower's boards, or the land
+      const camRoom = (ph) => (ph === 'mask' || ph === 'end' ? 'corridor' : 'plateau');
+      // how far she may turn, tilt and wheel the eye: wide on the plateau; in the corridor, narrow enough that the eye stays
+      // with the mask and never ends up in Hermes's or Aurelia's shoulder (they stand on its left: it turns little that way)
+      const camLimits = () => (camRoom(view.phase) === 'corridor'
+        ? { yLo: -0.08, yHi: 0.26, pLo: -0.2, pHi: 0.3, dLo: 0.8, dHi: 1.2 } : { yLo: -0.6, yHi: 0.6, pLo: -0.3, pHi: 0.4, dLo: 0.6, dHi: 1.6 });
+      function camFits(p, room) {
+        if (room === 'corridor') return Math.abs(p[0]) <= COR_X && p[1] >= COR_LOW && p[1] <= COR_TOP && p[2] <= COR_IN;
+        return p[1] >= floorAt(p[0], p[2]) + OUT_LOW;
       }
       function placeCamera(dt, now, snap) {
         const cam = G.camera, c = G.cam;
-        let p, l;
+        let p, l, room = null;
         const cf = cine && cine.active ? cine.frame(dt) : null;
         if (cf) { p = cf.p; l = cf.l; snap = true; }
         else {
@@ -1735,14 +1749,34 @@
           const s = shotFor(ph);
           const ox = s.p[0] - s.l[0], oy = s.p[1] - s.l[1], oz = s.p[2] - s.l[2];
           const d0 = Math.hypot(ox, oy, oz), yaw0 = Math.atan2(ox, oz), pit0 = Math.asin(oy / d0);
-          const yaw = yaw0 + c.yaw, pit = clamp(pit0 + c.pitch, -0.5, 1.1), d = d0 * c.dist;
-          p = [s.l[0] + Math.sin(yaw) * Math.cos(pit) * d, s.l[1] + Math.sin(pit) * d, s.l[2] + Math.cos(yaw) * Math.cos(pit) * d];
+          const yaw = yaw0 + c.yaw, d = d0 * c.dist;
+          let pit = clamp(pit0 + c.pitch, -0.5, 1.1);
+          const at = (pt, dd) => [s.l[0] + Math.sin(yaw) * Math.cos(pt) * dd, s.l[1] + Math.sin(pt) * dd, s.l[2] + Math.cos(yaw) * Math.cos(pt) * dd];
+          room = camRoom(ph);
+          p = at(pit, d);
+          if (!camFits(p, room)) {
+            // outside, the eye rises over the ground and keeps its distance; in the corridor (or if rising is not enough) it comes nearer
+            if (room === 'plateau' && camFits(at(1.1, d), room)) {
+              let lo = pit, hi = 1.1;
+              for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (camFits(at(m, d), room)) hi = m; else lo = m; }
+              pit = hi; p = at(pit, d);
+            } else {
+              let lo = 0, hi = d;
+              for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (camFits(at(pit, m), room)) lo = m; else hi = m; }
+              p = at(pit, lo);
+            }
+          }
           l = s.l.slice();
         }
         if (!c.p || snap) { c.p = p.slice(); c.l = l.slice(); }
         else {
           const k = 1 - Math.exp(-dt * 1.9);
           for (let i = 0; i < 3; i++) { c.p[i] += (p[i] - c.p[i]) * k; c.l[i] += (l[i] - c.l[i]) * k; }
+          // and on its way from one shot to the next the eye never dips under the ground, nor through a wall of the corridor
+          if (room) {
+            c.p[1] = Math.max(c.p[1], floorAt(c.p[0], c.p[2]) + (c.p[2] < COR_IN ? COR_LOW : OUT_LOW));
+            if (c.p[2] < COR_IN) { c.p[0] = clamp(c.p[0], -COR_X, COR_X); c.p[1] = Math.min(c.p[1], COR_TOP); }
+          }
         }
         cam.position.set(c.p[0], c.p[1], c.p[2]);
         cam.lookAt(c.l[0], c.l[1], c.l[2]);
@@ -1763,13 +1797,14 @@
         c.addEventListener('pointerdown', (e) => { pt.down = true; pt.x = e.clientX; pt.y = e.clientY; try { c.setPointerCapture(e.pointerId); } catch (err) {} });
         c.addEventListener('pointermove', (e) => {
           if (!pt.down || !G) return;
-          G.cam.tYaw = clamp(G.cam.tYaw - (e.clientX - pt.x) * 0.003, -0.6, 0.6);
-          G.cam.tPitch = clamp(G.cam.tPitch + (e.clientY - pt.y) * 0.003, -0.3, 0.4);
+          const lim = camLimits();
+          G.cam.tYaw = clamp(G.cam.tYaw - (e.clientX - pt.x) * 0.003, lim.yLo, lim.yHi);
+          G.cam.tPitch = clamp(G.cam.tPitch + (e.clientY - pt.y) * 0.003, lim.pLo, lim.pHi);
           pt.x = e.clientX; pt.y = e.clientY;
         });
         const up = () => { pt.down = false; };
         c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-        c.addEventListener('wheel', (e) => { if (!G) return; e.preventDefault(); G.cam.tDist = clamp(G.cam.tDist * Math.exp(e.deltaY * 0.0012), 0.6, 1.6); }, { passive: false });
+        c.addEventListener('wheel', (e) => { if (!G) return; e.preventDefault(); const lim = camLimits(); G.cam.tDist = clamp(G.cam.tDist * Math.exp(e.deltaY * 0.0012), lim.dLo, lim.dHi); }, { passive: false });
       }
 
       // ---- The frame ----
@@ -2224,6 +2259,8 @@
         judge: () => judge(MASKS[maskIdx()]),
         lit: () => { const L = litNow(); return { whole: L.whole.slice(), share: L.flags.map((on) => +(on.reduce((n, v) => n + v, 0) / on.length).toFixed(2)) }; },
         gfx: () => G,
+        // every place the camera can stand: the films, and each resting shot (for the camera probe)
+        camShots: () => ({ open: openingShots(), close: endingShots(), phases: { gate: shotFor('gate'), open: shotFor('open'), end: shotFor('end'), mask0: shotFor('mask', 0), mask1: shotFor('mask', 1), mask2: shotFor('mask', 2) } }),
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
         showReward: () => showReward(), rewardOpen: () => rewardOpen(),
         // the Gilded Feather: its state, whether her ink is gold, and the colours the corridor's whole masks were painted with
