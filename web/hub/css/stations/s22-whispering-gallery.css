@@ -77,7 +77,7 @@
     .gallery-reward .rw-note { position: relative; margin: 6px auto 10px; max-width: 300px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); transform: rotate(-1.6deg); }
     .gallery-reward .rw-note img { display: block; width: 100%; height: auto; border-radius: 3px; }
     .gallery-reward .rw-note figcaption { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8% 12%; text-align: center; }
-    .gallery-reward .rw-note figcaption span { font: italic 600 1.55rem/1.2 'Cormorant Garamond', 'EB Garamond', serif; color: #3a2414; text-shadow: 0 0 1px rgba(58, 36, 20, 0.35); transform: rotate(-1.2deg); }
+    .gallery-reward .rw-note figcaption span { font: italic 600 1.55rem/1.2 'EB Garamond', Georgia, serif; color: #3a2414; text-shadow: 0 0 1px rgba(58, 36, 20, 0.35); transform: rotate(-1.2deg); }
     .chasm3d-reward.is-on .rw-note { animation: chasm-rise 0.6s ease var(--t) both; }
     .gallery-rw-label { paint-order: stroke; stroke: #f4ecde; stroke-width: 2.6px; stroke-linejoin: round; }
     .gallery-rw-thread { fill: none; stroke: #c9962f; stroke-width: 1.1; stroke-linecap: round; opacity: 0.6; }

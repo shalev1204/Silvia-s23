@@ -83,7 +83,7 @@
       background: linear-gradient(180deg, rgba(36, 22, 12, 0.6), rgba(18, 10, 6, 0.75));
     }
     #modal-mirror-stage .mstage-liturgy-title { margin-bottom: 6px; font-family: 'Cinzel', serif; font-size: 0.78rem; letter-spacing: 0.08em; color: #d4a853; text-align: center; }
-    #modal-mirror-stage .mstage-liturgy-lines { margin: 0; padding-left: 1.9em; list-style: upper-roman; font-family: 'IM Fell English', Georgia, serif; font-style: italic; font-size: 0.9rem; line-height: 1.45; color: #efe2c4; }
+    #modal-mirror-stage .mstage-liturgy-lines { margin: 0; padding-left: 1.9em; list-style: upper-roman; font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 0.9rem; line-height: 1.45; color: #efe2c4; }
     #modal-mirror-stage .mstage-liturgy-lines li { margin: 1px 0; padding-left: 2px; }
     #modal-mirror-stage .mstage-liturgy-lines li::marker { font-family: 'Cinzel', serif; font-style: normal; font-size: 0.72rem; color: #b8955a; }
     #modal-mirror-stage .mstage-liturgy-lines li.is-veiled { color: rgba(214, 196, 160, 0.3); letter-spacing: 0.3em; }

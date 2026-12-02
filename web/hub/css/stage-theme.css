@@ -1,7 +1,7 @@
 /* The look of Tower III, the Stage Path (decided by the Operator, 01-12-2026): a playhouse, not the desert.
    Crimson velvet (#1a0609 → #3b0d16) and mirror silver (#c9ced8 → #eef1f6) instead of sand and gold; ivory text (#f4ead8);
-   the warm limelight (#ffe7b0) only on what shines. A playbill's type: titles in Playfair Display SC, what is told in
-   Cormorant Garamond italic, what she must do in Inter. The frame is a proscenium: a silver fillet with corner brackets,
+   the warm limelight (#ffe7b0) only on what shines. The type is the game's own (Operator, 02-12-2026): titles in Cinzel,
+   what is told in EB Garamond italic, what she must do in Inter. The frame is a proscenium: a silver fillet with corner brackets,
    a small velvet valance under the title, dim footlights along the foot, and buttons like bevelled mirror tiles.
    Scope: the nine rooms (.is-stage-frame:not(#_): the class stage-frame.js gives them, with an id's weight so the theme
    outranks each room's own #modal-… rules), the shared screens while a room is open
@@ -12,12 +12,12 @@
 /* ================================================================== 0 · the translation of the nine rooms' own stylesheets (generated) */
 /* · s20-masks-gate.css */
 .is-stage-frame:not(#_) .masks-canvas { border: 1px solid rgba(141, 148, 162, 0.45); }
-.is-stage-frame:not(#_) .masks-fragment-name { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+.is-stage-frame:not(#_) .masks-fragment-name { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
 /* · s20b-masks-3d.css */
 #modal-masks-gate.is-stage-frame .masks3d-glass { border: 1.5px solid rgba(201, 206, 216, 0.6); }
 #modal-masks-gate.is-stage-frame .monolith-feedback { color: #c9ced8; }
 #modal-masks-gate.is-stage-frame .masks-draw-lead { color: #e2e6ed; }
-#modal-masks-gate.is-stage-frame .masks-draw-count { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-masks-gate.is-stage-frame .masks-draw-count { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
 #modal-masks-gate.is-stage-frame .masks-word-dock { border-top: 1.5px solid rgba(141, 148, 162, 0.5); }
 @media (prefers-reduced-motion: reduce) {
 #modal-masks-gate.is-stage-frame .masks-hm.is-new:not(.is-held) .masks-hm-lens { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6), 0 0 0 5px rgba(201, 206, 216, 0.4); }
@@ -68,7 +68,7 @@
 .is-stage-frame:not(#_) .camera-lens-wayhead { fill: #e2e6ed; }
 .is-stage-frame:not(#_) .camera-lens-touch { fill: rgba(238, 241, 246, 0.5); }
 .is-stage-frame:not(#_) .camera-lens-ripple { stroke: rgba(238, 241, 246, 0.7); }
-#modal-camera-obscura.is-stage-frame .camera3d-lens-tip { border: 1px solid rgba(141, 148, 162, 0.45); color: #c9ced8; font-family: 'Playfair Display SC', serif; }
+#modal-camera-obscura.is-stage-frame .camera3d-lens-tip { border: 1px solid rgba(141, 148, 162, 0.45); color: #c9ced8; font-family: 'Cinzel', Georgia, serif; }
 /* · s22-whispering-gallery.css */
 .is-stage-frame:not(#_) .gallery-sound { color: #b8beca; }
 .is-stage-frame:not(#_) .gallery-hall { border: 1px solid rgba(141, 148, 162, 0.45); }
@@ -90,28 +90,28 @@
 .is-stage-frame:not(#_) .gallery-bell.is-ringing svg { fill: #c9ced8; }
 .is-stage-frame:not(#_) .gallery-played-dot { border: 1px dashed rgba(141, 148, 162, 0.6); }
 .is-stage-frame:not(#_) .gallery-played-dot.is-on { border-color: #c9ced8; background: #c9ced8; }
-.is-stage-frame:not(#_) .gallery-heard-label { font-family: 'Playfair Display SC', serif; color: #b8beca; }
-.is-stage-frame:not(#_) .gallery-heard-note { font: 700 0.8rem 'Playfair Display SC', serif; color: rgba(141, 148, 162, 0.6); border: 1px dashed rgba(141, 148, 162, 0.45); }
+.is-stage-frame:not(#_) .gallery-heard-label { font-family: 'Cinzel', Georgia, serif; color: #b8beca; }
+.is-stage-frame:not(#_) .gallery-heard-note { font: 700 0.8rem 'Cinzel', Georgia, serif; color: rgba(141, 148, 162, 0.6); border: 1px dashed rgba(141, 148, 162, 0.45); }
 .is-stage-frame:not(#_) .gallery-heard-note.is-on { color: #24080e; }
-.is-stage-frame:not(#_) .gallery-reward .rw-note figcaption span { font: italic 600 1.55rem/1.2 'Cormorant Garamond', 'Cormorant Garamond', serif; color: #24080e; text-shadow: 0 0 1px rgba(36, 8, 14, 0.35); }
+.is-stage-frame:not(#_) .gallery-reward .rw-note figcaption span { font: italic 600 1.55rem/1.2 'EB Garamond', Georgia, serif; color: #24080e; text-shadow: 0 0 1px rgba(36, 8, 14, 0.35); }
 .is-stage-frame:not(#_) .gallery-rw-thread { stroke: #8d94a2; }
 /* · s22b-gallery-3d.css */
 #modal-whispering-gallery.is-stage-frame .gallery3d-map { border: 1px solid rgba(141, 148, 162, 0.45); }
 #modal-whispering-gallery.is-stage-frame .gallery-where { color: #e2e6ed; }
 #modal-whispering-gallery.is-stage-frame .gallery-listen { color: #c9ced8; border-color: rgba(201, 206, 216, 0.55); }
 #modal-whispering-gallery.is-stage-frame .gallery-bells-card { border: 1px solid rgba(141, 148, 162, 0.4); }
-#modal-whispering-gallery.is-stage-frame .gallery-bells-title { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-whispering-gallery.is-stage-frame .gallery-bells-title { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
 #modal-whispering-gallery.is-stage-frame .monolith-feedback { color: #c9ced8; }
 #modal-whispering-gallery.is-stage-frame .gallery-letter-note { color: #e2e6ed; }
-#modal-whispering-gallery.is-stage-frame .gallery3d-listen { border: 1px solid rgba(201, 206, 216, 0.75); color: #c9ced8; font-family: 'Playfair Display SC', serif; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 14px rgba(201, 206, 216, 0.18); }
+#modal-whispering-gallery.is-stage-frame .gallery3d-listen { border: 1px solid rgba(201, 206, 216, 0.75); color: #c9ced8; font-family: 'Cinzel', Georgia, serif; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 14px rgba(201, 206, 216, 0.18); }
 #modal-whispering-gallery.is-stage-frame .gallery3d-listen:hover { background: rgba(36, 8, 14, 0.95); }
 #modal-whispering-gallery.is-stage-frame .gallery3d-listen:focus-visible { outline: 3px solid #c9ced8; }
 #modal-whispering-gallery.is-stage-frame .gallery3d-ghost svg { fill: rgba(238, 241, 246, 0.94); stroke: #24080e; }
 #modal-whispering-gallery.is-stage-frame .gallery3d-ghost i { border: 2px solid rgba(201, 206, 216, 0.95); background: rgba(201, 206, 216, 0.16); }
-#modal-whispering-gallery.is-stage-frame .gallery3d-ghost b { border: 1px solid rgba(141, 148, 162, 0.45); color: #c9ced8; font-family: 'Playfair Display SC', serif; }
-#modal-whispering-gallery.is-stage-frame .gallery3d-word { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; }
+#modal-whispering-gallery.is-stage-frame .gallery3d-ghost b { border: 1px solid rgba(141, 148, 162, 0.45); color: #c9ced8; font-family: 'Cinzel', Georgia, serif; }
+#modal-whispering-gallery.is-stage-frame .gallery3d-word { font-family: 'EB Garamond', Georgia, serif; }
 #modal-whispering-gallery.is-stage-frame .gallery3d-word.is-clear { color: #c9ced8; text-shadow: 0 0 10px rgba(201, 206, 216, 0.8), 0 1px 2px rgba(0, 0, 0, 0.9); }
-#modal-whispering-gallery.is-stage-frame .gallery3d-bellnums b { font-family: 'Playfair Display SC', serif; color: #24080e; background: #c9ced8; border: 1px solid #eef1f6; box-shadow: 0 0 14px rgba(201, 206, 216, 0.85), 0 2px 6px rgba(0, 0, 0, 0.6); }
+#modal-whispering-gallery.is-stage-frame .gallery3d-bellnums b { font-family: 'Cinzel', Georgia, serif; color: #24080e; background: #c9ced8; border: 1px solid #eef1f6; box-shadow: 0 0 14px rgba(201, 206, 216, 0.85), 0 2px 6px rgba(0, 0, 0, 0.6); }
 #modal-whispering-gallery.is-stage-frame .gallery-bell-dock { border-top: 1.5px solid rgba(141, 148, 162, 0.5); }
 /* · s23-automaton-orchestra.css */
 #modal-automaton-orchestra.is-stage-frame .orchestra-lead { color: #e2e6ed; }
@@ -119,10 +119,10 @@
 #modal-automaton-orchestra.is-stage-frame .monolith-feedback { color: #c9ced8; }
 #modal-automaton-orchestra.is-stage-frame #btn-orchestra-listen { color: #c9ced8; border-color: rgba(201, 206, 216, 0.55); }
 #modal-automaton-orchestra.is-stage-frame .orchestra-drum-wrap { border: 1px solid rgba(141, 148, 162, 0.45); background: linear-gradient(180deg, rgba(59, 13, 22, 0.55), rgba(20, 4, 7, 0.75)); }
-#modal-automaton-orchestra.is-stage-frame .orchestra-drum-title { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
-#modal-automaton-orchestra.is-stage-frame .orch-grid-head span { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
+#modal-automaton-orchestra.is-stage-frame .orchestra-drum-title { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
+#modal-automaton-orchestra.is-stage-frame .orch-grid-head span { font-family: 'Cinzel', Georgia, serif; color: #8d94a2; }
 #modal-automaton-orchestra.is-stage-frame .orch-rim { color: #7a1f33 !important; }
-#modal-automaton-orchestra.is-stage-frame .orch-letter { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-automaton-orchestra.is-stage-frame .orch-letter { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
 #modal-automaton-orchestra.is-stage-frame .orch-cell { background:
         linear-gradient(90deg, transparent calc(50% - 0.5px), rgba(201, 206, 216, 0.12) calc(50% - 0.5px), rgba(201, 206, 216, 0.12) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
         radial-gradient(circle at 50% 50%, #1a0e06 0 4px, rgba(0, 0, 0, 0) 5px),
@@ -138,96 +138,97 @@
 /* · s23b-orchestra-3d.css */
 #modal-automaton-orchestra.is-stage-frame .game-radio { border-color: rgba(141, 148, 162, 0.55); }
 #modal-automaton-orchestra.is-stage-frame .orch3d-bolts { border: 1px solid rgba(141, 148, 162, 0.45); }
-#modal-automaton-orchestra.is-stage-frame .orch3d-bolts-label { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
+#modal-automaton-orchestra.is-stage-frame .orch3d-bolts-label { font-family: 'Cinzel', Georgia, serif; color: #8d94a2; }
 #modal-automaton-orchestra.is-stage-frame .orch3d-bolts-row b { border: 1px solid rgba(141, 148, 162, 0.5); }
 #modal-automaton-orchestra.is-stage-frame .orch3d-bolts-row b.is-on { background: linear-gradient(180deg, #e2e6ed, #b8beca); box-shadow: 0 0 8px rgba(201, 206, 216, 0.8); }
 #modal-automaton-orchestra.is-stage-frame .orch3d-score { border: 1px solid rgba(141, 148, 162, 0.45); }
-#modal-automaton-orchestra.is-stage-frame .orch3d-score-label { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
-#modal-automaton-orchestra.is-stage-frame .orch3d-score-row small { font-family: 'Playfair Display SC', serif; }
-#modal-automaton-orchestra.is-stage-frame .orch3d-score-row b { font-family: 'Playfair Display SC', serif; color: #5a1626; border: 1px solid rgba(141, 148, 162, 0.3); }
+#modal-automaton-orchestra.is-stage-frame .orch3d-score-label { font-family: 'Cinzel', Georgia, serif; color: #8d94a2; }
+#modal-automaton-orchestra.is-stage-frame .orch3d-score-row small { font-family: 'Cinzel', Georgia, serif; }
+#modal-automaton-orchestra.is-stage-frame .orch3d-score-row b { font-family: 'Cinzel', Georgia, serif; color: #5a1626; border: 1px solid rgba(141, 148, 162, 0.3); }
 #modal-automaton-orchestra.is-stage-frame .orch3d-score-row i.is-on b { color: #24080e; background: radial-gradient(circle at 36% 30%, #e2e6ed, #c9ced8 70%); }
-#modal-automaton-orchestra.is-stage-frame .om-n { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; background: radial-gradient(circle at 36% 30%, #3b0d16, #24080e 72%); border: 1px solid rgba(201, 206, 216, 0.75); }
+#modal-automaton-orchestra.is-stage-frame .om-n { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; background: radial-gradient(circle at 36% 30%, #3b0d16, #24080e 72%); border: 1px solid rgba(201, 206, 216, 0.75); }
 #modal-automaton-orchestra.is-stage-frame .om-n.is-hot { color: #24080e; background: radial-gradient(circle at 36% 30%, #e2e6ed, #c9ced8 70%); box-shadow: 0 0 0 2px rgba(226, 230, 237, 0.5), 0 0 14px rgba(201, 206, 216, 0.9); }
-#modal-automaton-orchestra.is-stage-frame .om-rim { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; }
+#modal-automaton-orchestra.is-stage-frame .om-rim { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
 #modal-automaton-orchestra.is-stage-frame .orch-crank { color: #e2e6ed; }
 #modal-automaton-orchestra.is-stage-frame .orch-crank:focus-visible { outline: 3px solid #c9ced8; }
 #modal-automaton-orchestra.is-stage-frame .oc-arc { stroke: #e2e6ed; }
 #modal-automaton-orchestra.is-stage-frame .oc-head { fill: #e2e6ed; }
 #modal-automaton-orchestra.is-stage-frame .orch-crank-ghost path { fill: rgba(238, 241, 246, 0.92); stroke: rgba(36, 8, 14, 0.9); }
-#modal-automaton-orchestra.is-stage-frame .orch-crank-tag { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; border: 1px solid rgba(141, 148, 162, 0.45); }
+#modal-automaton-orchestra.is-stage-frame .orch-crank-tag { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; border: 1px solid rgba(141, 148, 162, 0.45); }
 /* · s24-fly-tower.css */
 #modal-fly-tower.is-stage-frame .monolith-feedback { color: #c9ced8; }
 #modal-fly-tower.is-stage-frame .fly-clock-card { border: 1px solid rgba(141, 148, 162, 0.38); }
 #modal-fly-tower.is-stage-frame .fly-clock-text { color: #e2e6ed; }
 #modal-fly-tower.is-stage-frame .fly-calm-btn[aria-pressed="true"] { color: #c9ced8; border-color: rgba(201, 206, 216, 0.6); background: rgba(59, 13, 22, 0.45); }
 #modal-fly-tower.is-stage-frame .fly-reading { background: radial-gradient(ellipse at 50% 0%, rgba(90, 22, 38, 0.35), rgba(16, 10, 6, 0.6) 70%); border: 1px solid rgba(141, 148, 162, 0.35); }
-#modal-fly-tower.is-stage-frame .fly-reading-num { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; }
-#modal-fly-tower.is-stage-frame .fly-reading-state { font-family: 'Cormorant Garamond', serif; color: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fly-reading-num { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fly-reading-state { font-family: 'EB Garamond', Georgia, serif; color: #c9ced8; }
 #modal-fly-tower.is-stage-frame .fly-step.is-settling .fly-reading { border-color: rgba(201, 206, 216, 0.75); box-shadow: 0 0 16px rgba(201, 206, 216, 0.35); }
 #modal-fly-tower.is-stage-frame .fly-add b { color: #c9ced8; }
-#modal-fly-tower.is-stage-frame .fly-add em { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fly-add em { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
 #modal-fly-tower.is-stage-frame .fly-load { border: 1px dashed rgba(141, 148, 162, 0.4); }
 #modal-fly-tower.is-stage-frame .fly-load-empty { color: #8d94a2; }
-#modal-fly-tower.is-stage-frame .fly-chip { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; }
+#modal-fly-tower.is-stage-frame .fly-chip { font-family: 'Cinzel', Georgia, serif; }
 #modal-fly-tower.is-stage-frame .fly-chip.is-sack { color: #24080e; background: linear-gradient(180deg, #c9ced8, #8d94a2); border: 1px solid #5a1626; }
 #modal-fly-tower.is-stage-frame .fly-chip:hover, #modal-fly-tower.is-stage-frame .fly-chip:focus-visible { box-shadow: 0 0 0 2px rgba(201, 206, 216, 0.6); }
 #modal-fly-tower.is-stage-frame .fly-load-total { color: #e2e6ed; }
-#modal-fly-tower.is-stage-frame .fly-load-total b { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fly-load-total b { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
 #modal-fly-tower.is-stage-frame .fly-load-total span { color: #8d94a2; }
 /* · s24b-fly-3d.css */
 #modal-fly-tower.is-stage-frame .fly3d-clock { border: 1px solid rgba(141, 148, 162, 0.45); }
-#modal-fly-tower.is-stage-frame .fly3d-clock-label { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fly3d-clock-label { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
 #modal-fly-tower.is-stage-frame .fly3d-lines i { background: linear-gradient(180deg, #c9ced8, #7a1f33); box-shadow: 0 0 6px rgba(201, 206, 216, 0.4); }
 #modal-fly-tower.is-stage-frame .fly3d-lines i.is-cut { background: #5a1626; }
+#modal-fly-tower.is-stage-frame .fly3d-lines i.is-next { background: linear-gradient(180deg, #ffe7b0, #e0682e); box-shadow: 0 0 9px rgba(255, 140, 70, 0.85); }
 #modal-fly-tower.is-stage-frame .fly3d-next i { background: linear-gradient(90deg, #8d94a2, #b8beca); }
 #modal-fly-tower.is-stage-frame .fm-dial { border: 1px solid rgba(201, 206, 216, 0.8); }
-#modal-fly-tower.is-stage-frame .fm-dial b { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #e2e6ed; }
-#modal-fly-tower.is-stage-frame .fm-dial i { font-family: 'Cormorant Garamond', serif; color: #c9ced8; }
+#modal-fly-tower.is-stage-frame .fm-dial b { font-family: 'Cinzel', Georgia, serif; color: #e2e6ed; }
+#modal-fly-tower.is-stage-frame .fm-dial i { font-family: 'EB Garamond', Georgia, serif; color: #c9ced8; }
 #modal-fly-tower.is-stage-frame .fm-dial.is-still { background: rgba(36, 8, 14, 0.92); box-shadow: 0 0 16px rgba(201, 206, 216, 0.8); }
-#modal-fly-tower.is-stage-frame .fm-tag { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; border: 1px solid rgba(201, 206, 216, 0.55); }
+#modal-fly-tower.is-stage-frame .fm-tag { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; border: 1px solid rgba(201, 206, 216, 0.55); }
 #modal-fly-tower.is-stage-frame .fm-tag.is-hot { color: #24080e; background: #e2e6ed; box-shadow: 0 0 16px rgba(201, 206, 216, 0.9); }
-#modal-fly-tower.is-stage-frame .fm-aim { font-family: 'Cormorant Garamond', serif; color: #e2e6ed; border: 1px solid rgba(201, 206, 216, 0.5); }
-#modal-fly-tower.is-stage-frame .fm-pull { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; background: radial-gradient(circle at 50% 35%, rgba(59, 13, 22, 0.92), rgba(24, 14, 6, 0.9)); border: 1.5px solid rgba(201, 206, 216, 0.85); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6), 0 0 0 0 rgba(201, 206, 216, 0.5); }
+#modal-fly-tower.is-stage-frame .fm-aim { font-family: 'EB Garamond', Georgia, serif; color: #e2e6ed; border: 1px solid rgba(201, 206, 216, 0.5); }
+#modal-fly-tower.is-stage-frame .fm-pull { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; background: radial-gradient(circle at 50% 35%, rgba(59, 13, 22, 0.92), rgba(24, 14, 6, 0.9)); border: 1.5px solid rgba(201, 206, 216, 0.85); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6), 0 0 0 0 rgba(201, 206, 216, 0.5); }
 #modal-fly-tower.is-stage-frame .fm-pull.is-hot { color: #24080e; background: radial-gradient(circle at 50% 35%, #e2e6ed, #b8beca); box-shadow: 0 0 20px rgba(201, 206, 216, 0.95), 0 0 0 5px rgba(201, 206, 216, 0.28); }
 #modal-fly-tower.is-stage-frame .fm-ghost .fg-ring circle { stroke: rgba(226, 230, 237, 0.3); }
 #modal-fly-tower.is-stage-frame .fm-ghost .fg-ring .fg-fill { stroke: #c9ced8; }
 #modal-fly-tower.is-stage-frame .fm-ghost .fg-hand path { fill: rgba(238, 241, 246, 0.9); stroke: #3b0d16; }
-#modal-fly-tower.is-stage-frame .fm-ghost em { font-family: 'Cormorant Garamond', serif; color: #e2e6ed; border: 1px solid rgba(201, 206, 216, 0.6); }
+#modal-fly-tower.is-stage-frame .fm-ghost em { font-family: 'EB Garamond', Georgia, serif; color: #e2e6ed; border: 1px solid rgba(201, 206, 216, 0.6); }
 /* · s25-shadow-theatre.css */
 #modal-shadow-theatre.is-stage-frame .monolith-feedback { color: #c9ced8; }
 #modal-shadow-theatre.is-stage-frame .shadow-hands { border: 1px solid rgba(141, 148, 162, 0.4); }
-#modal-shadow-theatre.is-stage-frame .shadow-chip { font-family: 'Playfair Display SC', serif; color: #e2e6ed; border: 1px solid rgba(141, 148, 162, 0.38); }
+#modal-shadow-theatre.is-stage-frame .shadow-chip { font-family: 'Cinzel', Georgia, serif; color: #e2e6ed; border: 1px solid rgba(141, 148, 162, 0.38); }
 #modal-shadow-theatre.is-stage-frame .shadow-chip:hover { border-color: rgba(201, 206, 216, 0.7); }
 #modal-shadow-theatre.is-stage-frame .shadow-chip:focus-visible { outline: 2px solid #c9ced8; }
 #modal-shadow-theatre.is-stage-frame .shadow-chip.is-on { color: #24080e; background: linear-gradient(180deg, #e2e6ed, #b8beca); border-color: #c9ced8; box-shadow: 0 0 12px rgba(201, 206, 216, 0.45); }
 #modal-shadow-theatre.is-stage-frame .shadow-chip.is-on kbd { color: #3b0d16; }
 #modal-shadow-theatre.is-stage-frame .shadow-chip.is-lit:not(.is-on) { border-color: rgba(184, 190, 202, 0.85); box-shadow: inset 0 0 10px rgba(184, 190, 202, 0.35); }
 #modal-shadow-theatre.is-stage-frame .shadow-readout { color: #c9ced8; }
-#modal-shadow-theatre.is-stage-frame .shadow-readout b { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-shadow-theatre.is-stage-frame .shadow-readout b { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
 #modal-shadow-theatre.is-stage-frame .shadow-book { color: #24080e; background: linear-gradient(180deg, #e2e6ed, #c9ced8); border: 1px solid #8d94a2; box-shadow: inset 0 0 18px rgba(90, 22, 38, 0.3), 0 4px 12px rgba(0, 0, 0, 0.4); }
 #modal-shadow-theatre.is-stage-frame .shadow-book-head { border-bottom: 1px solid rgba(59, 13, 22, 0.35); }
 #modal-shadow-theatre.is-stage-frame .shadow-book-head small { color: #5a1626; }
-#modal-shadow-theatre.is-stage-frame .shadow-book-head b { font-family: 'Playfair Display SC', serif; color: #24080e; }
-#modal-shadow-theatre.is-stage-frame .shadow-lines li { font-family: 'Cormorant Garamond', serif; }
+#modal-shadow-theatre.is-stage-frame .shadow-book-head b { font-family: 'Cinzel', Georgia, serif; color: #24080e; }
+#modal-shadow-theatre.is-stage-frame .shadow-lines li { font-family: 'EB Garamond', Georgia, serif; }
 #modal-shadow-theatre.is-stage-frame .shadow-tick { color: #7a1f33; border: 1px solid rgba(59, 13, 22, 0.4); }
-#modal-shadow-theatre.is-stage-frame .shadow-book-done, #modal-shadow-theatre.is-stage-frame .shadow-book-end { font-family: 'Playfair Display SC', serif; color: #5a1626; }
-#modal-shadow-theatre.is-stage-frame .shadow-slot { font-family: 'Playfair Display SC', serif; color: #5a1626; border: 1px solid rgba(141, 148, 162, 0.3); }
+#modal-shadow-theatre.is-stage-frame .shadow-book-done, #modal-shadow-theatre.is-stage-frame .shadow-book-end { font-family: 'Cinzel', Georgia, serif; color: #5a1626; }
+#modal-shadow-theatre.is-stage-frame .shadow-slot { font-family: 'Cinzel', Georgia, serif; color: #5a1626; border: 1px solid rgba(141, 148, 162, 0.3); }
 #modal-shadow-theatre.is-stage-frame .shadow-slot.is-on { color: #24080e; background: radial-gradient(circle at 36% 30%, #e2e6ed, #c9ced8 70%); box-shadow: 0 0 10px rgba(201, 206, 216, 0.55); }
-#modal-shadow-theatre.is-stage-frame .shadow-word-input, #modal-shadow-theatre.is-stage-frame #shadow-word-input { font-family: 'Playfair Display SC', serif; }
+#modal-shadow-theatre.is-stage-frame .shadow-word-input, #modal-shadow-theatre.is-stage-frame #shadow-word-input { font-family: 'Cinzel', Georgia, serif; }
 #modal-shadow-theatre.is-stage-frame .shadow-victory-text { color: #e2e6ed; }
 /* · s25b-shadow-3d.css */
-#modal-shadow-theatre.is-stage-frame .shadow-view-btn { font-family: 'Playfair Display SC', serif; color: #c9ced8; border: 1px solid rgba(141, 148, 162, 0.55); }
+#modal-shadow-theatre.is-stage-frame .shadow-view-btn { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; border: 1px solid rgba(141, 148, 162, 0.55); }
 #modal-shadow-theatre.is-stage-frame .shadow-view-btn:hover { background: rgba(20, 4, 7, 0.9); }
 #modal-shadow-theatre.is-stage-frame .shadow-view-btn:focus-visible { outline: 2px solid #c9ced8; }
 #modal-shadow-theatre.is-stage-frame .shadow-view-btn[aria-pressed="true"] { color: #24080e; background: linear-gradient(180deg, #e2e6ed, #b8beca); }
 #modal-shadow-theatre.is-stage-frame .shadow-hud-strip { border: 1px solid rgba(141, 148, 162, 0.45); }
-#modal-shadow-theatre.is-stage-frame .sm-n { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; background: radial-gradient(circle at 36% 30%, #3b0d16, #24080e 72%); border: 1px solid rgba(201, 206, 216, 0.75); }
+#modal-shadow-theatre.is-stage-frame .sm-n { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; background: radial-gradient(circle at 36% 30%, #3b0d16, #24080e 72%); border: 1px solid rgba(201, 206, 216, 0.75); }
 #modal-shadow-theatre.is-stage-frame .sm-n.is-hot { color: #24080e; background: radial-gradient(circle at 36% 30%, #e2e6ed, #c9ced8 70%); box-shadow: 0 0 0 2px rgba(226, 230, 237, 0.45), 0 0 12px rgba(201, 206, 216, 0.85); }
 #modal-shadow-theatre.is-stage-frame .sm-tick { background: rgba(201, 206, 216, 0.55); }
 #modal-shadow-theatre.is-stage-frame .sm-tick.is-hot { background: #e2e6ed; box-shadow: 0 0 8px rgba(201, 206, 216, 0.9); }
-#modal-shadow-theatre.is-stage-frame .sm-wing, #modal-shadow-theatre.is-stage-frame .sm-cap { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #8d94a2; }
+#modal-shadow-theatre.is-stage-frame .sm-wing, #modal-shadow-theatre.is-stage-frame .sm-cap { font-family: 'Cinzel', Georgia, serif; color: #8d94a2; }
 #modal-shadow-theatre.is-stage-frame .sm-tag { border: 1px solid rgba(201, 206, 216, 0.6); }
-#modal-shadow-theatre.is-stage-frame .sm-tag b { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-shadow-theatre.is-stage-frame .sm-tag b { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
 #modal-shadow-theatre.is-stage-frame .sm-tag i { color: #c9ced8; }
 #modal-shadow-theatre.is-stage-frame .sm-tag::after { border-top-color: rgba(201, 206, 216, 0.6); }
 #modal-shadow-theatre.is-stage-frame .shadow-taper .st-glow { background: radial-gradient(circle, rgba(201, 206, 216, 0.55) 0, rgba(184, 190, 202, 0.22) 36%, rgba(184, 190, 202, 0) 70%); }
@@ -239,7 +240,7 @@
 #modal-shadow-theatre.is-stage-frame .shadow-wick .sw-fill { stroke: #e2e6ed; }
 #modal-shadow-theatre.is-stage-frame .shadow-puff i { background: radial-gradient(ellipse, rgba(226, 230, 237, 0.75), rgba(200, 190, 176, 0) 70%); }
 #modal-shadow-theatre.is-stage-frame .shadow-taper.is-ghost::after { border: 1.5px dashed rgba(201, 206, 216, 0.75); }
-#modal-shadow-theatre.is-stage-frame .shadow-wick.is-ghost span { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; border: 1px solid rgba(201, 206, 216, 0.55); }
+#modal-shadow-theatre.is-stage-frame .shadow-wick.is-ghost span { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; border: 1px solid rgba(201, 206, 216, 0.55); }
 #modal-shadow-theatre.is-stage-frame .sm-hook.has-lamp::after { background: #5a1626; border: 1px solid rgba(201, 206, 216, 0.75); }
 #modal-shadow-theatre.is-stage-frame .shadow-flat-linen { border: 6px solid #24080e; }
 /* · s26-hall-of-mirrors.css */
@@ -251,18 +252,18 @@
 .is-stage-frame:not(#_) .mirrors-plan-chamber { fill: rgba(201, 206, 216, 0.14); stroke: #e2e6ed; }
 .is-stage-frame:not(#_) .mirrors-plan-stone { stroke: #e2e6ed; }
 .is-stage-frame:not(#_) .mirrors-plan-alcove { stroke: #e2e6ed; }
-.is-stage-frame:not(#_) .mirrors-plan-num { fill: #c9ced8; font-family: 'Playfair Display SC', serif; }
-.is-stage-frame:not(#_) .mirrors-plan-label { fill: #c9ced8; font-family: 'Playfair Display SC', serif; }
+.is-stage-frame:not(#_) .mirrors-plan-num { fill: #c9ced8; font-family: 'Cinzel', Georgia, serif; }
+.is-stage-frame:not(#_) .mirrors-plan-label { fill: #c9ced8; font-family: 'Cinzel', Georgia, serif; }
 .is-stage-frame:not(#_) .mirrors-plan-trail { stroke: #c9ced8; }
 .is-stage-frame:not(#_) .mirrors-plan-ring { fill: rgba(201, 206, 216, 0.18); stroke: #c9ced8; }
 .is-stage-frame:not(#_) .mirrors-plan-dot { fill: #c9ced8; }
 /* · s26b-mirrors-3d.css */
 #modal-hall-of-mirrors.is-stage-frame .chasm3d-stage:focus-visible { outline: 3px solid #c9ced8; }
 #modal-hall-of-mirrors.is-stage-frame .mirrors3d-map { border: 1px solid rgba(141, 148, 162, 0.45); }
-#modal-hall-of-mirrors.is-stage-frame .mirrors3d-label { font-family: 'Playfair Display SC', serif; color: #e2e6ed; border: 1px solid rgba(141, 148, 162, 0.4); }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-label { font-family: 'Cinzel', Georgia, serif; color: #e2e6ed; border: 1px solid rgba(141, 148, 162, 0.4); }
 #modal-hall-of-mirrors.is-stage-frame .mirrors3d-label.is-num { color: #c9ced8; }
 #modal-hall-of-mirrors.is-stage-frame .mirrors3d-pace { border: 1px solid rgba(141, 148, 162, 0.45); }
-#modal-hall-of-mirrors.is-stage-frame .mirrors3d-pace-text { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-pace-text { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
 #modal-hall-of-mirrors.is-stage-frame .mirrors3d-pace-ticks { border: 1.5px solid #e2e6ed; }
 #modal-hall-of-mirrors.is-stage-frame .mirrors3d-pace-ticks i { border-right: 1px solid rgba(226, 230, 237, 0.45); }
 #modal-hall-of-mirrors.is-stage-frame .mirrors3d-pace-ticks i:nth-child(even) { background: rgba(226, 230, 237, 0.12); }
@@ -273,7 +274,7 @@
 #modal-hall-of-mirrors.is-stage-frame .mirrors3d-padbtn:focus-visible { outline: 3px solid #c9ced8; }
 #modal-hall-of-mirrors.is-stage-frame .mirrors3d-ghost-hand path { fill: rgba(226, 230, 237, 0.95); stroke: #140407; }
 #modal-hall-of-mirrors.is-stage-frame .mirrors3d-ghost-ring { border: 2px solid rgba(201, 206, 216, 0.9); box-shadow: 0 0 14px rgba(201, 206, 216, 0.55); }
-#modal-hall-of-mirrors.is-stage-frame .mirrors3d-ghost-cap { font-family: 'Playfair Display SC', serif; color: #c9ced8; border: 1px solid rgba(201, 206, 216, 0.5); }
+#modal-hall-of-mirrors.is-stage-frame .mirrors3d-ghost-cap { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; border: 1px solid rgba(201, 206, 216, 0.5); }
 /* · s27-kaleidoscope-lantern.css */
 #modal-kaleidoscope-lantern.is-stage-frame .lantern-lead { color: #e2e6ed; }
 #modal-kaleidoscope-lantern.is-stage-frame .monolith-feedback { color: #c9ced8; }
@@ -281,40 +282,40 @@
 #modal-kaleidoscope-lantern.is-stage-frame .lantern-meter b { border: 1px solid rgba(141, 148, 162, 0.55); }
 #modal-kaleidoscope-lantern.is-stage-frame .lantern-meter b.is-on { background: radial-gradient(circle at 36% 30%, #e2e6ed, #b8beca 70%); box-shadow: 0 0 8px rgba(201, 206, 216, 0.8); }
 #modal-kaleidoscope-lantern.is-stage-frame .lantern-plan-wrap, #modal-kaleidoscope-lantern.is-stage-frame .lantern-dial-wrap { border: 1px solid rgba(141, 148, 162, 0.45); }
-#modal-kaleidoscope-lantern.is-stage-frame .lantern-plan-title { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-plan-title { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
 #modal-kaleidoscope-lantern.is-stage-frame .lantern-plan:focus-visible { outline: 3px solid #c9ced8; }
 #modal-kaleidoscope-lantern.is-stage-frame .lp-floor { stroke: rgba(141, 148, 162, 0.35); }
 #modal-kaleidoscope-lantern.is-stage-frame .lp-lantern { fill: #b8beca; stroke: #e2e6ed; }
 #modal-kaleidoscope-lantern.is-stage-frame .lp-beam { fill: rgba(201, 206, 216, 0); }
 #modal-kaleidoscope-lantern.is-stage-frame .lp-beam.is-on { fill: rgba(201, 206, 216, 0.42); }
 #modal-kaleidoscope-lantern.is-stage-frame .lp-arch { stroke: #8d94a2; }
-#modal-kaleidoscope-lantern.is-stage-frame .lp-mark { fill: #b8beca; font-family: 'Cormorant Garamond', serif; }
-#modal-kaleidoscope-lantern.is-stage-frame .lp-mark.is-stair { font-family: 'Playfair Display SC', serif; fill: #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .lp-mark { fill: #b8beca; font-family: 'EB Garamond', Georgia, serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .lp-mark.is-stair { font-family: 'Cinzel', Georgia, serif; fill: #c9ced8; }
 #modal-kaleidoscope-lantern.is-stage-frame .lp-bay:hover .lp-arch { stroke: #c9ced8; fill: #24080e; }
 #modal-kaleidoscope-lantern.is-stage-frame .lp-bay.is-lit .lp-arch { fill: #c9ced8; stroke: #e2e6ed; }
 #modal-kaleidoscope-lantern.is-stage-frame .lp-bay.is-lit .lp-mark { fill: #e2e6ed; }
 #modal-kaleidoscope-lantern.is-stage-frame .lantern-lit { color: #c9ced8; }
-#modal-kaleidoscope-lantern.is-stage-frame .ld-lily { fill: #c9ced8; font-family: 'Cormorant Garamond', serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .ld-lily { fill: #c9ced8; font-family: 'EB Garamond', Georgia, serif; }
 #modal-kaleidoscope-lantern.is-stage-frame .ld-band { fill: rgba(201, 206, 216, 0.16); stroke: #c9ced8; }
 #modal-kaleidoscope-lantern.is-stage-frame .ld-notch { stroke: rgba(141, 148, 162, 0.75); }
-#modal-kaleidoscope-lantern.is-stage-frame .ld-num { font-family: 'Playfair Display SC', serif; fill: #c9ced8; }
-#modal-kaleidoscope-lantern.is-stage-frame .ld-letter { font-family: 'Playfair Display SC', serif; }
-#modal-kaleidoscope-lantern.is-stage-frame .ld-ghost { font-family: 'Playfair Display SC', serif; fill: #e2e6ed; }
+#modal-kaleidoscope-lantern.is-stage-frame .ld-num { font-family: 'Cinzel', Georgia, serif; fill: #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .ld-letter { font-family: 'Cinzel', Georgia, serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .ld-ghost { font-family: 'Cinzel', Georgia, serif; fill: #e2e6ed; }
 #modal-kaleidoscope-lantern.is-stage-frame .ld-answer.is-seen .ld-window { fill: #24080e; }
-#modal-kaleidoscope-lantern.is-stage-frame .lantern-pname { font-family: 'Playfair Display SC', serif; }
-#modal-kaleidoscope-lantern.is-stage-frame .lantern-word { border: 1px solid rgba(141, 148, 162, 0.55); color: #c9ced8; font-family: 'Playfair Display SC', serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-pname { font-family: 'Cinzel', Georgia, serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-word { border: 1px solid rgba(141, 148, 162, 0.55); color: #c9ced8; font-family: 'Cinzel', Georgia, serif; }
 #modal-kaleidoscope-lantern.is-stage-frame .lantern-word:focus-visible { outline: 3px solid #c9ced8; }
 /* · s27b-lantern-3d.css */
 #modal-kaleidoscope-lantern.is-stage-frame .game-radio { border-color: rgba(141, 148, 162, 0.55); }
-#modal-kaleidoscope-lantern.is-stage-frame .lm-arch { border: 1px solid rgba(141, 148, 162, 0.5); font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; }
-#modal-kaleidoscope-lantern.is-stage-frame .lm-arch b { font-family: 'Cormorant Garamond', serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .lm-arch { border: 1px solid rgba(141, 148, 162, 0.5); font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
+#modal-kaleidoscope-lantern.is-stage-frame .lm-arch b { font-family: 'EB Garamond', Georgia, serif; }
 #modal-kaleidoscope-lantern.is-stage-frame .lm-arch.is-lit { color: #24080e; background: radial-gradient(circle at 36% 30%, #e2e6ed, #b8beca 75%); box-shadow: 0 0 0 2px rgba(226, 230, 237, 0.45), 0 0 16px rgba(201, 206, 216, 0.85); }
 #modal-kaleidoscope-lantern.is-stage-frame .lm-arch.is-hover { border-color: #c9ced8; }
-#modal-kaleidoscope-lantern.is-stage-frame .lm-track { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; }
-#modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-toggle { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #c9ced8; border: 1px solid rgba(141, 148, 162, 0.75); }
+#modal-kaleidoscope-lantern.is-stage-frame .lm-track { font-family: 'Cinzel', Georgia, serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-toggle { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; border: 1px solid rgba(141, 148, 162, 0.75); }
 #modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-toggle:hover { background: rgba(36, 8, 14, 0.92); border-color: #c9ced8; }
 #modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-act { color: #24080e; background: radial-gradient(circle at 38% 30%, #eef1f6, #b8beca 62%, #7a1f33); border: 2px solid #e2e6ed; box-shadow: 0 0 0 3px rgba(20, 12, 6, 0.6), 0 0 26px rgba(201, 206, 216, 0.75); }
-#modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-act span { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; }
+#modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-act span { font-family: 'Cinzel', Georgia, serif; }
 #modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-act:hover { background: radial-gradient(circle at 38% 30%, #ffffff, #c9ced8 62%, #8d94a2); }
 #modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-act:focus-visible, #modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-toggle:focus-visible { outline: 3px solid #c9ced8; }
 #modal-kaleidoscope-lantern.is-stage-frame .lantern-eye-cap { border: 1px solid rgba(141, 148, 162, 0.5); color: #c9ced8; }
@@ -341,22 +342,22 @@
 #modal-mirror-stage.is-stage-frame .mstage-count i { border: 1px solid rgba(201, 206, 216, 0.7); }
 #modal-mirror-stage.is-stage-frame .mstage-count i.is-on { background: radial-gradient(circle at 36% 30%, #e2e6ed, #c9ced8 70%); box-shadow: 0 0 10px rgba(201, 206, 216, 0.85); }
 #modal-mirror-stage.is-stage-frame .mstage-liturgy { border: 1px solid rgba(141, 148, 162, 0.35); background: linear-gradient(180deg, rgba(20, 4, 7, 0.6), rgba(18, 10, 6, 0.75)); }
-#modal-mirror-stage.is-stage-frame .mstage-liturgy-title { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
-#modal-mirror-stage.is-stage-frame .mstage-liturgy-lines { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; color: #e2e6ed; }
-#modal-mirror-stage.is-stage-frame .mstage-liturgy-lines li::marker { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
+#modal-mirror-stage.is-stage-frame .mstage-liturgy-title { font-family: 'Cinzel', Georgia, serif; color: #8d94a2; }
+#modal-mirror-stage.is-stage-frame .mstage-liturgy-lines { font-family: 'EB Garamond', Georgia, serif; color: #e2e6ed; }
+#modal-mirror-stage.is-stage-frame .mstage-liturgy-lines li::marker { font-family: 'Cinzel', Georgia, serif; color: #8d94a2; }
 #modal-mirror-stage.is-stage-frame .mstage-liturgy-lines li.is-veiled { color: rgba(201, 206, 216, 0.3); }
-#modal-mirror-stage.is-stage-frame .mstage-name { font-family: 'Playfair Display SC', serif; color: #e2e6ed; text-shadow: 0 0 14px rgba(226, 230, 237, 0.75); }
+#modal-mirror-stage.is-stage-frame .mstage-name { font-family: 'Cinzel', Georgia, serif; color: #e2e6ed; text-shadow: 0 0 14px rgba(226, 230, 237, 0.75); }
 /* · s28b-mirror-3d.css */
 #modal-mirror-stage.is-stage-frame .game-radio { border-color: rgba(141, 148, 162, 0.55); }
-#modal-mirror-stage.is-stage-frame .ms-n { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: rgba(201, 206, 216, 0.85); background: radial-gradient(circle at 36% 30%, rgba(59, 13, 22, 0.85), rgba(30, 18, 10, 0.85) 72%); border: 1px solid rgba(201, 206, 216, 0.5); }
+#modal-mirror-stage.is-stage-frame .ms-n { font-family: 'Cinzel', Georgia, serif; color: rgba(201, 206, 216, 0.85); background: radial-gradient(circle at 36% 30%, rgba(59, 13, 22, 0.85), rgba(30, 18, 10, 0.85) 72%); border: 1px solid rgba(201, 206, 216, 0.5); }
 #modal-mirror-stage.is-stage-frame .ms-next { background: rgba(20, 4, 7, 0.86); border: 1px solid #c9ced8; box-shadow: 0 0 0 2px rgba(226, 230, 237, 0.25), 0 0 18px rgba(201, 206, 216, 0.7); }
-#modal-mirror-stage.is-stage-frame .ms-next b { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #e2e6ed; }
+#modal-mirror-stage.is-stage-frame .ms-next b { font-family: 'Cinzel', Georgia, serif; color: #e2e6ed; }
 #modal-mirror-stage.is-stage-frame .ms-next i { color: #c9ced8; }
 #modal-mirror-stage.is-stage-frame .ms-hover { border: 1px solid rgba(201, 206, 216, 0.6); }
 #modal-mirror-stage.is-stage-frame .ms-hover b { color: #eef1f6; }
 #modal-mirror-stage.is-stage-frame .ms-hover i { color: #c9ced8; }
-#modal-mirror-stage.is-stage-frame .ms-arch { font-family: 'Playfair Display SC', 'Cormorant Garamond', serif; color: #24080e; background: radial-gradient(circle at 36% 30%, #e2e6ed, #c9ced8 70%); box-shadow: 0 0 0 2px rgba(226, 230, 237, 0.45), 0 0 14px rgba(201, 206, 216, 0.9); }
-#modal-mirror-stage.is-stage-frame .mstage-panel-tab { border: 1px solid rgba(141, 148, 162, 0.6); background: rgba(20, 4, 7, 0.88); color: #c9ced8; font: 600 0.76rem 'Playfair Display SC', 'Cormorant Garamond', serif; }
+#modal-mirror-stage.is-stage-frame .ms-arch { font-family: 'Cinzel', Georgia, serif; color: #24080e; background: radial-gradient(circle at 36% 30%, #e2e6ed, #c9ced8 70%); box-shadow: 0 0 0 2px rgba(226, 230, 237, 0.45), 0 0 14px rgba(201, 206, 216, 0.9); }
+#modal-mirror-stage.is-stage-frame .mstage-panel-tab { border: 1px solid rgba(141, 148, 162, 0.6); background: rgba(20, 4, 7, 0.88); color: #c9ced8; font: 600 0.76rem 'Cinzel', Georgia, serif; }
 #modal-mirror-stage.is-stage-frame .mstage-panel-tab:hover { background: rgba(90, 22, 38, 0.92); color: #e2e6ed; }
 #modal-mirror-stage.is-stage-frame .mstage-panel-tab:focus-visible { outline: 3px solid #c9ced8; }
 #modal-mirror-stage.is-stage-frame .ms-ghost .gh-hand { fill: rgba(238, 241, 246, 0.94); stroke: #3b0d16; }
@@ -370,12 +371,12 @@
 .is-stage-frame:not(#_) .chasm3d-reward { background: radial-gradient(circle at 50% 30%, rgba(90, 22, 38, 0.6), rgba(10, 6, 3, 0.94) 72%); }
 .is-stage-frame:not(#_) .rw-rays { background: repeating-conic-gradient(from 0deg, rgba(201, 206, 216, 0.16) 0deg 6deg, transparent 6deg 18deg); }
 .is-stage-frame:not(#_) .rw-sparks i { background: #c9ced8; box-shadow: 0 0 10px #8d94a2; }
-.is-stage-frame:not(#_) .chasm3d-reward-card { border: 2px solid #8d94a2; background: linear-gradient(170deg, #24080e, #160e07 60%); box-shadow: 0 0 0 5px rgba(141, 148, 162, 0.14), 0 26px 70px rgba(0, 0, 0, 0.85), 0 0 80px rgba(201, 206, 216, 0.22); color: #e2e6ed; font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; }
+.is-stage-frame:not(#_) .chasm3d-reward-card { border: 2px solid #8d94a2; background: linear-gradient(170deg, #24080e, #160e07 60%); box-shadow: 0 0 0 5px rgba(141, 148, 162, 0.14), 0 26px 70px rgba(0, 0, 0, 0.85), 0 0 80px rgba(201, 206, 216, 0.22); color: #e2e6ed; font-family: 'EB Garamond', Georgia, serif; }
 .is-stage-frame:not(#_) .chasm3d-reward-card::before { background: linear-gradient(105deg, transparent 42%, rgba(201, 206, 216, 0.1) 50%, transparent 58%); }
-.is-stage-frame:not(#_) .chasm3d-reward-kicker { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
-.is-stage-frame:not(#_) .chasm3d-reward-title { font-family: 'Playfair Display SC', serif; color: #c9ced8; text-shadow: 0 0 26px rgba(201, 206, 216, 0.55); }
+.is-stage-frame:not(#_) .chasm3d-reward-kicker { font-family: 'Cinzel', Georgia, serif; color: #8d94a2; }
+.is-stage-frame:not(#_) .chasm3d-reward-title { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; text-shadow: 0 0 26px rgba(201, 206, 216, 0.55); }
 .is-stage-frame:not(#_) .rw-sub { color: #e2e6ed; }
-.is-stage-frame:not(#_) .rw-label, .is-stage-frame:not(#_) .rw-ledger-kicker { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
+.is-stage-frame:not(#_) .rw-label, .is-stage-frame:not(#_) .rw-ledger-kicker { font-family: 'Cinzel', Georgia, serif; color: #8d94a2; }
 .is-stage-frame:not(#_) .rw-map { background: radial-gradient(circle at 50% 40%, #e2e6ed, #c9ced8 75%); color: #3b0d16; box-shadow: inset 0 0 26px rgba(90, 22, 38, 0.45), 0 10px 30px rgba(0, 0, 0, 0.5); }
 .is-stage-frame:not(#_) .rw-map .rw-label { color: #5a1626; }
 .is-stage-frame:not(#_) .rw-walls { fill: rgba(59, 13, 22, 0.72); }
@@ -383,100 +384,100 @@
 .is-stage-frame:not(#_) .rw-road-glow { stroke: rgba(141, 148, 162, 0.45); }
 .is-stage-frame:not(#_) .rw-end { fill: #5a1626; }
 .is-stage-frame:not(#_) .rw-cairn circle { fill: #c9ced8; stroke: #5a1626; }
-.is-stage-frame:not(#_) .rw-cairn text { font: 700 1.15px 'Playfair Display SC', serif; }
-.is-stage-frame:not(#_) .rw-ends { font-family: 'Playfair Display SC', serif; color: #5a1626; }
+.is-stage-frame:not(#_) .rw-cairn text { font: 700 1.15px 'Cinzel', Georgia, serif; }
+.is-stage-frame:not(#_) .rw-ends { font-family: 'Cinzel', Georgia, serif; color: #5a1626; }
 .is-stage-frame:not(#_) .rw-map .chasm3d-reward-stats { border-top: 1px dashed rgba(90, 22, 38, 0.45); }
-.is-stage-frame:not(#_) .rw-map .chasm3d-reward-stats b { font: 700 1.2rem 'Playfair Display SC', serif; }
+.is-stage-frame:not(#_) .rw-map .chasm3d-reward-stats b { font: 700 1.2rem 'Cinzel', Georgia, serif; }
 .is-stage-frame:not(#_) .rw-map .chasm3d-reward-stats span { color: #5a1626; }
-.is-stage-frame:not(#_) .rw-flawless { font: 700 0.9rem 'Playfair Display SC', serif; color: #5a1626; }
+.is-stage-frame:not(#_) .rw-flawless { font: 700 0.9rem 'Cinzel', Georgia, serif; color: #5a1626; }
 .is-stage-frame:not(#_) .chasm3d-medal { background: radial-gradient(circle at 50% 30%, rgba(141, 148, 162, 0.5), rgba(36, 8, 14, 0.85) 70%); border: 1.5px solid rgba(201, 206, 216, 0.7); box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.5), 0 0 14px rgba(201, 206, 216, 0.2); }
 .is-stage-frame:not(#_) .chasm3d-medal svg { stroke: #c9ced8; }
-.is-stage-frame:not(#_) .chasm3d-medal b { font: 700 1.4rem 'Playfair Display SC', serif; color: #e2e6ed; text-shadow: 0 0 10px #8d94a2; }
-.is-stage-frame:not(#_) .chasm3d-medal small { font-family: 'Playfair Display SC', serif; color: #e2e6ed; }
-.is-stage-frame:not(#_) .chasm3d-reward-word > span { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
-.is-stage-frame:not(#_) .chasm3d-reward-word strong { font: 700 2.6rem 'Playfair Display SC', serif; color: #c9ced8; text-shadow: 0 0 20px rgba(141, 148, 162, 0.85); }
+.is-stage-frame:not(#_) .chasm3d-medal b { font: 700 1.4rem 'Cinzel', Georgia, serif; color: #e2e6ed; text-shadow: 0 0 10px #8d94a2; }
+.is-stage-frame:not(#_) .chasm3d-medal small { font-family: 'Cinzel', Georgia, serif; color: #e2e6ed; }
+.is-stage-frame:not(#_) .chasm3d-reward-word > span { font-family: 'Cinzel', Georgia, serif; color: #8d94a2; }
+.is-stage-frame:not(#_) .chasm3d-reward-word strong { font: 700 2.6rem 'Cinzel', Georgia, serif; color: #c9ced8; text-shadow: 0 0 20px rgba(141, 148, 162, 0.85); }
 .is-stage-frame:not(#_) .chasm3d-reward-word small { color: #b8beca; }
 .is-stage-frame:not(#_) .rw-ledger { background: linear-gradient(160deg, #e2e6ed, #b8beca); color: #24080e; box-shadow: inset 0 0 22px rgba(90, 22, 38, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45); }
 .is-stage-frame:not(#_) .rw-seal::before { border: 1.5px dashed rgba(226, 230, 237, 0.45); }
 .is-stage-frame:not(#_) .rw-glyph { background: linear-gradient(180deg, rgba(90, 22, 38, 0.14), rgba(90, 22, 38, 0.04)); border: 1.5px solid rgba(90, 22, 38, 0.45); box-shadow: inset 0 0 0 3px rgba(238, 241, 246, 0.35), 0 2px 8px rgba(36, 8, 14, 0.25); }
-.is-stage-frame:not(#_) .rw-glyph figcaption span { font: 700 0.7rem 'Playfair Display SC', serif; color: #5a1626; }
-.is-stage-frame:not(#_) .rw-glyph figcaption u { font: 700 1.1rem 'Playfair Display SC', serif; color: #5a1626; }
-.is-stage-frame:not(#_) .rw-letter { font: 700 2rem 'Playfair Display SC', serif; background: rgba(238, 241, 246, 0.7); }
+.is-stage-frame:not(#_) .rw-glyph figcaption span { font: 700 0.7rem 'Cinzel', Georgia, serif; color: #5a1626; }
+.is-stage-frame:not(#_) .rw-glyph figcaption u { font: 700 1.1rem 'Cinzel', Georgia, serif; color: #5a1626; }
+.is-stage-frame:not(#_) .rw-letter { font: 700 2rem 'Cinzel', Georgia, serif; background: rgba(238, 241, 246, 0.7); }
 .is-stage-frame:not(#_) .rw-seal svg { stroke: #eef1f6; }
 .is-stage-frame:not(#_) .rw-seal svg .dot { fill: #eef1f6; }
 .is-stage-frame:not(#_) .rw-ledger .rw-ledger-kicker { color: #5a1626; }
-.is-stage-frame:not(#_) .rw-ledger-title { font: 700 1.05rem 'Playfair Display SC', serif; color: #3b0d16; }
-.is-stage-frame:not(#_) .rw-eq { font: 700 1.5rem 'Playfair Display SC', serif; color: #24080e; }
+.is-stage-frame:not(#_) .rw-ledger-title { font: 700 1.05rem 'Cinzel', Georgia, serif; color: #3b0d16; }
+.is-stage-frame:not(#_) .rw-eq { font: 700 1.5rem 'Cinzel', Georgia, serif; color: #24080e; }
 .is-stage-frame:not(#_) .rw-eq i { border: 2px solid #5a1626; background: rgba(238, 241, 246, 0.6); }
 .is-stage-frame:not(#_) .rw-eq u { color: #5a1626; }
 .is-stage-frame:not(#_) .rw-ledger p { color: #3b0d16; }
-.is-stage-frame:not(#_) .rw-next { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
-.is-stage-frame:not(#_) .chasm3d-reward-wire { border: 1.5px solid #c9ced8; background: linear-gradient(#5a1626, #3b0d16); color: #e2e6ed; font-family: 'Playfair Display SC', serif; }
+.is-stage-frame:not(#_) .rw-next { font-family: 'Cinzel', Georgia, serif; color: #8d94a2; }
+.is-stage-frame:not(#_) .chasm3d-reward-wire { border: 1.5px solid #c9ced8; background: linear-gradient(#5a1626, #3b0d16); color: #e2e6ed; font-family: 'Cinzel', Georgia, serif; }
 .is-stage-frame:not(#_) .chasm3d-reward-wire:focus-visible, .is-stage-frame:not(#_) .chasm3d-reward-stay:focus-visible { outline: 3px solid #c9ced8; }
-.is-stage-frame:not(#_) .drw-done-title { font: 700 1rem 'Playfair Display SC', serif; color: #c9ced8; }
+.is-stage-frame:not(#_) .drw-done-title { font: 700 1rem 'Cinzel', Georgia, serif; color: #c9ced8; }
 .is-stage-frame:not(#_) .drw-relic { background: radial-gradient(circle at 50% 38%, rgba(201, 206, 216, 0.18), rgba(20, 12, 6, 0.6) 70%); border: 1.5px solid rgba(201, 206, 216, 0.45); }
 .is-stage-frame:not(#_) .drw-relic:hover { border-color: #c9ced8; }
 .is-stage-frame:not(#_) .drw-relic:focus-visible { outline: 3px solid #c9ced8; }
 .is-stage-frame:not(#_) .drw-pic::before { background: radial-gradient(circle, rgba(201, 206, 216, 0.42), transparent 68%); }
-.is-stage-frame:not(#_) .drw-name b { font: 700 0.95rem 'Playfair Display SC', serif; color: #c9ced8; }
+.is-stage-frame:not(#_) .drw-name b { font: 700 0.95rem 'Cinzel', Georgia, serif; color: #c9ced8; }
 .is-stage-frame:not(#_) .drw-name small { color: #c9ced8; }
 .is-stage-frame:not(#_) .drw-relic.is-new { border-color: #c9ced8; }
-.is-stage-frame:not(#_) .drw-words { font: 700 1.2rem 'Playfair Display SC', serif; }
+.is-stage-frame:not(#_) .drw-words { font: 700 1.2rem 'Cinzel', Georgia, serif; }
 .is-stage-frame:not(#_) .drw-words u { color: #7a1f33; }
 .is-stage-frame:not(#_) .drw-lines { color: #e2e6ed; }
 .is-stage-frame:not(#_) .drw-spent li { border: 1px dashed rgba(141, 148, 162, 0.4); color: #c9ced8; }
-.is-stage-frame:not(#_) .drw-spent b { font: 700 0.72rem 'Playfair Display SC', serif; color: #e2e6ed; }
+.is-stage-frame:not(#_) .drw-spent b { font: 700 0.72rem 'Cinzel', Georgia, serif; color: #e2e6ed; }
 .is-stage-frame:not(#_) .stele-rw-floor { fill: #b8beca; stroke: #5a1626; }
 .is-stage-frame:not(#_) .stele-rw-cell { stroke: rgba(59, 13, 22, 0.25); }
 .is-stage-frame:not(#_) .stele-rw-cell.is-fuel { fill: rgba(90, 22, 38, 0.22); }
 .is-stage-frame:not(#_) .stele-rw-cell.is-stone { fill: rgba(238, 241, 246, 0.35); }
 .is-stage-frame:not(#_) .stele-rw-cell.is-col { fill: #3b0d16; }
-.is-stage-frame:not(#_) .stele-rw-mark { font: 700 4.2px 'Playfair Display SC', serif; fill: #24080e; }
+.is-stage-frame:not(#_) .stele-rw-mark { font: 700 4.2px 'Cinzel', Georgia, serif; fill: #24080e; }
 .is-stage-frame:not(#_) .stele-rw-hatch circle { stroke: #c9ced8; }
-.is-stage-frame:not(#_) .stele-rw-find { font: 700 5px 'Playfair Display SC', serif; fill: rgba(90, 22, 38, 0.55); }
+.is-stage-frame:not(#_) .stele-rw-find { font: 700 5px 'Cinzel', Georgia, serif; fill: rgba(90, 22, 38, 0.55); }
 .is-stage-frame:not(#_) .stele-rw-find.is-have { fill: #7a1f33; }
 .is-stage-frame:not(#_) .drw-find { border: 1.5px solid rgba(141, 148, 162, 0.4); }
 .is-stage-frame:not(#_) .drw-find.is-have { border-color: rgba(201, 206, 216, 0.7); box-shadow: 0 0 12px rgba(201, 206, 216, 0.18); }
-.is-stage-frame:not(#_) .drw-find b { font: 700 0.8rem 'Playfair Display SC', serif; color: #c9ced8; }
+.is-stage-frame:not(#_) .drw-find b { font: 700 0.8rem 'Cinzel', Georgia, serif; color: #c9ced8; }
 .is-stage-frame:not(#_) .drw-find small { color: #c9ced8; }
 .is-stage-frame:not(#_) .arch-rw-floor { fill: #b8beca; stroke: #5a1626; }
 .is-stage-frame:not(#_) .arch-rw-cell { fill: rgba(238, 241, 246, 0.22); stroke: rgba(59, 13, 22, 0.25); }
 .is-stage-frame:not(#_) .arch-rw-pillar { fill: #3b0d16; }
-.is-stage-frame:not(#_) .arch-rw-entry { font: 700 4.8px 'Playfair Display SC', serif; fill: #5a1626; stroke: #e2e6ed; }
+.is-stage-frame:not(#_) .arch-rw-entry { font: 700 4.8px 'Cinzel', Georgia, serif; fill: #5a1626; stroke: #e2e6ed; }
 .is-stage-frame:not(#_) .arch-rw-altar circle { fill: #c9ced8; stroke: #5a1626; }
 .is-stage-frame:not(#_) .arch-rw-altar text { fill: #5a1626; }
 .is-stage-frame:not(#_) .arch-rw-signal { border: 1px solid rgba(90, 22, 38, 0.4); }
 .is-stage-frame:not(#_) .arch-rw-signal.is-last { color: #c9ced8; }
 .is-stage-frame:not(#_) .oracle-rw-ring { stroke: #5a1626; }
 .is-stage-frame:not(#_) .oracle-rw-spoke { stroke: rgba(90, 22, 38, 0.35); }
-.is-stage-frame:not(#_) .oracle-rw-letter { font: 700 6px 'Playfair Display SC', serif; fill: #24080e; }
+.is-stage-frame:not(#_) .oracle-rw-letter { font: 700 6px 'Cinzel', Georgia, serif; fill: #24080e; }
 .is-stage-frame:not(#_) .oracle-rw-jewel { stroke: #c9ced8; }
-.is-stage-frame:not(#_) .oracle-rw-when { font: 700 0.74rem 'Playfair Display SC', serif; color: #5a1626; }
-.is-stage-frame:not(#_) .oracle-rw-when small { font: italic 400 1rem 'Cormorant Garamond', 'Cormorant Garamond', serif; color: #5a1626; }
+.is-stage-frame:not(#_) .oracle-rw-when { font: 700 0.74rem 'Cinzel', Georgia, serif; color: #5a1626; }
+.is-stage-frame:not(#_) .oracle-rw-when small { font: italic 400 1rem 'EB Garamond', Georgia, serif; color: #5a1626; }
 .is-stage-frame:not(#_) .rw-glyphbox { border: 1.5px solid rgba(201, 206, 216, 0.3); }
 .is-stage-frame:not(#_) .rw-glyphbox .rw-glyph figcaption span, .is-stage-frame:not(#_) .rw-glyphbox .rw-glyph figcaption u { color: #e2e6ed; }
 .is-stage-frame:not(#_) .oracle-rw-glyphbox { border: 1.5px solid rgba(201, 206, 216, 0.3); }
 .is-stage-frame:not(#_) .oracle-rw-glyphbox .rw-glyph figcaption span, .is-stage-frame:not(#_) .oracle-rw-glyphbox .rw-glyph figcaption u { color: #e2e6ed; }
 .is-stage-frame:not(#_) .masks-rw-mask ellipse { fill: #e2e6ed; stroke: #5a1626; }
-.is-stage-frame:not(#_) .masks-rw-mask text { font: 700 8px 'Playfair Display SC', serif; }
+.is-stage-frame:not(#_) .masks-rw-mask text { font: 700 8px 'Cinzel', Georgia, serif; }
 .is-stage-frame:not(#_) .masks-rw-mask.is-liar ellipse { fill: #c9ced8; }
 .is-stage-frame:not(#_) .masks-rw-mask.is-liar text { fill: #7a1f33; }
 .is-stage-frame:not(#_) .masks-rw-mask.is-true ellipse { fill: #eef1f6; stroke: #7a1f33; }
 .is-stage-frame:not(#_) .masks-rw-face .is-hers { stroke: #3b0d16; }
 .is-stage-frame:not(#_) .masks-rw-face .is-hers.is-feather { stroke: #7a1f33; }
-.is-stage-frame:not(#_) .masks-rw-face figcaption { font: 700 0.68rem 'Playfair Display SC', serif; color: #5a1626; }
+.is-stage-frame:not(#_) .masks-rw-face figcaption { font: 700 0.68rem 'Cinzel', Georgia, serif; color: #5a1626; }
 /* · the satchel's tray, the card of a new relic, the satchel (relic-use.css, camp-messenger.css) */
 :is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-box { border: 1px solid rgba(141, 148, 162, 0.55); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(226, 230, 237, 0.08); }
-:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-kicker { font-family: 'Playfair Display SC', serif; color: #8d94a2; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-ask { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; color: #e2e6ed; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-reply { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-empty { color: #b8beca; font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-item { border: 1px solid rgba(141, 148, 162, 0.28); color: #e2e6ed; font-family: 'Playfair Display SC', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-kicker { font-family: 'Cinzel', Georgia, serif; color: #8d94a2; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-ask { font-family: 'EB Garamond', Georgia, serif; color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-reply { font-family: 'EB Garamond', Georgia, serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-empty { color: #b8beca; font-family: 'EB Garamond', Georgia, serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-item { border: 1px solid rgba(141, 148, 162, 0.28); color: #e2e6ed; font-family: 'Cinzel', Georgia, serif; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-item:hover, :is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-item:focus-visible { border-color: #8d94a2; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-cancel { border: 1px solid rgba(141, 148, 162, 0.45); color: #e2e6ed; font-family: 'Playfair Display SC', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-cancel { border: 1px solid rgba(141, 148, 162, 0.45); color: #e2e6ed; font-family: 'Cinzel', Georgia, serif; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-cancel:hover, :is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray .rt-cancel:focus-visible { border-color: #8d94a2; color: #e2e6ed; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn.si-tool-use { border-color: rgba(141, 148, 162, 0.7); }
-:is(html.in-stage-room, html[data-map-path="stage"]) .btn-satchel-inventory { color: #8d94a2; font-family: 'Playfair Display SC', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .btn-satchel-inventory { color: #8d94a2; font-family: 'Cinzel', Georgia, serif; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .btn-satchel-inventory:hover { border-bottom-color: rgba(141, 148, 162, 0.7); text-shadow: 0 0 10px rgba(141, 148, 162, 0.45); }
 :is(html.in-stage-room, html[data-map-path="stage"]) .btn-satchel-inventory .bsi-badge { color: #b8beca; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .btn-satchel-inventory .bsi-badge::before { color: rgba(141, 148, 162, 0.55); }
@@ -485,19 +486,19 @@
 :is(html.in-stage-room, html[data-map-path="stage"]) .btn-satchel-inventory .bsi-new-dot { background: #8d94a2; box-shadow: 0 0 8px #8d94a2; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .item-acquired-card { border: 1.5px solid rgba(184, 190, 202, 0.7); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 40px rgba(184, 190, 202, 0.25), inset 0 1px 1px rgba(226, 230, 237, 0.3); }
 :is(html.in-stage-room, html[data-map-path="stage"]) .iac-frame-corner { border: 2px solid #b8beca; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .iac-header { font-family: 'Playfair Display SC', serif; color: #b8beca; text-shadow: 0 0 10px rgba(184, 190, 202, 0.6); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-header { font-family: 'Cinzel', Georgia, serif; color: #b8beca; text-shadow: 0 0 10px rgba(184, 190, 202, 0.6); }
 :is(html.in-stage-room, html[data-map-path="stage"]) .iac-sparkles { color: rgba(184, 190, 202, 0.6); }
 :is(html.in-stage-room, html[data-map-path="stage"]) .iac-art-glow { background: radial-gradient(circle, rgba(184, 190, 202, 0.45) 0%, rgba(184, 190, 202, 0.15) 50%, transparent 70%); }
-:is(html.in-stage-room, html[data-map-path="stage"]) .iac-category { font-family: 'Playfair Display SC', serif; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .iac-title { font-family: 'Playfair Display SC', serif; color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-category { font-family: 'Cinzel', Georgia, serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-title { font-family: 'Cinzel', Georgia, serif; color: #e2e6ed; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .iac-origin { color: #b8beca; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .iac-lore { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; color: #e2e6ed; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .iac-btn-collect { background: linear-gradient(135deg, #8d94a2 0%, #5a1626 100%); border: 1.5px solid #e2e6ed; font-family: 'Playfair Display SC', serif; box-shadow: 0 4px 16px rgba(141, 148, 162, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-lore { font-family: 'EB Garamond', Georgia, serif; color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .iac-btn-collect { background: linear-gradient(135deg, #8d94a2 0%, #5a1626 100%); border: 1.5px solid #e2e6ed; font-family: 'Cinzel', Georgia, serif; box-shadow: 0 4px 16px rgba(141, 148, 162, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
 :is(html.in-stage-room, html[data-map-path="stage"]) .iac-btn-collect:hover { box-shadow: 0 6px 22px rgba(226, 230, 237, 0.6); background: linear-gradient(135deg, #b8beca 0%, #5a1626 100%); }
 :is(html.in-stage-room, html[data-map-path="stage"]) .satchel-inventory-window { border: 1.5px solid rgba(141, 148, 162, 0.6); }
-:is(html.in-stage-room, html[data-map-path="stage"]) .si-panel-header { font-family: 'Playfair Display SC', serif; color: #c9ced8; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-panel-header { font-family: 'Cinzel', Georgia, serif; color: #c9ced8; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-count-pill { background: rgba(141, 148, 162, 0.15); border: 1px solid rgba(141, 148, 162, 0.35); color: #e2e6ed; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .si-filter-btn { border: 1px solid rgba(141, 148, 162, 0.28); color: #c9ced8; font-family: 'Playfair Display SC', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-filter-btn { border: 1px solid rgba(141, 148, 162, 0.28); color: #c9ced8; font-family: 'Cinzel', Georgia, serif; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-filter-btn:hover { color: #e2e6ed; border-color: rgba(184, 190, 202, 0.6); }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-filter-btn.active { background: linear-gradient(135deg, rgba(141, 148, 162, 0.25) 0%, rgba(90, 22, 38, 0.35) 100%); border-color: #b8beca; color: #e2e6ed; box-shadow: 0 0 10px rgba(141, 148, 162, 0.28); }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-filter-btn:focus, :is(html.in-stage-room, html[data-map-path="stage"]) .si-filter-btn:focus-visible, :is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn:focus, :is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn:focus-visible, :is(html.in-stage-room, html[data-map-path="stage"]) .si-mc-slot:focus, :is(html.in-stage-room, html[data-map-path="stage"]) .si-mc-slot:focus-visible { outline: 2px solid #e2e6ed; }
@@ -508,27 +509,27 @@
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-new-pip { background: #8d94a2; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-mc-empty-mark { background: rgba(141, 148, 162, 0.2); }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-set-card { border: 1px solid rgba(141, 148, 162, 0.25); }
-:is(html.in-stage-room, html[data-map-path="stage"]) .si-set-title { font-family: 'Playfair Display SC', serif; color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-set-title { font-family: 'Cinzel', Georgia, serif; color: #e2e6ed; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-set-count { color: #b8beca; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .si-set-sub { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-set-sub { font-family: 'EB Garamond', Georgia, serif; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-panel { border: 1px solid rgba(141, 148, 162, 0.3); }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-art-wrap { background: radial-gradient(circle, rgba(184, 190, 202, 0.16) 0%, rgba(20, 28, 44, 0.6) 50%, transparent 70%); }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-art-glint { background: radial-gradient(circle at var(--gx) var(--gy), rgba(226, 230, 237, 0.26) 0%, rgba(184, 190, 202, 0.08) 38%, transparent 65%); }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-loupe-ring { border: 1.5px dashed rgba(226, 230, 237, 0.65); box-shadow: inset 0 0 24px rgba(141, 148, 162, 0.2); }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-face-badge { background: #8d94a2; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn { border: 1px solid rgba(141, 148, 162, 0.4); color: #e2e6ed; font-family: 'Playfair Display SC', serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn { border: 1px solid rgba(141, 148, 162, 0.4); color: #e2e6ed; font-family: 'Cinzel', Georgia, serif; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn:hover { border-color: #8d94a2; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn.active, :is(html.in-stage-room, html[data-map-path="stage"]) .si-tool-btn[aria-pressed="true"] { background: linear-gradient(135deg, #8d94a2 0%, #5a1626 100%); border-color: #e2e6ed; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-reverse-box { border: 1px solid rgba(141, 148, 162, 0.45); }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-reverse-kicker { color: #8d94a2; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-reverse-text { color: #e2e6ed; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-category { font-family: 'Playfair Display SC', serif; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-title { font-family: 'Playfair Display SC', serif; color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-category { font-family: 'Cinzel', Georgia, serif; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-title { font-family: 'Cinzel', Georgia, serif; color: #e2e6ed; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-origin { color: #b8beca; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-desc { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-inspect-desc { font-family: 'EB Garamond', Georgia, serif; color: #e2e6ed; }
 :is(html.in-stage-room, html[data-map-path="stage"]) .si-hermes-note-box { border-left: 3px solid #b8beca; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .si-hermes-note-head { font-family: 'Playfair Display SC', serif; color: #b8beca; }
-:is(html.in-stage-room, html[data-map-path="stage"]) .si-hermes-note-text { font-family: 'Cormorant Garamond', 'Cormorant Garamond', serif; color: #e2e6ed; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-hermes-note-head { font-family: 'Cinzel', Georgia, serif; color: #b8beca; }
+:is(html.in-stage-room, html[data-map-path="stage"]) .si-hermes-note-text { font-family: 'EB Garamond', Georgia, serif; color: #e2e6ed; }
 
 /* ================================================================== 1 · the palette and the type, on the nine rooms */
 .is-stage-frame:not(#_) {
@@ -536,8 +537,8 @@
   --st-silver: #c9ced8; --st-silver-hi: #eef1f6; --st-silver-lo: #8d94a2; --st-line: rgba(201, 206, 216, 0.34);
   --st-ivory: #f4ead8; --st-ivory-dim: #d8ccba; --st-muted: #a99aa0;
   --st-lime: #ffe7b0; --st-err: #ff9a8a; --st-ok: #c9f2d6;
-  --st-title: 'Playfair Display SC', 'Playfair Display', Georgia, serif;
-  --st-narr: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
+  --st-title: 'Cinzel', Georgia, serif;
+  --st-narr: 'EB Garamond', Georgia, serif;
   --st-ui: 'Inter', system-ui, -apple-system, sans-serif;
   /* the Hub's own brass variables, inside the rooms, turn to silver */
   --brass-bright: #eef1f6; --brass-base: #c9ced8; --brass-dim: rgba(201, 206, 216, 0.35); --brass-glow: rgba(238, 241, 246, 0.4);
@@ -896,7 +897,7 @@
 :is(html.in-stage-room, html[data-map-path="stage"]) {
   --st-velvet-0: #1a0609; --st-velvet-1: #3b0d16; --st-silver: #c9ced8; --st-silver-hi: #eef1f6; --st-ivory: #f4ead8; --st-ivory-dim: #d8ccba;
   --st-muted: #a99aa0; --st-lime: #ffe7b0; --st-err: #ff9a8a; --st-ok: #c9f2d6;
-  --st-title: 'Playfair Display SC', 'Playfair Display', Georgia, serif; --st-narr: 'Cormorant Garamond', Georgia, serif; --st-ui: 'Inter', system-ui, sans-serif;
+  --st-title: 'Cinzel', Georgia, serif; --st-narr: 'EB Garamond', Georgia, serif; --st-ui: 'Inter', system-ui, sans-serif;
 }
 /* the satchel's tray: Hermes asks for something */
 :is(html.in-stage-room, html[data-map-path="stage"]) .relic-tray { background: rgba(14, 3, 6, 0.62); }
@@ -949,7 +950,7 @@
 /* ================================================================== 11 · the Velvet Stage map: the sidebar, the header, the three paths, the card of the room, the frame of the mirror */
 :is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) {
   --st-silver: #c9ced8; --st-silver-hi: #eef1f6; --st-ivory: #f4ead8; --st-ivory-dim: #d8ccba; --st-muted: #a99aa0; --st-lime: #ffe7b0;
-  --st-title: 'Playfair Display SC', 'Playfair Display', Georgia, serif; --st-narr: 'Cormorant Garamond', Georgia, serif; --st-ui: 'Inter', system-ui, sans-serif;
+  --st-title: 'Cinzel', Georgia, serif; --st-narr: 'EB Garamond', Georgia, serif; --st-ui: 'Inter', system-ui, sans-serif;
 }
 :is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .hub-sidebar { background: linear-gradient(180deg, rgba(46, 10, 18, 0.97) 0%, rgba(18, 4, 8, 0.99) 100%); }
 :is(html[data-map-path="stage"] body[data-active-view="view-trail"], body[data-active-view="view-field-wire"]:has(.is-stage-wire)) .brand-order-title { font-family: var(--st-title); color: var(--st-silver-hi); letter-spacing: 0.06em; max-width: 8.4em; white-space: normal; }
@@ -1029,7 +1030,7 @@
    Each room still lends the chat its own light (data-mood, stage-frame.css) and every other voice keeps its own hand (.wire-voice-*). */
 #view-field-wire .messenger-app-window.is-stage-wire {
   --st-silver: #c9ced8; --st-silver-hi: #eef1f6; --st-ivory: #f4ead8; --st-ivory-dim: #d8ccba; --st-muted: #a99aa0; --st-lime: #ffe7b0;
-  --st-title: 'Playfair Display SC', 'Playfair Display', Georgia, serif; --st-narr: 'Cormorant Garamond', Georgia, serif; --st-ui: 'Inter', system-ui, sans-serif;
+  --st-title: 'Cinzel', Georgia, serif; --st-narr: 'EB Garamond', Georgia, serif; --st-ui: 'Inter', system-ui, sans-serif;
   background: linear-gradient(180deg, rgba(40, 9, 16, 0.94) 0%, rgba(20, 4, 8, 0.96) 100%); border-color: rgba(201, 206, 216, 0.5);
 }
 #view-field-wire .messenger-app-window.is-stage-wire .wire-fixed-head { background: linear-gradient(180deg, rgba(46, 10, 18, 0.98), rgba(30, 6, 12, 0.98)); border-bottom: 1px solid rgba(201, 206, 216, 0.28); }

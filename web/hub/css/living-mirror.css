@@ -13,7 +13,7 @@
     .stage-mirror-tabs button {
       min-height: 36px; padding: 0 18px; border-radius: 18px; cursor: pointer;
       border: 1px solid rgba(201, 206, 216, 0.45); background: linear-gradient(145deg, #4a1120, #26080f);
-      font-family: 'Playfair Display SC', Georgia, serif; font-size: 0.8rem; letter-spacing: 0.1em; color: var(--parchment-muted);
+      font-family: 'Cinzel', Georgia, serif; font-size: 0.8rem; letter-spacing: 0.1em; color: var(--parchment-muted);
       box-shadow: inset 1px 1px 0 rgba(238, 241, 246, 0.18), inset -1px -1px 0 rgba(0, 0, 0, 0.5);
       transition: background 0.2s ease, color 0.2s ease;
     }
@@ -34,7 +34,7 @@
     .st-room:hover, .st-room:focus-visible { box-shadow: inset 0 0 0 3px rgba(122, 26, 44, 0.85); outline: none; }
     @keyframes stNext { 50% { box-shadow: inset 0 0 0 2px rgba(122, 26, 44, 0.3); } }
     .st-tag { position: absolute; left: 4px; top: 3px; min-width: 22px; padding: 1px 5px; border-radius: 3px; background: #3b0d16; color: #eef1f6;
-      font-family: 'Playfair Display SC', Georgia, serif; font-size: 0.66rem; font-weight: 700; line-height: 1.5; text-align: center; mix-blend-mode: normal; }
+      font-family: 'Cinzel', Georgia, serif; font-size: 0.66rem; font-weight: 700; line-height: 1.5; text-align: center; mix-blend-mode: normal; }
     .st-room.is-dark .st-tag { background: rgba(40, 10, 18, 0.8); color: rgba(244, 234, 216, 0.72); }
     .st-lamps { position: absolute; left: 50%; bottom: 8%; display: flex; gap: 9px; transform: translateX(-50%); }
     .st-lamps i { width: 9px; height: 13px; border-radius: 50% 50% 46% 46%; background: radial-gradient(circle at 50% 70%, #fff6d2, #ffb347 60%, rgba(255, 150, 40, 0) 80%);
@@ -57,13 +57,13 @@
     .stage-mirror-svg .sm-shard:hover .sm-edge, .stage-mirror-svg .sm-shard:focus-visible .sm-edge { stroke: rgba(238, 241, 246, 0.95); }
     .stage-mirror-svg .sm-shard.is-next .sm-edge { stroke: rgba(255, 231, 176, 0.92); stroke-dasharray: 8 6; animation: smNext 1.8s linear infinite; }
     @keyframes smNext { to { stroke-dashoffset: -28; } }
-    .stage-mirror-svg .sm-roman { font-family: 'Playfair Display SC', Georgia, serif; font-size: 22px; font-weight: 700; fill: rgba(238, 241, 246, 0.5); pointer-events: none; }
+    .stage-mirror-svg .sm-roman { font-family: 'Cinzel', Georgia, serif; font-size: 22px; font-weight: 700; fill: rgba(238, 241, 246, 0.5); pointer-events: none; }
     .stage-mirror-svg .sm-shard.is-next .sm-roman { fill: #ffe7b0; }
-    .stage-mirror-svg .sm-cartouche { font-family: 'Playfair Display SC', Georgia, serif; font-size: 18px; font-weight: 700; letter-spacing: 1.2px; fill: #2a0810; }
+    .stage-mirror-svg .sm-cartouche { font-family: 'Cinzel', Georgia, serif; font-size: 18px; font-weight: 700; letter-spacing: 1.2px; fill: #2a0810; }
     .stage-mirror-svg .sm-shard.is-new .sm-sheen { animation: smSheen 2.2s ease-out 0.3s both; }
     @keyframes smSheen { 0% { opacity: 0; } 25% { opacity: 0.85; } 100% { opacity: 0; } }
     .stage-mirror.is-complete .stage-mirror-kaleido { opacity: 0.15; transition: opacity 1.6s ease; }
-    .stage-mirror-caption { margin: 12px 0 6px; text-align: center; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 1.08rem; letter-spacing: 0.01em; color: var(--parchment-dim); }
+    .stage-mirror-caption { margin: 12px 0 6px; text-align: center; font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1.08rem; letter-spacing: 0.01em; color: var(--parchment-dim); }
     /* The programme of the night: a playbill of nine rooms, printed on its own paper (assets/stage/playbill_paper.webp) */
     .stage-mirror-programme {
       padding: 92px 14% 74px; border-radius: 6px;   /* inside the engraved border of the paper */
@@ -73,7 +73,7 @@
     .sm-prog-head { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-bottom: 6px; text-align: center; }
     @media (max-width: 1080px) { .stage-mirror-programme { padding: 100px 13% 84px; } .sm-prog-title { font-size: 0.9rem; } }
     .sm-prog-kicker { font-family: 'Inter', system-ui, sans-serif; font-weight: 600; font-size: 0.56rem; letter-spacing: 0.22em; text-transform: uppercase; color: #6a5334; }
-    .sm-prog-title { font-family: 'Playfair Display SC', Georgia, serif; font-size: 1.04rem; font-weight: 700; letter-spacing: 0.05em; color: #5a0f1c; }
+    .sm-prog-title { font-family: 'Cinzel', Georgia, serif; font-size: 1.04rem; font-weight: 700; letter-spacing: 0.05em; color: #5a0f1c; }
     .sm-prog-sign { width: 54px; height: 0; border-top: 2px solid rgba(90, 15, 28, 0.55); margin-top: 3px; }
     .stage-mirror-ribbon { display: flex; flex-direction: column; gap: 1px; }
     .stage-mirror-ribbon .sm-room {
@@ -84,9 +84,9 @@
     }
     .stage-mirror-ribbon .sm-room:last-child { border-bottom: 0; }
     .stage-mirror-ribbon .sm-room:hover { background: rgba(122, 26, 44, 0.1); transform: translateX(2px); }
-    .sm-room-roman { grid-area: roman; font-family: 'Playfair Display SC', Georgia, serif; font-size: 0.9rem; font-weight: 700; text-align: center; color: rgba(74, 58, 34, 0.5); }
-    .sm-room-name { grid-area: name; font-family: 'Playfair Display SC', Georgia, serif; font-size: 0.78rem; letter-spacing: 0.02em; color: rgba(58, 44, 24, 0.6); }
-    .sm-room-state { grid-area: state; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 0.9rem; color: rgba(74, 58, 34, 0.55); }
+    .sm-room-roman { grid-area: roman; font-family: 'Cinzel', Georgia, serif; font-size: 0.9rem; font-weight: 700; text-align: center; color: rgba(74, 58, 34, 0.5); }
+    .sm-room-name { grid-area: name; font-family: 'Cinzel', Georgia, serif; font-size: 0.78rem; letter-spacing: 0.02em; color: rgba(58, 44, 24, 0.6); }
+    .sm-room-state { grid-area: state; font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 0.9rem; color: rgba(74, 58, 34, 0.55); }
     .sm-room-mark { grid-area: mark; justify-self: center; font-size: 0.9rem; color: rgba(74, 58, 34, 0.4); }
     .stage-mirror-ribbon .sm-room.is-set .sm-room-roman, .stage-mirror-ribbon .sm-room.is-set .sm-room-mark { color: #8a5d1d; }
     .stage-mirror-ribbon .sm-room.is-set .sm-room-name { color: #2c2010; }
@@ -192,7 +192,7 @@
       border: 1px solid rgba(201, 206, 216, 0.5);
       background: linear-gradient(125deg, rgba(238, 241, 246, 0.14), rgba(59, 13, 22, 0.55) 38%, rgba(238, 241, 246, 0.1) 52%, rgba(26, 6, 9, 0.6));
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 18px rgba(238, 241, 246, 0.1);
-      font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 1.12rem; line-height: 1.4;
+      font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1.12rem; line-height: 1.4;
       color: #eef1f6; cursor: pointer;
     }
     .mirror-speaker-line:focus-visible { outline: 2px solid var(--brass-bright); outline-offset: 2px; }

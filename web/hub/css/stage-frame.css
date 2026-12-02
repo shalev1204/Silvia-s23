@@ -113,7 +113,7 @@
 .sf-mirror .sf-shard.is-new .sf-sheen { animation: sfSheen 1.3s ease-out 2.35s both; }
 .sf-mirror-cap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sf-mirror-cap b { font: 600 15px/1.25 'Cinzel', Georgia, serif; color: #f6e3b0; letter-spacing: 0.02em; }
-.sf-mirror-cap span { font: 13px/1.2 'Cormorant Garamond', Georgia, serif; color: #d8c7e6; letter-spacing: 0.12em; text-transform: uppercase; }
+.sf-mirror-cap span { font: 13px/1.2 'EB Garamond', Georgia, serif; color: #d8c7e6; letter-spacing: 0.12em; text-transform: uppercase; }
 @keyframes sfFall {
   0% { opacity: 0; transform: translate(0, -260px) rotate(-26deg) scale(1.7); }
   70% { opacity: 1; }
@@ -187,7 +187,7 @@
   border: 1px solid rgba(206, 176, 236, 0.5);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
-#view-field-wire .chat-bubble-wrap.wire-voice-aurelia .chat-bubble-text { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 1.14em; color: #f3e9fb; }
+#view-field-wire .chat-bubble-wrap.wire-voice-aurelia .chat-bubble-text { font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1.14em; color: #f3e9fb; }
 
 /* the Mirror Speaker and the echo of the glass write backwards: a tap turns the glass */
 #view-field-wire .chat-bubble-wrap.wire-voice-speaker .chat-sender-name,
@@ -203,7 +203,7 @@
 }
 #view-field-wire .chat-bubble-wrap.wire-voice-speaker .chat-bubble-text,
 #view-field-wire .chat-bubble-wrap.wire-voice-echo .chat-bubble-text { transform: scaleX(-1); transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1); color: #eef5fb; }
-#view-field-wire .chat-bubble-wrap.wire-voice-speaker .chat-bubble-text { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.14em; }
+#view-field-wire .chat-bubble-wrap.wire-voice-speaker .chat-bubble-text { font-family: 'EB Garamond', Georgia, serif; font-size: 1.14em; }
 #view-field-wire .chat-bubble-wrap.wire-voice-echo .chat-bubble { opacity: 0.82; }
 #view-field-wire .chat-bubble-wrap.is-turned .chat-bubble-text,
 #view-field-wire .chat-bubble-wrap.is-turned .chat-sender-name { transform: none; }
@@ -228,7 +228,7 @@
   border: 1px dashed rgba(255, 190, 110, 0.55);
   border-left: 3px solid #ffb35c;
 }
-#view-field-wire .chat-bubble-wrap.wire-voice-live .chat-bubble-text { font-family: 'Courier Prime', 'Courier New', monospace; font-size: 0.95em; letter-spacing: 0.02em; }
+#view-field-wire .chat-bubble-wrap.wire-voice-live .chat-bubble-text { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 0.95em; letter-spacing: 0.02em; }
 #view-field-wire .chat-bubble-wrap.wire-voice-live .chat-bubble-text p { margin: 0 0 4px; }
 @keyframes sfLive { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 

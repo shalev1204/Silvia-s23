@@ -191,6 +191,11 @@
     #dawn-map-layer .dawn-mark:hover circle.dawn-mark-core { stroke: #fff3c4; }
 
     /* ---- Dawn segment: satchel, chat sketches and the Cairn I stone-stacking game ---- */
+    /* the five Cairns belong to the Desert Path alone (Operator, 02-12-2026): never on the Constellation, the Stage or the Peaks,
+       nor inside a Stage room or on the Field Wire once it has reached the Stage */
+    html:not([data-map-path="desert"]) .satchel-wrap,
+    html.in-stage-room .satchel-wrap,
+    body[data-active-view="view-field-wire"]:has(.is-stage-wire) .satchel-wrap { display: none !important; }
     .satchel-wrap {
       position: relative;
       display: inline-flex;

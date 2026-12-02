@@ -71,7 +71,7 @@
   font-size: clamp(1.45rem, 1rem + 2.1vw, 2.75rem);
 }
 .bm-who { font-family: 'Cinzel', serif; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.42em; text-transform: uppercase; color: #8e7a64; margin-right: -0.42em; }
-.bm-line { margin: 0; max-width: 21em; font-family: 'Cormorant Garamond', 'EB Garamond', Georgia, serif; font-style: italic; font-weight: 500; line-height: 1.34; color: #2e2620; text-wrap: balance; }
+.bm-line { margin: 0; max-width: 21em; font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-weight: 500; line-height: 1.34; color: #2e2620; text-wrap: balance; }
 .bm-lines.is-hermes { font-size: clamp(1.05rem, 0.85rem + 1vw, 1.6rem); }
 .bm-lines.is-hermes .bm-who { font-family: 'JetBrains Mono', 'Space Mono', monospace; font-size: 0.66rem; letter-spacing: 0.24em; margin-right: -0.24em; color: #7c7468; }
 .bm-lines.is-hermes .bm-line { font-family: 'EB Garamond', Georgia, serif; font-style: normal; font-weight: 400; color: #3b3a3a; max-width: 24em; }
