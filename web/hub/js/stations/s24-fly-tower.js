@@ -72,7 +72,7 @@
       const S = {
         rest: REST0, arc: REST0, arcV: 0, swing: 0, swingV: 0, still: 0, judged: false, lastInput: -9, lastFail: null,
         brakeOff: false, load: [], lines: LINES, bottom: BOTTOM0, started: false, next: GAPS[0], gap: 0, cuts: 0,
-        warn: false, slam: 0, t: 0, played: 0, touched: false
+        warn: false, slam: 0, t: 0, played: 0, touched: false, steps: 0
       };
       const sum = () => S.load.reduce((a, k) => a + (k === 's' ? SACK : INGOT), 0);
       const count = (k) => S.load.filter((x) => x === k).length;
@@ -124,7 +124,7 @@
         const r = Math.max(REST_MIN, Math.min(REST_MAX, S.rest + d));
         if (r === S.rest) { cue('thud'); return; }
         S.rest = r;
-        S.lastInput = S.t; S.judged = false; S.still = 0; S.touched = true;
+        S.lastInput = S.t; S.judged = false; S.still = 0; S.touched = true; S.steps += 1;
         if (W) W.wheelTo -= d * 12 * Math.PI / 180;
         const now = performance.now();
         if (now - lastTick > 45) { lastTick = now; if (!cue('tick', { f: 1500 + (r % 5) * 90, v: 0.05 }) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick(); }
@@ -144,7 +144,7 @@
         react('cheer'); aureliaDoes('nod');
         if (W) { W.pawlGlow = 1.4; if (W.fx) W.fx.shake.add(0.012); }
         levelFeedback('The bob hangs still on its mark. With a clack the pawl lifts off the drum: the brake is off.', 'ok');
-        say('There, Silvia. The pawl jumped off the drum like a cricket. The brake is off. Now the cradle: Aurelia has the sacks and the ingots at her feet, and the plate on the curtain says how much it must hold.');
+        say('There, Silvia. The pawl jumped off the drum like a cricket. The brake is off, and my hand stays on the wheel. Now the cradle: Aurelia has the sacks and the ingots at her feet, and the plate on the curtain says how much it must hold.');
         if (!reduced()) subtitle('The brass star glows. Inside the drum the iron teeth let go, one after another.', 4, 'act');
         render();
       }
@@ -189,11 +189,12 @@
         render();
       }
       function slam() {
+        const weighing = S.brakeOff && S.load.length > 0;   // (read before the brake bites: the fall counts against the part she was in)
         S.slam = 5.0; S.bottom = 0; S.brakeOff = false;
         cue('stone', { dur: 1.4 }); setTimeout(() => cue('thud'), 120);
         if (W && W.fx) W.fx.shake.add(0.06);
         set(KEYS.falls, String(num(KEYS.falls) + 1));
-        (S.load.length && S.brakeOff ? weighHints : levelHints).fail();
+        (weighing ? weighHints : levelHints).fail();
         subtitle('The last line goes. The iron curtain comes down to the boards with a roar, a stride from Hermes. Nobody is hurt.', 5, 'act');
         say('It came down, Silvia, all the way, with a noise like the end of the world. We are not hurt. Wait. Up in the grid, someone is looking down at us.');
         render();
@@ -480,7 +481,7 @@
           const film = W && cine && !reduced();
           rewardTimer = setTimeout(() => {
             if (!isOpen()) return;
-            if (film) cine.start(closingShots(), () => { clearTimeout(rewardTimer); rewardTimer = setTimeout(showReward, 450); }, { fade: true });
+            if (film) cine.start(closingShots(), () => { view.bobTaken = true; clearTimeout(rewardTimer); rewardTimer = setTimeout(showReward, 450); }, { fade: true });
             else showReward();
           }, film ? 7600 : 900);
         } else showMirror();
@@ -517,7 +518,7 @@
           kicker: 'Station 24 · The Fly Tower', title: 'The Curtain Rises',
           sub: 'Silvia read the arc on the page “The Fly Tower”, settled the plumb-bob on its mark under the knives of the Ashes, and loaded the west cradle with exactly the weight of the iron curtain.',
           mapLabel: 'The balance and the weight', map: rewardMap(),
-          stats: [[bites + overs, 'slip', 'slips'], [falls, 'curtain that fell', 'curtains that fell'], [notes, 'note from Aurelia', 'notes from Aurelia'], [clock(num(KEYS.time)), 'under the knives', 'under the knives']],
+          stats: [[bites + overs, 'slip', 'slips'], [falls, 'curtain that fell', 'curtains that fell'], [notes, 'note from Aurelia', 'notes from Aurelia'], [clock(num(KEYS.time)), calmMode() ? 'on the stage' : 'under the knives', calmMode() ? 'on the stage' : 'under the knives']],
           flawless: bites + overs + falls + notes === 0 ? '✦ The balance and the weight at the first try ✦' : '',
           relics: [
             { id: 'mirror_fragment_5', img: './assets/items/item_mirror_fragment_5.jpg', name: 'Fragment V', desc: 'Five ninths of the mirror of Tower III', isNew: justWon },
@@ -621,7 +622,11 @@
             paintHud.k = key;
             el.hudLines.innerHTML = '';
             for (let i = 0; i < LINES; i++) { const s = document.createElement('i'); s.className = i < S.lines ? 'is-on' : 'is-cut'; el.hudLines.appendChild(s); }
+            paintHud.n = null;
           }
+          // the same line the scene shows smouldering: the next one the knives go for
+          const n = nextFuse().n;
+          if (paintHud.n !== n) { paintHud.n = n; [...el.hudLines.children].forEach((s, i) => s.classList.toggle('is-next', i === n)); }
         }
         const live = S.started && !calm && !done && S.slam <= 0;
         if (el.hudClock) {
@@ -723,8 +728,10 @@
       const HLINE = { x: [2.72, 3.5], z: 1.5, top: 5.9, bot: 0.26, r: 0.13, grab: 2.75 };   // the two legs of the hand-line of the drum
       const HOIST = [-3.5, 3.3, 1.75];                                                     // the block of the whip by the west cradle
       const PIN = { x: 3.95, y: 6.05 };
+      const LADDER = { x: -0.62, z0: 2.2, z1: 1.3, top: 6.2 };                              // the ladder of the closing film, foot on the boards, top on the beam
+      const CLIMB = { start: 1.55, high: 3.35, up: 2.6, reach: 2.75, take: 3.45 };          // its last shot: feet from 1.55 up to 3.35, the hand goes out, the bob is his
       let W = null, raf = 0, lastT = 0, cine = null, howtoPage = 0, idle = 0;
-      const view = { snapNext: true, phase: '', winT: 0, endTimers: [], hover: null, drag: null, aim: null };
+      const view = { snapNext: true, phase: '', winT: 0, endTimers: [], hover: null, drag: null, aim: null, climbT: 0, bobTaken: false };
 
       function buildWorld() {
         const T = window.THREE;
@@ -1109,7 +1116,9 @@
           EAST.push({ bottom: [PIN.x - 0.02, PIN.y + 0.12, z], top: [3.3 - i * 0.12, 11.5, 0.3 + i * 0.05] });
         }
         gal.add(pins);
-        const eastLines = EAST.map(() => { const m = new T.Mesh(lineGeo, hemp); m.castShadow = true; scene.add(m); return m; });
+        // each east line has its own hemp, so only the next one to go can smoulder like a fuse while the knife comes to it
+        const eastLines = EAST.map(() => { const m = new T.Mesh(lineGeo, paint({ color: 0x8a7450, emissive: 0x000000 }, 0xfff0d0, 0.08)); m.castShadow = true; scene.add(m); return m; });
+        const nextGlow = glow(0xff7a3a, 0); nextGlow.scale.set(0.55, 0.55, 1); scene.add(nextGlow);
         const eastStubs = EAST.map((e) => { const m = new T.Mesh(lineGeo, hemp); span(m, e.bottom, [e.bottom[0] + 0.03, e.bottom[1] + 0.25, e.bottom[2]]); m.visible = false; scene.add(m); return m; });
         let ashFire = null;
         try { ashFire = SC.props.brazier(paint, { height: 0.85, intensity: 1.4, range: 7 }); ashFire.position.set(5.2, GALLERY.y, 3.9); ashFire.scale.setScalar(0.8); scene.add(ashFire); } catch (e) { ashFire = null; }
@@ -1232,6 +1241,16 @@
         const hook = new T.Group(); scene.add(hook);
         const hookRing = new T.Mesh(new T.TorusGeometry(0.05, 0.014, 6, 14, Math.PI * 1.5), hookMat); hookRing.position.y = -0.05; hookRing.rotation.z = Math.PI * 0.75; hookRing.castShadow = true; hook.add(hookRing);
 
+        // ---- the stagehands' ladder, set against the beam only for the end: Hermes climbs it to take the plumb-bob down ----
+        const ladder = new T.Group(); ladder.visible = false; scene.add(ladder);
+        {
+          const foot = new T.Vector3(LADDER.x, 0, LADDER.z0), top = new T.Vector3(LADDER.x, LADDER.top, LADDER.z1);
+          const len = foot.distanceTo(top), tilt = Math.atan2(LADDER.z0 - LADDER.z1, LADDER.top);
+          const frame = new T.Group(); frame.position.copy(foot); frame.rotation.x = -tilt; ladder.add(frame);
+          [-0.21, 0.21].forEach((dx) => solid(new T.BoxGeometry(0.06, len, 0.07), oak, dx, len / 2, 0, frame));
+          for (let y = 0.3; y < len - 0.1; y += 0.32) solid(new T.CylinderGeometry(0.022, 0.022, 0.42, 6), oak, 0, y, 0, frame).rotation.z = Math.PI / 2;
+        }
+
         // ---- Hermes with his lantern, Aurelia with her lamp ----
         let HM = null;
         try { HM = P.buildHermes(T, glowTex); HM.hermes.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(HM.hermes); } catch (e) { HM = null; }
@@ -1266,7 +1285,7 @@
         return {
           T, renderer, scene, camera, lowPower, curtain, plate, plateGlow, slot, lid, velvet, shard, slotGlow, dial, bob, bobBody, stillRing, stillGeo, starGlow, rosette,
           drum, drumGlow, pawlPivot, pawlMat, wheel, wheelHit, wheelMat, cradle, cradleMat, cradleGlow, cradleHit, chalk, westLines, eastLines, eastStubs, EAST, span,
-          weights, raiders, knife, ashFire, decor, drops, sheaves, beams, lampFlame, work, pileLamp, candles, hallLight, hallGlow, chand,
+          weights, raiders, knife, ashFire, decor, drops, sheaves, beams, lampFlame, work, pileLamp, candles, hallLight, hallGlow, chand, nextGlow, ladder, cutterZ: null,
           H: HM, hermes: HM && HM.hermes, hermesLight, aurelia, auLight, fx, motes, moteAcc: 0,
           hand, grabGlow, toothKick: 0, hook, hookLine, hookMat, hookAt: [HOIST[0], 1.55, HOIST[2]], hoistMap, hoistSheave, hoistRun: 0,
           curtY: BOTTOM0, curtV: 0, cradleY: CRADLE[1], wheelAng: 0, wheelTo: 0, pawl: 0, pawlGlow: 0, biteFlash: 0, dropKick: 0, overKick: 0, overK: 0, dustBurst: 0, saw: 0,
@@ -1315,7 +1334,40 @@
       // ---- the scene in step with the game ----
       const sinceWin = (now) => (view.winT && !reduced() ? ((now || performance.now()) - view.winT) / 1000 : (isDone() ? 99 : -1));
       const part = () => (isDone() ? 'done' : S.brakeOff ? 'weigh' : 'level');
-      function hermesSpot() { const p = part(); return p === 'level' ? [2.2, 2.75] : p === 'weigh' ? [-5.05, 1.6] : [-0.4, 2.4]; }
+      // his hand stays on the levelling wheel while the bob is set AND while they load (“My hand is on the wheel”): that is why a cut that
+      // jolts the beam can lift it off its mark and set the brake again. Once the curtain is up he steps aside to the west of the opening:
+      // the closing film looks through the middle of it, past where he stood
+      function hermesSpot() { const p = part(); return p === 'done' ? [-1.75, 1.25] : [2.2, 2.75]; }
+      // the line the knives go for next, and how near the cut is (0 just after a cut, 1 at it); n = -1 while nothing threatens
+      function nextFuse() {
+        const live = S.started && !calmMode() && !isDone() && S.slam <= 0 && S.lines > 0;
+        return live ? { n: S.lines - 1, k: clamp(1 - S.next / GAPS[S.gap % GAPS.length], 0, 1) } : { n: -1, k: 0 };
+      }
+      // the closing film's last shot (its shot carries climb: true): Hermes on the ladder, feet rising rung by rung, then his hand goes
+      // out to the plumb-bob and it is his. When the film ends, or is skipped, he is back on the boards and the bob is gone from the star
+      function climbing(now) {
+        if (!view.climbT || !W || !W.hermes) return null;
+        if (!(cine && cine.active)) { view.climbT = 0; view.bobTaken = true; return null; }
+        return Math.max(0, (now - view.climbT) / 1000);
+      }
+      function placeClimb(h, c) {
+        if (!W.climbed) {
+          W.climbed = true; W.ladder.visible = true; W.hMove = null; W.hSpot = null; W.onWheel = null; W.reached = false;
+          if (W.fx && W.fx.gait) W.fx.gait.hold(null);
+        }
+        const y = CLIMB.start + (CLIMB.high - CLIMB.start) * ease(clamp(c / CLIMB.up, 0, 1));
+        const zl = LADDER.z0 + (LADDER.z1 - LADDER.z0) * (y / LADDER.top);   // the ladder where his feet are
+        h.position.set(LADDER.x, y + 0.02, zl + 0.24);
+        h.rotation.y = faceYaw(PIVOT[0] - LADDER.x, PIVOT[2] - (zl + 0.24));
+        if (c >= CLIMB.reach && !W.reached) { W.reached = true; react('offer'); }
+        // the bob comes off its line into his hand, and is gone
+        const k = clamp((c - (CLIMB.take - 0.55)) / 0.55, 0, 1);
+        if (k > 0 && W.H && W.H.handR) {
+          const v = new W.T.Vector3(); W.H.handR.getWorldPosition(v); W.bob.worldToLocal(v);
+          W.bobBody.position.set(v.x * ease(k), -BOB_L + (v.y + BOB_L) * ease(k), v.z * ease(k));
+        }
+        if (c >= CLIMB.take && !view.bobTaken) { view.bobTaken = true; cue('tick', { f: 1900, v: 0.06 }); }
+      }
       function aureliaSpot(now) {
         const e = sinceWin(now);
         if (isDone() && (e >= 99 || e > 6)) return [-3.3, 1.5];
@@ -1357,7 +1409,8 @@
       // ---- the camera ----
       function shotFor(ph) {
         const k = 1;   // narrow screens get a wider lens (fit) and a closer camera (placeCamera), not a longer pull-back
-        if (ph === 'weigh') return (W.camera.aspect || 1.6) < 1 ? { p: [-1.9, 3.0, 8.0], l: [-3.2, 1.5, 1.4] } : { p: [-1.15, 3.15, 8.45], l: [-2.5, 1.6, 1.2] };
+        // (the eye looks a little down: the pile she hauls from stays clear of the subtitles at the foot of the scene, the cradle and the plate in view)
+        if (ph === 'weigh') return (W.camera.aspect || 1.6) < 1 ? { p: [-1.9, 3.0, 8.0], l: [-3.2, 1.05, 1.4] } : { p: [-1.15, 3.15, 8.45], l: [-2.5, 1.0, 1.2] };
         if (ph === 'win') return { p: [0, 2.4, 11.3 + (k - 1) * 4], l: [0, 3.0, -3] };
         if (ph === 'slot') return { p: [0.9, 1.5, 2.6], l: [0, 0.1, CURT_Z + 0.5] };
         return { p: [1.55, 3.7 + (k - 1) * 0.6, 12.4 + (k - 1) * 5], l: [1.0 - (k - 1) * 0.9, 3.5, 0.8] };
@@ -1399,7 +1452,7 @@
           { from: { p: [0, 1.4, 4.5], l: [0, 2.6, -6] }, to: { p: [0, 1.6, 2.6], l: [0, 3.4, -8] }, dur: 5, line: 'The iron curtain rises into the tower. Beyond it, rows of empty seats wait in the dark, and a cold chandelier comes alight.' },
           { from: { p: [0.7, 1.2, 2.2], l: [0, 0.05, CURT_Z + 0.52] }, to: { p: [0.35, 0.9, 1.6], l: [0, 0.05, CURT_Z + 0.52] }, dur: 4.5, line: 'Under the sill a slot opens in the stone. Wrapped in grey velvet lies Fragment V: a stair of white stone, and a lamp above it.' },
           { from: { p: [-4.75, 1.85, 3.15], l: [CRADLE[0], CRADLE[1] - CRADLE_DROP + 1.38, CRADLE[2]] }, to: { p: [-4.45, 1.65, 2.4], l: [CRADLE[0], CRADLE[1] - CRADLE_DROP + 1.4, CRADLE[2]] }, dur: 5, line: 'On the oak of the cradle, in chalk gone pale, a tally and two letters. Aurelia lays her hand on them. “Nineteen seventy,” she says.' },
-          { from: { p: [0.6, 5.4, 3.4], l: [0, 5.4, 1.2] }, to: { p: [0.3, 5.7, 3.0], l: [0, 5.5, 1.2] }, dur: 4.5, line: 'Hermes climbs to the beam and unhooks the brass plumb-bob. “A true vertical,” he says. “We will need one again.”' }
+          { from: { p: [2.1, 4.3, 6.6], l: [-0.3, 4.6, 1.4] }, to: { p: [1.7, 4.7, 5.8], l: [-0.25, 4.85, 1.4] }, dur: 5.4, climb: true, line: 'Hermes sets a ladder to the beam and climbs to the brass plumb-bob, still on its mark. “A true vertical,” he says, and lifts it off. “We will need one again.”' }
         ];
       }
 
@@ -1479,7 +1532,9 @@
         const holding = !!haul.line || !!(haul.hoist && haul.hoist.hold) || !!view.drag || !!(view.hover && view.hover.kind !== 'wheel' && now - (view.hoverAt || 0) < 1500);   // her pointer is on a rope already: no hand over it
         const waiting = (el.howto && !el.howto.hidden) || (reward && reward.isOpen()) || (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen());
         if (m.ghostPart !== what) { m.ghostPart = what; m.ghostSince = now; }      // a new part: let its first words be read, then show the hand
-        const show = !!what && !knows(what) && !holding && !waiting && S.slam <= 0 && now - haul.openedAt > 3600 && now - m.ghostSince > 4500 && !(what === 'hoist' && haul.hoist);
+        // (and never over a part she is already playing another way: four steps of the wheel or the buttons, or a weight in the cradle)
+        const busyHand = what === 'line' ? S.steps >= 4 : S.load.length > 0;
+        const show = !!what && !knows(what) && !holding && !waiting && !busyHand && S.slam <= 0 && now - haul.openedAt > 3600 && now - m.ghostSince > 4500 && !(what === 'hoist' && haul.hoist);
         if (!show) { if (m.ghostOn) { m.ghostOn = false; m.ghost.style.visibility = 'hidden'; } m.ghostT0 = 0; return; }
         if (!m.ghostT0) m.ghostT0 = now;
         const rm = reduced(), e = (now - m.ghostT0) / 1000, cycle = Math.floor(e / GHOST_S), p = rm ? 0.45 : (e % GHOST_S) / GHOST_S;
@@ -1651,9 +1706,14 @@
         // the lines: west lines from the curtain over the loft block and head block to the cradle; the six east lines
         const ct = [-1.6, W.curtY + CURT_H + 0.08, CURT_Z], lb = [-1.6, 11.22, CURT_Z], hb = [CRADLE[0] + 0.4, 11.22, CRADLE[2] - 0.2], cr = [CRADLE[0], W.cradleY + 1.44, CRADLE[2]];
         W.span(W.westLines[0], ct, lb); W.span(W.westLines[1], lb, hb); W.span(W.westLines[2], hb, cr);
+        // the next line to go (always the last one still standing) smoulders like a fuse: faint when the knives have just cut, hot and
+        // throbbing when the knife is at it; an ember glows on its pin. In calm mode, or before her first turn, nothing burns
+        const fuse = nextFuse();
         W.EAST.forEach((ln, i) => {
           const cutT = W.cutAt[i], cutNow = i >= S.lines && S.slam <= 0 ? true : i >= S.lines;
           const m = W.eastLines[i];
+          const hot = i !== fuse.n ? 0 : S.warn ? 0.95 + (rm ? 0 : 0.35 * Math.sin(t * 16)) : 0.14 + 0.5 * fuse.k * fuse.k;
+          m.material.emissive.setRGB(0.9 * hot, 0.3 * hot, 0.08 * hot);
           if (!cutNow) { m.visible = true; W.eastStubs[i].visible = false; const fray = S.warn && i === S.lines - 1 && !rm ? Math.sin(t * 40) * 0.01 : 0; W.span(m, [ln.bottom[0] + fray, ln.bottom[1], ln.bottom[2]], ln.top); return; }
           W.eastStubs[i].visible = true;
           const a = cutT ? (now - cutT) / 1000 : 9;
@@ -1662,6 +1722,10 @@
           const u = ease(a / 0.7), b = [ln.bottom[0] + Math.sin(a * 20) * 0.15 * (1 - u), ln.bottom[1] + (ln.top[1] - ln.bottom[1]) * u, ln.bottom[2]];
           W.span(m, b, ln.top);
         });
+        if (fuse.n >= 0) { const pb = W.EAST[fuse.n].bottom; W.nextGlow.position.set(pb[0] - 0.04, pb[1] + 0.16, pb[2]); }
+        const emberTo = fuse.n >= 0 ? 0.12 + 0.45 * fuse.k + (S.warn && !rm ? 0.25 * (0.5 + 0.5 * Math.sin(t * 16)) : 0) : 0;
+        W.nextGlow.material.opacity += (emberTo - W.nextGlow.material.opacity) * Math.min(1, dt * (fuse.n >= 0 ? 6 : 3));
+        W.nextGlow.scale.setScalar(0.45 + 0.25 * fuse.k);
         // the clinometer: the dial turns with the arc; the bob hangs on its line and swings
         W.dial.rotation.z = -S.arc * Math.PI / 180;
         W.bob.rotation.z = S.swing * Math.PI / 180;
@@ -1699,8 +1763,9 @@
         // the wheel turns with every step
         W.wheelAng += (W.wheelTo - W.wheelAng) * Math.min(1, dt * (rm ? 30 : 10));
         W.wheel.rotation.z = W.wheelAng;
-        // the bob is gone once Hermes has unhooked it
-        W.bob.visible = !(done && e > 25.5 && e < 99) && !(done && e >= 99);
+        // the bob is gone once Hermes has taken it down (in the closing film; at once when the room opens already won)
+        W.bob.visible = !(done && (view.bobTaken || e >= 99));
+        if (!done && W.bobBody.position.y !== -BOB_L) W.bobBody.position.set(0, -BOB_L, 0);
         // the sill: a slot opens under the risen curtain, Fragment V on its velvet
         const open = done ? (e >= 99 ? 1 : clamp((e - 6.0) / 1.2, 0, 1)) : 0;
         W.lid.position.z = -0.42 * ease(open); W.lid.position.y = -0.0 - 0.01 * open;
@@ -1714,12 +1779,19 @@
         steer('hermes', 'hSpot', hermesSpot(), false);
         steer('aurelia', 'aSpot', aureliaSpot(now), false);
         if (W.hermes) {
-          const h = W.hermes;
-          if (!stepFig('hermes', 'hMove', dt)) {
-            const p = part(), look = p === 'level' ? [WHEEL[0], WHEEL[2]] : p === 'weigh' ? [CRADLE[0], CRADLE[2]] : [0, -2];
-            h.rotation.y += shortTurn(h.rotation.y, faceYaw(look[0] - h.position.x, look[1] - h.position.z)) * Math.min(1, dt * 3);
+          const climb = climbing(now), h = W.hermes;
+          if (climb != null) placeClimb(h, climb);
+          else {
+            if (W.climbed) { W.climbed = false; W.ladder.visible = false; steer('hermes', 'hSpot', hermesSpot(), true); }
+            if (!stepFig('hermes', 'hMove', dt)) {
+              const look = part() === 'done' ? [0, -2] : [WHEEL[0], WHEEL[2]];
+              h.rotation.y += shortTurn(h.rotation.y, faceYaw(look[0] - h.position.x, look[1] - h.position.z)) * Math.min(1, dt * 3);
+            }
+            h.position.y = 0.02;
+            // at the wheel his right hand rests on a grip (a held gesture: a flinch or a cheer still plays over it, then the hand goes back)
+            const onWheel = !isDone() && !W.hMove && S.slam <= 0;
+            if (W.fx && W.fx.gait && W.onWheel !== onWheel) { W.onWheel = onWheel; W.fx.gait.hold(onWheel ? 'offer' : null); }
           }
-          h.position.y = 0.02;
           W.hermesLight.position.copy(new W.T.Vector3(0.35, 1.2, -0.25).applyMatrix4(h.matrixWorld));
         }
         if (W.aurelia) {
@@ -1764,12 +1836,21 @@
         // the raiders: the cutter saws when a cut is near; the chief lifts a hand; they leave at the end
         W.saw = Math.max(0, W.saw - dt * 2);
         const gone = done ? (e >= 99 ? 1 : clamp((e - 3.5) / 2.5, 0, 1)) : 0;
+        // the cutter walks the gallery to the pin of the next line to go and waits there, knife ready: she can see which line falls next
+        const cutterHome = W.raiders[0].home[1];
+        if (W.cutterZ == null) W.cutterZ = cutterHome;
+        const cutterTo = fuse.n >= 0 ? W.EAST[fuse.n].bottom[2] - 0.22 : cutterHome;
+        const cutterStep = (cutterTo - W.cutterZ) * Math.min(1, dt * (rm ? 30 : 1.6));
+        W.cutterZ += cutterStep;
+        const striding = !rm && Math.abs(cutterStep) / Math.max(dt, 0.001) > 0.08;
         W.raiders.forEach((r, i) => {
           const g = r.g, ud = g.userData || {};
           g.visible = gone < 0.999;
           if (!g.visible) return;
+          const homeZ = i === 0 ? W.cutterZ : r.home[1];
+          g.position.x = r.home[0] + 1.2 * gone; g.position.z = homeZ + 0.6 * gone;
+          if (i === 0) g.position.y = GALLERY.y + (striding ? Math.abs(Math.sin(t * 9)) * 0.035 : 0);
           if (gone > 0) {
-            g.position.x = r.home[0] + 1.2 * gone; g.position.z = r.home[1] + 0.6 * gone;
             g.traverse((o) => { if (o.isMesh && o.material) o.material.opacity = 1 - gone; });
           }
           if (ud.arm) {
@@ -1866,7 +1947,7 @@
         const li = (page) => el.howto.querySelectorAll('.chasm3d-howto-page[data-page="' + page + '"] li')[1];
         const one = li(1), two = li(2);
         if (one) one.innerHTML = '<strong>Haul on the hand-line</strong>: press and hold one of its two ropes. It runs for as long as you hold, and the ratchet keeps what you have hauled when you let go. One rope turns the arc back, the other turns it on (the wheel, the two buttons and the arrow keys do too). The number over the arc follows the bob.';
-        if (two) two.innerHTML = '<strong>Press and hold</strong> a sandbag or an ingot on the floor to haul it up into the cradle (or use the buttons). Click one in the cradle to take it out.';
+        if (two) two.innerHTML = '<strong>Press and hold</strong> a sandbag or an ingot on the floor to haul it up into the cradle (or use the buttons, or the keys 1 and 2). Click one in the cradle to take it out (or press Backspace).';
       })();
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
       const hb = $('btn-fly-howto-back'), hn = $('btn-fly-howto-next'), hs = $('btn-fly-howto-skip');
@@ -1930,20 +2011,20 @@
         modal.addEventListener('touchmove', stopHubScroll, { passive: false });
         returnFocusTo = document.activeElement;
         // a fresh attempt each visit: the curtain where the Ashes left it, the beam knocked off, the cradle empty
-        if (!isDone()) Object.assign(S, { rest: REST0, arc: REST0, arcV: 0, swing: 0, swingV: 0, still: 0, judged: false, lastInput: -9, lastFail: null, brakeOff: false, load: [], lines: LINES, bottom: BOTTOM0, started: false, next: GAPS[0], gap: 0, cuts: 0, warn: false, slam: 0, played: 0, touched: false });
+        if (!isDone()) Object.assign(S, { rest: REST0, arc: REST0, arcV: 0, swing: 0, swingV: 0, still: 0, judged: false, lastInput: -9, lastFail: null, brakeOff: false, load: [], lines: LINES, bottom: BOTTOM0, started: false, next: GAPS[0], gap: 0, cuts: 0, warn: false, slam: 0, played: 0, touched: false, steps: 0 });
         else { S.rest = S.arc = MARK; S.brakeOff = true; S.load = ['s', 's', 's', 'i']; S.lines = LINES; S.swing = S.swingV = S.arcV = 0; }
         if (!W && el.canvas) W = buildWorld();
         if (W) bindPointer();
         if (W && !cine && el.stage && P.cinema) {
           cine = P.cinema(el.stage, {
             reduced,
-            onShot: (i, sh) => { if (sh.line) subtitle(sh.line, sh.dur - 0.4); if (i === 0) cue('whoosh', { dur: 1.8 }); }
+            onShot: (i, sh) => { if (sh.line) subtitle(sh.line, sh.dur - 0.4); if (i === 0) cue('whoosh', { dur: 1.8 }); if (sh.climb) view.climbT = performance.now(); }
           });
         }
         if (el.stage) el.stage.classList.toggle('is-flat', !W);
         if (W && 'ResizeObserver' in window && !el.stage.__flyFit) { el.stage.__flyFit = true; new ResizeObserver(fit).observe(el.stage); }
         fit();
-        view.snapNext = true; view.phase = ''; view.winT = 0; view.drag = null; view.aim = null;
+        view.snapNext = true; view.phase = ''; view.winT = 0; view.drag = null; view.aim = null; view.climbT = 0; view.bobTaken = false;
         haul.line = 0; haul.hoist = null; haul.openedAt = performance.now(); heldSound.stop();
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         if (W) { W.cam.p = null; W.cam.dist = W.cam.tDist = 1; W.hSpot = W.aSpot = null; W.hMove = W.aMove = null; W.curtYWin = null; W.cutAt = [0, 0, 0, 0, 0, 0]; W.wheelTo = W.wheelAng = 0; }
@@ -2040,6 +2121,7 @@
 
       // For the smoke tests and the probe
       window.__flytower = {
+        camShots: () => ({ open: openingShots(), close: closingShots(), phases: { level: shotFor('level'), weigh: shotFor('weigh'), win: shotFor('win'), slot: shotFor('slot') } }),
         state: () => ({ rest: S.rest, reading: +reading().toFixed(2), still: +S.still.toFixed(2), brakeOff: S.brakeOff, load: S.load.slice(), sum: sum(), lines: S.lines, bottom: S.bottom, started: S.started, next: +S.next.toFixed(2), warn: S.warn, slam: S.slam > 0, calm: calmMode(), chief: chiefShown(), done: isDone(), part: part() }),
         turn, add: (k) => addWeight(k === 'ingot' || k === 'i' ? 'i' : 's'), take: (i) => takeOut(i), calm: (on) => setCalm(!!on),
         level: (v) => { S.rest = Math.max(REST_MIN, Math.min(REST_MAX, v)); S.lastInput = S.t; S.judged = false; S.still = 0; S.touched = true; if (!S.started) startClock(); if (S.brakeOff && !onMark()) relock('turn'); render(); },
