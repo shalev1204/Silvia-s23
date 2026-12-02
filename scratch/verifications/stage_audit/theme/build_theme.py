@@ -1,8 +1,8 @@
 """Writes web/hub/css/stage-theme.css: the crimson-and-silver look of Tower III (decided 01-12-2026).
 1. The translation: every rule of the nine rooms' own stylesheets (hub/css/stations/s20…s28) that paints in the desert's
-   warm family (gold, amber, brown) or writes in its type (Cinzel, EB Garamond, Georgia, IM Fell) is restated with the colour
-   moved to the Stage's palette by its lightness (bright gold → mirror silver, dark brown → velvet) and the type moved to the
-   playbill's (Cinzel → Playfair Display SC, the book faces → Cormorant Garamond). Greens, reds, blues stay what they mean.
+   warm family (gold, amber, brown) is restated with the colour moved to the Stage's palette by its lightness (bright gold →
+   mirror silver, dark brown → velvet). Greens, reds, blues stay what they mean. The type is never touched: the Stage reads
+   in the Desert's type, to the letter (Operator, 02-12-2026; strip_type.py checks a sheet for stray type).
 2. Then the hand-written theme (stage-theme.src.css), which wins where both speak. `S` there stands for the nine rooms.
 usage: build_theme.py <src.css> <out.css>"""
 import re, sys, glob, colorsys, os
@@ -43,12 +43,6 @@ def recolour(val):
     out = COL.sub(sub, val)
     return out, changed[0]
 
-FONTS = [(re.compile(r"'Cinzel Decorative'|'Cinzel'|\bCinzel\b"), "'Playfair Display SC'"),
-         (re.compile(r"'EB Garamond'|'IM Fell English'|\bGeorgia\b"), "'Cormorant Garamond'")]
-def refont(val):
-    out = val
-    for pat, rep in FONTS: out = pat.sub(rep, out)
-    return out, out != val
 
 COLOR_PROPS = re.compile(r'^(color|background(-color|-image)?|border(-top|-bottom|-left|-right)?(-color)?|outline(-color)?|box-shadow|text-shadow|fill|stroke|text-decoration-color|caret-color|accent-color)$')
 def restate(selectors, body, prefix=None, keep=None):
@@ -56,10 +50,9 @@ def restate(selectors, body, prefix=None, keep=None):
     for d in body.split(';'):
         if ':' not in d: continue
         prop, val = d.split(':', 1); prop = prop.strip()
-        if prop.startswith('--') or prop in ('font', 'font-family') or COLOR_PROPS.match(prop):
-            v2, c1 = recolour(val) if (COLOR_PROPS.match(prop) or prop.startswith('--')) else (val, False)
-            v2, c2 = refont(v2) if prop in ('font', 'font-family') else (v2, False)
-            if c1 or c2: decls.append('%s:%s' % (prop, v2.rstrip()))
+        if prop.startswith('--') or COLOR_PROPS.match(prop):
+            v2, c1 = recolour(val)
+            if c1: decls.append('%s:%s' % (prop, v2.rstrip()))
     if not decls: return None
     sels = []
     for sel in selectors.split(','):

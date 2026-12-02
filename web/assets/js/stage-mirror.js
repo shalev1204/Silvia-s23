@@ -99,7 +99,9 @@
     return null;
   }
 
-  var VIEW = { x: -40, y: -40, w: 680, h: 920 };   // the SVG viewBox (frame and cartouche around the glass)
+  // the SVG viewBox: the frame, its crest and the cartouche, with the same thin margin on every side (02-12-2026), so the drawn
+  // mirror and its box share their edges and the programme beside it can line up with them (living-mirror.css: 548 / 828)
+  var VIEW = { x: 26, y: 22, w: 548, h: 828 };
   var root = null, svg = null, canvas = null, ctx = null, ribbon = null, caption = null, speaker = null, clock = null, tower = null, tabs = null;
   var angle = 0, spin = 0.0016, drag = null, raf = null, visible = true, lastT = 0;
 
@@ -298,9 +300,10 @@
     DATA.cracks.forEach(function (c) { el('path', { d: pathOf(c, false) }, cracks); });
 
     drawFrame(el('g', { 'aria-hidden': 'true' }, svg));
+    var a0 = DATA.arch;
     // Once the first fragment is set, a small gilded feather lies on the sill of the frame. Nobody mentions it.
     if (have[0]) {
-      drawFeather(el('g', { class: 'sm-feather', 'aria-hidden': 'true', transform: 'translate(548 852) rotate(-34)' }, svg));
+      drawFeather(el('g', { class: 'sm-feather', 'aria-hidden': 'true', transform: 'translate(' + (a0.right - 132) + ' ' + (a0.bottom + 20) + ') rotate(-7)' }, svg));
       if (window.EclipseNotebook && window.EclipseNotebook.clue) window.EclipseNotebook.clue('feather');
     }
 
@@ -432,14 +435,18 @@
     tower.className = 'stage-tower';
     tower.innerHTML = '<img class="st-picture" alt="Tower III cut open: nine rooms, from the gate of masks at its foot to the lantern in its dome" src="' + TOWER.href + '"><div class="st-rooms" role="group" aria-label="The nine rooms of Tower III, in the tower"></div>';
     root.appendChild(tower);
+    // under the mirror and the programme, centred on both: what the mirror says, and the Mirror Speaker's line
+    var foot = document.createElement('div');
+    foot.className = 'stage-mirror-foot';
     caption = document.createElement('p');
     caption.className = 'stage-mirror-caption';
     caption.setAttribute('aria-live', 'polite');
-    root.appendChild(caption);
+    foot.appendChild(caption);
     speaker = document.createElement('div');
     speaker.className = 'stage-mirror-speaker';
     speaker.hidden = true;
-    root.appendChild(speaker);
+    foot.appendChild(speaker);
+    root.appendChild(foot);
     var prog = document.createElement('div');
     prog.className = 'stage-mirror-programme';
     var head = document.createElement('div');

@@ -178,8 +178,8 @@
 #view-field-wire .chat-bubble-wrap.incoming + .chat-bubble-wrap.wire-voice:not(.wire-voice-quiet) .chat-sender-name,
 #view-field-wire .chat-bubble-wrap.wire-voice + .chat-bubble-wrap.incoming:not(.wire-voice-quiet) .chat-sender-name { display: block; }
 #view-field-wire .chat-bubble-wrap.wire-voice { margin-top: 10px; }
-/* Aurelia writes in her own hand */
-#view-field-wire .chat-bubble-wrap.wire-voice-aurelia .chat-sender-name { color: #d9c2ee; letter-spacing: 0.16em; }
+/* Aurelia writes in her own hand: her paper and her ink, in the Wire's own type (the Desert's, 02-12-2026) */
+#view-field-wire .chat-bubble-wrap.wire-voice-aurelia .chat-sender-name { color: #d9c2ee; }
 #view-field-wire .chat-bubble-wrap.wire-voice-aurelia .chat-sender-name::before { content: '✒  '; }
 #view-field-wire .chat-bubble-wrap.wire-voice-aurelia .chat-bubble,
 #view-field-wire .chat-bubble-wrap.wire-voice-aurelia .chat-bubble.is-long-chat {
@@ -187,11 +187,11 @@
   border: 1px solid rgba(206, 176, 236, 0.5);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
-#view-field-wire .chat-bubble-wrap.wire-voice-aurelia .chat-bubble-text { font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1.14em; color: #f3e9fb; }
+#view-field-wire .chat-bubble-wrap.wire-voice-aurelia .chat-bubble-text { color: #f3e9fb; }
 
 /* the Mirror Speaker and the echo of the glass write backwards: a tap turns the glass */
 #view-field-wire .chat-bubble-wrap.wire-voice-speaker .chat-sender-name,
-#view-field-wire .chat-bubble-wrap.wire-voice-echo .chat-sender-name { color: #cfe0ee; letter-spacing: 0.16em; display: inline-block; transform: scaleX(-1); transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1); }
+#view-field-wire .chat-bubble-wrap.wire-voice-echo .chat-sender-name { color: #cfe0ee; display: inline-block; transform: scaleX(-1); transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1); }
 #view-field-wire .chat-bubble-wrap.wire-voice-speaker .chat-bubble,
 #view-field-wire .chat-bubble-wrap.wire-voice-speaker .chat-bubble.is-long-chat,
 #view-field-wire .chat-bubble-wrap.wire-voice-echo .chat-bubble,
@@ -203,7 +203,6 @@
 }
 #view-field-wire .chat-bubble-wrap.wire-voice-speaker .chat-bubble-text,
 #view-field-wire .chat-bubble-wrap.wire-voice-echo .chat-bubble-text { transform: scaleX(-1); transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1); color: #eef5fb; }
-#view-field-wire .chat-bubble-wrap.wire-voice-speaker .chat-bubble-text { font-family: 'EB Garamond', Georgia, serif; font-size: 1.14em; }
 #view-field-wire .chat-bubble-wrap.wire-voice-echo .chat-bubble { opacity: 0.82; }
 #view-field-wire .chat-bubble-wrap.is-turned .chat-bubble-text,
 #view-field-wire .chat-bubble-wrap.is-turned .chat-sender-name { transform: none; }
@@ -220,7 +219,7 @@
 #view-field-wire .chat-bubble-wrap.is-turned .chat-bubble::after { content: '↻ turn it back'; opacity: 0.55; }
 
 /* Hermes live from inside a room: short lines, a telegram strip */
-#view-field-wire .chat-bubble-wrap.wire-voice-live .chat-sender-name { color: #ffcf8a; letter-spacing: 0.2em; }
+#view-field-wire .chat-bubble-wrap.wire-voice-live .chat-sender-name { color: #ffcf8a; }
 #view-field-wire .chat-bubble-wrap.wire-voice-live .chat-sender-name::before { content: '● '; color: #ff6b4a; animation: sfLive 1.4s ease-in-out infinite; }
 #view-field-wire .chat-bubble-wrap.wire-voice-live .chat-bubble,
 #view-field-wire .chat-bubble-wrap.wire-voice-live .chat-bubble.is-long-chat {
@@ -228,7 +227,6 @@
   border: 1px dashed rgba(255, 190, 110, 0.55);
   border-left: 3px solid #ffb35c;
 }
-#view-field-wire .chat-bubble-wrap.wire-voice-live .chat-bubble-text { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 0.95em; letter-spacing: 0.02em; }
 #view-field-wire .chat-bubble-wrap.wire-voice-live .chat-bubble-text p { margin: 0 0 4px; }
 @keyframes sfLive { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
