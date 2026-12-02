@@ -98,7 +98,7 @@ def stage_state(*done, extra=None):
     import time
     now = int(time.time() * 1000)
     st = {**W.SILVIA, **W.DESERT_BASE, **W.DESERT_DONE, **W.ORACLE_SEED_EXTRA, **W.WIRE_PASSED,
-          "order_story_monolith_v1": "done", "order_story_dream_v2": "done", "order_story_dream_v3": "done", "order_story_stage_v4": "done",
+          "order_story_monolith_v1": "done", "order_story_dream_v2": "done", "order_story_dream_v3": "done", "order_story_stage_v4": "done", "order_story_stage_v5": "done",
           "order_oracle_horizon_completed": "true", "order_active_map_path": "stage",
           "order_masks_gate_awake": "true", "order_masks_carved": "3", "order_masks_march_bypassed": "true", "order_sheet_seal_41": "true",
           "order_whispering_gallery_focus": "true",

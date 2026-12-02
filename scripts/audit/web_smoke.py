@@ -85,7 +85,7 @@ VIEWS = ["view-trail", "view-transmissions", "view-archives", "view-chronicles",
 
 # Seeds a profile once per tab (sessionStorage guard), so reloads keep whatever the page writes
 # order_story_monolith_v1 / order_story_dream_v2 / v3: hub/js/story-point.js would replace a seeded journey with Silvia's story point (17 Nov)
-SEED_JS = "(()=>{if(sessionStorage.getItem('__seeded'))return;const s=%s;if(s.__nostory)delete s.__nostory;else{if(!('order_story_monolith_v1' in s))s.order_story_monolith_v1='done';if(!('order_story_dream_v2' in s))s.order_story_dream_v2='done';if(!('order_story_dream_v3' in s))s.order_story_dream_v3='done';if(!('order_story_stage_v4' in s))s.order_story_stage_v4='done';}for(const k in s)localStorage.setItem(k,s[k]);sessionStorage.setItem('__seeded','1')})()"
+SEED_JS = "(()=>{if(sessionStorage.getItem('__seeded'))return;const s=%s;if(s.__nostory)delete s.__nostory;else{if(!('order_story_monolith_v1' in s))s.order_story_monolith_v1='done';if(!('order_story_dream_v2' in s))s.order_story_dream_v2='done';if(!('order_story_dream_v3' in s))s.order_story_dream_v3='done';if(!('order_story_stage_v4' in s))s.order_story_stage_v4='done';if(!('order_story_stage_v5' in s))s.order_story_stage_v5='done';}for(const k in s)localStorage.setItem(k,s[k]);sessionStorage.setItem('__seeded','1')})()"
 SILVIA = {"the_eclipse_active_seeker": "Silvia", "order_silvia_live_v4": "done", "order_silvia_live_v3": "done",
           "order_silvia_north_portal_v1": "done"}
 DESERT_DONE = {"order_desert_lexicon_completed": "true", "order_oasis_clepsydra_completed": "true", "order_gates_march_bypassed": "true",
@@ -1856,8 +1856,27 @@ def test_story_point(browser):
     page.goto(f"{BASE}/index.html", wait_until="load")
     page.wait_for_timeout(3000)
     get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
-    check(get("order_field_wire_step") == "40" and get("order_test_marker") == "keep" and get("order_story_stage_v4") == "done",
+    check(get("order_field_wire_step") == "40" and get("order_test_marker") == "keep" and get("order_story_stage_v5") == "done",
           "her own device, further on, is left exactly as it is")
+    ctx.close()
+    # v5 (2 Dec, evening): her profile with Station 20 opened and the Wire read by mistake goes back to the point, stamp or not
+    ONE = {k: "done" for k in ("order_silvia_inquiries_reset_v1", "order_silvia_oa_ledger_v1", "order_silvia_waypoint_v2", "order_silvia_wire_resume_v1", "order_silvia_wire_resume_v2")}
+    ctx, page, errors = new_page(browser, dict(SILVIA, **ONE, __nostory=True, order_story_stage_v4="done", order_masks_march_start=HER_DEVICE, order_field_wire_step="34",
+                                               order_masks_cine_intro="seen", order_wire_read2='{"0":35,"1":34,"2":14,"3":7}', **{"order_hint_s20-word_secs": "5"}), cine_seen=False)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(3000)
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    check(get("order_story_stage_v5") == "done" and get("order_masks_cine_intro") is None and get("order_hint_s20-word_secs") is None
+          and get("order_wire_read2") == '{"0":35,"1":34,"2":14,"3":3}' and get("order_messenger_unread_count") == "2",
+          "a slip on her profile (Station 20 opened, the Wire read) is undone: the film unseen, the two messages unread again",
+          f"cine={get('order_masks_cine_intro')} read={get('order_wire_read2')} unread={get('order_messenger_unread_count')}")
+    ctx.close()
+    # Carles already on the point (v4) keeps what he has tested since
+    ctx, page, errors = new_page(browser, {"the_eclipse_active_seeker": "Carles", "__nostory": True, "order_story_stage_v4": "done", "order_field_wire_step": "52", "order_test_marker": "keep"})
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    check(get("order_story_stage_v5") == "done" and get("order_test_marker") == "keep", "Carles's tested journey is not taken back", f"v5={get('order_story_stage_v5')} marker={get('order_test_marker')}")
     ctx.close()
 
 
@@ -3135,7 +3154,7 @@ def cloud_page(browser, seed, query="?cloud=1", saved=None, fail_rpc=False, down
 
 
 def test_cloud_save(browser):
-    DESERT_STORY = {**DESERT_BASE, "order_story_stage_v4": "done"}   # (a restored journey without the mark is brought to the story point: section 11b)
+    DESERT_STORY = {**DESERT_BASE, "order_story_stage_v4": "done", "order_story_stage_v5": "done"}   # (a restored journey without the mark is brought to the story point: section 11b)
     print("\n15. Cloud save: every advance reaches the cloud, an empty browser gets the journey back")
     saves = lambda calls: [c["body"] for c in calls if c["path"] == "eclipse_saves"]
     events = lambda calls: [e for c in calls if c["path"] == "eclipse_events" for e in c["body"]]
@@ -3207,7 +3226,7 @@ def test_cloud_save(browser):
 def test_cloud_sync(browser):
     print("\n15b. Cloud sync: a device brings over a journey that is further on, and never goes back")
     ONE_SHOTS = {k: "done" for k in ("order_silvia_inquiries_reset_v1", "order_silvia_oa_ledger_v1", "order_silvia_waypoint_v2", "order_silvia_wire_resume_v1", "order_silvia_wire_resume_v2", "order_carles_waypoint_v2")}
-    SYNC_FLAGS = {"order_story_monolith_v1": "done", "order_story_dream_v2": "done", "order_story_dream_v3": "done", "order_story_stage_v4": "done"}
+    SYNC_FLAGS = {"order_story_monolith_v1": "done", "order_story_dream_v2": "done", "order_story_dream_v3": "done", "order_story_stage_v4": "done", "order_story_stage_v5": "done"}
     # Carles (a sandbox: the last writer wins): his other device went on to wire 30, and this one has not changed since it started
     ctx, page, errors, calls = cloud_page(browser, {**DESERT_BASE, **ONE_SHOTS, **SYNC_FLAGS, "the_eclipse_active_seeker": "Carles", "order_field_wire_step": "10", "order_last_seen_at": "1000", "eclipse_cloud_ready_carles": "1"},
                                           saved={**DESERT_BASE, **ONE_SHOTS, **SYNC_FLAGS, "order_field_wire_step": "30", "order_last_seen_at": "5000", "order_dawn_step": "3"})
@@ -3233,6 +3252,20 @@ def test_cloud_sync(browser):
     check(get("order_field_wire_step") == "34" and not page.evaluate("window.EclipseCloud.state.pulled"), "a stale, newer save never takes Silvia back")
     saved_up = [c["body"] for c in calls if c["path"] == "eclipse_saves"]
     check(saved_up and saved_up[-1]["progress"].get("order_field_wire_step") == "34" and get("eclipse_cloud_sync_silvia"), "her own journey goes up on top of it, and the device remembers what it sent")
+    ctx.close()
+    # Silvia (v5): the archive's latest save is the Operator's slip (Station 20 opened, the Wire read): the device goes back to the point
+    # once, does not bounce on the reload, and puts the right journey on top of the archive
+    SLIP = {**SILVIA, **ONE_SHOTS, **{k: v for k, v in SYNC_FLAGS.items() if k != "order_story_stage_v5"}, "order_field_wire_step": "34", "order_masks_cine_intro": "seen",
+            "order_wire_read2": '{"0":35,"1":34,"2":14,"3":7}', "order_last_seen_at": "99999"}
+    ctx, page, errors, calls = cloud_page(browser, {**SLIP, "eclipse_cloud_ready_silvia": "1"}, saved=SLIP)
+    get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    page.wait_for_timeout(9000)
+    up = [c["body"]["progress"] for c in calls if c["path"] == "eclipse_saves"]
+    check(get("order_wire_read2") == '{"0":35,"1":34,"2":14,"3":3}' and get("order_masks_cine_intro") is None and up and up[-1].get("order_story_stage_v5") == "done"
+          and up[-1].get("order_masks_cine_intro") is None and len([c for c in calls if c["path"] == "rpc/eclipse_latest_save"]) <= 2,
+          "the slip in the archive is undone on her device, and the archive gets the right journey back",
+          f"read={get('order_wire_read2')} ups={len(up)} rpc={len([c for c in calls if c['path'] == 'rpc/eclipse_latest_save'])}")
+    check(not errors, "no JS errors while undoing the slip", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
 
 

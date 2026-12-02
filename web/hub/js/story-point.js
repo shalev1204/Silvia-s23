@@ -7,10 +7,14 @@
     // (Her cloud profile is NOT left to the archive any more: on 2 Dec a profile with a stale journey, opened in the Operator's browser,
     // pushed saves of a Wire at step 4 as hers, and those became the archive's "latest"; a browser that restores one of them is brought
     // back to this point here, and its next save puts the right journey on top again.)
+    // v5 (2 Dec, evening): the Operator opened Station 20 and the Field Wire by mistake while Silvia's profile was active, so her journey
+    // lost the two unread messages and gained the opening film of Station 20. Her profile is put back on this point once more wherever it
+    // is not genuinely further on (Station 20 won, or the Field Wire past step 34): the march stamp no longer spares a device, since the
+    // Operator's own browser holds it too. Carles's profile is left as it is when it already had the point (v4): he tests from there.
     // Loaded in <head> straight after cloud-save.js, before anything reads the journey. Rebuilt by scratch/utils/build_story_point.py.
     (function () {
       'use strict';
-      var FLAG = 'order_story_stage_v4';
+      var FLAG = 'order_story_stage_v5', V4 = 'order_story_stage_v4';
       var DEVICE_KEYS = ['the_eclipse_active_seeker', 'the_eclipse_gate_ok_at', 'hub_sidebar_collapsed'];
       function isDeviceKey(k) {
         return DEVICE_KEYS.indexOf(k) >= 0 || k.indexOf('eclipse_profile_vault_') === 0 || k.indexOf('eclipse_cloud_') === 0;
@@ -253,8 +257,10 @@
         "seeker_silvia_midnight_completed": "true",
         "seeker_silvia_satchel_expedition_item": "{\"id\":\"surveyor_compass\",\"name\":\"1998 Brass Surveyor's Compass\",\"icon\":\"🧭\",\"desc\":\"Precision surveyor compass left in 1998 beside the copper benchmark at the foot of the Watchtower VI trail.\"}"
         };
-        // Her own device already holds this journey, or a later one: only her device ever wrote this march stamp (the way to Station 20)
-        if (seeker === 'silvia' && store.getItem('order_masks_march_start') === SAVE.order_masks_march_start) {
+        // A journey genuinely further on is never taken back (Silvia: Station 20 won, or the Field Wire past this step);
+        // Carles's profile already brought to the point (v4) keeps whatever he has tested since
+        var further = store.getItem('order_masks_gate_completed') === 'true' || (parseInt(store.getItem('order_field_wire_step') || '0', 10) || 0) > 34;
+        if ((seeker === 'silvia' && further) || (seeker === 'carles' && store.getItem(V4) === 'done')) {
           store.setItem(FLAG, 'done');
           return;
         }
@@ -263,6 +269,7 @@
         old.forEach(function (key) { store.removeItem(key); });
         Object.keys(SAVE).forEach(function (key) { store.setItem(key, SAVE[key]); });
         if (seeker === 'carles') store.setItem('order_tester_panel_open', 'true');   // his Tester controls start open
+        store.setItem(V4, 'done');
         store.setItem(FLAG, 'done');
       } catch (e) {}
     })();
