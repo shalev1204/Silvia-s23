@@ -400,12 +400,6 @@
         }
       };
 
-      const btnHeaderStormToggle = document.getElementById('btn-dev-storm-toggle-header');
-      if (btnHeaderStormToggle) {
-        btnHeaderStormToggle.addEventListener('click', () => {
-          window.SandstormLockdown.toggle();
-        });
-      }
       if (typeof window.syncStormDevControlsVisibility === 'function') {
         window.syncStormDevControlsVisibility();
       }

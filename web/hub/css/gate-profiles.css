@@ -298,25 +298,3 @@
       transform: translateY(-1px);
     }
 
-    .btn-dev-storm-toggle-header {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      background: rgba(35, 12, 5, 0.85);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 6px;
-      color: #fde68a;
-      font-family: 'Space Mono', monospace;
-      font-size: 0.72rem;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .btn-dev-storm-toggle-header:hover {
-      background: rgba(70, 25, 10, 0.95);
-      border-color: #fbbf24;
-      color: #ffffff;
-      transform: translateY(-1px);
-    }
-

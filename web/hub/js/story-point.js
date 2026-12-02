@@ -1,15 +1,16 @@
-    // Canonical story point (17 Nov 2026): Silvia's own journey, exactly as her device saved it to the Order's archive
-    // on 17 Nov at 12:27 CET (eclipse_saves, 143 keys, checked key by key against the cloud). She has the Seals of Cairns I, II and III,
-    // escaped the Sandstone Labyrinth with all three finds and no close call, dreamt the autumn of 1998, and Hermes is on the
-    // 18-hour march to Cairn IV (Field Wire step 18); the Spyglass on the Natural Bridge and Station 16 come next.
-    // Every profile gets it once (the flag travels inside each seeker's journey, see profiles.js): Carles's, and Silvia's
-    // where the cloud save is off (the Operator's local copy), with the same answers, choices, relics and Ledger letters.
-    // Where the cloud save is on, Silvia's profile is left to it: an empty browser asks the archive for her LATEST save,
-    // which is never older than this copy. Loaded in <head> straight after cloud-save.js, before anything reads the journey.
-    // The previous point (12 Nov, flag order_story_monolith_v1) is replaced by this one. Rebuilt by scratch/utils/build_story_point.py.
+    // Canonical story point (2 Dec 2026): Silvia's own journey, exactly as her device saved it to the Order's archive on 30 Nov at 12:33 UTC
+    // (eclipse_saves id 978, 229 keys, checked key by key against the cloud with one aggregate md5). The Desert Path is finished, the
+    // farewell at the gates is lived, the Field Wire stands at step 34, the plateau march is over, and Station 20 has never been opened:
+    // the Stage Path is still to be played. Every profile gets it once (the flag travels inside each seeker's journey, see profiles.js):
+    // Carles's (with her Ledger and equations mirrored, his panel of Tester controls left open), and Silvia's wherever it does not already
+    // hold this journey or a later one. Her own device is recognised by the stamp of the march to Station 20, which only it ever wrote.
+    // (Her cloud profile is NOT left to the archive any more: on 2 Dec a profile with a stale journey, opened in the Operator's browser,
+    // pushed saves of a Wire at step 4 as hers, and those became the archive's "latest"; a browser that restores one of them is brought
+    // back to this point here, and its next save puts the right journey on top again.)
+    // Loaded in <head> straight after cloud-save.js, before anything reads the journey. Rebuilt by scratch/utils/build_story_point.py.
     (function () {
       'use strict';
-      var FLAG = 'order_story_dream_v3';
+      var FLAG = 'order_story_stage_v4';
       var DEVICE_KEYS = ['the_eclipse_active_seeker', 'the_eclipse_gate_ok_at', 'hub_sidebar_collapsed'];
       function isDeviceKey(k) {
         return DEVICE_KEYS.indexOf(k) >= 0 || k.indexOf('eclipse_profile_vault_') === 0 || k.indexOf('eclipse_cloud_') === 0;
@@ -20,11 +21,31 @@
         if ((seeker !== 'silvia' && seeker !== 'carles') || store.getItem(FLAG) === 'done') return;
         var SAVE = {
         "cartographer_radio_active_slide": "0",
-        "order_active_map_path": "desert",
+        "order_active_map_path": "stage",
         "order_ambience_muted": "false",
+        "order_arch_solstice_completed": "true",
+        "order_balance_state": "{\"silvia\":{\"open\":\"lon-sec|diff-tf\",\"pairs\":{\"lat-deg|diff-kg\":{\"step\":3,\"entries\":[52,26,22]},\"lon-deg|diff-pb\":{\"step\":3,\"entries\":[42,21,17]},\"lon-min|diff-ve\":{\"step\":3,\"entries\":[24,12,2]},\"lon-sec|diff-tf\":{\"step\":3,\"entries\":[32,16,6]}}}}",
+        "order_bridge_spyglass": "{\"seen\":[\"wagons\",\"oilcloth\",\"stone\",\"tower\",\"blue\",\"hairpin\"],\"done\":true,\"choice\":\"cross\"}",
         "order_cairn1_completed": "true",
         "order_cairn1_found": "true",
+        "order_cairn4_awake": "true",
+        "order_cairn4_cine_intro": "seen",
+        "order_cairn4_howto": "seen",
         "order_cairn4_march_start": "1794869911910",
+        "order_cairn4_verses": "3",
+        "order_cairn5_awake": "true",
+        "order_cairn5_cine_intro": "seen",
+        "order_cairn5_cine_outro": "seen",
+        "order_cairn5_dawn_done": "true",
+        "order_cairn5_howto": "seen",
+        "order_cairn5_lamp": "lit",
+        "order_cairn5_march_start": "1795125631857",
+        "order_cairn5_mirror_raised": "true",
+        "order_cairn5_mirrors": "bbbffffbbfbf",
+        "order_cairn5_rays": "[[[6,0],[6,4],[0,4],[0,5],[2,5],[2,2],[3,2],[3,8]],[[5,0],[5,1],[3,1],[3,2],[2,2],[2,5],[0,5],[0,4],[6,4],[6,8],[3,8]],[[3,0],[3,1],[2,1],[2,2],[3,2],[3,8]],[[2,0],[2,1],[3,1],[3,2],[2,2],[2,5],[0,5],[0,4],[6,4],[6,8],[3,8]]]",
+        "order_cairn5_seals_at_altar": "5",
+        "order_cairn5_signal_round": "4",
+        "order_cairn_iv_completed": "true",
         "order_carles_waypoint_v2": "done",
         "order_cartographer_title": "Hermes",
         "order_chasm_howto": "seen",
@@ -38,19 +59,22 @@
         "order_clepsydra_march_start": "1794310302450",
         "order_dawn_choices": "[1,1]",
         "order_dawn_step": "3",
-        "order_desert3d_shown_d": "5984.263084411621",
-        "order_desert3d_shown_lvl": "8",
+        "order_desert3d_shown_d": "10650.350120544434",
+        "order_desert3d_shown_lvl": "11",
+        "order_desert_farewell": "{\"veil\":true,\"cord\":true,\"compass\":true,\"specs\":true,\"book\":\"two\",\"done\":true}",
         "order_desert_lexicon_completed": "true",
         "order_desert_path_unlocked": "true",
         "order_desert_station_active": "12",
         "order_field_inquiries_read": "[\"inq-eclipse-order\",\"inq-al-qibla\",\"inq-river-hunch\",\"inq-ledger-how\"]",
-        "order_field_wire_choices": "[2,0,1,0,null,0,null,0,null,0,null,1,null,0,null,2,null,0]",
+        "order_field_wire_choices": "[2,0,1,0,null,0,null,0,null,0,null,1,null,0,null,2,null,0,null,0,null,0,null,1,null,1,null,0,null,2,null,0,null,2]",
         "order_field_wire_completed": "true",
-        "order_field_wire_step": "18",
+        "order_field_wire_step": "34",
+        "order_five_seals_celebrated": "true",
         "order_flower_completed": "true",
         "order_gates_flags": "{\"trial\":true,\"tlook\":true,\"testPassed\":true,\"lieHeard\":true,\"blessing\":true,\"secret\":true,\"regard\":5,\"seen\":{\"staff\":true},\"nightOil\":\"shared\"}",
         "order_gates_march_start": "1794312900000",
         "order_gates_path": "humble",
+        "order_gates_return": "{\"sealed\":true,\"asked\":true,\"survey\":true,\"done\":true,\"ending\":\"trusted\",\"keepers\":false}",
         "order_gates_scene_completed": "true",
         "order_hint_s10-chasm_fails": "2",
         "order_hint_s10-chasm_level": "1",
@@ -73,10 +97,32 @@
         "order_hint_s14-sigil_secs": "620",
         "order_hint_s15-sigil_secs": "205",
         "order_hint_s15-torches_secs": "430",
+        "order_hint_s16-sigil_secs": "330",
+        "order_hint_s16-song_level": "1",
+        "order_hint_s16-song_secs": "740",
+        "order_hint_s17-dawn_level": "1",
+        "order_hint_s17-dawn_secs": "345",
+        "order_hint_s17-sigil_secs": "425",
+        "order_hint_s17-signal_secs": "190",
+        "order_hint_s18-fire_fails": "13",
+        "order_hint_s18-fire_level": "3",
+        "order_hint_s18-fire_secs": "420",
+        "order_hint_s18-knocks_fails": "6",
+        "order_hint_s18-knocks_level": "2",
+        "order_hint_s18-knocks_secs": "1525",
+        "order_hint_s18-proverb_secs": "105",
+        "order_hint_s19-disc_level": "1",
+        "order_hint_s19-disc_secs": "150",
+        "order_hint_s19-sigil_level": "1",
+        "order_hint_s19-sigil_secs": "840",
+        "order_hint_s19-vow_secs": "35",
+        "order_hint_s19-weigh_fails": "22",
+        "order_hint_s19-weigh_level": "3",
+        "order_hint_s19-weigh_secs": "435",
         "order_hub_unlocked": "true",
         "order_hub_unlocked_v4": "true",
-        "order_inventory_relics": "[\"gilded_feather\",\"order_wax_seal\",\"surveyor_compass\",\"seal_cairn_1\",\"water_skins\",\"falcon_weight\",\"lamp_oil\",\"red_cord\",\"seal_cairn_2\",\"founders_lamp\",\"raiders_survey\"]",
-        "order_journal": "{\"chasm\":{\"at\":1792839107045,\"fails\":2,\"notes\":1,\"arrived\":1792778400000},\"playa\":{\"at\":1792973013103,\"fails\":6,\"notes\":3,\"restarts\":0,\"arrived\":1792875519287},\"lexicon\":{\"at\":1793036676850,\"fails\":0,\"notes\":3,\"restarts\":0,\"arrived\":null},\"clepsydra\":{\"at\":1794312985309,\"fails\":4,\"notes\":2,\"restarts\":0,\"arrived\":null},\"gates\":{\"at\":1794351833028,\"fails\":0,\"notes\":0,\"restarts\":0,\"arrived\":null},\"s14\":{\"at\":1794526485722,\"fails\":1,\"notes\":2,\"restarts\":0,\"arrived\":1794387831574},\"s15\":{\"at\":1794868737901,\"fails\":0,\"notes\":0,\"restarts\":0,\"arrived\":1794888465449}}",
+        "order_inventory_relics": "[\"gilded_feather\",\"order_wax_seal\",\"surveyor_compass\",\"red_cord\",\"tuning_pebble\",\"signal_mirror\",\"gilded_star\",\"watch_page\",\"servant_spectacles\"]",
+        "order_journal": "{\"chasm\":{\"at\":1792839107045,\"fails\":2,\"notes\":1,\"arrived\":1792778400000},\"playa\":{\"at\":1792973013103,\"fails\":6,\"notes\":3,\"restarts\":0,\"arrived\":1792875519287},\"lexicon\":{\"at\":1793036676850,\"fails\":0,\"notes\":3,\"restarts\":0,\"arrived\":null},\"clepsydra\":{\"at\":1794312985309,\"fails\":4,\"notes\":2,\"restarts\":0,\"arrived\":null},\"gates\":{\"at\":1794351833028,\"fails\":0,\"notes\":0,\"restarts\":0,\"arrived\":null},\"s14\":{\"at\":1794526485722,\"fails\":1,\"notes\":2,\"restarts\":0,\"arrived\":1794387831574},\"s15\":{\"at\":1794868737901,\"fails\":0,\"notes\":0,\"restarts\":0,\"arrived\":1794888465449},\"s16\":{\"at\":1795125165548,\"fails\":0,\"notes\":1,\"restarts\":0,\"arrived\":1794934711910},\"s17\":{\"at\":1795620193574,\"fails\":0,\"notes\":1,\"restarts\":0,\"arrived\":1795190431857},\"s18\":{\"at\":1795690548747,\"fails\":19,\"notes\":5,\"restarts\":0,\"arrived\":1795642220684},\"s19\":{\"at\":1795693689763,\"fails\":22,\"notes\":5,\"restarts\":0,\"arrived\":null}}",
         "order_labyrinth_awake": "true",
         "order_labyrinth_camp_seen": "true",
         "order_labyrinth_cine_intro": "seen",
@@ -88,15 +134,18 @@
         "order_labyrinth_march_start": "1794866865449",
         "order_labyrinth_overheard": "[1,0,3,2]",
         "order_labyrinth_star_seen": "true",
-        "order_last_seen_at": "1794922181747",
+        "order_last_seen_at": "1795695293512",
+        "order_ledger_complete_seen": "true",
         "order_lexicon_cine_intro": "seen",
         "order_lexicon_cine_outro": "seen",
         "order_lexicon_howto": "seen",
         "order_lexicon_march_start": "1792973386476",
         "order_lexicon_solved_words": "[\"ac-2\",\"dn-2\",\"dn-4\",\"ac-6\",\"ac-8\",\"dn-7\",\"ac-9\",\"ac-3\",\"dn-5\",\"dn-1\"]",
         "order_lexicon_walk": "{\"carved\":[\"ac-2\",\"dn-2\",\"dn-4\",\"ac-6\",\"ac-8\",\"dn-7\",\"ac-9\",\"ac-3\",\"dn-5\",\"dn-1\"],\"watch\":4,\"min\":1412,\"wrong\":0,\"heard\":0,\"waits\":4,\"atDial\":true,\"sigil\":true,\"locked\":true,\"dialWrong\":0,\"bearWrong\":0,\"flee\":[0,1,-1,1,0,-1,1],\"dead\":0,\"tried\":{},\"hidden\":true,\"hearts\":3,\"tries\":1}",
+        "order_masks_march_start": "1795694854867",
         "order_matrix_completed": "true",
-        "order_messenger_last_read_step": "18",
+        "order_messenger_last_read_step": "34",
+        "order_messenger_unread_count": "1",
         "order_midnight_completed": "true",
         "order_monolith_cine_intro": "seen",
         "order_monolith_cine_outro": "seen",
@@ -108,6 +157,23 @@
         "order_monolith_walk": "{\"hearts\":2,\"tries\":1,\"wrong\":1,\"lost\":false}",
         "order_night_erg": "{\"done\":true,\"kind\":\"traveller\",\"choice\":\"share\",\"boons\":[\"s14-shadow\"]}",
         "order_oasis_clepsydra_completed": "true",
+        "order_oracle_awake": "true",
+        "order_oracle_beams_lost": "2",
+        "order_oracle_cine_intro": "seen",
+        "order_oracle_cine_outro": "seen",
+        "order_oracle_disc": "000",
+        "order_oracle_disc_turns": "7",
+        "order_oracle_horizon_completed": "true",
+        "order_oracle_hour": "dusk",
+        "order_oracle_howto": "seen",
+        "order_oracle_key": "turned",
+        "order_oracle_lamp": "lit",
+        "order_oracle_stair_start": "1795691172383",
+        "order_oracle_weigh_hint": "true",
+        "order_oracle_weigh_step": "3",
+        "order_oracle_weigh_word": "false",
+        "order_oracle_when_read": "true",
+        "order_oracle_word_fails": "0",
         "order_playa_cine_intro": "seen",
         "order_playa_cine_outro": "seen",
         "order_playa_first_light_called": "true",
@@ -115,6 +181,9 @@
         "order_playa_howto2": "seen",
         "order_playa_march_start": "1792839519287",
         "order_playa_walk": "{\"path\":[3,4,3,2,2,3,3],\"edge\":3,\"min\":916,\"fails\":1,\"sinks\":1,\"cracks\":0,\"heavy\":5,\"light\":7,\"revealed\":{},\"mirage\":2,\"sent\":true,\"words\":0,\"sump\":[0,-1,1,0,1,-1],\"sRevealed\":{\"4\":\"hollow\"},\"sFails\":1,\"asked\":{\"0\":[\"wet\"],\"1\":[\"crack\",\"wet\",\"ridge\"],\"2\":[\"ridge\",\"wet\",\"crack\"],\"3\":[\"wet\",\"ridge\",\"crack\"],\"4\":[\"ridge\",\"crack\"],\"5\":[\"wet\"]},\"asks\":13,\"hearts\":2,\"tries\":1}",
+        "order_polybius_stele_completed": "true",
+        "order_radio_quiet": "false",
+        "order_relics_spent": "[\"water_skins\",\"lamp_oil\",\"falcon_weight\",\"seal_cairn_1\",\"seal_cairn_2\",\"seal_cairn_3\",\"seal_cairn_4\",\"seal_cairn_5\",\"raiders_survey\",\"servant_key\",\"founders_lamp\"]",
         "order_salt_playa_completed": "true",
         "order_salt_playa_path": "[3,4,3,2,2,3,3]",
         "order_sandstone_labyrinth_completed": "true",
@@ -126,6 +195,8 @@
         "order_seal_cairn_1": "true",
         "order_seal_cairn_2": "true",
         "order_seal_cairn_3": "true",
+        "order_seal_cairn_4": "true",
+        "order_seal_cairn_5": "true",
         "order_silvia_inquiries_reset_v1": "done",
         "order_silvia_live_v3": "done",
         "order_silvia_live_v4": "done",
@@ -134,8 +205,23 @@
         "order_silvia_waypoint_v2": "done",
         "order_silvia_wire_resume_v1": "done",
         "order_silvia_wire_resume_v2": "done",
+        "order_stage_mirror_seen": "0",
         "order_station8_unlock_target": "1790632800000",
         "order_station8_unlocked": "true",
+        "order_stele_awake": "true",
+        "order_stele_cine_intro": "seen",
+        "order_stele_cine_outro": "seen",
+        "order_stele_falcon": "used",
+        "order_stele_finds": "[\"watchbook\",\"glasses\"]",
+        "order_stele_fire_fails": "13",
+        "order_stele_fire_hint": "true",
+        "order_stele_howto": "seen",
+        "order_stele_knock_fails": "6",
+        "order_stele_knock_hint": "true",
+        "order_stele_knocks": "4",
+        "order_stele_march_start": "1795620620684",
+        "order_stele_seals_at_well": "5",
+        "order_stele_trail": "{\"p\":[[4,8],[4,7],[4,6],[4,5],[5,5],[5,4],[5,3],[4,3],[4,2],[4,1],[4,0],[5,0],[6,0],[7,0]],\"t\":13}",
         "order_stones_dream": "{\"found\":[\"wash:hands\",\"wash:stones\",\"wash:radio\",\"ridge:steps\",\"ridge:log\",\"ridge:monolith\",\"plateau:groove\",\"plateau:theodolite\",\"plateau:plate\",\"plateau:watcher\"],\"why\":\"seeker\",\"radio\":\"alone\",\"end\":\"hands\",\"done\":true}",
         "order_storm_tester_bypassed": "true",
         "order_sun_monolith_awake": "true",
@@ -144,30 +230,31 @@
         "order_tester_desert_reset_v1": "done",
         "order_whispering_chasm_completed": "true",
         "order_wire10_arrived": "false",
-        "order_wire_asks": "{\"15:i:0\":1,\"15:i:1\":0,\"17:i:0\":0,\"17:i:1\":0}",
-        "order_wire_marchev": "{\"14\":[{\"id\":\"shelf-lizard\",\"pick\":\"n\"},{\"id\":\"shelf-arches-hum\",\"pick\":\"n\"}],\"18\":[{\"id\":\"hp-owl\",\"pick\":\"n\"},{\"id\":\"hp-storm\",\"pick\":\"x\"},{\"id\":\"hp-veiled-woman\",\"pick\":null}]}",
+        "order_wire_asks": "{\"15:i:0\":1,\"15:i:1\":0,\"17:i:0\":0,\"17:i:1\":0,\"21:i:1\":1,\"21:i:0\":0,\"25:i:0\":0,\"25:i:1\":1,\"27:i:1\":0,\"29:i:0\":2,\"29:i:1\":2,\"31:i:1\":2,\"31:i:0\":2,\"32:f:0\":2,\"33:i:0\":2}",
+        "order_wire_chapters_closed": "[25,33]",
+        "order_wire_marchev": "{\"14\":[{\"id\":\"shelf-lizard\",\"pick\":\"n\"},{\"id\":\"shelf-arches-hum\",\"pick\":\"n\"}],\"18\":[{\"id\":\"hp-owl\",\"pick\":\"n\"},{\"id\":\"hp-storm\",\"pick\":\"x\"},{\"id\":\"hp-veiled-woman\",\"pick\":\"x\"}],\"22\":[{\"id\":\"ret-bats\",\"pick\":\"n\"},{\"id\":\"ret-last-water\",\"pick\":\"x\"},{\"id\":\"ret-mist\",\"pick\":\"n\"},{\"id\":\"ret-sand-boots\",\"pick\":\"n\"}],\"26\":[{\"id\":\"dry-vultures\",\"pick\":\"n\"},{\"id\":\"dry-smell\",\"pick\":\"n\"}],\"34\":[{\"id\":\"plat-feather-cloud\",\"pick\":\"n\"}]}",
         "order_wire_read": "{\"0\":29,\"1\":6,\"2\":26,\"3\":10}",
-        "order_wire_read2": "{\"0\":35,\"1\":83}",
+        "order_wire_read2": "{\"0\":35,\"1\":34,\"2\":14,\"3\":3}",
+        "order_wire_rests": "[20]",
+        "order_wire_times": "{\"expedition:0:ra5ot6\":0,\"expedition:0:14uly0c\":0,\"expedition:0:zxpczc\":0,\"expedition:1:1t7j8a0\":0,\"expedition:1:1c2dkgf\":0,\"expedition:2:u56po8\":0,\"expedition:2:g0pusa\":0,\"expedition:2:1nvbzso\":0,\"expedition:3:j6zu1w\":0,\"expedition:3:6hjklm\":0,\"expedition:4:1ojrrzr\":0,\"dawn:0:1ncj1no\":0,\"dawn:0:1gn7eo1\":0,\"dawn:0:s57o69\":0,\"dawn:1:11o69vy\":0,\"dawn:1:2fkt3\":0,\"dawn:1:1jextl4\":0,\"dawn:1:1an85gu\":0,\"dawn:2:1ml01dg\":0,\"dawn:2:jnsfdy\":0,\"dawn:3:8fybhs\":0,\"dawn:3:1tn1vwq\":0,\"chasm:0:iv9zu7\":0,\"chasm:0:1bakhj0\":0,\"chasm:0:yc44l4\":0,\"chasm:1:zxhmx7\":0,\"chasm:1:1yvjlo4\":0,\"chasm:1:1p7km6b\":0,\"chasm:2:evkcw2\":0,\"chasm:2:1cdyvbe\":0,\"chasm:2:94cdqv\":0,\"chasm:3:kkz3be\":0,\"chasm:3:660usa\":0,\"chasm:3:1cwkoat\":0,\"chasm:4:ke8ri6\":0,\"chasm:4:xn5pfo\":0,\"chasm:4:1s4o8m6\":0,\"chasm:5:6wtwpa\":0,\"chasm:5:arixv1\":0,\"chasm:5:k0tf76\":0,\"expedition:5:10otk9t\":0,\"expedition:5:1r4smqv\":0,\"expedition:5:4d06td\":0,\"expedition:6:16todde\":0,\"expedition:7:1mz4it3\":0,\"expedition:7:r6uxfb\":0,\"expedition:7:5s6cos\":0,\"expedition:8:mamsgp\":0,\"expedition:10:j1ciy\":0,\"expedition:11:16uf3qa\":0,\"expedition:11:rr4n9u\":0,\"expedition:11:i13ko3\":0,\"expedition:12:17pwqb9\":0,\"expedition:13:13x5tut\":0,\"expedition:13:qdqc6j\":0,\"expedition:13:117m8l0\":0,\"expedition:14:7b733i\":0,\"expedition:14:1cna1sa\":0,\"expedition:14:3thzsd\":0,\"expedition:15:i8qsu\":0,\"expedition:15:xbjlf\":0,\"expedition:15:13vfift\":0,\"expedition:16:b4nqdq\":0,\"expedition:17:zfybf4\":0,\"expedition:17:11jb14a\":0,\"expedition:17:6k49yr\":0,\"expedition:18:snax2c\":0,\"expedition:18:hhj2ou\":0,\"expedition:18:1dv5s7q\":0,\"expedition:18:aio603\":0,\"expedition:18:556rl1\":0,\"expedition:18:zbcj6f\":0,\"expedition:19:1pewzly\":0,\"expedition:19:fz8d4r\":0,\"expedition:19:8q4cpk\":0,\"expedition:20:1uu7vnt\":0,\"expedition:21:1d11uc3\":0,\"expedition:21:1ylnpwk\":0,\"expedition:21:1o89wj9\":0,\"expedition:22:18w6oqc\":0,\"expedition:22:15zh47u\":0,\"expedition:22:ic7i63\":0,\"expedition:22:1cd8pvh\":0,\"expedition:22:10h9h6c\":0,\"expedition:22:1bqm7th\":0,\"expedition:17:1p1mej2\":29927004,\"expedition:19:8qrqyj\":29927004,\"expedition:23:1tqrawl\":29927004,\"expedition:23:vzeblo\":29927005,\"expedition:23:xj9q0d\":29927005,\"expedition:24:1rbvuqs\":29927005,\"expedition:25:10cd0zf\":29927009,\"expedition:25:smvdad\":29927010,\"expedition:25:1rnxd1u\":29927010,\"expedition:26:txsrmw\":29927010,\"expedition:26:19wi91s\":29928125,\"expedition:26:ag88ub\":29928126,\"expedition:27:tfznwh\":29928177,\"expedition:27:16n5wn8\":29928182,\"expedition:27:12bgoo8\":29928182,\"expedition:28:s3tk9d\":29928182,\"expedition:29:1p2j3sg\":29928182,\"expedition:29:1n5rpbc\":29928186,\"expedition:29:t1rwrx\":29928186,\"expedition:30:1ry7mfi\":29928186,\"expedition:31:e8mwee\":29928229,\"expedition:31:1igxzsk\":29928231,\"expedition:31:unwdkx\":29928231,\"expedition:32:1ep900k\":29928231,\"expedition:33:1eqi2ke\":29928244,\"expedition:33:10txsmg\":29928248,\"expedition:33:y25d94\":29928248,\"expedition:34:1enid7b\":29928248,\"expedition:34:t2chhg\":29934034}",
         "order_zodiac_completed": "true",
         "seeker_carles_cipher_completed": "true",
-        "seeker_carles_cipher_ledger": "{\"O\":23,\"A\":7,\"K\":26,\"G\":22,\"P\":21,\"B\":17,\"V\":12,\"E\":2,\"T\":16,\"F\":6,\"X\":15,\"Q\":14,\"Z\":5,\"R\":3,\"D\":18,\"C\":24}",
+        "seeker_carles_cipher_ledger": "{\"O\":23,\"A\":7,\"K\":26,\"G\":22,\"P\":21,\"B\":17,\"V\":12,\"E\":2,\"T\":16,\"F\":6,\"X\":15,\"Q\":14,\"Z\":5,\"R\":3,\"D\":18,\"C\":24,\"W\":19,\"N\":11,\"U\":4,\"S\":13,\"Y\":25,\"L\":1,\"H\":20,\"M\":9,\"I\":10,\"J\":8}",
         "seeker_carles_equations_open_editors": "{\"chasm-xe\":false,\"playa-qe\":false,\"stele-oz\":false,\"stele-rf\":false,\"cairn2-df\":false,\"cairn2-ct\":false}",
-        "seeker_carles_equations_resolved": "{\"lat-min\":true,\"zod-diff\":true,\"playa-qe\":true,\"lat-deg\":true,\"diff-kg\":true,\"lon-deg\":true,\"diff-pb\":true,\"lon-min\":true,\"diff-ve\":true,\"playa-ta\":true,\"lon-sec\":true,\"diff-tf\":true,\"falcon-pa\":true,\"chasm-xe\":true,\"stele-oz\":true,\"falcon-qz\":true,\"stele-rf\":true,\"cairn2-df\":true,\"cairn2-ct\":true}",
-        "seeker_carles_inventory_relics": "[\"gilded_feather\",\"order_wax_seal\",\"surveyor_compass\",\"seal_cairn_1\",\"water_skins\",\"falcon_weight\",\"lamp_oil\",\"red_cord\",\"seal_cairn_2\",\"founders_lamp\",\"raiders_survey\"]",
+        "seeker_carles_equations_resolved": "{\"lat-min\":true,\"zod-diff\":true,\"playa-qe\":true,\"lat-deg\":true,\"diff-kg\":true,\"lon-deg\":true,\"diff-pb\":true,\"lon-min\":true,\"diff-ve\":true,\"playa-ta\":true,\"lon-sec\":true,\"diff-tf\":true,\"falcon-pa\":true,\"chasm-xe\":true,\"stele-oz\":true,\"falcon-qz\":true,\"stele-rf\":true,\"cairn2-df\":true,\"cairn2-ct\":true,\"cairn3-wa\":true,\"cairn3-ne\":true,\"cairn4-diff\":true,\"cairn4-sum\":true,\"cairn5-yo\":true,\"cairn5-lg\":true,\"stele-hu\":true,\"stele-mt\":true,\"oracle-ie\":true,\"oracle-ij\":true}",
+        "seeker_carles_inventory_relics": "[\"gilded_feather\",\"order_wax_seal\",\"surveyor_compass\",\"red_cord\",\"tuning_pebble\",\"signal_mirror\",\"gilded_star\",\"watch_page\",\"servant_spectacles\"]",
         "seeker_carles_midnight_completed": "true",
         "seeker_carles_satchel_expedition_item": "{\"id\":\"surveyor_compass\",\"name\":\"1998 Brass Surveyor's Compass\",\"icon\":\"🧭\",\"desc\":\"Precision surveyor compass left in 1998 beside the copper benchmark at the foot of the Watchtower VI trail.\"}",
         "seeker_silvia_cipher_completed": "true",
-        "seeker_silvia_cipher_ledger": "{\"O\":23,\"A\":7,\"K\":26,\"G\":22,\"P\":21,\"B\":17,\"V\":12,\"E\":2,\"T\":16,\"F\":6,\"X\":15,\"Q\":14,\"Z\":5,\"R\":3,\"D\":18,\"C\":24}",
+        "seeker_silvia_cipher_ledger": "{\"O\":23,\"A\":7,\"K\":26,\"G\":22,\"P\":21,\"B\":17,\"V\":12,\"E\":2,\"T\":16,\"F\":6,\"X\":15,\"Q\":14,\"Z\":5,\"R\":3,\"D\":18,\"C\":24,\"W\":19,\"N\":11,\"U\":4,\"S\":13,\"Y\":25,\"L\":1,\"H\":20,\"M\":9,\"I\":10,\"J\":8}",
         "seeker_silvia_equations_open_editors": "{\"chasm-xe\":false,\"playa-qe\":false,\"stele-oz\":false,\"stele-rf\":false,\"cairn2-df\":false,\"cairn2-ct\":false}",
-        "seeker_silvia_equations_resolved": "{\"lat-min\":true,\"zod-diff\":true,\"playa-qe\":true,\"lat-deg\":true,\"diff-kg\":true,\"lon-deg\":true,\"diff-pb\":true,\"lon-min\":true,\"diff-ve\":true,\"playa-ta\":true,\"lon-sec\":true,\"diff-tf\":true,\"falcon-pa\":true,\"chasm-xe\":true,\"stele-oz\":true,\"falcon-qz\":true,\"stele-rf\":true,\"cairn2-df\":true,\"cairn2-ct\":true}",
-        "seeker_silvia_inventory_relics": "[\"gilded_feather\",\"order_wax_seal\",\"surveyor_compass\",\"seal_cairn_1\",\"water_skins\",\"falcon_weight\",\"lamp_oil\",\"red_cord\",\"seal_cairn_2\",\"founders_lamp\",\"raiders_survey\"]",
+        "seeker_silvia_equations_resolved": "{\"lat-min\":true,\"zod-diff\":true,\"playa-qe\":true,\"lat-deg\":true,\"diff-kg\":true,\"lon-deg\":true,\"diff-pb\":true,\"lon-min\":true,\"diff-ve\":true,\"playa-ta\":true,\"lon-sec\":true,\"diff-tf\":true,\"falcon-pa\":true,\"chasm-xe\":true,\"stele-oz\":true,\"falcon-qz\":true,\"stele-rf\":true,\"cairn2-df\":true,\"cairn2-ct\":true,\"cairn3-wa\":true,\"cairn3-ne\":true,\"cairn4-diff\":true,\"cairn4-sum\":true,\"cairn5-yo\":true,\"cairn5-lg\":true,\"stele-hu\":true,\"stele-mt\":true,\"oracle-ie\":true,\"oracle-ij\":true}",
+        "seeker_silvia_inventory_relics": "[\"gilded_feather\",\"order_wax_seal\",\"surveyor_compass\",\"red_cord\",\"tuning_pebble\",\"signal_mirror\",\"gilded_star\",\"watch_page\",\"servant_spectacles\"]",
         "seeker_silvia_midnight_completed": "true",
         "seeker_silvia_satchel_expedition_item": "{\"id\":\"surveyor_compass\",\"name\":\"1998 Brass Surveyor's Compass\",\"icon\":\"🧭\",\"desc\":\"Precision surveyor compass left in 1998 beside the copper benchmark at the foot of the Watchtower VI trail.\"}"
         };
-        var cloudOn = !!(window.EclipseCloud && window.EclipseCloud.state && window.EclipseCloud.state.enabled);
-        if (seeker === 'silvia' && cloudOn) return;   // the archive restores her real, latest journey
-        // Her own device already holds this journey, or a later one: only her device ever wrote this march stamp (Cairn IV)
-        if (seeker === 'silvia' && store.getItem('order_cairn4_march_start') === SAVE.order_cairn4_march_start) {
+        // Her own device already holds this journey, or a later one: only her device ever wrote this march stamp (the way to Station 20)
+        if (seeker === 'silvia' && store.getItem('order_masks_march_start') === SAVE.order_masks_march_start) {
           store.setItem(FLAG, 'done');
           return;
         }
@@ -175,6 +262,7 @@
         for (i = 0; i < store.length; i++) { k = store.key(i); if (k && !isDeviceKey(k)) old.push(k); }
         old.forEach(function (key) { store.removeItem(key); });
         Object.keys(SAVE).forEach(function (key) { store.setItem(key, SAVE[key]); });
+        if (seeker === 'carles') store.setItem('order_tester_panel_open', 'true');   // his Tester controls start open
         store.setItem(FLAG, 'done');
       } catch (e) {}
     })();

@@ -134,13 +134,14 @@
       padding: 10px 12px 14px;
       margin-bottom: 14px;
     }
-    /* Tester panel: Carles only, and only on Desert Trail */
-    html:not([data-map-path="desert"]) .tester-panel,
-    html[data-map-path="desert"] body:not([data-active-view="view-trail"]) .tester-panel,
+    /* Tester panel: Carles only, on the Quest Map of the Desert, the Stage and the Peaks (never on the Constellation Path, which has no games in it) */
+    html[data-map-path="constellation"] .tester-panel,
+    html:not([data-map-path]) .tester-panel,
+    body:not([data-active-view="view-trail"]) .tester-panel,
     body:not([data-active-seeker="carles"]) .tester-panel {
       display: none !important;
     }
-    html[data-map-path="desert"] body[data-active-view="view-trail"][data-active-seeker="carles"] .tester-panel {
+    html:not([data-map-path="constellation"]) body[data-active-view="view-trail"][data-active-seeker="carles"] .tester-panel {
       display: block;
       margin: 0 0 10px 0;
       max-width: none;
