@@ -351,14 +351,18 @@
         g.clearRect(0, 0, w, h);
         g.fillStyle = '#0c0a10';
         g.beginPath(); g.moveTo(w * 0.5, h * 0.18); g.quadraticCurveTo(w * 0.66, h * 0.22, w * 0.64, h * 0.36); g.lineTo(w * 0.72, h * 0.92); g.lineTo(w * 0.3, h * 0.92); g.lineTo(w * 0.38, h * 0.36); g.quadraticCurveTo(w * 0.36, h * 0.2, w * 0.5, h * 0.18); g.fill();
+        // the torch lights the side of the hood and the cloak, so the figure reads against the dark mountain
+        g.strokeStyle = 'rgba(255, 190, 110, 0.85)'; g.lineWidth = w * 0.045; g.lineJoin = 'round';
+        g.beginPath(); g.moveTo(w * 0.5, h * 0.19); g.quadraticCurveTo(w * 0.65, h * 0.23, w * 0.63, h * 0.36); g.lineTo(w * 0.7, h * 0.9); g.stroke();
         g.strokeStyle = '#0c0a10'; g.lineWidth = w * 0.08; g.beginPath(); g.moveTo(w * 0.6, h * 0.4); g.lineTo(w * 0.82, h * 0.16); g.stroke();
         g.strokeStyle = '#d8a44a'; g.lineWidth = w * 0.05; g.beginPath(); g.arc(w * 0.4, h * 0.5, w * 0.14, 0, Math.PI * 2); g.stroke();
       }
 
       // ---- the panel ----
       function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
-      function feedbackTo(node, text, kind) {
+      function feedbackTo(node, text, kind, quiet) {
         if (!node) return;
+        if (quiet) node.dataset.calmQuiet = '1';   // the scene acts it out: the panel keeps the line, the scene does not show it twice
         node.textContent = text;
         node.classList.toggle('is-error', kind === 'error');
         node.classList.toggle('is-ok', kind === 'ok');
@@ -501,7 +505,7 @@
 
       // ---- The game ----
       const view = { snapNext: true, phase: '', speakT: 0, healT: 0, nameT: 0, endTimers: [], hover: null, film: '', shot: -1, ghost: 0, line: 0, archFlash: [], wrongT: 0,
-        hands: false, panelKept: false, shift: [0, 0], kick: 0, openT: 0, idleT: 0, handT0: 0, handOn: false, gestureSeen: false, bloomT: 0 };
+        hands: false, panelKept: false, shift: [0, 0], kick: 0, openT: 0, idleT: 0, handT0: 0, handOn: false, gestureSeen: false, bloomT: 0, nameRung: false, faceGlass: 0 };
       let W = null, raf = 0, lastT = 0, cine = null, howtoPage = 0;
       const busy = () => !!(W && W.pieces && W.pieces.some((q) => q.anim));
       // the ninth piece is on the velvet once the reflection has laid it (at once when she comes back to it later)
@@ -557,8 +561,9 @@
         setTimeout(() => { if (modal.style.display !== 'none') render(); }, reduced() ? 50 : 3700);
       }
       function beginHeal() {
-        view.healT = performance.now(); view.bloomT = 0;
-        feedbackTo(el.ninthFeedback, 'The ninth piece goes in. Every crack in the glass runs with gold, and then the cracks are gone.', 'ok');
+        view.healT = performance.now(); view.bloomT = 0; view.healNotes = 0;
+        // quiet: the glass heals on the scene itself, with the last words of the ceremony under it (a notice over the top of the glass would hide it)
+        feedbackTo(el.ninthFeedback, 'The ninth piece goes in. Every crack in the glass runs with gold, and then the cracks are gone.', 'ok', true);
         try { if (window.EclipseNotebook && window.EclipseNotebook.clue) window.EclipseNotebook.clue('s28-climb'); } catch (e) {}
         if (reduced() || !W) bloom();   // with the motion on, the nine glimpses give way one by one first (drawFrame), and the light comes after
         setTimeout(() => {
@@ -578,12 +583,20 @@
         if (W.sparks && !reduced()) W.sparks.emit({ x: 0, y: 3.0, z: 0.12 }, W.lowPower ? 30 : 70, { color: 0xfff0c0, size: [0.012, 0.035], speed: [0.4, 1.6], gravity: 0.25, life: [0.9, 1.9], alpha: 0.9 });
         react('wonder'); aureliaDoes('nod');
       }
-      // one shard gives its glimpse up for its part of the whole picture
-      function healNote(i) {
-        if (!snd('fragment_set', { volume: 0.2 + i * 0.02, rate: 0.82 + i * 0.05 })) cue('bell', { deg: 10 + i * 2 });
+      // one shard gives its glimpse up for its part of the whole picture (k: the how-manyth, so the notes climb)
+      function healNote(i, k) {
+        if (!snd('fragment_set', { volume: 0.2 + k * 0.02, rate: 0.82 + k * 0.05 })) cue('bell', { deg: 10 + k * 2 });
         const s = W.shards[i];
         W.seatLight.position.set(s.center[0], s.center[1], 0.8); W.seatLight.intensity = 1.5;
         if (W.sparks && !W.lowPower) W.sparks.emit({ x: s.center[0], y: s.center[1], z: 0.1 }, 8, { color: 0xffe0a0, size: [0.01, 0.025], speed: [0.2, 0.6], gravity: 0.3, life: [0.5, 1.0], alpha: 0.8 });
+        // the crack round it closes in gold: a few sparks along its edge
+        if (W.sparks && !reduced()) {
+          const pts = D.shards[i].points, step = Math.max(1, Math.floor(pts.length / (W.lowPower ? 6 : 12)));
+          for (let k = 0; k < pts.length; k += step) {
+            const a = pts[k], b = pts[(k + 1) % pts.length], u = Math.random();
+            W.sparks.emit({ x: gx(a[0] + (b[0] - a[0]) * u), y: gy(a[1] + (b[1] - a[1]) * u), z: 0.06 }, 1, { color: 0xffd877, size: [0.008, 0.02], speed: [0.02, 0.12], up: [0.02, 0.12], spread: 0.02, gravity: 0.05, life: [0.5, 1.1], alpha: 0.95 });
+          }
+        }
       }
       function touchArch(i) {
         if (part() !== 3 || (cine && cine.active)) return;
@@ -608,7 +621,7 @@
       function completeStation() {
         set(KEYS.done, 'true');
         if (typeof window.addRelicToInventory === 'function') { window.addRelicToInventory('mirror_fragment_9'); window.addRelicToInventory('meridian_dial'); }
-        view.nameT = performance.now();
+        view.nameT = performance.now(); view.nameRung = false;
         archFeedback('Five. And the glass speaks.', 'ok');
         cue('reveal');
         if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
@@ -626,7 +639,7 @@
             if (modal.style.display === 'none' || !isDone()) return;
             view.film = 'close';
             cine.start(closingShots(), () => { view.film = ''; showIntercept(false); showReward(); });
-          }, 6200));
+          }, 8400));   // the name is read the right way round (from 4 s) for a long breath before the film
         } else {
           showIntercept(true);
           rewardTimer = setTimeout(showReward, 2600);
@@ -724,31 +737,109 @@
         const h = healAmount(now);
         const u = isDone() && !view.nameT ? 0.62 : clamp(0.05 + (view.healT && !reduced() ? (now - view.healT) / 1000 / 70 : 0.55), 0, 0.82);
         const segs = ROAD.length - 1, f = u * segs, i = Math.min(segs - 1, Math.floor(f)), t = f - i;
-        return { x: ROAD[i][0] + (ROAD[i + 1][0] - ROAD[i][0]) * t, y: ROAD[i][1] + (ROAD[i + 1][1] - ROAD[i][1]) * t, h };
+        return { x: ROAD[i][0] + (ROAD[i + 1][0] - ROAD[i][0]) * t, y: ROAD[i][1] + (ROAD[i + 1][1] - ROAD[i][1]) * t, h, f };
       };
-      // The healing takes its time: after the ninth piece sets, the nine glimpses give way one by one (I to IX) to their part of the
-      // whole picture, the cracks close under them, and then the whole glass shows one house (healAmount: 0 until then, 1 when it does).
-      const HEAL = { t0: 1.0, step: 0.44, fade: 1.0, bloom: 1.0 };
-      const healEnd = HEAL.t0 + 8 * HEAL.step + HEAL.fade;
+      // The healing takes its time: after the ninth piece sets, gold runs along the nine cracks from the impact out to the frame, and
+      // the whole picture follows the gold out (a masked sweep: under a thin line of gold each glimpse gives way to its part of the
+      // one picture, never both at once); then the cracks fade (healAmount: 0 until the sweep reaches the frame, 1 when they are gone).
+      // (reach: the front's radius between the cracks, where it is slowest; it has filled the arch to its corners when it gets there)
+      const HEAL = { gold0: 0.35, gold: 2.8, goldReach: 360, sweep0: 1.0, sweep: 4.0, reach: 510, bloom: 1.0 };
+      const healEnd = HEAL.sweep0 + HEAL.sweep;
       function healAmount(now) {
         if (setCount() < 9) return 0;
         if (!view.healT || reduced()) return 1;
         return clamp((((now || performance.now()) - view.healT) / 1000 - healEnd) / HEAL.bloom, 0, 1);
       }
-      function healedPart(i, now) {
-        if (setCount() < 9) return 0;
-        if (!view.healT || reduced()) return 1;
-        return clamp(((now - view.healT) / 1000 - HEAL.t0 - i * HEAL.step) / HEAL.fade, 0, 1);
+      // how far from the impact (data units) the gold has run along the cracks, and the whole picture has come through
+      function healFront(now) {
+        if (setCount() < 9) return { gold: 0, pic: 0, e: 0 };
+        if (!view.healT || reduced()) return { gold: 1e4, pic: 1e4, e: 99 };
+        const e = (now - view.healT) / 1000;
+        return { gold: HEAL.goldReach * ease(clamp((e - HEAL.gold0) / HEAL.gold, 0, 1)), pic: HEAL.reach * ease(clamp((e - HEAL.sweep0) / HEAL.sweep, 0, 1)), e };
       }
       // her hand: how large a piece is while she carries it, how high over the velvet, how far before the glass
       const K_HAND = 0.6, K_FIT = 0.94, CARRY_LIFT = 0.2, GLASS_Z = 0.24, TOUCH_UP = 58;
       const lerp = (a, b, u) => a + (b - a) * u;
       const smooth = (a, b, v) => ease(clamp((v - a) / (b - a), 0, 1));
-      const hand = { q: null, sticky: false, id: null, touch: false, x: 0, y: 0, downX: 0, downY: 0, downT: 0, moved: false, lift: 0, fit: 0, gap: -1, tx: 0, ty: 0, tvx: 0, tvy: 0, grab: null, target: null, prev: null, vel: null };
+      const hand = { q: null, sticky: false, id: null, touch: false, tapDrop: false, x: 0, y: 0, downX: 0, downY: 0, downT: 0, moved: false, lift: 0, fit: 0, gap: -1, tx: 0, ty: 0, tvx: 0, tvy: 0, grab: null, target: null, prev: null, vel: null };
+      // a finger carries the piece a little above itself, so she sees it; but a piece set down with a second tap goes where she taps
+      const handUp = () => (hand.touch && !hand.tapDrop ? TOUCH_UP : 0);
+
+      // ---- Lines of gold that keep their width on the page (a plain WebGL line is one pixel wide, too thin to read as gold) ----
+      // fatLine(T, pts, closed, o): a ribbon along the points (local space), o.px wide in CSS pixels whatever the camera does, with a
+      // soft halo (o.glow, additive) as a child. o.dist: a value per point (the cracks: how far from the impact) for a front of light
+      // that travels along it (uFront: lit up to there, uDim: the share of light beyond it, uHot: a white-hot head at the front).
+      // material.color and material.opacity work as on a LineBasicMaterial. RES: the size of the canvas in CSS pixels.
+      const RES = { value: null };
+      const LINE_VERT = 'attribute vec3 aPrev; attribute vec3 aNext; attribute float aSide; attribute float aDist; uniform float uPx; uniform vec2 uRes; varying float vSide; varying float vDist;\n'
+        + 'vec2 scr(vec4 c) { return c.xy / c.w * uRes * 0.5; }\n'
+        + 'void main() { mat4 m = projectionMatrix * modelViewMatrix; vec4 c = m * vec4(position, 1.0);\n'
+        + '  vec2 a = scr(m * vec4(aPrev, 1.0)), b = scr(c), d = scr(m * vec4(aNext, 1.0)), t1 = b - a, t2 = d - b;\n'
+        + '  vec2 s1 = length(t1) > 1e-4 ? normalize(t1) : vec2(0.0), s2 = length(t2) > 1e-4 ? normalize(t2) : vec2(0.0);\n'
+        + '  vec2 t = s1 + s2; t = length(t) > 1e-4 ? normalize(t) : (length(s1) > 0.0 ? s1 : vec2(1.0, 0.0));\n'
+        + '  vec2 n = vec2(-t.y, t.x), sn = length(s1) > 0.0 ? vec2(-s1.y, s1.x) : n;\n'
+        + '  float mi = 1.0 / max(0.55, abs(dot(n, sn)));\n'
+        + '  c.xy += n * aSide * uPx * mi * 2.0 / uRes * c.w; vSide = aSide; vDist = aDist; gl_Position = c; }';
+      const LINE_FRAG = 'uniform vec3 uColor; uniform float uOpacity; uniform float uSoft; uniform float uFront; uniform float uDim; uniform float uHot; varying float vSide; varying float vDist;\n'
+        + 'void main() { float x = abs(vSide);\n'
+        + '  float a = uSoft > 0.5 ? (1.0 - x) * (1.0 - x) : 1.0 - smoothstep(0.45, 1.0, x);\n'
+        + '  float lit = mix(uDim, 1.0, smoothstep(uFront + 5.0, uFront - 5.0, vDist));\n'
+        + '  float head = uHot * exp(-pow((uFront - vDist) / 12.0, 2.0));\n'
+        + '  gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.97, 0.88), clamp(head, 0.0, 1.0)), a * uOpacity * clamp(lit + head, 0.0, 1.0));\n'
+        + '  #include <encodings_fragment>\n}';
+      function lineMat(T, color, opacity, px, soft) {
+        const u = { uColor: { value: new T.Color(color) }, uOpacity: { value: opacity }, uPx: { value: px }, uRes: RES, uSoft: { value: soft ? 1 : 0 }, uFront: { value: 1e6 }, uDim: { value: 1 }, uHot: { value: 0 } };
+        const m = new T.ShaderMaterial({ uniforms: u, vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, transparent: true, depthWrite: false, side: T.DoubleSide, blending: soft ? T.AdditiveBlending : T.NormalBlending });
+        m.color = u.uColor.value;
+        Object.defineProperty(m, 'opacity', { get: () => u.uOpacity.value, set: (v) => { u.uOpacity.value = v; }, configurable: true });
+        return m;
+      }
+      function fatLine(T, pts, closed, o) {
+        const n = pts.length, segs = closed ? n : n - 1;
+        const pos = new Float32Array(n * 6), prv = new Float32Array(n * 6), nxt = new Float32Array(n * 6), side = new Float32Array(n * 2), dist = new Float32Array(n * 2), idx = [];
+        for (let i = 0; i < n; i++) {
+          const p = pts[i], a = pts[i > 0 ? i - 1 : closed ? n - 1 : i], b = pts[i < n - 1 ? i + 1 : closed ? 0 : i];
+          for (let s = 0; s < 2; s++) {
+            const k = i * 2 + s;
+            pos.set([p.x, p.y, p.z], k * 3); prv.set([a.x, a.y, a.z], k * 3); nxt.set([b.x, b.y, b.z], k * 3);
+            side[k] = s ? 1 : -1; dist[k] = o.dist ? o.dist[i] : 0;
+          }
+        }
+        for (let k = 0; k < segs; k++) { const a = k * 2, b = ((k + 1) % n) * 2; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+        const geo = new T.BufferGeometry();
+        geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('aPrev', new T.BufferAttribute(prv, 3)); geo.setAttribute('aNext', new T.BufferAttribute(nxt, 3));
+        geo.setAttribute('aSide', new T.BufferAttribute(side, 1)); geo.setAttribute('aDist', new T.BufferAttribute(dist, 1)); geo.setIndex(idx);
+        const core = new T.Mesh(geo, o.mat || lineMat(T, o.color, o.opacity == null ? 1 : o.opacity, o.px || 2.4, false));
+        core.frustumCulled = false;
+        if (o.glow !== false) { const g = new T.Mesh(geo, o.glowMat || lineMat(T, o.glowColor || 0xffb84a, 0, o.glowPx || 7, true)); g.frustumCulled = false; core.add(g); core.userData.glow = g; }
+        return core;
+      }
+
+      // ---- The Mirror Speaker kneels to lay the ninth piece: one bend for every part of her, and for her depth-only copy ----
+      // In her own space (feet at 0, facing -z) she sinks at the hip, her robe gathering on the floor, and bows over her hands.
+      const KNEEL = { hip: 0.95, drop: 0.36, bow: 0.9, spine: 0.35 };
+      const KNEEL_GLSL = 'uniform float uKneel; uniform mat4 uToRoot; uniform mat4 uFromRoot;\n'
+        + 'vec3 kneelBend(vec3 p) { float k = uKneel; if (k <= 0.0) return p; float h0 = ' + KNEEL.hip.toFixed(3) + ';\n'
+        + '  if (p.y < h0) { float u = clamp(p.y / h0, 0.0, 1.0), pool = 1.0 + 0.2 * k * (1.0 - u); return vec3(p.x * pool, p.y - ' + KNEEL.drop.toFixed(3) + ' * k * u, p.z * pool); }\n'
+        + '  float a = -' + KNEEL.bow.toFixed(3) + ' * k * smoothstep(h0, h0 + ' + KNEEL.spine.toFixed(3) + ', p.y), dy = p.y - h0;\n'
+        + '  return vec3(p.x, h0 - ' + KNEEL.drop.toFixed(3) + ' * k + dy * cos(a) - p.z * sin(a), dy * sin(a) + p.z * cos(a)); }\n';
+      function kneelPoint(v, k) {   // the same bend, for a point (the piece in her hands)
+        if (k <= 0) return v;
+        const h0 = KNEEL.hip;
+        if (v.y < h0) { const u = clamp(v.y / h0, 0, 1), pool = 1 + 0.2 * k * (1 - u); v.x *= pool; v.z *= pool; v.y -= KNEEL.drop * k * u; return v; }
+        const a = -KNEEL.bow * k * smooth(h0, h0 + KNEEL.spine, v.y), dy = v.y - h0, z = v.z;
+        v.y = h0 - KNEEL.drop * k + dy * Math.cos(a) - z * Math.sin(a); v.z = dy * Math.sin(a) + z * Math.cos(a);
+        return v;
+      }
+      // her gesture in the side mirror, seconds after the eighth piece set: she stands, kneels, lays the piece, rises
+      const kneelAt = (e) => (e < 1.3 ? 0 : e < 2.6 ? ease((e - 1.3) / 1.3) : e < 3.4 ? 1 : e < 4.7 ? 1 - ease((e - 3.4) / 1.3) : 0);
+      const LAID_AT = 2.95;   // the moment the piece leaves her hands for the floor of the glass
+      const SPEAK_CALM = 4.0;   // with reduced motion: how long the side mirror is shown (a cut there and back), her pose still
 
       function buildWorld() {
         const T = window.THREE;
         if (!T || !P || !SC || !el.canvas) return null;
+        RES.value = new T.Vector2(el.canvas.clientWidth || 800, el.canvas.clientHeight || 450);
         let renderer;
         try { renderer = new T.WebGLRenderer({ canvas: el.canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { return null; }
         const lowPower = (navigator.hardwareConcurrency || 4) <= 4;
@@ -971,28 +1062,61 @@
           const setMat = new T.MeshStandardMaterial({ map: setTex, roughness: 0.12, metalness: 0.3, emissive: 0xffffff, emissiveMap: setTex, emissiveIntensity: 0.35 });
           const mesh = new T.Mesh(geo, gapMat); mesh.position.set(at[0], at[1], 0.004); mesh.userData.gap = i; scene.add(mesh);
           const outline = new T.BufferGeometry().setFromPoints(shape.getPoints().map((v) => new T.Vector3(v.x, v.y, 0)));
-          const edge = new T.LineLoop(outline, new T.LineBasicMaterial({ color: 0xf7dc8c, transparent: true, opacity: 0.35, toneMapped: false }));
+          // its edge: a line of gold a few pixels wide, with a soft glow when the piece has just set or the gap is the next
+          const edge = fatLine(T, shape.getPoints().map((v) => new T.Vector3(v.x, v.y, 0)), true, { color: 0xf7dc8c, opacity: 0.35, px: 2.1, glowPx: 7 });
           edge.position.set(at[0], at[1], 0.012); scene.add(edge);
-          // healed: this shard's part of the whole picture, which comes through piece by piece when the ninth is set
-          const healMat = new T.MeshBasicMaterial({ map: healTex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
-          const heal = new T.Mesh(geo, healMat); heal.position.set(at[0], at[1], 0.015); heal.visible = false; scene.add(heal);
-          const seam = new T.LineLoop(outline, new T.LineBasicMaterial({ color: 0xfff0b8, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
-          seam.position.set(at[0], at[1], 0.0175); seam.visible = false; scene.add(seam);
-          return { mesh, gapMat, setMat, edge, heal, healMat, seam, base, bx, outline, gapGeo: geo, setGeo: geo, at, flash: 0, isSet: null, healStep: 0, center: [gx(sh.center[0]), gy(sh.center[1])] };
+          const d0 = Math.hypot(sh.center[0] - D.impact[0], sh.center[1] - D.impact[1]);   // how far its middle is from the impact
+          return { mesh, gapMat, setMat, edge, base, bx, outline, gapGeo: geo, setGeo: geo, at, flash: 0, isSet: null, d0, center: [gx(sh.center[0]), gy(sh.center[1])] };
         });
-        const crackMat = new T.LineBasicMaterial({ color: 0xffd877, transparent: true, opacity: 0, toneMapped: false });
-        D.cracks.forEach((pl) => scene.add(new T.Line(new T.BufferGeometry().setFromPoints(pl.map((q) => new T.Vector3(gx(q[0]), gy(q[1]), 0.014))), crackMat)));
-        const whole = new T.Mesh(toUV(new T.ShapeGeometry(archOutline(0), 40)), new T.MeshBasicMaterial({ map: healTex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
+        // The cracks, from the impact out to the frame, in gold that the healing runs along: each point knows how far it is from the
+        // impact (data units), so a front of light can travel out along all nine at once and the whole picture follow it
+        const IMP = [gx(D.impact[0]), gy(D.impact[1])];
+        const crackCore = lineMat(T, 0xffd877, 0, 1.4, false), crackGlow = lineMat(T, 0xffb040, 0, 9, true);
+        const cracks = D.cracks.map((pl) => {
+          const dist = pl.map((q) => Math.hypot(q[0] - D.impact[0], q[1] - D.impact[1]));
+          const m = fatLine(T, pl.map((q) => new T.Vector3(gx(q[0]) - IMP[0], gy(q[1]) - IMP[1], 0)), false, { mat: crackCore, glowMat: crackGlow, dist });
+          m.position.set(IMP[0], IMP[1], 0.0185); scene.add(m);   // over the whole picture, which comes through under it
+          return { pts: pl.map((q) => [gx(q[0]), gy(q[1])]), dist, end: dist[dist.length - 1], t: 0 };
+        });
+        // The whole picture, laid over the nine glimpses and shown inside a circle that grows from the impact (a masked sweep: the
+        // glimpse and the picture never show at once). A thin band of gold rides its edge, just behind the front on the cracks.
+        // The front is not a plain circle: along each crack it runs ahead (the picture pours out along the cracks, then fills between).
+        const crackDirs = D.cracks.map((pl) => { const e = pl[pl.length - 1]; return new T.Vector2(e[0] - D.impact[0], D.impact[1] - e[1]).normalize(); });
+        const mask = { uMaskC: { value: new T.Vector2(IMP[0], IMP[1]) }, uMaskR: { value: 100 }, uMaskSoft: { value: 0.03 }, uRim: { value: 0 }, uRimC: { value: new T.Color(0xffd27a) }, uDirs: { value: crackDirs } };
+        const wholeMat = new T.MeshBasicMaterial({ map: healTex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
+        wholeMat.onBeforeCompile = (sh) => {
+          Object.assign(sh.uniforms, mask);
+          sh.vertexShader = 'varying vec2 vMaskP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vMaskP = (modelMatrix * vec4(transformed, 1.0)).xy;');
+          sh.fragmentShader = 'uniform vec2 uMaskC; uniform float uMaskR; uniform float uMaskSoft; uniform float uRim; uniform vec3 uRimC; uniform vec2 uDirs[' + crackDirs.length + ']; varying vec2 vMaskP;\n'
+            + sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n'
+            + '  { vec2 mv = vMaskP - uMaskC; float md = length(mv), mc = 0.0; vec2 mdv = mv / max(md, 1e-5);\n'
+            + '    for (int i = 0; i < ' + crackDirs.length + '; i++) mc = max(mc, pow(max(dot(mdv, uDirs[i]), 0.0), 60.0));\n'
+            + '    float mR = uMaskR * (0.8 + 0.4 * mc);\n'
+            + '    float mIn = 1.0 - smoothstep(mR - uMaskSoft, mR, md);\n'
+            + '    float mRim = uRim * 0.22 * exp(-pow((md - mR + uMaskSoft * 0.5) / (uMaskSoft * 0.9), 2.0));\n'
+            + '    float ma = clamp(mIn + mRim, 0.0, 1.0);\n'
+            + '    diffuseColor.rgb = (diffuseColor.rgb * mIn + uRimC * mRim) / max(ma, 1e-3); diffuseColor.a *= ma; }');
+        };
+        wholeMat.customProgramCacheKey = () => 's28-sweep';
+        const whole = new T.Mesh(toUV(new T.ShapeGeometry(archOutline(0), 40)), wholeMat);
         whole.position.z = 0.016; scene.add(whole);
         // the arches of the house in the glass: a warm light when counted, an outline under the pointer
         const archGroup = new T.Group(); scene.add(archGroup);
+        // a counted arch is lit from within, like a window at night: warm at its foot, fading under the curve (the stone still shows)
+        const archLight = P.canvasTex(16, 128, (g, w, h) => {
+          const gr = g.createLinearGradient(0, h, 0, 0);
+          gr.addColorStop(0, 'rgba(255,214,140,1)'); gr.addColorStop(0.45, 'rgba(255,186,96,0.62)'); gr.addColorStop(1, 'rgba(255,160,80,0.22)');
+          g.clearRect(0, 0, w, h); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+        });
         const makeArches = (list) => {
           while (archGroup.children.length) { const o = archGroup.children[0]; archGroup.remove(o); o.geometry.dispose(); o.material.dispose(); }
           return list.map((a, i) => {
             const r = (a.x1 - a.x0) / 2, s = new T.Shape();
             s.moveTo(gx(a.x0), gy(a.bottom)); s.lineTo(gx(a.x1), gy(a.bottom)); s.lineTo(gx(a.x1), gy(a.top + r));
             s.absarc(gx((a.x0 + a.x1) / 2), gy(a.top + r), r * S, 0, Math.PI, false); s.lineTo(gx(a.x0), gy(a.bottom));
-            const fill = new T.Mesh(new T.ShapeGeometry(s, 16), new T.MeshBasicMaterial({ color: i < 5 ? 0xffd27a : 0xff8a6a, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+            const geo = new T.ShapeGeometry(s, 16), pa = geo.attributes.position, uv = geo.attributes.uv;
+            for (let k = 0; k < pa.count; k++) uv.setXY(k, (pa.getX(k) - gx(a.x0)) / ((a.x1 - a.x0) * S), (pa.getY(k) - gy(a.bottom)) / ((a.bottom - a.top) * S));
+            const fill = new T.Mesh(geo, new T.MeshBasicMaterial({ map: archLight, color: i < 5 ? 0xffffff : 0xff9a7a, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
             fill.position.z = 0.02; archGroup.add(fill);
             const line = new T.LineLoop(new T.BufferGeometry().setFromPoints(s.getPoints().map((v) => new T.Vector3(v.x, v.y, 0.022))), new T.LineBasicMaterial({ color: 0xfff1c4, transparent: true, opacity: 0, toneMapped: false }));
             archGroup.add(line);
@@ -1014,6 +1138,8 @@
         climber.scale.set(0.05, 0.1, 1); scene.add(climber);
         const torch = glow(0xffb050, 0); torch.scale.set(0.13, 0.13, 1); scene.add(torch);
         const glint = glow(0xfff4d0, 0); glint.scale.set(0.05, 0.05, 1); scene.add(glint);
+        // “leave a lamp at every turn of the road”: a small lamp is left burning at each turn the light has passed
+        const roadLamps = [1, 2, 3, 4, 5].map(() => { const s = glow(0xffc878, 0); s.scale.set(0.04, 0.04, 1); scene.add(s); return s; });
         // the name, in letters of light under the house: drawn plain, first seen from behind (mirror-written), then turned round
         const nameTex = P.canvasTex(1024, 96, (g, w, h) => {
           g.clearRect(0, 0, w, h);
@@ -1022,7 +1148,7 @@
           g.fillText(spoken(), w / 2, h / 2 + 2);
         });
         const namePlate = new T.Mesh(new T.PlaneGeometry(2.2, 0.21), new T.MeshBasicMaterial({ map: nameTex, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, toneMapped: false }));
-        namePlate.position.set(0, gy(729), 0.06); namePlate.rotation.y = Math.PI; namePlate.renderOrder = 20; scene.add(namePlate);
+        namePlate.position.set(0, gy(729), 0.06); namePlate.scale.x = -1; namePlate.renderOrder = 20; scene.add(namePlate);   // seen mirror-written
 
         // ---- The velvet ledge of the frame, with the pieces on it: deep, and leaning toward her, so every piece can be taken up ----
         const ledge = new T.Group(); ledge.position.set(0, LEDGE.y, LEDGE.z); ledge.rotation.x = LEDGE.tilt; scene.add(ledge);
@@ -1085,15 +1211,35 @@
         wing.updateMatrixWorld(true);
         const inGlass = [new T.Plane(new T.Vector3(1, 0, 0), 0.47), new T.Plane(new T.Vector3(-1, 0, 0), 0.47), new T.Plane(new T.Vector3(0, 1, 0), -0.42), new T.Plane(new T.Vector3(0, -1, 0), 2.28)].map((p) => p.applyMatrix4(wing.matrixWorld));
         let speaker = null;
+        // her kneel: every material of hers is bent in her own space (uToRoot / uFromRoot: the world to her space and back)
+        const kneelU = { uKneel: { value: 0 }, uToRoot: { value: new T.Matrix4() }, uFromRoot: { value: new T.Matrix4() } };
+        const kneelPatch = (sh) => {
+          Object.assign(sh.uniforms, kneelU);
+          sh.vertexShader = KNEEL_GLSL + sh.vertexShader.replace('#include <project_vertex>',
+            'vec4 kneelW = uFromRoot * vec4(kneelBend((uToRoot * modelMatrix * vec4(transformed, 1.0)).xyz), 1.0);\n  vec4 mvPosition = viewMatrix * kneelW;\n  gl_Position = projectionMatrix * mvPosition;');
+        };
+        const kneelKey = () => 's28-kneel';
         try {
           speaker = SC.chars.oracle(paint, { robe: 0x8a8a94, trim: 0xc8c8d0, mantle: 0x6a6a76, scale: 0.6 });
           speaker.userData.lift(1);
-          speaker.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0; o.material.depthWrite = false; o.material.clippingPlanes = inGlass; o.castShadow = false; } });
-          speaker.scale.z *= 0.3; speaker.position.set(0.08, 0.44, 0.05); speaker.rotation.y = 0.35; speaker.visible = false; wing.add(speaker);
+          speaker.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0; o.material.depthWrite = false; o.material.clippingPlanes = inGlass; o.castShadow = false; o.material.onBeforeCompile = kneelPatch; o.material.customProgramCacheKey = kneelKey; } });
+          // a ghost is see-through, but only her front: a depth-only copy of every part keeps the back of her hood from showing through her face
+          const front = new T.MeshBasicMaterial({ colorWrite: false, clippingPlanes: inGlass });
+          front.onBeforeCompile = kneelPatch; front.customProgramCacheKey = kneelKey;   // the copy kneels with her
+          const parts = []; speaker.traverse((o) => { if (o.isMesh) parts.push(o); });
+          parts.forEach((o) => { const d = new T.Mesh(o.geometry, front); d.userData.depthOnly = true; o.add(d); });
+          speaker.scale.z *= 0.3; speaker.position.set(0.08, 0.44, 0.05); speaker.rotation.y = Math.PI + 0.35; speaker.visible = false; wing.add(speaker);   // she faces out of the glass, at the stage
         } catch (e) { speaker = null; }
         const signLine = new T.Mesh(new T.BoxGeometry(0.62, 0.012, 0.01), new T.MeshBasicMaterial({ color: 0xe9d5ff, transparent: true, opacity: 0, toneMapped: false }));
         signLine.position.set(0, 1.95, 0.03); wing.add(signLine);
         const wingGlow = glow(0xc8c0e8, 0); wingGlow.scale.set(1.2, 2.2, 1); wingGlow.position.set(0, 1.35, 0.06); wing.add(wingGlow);
+        // the ninth piece in her hands (the shape of Gap IX, a pale glass with a light in it): she lays it on the floor of the glass
+        const giftShape = (() => { const sh = D.shards[8], c = sh.center, k = 0.075 / 170; return new T.Shape(sh.points.map((q) => new T.Vector2((q[0] - c[0]) * k, (c[1] - q[1]) * k))); })();
+        const gift = new T.Mesh(new T.ShapeGeometry(giftShape), new T.MeshBasicMaterial({ color: 0x8ea2d6, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide, clippingPlanes: inGlass, toneMapped: false }));
+        gift.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(giftShape.getPoints().map((v) => new T.Vector3(v.x, v.y, 0.002))), new T.LineBasicMaterial({ color: 0xf7dc8c, transparent: true, opacity: 0, clippingPlanes: inGlass, toneMapped: false })));
+        gift.visible = false; scene.add(gift);
+        const giftGlow = glow(0xffe6b0, 0); giftGlow.material.clippingPlanes = inGlass; giftGlow.scale.set(0.22, 0.22, 1); giftGlow.visible = false; scene.add(giftGlow);
+        const giftHold = new T.Vector3(0, 1.2, -0.52), giftFloor = kneelPoint(giftHold.clone(), 1); giftFloor.y = 0.4;   // in her own space
 
         // ---- Hermes with his lantern, Aurelia with her lamp ----
         let HM = null;
@@ -1130,10 +1276,10 @@
           }
         } catch (e) { fx = null; }
 
-        return { T, renderer, scene, camera, lowPower, shards, crackMat, whole, kal, archMeshes, makeArches, shardGeo, photo: false, far: null,
+        return { T, renderer, scene, camera, lowPower, shards, cracks, crackCore, crackGlow, mask, whole, kal, kneelU, gift, giftGlow, giftHold, giftFloor, archMeshes, makeArches, shardGeo, photo: false, far: null,
           ledgeN, lq, Z, carry0, carryJoin, handLight, ghostFrom, qI: new T.Quaternion(), q1: new T.Quaternion(), q2: new T.Quaternion(), e1: new T.Euler(),
           t1: new T.Vector3(), t2: new T.Vector3(), t3: new T.Vector3(), v2: new T.Vector2(), ray: new T.Raycaster(), snow, snowPos, snowGeo, snowMat, flakes: flakesD, inArch,
-          climber, torch, glint, namePlate, ledge, pieces, speaker, signLine, wingGlow, wing, H: HM, hermes: HM && HM.hermes, hermesLight, aurelia, lampLight,
+          climber, torch, glint, roadLamps, namePlate, ledge, pieces, speaker, signLine, wingGlow, wing, H: HM, hermes: HM && HM.hermes, hermesLight, aurelia, lampLight,
           flames, ropes, beams, air, fx, sparks, seatLight, sunDisc, sunGlint, crest, chandGlow, footLights,
           cam: { p: null, l: null, dist: 1, tDist: 1 } };
       }
@@ -1151,8 +1297,6 @@
           s.setGeo = W.shardGeo(s.base, s.bx, (X, Y) => [(X - at.x) / at.width, 1 - (Y - at.y) / at.height]);
           s.setMat.map = tex; s.setMat.emissiveMap = tex; s.setMat.needsUpdate = true;
           if (s.isSet) s.mesh.geometry = s.setGeo;
-          s.heal.geometry = W.shardGeo(s.base, s.bx, inWhole);
-          s.healMat.map = tex; s.healMat.needsUpdate = true;
           const q = W.pieces[i];
           q.mesh.geometry = s.setGeo; q.mesh.material.map = tex; q.mesh.material.emissiveMap = tex; q.mesh.material.needsUpdate = true;
         });
@@ -1248,7 +1392,7 @@
       function poseRest(q) { q.g.position.copy(q.home); q.g.quaternion.copy(q.homeQ); q.g.scale.setScalar(q.k); }
       // one frame of a piece in her hand: it follows 1:1, leans against the way it is moved, turns upright over an open gap
       function carry(q, dt, rm) {
-        const h = hand, tp = carryPoint(h.x, h.y - (h.touch ? TOUCH_UP : 0), W.t1);
+        const h = hand, tp = carryPoint(h.x, h.y - handUp(), W.t1);
         if (tp) h.target.copy(tp);
         const tg = h.target, n = setCount();
         h.lift = Math.min(1, h.lift + dt / 0.18);
@@ -1328,11 +1472,11 @@
         if (h.q && h.q !== q) { const old = h.q; letGo(); sendBack(old, true); }
         if (!h.grab) { const T = W.T; h.grab = new T.Vector3(); h.target = new T.Vector3(); h.prev = new T.Vector3(); h.vel = new T.Vector3(); }
         q.anim = null; q.held = true;
-        h.q = q; h.sticky = false; h.id = e.pointerId; h.touch = e.pointerType === 'touch';
+        h.q = q; h.sticky = false; h.tapDrop = false; h.id = e.pointerId; h.touch = e.pointerType === 'touch';
         h.x = h.downX = e.clientX; h.y = h.downY = e.clientY; h.downT = performance.now(); h.moved = false;
         if (local) h.grab.copy(local); else h.grab.set(0, 0, 0);
         h.lift = 0; h.fit = 0; h.gap = -1; h.tx = h.ty = h.tvx = h.tvy = 0; h.vel.set(0, 0, 0);
-        const tp = carryPoint(h.x, h.y - (h.touch ? TOUCH_UP : 0), W.t1);
+        const tp = carryPoint(h.x, h.y - handUp(), W.t1);
         h.target.copy(tp || q.g.position); h.prev.copy(h.target);
         try { el.canvas.setPointerCapture(e.pointerId); } catch (err) {}
         if (!snd('pin_click', { volume: 0.3, rate: 1.3 })) cue('click');
@@ -1356,7 +1500,7 @@
       function dropPiece() {
         const h = hand, q = h.q;
         if (!q) return;
-        const tp = carryPoint(h.x, h.y - (h.touch ? TOUCH_UP : 0), W.t1);
+        const tp = carryPoint(h.x, h.y - handUp(), W.t1);
         if (tp) h.target.copy(tp);
         const n = setCount(), g = gapUnder(h.target.x, h.target.y);
         letGo();
@@ -1389,17 +1533,29 @@
         view.snapNext = false;
       }
       function cameraPhase(now) {
-        if (view.speakT && !reduced() && setCount() === 8 && (now - view.speakT) / 1000 < 5.6) return 'speaker';
+        if (view.speakT && setCount() === 8 && (now - view.speakT) / 1000 < (reduced() ? SPEAK_CALM : 5.6)) return 'speaker';
         if (setCount() >= 9) return 'glass';
         return 'frame';
       }
+      // The lens of each phase. The whole glass is framed with a wider lens, nearer: Hermes and Aurelia stand some 2.7 m before it
+      // and 1.95 m to either side, and from further back a wide window (the Mac, the panel away) shows their heads in its lower
+      // corners; from nearer, the slice of the room at their depth is narrow enough to leave them out, and the glass is framed the same.
+      const FOV0 = 42;
+      function fovFor(ph) {
+        if (ph !== 'glass') return FOV0;
+        const asp = W.camera.aspect || 1.6, tv0 = Math.tan(FOV0 * Math.PI / 360);
+        const need = Math.max(2.25, 1.55 / asp) * asp;   // half the width of the view at the glass
+        const tv = Math.max(tv0, (need - 1.4) / (2.55 * asp));   // half the width at their depth is then under 1.4 m
+        return clamp(Math.atan(tv) * 360 / Math.PI, FOV0, 58);
+      }
       function shotFor(ph) {
-        const asp = W.camera.aspect || 1.6, tv = Math.tan(W.camera.fov * Math.PI / 360);
-        if (ph === 'speaker') return { p: [2.2, 1.62, 2.1], l: [MIRROR_R.x - 0.05, 1.38, MIRROR_R.z] };   // square on to the side mirror, Aurelia behind the camera
+        const asp = W.camera.aspect || 1.6, tv = Math.tan(fovFor(ph) * Math.PI / 360);
+        // square on to the side mirror, Aurelia behind the camera; low enough to see the floor of the glass, where she lays the piece
+        if (ph === 'speaker') return { p: [2.2, 1.42, 2.1], l: [MIRROR_R.x - 0.05, 1.1, MIRROR_R.z] };
         if (ph === 'glass') {
           // the whole glass, a little low in the view, so the name under the house stays clear of the subtitles at the foot
           const d = Math.max(2.25 / tv, 1.55 / (tv * asp));
-          return { p: [0, 2.75 + d * 0.04, d], l: [0, 2.68, 0] };
+          return { p: [0, 2.68 + d * 0.0512, d], l: [0, 2.68, 0] };
         }
         // the frame and the velvet at its foot, as large as the window allows: her hand needs room on the pieces
         // (a strip is kept free under the velvet for the words that come up at the foot of the scene)
@@ -1417,6 +1573,7 @@
           const ph = cameraPhase(now);
           // the side mirror is a cut, in and out: a glide there would pass through Aurelia, who stands between
           if (c.ph && ph !== c.ph && (ph === 'speaker' || c.ph === 'speaker')) snap = true;
+          if (ph === 'glass' && c.ph !== 'glass') c.glassAt = now;
           c.ph = ph;
           if (view.phase !== ph && el.stage) el.stage.classList.toggle('is-glass', ph === 'glass');   // the glass fills the window: the notices stand further aside
           view.phase = ph;
@@ -1426,11 +1583,16 @@
           if (ph !== 'speaker') for (let i = 0; i < 3; i++) p[i] = l[i] + (p[i] - l[i]) * c.dist;
           if (!reduced()) { const t = now / 1000; p[0] += Math.sin(t * 0.17) * 0.06; p[1] += Math.sin(t * 0.21) * 0.03; }
         }
-        if (!c.p || snap) { c.p = p.slice(); c.l = l.slice(); }
+        const fv = cf ? FOV0 : fovFor(c.ph);
+        if (!c.p || snap) { c.p = p.slice(); c.l = l.slice(); c.fov = fv; }
         else {
-          const k = 1 - Math.exp(-dt * 2.0);
+          // into the glass the camera pushes in quickly, so Hermes and Aurelia leave the corners as the gold begins to run
+          const push = c.ph === 'glass' && c.glassAt && now - c.glassAt < 2500;
+          const k = 1 - Math.exp(-dt * (push ? 5.0 : 2.0));
           for (let i = 0; i < 3; i++) { c.p[i] += (p[i] - c.p[i]) * k; c.l[i] += (l[i] - c.l[i]) * k; }
+          c.fov += (fv - c.fov) * k;   // the lens widens as the camera comes in to the glass, at the same pace
         }
+        if (Math.abs(cam.fov - c.fov) > 0.01) { cam.fov = c.fov; cam.updateProjectionMatrix(); }
         cam.position.set(c.p[0], c.p[1], c.p[2]);
         cam.lookAt(c.l[0], c.l[1], c.l[2]);
         // a piece that sets is felt: the room gives a little, once
@@ -1444,7 +1606,7 @@
           cam.setViewOffset(w, h, -sh[0], -sh[1], w, h);
         } else if (cam.view && cam.view.enabled) { sh[0] = sh[1] = 0; cam.clearViewOffset(); }
       }
-      function climbWorld() { const c = climbAt(performance.now()); return [gx(c.x), gy(c.y)]; }
+      function climbWorld(ahead) { const c = climbAt(performance.now() + (ahead || 0)); return [gx(c.x), gy(c.y)]; }
       function openingShots() {
         return [
           { from: { p: [0, 4.7, 13.4], l: [0, 2.6, 0] }, to: { p: [0, 3.5, 10.6], l: [0, 2.8, 0] }, dur: 6, kicker: 'STATION 28', title: 'THE STAGE OF THE MIRROR SPEAKER', line: 'The last stair ends on a stage. The house is dark and empty; only the footlights burn.' },
@@ -1453,12 +1615,23 @@
         ];
       }
       function closingShots() {
-        const c = climbWorld(), z1 = W && W.photo ? 2.3 : 1.25, z2 = W && W.photo ? 1.95 : 0.95;
+        const asp = W.camera.aspect || 1.6, tv = Math.tan(FOV0 * Math.PI / 360);   // the films are shot with the room's own lens
+        // The light on the far road sits close to the left of the gilt frame, and the intercepted line comes up at the top of the
+        // picture: the camera keeps the light on the left third and under the middle, the frame at the edge, and pushes in slowly.
+        // It aims where the light will be half-way through the two shots (it climbs on while they play).
+        const c = climbWorld(7000);
+        const z = clamp(0.3 / (tv * asp), W.photo ? 1.1 : 0.95, W.photo ? 1.7 : 1.25), hh = z * tv, hw = hh * asp;
+        const l = [c[0] + 0.34 * hw, c[1] + 0.3 * hh, 0];
+        const near = { p: [l[0] + 0.05, l[1] + 0.03, z], l }, far = { p: [l[0] + 0.1, l[1] + 0.06, z * 1.3], l: [l[0], l[1] + 0.01, 0] };
+        // the last shot: from behind Hermes and Aurelia, who stand either side of the glass, and back until both are in the picture
+        // (a narrow window goes further back, as far as the royal box)
+        const zEnd = clamp(2.8 + 2.45 / (tv * asp), 10, 12.1), zStart = Math.min(zEnd - 2.2, 2.8 + Math.max(3.6, 2.1 / (tv * asp)));
         return [
-          { from: { p: [0, 3.1, 5.6], l: [0, 3.0, 0] }, to: { p: [c[0] + 0.12, c[1] + 0.06, z1], l: [c[0], c[1] + 0.02, 0] }, dur: 6, line: 'Far behind the house in the glass, on a mountain road, a small light is climbing.' },
-          { from: { p: [c[0] + 0.12, c[1] + 0.06, z1], l: [c[0], c[1] + 0.02, 0] }, to: { p: [c[0] + 0.05, c[1] + 0.07, z2], l: [c[0], c[1] + 0.03, 0] }, dur: 8, linear: true, line: '' },
+          { from: { p: [0, 3.1, 5.6], l: [0, 3.0, 0] }, to: far, dur: 6, line: 'Far behind the house in the glass, on a mountain road, a small light is climbing.' },
+          { from: far, to: near, dur: 8, linear: true, line: '' },
           { from: { p: [1.95, 1.72, 2.55], l: [MIRROR_R.x - 0.05, 1.42, MIRROR_R.z] }, to: { p: [2.35, 1.64, 1.85], l: [MIRROR_R.x - 0.05, 1.45, MIRROR_R.z] }, dur: 6, line: '“The glass is whole. Go where it has shown you.” The woman in grey draws her line, and the side mirror is only a mirror again.' },
-          { from: { p: [0, 2.0, 6.2], l: [0, 2.6, 0] }, to: { p: [0, 3.4, 10.0], l: [0, 2.8, 0] }, dur: 6.5, line: 'Hermes and Aurelia stand before the whole mirror for a long time, and neither of them says a word.' }
+          // (on a tall window the picture looks a little lower, so the two of them stand above the words of the film)
+          { from: { p: [0, 1.75, zStart], l: [0, 2.45, 0] }, to: { p: [0, asp < 1 ? 2.7 : 3.3, zEnd], l: [0, asp < 1 ? 2.0 : 2.75, 0] }, dur: 6.5, line: 'Hermes and Aurelia stand before the whole mirror for a long time, and neither of them says a word.' }
         ];
       }
 
@@ -1509,6 +1682,7 @@
           if (h.q && (h.sticky || e.pointerId === h.id)) {
             h.x = e.clientX; h.y = e.clientY;
             if (!h.moved && Math.hypot(h.x - h.downX, h.y - h.downY) > 8) h.moved = true;
+            if (h.tapDrop && Math.hypot(h.x - h.downX, h.y - h.downY) > 12) h.tapDrop = false;   // the second press became a drag
             return;
           }
           if (!h.q) setHover(pick(e));
@@ -1522,7 +1696,8 @@
             const other = pick(e);
             e.preventDefault();
             if (other && other.kind === 'piece' && other.i !== h.q.i) { grabPiece(other.i, e, other.local); return; }
-            h.sticky = false; h.id = e.pointerId; h.touch = e.pointerType === 'touch'; h.x = e.clientX; h.y = e.clientY; h.moved = true;
+            h.sticky = false; h.id = e.pointerId; h.touch = e.pointerType === 'touch'; h.x = h.downX = e.clientX; h.y = h.downY = e.clientY; h.moved = true;
+            h.tapDrop = true;   // until the finger moves, the piece goes where she taps (not a finger's breadth above it)
             try { c.setPointerCapture(e.pointerId); } catch (err) {}
             return;
           }
@@ -1616,7 +1791,10 @@
           if (key !== m.hoverKey) { m.hoverKey = key; m.hover.innerHTML = '<b>' + PIECES[hv.i].drawing.charAt(0).toUpperCase() + PIECES[hv.i].drawing.slice(1) + '</b><i>' + (hv.i === 8 ? 'the piece the Mirror Speaker gave' : 'try it in Gap ' + PIECES[n].n) + '</i>'; }
           const g = W.pieces[hv.i].g.position;
           m.hover.style.display = '';
-          putAt(m.hover, at(g.x, g.y + 0.3, g.z + 0.05), 'translate(-50%,-100%)');
+          // kept whole inside the window: the pieces at the ends of the velvet sit near its edges on a phone
+          const hp = at(g.x, g.y + 0.3, g.z + 0.05), hw = m.hover.offsetWidth / 2 + 6;
+          hp.x = Math.max(ox + hw, Math.min(ox + w - hw, hp.x));
+          putAt(m.hover, hp, 'translate(-50%,-100%)');
         } else m.hover.style.display = 'none';
         placeGhost(m, at);
         const cc = counted();
@@ -1669,7 +1847,8 @@
         });
         const cp = at(0, 1.2, 0.46);   // its one line sits on the foot of the frame, clear of the pieces
         m.cap.style.transform = 'translate(' + cp.x.toFixed(1) + 'px,' + cp.y.toFixed(1) + 'px) translate(-50%,-50%)';
-        m.cap.style.opacity = (rm ? 1 : Math.min(1, op * 1.4)).toFixed(2);
+        // the name of a piece under her pointer takes the place of the line (they sit at the same height)
+        m.cap.style.opacity = m.hover.style.display !== 'none' ? '0' : (rm ? 1 : Math.min(1, op * 1.4)).toFixed(2);
       }
 
       // ---- The scene is the interface: while she sets the mirror by hand, the side panel falls away ----
@@ -1715,12 +1894,17 @@
         if (!rm) { W.kal.rotation += dt * 0.12; }
         const pulse = rm ? 0.8 : 0.55 + 0.45 * Math.sin(t * 3.2);
         const heal = healAmount(now);
+        RES.value.set(Math.max(1, el.canvas.clientWidth), Math.max(1, el.canvas.clientHeight));
         W.shards.forEach((s, i) => {
+          // once the nine are in, the cracks carry the gold (below): the edges of the pieces step aside
+          s.edge.visible = n < 9;
+          const eg = s.edge.userData.glow;
           if (s.isSet) {
             s.flash = Math.max(0, s.flash - dt * 0.7);
             s.setMat.emissiveIntensity = (W.setGlow || 0.35) + s.flash * 1.4;
-            s.edge.material.opacity = (0.55 + s.flash * 0.45) * (1 - heal);
+            s.edge.material.opacity = 0.62 + s.flash * 0.38;
             s.edge.material.color.setHex(0xf7dc8c);
+            if (eg) eg.material.opacity = 0.16 + s.flash * 0.84;   // mended in gold: it glows as it sets, and keeps a little of it
           } else {
             const next = i === n && (n < 8 || ninthGiven());
             const under = !!hand.q && hand.gap === i;   // the gap her piece is over
@@ -1728,25 +1912,44 @@
             s.gapMat.color.setHSL(hue, 0.35, under ? 0.64 : next ? 0.5 + 0.18 * pulse : 0.36);
             s.edge.material.opacity = under ? 1 : next ? 0.45 + 0.55 * pulse : 0.3;
             s.edge.material.color.setHex(under ? 0xfff6d8 : next ? 0xffe07a : 0xb89a60);
+            if (eg) eg.material.opacity = under ? 0.9 : next ? 0.2 + 0.45 * pulse : 0;
           }
         });
         W.seatLight.intensity = Math.max(0, W.seatLight.intensity - dt * 2.2);
         // the healing: the cracks run with gold, then the whole picture comes through
         // the healing: the cracks run with gold; one by one, I to IX, the glimpses give way to their part of the whole picture and
         // the cracks close under them; then the nine are one glass
-        const h = heal, he = view.healT ? (now - view.healT) / 1000 : 99;
-        W.shards.forEach((s, i) => {
-          const a = healedPart(i, now), on = n >= 9 && a > 0 && h < 1;
-          s.heal.visible = on; s.seam.visible = on && a < 1;
-          if (!on) return;
-          s.healMat.opacity = ease(a);
-          s.seam.material.opacity = Math.sin(a * Math.PI) * 0.95;
-          if (view.healT && s.healStep !== view.healT) { s.healStep = view.healT; healNote(i); }
-        });
+        const h = heal, he = view.healT ? (now - view.healT) / 1000 : 99, fr = healFront(now), sweeping = n >= 9 && !!view.healT && !rm && he < healEnd;
+        // the cracks: faint while the frame fills; when the ninth sets, gold runs out along them from the impact (a white-hot head
+        // at its front), they stay gold while the picture comes through, and fade once it is whole
+        const cc0 = W.crackCore.uniforms, cg0 = W.crackGlow.uniforms;
+        if (n < 9) { W.crackCore.opacity = 0.22; cc0.uPx.value = 1.4; cc0.uFront.value = 1e6; cc0.uDim.value = 1; cc0.uHot.value = 0; W.crackGlow.opacity = 0; }
+        else {
+          const on = h < 1 ? (1 - ease(h)) * clamp(he / 0.35, 0, 1) : 0;
+          // 2-3 px of gold on any screen; the halo is kept in proportion to the window (a phone's glass is a third of a Mac's)
+          const fw = clamp(Math.min(RES.value.x, RES.value.y) / 800, 0.55, 1);
+          W.crackCore.opacity = 0.95 * on; W.crackGlow.opacity = 0.6 * on;
+          cc0.uPx.value = 1.4 + (0.6 + 0.6 * fw) * clamp(he / 0.35, 0, 1); cg0.uPx.value = 7 * fw;
+          cc0.uFront.value = cg0.uFront.value = fr.gold; cc0.uDim.value = 0.3; cg0.uDim.value = 0.08;
+          cc0.uHot.value = cg0.uHot.value = sweeping && fr.gold < HEAL.goldReach - 4 ? 1 : 0;
+        }
+        // the whole picture comes through behind the gold, inside a circle that grows from the impact; a thin gold band on its edge
+        W.whole.material.opacity = n >= 9 ? 1 : 0;
+        W.whole.visible = n >= 9 && fr.pic > 0.5;
+        W.mask.uMaskR.value = fr.pic * S;
+        W.mask.uRim.value = sweeping && fr.pic < HEAL.reach - 2 ? 1 : 0;
+        if (sweeping) {
+          // each glimpse rings as the picture reaches its middle; sparks ride the gold where it runs
+          W.shards.forEach((s, i) => { if (s.healStep !== view.healT && fr.pic * 0.8 >= s.d0) { s.healStep = view.healT; healNote(i, view.healNotes = (view.healNotes || 0) + 1); } });
+          if (W.sparks && !W.lowPower) W.cracks.forEach((c) => {
+            if (fr.gold <= 2 || fr.gold >= c.end || now - c.t < 110) return;
+            c.t = now;
+            let k = 1; while (k < c.dist.length - 1 && c.dist[k] < fr.gold) k++;
+            const u = clamp((fr.gold - c.dist[k - 1]) / Math.max(1e-3, c.dist[k] - c.dist[k - 1]), 0, 1), a = c.pts[k - 1], b = c.pts[k];
+            W.sparks.emit({ x: a[0] + (b[0] - a[0]) * u, y: a[1] + (b[1] - a[1]) * u, z: 0.05 }, 1, { color: 0xffe08a, size: [0.008, 0.02], speed: [0.03, 0.15], up: [0.02, 0.1], spread: 0.02, gravity: 0.05, life: [0.4, 0.8], alpha: 0.95 });
+          });
+        }
         if (n >= 9 && view.healT && !view.bloomT && !rm && he >= healEnd) bloom();
-        W.crackMat.opacity = n >= 9 ? (h < 1 ? 0.22 + 0.73 * clamp(he / 0.9, 0, 1) : 0) : 0.22;
-        W.whole.material.opacity = ease(h);
-        W.whole.visible = h > 0.001;
         if (W.far) { W.far.visible = h > 0.001; W.far.material.opacity = ease(h); }
         // the snow in the glass
         W.snowMat.opacity = h * 0.85;
@@ -1765,12 +1968,19 @@
         W.torch.position.set(cx + 0.028, cy + 0.075, 0.03); W.torch.material.opacity = cvis * (rm ? 0.85 : 0.7 + 0.25 * Math.sin(t * 9) * Math.sin(t * 3.3));
         const blink = rm ? 0 : Math.max(0, Math.sin(t * 1.3) - 0.92) * 12;
         W.glint.position.set(cx - 0.008, cy + 0.03, 0.032); W.glint.material.opacity = cvis * blink;
+        W.roadLamps.forEach((s, k) => {
+          const v = ROAD[k + 1], on = v ? clamp((cl.f - (k + 1)) * 3, 0, 1) : 0;
+          s.visible = on * cvis > 0.01;
+          if (!s.visible) return;
+          s.position.set(gx(v[0]), gy(v[1]) + 0.012, 0.027);
+          s.material.opacity = cvis * on * (rm ? 0.7 : 0.62 + 0.12 * Math.sin(t * 5.3 + k * 1.9));
+        });
         // the arches: counted ones lit, the one under the pointer outlined, a door touched by mistake flushes
         const cc = counted();
         W.archMeshes.forEach((a, i) => {
           const isCounted = i < 5 && cc.indexOf(i) >= 0;
           const fl = view.archFlash[i] ? clamp(1 - (now - view.archFlash[i]) / 900, 0, 1) : 0;
-          a.fill.material.opacity = n >= 9 ? (isCounted ? 0.42 + 0.4 * fl : i >= 5 ? 0.45 * fl : 0) : 0;
+          a.fill.material.opacity = n >= 9 ? (isCounted ? 0.5 + 0.45 * fl : i >= 5 ? 0.6 * fl : 0) : 0;
           const hv = view.hover && view.hover.kind === 'arch' && view.hover.i === i && n >= 9 && !done;
           a.line.material.opacity = hv ? 0.95 : isCounted ? 0.5 : 0;
         });
@@ -1778,7 +1988,23 @@
         if (done) {
           const e = view.nameT && !rm ? (now - view.nameT) / 1000 : 99;
           W.namePlate.material.opacity = clamp(e / 1.2, 0, 1);
-          W.namePlate.rotation.y = Math.PI * (1 - ease(clamp((e - 2.4) / 1.6, 0, 1)));
+          // it turns round like a card held up in the glass: it narrows to its middle and opens again the right way round, with only a
+          // little turn in depth, so no half of it ever swings behind the glass or out of the window (a phone has no width to spare)
+          const tu = ease(clamp((e - 2.4) / 1.6, 0, 1)), sx = -Math.cos(tu * Math.PI);
+          W.namePlate.scale.x = Math.abs(sx) < 0.02 ? (tu < 0.5 ? -0.02 : 0.02) : sx;
+          W.namePlate.rotation.y = 0.32 * Math.sin(tu * Math.PI);
+          W.namePlate.position.z = 0.06 + 1.1 * Math.abs(Math.sin(W.namePlate.rotation.y) * W.namePlate.scale.x);
+          // the moment it reads the right way round: a bell, and the letters shed light
+          if (e >= 4.0 && e < 99 && !view.nameRung) {
+            view.nameRung = true;
+            if (!snd('fragment_set', { volume: 0.5, rate: 0.7 })) cue('bell', { deg: 30 });
+            cue('shimmer', { deg: 34 });
+            const ny = W.namePlate.position.y;
+            W.seatLight.position.set(0, ny + 0.1, 0.7); W.seatLight.intensity = 2.6;
+            if (W.fx) W.fx.triumph({ x: 0, y: ny, z: 0.1 }, 0.5);
+            if (W.sparks) for (let k = -4; k <= 4; k++) W.sparks.emit({ x: k * 0.24, y: ny, z: 0.08 }, W.lowPower ? 3 : 6, { color: 0xfff0c0, size: [0.01, 0.028], speed: [0.05, 0.3], up: [0.05, 0.35], spread: 0.22, gravity: 0.12, life: [0.9, 1.8], alpha: 0.9 });
+            aureliaDoes('nod');
+          }
           W.sunGlint.material.opacity = e > 4 && e < 99 ? 0.6 * clamp(1 - (e - 4) / 3, 0, 1) : 0;
           W.crest.rotation.z = e > 4 && e < 99 ? Math.sin(clamp((e - 4) / 1.5, 0, 1) * Math.PI * 2) * 0.12 : 0;
         } else W.namePlate.material.opacity = 0;
@@ -1819,23 +2045,59 @@
         // the mirror whole (or the room won): the panel comes back
         if (view.hands && (done || (n >= 9 && (!view.healT || rm || he > healEnd + HEAL.bloom + 0.8)))) setHands(false);
         // the Mirror Speaker, in the side mirror only
-        let ghost = 0;
+        let ghost = 0, kneel = 0, se = -1;
         const inOpen = view.film === 'open' && view.shot === 2, inClose = view.film === 'close' && view.shot === 2;
         if (inOpen || inClose) ghost = 1;
-        else if (view.speakT && n === 8 && !rm) { const e = (now - view.speakT) / 1000; ghost = e < 6.5 ? clamp(e / 1.2, 0, 1) : clamp(1 - (e - 6.5) / 2, 0, 1); }
-        view.ghost += (ghost - view.ghost) * Math.min(1, dt * 2.5);
+        else if (view.speakT && n === 8) {
+          // she kneels to lay the ninth piece on the floor of the glass, and rises; with reduced motion she is seen once, kneeling, still
+          se = (now - view.speakT) / 1000;
+          if (rm) { ghost = se < SPEAK_CALM ? 1 : 0; kneel = 1; }
+          else { ghost = se < 6.5 ? clamp(se / 1.2, 0, 1) : clamp(1 - (se - 6.5) / 2, 0, 1); kneel = kneelAt(se); }
+        }
+        if (rm) view.ghost = ghost; else view.ghost += (ghost - view.ghost) * Math.min(1, dt * 2.5);
         if (W.speaker) {
           W.speaker.visible = view.ghost > 0.01;
           if (W.speaker.visible) {
-            W.speaker.traverse((o) => { if (o.isMesh) o.material.opacity = 0.5 * view.ghost; });
+            W.speaker.traverse((o) => { if (o.isMesh && !o.userData.depthOnly) o.material.opacity = 0.5 * view.ghost; });
             if (W.speaker.userData.update) W.speaker.userData.update(t);
+            W.kneelU.uKneel.value = kneel;
+            W.speaker.updateMatrixWorld(true);
+            W.kneelU.uFromRoot.value.copy(W.speaker.matrixWorld); W.kneelU.uToRoot.value.copy(W.speaker.matrixWorld).invert();
+          }
+          // the piece: in her hands as she goes down, laid on the floor of the glass, left there glowing as she rises and fades
+          const gv = W.speaker.visible && se >= 0;
+          W.gift.visible = W.giftGlow.visible = gv;
+          if (gv) {
+            const p = W.t1;
+            if (rm || se >= LAID_AT) p.copy(W.giftFloor);
+            else if (se > 2.6) p.copy(kneelPoint(W.t2.copy(W.giftHold), 1)).lerp(W.giftFloor, ease((se - 2.6) / (LAID_AT - 2.6)));
+            else kneelPoint(p.copy(W.giftHold), kneel);
+            W.speaker.localToWorld(p);
+            W.gift.position.copy(p); W.giftGlow.position.copy(p);
+            W.wing.getWorldQuaternion(W.gift.quaternion);
+            const laid = rm || se >= LAID_AT ? 1 : 0, flash = rm ? 0 : clamp(1 - Math.abs(se - LAID_AT - 0.15) / 0.5, 0, 1);
+            W.gift.material.opacity = 0.5 * view.ghost; W.gift.children[0].material.opacity = 0.9 * view.ghost;
+            W.giftGlow.material.opacity = view.ghost * (0.22 + 0.18 * laid + 0.5 * flash);
+            if (flash > 0.9 && !W.giftRung) { W.giftRung = true; cue('bell', { deg: 26 }); }
+            if (se < LAID_AT) W.giftRung = false;
           }
         }
-        view.line += ((view.ghost > 0.6 ? 1 : view.ghost < 0.05 ? 0 : view.line) - view.line) * Math.min(1, dt * 0.9);
+        if (rm) view.line = view.ghost > 0.6 ? 1 : 0;
+        else view.line += ((view.ghost > 0.6 ? 1 : view.ghost < 0.05 ? 0 : view.line) - view.line) * Math.min(1, dt * 0.9);
         W.signLine.scale.x = Math.max(0.001, ease(view.line));
         W.signLine.material.opacity = 0.9 * Math.min(1, view.line * 2) * Math.max(0.2, view.ghost);
         W.wingGlow.material.opacity = 0.25 * view.ghost;
-        // Hermes and Aurelia look at the glass; their lights follow their lamps
+        // Hermes and Aurelia look at the glass; their lights follow their lamps. Once the glass has spoken they turn to it, their
+        // backs to us (in the last shot of the closing film, “they stand before the whole mirror”), and stay so on the stage
+        const fg = isDone() && (view.film !== 'close' || view.shot >= 3) ? 1 : 0;
+        view.faceGlass += (fg - view.faceGlass) * (rm ? 1 : Math.min(1, dt * 1.4));
+        const turnTo = (o, at) => {
+          if (!o) return;
+          const a = faceYaw(-at[0] * 0.6, -at[1]), b = Math.atan2(at[0], at[1]);
+          let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d));
+          o.rotation.y = a + d * ease(clamp(view.faceGlass, 0, 1));
+        };
+        turnTo(W.hermes, HERMES_AT); turnTo(W.aurelia, AURELIA_AT);
         if (W.hermes) {
           const lp = new W.T.Vector3(0.35, 1.2, -0.25).applyMatrix4(W.hermes.matrixWorld);
           W.hermesLight.position.copy(lp);
@@ -1920,9 +2182,6 @@
         const target = focusTarget();
         if (target && modal.style.display !== 'none') target.focus({ preventScroll: true });
       }
-      // How to play: the line about choosing a piece now says how it is carried (the markup is the lead's; the words are set here)
-      { const li = el.howto && el.howto.querySelector('.chasm3d-howto-page[data-page="1"] li:nth-child(2)');
-        if (li) li.innerHTML = 'Each piece on the velvet holds a small <strong>picture</strong>. Choose the one that room gave you, <strong>pick it up and carry it to the gap</strong> with the mouse or your finger. The pieces in the panel, or the arrow keys and Enter, lay it too.'; }
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
       const hb = $('btn-mstage-howto-back'), hn = $('btn-mstage-howto-next'), hs = $('btn-mstage-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
@@ -1990,7 +2249,7 @@
         if (el.stage) el.stage.classList.toggle('is-flat', !W);
         if (W && 'ResizeObserver' in window && !el.stage.__mstageFit) { el.stage.__mstageFit = true; new ResizeObserver(fit).observe(el.stage); }
         fit();
-        view.snapNext = true; view.phase = ''; view.speakT = 0; view.healT = 0; view.nameT = 0; view.ghost = 0; view.line = 0; view.film = ''; view.shot = -1; view.archFlash = [];
+        view.snapNext = true; view.phase = ''; view.speakT = 0; view.healT = 0; view.nameT = 0; view.nameRung = false; view.faceGlass = isDone() ? 1 : 0; view.ghost = 0; view.line = 0; view.film = ''; view.shot = -1; view.archFlash = [];
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         if (W) { W.cam.p = null; W.cam.dist = W.cam.tDist = 1; letGo(); W.pieces.forEach((q) => { q.anim = null; q.held = false; q.seen = 1; }); }
         view.openT = view.idleT = performance.now(); view.handOn = false; view.panelKept = false; view.kick = 0; view.bloomT = 0; view.gestureSeen = get(GESTURE_KEY) === 'seen';
@@ -2100,12 +2359,14 @@
         hover: (h) => setHover(h), name: () => (isDone() ? spoken() : null),
         gfx: () => W,
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
+        // play one of the two films again (for screenshots of every shot): 'open' or 'close'
+        film: (which) => { if (!cine) return false; view.film = which === 'close' ? 'close' : 'open'; cine.start(view.film === 'close' ? closingShots() : openingShots(), () => { if (view.film === 'close') showIntercept(false); view.film = ''; }); return true; },
         showReward: () => showReward(), rewardOpen: () => !!(reward && reward.isOpen()),
         world: () => {
           if (!W) return { gl: false };
           const r2 = (v) => +v.toFixed(2);
           return { gl: true, phase: view.phase, post: !!(W.fx && W.fx.post), heal: r2(healAmount()), ghost: r2(view.ghost), set: W.shards.filter((s) => s.isSet).length,
-            onTray: W.pieces.filter((q) => q.g.visible && !q.anim && !q.held).length, photo: !!W.photo, name: r2(W.namePlate.material.opacity), turned: r2(W.namePlate.rotation.y) };
+            onTray: W.pieces.filter((q) => q.g.visible && !q.anim && !q.held).length, photo: !!W.photo, name: r2(W.namePlate.material.opacity), turned: r2(W.namePlate.scale.x), kneel: r2(W.kneelU.uKneel.value), fov: r2(W.camera.fov) };
         },
         screenOf: (x, y, z) => {
           if (!W) return null;

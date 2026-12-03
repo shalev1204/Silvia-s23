@@ -131,11 +131,17 @@
       }) : noHints;
 
       function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
-      function feedbackTo(node, text, kind) {
+      function feedbackTo(node, text, kind, quiet) {
         if (!node) return;
+        if (quiet) node.dataset.calmQuiet = '1';   // the scene says it in a subtitle: the panel keeps it, the scene shows it once
         node.textContent = text;
         node.classList.toggle('is-error', kind === 'error');
         node.classList.toggle('is-ok', kind === 'ok');
+      }
+      // once she has moved on, the notice of a miss over the scene is old news (the panel keeps it): it goes
+      function dropMissNotice() {
+        const t = el.stage && el.stage.querySelector('.calm-toast.is-on.is-error');
+        if (t) t.classList.remove('is-on');
       }
       function statusLine() {
         if (!el.status) return;
@@ -187,10 +193,10 @@
         cue('click');
         setTimeout(() => cue('ringGrind', { ring: 2 }), 300);
         setTimeout(() => cue('shimmer', { deg: 14 }), 700);
-        sceneWhirl();
+        sceneWhirl(withKey);
         ringIdx = ringIdx + 11 + mod8(RING_AFTER_WHIRL - ringIdx - 11);   // one spin and more, to the south-west
         set(KEYS.ring, String(mod8(ringIdx)));
-        feedbackTo(el.pinFeedback, withKey ? 'The key turns in the gear train, and the pin slides out. The drum unwinds slowly, like a music box let go.' : 'Out. The moment the pin leaves the teeth, the whole drum spins round on its own, like a music box let go.', 'ok');
+        feedbackTo(el.pinFeedback, withKey ? 'The key turns in the gear train, and the pin slides out. The drum unwinds slowly, like a music box let go.' : 'Out. The moment the pin leaves the teeth, the whole drum spins round on its own, like a music box let go.', 'ok', true);
         say(withKey
           ? 'Your key fits the gear train, Silvia, as if it had been made for it. I turned it once and Aurelia’s pin slid out by itself. The drum unwound gently and stopped, and most of the prisms kept their places. Now, she wrote that she turned the glass to the northern angle. Which arch is north?'
           : 'Aurelia’s pin. She dropped it into these gears in 1970, so that no stranger could turn the glass, and here it still is. But the moment it came out, the whole drum spun on its own, Silvia. The prisms are all over the place, and the amber light lies on the wrong arch. She wrote that she turned the glass to the northern angle. Which arch is north?');
@@ -226,7 +232,7 @@
         ringIdx += d < 0 ? -1 : 1;
         set(KEYS.ring, String(mod8(ringIdx)));
         if (!snd('prism_turn', { volume: 0.7, rate: 0.8 })) cue('brassTurn', { i: mod8(ringIdx) });
-        if (el.angleFeedback && el.angleFeedback.classList.contains('is-error')) feedbackTo(el.angleFeedback, '', '');
+        if (el.angleFeedback && el.angleFeedback.classList.contains('is-error')) { feedbackTo(el.angleFeedback, '', ''); dropMissNotice(); }
         render();
       }
       function setRing(k) {
@@ -247,7 +253,7 @@
           prisms = loadPrisms();
           cue('archLock', { lock: true });
           setTimeout(() => cue('bell', { f: 196, v: 0.12, len: 2.4 }), 200);
-          feedbackTo(el.angleFeedback, 'The ring catches with a deep note and locks. The amber light rests on the lily door and its bronze dial.', 'ok');
+          feedbackTo(el.angleFeedback, 'The ring catches with a deep note and locks. The amber light rests on the lily door and its bronze dial.', 'ok', true);
           sceneNorth();
           say('It caught, Silvia! Deep inside, the ring locked with a sound like a church door. The light rests on the lily door, on its bronze dial: the passage dial. Aurelia has gone round the gallery to stand by it. Now the five little prisms on the amber glass: each throws one coloured ray onto the dial. Set them for me.');
           render();
@@ -276,7 +282,7 @@
           feedbackTo(el.wordFeedback, 'All five rays rest on the golden band, and five letters burn on the dial. Read them from left to right.', 'ok');
           say('Five letters are burning on the dial, Silvia. Aurelia is reading them with her finger, the way she read the words in the niche. Say the word to the dial.');
           sceneAligned();
-        } else if (el.wordFeedback && el.wordFeedback.classList.contains('is-error')) feedbackTo(el.wordFeedback, '', '');
+        } else if (el.wordFeedback && el.wordFeedback.classList.contains('is-error')) { feedbackTo(el.wordFeedback, '', ''); dropMissNotice(); }
         render();
       }
       function speak(raw) {
@@ -333,7 +339,8 @@
         prisms = [BAND, BAND, BAND, BAND, BAND];
         cue('reveal');
         setTimeout(() => { if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }, 400);
-        feedbackTo(el.wordFeedback, 'North. The dial takes the word, the bolts slide back one by one, and the door to the northern terrace swings open.', 'ok');
+        // quiet: the closing film (or, without it, the reward at once) tells it; a notice would sit over the reward
+        feedbackTo(el.wordFeedback, 'North. The dial takes the word, the bolts slide back one by one, and the door to the northern terrace swings open.', 'ok', true);
         if (window.EclipseGlyphCard && typeof window.EclipseGlyphCard.grant === 'function') { try { window.EclipseGlyphCard.grant('M', 's27'); } catch (e) {} }
         if (window.EclipseNotebook && typeof window.EclipseNotebook.clue === 'function') { try { window.EclipseNotebook.clue('note3'); } catch (e) {} }
         justWon = true;
@@ -389,7 +396,7 @@
           + '<circle cx="80" cy="44" r="40" fill="#3a2614" stroke="#c99a3b" stroke-width="2"/><circle cx="80" cy="44" r="34" fill="none" stroke="#8a6a44" stroke-width="0.8" stroke-dasharray="2 3"/>'
           + '<rect x="40" y="38" width="80" height="12" rx="3" fill="#f7dc8c" opacity="0.22"/>'
           + '<text x="80" y="12" text-anchor="middle" font-size="9" fill="#f7dc8c">⚜</text>' + letters
-          + (answerSeen() ? '<text x="80" y="91" text-anchor="middle" font-size="6.5" fill="#a8987f" font-family="Cinzel, serif" letter-spacing="0.8">THROUGH THE CRACKED LENS</text>' + second : '') + '</svg>';
+          + (answerSeen() ? '<text x="80" y="91" text-anchor="middle" font-size="6.5" fill="#7a5a3a" font-family="Cinzel, serif" letter-spacing="0.8">THROUGH THE CRACKED LENS</text>' + second : '') + '</svg>';
       }
       function showReward() {
         clearTimeout(rewardTimer);
@@ -409,7 +416,8 @@
           kicker: 'Station 27 · The Kaleidoscope Lantern', title: 'The Door to the Terrace',
           sub: 'Silvia freed Aurelia’s pin, turned the lantern to the northern angle, and read the word of the light on the passage dial.',
           mapLabel: 'The passage dial', map: rewardDial(),
-          stats: [[pinF + arches, 'arch that stayed dark', 'arches that stayed dark'], [words, 'word the dial refused', 'words the dial refused'], [notes, 'note from Aurelia', 'notes from Aurelia']],
+          // a stuck pin is not a dark arch: it is counted on its own, and only when it happened
+          stats: (pinF ? [[pinF, 'time the pin stuck', 'times the pin stuck']] : []).concat([[arches, 'arch that stayed dark', 'arches that stayed dark'], [words, 'word the dial refused', 'words the dial refused'], [notes, 'note from Aurelia', 'notes from Aurelia']]),
           flawless: pinF === 0 && arches === 0 && words === 0 && notes === 0 ? '✦ The northern angle found at the first try ✦' : '',
           relics: [
             { id: 'mirror_fragment_8', img: './assets/items/item_mirror_fragment_8.png', name: 'Fragment VIII', desc: 'Eight ninths of the mirror of Tower III', isNew: justWon },
@@ -981,7 +989,8 @@
         const base = solid(new T.CylinderGeometry(0.62, 0.5, 0.36, 8), bronze, 0, 1.12, 0, lantern); base.rotation.y = Math.PI / 8;
         solid(new T.CylinderGeometry(0.2, 0.12, 0.3, 8), bronze, 0, 0.82, 0, lantern);
         solid(new T.SphereGeometry(0.07, 10, 8), brass, 0, 0.64, 0, lantern);
-        const drawer = new T.Group(); drawer.position.set(0, 1.1, 0.5); lantern.add(drawer);
+        // the drawer is on the east face, clear of the gear train on Hermes's side (the film must see it open)
+        const drawer = new T.Group(); drawer.position.set(0.5, 1.1, 0); drawer.rotation.y = Math.PI / 2; lantern.add(drawer);
         solid(new T.BoxGeometry(0.34, 0.16, 0.12), brass, 0, 0, 0, drawer);
         solid(new T.SphereGeometry(0.025, 8, 6), iron, 0, 0, 0.07, drawer);
         let shard = null;
@@ -1003,9 +1012,29 @@
           for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i) / 0.3 + 0.5; uv[i * 2 + 1] = pos.getY(i) / 0.3 + 0.5; }
           geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
           shard = new T.Mesh(geo, new T.MeshStandardMaterial({ map: shardTex, roughness: 0.1, metalness: 0.3, emissive: 0xffffff, emissiveMap: shardTex, emissiveIntensity: 0.45, side: T.DoubleSide }));
-          shard.position.set(0, 1.1, 0.5); shard.visible = false; lantern.add(shard);
+          shard.position.set(0.5, 1.1, 0); shard.visible = false; lantern.add(shard);
+          // its silvered edge, a hair wider than the glass: it reads as a piece of mirror, not a scrap of night
+          const rim = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0xe4e2ea, roughness: 0.2, metalness: 0.85, emissive: 0x5a5a66, side: T.DoubleSide }));
+          rim.scale.set(1.08, 1.08, 1); rim.position.z = -0.004; shard.add(rim);
         }
         const shardGlow = glow(0xf7dc8c); shardGlow.scale.set(0.7, 0.7, 1); lantern.add(shardGlow);
+        // the glint of the fragment: a four-pointed star of light on the corner of its glass
+        const starTex = P.canvasTex(128, 128, (g, w) => {
+          const c = w / 2, gr = g.createRadialGradient(c, c, 0, c, c, c * 0.34);
+          gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = gr; g.fillRect(0, 0, w, w);
+          [[1, 0.06], [0.62, 0.04]].forEach(([len, wid], n) => {
+            g.save(); g.translate(c, c); g.rotate(n * Math.PI / 4);
+            for (let k = 0; k < 4; k++) {
+              g.rotate(Math.PI / 2);
+              const sp = g.createLinearGradient(0, 0, c * len, 0); sp.addColorStop(0, 'rgba(255,255,255,1)'); sp.addColorStop(1, 'rgba(255,255,255,0)');
+              g.fillStyle = sp; g.beginPath(); g.moveTo(0, -c * wid); g.lineTo(c * len, 0); g.lineTo(0, c * wid); g.closePath(); g.fill();
+            }
+            g.restore();
+          });
+        });
+        const shardStar = new T.Sprite(new T.SpriteMaterial({ map: starTex, color: 0xfff4d8, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, toneMapped: false }));
+        shardStar.renderOrder = 5; lantern.add(shardStar);
         // the drum turns with the ring: the ring, the glass, the ribs and the five prisms on the amber face
         const drum = new T.Group(); lantern.add(drum);
         const RING_Y = 1.36, RING_R = 0.84;
@@ -1190,7 +1219,7 @@
           }
         } catch (e) { fx = null; }
 
-        return { T, renderer, scene, camera, lowPower, bays, lantern, drum, panes, ringBody, prismMeshes, quartz, drawer, shard, shardGlow, pin, pinGlow, pinion, wheel2,
+        return { T, renderer, scene, camera, lowPower, bays, lantern, drum, panes, ringBody, prismMeshes, quartz, drawer, shard, shardGlow, shardStar, pin, pinGlow, pinion, wheel2,
           flame, core, flameLight, beamMesh, wallGlow, spot, rays, ghosts, leaves, bolts, winLetters, dialMesh, dialGlow, spots, letters, doorLight,
           patches, torches, noteGlow, sky, stairLight, ghost,
           H: HM, hermes: HM && HM.hermes, hermesLight, aurelia, lampLight, fx, dust, dustAcc: 0, sparks, aPath: null, aSpot: null,
@@ -1293,18 +1322,29 @@
         cam.position.set(c.p[0], c.p[1], c.p[2]);
         cam.lookAt(c.l[0], c.l[1], c.l[2]);
       }
+      // a phone holds the scene upright, and its subtitle sits over the middle: the shots keep what they speak of in sight
+      const tallView = () => !!(W && W.camera.aspect < 1);
       function openingShots() {
+        const n = tallView();
         return [
           { from: { p: [0.6, -19.5, 1.6], l: [0, 4, 0] }, to: { p: [0.4, -11, 1.2], l: [0, 5, 0] }, dur: 6, kicker: 'STATION 27', title: 'THE KALEIDOSCOPE LANTERN', line: 'Thirty paces above the empty stage, the last stair ends in a round gallery under a dome.' },
-          { from: { p: [2.4, 2.5, 2.4], l: [0, 2.1, 0] }, to: { p: [1.3, 2.3, 2.7], l: [0, 2.15, 0] }, dur: 5.5, line: 'Over the void hangs a lantern of eight glass sides. Aurelia lights its wick, for the first time since 1970.' },
-          { from: { p: [0, 5.4, 6.9], l: [0, 2.0, -3] }, to: { p: [0.4, 4.4, 5.6], l: [0.6, 2.0, -3] }, dur: 6, line: 'Its amber light falls on the east arch. Aurelia shakes her head: that is not where she left it.' }
+          n ? { from: { p: [2.0, 2.6, 4.4], l: [-0.5, 2.05, 0.2] }, to: { p: [1.2, 2.35, 4.3], l: [-0.55, 2.05, 0.2] }, dur: 5.5, line: 'Over the void hangs a lantern of eight glass sides. Aurelia lights its wick, for the first time since 1970.' }
+            : { from: { p: [2.4, 2.5, 2.4], l: [0, 2.1, 0] }, to: { p: [1.3, 2.3, 2.7], l: [0, 2.15, 0] }, dur: 5.5, line: 'Over the void hangs a lantern of eight glass sides. Aurelia lights its wick, for the first time since 1970.' },
+          // the lantern, the amber beam and, at its end, the east arch with its cross: the light is seen to land where it is wrong
+          n ? { from: { p: [-5.2, 3.9, 4.2], l: [4.4, 2.0, -0.7] }, to: { p: [-5.6, 3.5, 3.4], l: [4.5, 2.0, -0.6] }, dur: 6, shake: true, line: 'Its amber light falls on the east arch. Aurelia shakes her head: that is not where she left it.' }
+            : { from: { p: [-1.6, 5.6, 7.4], l: [3.0, 2.0, -1.0] }, to: { p: [-1.8, 4.9, 6.5], l: [3.2, 2.0, -0.9] }, dur: 6, shake: true, line: 'Its amber light falls on the east arch. Aurelia shakes her head: that is not where she left it.' }
         ];
       }
       function closingShots() {
+        const n = tallView();
         return [
-          { from: { p: [1.0, 1.55, 2.2], l: [0, 1.15, 0.5] }, to: { p: [0.6, 1.45, 1.8], l: [0, 1.15, 0.5] }, dur: 5, line: 'The ring locks with a deep note. In the base of the lantern a little drawer slides open, and in it lies Fragment VIII.' },
-          { from: { p: [0.5, 1.9, -4.2], l: [0, 1.6, -12] }, to: { p: [0.2, 1.75, -6.4], l: [0, 1.5, -13] }, dur: 5.5, line: 'The bolts slide back one by one, and the door to the northern terrace swings open on the night.' },
-          { from: { p: [3.6, 2.3, -R - 1.6], l: [-2.5, 1.0, -R - 9] }, to: { p: [2.6, 2.0, -R - 2.6], l: [-4, 2.5, -R - 22] }, dur: 6.5, line: 'Across the gorge a line of torches climbs toward the ice. Under a stone on the balustrade, a note is waiting.' }
+          // the drawer slides open; then, close, the fragment lifts out, rises and catches the light (its subtitle runs on over both)
+          n ? { from: { p: [2.7, 1.3, 1.4], l: [0.85, 0.9, 0.03] }, to: { p: [2.5, 1.3, 1.25], l: [0.9, 0.97, 0.03] }, dur: 2, sub: 4.6, line: 'The dial takes the word. In the base of the lantern a little drawer slides open, and in it lies Fragment VIII.' }
+            : { from: { p: [2.5, 1.5, 1.35], l: [0.75, 1.3, 0.05] }, to: { p: [2.3, 1.5, 1.2], l: [0.83, 1.37, 0.04] }, dur: 2, sub: 4.6, line: 'The dial takes the word. In the base of the lantern a little drawer slides open, and in it lies Fragment VIII.' },
+          n ? { from: { p: [2.2, 1.25, 0.85], l: [1.04, 1.3, 0.05] }, to: { p: [2.08, 1.66, 0.78], l: [1.1, 1.62, 0.02] }, dur: 3 }
+            : { from: { p: [1.78, 1.3, 0.64], l: [1.02, 1.4, 0.05] }, to: { p: [1.66, 1.62, 0.56], l: [1.1, 1.68, 0.02] }, dur: 3 },
+          { from: { p: [1.1, 1.9, -4.0], l: [0.1, 1.6, -12] }, to: { p: [0.7, 1.75, -6.3], l: [0, 1.5, -13] }, dur: 5.5, line: 'The bolts slide back one by one, and the door to the northern terrace swings open on the night.' },
+          { from: { p: [3.3, 2.4, -R - 0.7], l: [-2.5, 1.0, -R - 9] }, to: { p: [2.7, 2.15, -R - 1.5], l: [-4, 2.5, -R - 22] }, dur: 6.5, line: 'Across the gorge a line of torches climbs toward the ice. Under a stone on the balustrade, a note is waiting.' }
         ];
       }
 
@@ -1542,14 +1582,29 @@
         const boltK = done ? (e >= 99 ? 1 : clamp((e - 0.4) / 2.2, 0, 1)) : 0;
         W.bolts.forEach((b, n) => { const k = clamp(boltK * 5 - n, 0, 1); b.position.x = -k * 0.75; });
         const dr = done ? (e >= 99 ? 1 : clamp((e - 1.2) / 1.6, 0, 1)) : 0;
-        W.drawer.position.z = 0.5 + ease(dr) * 0.22;
+        W.drawer.position.x = 0.5 + ease(dr) * 0.22;
+        // the glint: the moment the fragment, risen, turns its face to us and catches the light
+        const GLINT = 5.25, gu = done && e < 99 ? (e - GLINT) / 0.75 : -1, glint = gu > 0 && gu < 1 ? Math.sin(Math.PI * Math.sqrt(gu)) : 0;
         if (W.shard) {
+          // out of the drawer first, clear of the brass ring, then up into the light, turning until its glass faces the eye
+          const out = ease(clamp((e - 3.3) / 0.7, 0, 1)), up = ease(clamp((e - 3.9) / 1.35, 0, 1));
           W.shard.visible = done && e < 99 && e > 1.2 && e < 10;
-          W.shard.position.set(0, 1.1 + ease(clamp((e - 2.2) / 1.6, 0, 1)) * 0.38, 0.5 + ease(dr) * 0.22);
-          W.shard.rotation.y = rm ? 0 : t * 0.8;
+          W.shard.position.set(0.5 + ease(dr) * 0.22 + out * 0.4, 1.1 + up * 0.62, 0);
+          const cp = W.camera.position, face = Math.atan2(cp.x - W.shard.position.x, cp.z - W.shard.position.z);
+          W.shard.rotation.y = rm ? Math.PI / 2 : face + (1 - up) * 1.15 + (e > GLINT ? Math.sin((e - GLINT) * 0.9) * 0.22 : 0);
+          W.shard.material.emissiveIntensity = 0.45 + 1.6 * glint;
+          W.shardGlow.position.copy(W.shard.position);
+          W.shardStar.position.set(W.shard.position.x + 0.05, W.shard.position.y + 0.08, W.shard.position.z + 0.05);
         }
-        W.shardGlow.position.set(0, 1.35, 0.72);
-        W.shardGlow.material.opacity = done && e > 1.4 && e < 10 ? 0.55 : 0;
+        W.shardGlow.material.opacity = done && e > 1.4 && e < 10 ? 0.3 + 0.45 * glint : 0;
+        W.shardStar.material.opacity = glint;
+        W.shardStar.material.rotation = gu > 0 && gu < 1 ? 0.3 + gu * 0.6 : 0;
+        W.shardStar.scale.setScalar(0.1 + 0.3 * glint);
+        if (gu > 0 && gu < 1 && !W.glinted) {
+          W.glinted = true;
+          cue('shimmer', { deg: 8 });
+          if (W.shard) puff({ x: W.shard.position.x, y: W.shard.position.y, z: W.shard.position.z }, 22, 0xfff0c8);
+        } else if (gu < 0) W.glinted = false;
         const dk = done ? (e >= 99 ? 1 : clamp((e - 5.6) / 2.2, 0, 1)) : 0;
         W.doorOpen = dk;
         W.leaves[0].rotation.y = ease(dk) * 1.75; W.leaves[1].rotation.y = -ease(dk) * 1.75;
@@ -1640,18 +1695,19 @@
         puff({ x: 0.08, y: 1.45, z: 0.92 }, 14);
       }
       function sceneMiss() { react('worry'); aureliaDoes('shake'); if (W && W.fx) W.fx.shake.add(0.01); E.missT = performance.now(); }
-      function sceneKey() { react('wonder'); subtitle('Hermes fits the little winding key into the gear train and turns it once.', 4, 'act'); }
-      function sceneWhirl() {
+      function sceneKey() { react('wonder'); }   // its line is said by the whirl that follows (one subtitle, not two in a row)
+      function sceneWhirl(withKey) {
         view.whirlFrom = view.ringA; view.whirlT = reduced() ? 0 : performance.now();
         // without WebGL no frame ends the whirl: it ends by the clock
         if (!W && view.whirlT) setTimeout(() => { if (view.whirlT) { view.whirlT = 0; view.ringA = ringIdx * Math.PI / 4; render(); } }, 2700);
         react('flinch');
         puff({ x: 0.08, y: 1.5, z: 0.92 }, 30);
         if (W && W.fx) W.fx.shake.add(0.03);
-        subtitle('The pin comes out, and the whole drum spins round on its own. Coloured light whirls over the dome.', 4.8, 'act');
+        subtitle(withKey ? 'Hermes fits the little winding key into the gear train and turns it once. The pin slides out, and the drum unwinds slowly.'
+          : 'The pin comes out, and the whole drum spins round on its own. Coloured light whirls over the dome.', 4.8, 'act');
       }
       function sceneNorth() {
-        view.northT = performance.now(); E.lockT = view.northT;
+        view.northT = performance.now(); E.pulseT = view.northT;
         react('cheer'); aureliaDoes('nod');
         if (W && W.fx) { W.fx.shake.add(0.02); W.fx.triumph({ x: 0, y: DIAL_Y, z: DIAL_Z + 0.3 }, 0.5); }
         subtitle('The ring locks. Five thin rays leave the amber glass and fall on the bronze dial, each on its own track.', 5, 'act');
@@ -1662,9 +1718,10 @@
         if (W && W.fx) W.fx.triumph({ x: 0, y: DIAL_Y, z: DIAL_Z + 0.3 }, 0.6);
       }
       function sceneWin() {
-        view.winT = performance.now(); view.final = false; E.bloomT = view.winT;
-        // the door, the drawer and the terrace are for the gallery: she steps back from the glass to see them
-        setTimeout(() => eyeClose(true), reduced() ? 0 : 900);
+        view.winT = performance.now(); view.final = false; E.pulseT = view.winT;
+        // the door, the drawer and the terrace are for the gallery: she steps back from the glass to see them, once the rose has
+        // given its pulse of light (with reduced motion, once she has seen it glow)
+        setTimeout(() => eyeClose(true), reduced() ? 700 : 1000);
         react('cheer');
         if (W && W.fx) W.fx.shake.add(0.02);
         view.endTimers.forEach(clearTimeout);
@@ -1688,7 +1745,7 @@
       const E = { open: false, openAt: 0, node: null, canvas: null, ctx: null, wedge: null, wctx: null, toggle: null, act: null, cap: null, hideT: 0,
         low: (navigator.hardwareConcurrency || 4) <= 4, w: 0, h: 0, dpr: 1, cx: 0, cy: 0, R: 1, L: 1, wh: 1, ix: 0, iy: 0, ir: 1,
         rot: RING_START * STEP, rv: 0, glide: false, po: [0, 0, 0, 0, 0], pv: [0, 0, 0, 0, 0], la: [0, 0, 0, 0, 0], drift: 0, calm: 0, lit: 0,
-        drag: null, raf: 0, last: 0, trueT: [0, 0, 0, 0, 0], missT: 0, bloomT: 0, lockT: 0, rockT: 0, dust: [], chips: null, lesson: '', lessonT: 0 };
+        drag: null, raf: 0, last: 0, trueT: [0, 0, 0, 0, 0], missT: 0, bloomT: 0, pulseT: 0, rockT: 0, shrink: 0, dust: [], chips: null, lesson: '', lessonT: 0 };
       const EYE_TEXT = {
         rock: 'Twist the glass one way, then the other.',
         ring: 'Twist the glass, and the ring turns with your hand.',
@@ -1737,8 +1794,13 @@
         E.canvas.width = Math.round(w * E.dpr); E.canvas.height = Math.round(h * E.dpr);
         if (w / h > 1.15) {            // a wide window: the rose in the middle, the place where the light falls in the corner
           E.cx = w / 2; E.cy = h / 2; E.R = Math.max(60, Math.min(w, h) / 2 - 22);
-          E.ir = clamp(E.R * 0.27, 54, 100); E.ix = w - E.ir - 24; E.iy = h - E.ir - 26;
+          // deep in the corner, its name under it, and clear of the rose by 16 px: a smaller inset first, a smaller rose last
+          E.ir = clamp(E.R * 0.27, 54, 100); E.capBelow = true;
+          const clear = () => { E.ix = w - E.ir - 16; E.iy = h - E.ir - 30; return Math.hypot(E.ix - E.cx, E.iy - E.cy) - E.R - E.ir - 7; };
+          while (clear() < 16 && E.ir > 54) E.ir -= 2;
+          const gap = clear(); if (gap < 16) E.R = Math.max(60, E.R - (16 - gap));
         } else {                       // a tall window: the rose above, the place where the light falls below it
+          E.capBelow = false;
           E.ir = clamp(w * 0.175, 48, 78);
           E.R = Math.max(60, Math.min(w / 2 - 8, (h - 8 - 28 - 2 * E.ir - 62) / 2));
           E.cx = w / 2; E.cy = 8 + E.R; E.ix = w / 2; E.iy = h - 62 - E.ir;
@@ -2029,7 +2091,10 @@
         g.fillStyle = beam; g.globalAlpha = (north ? 0.5 : 1) * (view.whirlT && !rm ? 0.6 + 0.4 * Math.sin(t * 30) : 1);
         g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R - E.rim - 2, -0.2, 0.2); g.closePath(); g.fill();
         // the five rings of petals, one for each prism: stained glass, each half with its own lead line
-        const bloom = since(E.bloomT), lock = since(E.lockT);
+        const bloom = since(E.bloomT), pz = since(E.pulseT), PZ = rm ? 1.2 : 0.95;
+        // the pulse of the rose, when the light comes to rest on the lily (and again when the dial takes the word): a fast rise, a slow
+        // fall; with reduced motion, a still glow
+        const pk = pz >= PZ ? 0 : rm ? 0.55 : pz < 0.12 ? pz / 0.12 : Math.pow(1 - (pz - 0.12) / (PZ - 0.12), 1.5);
         for (let i = 0; i < 5; i++) {
           const o = view.whirlT && !rm ? Math.sin(t * (9 + i * 2.3) + i) * 3 : E.po[i];
           const r = R * ringAt(i), len = R * 0.19, wid = R * petalWide(i), isTrue = north && prisms[i] === BAND && Math.abs(o) < 0.2;
@@ -2080,9 +2145,19 @@
           b.addColorStop(0, 'rgba(255,240,200,0.9)'); b.addColorStop(1, 'rgba(255,200,120,0)');
           g.globalAlpha = (1 - bloom / 1.6) * 0.55; g.fillStyle = b; g.beginPath(); g.arc(0, 0, R * (0.5 + bloom * 0.4), 0, TAU); g.fill();
         }
-        if (lock < 1.2 && !rm) {
-          g.globalAlpha = (1 - lock / 1.2) * 0.6; g.strokeStyle = '#ffd890'; g.lineWidth = 4 + lock * 10;
-          g.beginPath(); g.arc(0, 0, R * (0.3 + lock * 0.55), 0, TAU); g.stroke();
+        if (pk > 0) {                                // the rose sits true on the lily and answers with one pulse of light
+          const f = g.createRadialGradient(0, 0, 0, 0, 0, R);
+          f.addColorStop(0, 'rgba(255,248,222,0.95)'); f.addColorStop(0.45, 'rgba(255,214,140,0.5)'); f.addColorStop(1, 'rgba(255,190,96,0)');
+          g.globalAlpha = 0.7 * pk; g.fillStyle = f; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+          g.globalAlpha = 0.85 * pk; g.strokeStyle = '#ffe2a0'; g.lineWidth = 1.6;   // the sixteen seams of the mirrors run with gold
+          g.beginPath();
+          for (let k = 0; k < 16; k++) { const a = k * STEP / 2; g.moveTo(Math.cos(a) * R * 0.12, Math.sin(a) * R * 0.12); g.lineTo(Math.cos(a) * (R - E.rim), Math.sin(a) * (R - E.rim)); }
+          g.stroke();
+          if (!rm) {                                 // and a wave of light runs from the heart out to the rim
+            const u = pz / PZ;
+            g.globalAlpha = 0.75 * (1 - u); g.strokeStyle = '#ffd890'; g.lineWidth = 3 + 9 * (1 - u);
+            g.beginPath(); g.arc(0, 0, R * (0.18 + 0.78 * ease(u)), 0, TAU); g.stroke();
+          }
         }
         g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
         // the toothed brass ring turns with the glass
@@ -2127,22 +2202,36 @@
             const gl = g.createRadialGradient(x, y, 0, x, y, rim);
             gl.addColorStop(0, 'rgba(255,224,150,' + (0.6 + 0.4 * near).toFixed(2) + ')'); gl.addColorStop(0.55, 'rgba(255,200,110,' + (0.45 + 0.4 * near).toFixed(2) + ')'); gl.addColorStop(1, 'rgba(255,190,96,0)');
             g.fillStyle = gl; g.beginPath(); g.arc(x, y, rim, 0, TAU); g.fill();
+            if (pk > 0 && k === 0) {                 // the lily itself flares as the light comes to rest on it
+              const fl2 = g.createRadialGradient(x, y, 0, x, y, rim * 2.4);
+              fl2.addColorStop(0, 'rgba(255,246,214,0.95)'); fl2.addColorStop(1, 'rgba(255,200,110,0)');
+              g.globalAlpha = pk; g.fillStyle = fl2; g.beginPath(); g.arc(x, y, rim * 2.4, 0, TAU); g.fill(); g.globalAlpha = 1;
+            }
           }
           g.fillStyle = on ? '#2c1a0b' : '#d4b878';
           g.font = Math.round(rim * (b.em === 'stair' ? 0.5 : 0.72)) + 'px Georgia, serif';
           g.fillText(b.mark, x, y + 1);
         });
+        // a notice over the foot of the place where the light falls (a phone): the circle draws itself smaller, its top where it was
+        let want = 0;
+        const tn = el.stage.querySelector('.calm-toast.is-on');
+        if (tn) {
+          const tr = tn.getBoundingClientRect(), cr = E.canvas.getBoundingClientRect(), top = tr.top - cr.top, foot = E.iy + E.ir + 8;
+          if (tr.width && tr.left - cr.left < E.ix + E.ir && tr.right - cr.left > E.ix - E.ir && top < foot && tr.bottom - cr.top > E.iy - E.ir) want = clamp((foot - top) / 2, 0, E.ir - 34);
+        }
+        E.shrink = rm ? want : E.shrink + (want - E.shrink) * Math.min(1, dt * 9);
         eyeInset(g, t, litBay, near);
         eyeGhost(g, now);
       }
       // the place where the light falls: the arch it lies on, and, once it rests on the north door, the passage dial
       function eyeInset(g, t, litBay, near) {
-        const x = E.ix, y = E.iy, r = E.ir, north = northSet(), rm = reduced();
+        const s = E.shrink || 0, x = E.ix, y = E.iy - s, r = E.ir - s, north = northSet(), rm = reduced();
         g.save();
         g.translate(x, y);
-        g.fillStyle = 'rgba(243,212,138,0.92)'; g.font = '700 ' + Math.max(9, Math.round(r * 0.13)) + 'px Cinzel, Georgia, serif';
+        const lf = Math.max(9, Math.round(E.ir * 0.13));   // its name keeps its size and its place
+        g.fillStyle = 'rgba(243,212,138,0.92)'; g.font = '700 ' + lf + 'px Cinzel, Georgia, serif';
         g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-        g.fillText('WHERE THE LIGHT FALLS', 0, -r - 9);
+        g.fillText('WHERE THE LIGHT FALLS', 0, E.capBelow ? r + 2 * s + lf + 7 : -r - 9);
         g.beginPath(); g.arc(0, 0, r, 0, TAU); g.save(); g.clip();
         if (!north) {
           const b = BAYS[litBay], st = g.createLinearGradient(0, -r, 0, r);
@@ -2347,9 +2436,10 @@
           cine = P.cinema(el.stage, {
             reduced,
             onShot: (i, sh) => {
-              if (sh.line) subtitle(sh.line, sh.dur - 0.4);
+              if (sh.line) subtitle(sh.line, sh.sub || sh.dur - 0.4);
               if (sh.title) cue('whoosh', { dur: 1.8 });
               if (sh.line && /Aurelia lights its wick/.test(sh.line)) { view.wickT = performance.now() + 1200; setTimeout(() => cue('flame', { dur: 1.4 }), 1200); }
+              if (sh.shake) setTimeout(() => { if (cine && cine.active) aureliaDoes('shake'); }, 2200);   // what the subtitle says she does, she does
             }
           });
         }
@@ -2465,12 +2555,28 @@
         word: WORD, second: SECOND, band: BAND,
         gfx: () => W,
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
+        // play one of the two films again (for screenshots of every shot): 'intro' or 'outro'
+        film: (which) => {
+          if (!cine) return false;
+          if (which !== 'outro') view.wickT = performance.now() + 60000;
+          else if (isDone()) {
+            view.winT = performance.now() - 1400; view.final = false;   // the film starts 1.4 s after the word, as it does in play
+            // and the gallery as the word leaves it: Hermes at the gears, Aurelia by the north door
+            if (W && W.hermes) { W.hermes.position.set(HERMES_AT[0], 0.02, HERMES_AT[1]); W.hermes.rotation.y = faceYaw(-HERMES_AT[0], -0.2 - HERMES_AT[1]); }
+            if (W) { W.hWalk = 0; W.hPath = null; W.glinted = false; steerAurelia(true); }
+          }
+          cine.start(which === 'outro' ? closingShots() : openingShots(), () => {
+            if (view.wickT > performance.now()) view.wickT = performance.now() - 2000;
+            if (which === 'outro' && isDone()) view.final = true;
+          }, { fade: true });
+          return true;
+        },
         showReward: () => showReward(), rewardOpen: () => !!(reward && reward.isOpen()),
         world: () => {
           if (!W) return { gl: false };
           const r2 = (v) => +v.toFixed(2);
           return {
-            gl: true, phase: view.phase, post: !!(W.fx && W.fx.post), ringA: r2(view.ringA), beam: r2(W.beamK),
+            gl: true, phase: view.phase, win: r2(sinceWin()), post: !!(W.fx && W.fx.post), ringA: r2(view.ringA), beam: r2(W.beamK),
             pinUp: r2(W.pinUp), door: r2(W.doorOpen), rays: W.rays.map((m) => r2(m.material.opacity)),
             letters: W.letters.map((m) => r2(m.material.opacity)), answer: W.winLetters.map((m) => r2(m.material.opacity)),
             aurelia: W.aurelia ? [r2(W.aurelia.position.x), r2(W.aurelia.position.z)] : null,
@@ -2489,7 +2595,7 @@
         // the eye-piece: its state, and where things are on the page (for real pointer events)
         eyeOpen: () => eyeOpen(), eyeClose: () => eyeClose(),
         eye: () => ({ open: E.open, rot: +E.rot.toFixed(3), po: E.po.map((v) => +v.toFixed(2)), calm: +E.calm.toFixed(2), lesson: E.lesson, act: E.act ? E.act.dataset.act || '' : '',
-          glide: E.glide, drag: E.drag ? E.drag.kind : '', R: Math.round(E.R), size: [E.w, E.h] }),
+          glide: E.glide, drag: E.drag ? E.drag.kind : '', R: Math.round(E.R), size: [E.w, E.h], c: [Math.round(E.cx), Math.round(E.cy)], inset: [Math.round(E.ix), Math.round(E.iy), Math.round(E.ir)], shrink: +E.shrink.toFixed(1) }),
         eyeXY: (frac, deg) => { if (!E.canvas) return null; const r = E.canvas.getBoundingClientRect(), a = (deg - 90) * Math.PI / 180; return [Math.round(r.left + E.cx + Math.cos(a) * E.R * frac), Math.round(r.top + E.cy + Math.sin(a) * E.R * frac)]; },
         eyePetal: (i, k, s) => { if (!E.canvas) return null; const r = E.canvas.getBoundingClientRect(), l = eyeLobe(i, k == null ? 2 : k, s || 1); return { x: Math.round(r.left + E.cx + l.x), y: Math.round(r.top + E.cy + l.y), deg: Math.round((l.a + Math.PI / 2) * 180 / Math.PI), frac: ringAt(i) }; },
         settle: () => { view.whirlT = 0; view.winT = 0; view.final = isDone(); view.snapNext = true; syncWorld(); if (W) { W.cam.p = null; W.aPath = null; } }

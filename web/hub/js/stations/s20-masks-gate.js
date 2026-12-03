@@ -1110,8 +1110,24 @@
       const view = { snapNext: true, phase: '', wordT: 0, endT: 0, missT: 0, leanT: 0, turnT: [0, 0, 0], endTimers: [], typed: '', trapT: 0 };
       const busyOverlay = () => (cine && cine.active) || (el.howto && !el.howto.hidden);
 
-      // ---- A mask as a painted face: ivory, gold lines on the carved side, eyes cut through; the blank side smooth ----
+      // ---- A mask as a painted face: Venetian gesso & glaze, gold/silver lines on the carved side, eyes cut through ----
       const SILVER_3D = '#aeb6c6', GOLD_3D = '#d9a640', IVORY_3D = '#d8cdb8';   // the carved silver, and her half in gold leaf or plain
+      let porcelainBumpCache = null;
+      function porcelainBumpTex(P) {
+        if (porcelainBumpCache) return porcelainBumpCache;
+        porcelainBumpCache = P.canvasTex(128, 128, (g, w) => {
+          const r = P.rng(2099);
+          g.fillStyle = '#808080'; g.fillRect(0, 0, w, w);
+          for (let i = 0; i < 420; i++) {
+            const x = r() * w, y = r() * w, rad = 2 + r() * 7;
+            const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+            gr.addColorStop(0, r() < 0.5 ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)');
+            gr.addColorStop(1, 'rgba(128,128,128,0)');
+            g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+          }
+        }, true);
+        return porcelainBumpCache;
+      }
       function faceCanvas(mask, sides, o) {
         o = o || {};
         const S = 2, cv = document.createElement('canvas');
@@ -1121,12 +1137,22 @@
         const outline = mask.strokes[0];
         const shape = outline.map(toCanvas(-1)).concat(outline.slice().reverse().map(toCanvas(1)));
         const trace = (pts, close) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); if (close) g.closePath(); };
-        // the face, lit from the upper left like the corridor's candles
+        // the face, Venetian gesso lit from upper left with warm cheek glow and cool porcelain rim
         trace(shape, true);
         const gr = g.createRadialGradient(AX - 40, CY - 70, 10, AX, CY, 190);
         gr.addColorStop(0, o.tint || '#fbf6ea'); gr.addColorStop(0.65, o.mid || '#e8dcc4'); gr.addColorStop(1, o.edge || '#b8a582');
         g.fillStyle = gr; g.fill();
         g.save(); trace(shape, true); g.clip();
+        [-1, 1].forEach((sgn) => {
+          const cg = g.createRadialGradient(AX + sgn * 48, CY + 12, 2, AX + sgn * 48, CY + 12, 42);
+          cg.addColorStop(0, 'rgba(196, 148, 128, 0.14)'); cg.addColorStop(1, 'rgba(196, 148, 128, 0)');
+          g.fillStyle = cg; g.fillRect(AX + sgn * 48 - 44, CY - 30, 88, 86);
+        });
+        // subtle antique gesso craquelure along the lower cheeks/chin only (forehead & mirror curves stay crisp)
+        g.strokeStyle = 'rgba(92, 68, 56, 0.15)'; g.lineWidth = 0.7;
+        [[72, 272, 84, 294, 96, 308], [228, 274, 214, 298, 202, 312], [116, 314, 134, 326, 146, 336]].forEach(([x0, y0, x1, y1, x2, y2]) => {
+          g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+        });
         if (!sides[1]) {   // the uncarved half: smooth and blank, a little paler, waiting
           g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(AX, 0, W - AX, H);
         }
@@ -1139,9 +1165,9 @@
           g.fillStyle = '#1a0c10'; g.fill();
           mask.strokes.forEach((s, i) => {
             const pts = s.map(toCanvas(sgn));
-            g.strokeStyle = 'rgba(70,40,10,0.55)'; g.lineWidth = 5.5; trace(pts.map((p) => [p[0] + 1, p[1] + 1.5])); g.stroke();
+            g.strokeStyle = 'rgba(70,40,10,0.58)'; g.lineWidth = 5.6; trace(pts.map((p) => [p[0] + 1, p[1] + 1.5])); g.stroke();
             g.strokeStyle = (o.lines && o.lines[k]) || o.line || SILVER_3D; g.lineWidth = i ? 3.4 : 4.4; trace(pts); g.stroke();
-            g.strokeStyle = 'rgba(255,248,236,0.7)'; g.lineWidth = 1.2; trace(pts.map((p) => [p[0] - 0.8, p[1] - 0.8])); g.stroke();
+            g.strokeStyle = 'rgba(255,248,236,0.74)'; g.lineWidth = 1.2; trace(pts.map((p) => [p[0] - 0.8, p[1] - 0.8])); g.stroke();
           });
         });
         return cv;
@@ -1150,7 +1176,15 @@
         const h = w * H / W, geo = new T.PlaneGeometry(w, h, 20, 24), p = geo.attributes.position;
         for (let i = 0; i < p.count; i++) {
           const u = p.getX(i) / (w / 2), v = p.getY(i) / (h / 2);
-          p.setZ(i, w * (0.16 * (1 - u * u) + 0.05 * (1 - v * v)) + w * 0.03 * Math.exp(-((u * 6) ** 2) - ((v + 0.15) * 3) ** 2));   // a brow ridge and a nose down the middle
+          const forehead = 0.025 * Math.max(0, v) * (1 - u * u * 0.7);
+          const nY = (v - 0.03) * 3.1;
+          const nose = 0.042 * Math.exp(-u * u * 36) * Math.exp(-nY * nY);
+          const cy = (v + 0.03) * 4.0, cxL = (u - 0.45) * 3.8, cxR = (u + 0.45) * 3.8;
+          const cheeks = 0.022 * (Math.exp(-cxL * cxL - cy * cy) + Math.exp(-cxR * cxR - cy * cy));
+          const oy = (v - 0.22) * 5.5, oxL = (u - 0.34) * 5.2, oxR = (u + 0.34) * 5.2;
+          const orbits = -0.016 * (Math.exp(-oxL * oxL - oy * oy) + Math.exp(-oxR * oxR - oy * oy));
+          const baseCurve = 0.145 * Math.max(0, 1 - u * u) + 0.042 * Math.max(0, 1 - v * v);
+          p.setZ(i, w * (baseCurve + forehead + nose + cheeks + orbits));   // anatomical brow, orbits, cheekbones & nose ridge
         }
         geo.computeVertexNormals();
         return geo;
@@ -1213,20 +1247,58 @@
         // and the stage floor of the corridor
         const wood = SC.tex.wood(0x5a3424, 20).clone();
         wood.needsUpdate = true; wood.wrapS = wood.wrapT = T.RepeatWrapping; wood.repeat.set(2, 9);
-        const boards = new T.Mesh(new T.PlaneGeometry(COR_W, -COR_END - 0.2), paint({ map: wood, color: 0x4a3028 }));
+        const boards = new T.Mesh(new T.PlaneGeometry(COR_W, -COR_END - 0.2), paint({ map: wood, color: 0x624436, roughness: 0.58 }));
         boards.rotation.x = -Math.PI / 2; boards.position.set(0, 0.004, (COR_END - 0.4) / 2); boards.receiveShadow = true; scene.add(boards);
 
-        // ---- The arch of the gate: two columns and a curved lintel of pale stone ----
-        const stoneMat = paint({ map: SC.tex.strata(20), color: 0x5e5664 }, 0xb8c0ff, 0.12);
+        // ---- The arch of the gate: two columns and a curved lintel of carved limestone with voussoirs ----
+        const rep = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry); return c; };   // the textures are shared: clone before repeating
+        const stoneMat = paint({ map: rep(SC.tex.ashlar(20, 4, 3, [148, 142, 158]), 1.2, 2.2), color: 0xb6b0c4, roughness: 0.84 }, 0xb8c0ff, 0.12);
+        const bronzeMat = SC.mat.bronze({ seed: 29 }, paint);
+        const ironMat = SC.mat.iron({ seed: 31 }, paint);
+        const goldTrim = SC.mat.gold({ seed: 20, emissive: 0x1a0e02 }, paint);
+        const slateMap = P.canvasTex(256, 256, (g, w) => {
+          const r = P.rng(2044);
+          g.fillStyle = '#181c30'; g.fillRect(0, 0, w, w);
+          for (let row = 0; row < 8; row++) for (let col = -1; col < 8; col++) {
+            const x = col * 32 + (row & 1) * 16, y = row * 32, shade = Math.round(28 + r() * 18);
+            g.fillStyle = 'rgb(' + shade + ',' + (shade + 4) + ',' + (shade + 22) + ')';
+            g.beginPath(); g.moveTo(x + 1, y); g.lineTo(x + 31, y); g.lineTo(x + 31, y + 24);
+            g.quadraticCurveTo(x + 16, y + 34, x + 1, y + 24); g.closePath(); g.fill();
+            g.strokeStyle = 'rgba(8,10,20,0.65)'; g.lineWidth = 2; g.stroke();
+            g.strokeStyle = 'rgba(130,145,200,0.16)'; g.lineWidth = 1;
+            g.beginPath(); g.moveTo(x + 3, y + 2); g.lineTo(x + 29, y + 2); g.stroke();
+          }
+        });
+        slateMap.wrapS = slateMap.wrapT = T.RepeatWrapping; slateMap.anisotropy = 8;
+        const slateBump = P.canvasTex(256, 256, (g, w) => {
+          g.fillStyle = '#505050'; g.fillRect(0, 0, w, w);
+          for (let row = 0; row < 8; row++) for (let col = -1; col < 8; col++) {
+            const x = col * 32 + (row & 1) * 16, y = row * 32;
+            g.fillStyle = '#c8c8c8';
+            g.beginPath(); g.moveTo(x + 2, y + 1); g.lineTo(x + 30, y + 1); g.lineTo(x + 30, y + 24);
+            g.quadraticCurveTo(x + 16, y + 32, x + 2, y + 24); g.closePath(); g.fill();
+          }
+        }, true);
+        slateBump.wrapS = slateBump.wrapT = T.RepeatWrapping;
         [-1, 1].forEach((sd) => {
           const col = SC.props.column(paint, stoneMat, { height: GATE_H - 0.2, seed: 20 + sd });
           col.position.set(sd * (GATE_W / 2 + 0.45), 0, 0.2); col.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(col);
+          solid(new T.BoxGeometry(1.16, 0.24, 1.08), stoneMat, sd * (GATE_W / 2 + 0.45), GATE_H - 1.24, 0.2);
         });
-        const lintel = solid(new T.TorusGeometry(GATE_W / 2 + 0.45, 0.32, 10, 40, Math.PI), stoneMat, 0, GATE_H - 1.2, 0.2);
+        const archRX = GATE_W / 2 + 0.45, archRY = archRX * 0.45;
+        const lintel = solid(new T.TorusGeometry(archRX, 0.3, 12, 42, Math.PI), stoneMat, 0, GATE_H - 1.2, 0.2);
         lintel.scale.y = 0.45;
+        const archLipOut = solid(new T.TorusGeometry(archRX + 0.28, 0.06, 8, 42, Math.PI), bronzeMat, 0, GATE_H - 1.2, 0.44);
+        archLipOut.scale.y = 0.45;
+        for (let vi = 1; vi < 14; vi++) {
+          if (vi === 7) continue;   // keystone owns the crown
+          const a = Math.PI * vi / 14;
+          const vx = Math.cos(a) * archRX, vy = (GATE_H - 1.2) + Math.sin(a) * archRY;
+          const vox = solid(new T.BoxGeometry(0.32, 0.56, 0.72), stoneMat, vx, vy, 0.22);
+          vox.rotation.z = -Math.atan2(archRY * Math.cos(a), archRX * Math.sin(a));
+        }
 
         // ---- The foot of Tower III round the arch: cut stone, a pier and a hanging cloth on each side, a carved band, a cornice ----
-        const rep = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry); return c; };   // the textures are shared: clone before repeating
         // the broad walls are of large cut stone with fine joints (the kit's coursed masonry reads as brick at this size)
         const cutStone = (relief) => {
           const cv = document.createElement('canvas'); cv.width = cv.height = 512;
@@ -1255,11 +1327,15 @@
         const ashlar = { map: cutStone(false), bump: cutStone(true) }, rough = SC.tex.masonry(20, 6, 4), long = SC.tex.masonry(22, 1, 3);
         const coursed = (ms, rx, ry, color) => paint({ map: rep(ms.map, rx, ry), bumpMap: rep(ms.bump, rx, ry), bumpScale: 1.1, color }, 0xb8c0ff, 0.1);
         const FRONT_W = 11.6, FRONT_H = 8.2, PIER_X = 5.72, BAY_X = 9.4;   // half the width of the front, its height, the middle of a pier and of the bay beyond it
-        const wallMat = coursed(ashlar, 1.9, 2.3, 0x5a5674), pierMat = coursed(rough, 1.1, 3.1, 0x5e5878), trimMat = paint({ color: 0x3e3a54 }, 0xb8c0ff, 0.14);
+        const wallMat = coursed(ashlar, 1.9, 2.3, 0x5a5674), pierMat = coursed(rough, 1.1, 3.1, 0x5e5878);
+        const trimAshlar = SC.tex.ashlar(24, 3, 2, [120, 114, 140]);
+        const trimMat = paint({ map: rep(trimAshlar, 1.4, 1.4), color: 0x9c98ba, roughness: 0.82 }, 0xb8c0ff, 0.14);
         const bandMat = coursed(long, 4, 1, 0x646080), flankMat = coursed(ashlar, 7.5, 2.3, 0x46425e);   // the long stones of a plinth or a cornice
         // The depth buffer behind the post look is coarse (about a hand at twenty paces): whatever lies on a wall stands well clear of it
         const voidMat = new T.MeshBasicMaterial({ color: 0x0a0814, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -1 });
-        const wingMat = coursed(rough, 0.8, 3.1, 0x545070), turretMat = coursed(ashlar, 2.2, 3.5, 0x545070), roofMat = paint({ color: 0x1c2038 }, 0x8e9cff, 0.25);
+        const wingMat = coursed(rough, 0.8, 3.1, 0x545070), turretMat = coursed(ashlar, 2.2, 3.5, 0x545070);
+        const roofMatTurret = paint({ map: rep(slateMap, 6, 3), bumpMap: rep(slateBump, 6, 3), bumpScale: 0.8, color: 0x8a92b8, roughness: 0.62, metalness: 0.14 }, 0x8e9cff, 0.25);
+        const roofMatDrum = paint({ map: rep(slateMap, 14, 5), bumpMap: rep(slateBump, 14, 5), bumpScale: 0.8, color: 0x8a92b8, roughness: 0.62, metalness: 0.14 }, 0x8e9cff, 0.25);
         const stone = (w, h, d, mat, x, y, z) => solid(new T.BoxGeometry(w, h, d), mat, x, y, z);
         // a mass too far or too high for the moon's shadow map: it neither casts nor takes one
         const mass = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); scene.add(m); return m; };
@@ -1282,7 +1358,9 @@
           // a round stair turret closes each corner of the front and stands up against the stars
           solid(new T.CylinderGeometry(1.25, 1.32, 12.6, 22, 1, true), turretMat, sd * (FRONT_W + 0.2), 6.3, -0.2);
           solid(new T.CylinderGeometry(1.5, 1.3, 0.4, 22), bandMat, sd * (FRONT_W + 0.2), 12.6, -0.2);
-          mass(new T.ConeGeometry(1.62, 2.9, 22), roofMat, sd * (FRONT_W + 0.2), 14.25, -0.2);
+          mass(new T.ConeGeometry(1.62, 2.9, 24), roofMatTurret, sd * (FRONT_W + 0.2), 14.25, -0.2);
+          mass(new T.TorusGeometry(0.11, 0.03, 8, 16), bronzeMat, sd * (FRONT_W + 0.2), 15.65, -0.2).rotation.x = Math.PI / 2;
+          mass(new T.ConeGeometry(0.06, 0.72, 10), bronzeMat, sd * (FRONT_W + 0.2), 16.0, -0.2);
           // between the pier and the turret, a blind niche with an urn in it
           const niche = new T.Mesh(archGeo(1.3, 3.4), voidMat); niche.position.set(sd * BAY_X, 1.7, 0.33); scene.add(niche);
           const hood = solid(new T.TorusGeometry(0.73, 0.09, 8, 20, Math.PI), trimMat, sd * BAY_X, 4.45, 0.36);
@@ -1304,7 +1382,11 @@
           mass(new T.BoxGeometry(1.2, FRONT_H, 28), flankMat, sd * (FRONT_W - 0.6), FRONT_H / 2, -15);
         });
         stone(9.6, FRONT_H - 6.6, 1.2, coursed(ashlar, 2.7, 0.45, 0x5a5674), 0, (FRONT_H + 6.6) / 2, -0.4);
-        stone(0.5, 0.7, 0.45, trimMat, 0, 7.12, 0.45);   // the keystone
+        // Sculpted keystone inlaid with the Order's bronze Eclipse medallion ◐
+        stone(0.56, 0.78, 0.46, trimMat, 0, 7.12, 0.46);
+        stone(0.68, 0.14, 0.54, bandMat, 0, 7.50, 0.46);
+        solid(new T.TorusGeometry(0.16, 0.024, 8, 24), bronzeMat, 0, 7.12, 0.70);
+        solid(new T.CircleGeometry(0.145, 24), paint({ map: SC.tex.eclipse(0xf2c25c, 0x22162a), metalness: 0.85, roughness: 0.3 }, 0xfff0b0, 0.25), 0, 7.12, 0.705);
         stone(FRONT_W * 2 + 0.3, 0.12, 0.34, bandMat, 0, 7.46, 0.3);
         // the band under the cornice: lozenges cut in the stone, one raised and one sunk, like a harlequin's coat
         const lozenges = (relief) => {
@@ -1345,18 +1427,19 @@
         many(archGeo(0.8, 3.0), voidMat, round(16, DRUM_R + 0.4, DRUM_Y + 2.2, 0.5));
         mass(new T.CylinderGeometry(DRUM_R + 0.5, DRUM_R + 0.25, 0.45, 40), trimMat, 0, DRUM_Y + DRUM_H + 0.22, DRUM_Z);
         const roofTop = DRUM_Y + DRUM_H + 0.45 + 5.2;
-        mass(new T.ConeGeometry(DRUM_R + 0.7, 5.2, 40), roofMat, 0, roofTop - 2.6, DRUM_Z);
-        mass(new T.CylinderGeometry(0.05, 0.09, 3.2, 8), trimMat, 0, roofTop + 1.5, DRUM_Z);
+        mass(new T.ConeGeometry(DRUM_R + 0.7, 5.2, 40), roofMatDrum, 0, roofTop - 2.6, DRUM_Z);
+        mass(new T.CylinderGeometry(0.05, 0.09, 3.2, 8), bronzeMat, 0, roofTop + 1.5, DRUM_Z);
+        mass(new T.SphereGeometry(0.16, 12, 10), bronzeMat, 0, roofTop + 2.95, DRUM_Z);
 
         // ---- Before the gate: a half round of old flagstones, a worn sill, the last slabs of the road, rocks and dry scrub ----
         const flags = SC.tex.flagDisc(5);
         const court = new T.Mesh(new T.CircleGeometry(9.6, 48, Math.PI, Math.PI),
           paint({ map: flags.map, bumpMap: flags.bump, bumpScale: 1.1, alphaTest: 0.5, color: 0x4e4a66, polygonOffset: true, polygonOffsetFactor: -2 }, 0xb8c0ff, 0.08));
         court.rotation.x = -Math.PI / 2; court.position.set(0, 0.012, 0.2); court.receiveShadow = true; scene.add(court);
-        stone(GATE_W + 1.3, 0.03, 1.5, paint({ color: 0x4a4662, polygonOffset: true, polygonOffsetFactor: -4 }), 0, 0.004, -0.05).castShadow = false;
+        stone(GATE_W + 1.3, 0.03, 1.5, paint({ map: rep(trimAshlar, 4.2, 0.8), color: 0x7a7698, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -4 }, 0xb8c0ff, 0.08), 0, 0.004, -0.05).castShadow = false;
         const rr = P.rng(2041), slabs = [];
         for (let z = 9.6; z < 46; z += 0.98) [-1.15, 0, 1.15].forEach((x) => { if (rr() < 0.82 - z * 0.008) { const sx = x + (rr() - 0.5) * 0.3, sz = z + (rr() - 0.5) * 0.25; slabs.push([sx, groundAt(sx, sz) + 0.02, sz, (rr() - 0.5) * 0.3]); } });
-        many(new T.PlaneGeometry(1.02, 0.8).rotateX(-Math.PI / 2), paint({ color: 0x46425c, polygonOffset: true, polygonOffsetFactor: -3 }, 0xb8c0ff, 0.08), slabs).receiveShadow = true;
+        many(new T.PlaneGeometry(1.02, 0.8).rotateX(-Math.PI / 2), paint({ map: rep(trimAshlar, 0.6, 0.5), color: 0x767294, roughness: 0.86, polygonOffset: true, polygonOffsetFactor: -3 }, 0xb8c0ff, 0.08), slabs).receiveShadow = true;
         let rockMat = null;
         const crag = (x, z, scale, seed, turn) => {
           const rk = SC.props.rocks(paint, { seed, scale, count: lowPower ? 3 : 5 });
@@ -1401,17 +1484,23 @@
         });
 
         // ---- The wall of masks: two halves that part like a curtain; every mask on its own nail ----
-        const velvet = paint({ color: 0x1e050c });
+        const porcelainBump = porcelainBumpTex(P);
+        const velvet = paint({ map: rep(SC.tex.damask(0x360b18, 0x6a1c38, 20), 1.8, 2.6) }, 0x805070, 0.1);
         const halves = [-1, 1].map((sd) => {
           const half = new T.Group(); scene.add(half);
           solid(new T.BoxGeometry(GATE_W / 2, GATE_H - 0.2, 0.18), velvet, sd * GATE_W / 4, (GATE_H - 0.2) / 2, -0.12, half);
+          solid(new T.BoxGeometry(0.036, GATE_H - 0.22, 0.04), goldTrim, sd * 0.018, (GATE_H - 0.2) / 2, -0.02, half).castShadow = false;
+          // gilt border framing the central cabinet of the twelve great masks (splits cleanly down the seam)
+          solid(new T.BoxGeometry(1.98, 0.048, 0.05), goldTrim, sd * 0.99, 5.26, -0.018, half).castShadow = false;
+          solid(new T.BoxGeometry(1.98, 0.048, 0.05), goldTrim, sd * 0.99, 1.62, -0.018, half).castShadow = false;
+          solid(new T.BoxGeometry(0.052, 3.69, 0.05), goldTrim, sd * 1.98, 3.44, -0.018, half).castShadow = false;
           return half;
         });
         const gateGeo = maskGeometry(T, 0.5);
         const kinds = [0, 1, 2].map((k) => {
           const tex = new T.CanvasTexture(faceCanvas(MASKS[k], [true, true], { tint: ['#fbf6ea', '#f4ecf8', '#fff1dc'][k] }));
           tex.encoding = T.sRGBEncoding; tex.anisotropy = 4;
-          return paint({ map: tex, alphaTest: 0.5, side: T.DoubleSide }, 0xd8c8ff, 0.3);
+          return paint({ map: tex, bumpMap: porcelainBump, bumpScale: 0.2, roughness: 0.4, metalness: 0.04, clearcoat: 0.22, clearcoatRoughness: 0.34, alphaTest: 0.5, side: T.DoubleSide }, 0xd8c8ff, 0.3);
         });
         const slots = [];
         const COLS = 12, ROWS = 9;
@@ -1471,91 +1560,168 @@
             return tex;
           };
           const tex = face(false), grin = k < 0 ? face(true) : null;
-          const mat = paint({ map: tex, alphaTest: 0.5, side: T.DoubleSide }, 0xffd9a0, 0.28);
+          const mat = paint({ map: tex, bumpMap: porcelainBump, bumpScale: 0.2, roughness: 0.38, metalness: 0.04, clearcoat: 0.2, clearcoatRoughness: 0.34, alphaTest: 0.5, side: T.DoubleSide }, 0xffd9a0, 0.28);
           const m = new T.Mesh(greatGeo, mat); m.castShadow = true; m.receiveShadow = true;
           m.position.set(x, y, 0.05);
-          halves[x < 0 ? 0 : 1].add(m);
+          const halfGroup = halves[x < 0 ? 0 : 1];
+          halfGroup.add(m);
+          const nailPin = solid(new T.CylinderGeometry(0.014, 0.01, 0.08, 6), ironMat, x, y + 0.38, 0.02, halfGroup);
+          nailPin.rotation.x = Math.PI / 2; nailPin.castShadow = false;
           return { m, mat, tex, grin, ch, k, x, y, gl: 0, delay: Math.abs(x) * 0.12 + (2 - row) * 0.1, ph: i * 1.7 };
         });
-        // two lanterns hang before them; their light flickers on the letters
-        const lanterns = [-1, 1].map((sd) => { const l = new T.PointLight(0xffb060, 0.9, 5.5, 1.6); l.position.set(sd * 1.0, 3.5, 1.4); scene.add(l); return l; });
+        // two wrought-iron lanterns hang inside the arch shoulders, casting warm light on the wall of masks
+        const lGlassMat = new T.MeshBasicMaterial({ color: 0xffc878, transparent: true, opacity: 0.85, toneMapped: false });
+        const lanterns = [-1, 1].map((sd) => {
+          const lx = sd * 3.25, ly = 5.14, lz = 0.54;
+          const lg = new T.Group(); lg.position.set(lx, ly, lz); scene.add(lg);
+          solid(new T.CylinderGeometry(0.012, 0.012, 0.62, 6), ironMat, 0, 0.45, 0, lg).castShadow = false;
+          solid(new T.ConeGeometry(0.16, 0.14, 6), ironMat, 0, 0.16, 0, lg);
+          solid(new T.CylinderGeometry(0.14, 0.1, 0.06, 6), ironMat, 0, -0.15, 0, lg);
+          for (let ri = 0; ri < 4; ri++) {
+            const ra = ri * Math.PI / 2 + Math.PI / 4;
+            solid(new T.CylinderGeometry(0.008, 0.008, 0.26, 4), ironMat, Math.cos(ra) * 0.11, 0.0, Math.sin(ra) * 0.11, lg).castShadow = false;
+          }
+          lg.add(new T.Mesh(new T.CylinderGeometry(0.085, 0.072, 0.22, 8), lGlassMat));
+          const lHalo = glow(0xffaa48, 0.42); lHalo.scale.set(0.65, 0.65, 1); lg.add(lHalo);
+          const l = new T.PointLight(0xffb060, 0.9, 6.2, 1.6); l.position.set(sd * 1.15, 3.6, 1.45); scene.add(l);
+          return l;
+        });
         const poseGreat = (turnT, t) => great.forEach((gm) => {
           const u = turnT == null ? 0 : clamp((turnT - gm.delay) / 1.1, 0, 1);
           gm.m.rotation.y = Math.PI * 2 * ease(u);
           gm.mat.emissiveIntensity = 0.24 + 0.08 * Math.sin(t * 7.3 + gm.ph) * Math.sin(t * 2.9 + gm.ph * 0.5);
         });
 
-        // ---- The corridor of mirrors: tall glass in gilt frames, candles between them ----
+        // ---- The corridor of mirrors: damask brocade, oak wainscoting, mitred gilt mirrors, turned brass candlesticks ----
         const corridor = new T.Group(); scene.add(corridor);
-        const plaster = paint({ color: 0x1a0a12 });
+        const damaskCor = SC.tex.damask(0x2e0d1a, 0x64223a, 202);
+        const plaster = paint({ map: rep(damaskCor, 9, 2), roughness: 0.92 }, 0x60384c, 0.08);
+        const endWallMat = paint({ map: rep(damaskCor, 2.2, 2.2), roughness: 0.92 }, 0x60384c, 0.08);
         const zF = -0.7, zB = COR_END - 0.2, cLen = zF - zB, cMid = (zF + zB) / 2;   // the corridor starts behind the curtain
         [-1, 1].forEach((sd) => solid(new T.BoxGeometry(0.2, COR_H, cLen), plaster, sd * (COR_W / 2 + 0.1), COR_H / 2, cMid, corridor));
-        solid(new T.BoxGeometry(COR_W + 0.4, 0.2, cLen), paint({ color: 0x0e050a }), 0, COR_H + 0.1, cMid, corridor).castShadow = false;
-        // the back of the stage behind the arch: dark wine-red plaster with a corridor-shaped door in it
+        solid(new T.BoxGeometry(COR_W + 0.4, 0.2, cLen), paint({ map: rep(SC.tex.wood(0x24120c, 22), 2, 7), color: 0x5c443c, roughness: 0.78 }), 0, COR_H + 0.1, cMid, corridor).castShadow = false;
+        // the back of the stage behind the arch: wine damask with a corridor-shaped door in it
         const sideW = GATE_W / 2 + 0.9 - COR_W / 2 - 0.2;
-        [-1, 1].forEach((sd) => solid(new T.BoxGeometry(sideW, GATE_H + 0.6, 0.3), plaster, sd * (COR_W / 2 + 0.2 + sideW / 2), (GATE_H + 0.6) / 2, -0.55, corridor));
-        solid(new T.BoxGeometry(COR_W + 0.4, GATE_H + 0.6 - COR_H, 0.3), plaster, 0, COR_H + (GATE_H + 0.6 - COR_H) / 2, -0.55, corridor);
-        const gilt = paint({ color: 0xb8862e, metalness: 0.4, roughness: 0.38, emissive: 0x1a0e02 }, 0xffe0a0, 0.5);
-        const glassTex = P.canvasTex(128, 256, (g, w, h) => {
+        [-1, 1].forEach((sd) => solid(new T.BoxGeometry(sideW, GATE_H + 0.6, 0.3), endWallMat, sd * (COR_W / 2 + 0.2 + sideW / 2), (GATE_H + 0.6) / 2, -0.55, corridor));
+        solid(new T.BoxGeometry(COR_W + 0.4, GATE_H + 0.6 - COR_H, 0.3), endWallMat, 0, COR_H + (GATE_H + 0.6 - COR_H) / 2, -0.55, corridor);
+        const gilt = goldTrim;
+        const woodCorTex = SC.tex.wood(0x3a2016, 21);
+        const darkWood = paint({ map: rep(woodCorTex, 4, 1), color: 0x866858, roughness: 0.64 }, 0x805030, 0.1);
+        const panelWood = paint({ map: rep(woodCorTex, 10, 1), color: 0x765a4c, roughness: 0.68 }, 0x805030, 0.08);
+        const glassTex = P.canvasTex(256, 512, (g, w, h) => {
           const gr = g.createLinearGradient(0, 0, w, h);
-          gr.addColorStop(0, '#3a2c48'); gr.addColorStop(0.42, '#1c1426'); gr.addColorStop(0.5, '#5a4a6a'); gr.addColorStop(0.58, '#1c1426'); gr.addColorStop(1, '#2a1e34');
+          gr.addColorStop(0, '#44345a'); gr.addColorStop(0.36, '#1a1228'); gr.addColorStop(0.49, '#6e5c82'); gr.addColorStop(0.6, '#1c142a'); gr.addColorStop(1, '#322444');
           g.fillStyle = gr; g.fillRect(0, 0, w, h);
           const r = P.rng(77);
-          for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(200,180,220,' + (r() * 0.05) + ')'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); }
+          for (let i = 0; i < 140; i++) { g.fillStyle = 'rgba(210,192,232,' + (r() * 0.055) + ')'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); }
+          // aged silvering edge patina
+          const vg = g.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, h * 0.56);
+          vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,6,18,0.52)');
+          g.fillStyle = vg; g.fillRect(0, 0, w, h);
+          g.strokeStyle = 'rgba(220,210,240,0.16)'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12);
         });
-        const glassMat = new T.MeshStandardMaterial({ color: 0x8a7a9a, map: glassTex, roughness: 0.08, metalness: 0.2, emissive: 0xffffff, emissiveMap: glassTex, emissiveIntensity: 0.22 });
-        function mirror(w, h, parent) {
+        const glassMat = new T.MeshPhysicalMaterial({ color: 0xa090b8, map: glassTex, roughness: 0.08, metalness: 0.62, clearcoat: 0.86, clearcoatRoughness: 0.1, envMapIntensity: 1.5, emissive: 0xffffff, emissiveMap: glassTex, emissiveIntensity: 0.22 });
+        const cornerBossGeo = new T.CylinderGeometry(0.068, 0.078, 0.09, 10);
+        const cornerStudGeo = new T.SphereGeometry(0.032, 8, 6);
+        function mirror(w, h, parent, crest) {
           const g = new T.Group();
           solid(new T.PlaneGeometry(w, h), glassMat, 0, 0, 0, g).castShadow = false;
-          [[0, h / 2 + 0.05, w + 0.2, 0.1], [0, -h / 2 - 0.05, w + 0.2, 0.1], [-w / 2 - 0.05, 0, 0.1, h], [w / 2 + 0.05, 0, 0.1, h]].forEach(([x, y, bw, bh]) => solid(new T.BoxGeometry(bw, bh, 0.08), gilt, x, y, 0.02, g));
-          const crest = solid(new T.SphereGeometry(0.09, 12, 8), gilt, 0, h / 2 + 0.16, 0.02, g); crest.scale.set(1.6, 1, 0.5);
+          // closed-corner baroque gilt frame + recessed inner bronze slip + corner medallions
+          [
+            [0, h / 2 + 0.055, w + 0.24, 0.11], [0, -h / 2 - 0.055, w + 0.24, 0.11],
+            [-w / 2 - 0.055, 0, 0.11, h + 0.04], [w / 2 + 0.055, 0, 0.11, h + 0.04]
+          ].forEach(([x, y, bw, bh]) => { solid(new T.BoxGeometry(bw, bh, 0.075), gilt, x, y, 0.02, g).castShadow = false; });
+          [
+            [0, h / 2 + 0.016, w + 0.06, 0.032], [0, -h / 2 - 0.016, w + 0.06, 0.032],
+            [-w / 2 - 0.016, 0, 0.032, h + 0.02], [w / 2 + 0.016, 0, 0.032, h + 0.02]
+          ].forEach(([x, y, bw, bh]) => { solid(new T.BoxGeometry(bw, bh, 0.05), bronzeMat, x, y, 0.028, g).castShadow = false; });
+          [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
+            const cx = sx * (w / 2 + 0.055), cy = sy * (h / 2 + 0.055);
+            const boss = solid(cornerBossGeo, gilt, cx, cy, 0.024, g); boss.rotation.x = Math.PI / 2; boss.castShadow = false;
+            solid(cornerStudGeo, bronzeMat, cx, cy, 0.062, g).castShadow = false;
+          });
+          if (crest !== false) {
+            const cr = solid(new T.SphereGeometry(0.088, 12, 8), gilt, 0, h / 2 + 0.15, 0.02, g);
+            cr.scale.set(1.5, 0.9, 0.45); cr.castShadow = false;
+          }
           (parent || scene).add(g);
           return g;
         }
-        // the corridor is dressed like the house it belongs to: a wine runner on the boards, a skirting, a gilt rail under the ceiling, beams overhead
-        const runner = new T.Mesh(new T.PlaneGeometry(1.5, cLen - 0.7), paint({ map: rep(SC.tex.cloth(0x5a1626, 0x5a1626, 1, 20), 2, 18), color: 0x8a6a70, polygonOffset: true, polygonOffsetFactor: -4 }));
+        // the corridor is dressed like the house it belongs to: wine velvet runner with brass rods, wainscot oak panelling, gilt dado rail, beams
+        const runner = new T.Mesh(new T.PlaneGeometry(1.5, cLen - 0.7), paint({ map: rep(SC.tex.velvet(0x621528, 20), 2, 16), polygonOffset: true, polygonOffsetFactor: -4 }, 0x803048, 0.08));
         runner.rotation.x = -Math.PI / 2; runner.position.set(0, 0.008, cMid - 0.15); runner.receiveShadow = true; corridor.add(runner);
-        const darkWood = paint({ color: 0x24100f });
+        const brassEdgeMat = paint({ color: 0xd4a442, metalness: 0.86, roughness: 0.28, emissive: 0x1a0e02, polygonOffset: true, polygonOffsetFactor: -8 });
         [-1, 1].forEach((sd) => {
-          const edge = new T.Mesh(new T.PlaneGeometry(0.05, cLen - 0.7), paint({ color: 0xb8862e, emissive: 0x1a0e02, polygonOffset: true, polygonOffsetFactor: -8 }));
+          const edge = new T.Mesh(new T.PlaneGeometry(0.05, cLen - 0.7), brassEdgeMat);
           edge.rotation.x = -Math.PI / 2; edge.position.set(sd * 0.66, 0.01, cMid - 0.15); corridor.add(edge);
-          solid(new T.BoxGeometry(0.06, 0.32, cLen), darkWood, sd * (COR_W / 2 - 0.03), 0.16, cMid, corridor).castShadow = false;
+          solid(new T.BoxGeometry(0.05, 0.88, cLen), panelWood, sd * (COR_W / 2 - 0.025), 0.44, cMid, corridor).castShadow = false;
+          solid(new T.BoxGeometry(0.072, 0.055, cLen), darkWood, sd * (COR_W / 2 - 0.036), 0.90, cMid, corridor).castShadow = false;
+          solid(new T.BoxGeometry(0.032, 0.024, cLen), gilt, sd * (COR_W / 2 - 0.03), 0.935, cMid, corridor).castShadow = false;
           solid(new T.BoxGeometry(0.1, 0.1, cLen), gilt, sd * (COR_W / 2 - 0.05), COR_H - 0.3, cMid, corridor).castShadow = false;
         });
+        for (let rz = -1.2; rz > COR_END + 0.4; rz -= 2.1) {
+          const rod = solid(new T.CylinderGeometry(0.008, 0.008, 1.48, 6), brassEdgeMat, 0, 0.011, rz, corridor);
+          rod.rotation.z = Math.PI / 2; rod.castShadow = false;
+        }
         many(new T.BoxGeometry(COR_W, 0.16, 0.2), darkWood, Array.from({ length: 9 }, (_, k) => [0, COR_H - 0.08, -0.55 - k * 1.75]));
+        // shared turned candlestick LatheGeometry + ivory wax taper
+        const standGeo = new T.LatheGeometry([
+          [0.001, 0], [0.105, 0.015], [0.095, 0.05], [0.048, 0.1], [0.028, 0.22],
+          [0.045, 0.48], [0.025, 0.72], [0.044, 0.96], [0.024, 1.13], [0.086, 1.185], [0.001, 1.19]
+        ].map((q) => new T.Vector2(q[0], q[1])), 18);
+        const waxGeo = new T.CylinderGeometry(0.025, 0.031, 0.19, 10);
+        const waxMat = paint({ color: 0xf2e8d4, roughness: 0.44, metalness: 0.02 }, 0xffe4b8, 0.18);
+        const pilGeo = new T.BoxGeometry(0.055, COR_H - 0.94, 0.14);
         const candles = [];
         for (let k = 0; k < 8; k++) {
           const z = -1.4 - k * 1.75;
           [-1, 1].forEach((sd) => {
+            solid(pilGeo, panelWood, sd * (COR_W / 2 - 0.028), 0.94 + (COR_H - 0.94) / 2, z, corridor).castShadow = false;
             const m = mirror(0.95, 2.5, corridor); m.position.set(sd * (COR_W / 2 - 0.01), 1.75, z - 0.85); m.rotation.y = -sd * Math.PI / 2;
-            const stand = solid(new T.CylinderGeometry(0.03, 0.08, 1.2, 8), gilt, sd * (COR_W / 2 - 0.3), 0.6, z, corridor);
-            stand.castShadow = false;
-            solid(new T.CylinderGeometry(0.035, 0.035, 0.16, 10), paint({ color: 0xf2e8d4 }), sd * (COR_W / 2 - 0.3), 1.28, z, corridor);
-            candles.push({ f: flame(sd * (COR_W / 2 - 0.3), 1.43, z, 1), sd, z, ph: k * 1.3 + sd });
+            const cx = sd * (COR_W / 2 - 0.3);
+            solid(standGeo, gilt, cx, 0, z, corridor).castShadow = false;
+            solid(waxGeo, waxMat, cx, 1.28, z, corridor).castShadow = false;
+            solid(new T.CylinderGeometry(0.003, 0.003, 0.025, 4), ironMat, cx, 1.385, z, corridor).castShadow = false;
+            candles.push({ f: flame(cx, 1.44, z, 1), sd, z, ph: k * 1.3 + sd });
           });
         }
         const corLights = [0, 1, 2].map(() => { const l = new T.PointLight(0xffb066, 0.7, 6, 1.8); scene.add(l); return l; });
 
         // ---- The three masks, each hanging on a nail before its own tall mirror, which swings open once the face is whole ----
         const hangGeo = maskGeometry(T, 0.62);
+        const hingeGeo = new T.CylinderGeometry(0.02, 0.02, 0.11, 8);
         const stations = STATION_Z.map((z, i) => {
           const frame = new T.Group(); frame.position.set(-0.8, 0, z - 0.25); scene.add(frame);   // the hinge is on the left
           const m = mirror(1.5, 2.9, frame); m.position.set(0.8, 1.6, 0);
+          [0.72, 2.48].forEach((hy) => { solid(hingeGeo, gilt, 0.0, hy, 0.045, frame).castShadow = false; });
           const nail = new T.Group(); nail.position.set(0.8, 2.05, 0.16); frame.add(nail);
-          solid(new T.CylinderGeometry(0.004, 0.004, 0.2, 4), paint({ color: 0x2a1a10 }), 0, -0.1, 0, nail).castShadow = false;
+          solid(new T.CylinderGeometry(0.004, 0.004, 0.2, 4), ironMat, 0, -0.1, 0, nail).castShadow = false;
+          const nailHead = solid(new T.CylinderGeometry(0.015, 0.008, 0.06, 6), ironMat, 0, 0, 0, nail); nailHead.rotation.x = Math.PI / 2; nailHead.castShadow = false;
           const half = new T.CanvasTexture(faceCanvas(MASKS[i], [true, false])); half.encoding = T.sRGBEncoding; half.anisotropy = 4;
           const whole = new T.CanvasTexture(faceCanvas(MASKS[i], [true, true], { lines: [SILVER_3D, featherOn() ? GOLD_3D : IVORY_3D] })); whole.encoding = T.sRGBEncoding; whole.anisotropy = 4;
-          const mat = paint({ map: half, alphaTest: 0.5, side: T.DoubleSide }, 0xffe0c0, 0.32);
+          const mat = paint({ map: half, bumpMap: porcelainBump, bumpScale: 0.2, roughness: 0.38, metalness: 0.04, clearcoat: 0.22, clearcoatRoughness: 0.34, alphaTest: 0.5, side: T.DoubleSide }, 0xffe0c0, 0.32);
           const face = new T.Mesh(hangGeo, mat); face.position.y = -0.48; face.castShadow = true; nail.add(face);
           const halo = glow(0xffd890); halo.scale.set(0.95, 1.15, 1); halo.position.set(0, -0.48, -0.05); nail.add(halo);
           return { z, frame, nail, face, mat, half, whole, halo, spin: 0, open: 0 };
         });
 
-        // ---- The end wall: a niche lined with black velvet, and Fragment I in it ----
-        solid(new T.BoxGeometry(COR_W + 0.4, COR_H, 0.3), plaster, 0, COR_H / 2, COR_END - 0.15);
+        // ---- The end wall: a recessed niche lined with black velvet, closed-corner baroque frame, and carved Fragment I ----
+        solid(new T.BoxGeometry(COR_W + 0.4, COR_H, 0.3), endWallMat, 0, COR_H / 2, COR_END - 0.15);
         const niche = new T.Group(); niche.position.set(0, 1.45, COR_END + 0.02); scene.add(niche);
-        solid(new T.BoxGeometry(0.9, 0.9, 0.06), paint({ color: 0x0a0408 }), 0, 0, 0.0, niche).castShadow = false;
-        [[0, 0.5, 1.06, 0.1], [0, -0.5, 1.06, 0.1], [-0.5, 0, 0.1, 1.0], [0.5, 0, 0.1, 1.0]].forEach(([x, y, bw, bh]) => solid(new T.BoxGeometry(bw, bh, 0.12), gilt, x, y, 0.04, niche));
+        const nicheVelvet = paint({ map: SC.tex.velvet(0x0b0510, 25), roughness: 0.94 }, 0x201028, 0.04);
+        solid(new T.BoxGeometry(0.92, 0.92, 0.04), nicheVelvet, 0, 0, -0.01, niche).castShadow = false;
+        [
+          [0, 0.51, 1.14, 0.11], [0, -0.51, 1.14, 0.11],
+          [-0.51, 0, 0.11, 0.94], [0.51, 0, 0.11, 0.94]
+        ].forEach(([x, y, bw, bh]) => { solid(new T.BoxGeometry(bw, bh, 0.12), gilt, x, y, 0.04, niche); });
+        [
+          [0, 0.47, 0.95, 0.032], [0, -0.47, 0.95, 0.032],
+          [-0.47, 0, 0.032, 0.94], [0.47, 0, 0.032, 0.94]
+        ].forEach(([x, y, bw, bh]) => { solid(new T.BoxGeometry(bw, bh, 0.08), bronzeMat, x, y, 0.05, niche).castShadow = false; });
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
+          const boss = solid(cornerBossGeo, gilt, sx * 0.51, sy * 0.51, 0.06, niche); boss.rotation.x = Math.PI / 2; boss.castShadow = false;
+          solid(cornerStudGeo, bronzeMat, sx * 0.51, sy * 0.51, 0.105, niche).castShadow = false;
+        });
         const D = window.STAGE_MIRROR;
         let shard = null;
         if (D && D.shards && D.shards[0]) {
@@ -1568,14 +1734,15 @@
             g.fillStyle = '#f6e3b0'; g.beginPath(); g.arc(w * 0.6, w * 0.38, w * 0.12, 0, Math.PI * 2); g.fill();
             g.fillStyle = '#2a1430'; g.beginPath(); g.arc(w * 0.66, w * 0.34, w * 0.11, 0, Math.PI * 2); g.fill();
           });
-          const geo = new T.ShapeGeometry(shape);
+          const geo = new T.ExtrudeGeometry(shape, { depth: 0.016, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 });
+          geo.translate(0, 0, -0.008);
           const pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
           for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i) / 0.55 + 0.5; uv[i * 2 + 1] = pos.getY(i) / 0.55 + 0.5; }
           geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
-          shard = new T.Mesh(geo, new T.MeshStandardMaterial({ map: shardTex, roughness: 0.1, metalness: 0.3, emissive: 0xffffff, emissiveMap: shardTex, emissiveIntensity: 0.35, side: T.DoubleSide }));
+          shard = new T.Mesh(geo, new T.MeshPhysicalMaterial({ map: shardTex, roughness: 0.1, metalness: 0.35, clearcoat: 0.9, clearcoatRoughness: 0.08, emissive: 0xffffff, emissiveMap: shardTex, emissiveIntensity: 0.35, side: T.DoubleSide }));
           // far enough off the plate of the niche that its tips never sink into it as it turns (±0.25 rad swings them ±0.07 back)
           shard.position.z = 0.16; niche.add(shard);
-          const edge = new T.LineLoop(new T.BufferGeometry().setFromPoints(shape.getPoints().map((v) => new T.Vector3(v.x, v.y, 0.002))), new T.LineBasicMaterial({ color: 0xf7dc8c, toneMapped: false }));
+          const edge = new T.LineLoop(new T.BufferGeometry().setFromPoints(shape.getPoints().map((v) => new T.Vector3(v.x, v.y, 0.014))), new T.LineBasicMaterial({ color: 0xf7dc8c, toneMapped: false }));
           shard.add(edge);
         }
         const shardGlow = glow(0xf7dc8c); shardGlow.scale.set(1.3, 1.3, 1); shardGlow.position.set(0, 0, 0.12); niche.add(shardGlow);
@@ -1598,7 +1765,7 @@
         const signLine = new T.Mesh(new T.BoxGeometry(0.02, 0.02, 0.8), new T.MeshBasicMaterial({ color: 0xe9d5ff, transparent: true, opacity: 0, toneMapped: false }));
         signLine.position.set(COR_W / 2 - 0.1, 2.25, LAST_MZ); scene.add(signLine);
 
-        // ---- Hermes, and Aurelia with the lamp ----
+        // ---- Hermes, and Aurelia with an ornate Venetian brass hand lantern ----
         let HM = null;
         try {
           HM = P.buildHermes(T, glowTex);
@@ -1612,9 +1779,15 @@
           aurelia.userData.lift(1);
           aurelia.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
           const lamp = new T.Group();
-          solid(new T.CylinderGeometry(0.05, 0.07, 0.1, 12), gilt, 0, 0, 0, lamp);
-          solid(new T.SphereGeometry(0.06, 12, 8), new T.MeshBasicMaterial({ color: 0xffd8a0, transparent: true, opacity: 0.7 }), 0, 0.09, 0, lamp).castShadow = false;
-          const lf = glow(0xffc070, 0.8); lf.scale.set(0.3, 0.3, 1); lf.position.y = 0.09; lamp.add(lf);
+          solid(new T.CylinderGeometry(0.058, 0.068, 0.028, 12), gilt, 0, -0.012, 0, lamp);
+          for (let li = 0; li < 4; li++) {
+            const la = li * Math.PI / 2 + Math.PI / 4;
+            solid(new T.CylinderGeometry(0.005, 0.005, 0.13, 4), gilt, Math.cos(la) * 0.052, 0.065, Math.sin(la) * 0.052, lamp).castShadow = false;
+          }
+          solid(new T.CylinderGeometry(0.044, 0.044, 0.11, 10), new T.MeshBasicMaterial({ color: 0xffd8a0, transparent: true, opacity: 0.72 }), 0, 0.065, 0, lamp).castShadow = false;
+          solid(new T.ConeGeometry(0.064, 0.055, 8), gilt, 0, 0.148, 0, lamp);
+          const lRing = solid(new T.TorusGeometry(0.018, 0.005, 6, 12), gilt, 0, 0.185, 0, lamp); lRing.castShadow = false;
+          const lf = glow(0xffc070, 0.8); lf.scale.set(0.3, 0.3, 1); lf.position.y = 0.07; lamp.add(lf);
           lamp.position.set(0, -0.02, 0.06);
           aurelia.userData.hold.add(lamp);
           aurelia.userData.lampAt = lf;

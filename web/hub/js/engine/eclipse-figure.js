@@ -26,16 +26,63 @@
         var r = Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t), g = Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t), bl = Math.round((a & 255) * (1 - t) + (b & 255) * t);
         return (r << 16) | (g << 8) | bl;
       }
-      function canvasTex(w, h, draw) {
+      var lowPower = (navigator.hardwareConcurrency || 4) <= 4;
+      function canvasTex(w, h, draw, linear) {
         var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
         draw(cv.getContext('2d'), w, h);
-        var t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
+        var t = new T.CanvasTexture(cv);
+        t.encoding = linear ? T.LinearEncoding : T.sRGBEncoding;
+        t.anisotropy = 8;
         return t;
+      }
+      function toNormal(srcCv, strength, clampEdge) {
+        var w = srcCv.width, h = srcCv.height, src = srcCv.getContext('2d').getImageData(0, 0, w, h).data;
+        return canvasTex(w, h, function (og) {
+          var dst = og.createImageData(w, h), d = dst.data;
+          var lum = function (x, y) {
+            var xx = clampEdge ? clamp(x, 0, w - 1) : ((x + w) % w);
+            var yy = clampEdge ? clamp(y, 0, h - 1) : ((y + h) % h);
+            var i = (yy * w + xx) * 4;
+            return (src[i] * 0.299 + src[i + 1] * 0.587 + src[i + 2] * 0.114) / 255;
+          };
+          for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+            var dx = (lum(x - 1, y) - lum(x + 1, y)) * strength;
+            var dy = (lum(x, y + 1) - lum(x, y - 1)) * strength;
+            var len = Math.hypot(dx, dy, 1) || 1, o = (y * w + x) * 4;
+            d[o] = ((dx / len) * 0.5 + 0.5) * 255;
+            d[o + 1] = ((dy / len) * 0.5 + 0.5) * 255;
+            d[o + 2] = ((1 / len) * 0.5 + 0.5) * 255;
+            d[o + 3] = 255;
+          }
+          og.putImageData(dst, 0, 0);
+        }, true);
+      }
+      var pbrBank = {}, pbrSeq = 0;
+      function syncMapProps(tex, ref) {
+        if (!tex || !ref) return tex;
+        tex.wrapS = ref.wrapS; tex.wrapT = ref.wrapT;
+        tex.repeat.copy(ref.repeat); tex.offset.copy(ref.offset);
+        return tex;
       }
       function mat(opts, rimColor, rimK) {
         var P = window.EclipsePaint || {};
-        var m = P.toonSoft ? P.toonSoft(opts) : new T.MeshToonMaterial(opts);
-        if (rimColor != null && P.rim) P.rim(m, rimColor, rimK == null ? 0.25 : rimK);
+        var clean = Object.assign({ roughness: 0.68, metalness: 0.03, envMapIntensity: 0.82 }, opts);
+        delete clean.gradientMap;
+        var pbr = opts && opts.map && opts.map.userData && opts.map.userData._pbrId ? pbrBank[opts.map.userData._pbrId] : null;
+        if (pbr) {
+          if (!clean.normalMap && pbr.normalMap) {
+            clean.normalMap = syncMapProps(pbr.normalMap.clone(), opts.map); clean.normalMap.needsUpdate = true;
+            if (!clean.normalScale && pbr.normalScale) clean.normalScale = pbr.normalScale.clone();
+          }
+          if (!clean.roughnessMap && pbr.roughnessMap) {
+            clean.roughnessMap = syncMapProps(pbr.roughnessMap.clone(), opts.map); clean.roughnessMap.needsUpdate = true;
+            if (opts.roughness == null) clean.roughness = 1.0;
+          }
+        }
+        var m = (clean.clearcoat != null || clean.sheen != null)
+          ? new T.MeshPhysicalMaterial(clean)
+          : new T.MeshStandardMaterial(clean);
+        if (rimColor != null && P.rim) P.rim(m, rimColor, (rimK == null ? 0.25 : rimK) * 0.62);
         return m;
       }
 
@@ -170,6 +217,39 @@
           if (o.kohl) both(function (s) { blob(s * 0.36, 0.115, 0.2, 0.075, 0x1a0c0a, 0.5); });
         });
       }
+      function skinNormalTexture(o) {
+        var W = lowPower ? 256 : 512, H = lowPower ? 128 : 256, age = o.age == null ? 0.5 : o.age, r = rng((o.seed || 7) + 91);
+        var hCv = document.createElement('canvas'); hCv.width = W; hCv.height = H;
+        var g = hCv.getContext('2d');
+        g.fillStyle = '#808080'; g.fillRect(0, 0, W, H);
+        // subtle dermal micro-grain
+        for (var i = 0; i < (lowPower ? 1800 : 4200); i++) {
+          var v = r() < 0.5 ? 114 : 142;
+          g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.35)';
+          g.fillRect(r() * W, r() * H, 1.5, 1.5);
+        }
+        var line = function (pts, dark, w, blur) {
+          g.save(); g.strokeStyle = dark ? 'rgba(65,65,65,0.55)' : 'rgba(195,195,195,0.45)';
+          g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
+          if (blur) { g.shadowColor = g.strokeStyle; g.shadowBlur = blur; }
+          g.beginPath();
+          pts.forEach(function (q, idx) { var p = onSkin(q[0], q[1], W, H); if (idx) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); });
+          g.stroke(); g.restore();
+        };
+        // nasolabial folds & lip crease
+        [-1, 1].forEach(function (s) {
+          line([[s * 0.15, -0.22], [s * 0.22, -0.33], [s * 0.28, -0.45], [s * 0.29, -0.55]], true, 2.2 * (0.5 + age * 0.8), 3);
+        });
+        line([[-0.215, -0.5], [-0.1, -0.514], [0, -0.51], [0.1, -0.514], [0.215, -0.5]], true, 2.0, 2);
+        if (age > 0.1) {
+          [0.5, 0.6, 0.7].forEach(function (y) { line([[-0.36, y - 0.02], [-0.15, y + 0.012], [0.12, y + 0.004], [0.36, y - 0.02]], true, 1.4 * age + 0.4, 2); });
+          [-1, 1].forEach(function (s) {
+            line([[s * 0.06, 0.3], [s * 0.05, 0.42]], true, 1.6 * age + 0.4, 2);
+            [[0.63, 0.17], [0.65, 0.12], [0.63, 0.07]].forEach(function (e) { line([[s * 0.56, 0.12], [s * e[0], e[1]]], true, 1.2 * age + 0.3, 1.5); });
+          });
+        }
+        return toNormal(hCv, 1.4, true);
+      }
       // sclera, a coloured iris with its spokes and its dark rim, a pupil and two points of light. The iris sits where
       // the ball looks (-z).
       function eyeTexture(irisHex, seed) {
@@ -196,25 +276,47 @@
           g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.arc(cx + 9, cy + 8, 2.4, 0, 7); g.fill();
         });
       }
-      // strands that run down the surface: dark at the root, bright where the light combs them
+      // strands that run down the surface: dark at the root, bright where the light combs them + directional PBR relief
       function hairTex(base, o) {
         o = o || {};
         var dark = o.dark == null ? mixHex(base, 0x000000, 0.45) : o.dark, light = o.light == null ? mixHex(base, 0xffffff, 0.5) : o.light, r = rng(o.seed || 11);
-        var t = canvasTex(256, 256, function (g, w, h) {
+        var SZ = lowPower ? 256 : 512, sc = SZ / 256;
+        var t = canvasTex(SZ, SZ, function (g, w, h) {
           g.fillStyle = hexCss(base); g.fillRect(0, 0, w, h);
           var gr = g.createLinearGradient(0, 0, 0, h);
           gr.addColorStop(0, rgba(light, 0.25)); gr.addColorStop(0.5, rgba(base, 0)); gr.addColorStop(1, rgba(dark, 0.5));
           g.fillStyle = gr; g.fillRect(0, 0, w, h);
-          // broad locks first, fine hairs over them
-          for (var b = 0; b < 26; b++) { var lx = r() * w; g.fillStyle = rgba(dark, 0.12 + r() * 0.2); g.fillRect(lx, 0, 4 + r() * 12, h); }
-          for (var i = 0; i < 640; i++) {
-            var x = r() * w, y = r() * h - 30, l = 50 + r() * 140, d = r();
-            g.strokeStyle = d < 0.5 ? rgba(dark, 0.4 + r() * 0.35) : rgba(light, 0.3 + r() * 0.45); g.lineWidth = 0.8 + r() * 2.6;
-            g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + (r() - 0.5) * 12, y + l * 0.3, x + (r() - 0.5) * 16, y + l * 0.7, x + (r() - 0.5) * 12, y + l); g.stroke();
+          for (var b = 0; b < 28; b++) { var lx = r() * w; g.fillStyle = rgba(dark, 0.12 + r() * 0.2); g.fillRect(lx, 0, (4 + r() * 12) * sc, h); }
+          for (var i = 0; i < (lowPower ? 640 : 1050); i++) {
+            var x = r() * w, y = r() * h - 30 * sc, l = (50 + r() * 140) * sc, d = r();
+            g.strokeStyle = d < 0.5 ? rgba(dark, 0.4 + r() * 0.35) : rgba(light, 0.3 + r() * 0.45); g.lineWidth = (0.8 + r() * 2.4) * sc;
+            g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + (r() - 0.5) * 12 * sc, y + l * 0.3, x + (r() - 0.5) * 16 * sc, y + l * 0.7, x + (r() - 0.5) * 12 * sc, y + l); g.stroke();
           }
         });
+        var hCv = document.createElement('canvas'); hCv.width = hCv.height = 256;
+        var hg = hCv.getContext('2d'), rh = rng((o.seed || 11) + 55);
+        hg.fillStyle = '#7c7c7c'; hg.fillRect(0, 0, 256, 256);
+        for (var j = 0; j < 520; j++) {
+          var hx = rh() * 256, hy = rh() * 256 - 24, hl = 40 + rh() * 110, hi = rh() < 0.5;
+          hg.strokeStyle = hi ? 'rgba(230,230,230,0.45)' : 'rgba(30,30,30,0.45)'; hg.lineWidth = 0.8 + rh() * 2.2;
+          hg.beginPath(); hg.moveTo(hx, hy); hg.bezierCurveTo(hx + (rh() - 0.5) * 10, hy + hl * 0.35, hx + (rh() - 0.5) * 12, hy + hl * 0.7, hx + (rh() - 0.5) * 10, hy + hl); hg.stroke();
+        }
+        var nMap = toNormal(hCv, 2.0, false);
+        var rMap = canvasTex(128, 128, function (rg, w, h) {
+          var gr = rg.createLinearGradient(0, 0, 0, h);
+          gr.addColorStop(0, '#a8a8a8'); gr.addColorStop(0.5, '#727272'); gr.addColorStop(1, '#989898');
+          rg.fillStyle = gr; rg.fillRect(0, 0, w, h);
+          for (var x = 0; x < w; x += 2) { rg.fillStyle = ((x >> 1) & 1) ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.12)'; rg.fillRect(x, 0, 2, h); }
+        }, true);
         t.wrapS = t.wrapT = T.RepeatWrapping;
-        if (o.repeat) t.repeat.set(o.repeat[0], o.repeat[1]);
+        nMap.wrapS = nMap.wrapT = rMap.wrapS = rMap.wrapT = T.RepeatWrapping;
+        if (o.repeat) {
+          t.repeat.set(o.repeat[0], o.repeat[1]);
+          nMap.repeat.set(o.repeat[0], o.repeat[1]);
+          rMap.repeat.set(o.repeat[0], o.repeat[1]);
+        }
+        pbrSeq++; pbrBank[pbrSeq] = { normalMap: nMap, roughnessMap: rMap, normalScale: new T.Vector2(0.55, 0.55) };
+        t.userData = t.userData || {}; t.userData._pbrId = pbrSeq;
         return t;
       }
 
@@ -300,8 +402,8 @@
           var a = row * cols, b = a + SW, mx = (N.getX(a) + N.getX(b)) / 2, my = (N.getY(a) + N.getY(b)) / 2, mz = (N.getZ(a) + N.getZ(b)) / 2, ml = Math.hypot(mx, my, mz) || 1;
           N.setXYZ(a, mx / ml, my / ml, mz / ml); N.setXYZ(b, mx / ml, my / ml, mz / ml);
         }
-        var skinMat = stone || mat({ map: skinTexture({ skin: skin, shade: shade, light: light, blush: blush, lip: lip, age: age, stubble: o.stubble, kohl: o.kohl, seed: o.seed }), emissive: mixHex(blush, 0x000000, 0.55), emissiveIntensity: 0.22 }, 0xffd2a8, 0.32);
-        var plainMat = stone || mat({ color: mixHex(mixHex(skin, shade, 0.55), blush, 0.15), emissive: mixHex(blush, 0x000000, 0.6), emissiveIntensity: 0.2 }, 0xffd2a8, 0.28);
+        var skinMat = stone || mat({ map: skinTexture({ skin: skin, shade: shade, light: light, blush: blush, lip: lip, age: age, stubble: o.stubble, kohl: o.kohl, seed: o.seed }), normalMap: skinNormalTexture({ age: age, seed: o.seed }), normalScale: new T.Vector2(0.28, 0.28), roughness: 0.64, metalness: 0.02, emissive: mixHex(blush, 0x000000, 0.55), emissiveIntensity: 0.16 }, 0xffd2a8, 0.32);
+        var plainMat = stone || mat({ color: mixHex(mixHex(skin, shade, 0.55), blush, 0.15), roughness: 0.68, metalness: 0.02, emissive: mixHex(blush, 0x000000, 0.6), emissiveIntensity: 0.14 }, 0xffd2a8, 0.28);
         var skull = new T.Mesh(geo, skinMat); skull.castShadow = true; skull.receiveShadow = true; if (!stone) skull.userData.live = true; group.add(skull);
         // a point of the face by direction, lifted off the skin
         function point(nx, ny, lift, out) {
@@ -312,10 +414,11 @@
         }
         var rig = { group: group, skull: skull, eyes: [], jaw: null, mouth: null, point: point, sculpt: S, skinMat: skinMat, plainMat: plainMat, size: size, stone: !!stone };
 
-        // ---- eyes: a ball that turns in its socket, an upper lid with lashes that closes over it, a lower lid
+        // ---- eyes: a glossy cornea over painted iris, upper lid with lashes, lower lid
         var ER = 0.2;
-        var eyeMat = stone || new T.MeshBasicMaterial({ map: eyeTexture(o.iris == null ? 0x5f86b4 : o.iris, o.seed) });
-        var lashMat = stone || new T.MeshBasicMaterial({ color: o.lash == null ? 0x1e120e : o.lash });
+        var eyeTex = stone ? null : eyeTexture(o.iris == null ? 0x5f86b4 : o.iris, o.seed);
+        var eyeMat = stone || new T.MeshPhysicalMaterial({ map: eyeTex, roughness: 0.06, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.3, emissive: 0xffffff, emissiveMap: eyeTex, emissiveIntensity: 0.18 });
+        var lashMat = stone || new T.MeshStandardMaterial({ color: o.lash == null ? 0x1e120e : o.lash, roughness: 0.72, metalness: 0.02 });
         var browMat = stone || mat({ map: hairTex((o.brow && o.brow.color) == null ? 0x4a3020 : o.brow.color, { seed: 5, repeat: [1, 1] }) }, 0xffffff, 0.3);
         [-1, 1].forEach(function (sd) {
           var c = point(sd * 0.37, 0.11, 0); c.z += 0.14;

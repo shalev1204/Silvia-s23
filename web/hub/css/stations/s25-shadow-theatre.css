@@ -43,8 +43,15 @@
 #modal-shadow-theatre .shadow-lines li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px; font-family: Georgia, serif; font-style: italic; font-size: 0.86rem; line-height: 1.35; transition: color 0.25s ease; }
 #modal-shadow-theatre .shadow-lines li.is-ok { color: #2f5a1e; }
 #modal-shadow-theatre .shadow-tick { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-style: normal; font-size: 0.72rem; color: #8a6a3a; border: 1px solid rgba(90, 58, 24, 0.4); }
-#modal-shadow-theatre .shadow-tick.is-ok { color: #fff; background: #4a7a2e; border-color: #2f5a1e; animation: shadow-tick 0.35s ease; }
-@keyframes shadow-tick { 0% { transform: scale(0.4); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+#modal-shadow-theatre .shadow-tick.is-ok { color: #fff; background: #4a7a2e; border-color: #2f5a1e; }
+/* the ticks come only when the whole scene locks: the four lines pop one after another, each with a short glow along its words */
+#modal-shadow-theatre .shadow-tick.is-new { animation: shadow-tick 0.42s ease both; }
+#modal-shadow-theatre .shadow-lines li:has(.shadow-tick.is-new) span { animation: shadow-line 0.9s ease both; }
+#modal-shadow-theatre .shadow-lines li:nth-child(2) .shadow-tick.is-new, #modal-shadow-theatre .shadow-lines li:nth-child(2):has(.shadow-tick.is-new) span { animation-delay: 0.14s; }
+#modal-shadow-theatre .shadow-lines li:nth-child(3) .shadow-tick.is-new, #modal-shadow-theatre .shadow-lines li:nth-child(3):has(.shadow-tick.is-new) span { animation-delay: 0.28s; }
+#modal-shadow-theatre .shadow-lines li:nth-child(4) .shadow-tick.is-new, #modal-shadow-theatre .shadow-lines li:nth-child(4):has(.shadow-tick.is-new) span { animation-delay: 0.42s; }
+@keyframes shadow-tick { 0% { transform: scale(0.4); box-shadow: 0 0 0 0 rgba(74, 122, 46, 0.6); } 70% { transform: scale(1.25); box-shadow: 0 0 0 6px rgba(74, 122, 46, 0); } 100% { transform: scale(1); } }
+@keyframes shadow-line { 0% { background: rgba(255, 236, 170, 0); } 25% { background: rgba(255, 236, 170, 0.75); } 100% { background: rgba(255, 236, 170, 0); } }
 #modal-shadow-theatre .shadow-sketch { width: 78px; height: auto; opacity: 0.85; }
 #modal-shadow-theatre .shadow-book-done, #modal-shadow-theatre .shadow-book-end { margin-top: 6px; text-align: center; font-family: 'Cinzel', serif; font-size: 0.8rem; color: #8a4a10; letter-spacing: 0.06em; }
 
@@ -88,7 +95,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #modal-shadow-theatre .shadow-chip, #modal-shadow-theatre .shadow-slot, #modal-shadow-theatre .shadow-lines li { transition: none; }
-  #modal-shadow-theatre .shadow-tick.is-ok, #modal-shadow-theatre .shadow-slot.is-on, #modal-shadow-theatre #shadow-word-input.is-shake { animation: none; }
+  #modal-shadow-theatre .shadow-tick.is-new, #modal-shadow-theatre .shadow-lines li span, #modal-shadow-theatre .shadow-slot.is-on, #modal-shadow-theatre #shadow-word-input.is-shake { animation: none; }
 }
 /* the reward's drawing keeps its own shape (the shared .rw-map svg rule makes plans square), and its card is as tall as what it holds */
 .shadow-reward .rw-map svg.shadow-rw-scenes { height: auto; aspect-ratio: 170 / 124; }

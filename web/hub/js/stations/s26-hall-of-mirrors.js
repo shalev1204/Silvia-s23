@@ -139,6 +139,8 @@
       const eastHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's26-east', station: 'Station 26', title: 'the east half of the hall', group: 'stage',
         anchor: el.eastFeedback, solved: isDone, active: axisOpen,
+        // the third note is the fold of the page: the little plan in the corner folds itself once, with her
+        onLevel: (n) => { if (n >= 3) setTimeout(() => foldPlan('hint'), 900); },
         texts: [
           'The raiders took the lanterns of the east half: here no shadow walks ahead of Hermes. But the man in the glass walked part of the way before him. Follow where he went.',
           'Aurelia, softly: “They did not build two halves. They built one, and let the glass build the other.” The little plan in the corner keeps the trail of every pace Hermes took in the west half.',
@@ -151,16 +153,27 @@
       // ---- The state of the walk ----
       let pos = GATE.slice(), paces = 0, trail = [GATE.slice()], lit = 0, facing = 'E';
       let busyUntil = 0, queued = null, replaying = false, popeSeen = false, resetting = false;
+      // the fold of the little plan: paces off the path in the east half this visit, the offer (once a session), the fold shown
+      let offEast = 0, foldOffered = false, foldShown = false, folding = false;
       const onRoute = () => trail.length <= ROUTE.length && trail.every((p, i) => same(p, ROUTE[i]));
       const best = () => Math.min(PACES - 1, num(KEYS.best));
       function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
-      function feedbackTo(node, text, kind) {
+      function feedbackTo(node, text, kind, quiet) {
         if (!node) return;
+        // the scene says it in a subtitle: the panel keeps it, the scene shows it once. A line written aloud clears a mark left
+        // by a quiet one the panel never saw change (the same text twice), so it cannot silence the next real notice
+        if (quiet) node.dataset.calmQuiet = '1'; else delete node.dataset.calmQuiet;
         node.textContent = text;
         node.classList.toggle('is-error', kind === 'error');
         node.classList.toggle('is-ok', kind === 'ok');
       }
       const feedback = (t, k) => feedbackTo(axisOpen() ? el.eastFeedback : el.westFeedback, t, k);
+      // a notice over the scene speaks of the moment it was written ("Glass…", "Here the paces you know end. Pace 10…"): when
+      // Hermes takes his next pace it is old news, so it goes (calm-panel.js keeps every line in the panel's notes)
+      function hushNotice() {
+        const n = el.stage && el.stage.querySelector('.calm-toast.is-on');
+        if (n) n.classList.remove('is-on');
+      }
 
       // What the glass shows round Hermes, in words (the same as the hall shows; nothing more)
       function around() {
@@ -204,7 +217,7 @@
       const HOLD_MS = 240;                      // shorter than this is a tap (a step, as before); longer is a look
       const look = { d: null, want: 0, pre: false, by: '', L: 0, v: 0, held: 0, answer: 0, run: 0, lit: false, flare: 0, at: '', spark: 0, gaze: false };
       const lookKind = (d) => { const k = edge(pos, add(pos, DIRS[d])); return isGlass(k) ? 'glass' : (isWay(k) || k === 'dark') ? 'open' : 'stone'; };
-      const canLook = () => !!W && canAct() && view.phase === 'walk' && !same(pos, DOOR);
+      const canLook = () => !!W && canAct() && playing(view.phase) && !same(pos, DOOR);
       const gestureSeen = () => get(KEYS.gesture) === 'seen';
       // how far the light runs when nothing gives it back: to the end of the straight corridor, three bays at most
       function lookRun(d) {
@@ -289,7 +302,9 @@
         if (!DIRS[dir] || isDone()) return false;
         if (!(opts && opts.replay) && !canAct()) return false;
         const now = performance.now();
-        if (!instant && now < busyUntil - 120) { queued = dir; return false; }
+        // a key pressed just before he lands is kept for him; one pressed during a long beat (the axis) is let go, so he never
+        // takes a step by himself seconds later
+        if (!instant && now < busyUntil - 120) { queued = busyUntil - now < 800 ? dir : null; return false; }
         const to = add(pos, DIRS[dir]), k = edge(pos, to);
         facing = dir;
         if (!(opts && opts.replay)) ghostHide();
@@ -316,7 +331,8 @@
           return false;
         }
         // a pace
-        const from = pos;
+        const from = pos, wasOn = onRoute();
+        hushNotice();
         pos = to;
         paces += 1;
         trail.push(to.slice());
@@ -328,9 +344,25 @@
           if (westHalf(to) && paces > lit) { lit = paces; sceneLantern(paces); }
         }
         if (!(opts && opts.replay)) feedback('', '');
+        // the first pace off the true path in the west half: the lantern of the bay stays dark, and the hall says so softly
+        // (a guttering note and a line kept in the panel, not over the scene: the dark lantern is the sign)
+        if (wasOn && !onRoute() && westHalf(to) && !(opts && opts.replay)) {
+          cue('dusk', { v: 0.1 });
+          sceneSnuff(from);
+          feedbackTo(el.westFeedback, 'No lantern lights behind him in this bay: he has left the true path.', '', true);
+        }
+        // paces off the true path in the east half: after three, once, Aurelia offers to fold the little plan (it is not played)
+        if (!(opts && opts.replay) && !westHalf(to) && !same(to, DOOR) && !onRoute() && axisOpen()) {
+          offEast += 1;
+          if (offEast >= 3 && !foldOffered && EH_().level() < 3 && paces < PACES) {
+            foldOffered = true;
+            feedbackTo(el.eastFeedback, 'Aurelia holds out the little plan of the hall: “Shall I fold it along the silver axis for you?”', '');
+          }
+        }
         if (same(to, DOOR)) { completeStation(); return true; }
-        if (to[0] === AXIS && !axisOpen()) reachAxis();
-        else if (to[0] >= AXIS && !popeSeen && !(opts && opts.replay)) popeWalk();
+        // on the twentieth pace the count is spent: the axis opens all the same, but no beat plays over his walk back to the gate
+        if (to[0] === AXIS && !axisOpen()) { if (paces < PACES) reachAxis(); else set(KEYS.axis, 'true'); }
+        else if (to[0] >= AXIS && !popeSeen && paces < PACES && !(opts && opts.replay)) popeWalk();
         if (paces >= PACES) countFailed();
         render();
         return true;
@@ -342,7 +374,10 @@
       function reachAxis() {
         set(KEYS.axis, 'true');
         cue('reveal', { v: 0.25 });
-        feedbackTo(el.westFeedback, 'The silver axis. The west half is behind him, every pace of it right.', 'ok');
+        // the panel keeps the line, but it is not shown over the scene: the beat has its own (sceneAxis), and two would cover Hermes
+        // (he can reach it the long way round, with paces spent in a corner: then the line says so, kindly, and the count holds)
+        feedbackTo(el.westFeedback, onRoute() ? 'The silver axis. The west half is behind him, every pace of it right.'
+          : 'The silver axis, in ' + paces + ' paces where ten would do: the count will run out before the chamber. The lanterns that stayed dark show where.', onRoute() ? 'ok' : '', true);
         say("I am on the silver axis, Silvia, the line down the middle of your page. Beyond it the hall is dark: the stands are bare, every lantern gone. I saw who took them. Not in the corridor: in the glass. Two of the Ashes, walking away with our light.");
         sceneAxis();
         render();
@@ -420,7 +455,8 @@
         set(KEYS.done, 'true');
         if (typeof window.addRelicToInventory === 'function') { window.addRelicToInventory('mirror_fragment_7'); window.addRelicToInventory('feather_twin'); }
         if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
-        feedbackTo(el.eastFeedback, 'The twentieth pace, and the threshold of the chamber under his boots.', 'ok');
+        // the scene says it (the closing film, or the line under the chamber): the panel keeps it, the scene does not say it twice
+        feedbackTo(el.eastFeedback, 'The twentieth pace, and the threshold of the chamber under his boots.', 'ok', modal.style.display !== 'none');
         if (window.EclipseNotebook && window.EclipseNotebook.clue) { try { window.EclipseNotebook.clue('reflection'); } catch (e) {} }
         applyVictory();
         say("Twenty paces, Silvia, and the twentieth on the threshold. There is a feather lying across it, gold, the twin of yours. Someone left it here for us. The man in the glass, I think, though I never once saw his face. In the chamber, on a stone pedestal, Fragment VII: a roof of green copper under snow. And in the mirror behind it, for a moment, a woman in grey drew one straight line on the glass. When I turned round, there was nobody.");
@@ -580,6 +616,71 @@
         if (el.plan) el.plan.setAttribute('aria-label', 'The plan of the hall, as on the page. ' + readout());
       }
 
+      // ---- Hint 3 of the east half, acted out: the little plan folds along the silver axis, and the trail of the west half
+      // (the paces of this count there, or else the right paces she knows) lands mirrored on the east. It says what the third
+      // note says ("fold the page and look at what falls on top of what"), on her own trail, and nothing more ----
+      let foldBtn = null, foldGhost = null, foldRaf = 0;
+      function foldTrail() {
+        const pts = [];
+        for (let i = 1; i < trail.length; i++) { const p = trail[i]; if (!inGrid(p) || !westHalf(p)) break; pts.push(p); }
+        if (pts.length >= 2) return pts;
+        return ROUTE.slice(1, best() + 1).filter((p) => inGrid(p) && westHalf(p));
+      }
+      function foldClear() {
+        cancelAnimationFrame(foldRaf); folding = false; foldShown = false;
+        if (el.plan) el.plan.querySelectorAll('.mirrors-plan-fold, .mirrors-plan-ghost').forEach((n) => n.remove());
+        foldGhost = null;
+        const box = el.plan && el.plan.closest('.mirrors3d-map'); if (box) box.classList.remove('is-folding');
+      }
+      function foldPlan(why) {
+        if (!el.plan || !planDrawn || folding || modal.style.display === 'none' || isDone() || !axisOpen()) return false;
+        foldClear();
+        folding = true;
+        const pts = foldTrail(), ax = AXIS * PX;
+        const segs = (list, cls) => list.map(([a, b]) => segOf(a, b, 'class="' + cls + '"')).join('');
+        // the half that turns over: paper, the west partitions, the west trail, and a shade that deepens as it stands on edge
+        const g = mk('g', { class: 'mirrors-plan-fold' }, el.plan);
+        const flap = mk('g', { class: 'mirrors-plan-flap' }, g);
+        mk('rect', { x: -5, y: -5, width: ax + 5, height: ROWS * PX + 10, class: 'mirrors-plan-flap-paper' }, flap);
+        flap.insertAdjacentHTML('beforeend', segs(STONE_W, 'mirrors-plan-stone') + segs(PAPER_GLASS_W, 'mirrors-plan-glass'));
+        if (pts.length >= 2) mk('path', { d: planPath(pts), class: 'mirrors-plan-flap-trail' }, flap);
+        const shade = mk('rect', { x: -5, y: -5, width: ax + 5, height: ROWS * PX + 10, class: 'mirrors-plan-flap-shade', opacity: 0 }, flap);
+        // what stays: the west trail, mirrored onto the east half, under the trail of this count
+        const land = () => {
+          if (pts.length >= 2) {
+            foldGhost = mk('path', { d: planPath(pts.map(fold)), class: 'mirrors-plan-ghost' }, null);
+            el.plan.insertBefore(foldGhost, planTrail || null);
+          }
+          foldShown = true;
+        };
+        const box = el.plan.closest('.mirrors3d-map');
+        cue('whoosh', { dur: 0.6, v: 0.06 });
+        if (why === 'hint' || why === 'ask') subtitle('Aurelia folds the little plan along the silver axis, and the west half falls on the east.', 4.5, 'act');
+        if (reduced()) { g.remove(); land(); folding = false; render(); return true; }
+        if (box) box.classList.add('is-folding');
+        const T0 = performance.now(), TURN = 1100, FADE = 500;
+        let landed = false;
+        const tick = (now) => {
+          const u = clamp((now - T0) / TURN, 0, 1), e = ease(u), sx = Math.cos(Math.PI * e);
+          flap.setAttribute('transform', 'translate(' + ax + ' 0) scale(' + sx.toFixed(4) + ' 1) translate(' + (-ax) + ' 0)');
+          shade.setAttribute('opacity', (0.55 * Math.sin(Math.PI * e)).toFixed(3));
+          if (u >= 1 && !landed) { landed = true; land(); cue('tick', { f: 1600, v: 0.05 }); }
+          if (landed) {
+            const f = clamp((now - T0 - TURN) / FADE, 0, 1);
+            g.setAttribute('opacity', (1 - f).toFixed(3));
+            if (f >= 1) {
+              g.remove(); folding = false;
+              setTimeout(() => { if (box) box.classList.remove('is-folding'); }, 900);
+              render(); return;
+            }
+          }
+          foldRaf = requestAnimationFrame(tick);
+        };
+        foldRaf = requestAnimationFrame(tick);
+        render();
+        return true;
+      }
+
       function render() {
         const done = isDone(), axis = axisOpen();
         WH_().refresh(); EH_().refresh();
@@ -591,6 +692,12 @@
         [el.replay, el.replayEast].forEach((b) => { if (!b) return; b.hidden = done || n < 1; b.disabled = replaying || resetting; b.textContent = '👣 Walk the ' + n + ' pace' + (n === 1 ? '' : 's') + ' you know'; });
         [el.toGate, el.toGateEast].forEach((b) => { if (!b) return; b.hidden = done || same(pos, GATE); b.disabled = replaying || resetting; });
         if (el.compass) el.compass.hidden = done || !axis || !(window.RelicUse && window.RelicUse.has && window.RelicUse.has('surveyor_compass'));
+        if (foldBtn) {
+          foldBtn.hidden = done || !axis || !(EH_().level() >= 3 || foldOffered);
+          foldBtn.disabled = folding;
+          foldBtn.textContent = foldShown ? '🗺 Fold the little plan again' : '🗺 Fold the little plan';
+          foldBtn.classList.toggle('is-offer', foldOffered && !foldShown && EH_().level() < 3);
+        }
         if (el.hint) {
           const hint = done ? '' : !axis && WH_().level() >= 2 ? '✦ Aurelia: the lanterns are behind you, never ahead. Let your shadow go first.'
             : axis && EH_().level() >= 2 ? '✦ Aurelia: they built one half, and the glass built the other.' : '';
@@ -620,9 +727,22 @@
       const CH_X = 12.0, CH_D = 2.5, CH_Z = wz(3);          // the inner chamber: its doorway on x = 12, its mirror on the east wall
       const MIRROR_X = CH_X + CH_D;
       // where Hermes stands in a bay (the gate and the chamber are not bays of the grid)
-      const worldOf = (p) => same(p, DOOR) ? [CH_X + 0.55, CH_Z] : same(p, GATE) ? [wx(-1) + 0.25, wz(2)] : [wx(p[0]), wz(p[1])];
+      const worldOf = (p) => same(p, DOOR) ? [CH_X + 0.55, CH_Z - 0.5] : same(p, GATE) ? [wx(-1) + 0.25, wz(2)] : [wx(p[0]), wz(p[1])];
       let W = null, raf = 0, lastT = 0, cine = null, howtoPage = 0;
-      const view = { snapNext: true, phase: '', film: '', walk: null, bump: null, axisT: 0, popeT: 0, winT: 0, speakerT: 0, endTimers: [], hover: null };
+      const view = { snapNext: true, phase: '', film: '', walk: null, bump: null, axisT: 0, popeT: 0, winT: 0, speakerT: 0, blinkT: 0, snuffT: 0, endTimers: [], hover: null, filmBay: null, filmFace: null };
+      // for one shot of the opening film Hermes stands two bays in, facing the first pane of the hall, so his twin is seen in it
+      // (the game's own place, the West gate, is not touched; he is back there when the film ends)
+      const FILM_BAY = [1, 2];
+      function filmPlace(bay, face) {
+        const was = view.filmBay;
+        if ((!bay && !was) || (bay && was && same(bay, was))) return;
+        view.filmBay = bay ? bay.slice() : null; view.filmFace = bay ? face : null;
+        if (!W || !W.hermes) return;
+        const w = worldOf(bay || pos), d = DIRS[view.filmFace || facing];
+        view.walk = null; view.bump = null;
+        W.hermes.position.set(w[0], 0.02, w[1]); W.hermes.rotation.y = faceYaw(d[0], d[1]); W.hermes.updateMatrixWorld(true);
+        if (!bay) W.cam.p = null;      // back in the game: a cut, under the film's last fade
+      }
 
       function buildWorld() {
         const T = window.THREE;
@@ -639,7 +759,8 @@
         const scene = new T.Scene();
         scene.background = new T.Color(0x07060b);
         scene.fog = new T.Fog(0x07060b, 17, 36);
-        const camera = new T.PerspectiveCamera(42, 16 / 10, 0.05, 120);
+        // the near plane sits at 0.15 (not 0.05): the depth then holds a floor 2 cm from the ground under it without striping
+        const camera = new T.PerspectiveCamera(42, 16 / 10, 0.15, 120);
         const paint = SC.paint();
         const glowTex = P.canvasTex(64, 64, (g, w) => {
           const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
@@ -675,7 +796,8 @@
         const spot = new T.SpotLight(0xffd8a0, 0, 11, 0.85, 0.7, 1.1);
         spot.castShadow = true;
         spot.shadow.mapSize.set(lowPower ? 512 : 1024, lowPower ? 512 : 1024);
-        spot.shadow.camera.near = 0.2; spot.shadow.camera.far = 11; spot.shadow.bias = -0.0008;
+        // the bias along the normal keeps the marble from striping under the lantern's low light (shadow acne)
+        spot.shadow.camera.near = 0.2; spot.shadow.camera.far = 11; spot.shadow.bias = -0.0005; spot.shadow.normalBias = 0.045;
         scene.add(spot); scene.add(spot.target);
         const chamberLight = new T.PointLight(0xfff0cc, 1.1, 5, 1.5);
         chamberLight.position.set(CH_X + 1.4, 2.1, CH_Z); scene.add(chamberLight);
@@ -735,7 +857,8 @@
           sign.rotation.x = -Math.PI / 2; sign.position.set(CH_X + 1.35, 0.006, CH_Z); scene.add(sign);
         }
         const outer = new T.Mesh(new T.PlaneGeometry(80, 60), paint({ color: 0x100e14 }));
-        outer.rotation.x = -Math.PI / 2; outer.position.y = -0.02; outer.receiveShadow = true; scene.add(outer);
+        // well below the floor, so the two never fight for a pixel
+        outer.rotation.x = -Math.PI / 2; outer.position.y = -0.12; outer.receiveShadow = true; scene.add(outer);
 
         // ---- Materials of the walls ----
         const mas = SC.tex.masonry(26, 4, 2);
@@ -859,9 +982,11 @@
 
         // ---- The black glass by the East door: a tall stone of obsidian in bay (10,3), giving back no candle ----
         const obsidian = new T.MeshStandardMaterial({ color: 0x07060c, metalness: 0.6, roughness: 0.08, envMap: env, envMapIntensity: 0.55, emissive: 0x08040e });
-        const darkStoneMesh = solid(new T.CylinderGeometry(0.32, 0.5, 2.15, 6, 1), obsidian, wx(DARK[0]), 1.075, wz(DARK[1]));
-        darkStoneMesh.rotation.y = 0.3;
-        const darkTip = solid(new T.ConeGeometry(0.32, 0.42, 6), obsidian, wx(DARK[0]), 2.36, wz(DARK[1])); darkTip.rotation.y = 0.3;
+        // (in a group standing on the floor, so it sinks with the partitions when it stands between the camera and Hermes)
+        const darkGroup = new T.Group(); darkGroup.position.set(wx(DARK[0]), 0, wz(DARK[1])); darkGroup.rotation.y = 0.3; scene.add(darkGroup);
+        solid(new T.CylinderGeometry(0.32, 0.5, 2.15, 6, 1), obsidian, 0, 1.075, 0, darkGroup);
+        solid(new T.ConeGeometry(0.32, 0.42, 6), obsidian, 0, 2.36, 0, darkGroup);
+        darkGroup.userData.h = 1;
 
         // ---- The lantern stands of the west half: one in every bay Hermes can reach there; each lights as he walks the true path ----
         const standGeo = merge([
@@ -920,7 +1045,15 @@
           g.restore();
           g.strokeStyle = '#eef2f8'; g.lineWidth = 6; g.beginPath(); shardPts.forEach((p, i) => (i ? g.lineTo(X(p), Y(p)) : g.moveTo(X(p), Y(p)))); g.closePath(); g.stroke();
         });
+        // the fragment itself (the picture of the satchel: the shard cut from the mirror's own photograph); the drawing above
+        // stands in until it has loaded, or if it never does
         const shard = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({ map: shardTex, transparent: true, alphaTest: 0.05, side: T.DoubleSide }));
+        const itemTex = (file, done) => {
+          try {
+            new T.TextureLoader().load('./assets/items/' + file, (t) => { t.encoding = T.sRGBEncoding; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); done(t); });
+          } catch (e) {}
+        };
+        itemTex('item_mirror_fragment_7.png', (t) => { shard.material.map = t; shard.material.alphaTest = 0.35; shard.material.needsUpdate = true; shard.scale.set(1.15, 1.15, 1); });
         shard.position.set(0, 1.42, 0); ped.add(shard);
         const shardGlow = glow(0xbfe0ff, 0.45); shardGlow.scale.set(1.2, 1.2, 1); shardGlow.position.set(0, 1.42, 0); ped.add(shardGlow);
         // the great mirror of the chamber, where the Mirror Speaker is seen, and only there
@@ -931,11 +1064,16 @@
           [new T.BoxGeometry(0.12, 2.4, 0.12), -0.85, 1.3, 0], [new T.BoxGeometry(0.12, 2.4, 0.12), 0.85, 1.3, 0],
           [new T.SphereGeometry(0.11, 12, 8), 0, 2.62, 0]
         ]), gilt, MIRROR_X - 0.04, 0, CH_Z); bigFrame.rotation.y = -Math.PI / 2;
-        solid(new T.BoxGeometry(0.26, WH, S + 0.3), stoneMat, MIRROR_X + 0.16, WH / 2, CH_Z);
+        // behind the glass, a shallow niche of the same stone: room enough for the woman in grey to stand in the mirror
+        // (she is clipped to the pane, so only what the glass frames of her is ever seen)
+        solid(new T.BoxGeometry(0.26, WH, S + 0.3), stoneMat, MIRROR_X + 1.45, WH / 2, CH_Z);
+        [-1, 1].forEach((k) => solid(new T.BoxGeometry(1.32, WH, 0.2), stoneMat, MIRROR_X + 0.72, WH / 2, CH_Z + k * (S / 2 + 0.05)));
         const lineMat = new T.MeshBasicMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
         const speakerLine = new T.Mesh(new T.BoxGeometry(0.01, 0.014, 1), lineMat);
         speakerLine.position.set(MIRROR_X - 0.07, 1.62, CH_Z); speakerLine.scale.z = 0.001; scene.add(speakerLine);
         // the golden feather, across the threshold
+        // the feather is the picture of the satchel laid flat on the stone (item_feather_twin.png), so the one she sees on the
+        // threshold is the one she carries away; a small drawn vane stands in until it has loaded
         const featherMat = paint({ color: 0xd8a640, metalness: 0.7, roughness: 0.3, emissive: 0x3a2404, side: T.DoubleSide }, 0xfff0b0, 0.5);
         const vane = new T.Shape();
         vane.moveTo(0, 0); vane.bezierCurveTo(0.07, 0.12, 0.08, 0.36, 0.015, 0.58); vane.bezierCurveTo(-0.04, 0.4, -0.06, 0.15, 0, 0);
@@ -943,6 +1081,11 @@
         const vaneMesh = new T.Mesh(new T.ShapeGeometry(vane, 16), featherMat); vaneMesh.rotation.x = -Math.PI / 2; vaneMesh.position.y = 0.012; feather.add(vaneMesh);
         const quill = new T.Mesh(new T.CylinderGeometry(0.005, 0.008, 0.7, 6), featherMat); quill.rotation.z = Math.PI / 2; quill.rotation.y = Math.PI / 2; quill.position.set(0.008, 0.014, -0.24); feather.add(quill);
         const featherGlow = glow(0xffd27a, 0.5); featherGlow.scale.set(0.9, 0.9, 1); featherGlow.position.set(0, 0.12, -0.25); feather.add(featherGlow);
+        itemTex('item_feather_twin.png', (t) => {
+          const flat = new T.Mesh(new T.PlaneGeometry(0.78, 0.78), new T.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3, side: T.DoubleSide, color: 0xe8dcc8, polygonOffset: true, polygonOffsetFactor: -3 }));
+          flat.rotation.x = -Math.PI / 2; flat.rotation.z = 0.5; flat.position.set(0, 0.018, -0.25);
+          vaneMesh.visible = false; quill.visible = false; feather.add(flat);
+        });
         feather.position.set(CH_X - 0.05, 0, CH_Z + 0.45); feather.rotation.y = 1.2; feather.visible = false; scene.add(feather);
 
         // ---- Hermes with his lantern, and Aurelia in the West gate with her lamp ----
@@ -1024,29 +1167,49 @@
             raiders.push(r);
           } catch (e) {}
         });
-        // Pope-E: a reflection, seen from behind, walking a stretch of the true path ahead of Hermes; he never turns
+        // Pope-E, seen from behind, walking a stretch of the true path ahead of Hermes; he never turns. Nothing of him walks the
+        // corridor: the figure that walks it (pope) is never drawn. He is seen only IN THE GLASS, in the panes nearest him, like
+        // Hermes's twins: a copy of him cut to each pane (mirrored in it when he stands on the eye's side of the pane, seen in it
+        // when he stands behind). Three copies at most, so the beat costs little.
         let pope = null;
+        const popeImgs = [];
         try {
           pope = SC.chars.raider(paint, { seed: 91, scale: 1.08, robe: 0x1c1a24, wrap: 0x101016, sash: 0x2a2a36 });
           pope.traverse((o) => {
             if (o.isGroup && Math.abs(o.position.x + 0.235) < 0.002 && Math.abs(o.position.y - 1.0) < 0.002) o.visible = false;   // no sword on him
-            if (o.material) o.material = cloneMat(o.material, null, 0.55);
             o.castShadow = false; o.frustumCulled = false;
           });
-          const sheen = glow(0xc8d8ff, 0.35); sheen.scale.set(1.6, 2.4, 1); sheen.position.set(0, 1.1, 0.15); pope.add(sheen);
           pope.visible = false; scene.add(pope);
+          const psrc = []; pope.traverse((o) => psrc.push(o));
+          [0, 1, 2].forEach(() => {
+            const planes = newPlanes();
+            const root = pope.clone(true);
+            const nodes = []; root.traverse((o) => nodes.push(o));
+            nodes.forEach((o, i) => { o.visible = psrc[i].visible; if (o.material) { o.material = cloneMat(o.material, planes, 0.9); if (o.material.emissive) o.material.emissive.set(0x2c3656); } o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; });
+            const sheen = glow(0xc8d8ff, 0.3); sheen.material.clippingPlanes = planes; sheen.scale.set(1.5, 2.3, 1); sheen.position.set(0, 1.1, 0.15); root.add(sheen);
+            root.matrixAutoUpdate = false; root.visible = false; root.renderOrder = 1;
+            scene.add(root);
+            popeImgs.push({ root, nodes, src: psrc, planes, R: new T.Matrix4(), sheen });
+          });
         } catch (e) { pope = null; }
         // the Mirror Speaker: in grey, behind the glass of the chamber; nothing of her stands in the room
         const speakerPlanes = newPlanes();
         const speaker = new T.Group();
         {
-          const grey = cloneMat(paint({ color: 0x8e8e98 }, 0xe8ecf8, 0.4), speakerPlanes);
-          const pale = cloneMat(paint({ color: 0xc8c0bc }, 0xffffff, 0.3), speakerPlanes);
+          // she stands two steps from the chamber's lamp, behind tinted glass: dark cool greys and a soft rim, so under the
+          // bloom her dress, her face and her hair read as three tones and never as one white shape
+          // (the colours are set after the clone, which would lift them toward silver: the lamp two steps away does that already)
+          const grey = cloneMat(paint({ color: 0x262a38 }, 0x9fb2dc, 0.07), speakerPlanes); grey.color.set(0x1d212d);
+          const pale = cloneMat(paint({ color: 0x7a6e6a }, 0xc8d4ec, 0.06), speakerPlanes); pale.color.set(0x4a3e3a);
+          const dark = cloneMat(paint({ color: 0x15161e }, 0x8090b8, 0.05), speakerPlanes); dark.color.set(0x0b0b10);
           const dress = new T.Mesh(new T.LatheGeometry([[0.02, 0], [0.36, 0.02], [0.3, 0.35], [0.21, 0.8], [0.13, 1.02], [0.15, 1.22], [0.13, 1.36], [0.05, 1.44]].map((p) => new T.Vector2(p[0], p[1])), 28), grey);
           speaker.add(dress);
+          const collar = new T.Mesh(new T.TorusGeometry(0.115, 0.018, 6, 20), pale); collar.rotation.x = Math.PI / 2; collar.position.y = 1.4; speaker.add(collar);
           const head = new T.Mesh(new T.SphereGeometry(0.1, 16, 12), pale); head.position.y = 1.56; speaker.add(head);
-          const hair = new T.Mesh(new T.SphereGeometry(0.105, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), grey); hair.position.y = 1.575; speaker.add(hair);
-          const bun = new T.Mesh(new T.SphereGeometry(0.055, 10, 8), grey); bun.position.set(0.08, 1.62, 0); speaker.add(bun);
+          [-1, 1].forEach((k) => { const eye = new T.Mesh(new T.SphereGeometry(0.013, 8, 6), dark); eye.position.set(k * 0.036, 1.565, -0.092); speaker.add(eye); });
+          // the hair is drawn back from the brow (front is -z), so the face shows under it
+          const hair = new T.Mesh(new T.SphereGeometry(0.106, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.46), dark); hair.position.set(0, 1.575, 0.012); speaker.add(hair);
+          const bun = new T.Mesh(new T.SphereGeometry(0.055, 10, 8), dark); bun.position.set(0.08, 1.62, 0); speaker.add(bun);
           const arm = new T.Group(); arm.position.set(-0.05, 1.36, -0.15); speaker.add(arm);
           const fore = new T.Mesh(new T.CylinderGeometry(0.03, 0.022, 0.6, 8).translate(0, -0.3, 0), grey); arm.add(fore);
           arm.rotation.set(0, 0, -1.35);
@@ -1108,7 +1271,7 @@
 
         return {
           T, renderer, scene, camera, lowPower, insts, allSpecs, specs, stands, standInst, cageInst, pool, spot, hermesLight, lampLight, chamberLight,
-          twins, raiders, raiderPlanes, pope, speaker, speakerPlanes, speakerLine, shard, shardGlow, feather, rings, alcoveAt, env,
+          twins, raiders, raiderPlanes, pope, popeImgs, speaker, speakerPlanes, speakerLine, bigPane, darkGroup, shard, shardGlow, feather, rings, alcoveAt, env,
           H: HM, hermes: HM && HM.hermes, aurelia, fx, dust, dustAcc: 0, air, placeOne, glassMat,
           hemi, key, dimK: 0, look: lookKit, lookBase, armBase, halo,
           cam: { p: null, l: null, dist: 1, tDist: 1 }, v3: new T.Vector3(), v3b: new T.Vector3(), lastDrop: ''
@@ -1172,16 +1335,40 @@
       function cameraPhase(now) {
         if (view.axisT && now - view.axisT < 6200 && !isDone()) return 'glass';
         if (isDone()) return 'chamber';
+        if (popeOn(now)) return 'pope';
         return 'walk';
       }
+      // the man in the glass walks for POPE_DUR seconds and fades in 1.2 more; meanwhile the camera keeps him in the frame
+      const POPE_DUR = 7.2;
+      const popeOn = (now) => !!(view.popeT && W && W.pope && !isDone() && now - view.popeT < (POPE_DUR + 1.2) * 1000);
+      const playing = (ph) => ph === 'walk' || ph === 'pope';
       function shotFor(ph) {
         const h = W.hermes ? W.hermes.position : { x: wx(pos[0]), z: wz(pos[1]) };
         const asp = W.camera.aspect || 1.6, far = asp < 1 ? 1.5 : asp < 1.3 ? 1.2 : 1;
         if (ph === 'glass') {
-          const pz = wz(1) - S / 2;
-          return { p: [h.x + 0.45, 2.75, h.z + 4.0], l: [wx(AXIS) + 0.3, 1.1, pz - 0.7] };
+          // over his shoulder and above him, the walls in front sunk: the pane north of the axis fills the middle of the frame,
+          // with Hermes small at its foot, so the two raiders walking off in it read
+          return { p: [h.x + 0.3, 5.0 * far, h.z + 3.9 * far], l: [h.x + 0.2, 0.9, h.z - 1.5] };
         }
-        if (ph === 'chamber') return { p: [CH_X - 2.6, 3.2, CH_Z + 3.6], l: [CH_X + 0.9, 0.9, CH_Z] };
+        // from above the last bays, a little south, through the arch into the room: Hermes on the left of the doorway (he stands
+        // in its north half), the pedestal and its fragment clear of him, the great mirror behind
+        // (low and near enough that the whole fragment on its pedestal shows under the lintel)
+        // The won hall: from the south-west of the last bay, through the arch, a slow sway (about 26 s a sweep) that keeps the
+        // feather on the threshold, the fragment on its pedestal and the great mirror behind it in the frame, Hermes to one side.
+        // With reduced motion it is the middle of the sweep, held still
+        if (ph === 'chamber') {
+          const nar = asp < 1, mid = asp < 1.3 && !nar;
+          const a = reduced() ? 0 : Math.sin((performance.now() / 1000) * Math.PI * 2 / 26);
+          const b = reduced() ? 0 : Math.sin((performance.now() / 1000) * Math.PI * 2 / 26 + 1.3);
+          const back = nar ? 1.25 : mid ? 0.6 : 0;
+          return { p: [CH_X - 2.1 - back + 0.18 * b, 2.5 + back * 0.4 + 0.1 * b, CH_Z + 1.2 + 0.3 * a], l: [CH_X + 0.6 + 0.12 * a, 0.62, CH_Z + 0.1 - 0.1 * a] };
+        }
+        if (ph === 'pope' && W.pope) {
+          // between Hermes and the man in the glass (on a narrow screen nearer him: the beat is his), so the way he walks reads;
+          // lower than the walk's camera, so the panes of the next row stand between the eye and him, and he is seen in them
+          const k = asp < 1 ? 0.75 : 0.4, x = h.x + (W.pope.position.x - h.x) * k, z = h.z + (W.pope.position.z - h.z) * k;
+          return { p: [x, 4.4 * far, h.z + 5.2 * far], l: [x + 0.3, 0.8, z - 0.4] };
+        }
         return { p: [h.x, 7.4 * far, h.z + 6.4 * far], l: [h.x, 0.35, h.z - 0.5] };
       }
       function placeCamera(dt, now) {
@@ -1195,7 +1382,7 @@
           c.dist += (c.tDist - c.dist) * Math.min(1, dt * 4);
           const s = shotFor(ph);
           p = s.p.slice(); l = s.l.slice();
-          if (ph === 'walk') for (let i = 0; i < 3; i++) p[i] = l[i] + (p[i] - l[i]) * c.dist;
+          if (playing(ph)) for (let i = 0; i < 3; i++) p[i] = l[i] + (p[i] - l[i]) * c.dist;
           if (!reduced()) { const t = now / 1000; p[0] += Math.sin(t * 0.19) * 0.05; p[1] += Math.sin(t * 0.23) * 0.03; }
         }
         if (!c.p || snap) { c.p = p.slice(); c.l = l.slice(); }
@@ -1210,22 +1397,37 @@
       function openingShots() {
         const gx = wx(-1);
         return [
-          { from: { p: [gx - 3.4, 1.7, 0.5], l: [gx + 2, 1.45, 0] }, to: { p: [gx - 1.6, 1.65, 0.25], l: [wx(1), 1.35, 0] }, dur: 5.5, kicker: 'STATION 26', title: 'THE HALL OF MIRRORS', line: 'Beyond the West gate, a hall of stone and silvered glass. Every corridor seems to run on for ever.' },
+          // from the landing, on the north side of Aurelia (she stands at the right of the frame, Hermes in the gate ahead)
+          { from: { p: [gx - 3.6, 2.2, -0.35], l: [gx + 2.2, 1.3, 0.15] }, to: { p: [gx - 2.3, 1.9, -0.3], l: [wx(1), 1.3, 0.1] }, dur: 5.5, kicker: 'STATION 26', title: 'THE HALL OF MIRRORS', line: 'Beyond the West gate, a hall of stone and silvered glass. Every corridor seems to run on for ever.' },
           { from: { p: [-11, 15.5, 11.5], l: [-3, 0, 0] }, to: { p: [5, 15.5, 11.5], l: [5, 0, 0] }, dur: 6, line: 'The Order built it to a plan: twenty Venetian paces from the West gate to the inner chamber, and not one more.' },
-          { from: { p: [gx + 0.4, 1.9, 3.3], l: [wx(0), 1.15, -0.5] }, to: { p: [gx + 1.0, 1.65, 2.5], l: [wx(1), 1.25, -0.7] }, dur: 5.5, line: 'Every pane gives back a second Hermes and a second candle. Only the open ways give back nothing.' }
+          // two bays in (the film stands him there: FILM_BAY), from high in the west of the open bay north of him: his back, and
+          // above his shoulder, in the pane south of him, a second Hermes with a second candle, facing her
+          { from: { p: [wx(1) - 0.78, 2.45, wz(1) - 0.05], l: [wx(1) + 0.05, 0.95, wz(2) + 1.7] }, to: { p: [wx(1) - 0.68, 2.25, wz(1) + 0.35], l: [wx(1) + 0.05, 1.0, wz(2) + 1.7] }, dur: 5.5, bay: FILM_BAY, line: 'Every pane gives back a second Hermes and a second candle. Only the open ways give back nothing.' }
         ];
       }
       function closingShots() {
+        // on a narrow screen the frame is tall: each shot looks straight at its subject (the feather, the woman in the glass)
+        const nar = !!(W && W.camera.aspect < 1);
         return [
-          { from: { p: [CH_X - 1.5, 1.3, CH_Z + 1.9], l: [CH_X, 0.05, CH_Z + 0.4] }, to: { p: [CH_X - 0.9, 0.95, CH_Z + 1.5], l: [CH_X, 0.05, CH_Z + 0.4] }, dur: 4.8, kicker: 'THE TWENTIETH PACE', title: 'THE CHAMBER', line: 'Across the threshold lies a feather of gold: the twin of the one in the satchel.' },
-          { from: { p: [CH_X + 0.1, 1.75, CH_Z + 1.3], l: [CH_X + 1.45, 1.35, CH_Z] }, to: { p: [CH_X + 0.5, 1.55, CH_Z + 0.85], l: [CH_X + 1.45, 1.4, CH_Z] }, dur: 5, line: 'On a pedestal of white stone, Fragment VII: a roof of green copper, under snow.' },
-          { from: { p: [CH_X + 0.15, 1.6, CH_Z - 0.35], l: [MIRROR_X, 1.45, CH_Z + 0.05] }, to: { p: [CH_X + 0.7, 1.58, CH_Z - 0.2], l: [MIRROR_X, 1.5, CH_Z + 0.05] }, dur: 6, line: 'In the mirror behind it, for a moment, a woman in grey. She draws one straight line on the glass, and she is gone.' }
+          // low in the south of the last bay, the feather on the threshold in front, Hermes in the chamber beyond it
+          { from: { p: [CH_X - 1.7, 1.5, CH_Z + 0.85], l: nar ? [CH_X - 0.1, 0.1, CH_Z + 0.45] : [CH_X, 0.15, CH_Z + 0.4] }, to: { p: [CH_X - 1.25, 1.2, CH_Z + 0.8], l: nar ? [CH_X - 0.1, 0.12, CH_Z + 0.45] : [CH_X + 0.05, 0.2, CH_Z + 0.35] }, dur: 4.8, kicker: 'THE TWENTIETH PACE', title: 'THE CHAMBER', line: 'Across the threshold lies a feather of gold: the twin of the one in the satchel.' },
+          // from inside the doorway, south of Hermes (he is out of the frame, on its left): the fragment on its pedestal, turning,
+          // with the great mirror behind it
+          { from: { p: [CH_X + 0.22, 1.66, CH_Z + 0.72], l: [CH_X + 1.45, 1.3, CH_Z] }, to: { p: [CH_X + 0.42, 1.56, CH_Z + 0.6], l: [CH_X + 1.45, 1.34, CH_Z] }, dur: 5, line: 'On a pedestal of white stone, Fragment VII: a roof of green copper, under snow.' },
+          // from the south side of the chamber, past the pedestal, into the great mirror
+          { from: { p: [CH_X + 1.2, 1.6, CH_Z + 0.75], l: nar ? [MIRROR_X + 0.75, 1.3, CH_Z + 0.1] : [MIRROR_X, 1.4, CH_Z + 0.05] }, to: { p: [CH_X + 1.6, 1.56, CH_Z + 0.6], l: nar ? [MIRROR_X + 0.75, 1.3, CH_Z + 0.1] : [MIRROR_X, 1.38, CH_Z + 0.05] }, dur: 6, line: 'In the mirror behind it, for a moment, a woman in grey. She draws one straight line on the glass, and she is gone.' }
         ];
       }
 
       // ---- Pointing. A tap on a ring of light (or on any bay next to Hermes) or a flick sends him there, as before.
       // A press that lasts is the look: he lifts his candle toward the bay under her hand, and lowers it when she lets go ----
       let press = null;
+      const RING_BLINK = 0.95;     // seconds: three blinks of the rings round him
+      function ringsBlink() {
+        if (!W || !canAct() || !playing(view.phase) || view.walk || view.bump) return;
+        view.blinkT = performance.now();
+        cue('tick', { f: 1100, v: 0.04 });
+      }
       function pressDrop() {
         if (!press) return;
         clearTimeout(press.timer);
@@ -1294,7 +1496,7 @@
           const p = press, dx = e.clientX - p.x, dy = e.clientY - p.y, far = Math.hypot(dx, dy);
           pressDrop();
           if (p.looking) return;                                           // she looked: no step
-          if (far < 12) { if (p.tapDir) step(p.tapDir); }                    // a tap on a bay next to him
+          if (far < 12) { if (p.tapDir) step(p.tapDir); else ringsBlink(); }  // a tap on a bay next to him; elsewhere, the rings answer
           else if (far >= 26) step(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'S' : 'N'));   // a flick: up is north, as on the page
         });
         c.addEventListener('pointercancel', pressDrop);
@@ -1319,11 +1521,21 @@
         el.labels.classList.toggle('is-off', hide);
         if (hide) return;
         const v = W.v3;
+        // a name never sits under the plan in the corner (on a phone the plan covers the top of the scene)
+        const mapEl = el.stage.querySelector('.mirrors3d-map'), mr = mapEl && mapEl.getBoundingClientRect();
         LABELS.forEach((L) => {
           v.set(L.p[0], L.p[1], L.p[2]).project(W.camera);
-          const on = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+          let on = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+          const x = (v.x + 1) / 2 * r.width, y = (1 - v.y) / 2 * r.height;
+          if (on && !L.w) { L.w = L.n.offsetWidth; L.h = L.n.offsetHeight; }   // measured once: no layout read on every frame
+          // a name is whole or not shown: never cut in half by the edge of the scene
+          if (on && L.w && (x - L.w / 2 < 2 || x + L.w / 2 > r.width - 2 || y - L.h / 2 < 2 || y + L.h / 2 > r.height - 2)) on = false;
+          if (on && mr && mr.width) {
+            const hw = (L.w || 90) / 2 + 6, hh = (L.h || 20) / 2 + 6, X = r.left + x, Y = r.top + y;
+            if (X + hw > mr.left && X - hw < mr.right && Y + hh > mr.top && Y - hh < mr.bottom) on = false;
+          }
           L.n.style.opacity = on ? '' : '0';
-          if (on) L.n.style.transform = 'translate(' + Math.round((v.x + 1) / 2 * r.width) + 'px,' + Math.round((1 - v.y) / 2 * r.height) + 'px) translate(-50%,-50%)';
+          if (on) L.n.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%,-50%)';
         });
       }
       function drawFrame(now, dt) {
@@ -1332,7 +1544,7 @@
         if (!PANE) PANE = newPane();
         // Hermes walks from bay to bay; a bump leans him into the glass and back
         if (W.hermes) {
-          const h = W.hermes, w = worldOf(pos);
+          const h = W.hermes, w = worldOf(view.filmBay || pos);
           let x = w[0], z = w[1];
           const wk = view.walk;
           if (wk) {
@@ -1347,7 +1559,7 @@
             if (u >= 1) { view.bump = null; afterBusy(); }
           }
           h.position.set(x, 0.02, z);
-          const want = faceYaw(DIRS[facing][0], DIRS[facing][1]);
+          const fc = DIRS[view.filmFace || facing], want = faceYaw(fc[0], fc[1]);
           h.rotation.y += shortTurn(h.rotation.y, want) * Math.min(1, dt * (rm ? 30 : 10));
           h.updateMatrixWorld(true);
           if (W.H.flame) W.H.flame.getWorldPosition(W.hermesLight.position); else W.hermesLight.position.set(x + 0.3, 1.2, z - 0.2);
@@ -1364,10 +1576,14 @@
         // the panes clear a little while she looks into one (the axis beat), so what walks in it reads
         if (W.glassMat) { const go = view.phase === 'glass' ? 0.3 : 0.5; W.glassMat.opacity += (go - W.glassMat.opacity) * Math.min(1, dt * 3); }
         // the twins: one in every pane round the bay he stands in, cut to the pane
+        // the raiders' beat: the glass north of the axis shows them, not Hermes (his own reflection would hide them)
+        const ax = view.axisT ? (now - view.axisT) / 1000 : -1;
+        const raidOn = ax >= 0.6 && ax < 7 && !done;
+        const tb = view.filmBay || pos;   // the bay he stands in (in one shot of the opening film, not the game's)
         W.twins.forEach((tw) => {
-          const k = edge(pos, add(pos, DIRS[tw.d]));
-          let on = !done && isGlass(k) && !!W.hermes;
-          if (on) { paneOf(pos, tw.d, PANE); on = portal(tw.planes, PANE) && specHeight(tw.d) > 0.9; }
+          const k = edge(tb, add(tb, DIRS[tw.d]));
+          let on = !done && isGlass(k) && !!W.hermes && !(ax >= 0 && ax < 7.4 && tw.d === 'N' && same(tb, [AXIS, 1]));
+          if (on) { paneOf(tb, tw.d, PANE); on = portal(tw.planes, PANE) && specHeight(tw.d, tb) > 0.9; }
           tw.root.visible = on;
           if (!on) return;
           for (let i = 1; i < tw.nodes.length; i++) {
@@ -1380,13 +1596,15 @@
           tw.root.matrixWorldNeedsUpdate = true;
         });
         // the raiders in the glass north of the axis, walking away with the light of the east half
-        const ax = view.axisT ? (now - view.axisT) / 1000 : -1;
-        const raidOn = ax >= 0.6 && ax < 7 && !done;
         if (raidOn) { paneOf([AXIS, 1], 'N', PANE); if (!portal(W.raiderPlanes, PANE)) { W.raiders.forEach((r) => { r.visible = false; }); } else {
           W.raiders.forEach((r, n) => {
             const u = clamp((ax - 0.6) / 6.2, 0, 1);
             r.visible = true;
-            r.position.set(wx(AXIS) + (n ? 0.78 : 0.12) + u * 0.3, 0.02, wz(1) - S / 2 - 0.8 - u * 1.9 - n * 0.6);
+            // they stay inside the bay behind the glass (the north wall would hide them) and grow smaller as they go, so in
+            // the pane they seem to walk far away down a corridor that is not there
+            if (r.userData.s0 == null) r.userData.s0 = r.scale.x;
+            r.scale.setScalar(r.userData.s0 * (1 - 0.42 * u));
+            r.position.set(wx(AXIS) + (n ? 0.62 : -0.05) + u * 0.2, 0.02, wz(1) - S / 2 - 0.4 - u * 1.05 - n * 0.2);
             r.rotation.y = faceYaw(0.25, -1);
             if (r.userData.update) r.userData.update(t);
             const fade = ax > 6 ? 1 - (ax - 6) : 1;
@@ -1397,17 +1615,19 @@
         if (W.pope) {
           const pt = view.popeT ? (now - view.popeT) / 1000 : -1;
           const path = ROUTE.slice(11, 15).map(worldOf).concat([[wx(9), wz(0) - S / 2 - 0.35]]);
-          const segs = path.length - 1, dur = 7.2;
-          W.pope.visible = pt >= 0 && pt < dur + 1.2 && !done;
-          if (W.pope.visible) {
+          const segs = path.length - 1, dur = POPE_DUR;
+          const on = pt >= 0 && pt < dur + 1.2 && !done;
+          W.pope.userData.on = on;
+          if (on) {
             const u = clamp(pt / dur, 0, 1) * segs, i = Math.min(segs - 1, Math.floor(u)), f = u - i;
             const a = path[i], b = path[i + 1];
             W.pope.position.set(a[0] + (b[0] - a[0]) * f, 0.02, a[1] + (b[1] - a[1]) * f);
             W.pope.rotation.y += shortTurn(W.pope.rotation.y, faceYaw(b[0] - a[0], b[1] - a[1])) * Math.min(1, dt * 6);
             if (W.pope.userData.update) W.pope.userData.update(t);
+            W.pope.updateMatrixWorld(true);
             const fade = Math.min(1, pt / 0.8) * (pt > dur ? Math.max(0, 1 - (pt - dur) / 1.2) : 1) * (rm ? 1 : 0.85 + 0.15 * Math.sin(t * 5));
-            W.pope.traverse((o) => { if (o.material && !o.isSprite) o.material.opacity = 0.55 * fade; else if (o.isSprite) o.material.opacity = 0.35 * fade; });
-          }
+            popeInGlass(fade);
+          } else W.popeImgs.forEach((im) => { im.root.visible = false; });
           if (pt > dur && !W.feather.userData.shown) {
             W.feather.userData.shown = true;
             if (W.fx) W.fx.sparks.emit({ x: CH_X, y: 0.3, z: CH_Z + 0.4 }, 26, { color: 0xffd27a, size: [0.05, 0.1], speed: [0.2, 0.7], up: [0.5, 1.4], life: [0.8, 1.6], alpha: 0.9, gravity: -0.8, drag: 0.6, spread: 0.3 });
@@ -1417,10 +1637,23 @@
         // the lanterns: those of the bays already walked right are lit, the one he stands by flares as it catches
         const onR = onRoute();
         let lampsDirty = false;
+        // (a lantern sputtering out holds the others for a moment: first it goes, then the line behind it)
+        const holdLine = view.snuffT && now - view.snuffT < SNUFF * 700;
         W.stands.forEach((s, n) => {
           const want = !done && s.i >= 1 && s.i <= lit && onR ? 1 : (done && s.i >= 1 ? 1 : 0);
           const k0 = s.k;
-          s.k += (want - s.k) * Math.min(1, dt * (want > s.k ? 3.5 : 2));
+          const sn = s.snuff ? (now - s.snuff) / 1000 : -1;
+          if (sn >= 0 && want === 0) {
+            if (rm || sn >= SNUFF) {
+              s.k = 0; s.snuff = 0;
+              if (!s.puffed) {
+                s.puffed = true;
+                if (!snd('candle_snuff', { volume: 0.4 })) cue('whoosh', { dur: 0.3, v: 0.05 });
+                if (W.fx && !rm) W.fx.sparks.emit(s.lamp, 9, { color: 0x9a90a8, size: [0.05, 0.11], speed: [0.03, 0.14], up: [0.25, 0.6], life: [0.9, 1.6], alpha: 0.45, gravity: -0.25, drag: 0.8, spread: 0.08 });
+              }
+            } else s.k = snuffLevel(sn);
+          } else if (sn >= 0) s.snuff = 0;                          // he stepped back onto the path in time: it steadies
+          else if (!(holdLine && want < s.k)) s.k += (want - s.k) * Math.min(1, dt * (want > s.k ? 3.5 : 2));
           s.flare = Math.max(0, s.flare - dt * 1.4);
           const fl = rm ? 1 : 0.88 + 0.08 * Math.sin(t * 9 + n) + 0.05 * Math.sin(t * 23 + n * 2);
           s.glow.material.opacity = s.k * (0.8 + 0.6 * s.flare) * fl;
@@ -1448,9 +1681,11 @@
         // the chamber, the shard, the Mirror Speaker's line
         W.shard.rotation.y = rm ? 0.5 : t * 0.5;
         W.shardGlow.material.opacity = 0.35 + (rm ? 0 : 0.12 * Math.sin(t * 2));
-        W.chamberLight.intensity = done ? 1.4 : 1.0;
         const sp = view.speakerT ? (now - view.speakerT) / 1000 : -1;
         const spOn = sp >= 0 && sp < 7.5;
+        // while the woman in grey stands in the glass the chamber's lamp is turned down a little, so she is not washed out
+        W.spK = (W.spK || 0) + ((spOn ? 1 : 0) - (W.spK || 0)) * Math.min(1, dt * 2.5);
+        W.chamberLight.intensity = (done ? 1.4 : 1.0) * (1 - 0.45 * W.spK);
         if (spOn) {
           PANE.c.set(MIRROR_X - 0.04, 1.3, CH_Z); PANE.n.set(-1, 0, 0); PANE.u.set(0, 0, 0.8); PANE.hh = 1.1;
           W.speaker.visible = portal(W.speakerPlanes, PANE);
@@ -1459,20 +1694,33 @@
           const fade = Math.min(1, sp / 1) * (sp > 5.6 ? Math.max(0, 1 - (sp - 5.6) / 1.4) : 1);
           W.speaker.traverse((o) => { if (o.material) { o.material.transparent = fade < 1; o.material.opacity = fade; } });
         } else W.speaker.visible = false;
+        // the great glass clears while she stands in it, so the woman in grey reads grey and not as a white shape in the haze
+        // and it takes a cool smoky tint (its silver turned down), so what is seen in it is not veiled in white
+        {
+          const go = spOn ? 0.22 : 0.45, bm = W.bigPane.material;
+          bm.opacity += (go - bm.opacity) * Math.min(1, dt * 3);
+          if (!W._paneCol) W._paneCol = [bm.color.clone(), new W.T.Color(0x3c4658)];
+          bm.color.copy(W._paneCol[0]).lerp(W._paneCol[1], W.spK); bm.envMapIntensity = 1.2 - 0.8 * W.spK;
+        }
         const lineK = view.speakerT ? clamp((sp - 1.3) / 2.2, 0, 1) : (done ? 1 : 0);
         W.speakerLine.scale.z = Math.max(0.001, ease(lineK) * 0.95);
         W.speakerLine.material.opacity = lineK > 0 ? 0.9 : 0;
         // the rings round him: the bays she can send him to
-        const idle = !isDone() && !view.walk && !view.bump && !(cine && cine.active) && !replaying && !resetting && view.phase === 'walk';
+        const idle = !isDone() && !view.walk && !view.bump && !(cine && cine.active) && !replaying && !resetting && playing(view.phase);
+        // a tap on a bay that is not next to him: the rings blink three times, to say "here, one of these"
+        const bk = view.blinkT ? (now - view.blinkT) / 1000 : -1, blink = bk >= 0 && bk < RING_BLINK;
+        if (!blink) view.blinkT = 0;
+        const pulse = blink ? (rm ? 1 : 0.5 - 0.5 * Math.cos(bk / RING_BLINK * Math.PI * 6)) : 0;
         W.rings.forEach((r) => {
           const d = r.userData.dir, k = edge(pos, add(pos, DIRS[d]));
           const show = idle && k !== 'stone' && k !== 'wall';
           const w = worldOf(add(pos, DIRS[d]));
           r.position.set(w[0], 0.025, w[1]);
           const aimed = look.d === d && look.want > 0 && !look.pre;      // the bay his candle is lifted toward
-          const target = show ? (aimed ? 0.5 : view.hover === d ? 0.95 : 0.38 + (rm ? 0 : 0.14 * Math.sin(t * 3 + 'NESW'.indexOf(d)))) : 0;
-          r.material.opacity += (target - r.material.opacity) * Math.min(1, dt * 8);
-          const s = (view.hover === d || aimed) && show ? 1.08 : 1; r.scale.set(s, s, s);
+          let target = show ? (aimed ? 0.5 : view.hover === d ? 0.95 : 0.38 + (rm ? 0 : 0.14 * Math.sin(t * 3 + 'NESW'.indexOf(d)))) : 0;
+          if (show && blink) target = 0.2 + 0.8 * pulse;
+          r.material.opacity += (target - r.material.opacity) * Math.min(1, dt * (blink ? 24 : 8));
+          const s = show ? ((view.hover === d || aimed) ? 1.08 : 1) + 0.16 * pulse : 1; r.scale.set(s, s, s);
         });
         // the partitions between Hermes and the camera sink to the floor (only while he walks, not in the films)
         dropWalls(dt, now);
@@ -1522,7 +1770,7 @@
           if (up) { const v = DIRS[lk.d]; W.fx.gait.look(W.v3.set(W.hermes.position.x + v[0] * 2.2, 1.35, W.hermes.position.z + v[1] * 2.2)); } else W.fx.gait.look(null);
         }
         // the east half has lost its lanterns: there his candle is nearly all the light there is
-        const dim = !done && !(cine && cine.active) && view.phase === 'walk' && pos[0] >= AXIS ? 1 : 0;
+        const dim = !done && !(cine && cine.active) && playing(view.phase) && pos[0] >= AXIS ? 1 : 0;
         W.dimK += (dim - W.dimK) * Math.min(1, dt * 1.6);
         // and while the candle is up the hall holds its breath: the night draws in a little, so his light is the one that reads
         const hush = lk.pre ? 0 : Lk;
@@ -1591,19 +1839,75 @@
         Hm.armR.rotation.x += a; Hm.foreR.rotation.x += f;
         if (Hm.lamp) Hm.lamp.rotation.x -= a + f;
       }
+      // ---- The man in the glass: the panes nearest him that stand, that face the camera, and in which the copy of him would
+      // actually be seen (its middle inside the pane as the camera sees it). Each gets one copy, cut to it ----
+      let popePanes = null;
+      const _pc = [];
+      function popeInGlass(fade) {
+        const T = W.T, C = W.camera.position, P0 = W.pope.position;
+        if (!popePanes) {
+          popePanes = W.specs.glass.map((s) => {
+            const ns = Math.abs(Math.sin(s.ry)) > 0.5;              // the partition runs north-south: its face looks east or west
+            return { s, c: new T.Vector3(s.x, PY, s.z), n: new T.Vector3(ns ? 1 : 0, 0, ns ? 0 : 1), u: new T.Vector3(ns ? 0 : PW / 2, 0, ns ? PW / 2 : 0), hh: PH / 2, d: 0 };
+          });
+          for (let i = 0; i < 3; i++) _pc.push({ planes: [0, 1, 2, 3, 4].map(() => new T.Plane()), pane: null, mirror: false });
+        }
+        const mid = W.v3b, img = W.v3;
+        const cands = popePanes.filter((q) => q.s.h > 0.9 && (q.d = Math.hypot(q.c.x - P0.x, q.c.z - P0.z)) < 7).sort((a, b) => a.d - b.d);
+        let n = 0;
+        for (let k = 0; k < cands.length && n < 3; k++) {
+          const q = cands[k];
+          if ((C.x - q.c.x) * q.n.x + (C.z - q.c.z) * q.n.z < 0) q.n.negate();         // the face toward the camera
+          const slot = _pc[n];
+          if (!portal(slot.planes, q)) continue;
+          const side = (P0.x - q.c.x) * q.n.x + (P0.z - q.c.z) * q.n.z;
+          if (Math.abs(side) < 0.15) continue;                                         // he walks through its plane: no image
+          slot.mirror = side > 0;
+          mid.set(P0.x, 1.0, P0.z);
+          if (slot.mirror) { reflectMatrix(slot.R || (slot.R = new T.Matrix4()), q); img.copy(mid).applyMatrix4(slot.R); } else img.copy(mid);
+          if (!slot.planes.every((pl) => pl.distanceToPoint(img) > -0.35)) continue;
+          slot.pane = q; n += 1;
+        }
+        W.popeImgs.forEach((im, i) => {
+          const slot = _pc[i], on = i < n;
+          im.root.visible = on;
+          if (!on) return;
+          for (let j = 0; j < 5; j++) im.planes[j].copy(slot.planes[j]);
+          for (let j = 1; j < im.nodes.length; j++) {
+            const a = im.nodes[j], b = im.src[j];
+            if (!b) continue;
+            a.position.copy(b.position); a.quaternion.copy(b.quaternion); a.scale.copy(b.scale);
+          }
+          if (slot.mirror) im.root.matrix.multiplyMatrices(slot.R, W.pope.matrixWorld); else im.root.matrix.copy(W.pope.matrixWorld);
+          im.root.matrixWorldNeedsUpdate = true;
+          im.root.traverse((o) => { if (o.material) o.material.opacity = (o.isSprite ? 0.35 : 0.9) * fade; });
+        });
+        W.popeIn = n;
+      }
       // how tall the pane in direction d of Hermes's bay stands now (a sunken pane shows no twin)
-      function specHeight(d) {
-        const v = DIRS[d], w = worldOf(pos), x = w[0] + v[0] * S / 2, z = w[1] + v[1] * S / 2;
+      function specHeight(d, at) {
+        const v = DIRS[d], w = worldOf(at || pos), x = w[0] + v[0] * S / 2, z = w[1] + v[1] * S / 2;
         const s = W.specs.glass.find((g) => Math.abs(g.x - x) < 0.05 && Math.abs(g.z - z) < 0.05);
         return s ? s.h : 1;
       }
       function dropWalls(dt, now) {
-        const play = !(cine && cine.active) && view.phase === 'walk';
+        const play = !(cine && cine.active) && (playing(view.phase) || view.phase === 'glass');
         const hx = W.cam.l ? W.cam.l[0] : 0, hz = W.hermes ? W.hermes.position.z : 0;
         const k = Math.min(1, dt * 7);
         const dirty = new Set();
+        // while the man in the glass walks the north bays, the stone just south of him sinks too, a window that goes with him
+        // (the panes there stay up: he is seen in them)
+        const pp = play && view.phase === 'pope' && W.pope && W.pope.userData.on ? W.pope.position : null;
+        // the black glass is tall: it sinks like a partition when it stands between the camera and Hermes
+        const dg = W.darkGroup;
+        if (dg) {
+          const want = play && dg.position.z > hz + 0.55 && Math.abs(dg.position.x - hx) < 8.5 ? 0.12 : 1;
+          if (Math.abs(dg.userData.h - want) > 0.002) { dg.userData.h += (want - dg.userData.h) * k; dg.scale.y = dg.userData.h; }
+        }
         W.allSpecs.forEach((s) => {
-          const front = play && s.z > hz + 0.55 && Math.abs(s.x - hx) < 8.5;
+          // (in his beat the panes of the next row south, east of Hermes, stay up: the man is seen in them)
+          const keep = pp && s.kind && isGlass(s.kind) && s.z < hz + 1.5 && s.x > W.hermes.position.x + 1.2;
+          const front = play && !keep && ((s.z > hz + 0.55 && Math.abs(s.x - hx) < 8.5) || (pp && !(s.kind && isGlass(s.kind)) && s.z > pp.z + 0.3 && s.z < pp.z + 2.4 && Math.abs(s.x - pp.x) < 1.25));
           const want = front ? KERB : 1;
           if (Math.abs(s.h - want) < 0.002) { if (s.h !== want) { s.h = want; dirty.add(s); } return; }
           s.h += (want - s.h) * k;
@@ -1672,17 +1976,39 @@
         const s = W.stands.find((o) => o.i === i);
         if (s) { s.flare = 1; cue('flame', { v: 0.1 }); }
       }
+      // a pace off the true path: the lantern he has just left sputters and goes out, with a breath of smoke, and only then
+      // does the rest of the lit line fade (with reduced motion it simply goes out)
+      const SNUFF = 0.95;
+      const SNUFF_KEYS = [[0, 1], [0.07, 0.3], [0.13, 1], [0.28, 0.85], [0.33, 0.12], [0.41, 0.8], [0.55, 0.55], [0.6, 0.08], [0.67, 0.45], [0.78, 0.04], [0.84, 0.25], [0.95, 0]];
+      function snuffLevel(sn) {
+        for (let i = 1; i < SNUFF_KEYS.length; i++) {
+          const a = SNUFF_KEYS[i - 1], b = SNUFF_KEYS[i];
+          if (sn <= b[0]) return a[1] + (b[1] - a[1]) * (sn - a[0]) / (b[0] - a[0]);
+        }
+        return 0;
+      }
+      function sceneSnuff(from) {
+        if (!W) return;
+        const i = routeAt(from), s = i >= 1 ? W.stands.find((o) => o.i === i) : null;
+        if (!s || s.k < 0.3) return;
+        view.snuffT = performance.now();
+        s.snuff = view.snuffT; s.puffed = false;
+      }
       function sceneAxis() {
         if (!W) return;
         view.axisT = performance.now();
-        busyUntil = view.axisT + (reduced() ? 0 : 6400);
+        busyUntil = view.axisT + (reduced() ? 0 : AXIS_BEAT);
         react('wonder');
         cue('echo', { deg: 6, n: 2, v: 0.05 });
         subtitle('In the glass ahead, two of the Ashes walk away down a corridor that is not there, each with a lantern of the east half.', 6, 'act');
-        view.endTimers.push(setTimeout(() => { if (modal.style.display !== 'none' && !isDone() && !popeSeen) popeWalk(); }, reduced() ? 400 : 6400));
+        // the man in the glass comes after the raiders' beat, also with reduced motion (then Hermes may walk meanwhile, but the
+        // two lines never cut each other short)
+        view.endTimers.push(setTimeout(() => { if (modal.style.display !== 'none' && !isDone() && !popeSeen) popeWalk(); }, AXIS_BEAT));
       }
+      const AXIS_BEAT = 6400;
       function popeWalk() {
         if (popeSeen || isDone()) return;
+        if (view.axisT && performance.now() - view.axisT < AXIS_BEAT - 60) return;   // the raiders' beat is still on: its timer brings him
         const i = routeAt(pos);
         if (i < 0 || i > 11) return;
         popeSeen = true;
@@ -1775,6 +2101,14 @@
       [el.replay, el.replayEast].forEach((b) => { if (b) b.addEventListener('click', replay); });
       [el.toGate, el.toGateEast].forEach((b) => { if (b) b.addEventListener('click', walkHome); });
       if (el.compass) el.compass.addEventListener('click', askCompass);
+      // the fold of the little plan, on request, once hint 3 is open (or once Aurelia has offered it)
+      if (el.compass && el.compass.parentNode && !$('btn-mirrors-fold')) {
+        foldBtn = document.createElement('button');
+        foldBtn.type = 'button'; foldBtn.id = 'btn-mirrors-fold'; foldBtn.className = 'chasm3d-btn mirrors-fold'; foldBtn.hidden = true;
+        foldBtn.textContent = '🗺 Fold the little plan';
+        el.compass.parentNode.insertBefore(foldBtn, el.compass);
+        foldBtn.addEventListener('click', () => foldPlan('ask'));
+      }
       const KEYMAP = { ArrowUp: 'N', ArrowRight: 'E', ArrowDown: 'S', ArrowLeft: 'W', w: 'N', d: 'E', s: 'S', a: 'W', W: 'N', D: 'E', S: 'S', A: 'W' };
       document.addEventListener('keydown', (e) => {
         if (modal.style.display === 'none' || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -1850,6 +2184,7 @@
             reduced,
             onShot: (i, sh) => {
               if (sh.line) subtitle(sh.line, sh.dur - 0.4);
+              filmPlace(sh.bay || null, 'S');
               if (i === 0) cue('whoosh', { dur: 1.8 });
               if (view.film === 'outro' && i === 2) view.speakerT = performance.now() + 500;
               if (view.film === 'outro' && i === 0) react('kneel');
@@ -1861,9 +2196,10 @@
         fit();
         // every visit starts at the West gate (the count is the Order's: twenty paces from there)
         pos = isDone() ? DOOR.slice() : GATE.slice(); paces = isDone() ? PACES : 0; trail = isDone() ? ROUTE.map((p) => p.slice()) : [GATE.slice()]; lit = 0; facing = 'E';
-        busyUntil = 0; queued = null; replaying = false; resetting = false; popeSeen = false;
+        busyUntil = 0; queued = null; replaying = false; resetting = false; popeSeen = false; offEast = 0; foldClear();
         pressDrop(); ghostHide(); lookEnd(); look.d = null; look.L = 0; look.v = 0; lookReset(); ghostRuns = 0;
-        view.snapNext = true; view.phase = ''; view.film = ''; view.walk = null; view.bump = null; view.axisT = 0; view.popeT = 0; view.winT = 0; view.speakerT = 0;
+        view.filmBay = null; view.filmFace = null;
+        view.snapNext = true; view.phase = ''; view.film = ''; view.walk = null; view.bump = null; view.axisT = 0; view.popeT = 0; view.winT = 0; view.speakerT = 0; view.blinkT = 0; view.snuffT = 0;
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         if (W) { W.cam.p = null; W.cam.dist = W.cam.tDist = 1; W.feather.userData.shown = isDone() || axisOpen(); }
         if (el.fade) el.fade.classList.remove('is-on');
@@ -1877,6 +2213,7 @@
         setTimeout(mood, 700);
         const finishOpen = () => {
           view.film = '';
+          filmPlace(null);
           if (get(HOWTO_KEY) !== 'seen' && !isDone()) { showHowto(0); return; }
           ghostLater(null, 3700);          // once the curtain has parted: the hand shows how to lift the candle
           const target = focusTarget();
@@ -1888,7 +2225,7 @@
         if (W && cine && !reduced() && !isDone() && !axisOpen() && get(CINE_INTRO) !== 'seen') {
           set(CINE_INTRO, 'seen');
           view.film = 'intro';
-          cine.start(openingShots(), finishOpen);
+          cine.start(openingShots(), finishOpen, { fade: true });   // the fade covers his step back to the gate
         } else finishOpen();
       }
       function closeMirrorsModal() {
@@ -1967,13 +2304,15 @@
         pos: () => pos.slice(), paces: () => paces, trail: () => trail.map((p) => p.slice()), onRoute,
         step: (d, opts) => step(d, Object.assign({ instant: true }, opts || {})),
         edge: (a, b) => edge(a, b), route: ROUTE_DIRS.slice(), routeBays: ROUTE.map((p) => p.slice()),
-        replay, toGate: () => backToGate(false), useCompass, best,
+        replay, toGate: () => backToGate(false), useCompass, best, fold: () => foldPlan('ask'),
         busy: () => !canAct(), axis: axisOpen,
         // the gesture: what the lifted candle shows now, a way to lift and lower it without the mouse, the ghost hand
         look: () => ({ d: look.d, by: look.by, pre: look.pre, lift: +look.L.toFixed(2), kind: look.d ? lookKind(look.d) : '', answer: +look.answer.toFixed(2), run: +look.run.toFixed(2), held: +look.held.toFixed(2), seen: gestureSeen(), ghost: !!(ghostEl && !ghostEl.hidden) }),
         lift: (d) => lookStart(d, 'hook', 1), lower: () => lookEnd(), kindOf: (d) => lookKind(d), showGhost: (d) => ghostShow(d),
         gfx: () => W,
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
+        // play one of the two films again (for screenshots of every shot): 'intro' or 'outro'
+        film: (which) => { if (!cine) return false; view.film = which; cine.start(which === 'outro' ? closingShots() : openingShots(), () => { view.film = ''; filmPlace(null); }, { fade: true }); return true; },
         showReward: () => showReward(), rewardOpen: () => !!(reward && reward.isOpen()),
         world: () => {
           if (!W) return { gl: false };
@@ -1983,7 +2322,7 @@
             hermes: W.hermes ? [r2(W.hermes.position.x), r2(W.hermes.position.z)] : null,
             twins: W.twins.filter((t) => t.root.visible).map((t) => t.d),
             lit: W.stands.filter((s) => s.k > 0.5).length, spot: r2(W.spot.intensity),
-            raiders: W.raiders.filter((r) => r.visible).length, pope: !!(W.pope && W.pope.visible),
+            raiders: W.raiders.filter((r) => r.visible).length, pope: !!(W.pope && W.pope.userData.on), popeIn: W.pope && W.pope.userData.on ? W.popeIn || 0 : 0, blink: !!view.blinkT, folded: !!foldShown,
             feather: W.feather.visible, speaker: W.speaker.visible
           };
         },

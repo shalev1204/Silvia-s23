@@ -41,7 +41,8 @@ with sync_playwright() as p:
         wd = js("window.__shadow.world()")
         check(wd.get("gl") and wd.get("figures") == 3 and wd.get("lamps") == 3 and wd.get("hermes") and wd.get("aurelia"), "3D theatre with three figures, three lamps, Hermes, Aurelia", wd)
         if fresh:
-            check(js("window.__shadow.cine()"), "opening film plays")
+            if os.environ.get("S25_CALM"): check(not js("window.__shadow.cine()"), "with reduced motion the opening film is skipped (by design)")
+            else: check(js("window.__shadow.cine()"), "opening film plays")
             w.wait(1200); shot("cine_1"); w.wait(5400); shot("cine_2"); w.wait(5500); shot("cine_3"); w.wait(5200)
             for _ in range(10):
                 if not js("window.__shadow.cine()"): break

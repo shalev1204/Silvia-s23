@@ -69,6 +69,10 @@
   #modal-hall-of-mirrors .mirrors3d-pace-scale { display: none; }
   #modal-hall-of-mirrors .mirrors3d-pad { right: 8px; bottom: 8px; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
   #modal-hall-of-mirrors .mirrors3d-label { font-size: 0.64rem; }
+  /* the lines of the scene sit beside the pad (it fills the lower right), over the pace bar, so the middle of the scene stays clear, and a notice sits under the plan, never on it */
+  #modal-hall-of-mirrors .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { left: 8px; right: 156px; bottom: 54px; transform: none; width: auto; max-width: none; }
+  #modal-hall-of-mirrors .chasm3d-stage > .game-radio.game-radio { left: 8px; right: 156px; bottom: 54px; transform: none; width: auto; max-width: none; }
+  #modal-hall-of-mirrors .chasm3d-stage .calm-toast { top: calc(8px + 22vw); }
 }
 @media (prefers-reduced-motion: reduce) {
   #modal-hall-of-mirrors .mirrors3d-padbtn, #modal-hall-of-mirrors .mirrors3d-pace-ticks i, #modal-hall-of-mirrors .mirrors3d-labels { transition: none; }

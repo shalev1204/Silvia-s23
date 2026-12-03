@@ -50,6 +50,15 @@
 #modal-shadow-theatre .sm-tag b { font-family: 'Cinzel', serif; font-size: 0.72rem; color: #fde68a; letter-spacing: 0.04em; }
 #modal-shadow-theatre .sm-tag i { font-size: 0.66rem; color: #d6c3a0; font-style: normal; }
 #modal-shadow-theatre .sm-tag::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -5px; border: 5px solid transparent; border-top-color: rgba(253, 230, 138, 0.6); border-bottom: 0; }
+/* a number under the tag of what she has chosen, or a "wings" pulled onto mark I or VII on a narrow screen, gives way */
+#modal-shadow-theatre .shadow-marks .sm-n.is-under { opacity: 0.14 !important; }
+#modal-shadow-theatre .shadow-marks .sm-wing { transition: opacity 0.2s ease; }
+#modal-shadow-theatre .shadow-marks .sm-wing.is-under { opacity: 0 !important; }
+/* on a narrow screen the subtitle sits over the marks of the boards: while it speaks they give way, so its words read clean */
+@media (max-width: 760px) {
+  #modal-shadow-theatre .chasm3d-stage:has(.chasm3d-subtitle.is-on) .shadow-marks .sm-mark,
+  #modal-shadow-theatre .chasm3d-stage:has(.chasm3d-subtitle.is-on) .shadow-marks .sm-tick { opacity: 0.12 !important; transition: opacity 0.3s ease; }
+}
 /* with the linen down the marks of the boards are behind it: they fade back */
 #modal-shadow-theatre .shadow-marks.is-behind .sm-mark, #modal-shadow-theatre .shadow-marks.is-behind .sm-tick, #modal-shadow-theatre .shadow-marks.is-behind .sm-wing,
 #modal-shadow-theatre .shadow-marks.is-behind .sm-cap { opacity: 0.85; }
@@ -136,6 +145,8 @@
   #modal-shadow-theatre .sm-cap, #modal-shadow-theatre .sm-tick { display: none; }
   #modal-shadow-theatre .sm-tag i { display: none; }
 }
+/* on a phone the scene's notice drops under the "Behind the linen" button instead of covering it */
+@media (max-width: 600px) { #modal-shadow-theatre .calm-toast { top: 46px; } }
 @media (prefers-reduced-motion: reduce) {
   #modal-shadow-theatre .shadow-marks, #modal-shadow-theatre .sm-n, #modal-shadow-theatre .sm-tag, #modal-shadow-theatre .shadow-hud-strip,
   #modal-shadow-theatre .shadow-view-btn, #modal-shadow-theatre .shadow-taper, #modal-shadow-theatre .shadow-wick, #modal-shadow-theatre .shadow-taper .st-grip { transition: none; }

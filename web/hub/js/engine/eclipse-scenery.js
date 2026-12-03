@@ -1,21 +1,23 @@
     // =========================================================================
-    // EclipseScenery · the shared painted-desert scenery of the 3D walks
+    // EclipseScenery · the shared painted & PBR scenery kit of the 3D worlds
     // =========================================================================
-    // Built on EclipsePaint (s10-whispering-chasm.js). Every new walk can ask this module for:
-    //   textures   · sand (ripples + relief), flagstones, masonry courses, sandstone strata, cloth, wood, bark, pottery
-    //   sky        · a shader dome: zenith to haze, cirrus drifting, a sun glow, tone-mapped like the rest of the scene
-    //   terrain    · real dunes (vertex-displaced) around a flat camp, vertex-tinted, with a ripple relief map
-    //   ridges     · mesa silhouettes in layers, blended into the haze for depth
-    //   props      · palm, awning, amphora, crate, sack, firepit, broken column, rock cluster, camel tracks
-    //   air        · drifting dust, wind-blown sand, distant birds
-    //   lights     · a key with real soft shadows, a cool fill, a warm rim from behind, a sky/ground hemisphere
-    // `desertCamp(scene, opts)` dresses a whole camp in one call and returns { update(t, dt), heightAt, ... }.
+    // Built on EclipsePaint (s10-whispering-chasm.js). Every station can ask this module for:
+    //   paint()    · PBR MeshStandardMaterial/PhysicalMaterial with auto normal/roughness/metalness + rim glow
+    //   env()      · cached PMREM HDR environment lighting (stage / alpine / desert / auto)
+    //   textures   · 512px albedo + Sobel normal + roughness + metalness maps (masonry, ashlar, wood, velvet, damask, marble, metal, etc.)
+    //   sky        · shader dome with zenith-to-haze gradient, dual-layer sun-lit clouds, and night starfield/Milky Way
+    //   terrain    · displaced sand dunes with normal & roughness relief
+    //   ridges     · far layered mesa or alpine moonlight-rimmed ridges
+    //   alpineRange· multi-fractal sculpted alpine peaks with slope/altitude rock & snow shader
+    //   props      · brazier (with embers), column, sculpted rocks, crate, sack, amphora, banner, palm, awning, giltFrame, candelabra, velvetCurtain
+    //   chars      · elder, youngNomad, raider, oracle (Aurelia / Mirror Speaker), camel
     // Nothing here ever draws a letter, an hour or a hint: it is scenery.
     (function initEclipseScenery() {
       'use strict';
       var T = window.THREE;
       var P = window.EclipsePaint;
       if (!T || !P) return;
+      var lowPower = (navigator.hardwareConcurrency || 4) <= 4;
 
       // ---- small maths ----
       var clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
@@ -56,7 +58,7 @@
         return a / n;
       }
 
-      // ---- canvas helpers ----
+      // ---- canvas & PBR texture helpers ----
       function pixelCanvas(w, h, fn) {
         var c = document.createElement('canvas');
         c.width = w; c.height = h;
@@ -71,26 +73,112 @@
         g.putImageData(im, 0, 0);
         return c;
       }
+      // Fast zero-allocation pixel writer: fill(data, w, h) writes RGBA bytes directly into ImageData
+      function bufCanvas(w, h, fill) {
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var g = c.getContext('2d'), im = g.createImageData(w, h);
+        fill(im.data, w, h);
+        g.putImageData(im, 0, 0);
+        return c;
+      }
       function toTex(canvas, linear, clampEdge) {
         var t = new T.CanvasTexture(canvas);
         t.wrapS = t.wrapT = clampEdge ? T.ClampToEdgeWrapping : T.RepeatWrapping;
         t.anisotropy = 8;
-        if (!linear) t.encoding = T.sRGBEncoding;
+        t.encoding = linear ? T.LinearEncoding : T.sRGBEncoding;
         t.needsUpdate = true;
         return t;
       }
       function greyCanvas(size, arr, gain) {
-        return pixelCanvas(size, size, function (u, v, x, y) {
-          var g = clamp(arr[y * size + x] * 255 * (gain || 1), 0, 255);
-          return [g, g, g];
+        return bufCanvas(size, size, function (d, w, h) {
+          var k = 255 * (gain || 1);
+          for (var i = 0, n = w * h; i < n; i++) {
+            var g = clamp(arr[i] * k, 0, 255) | 0, o = i * 4;
+            d[o] = d[o + 1] = d[o + 2] = g; d[o + 3] = 255;
+          }
         });
       }
+      // Sobel tangent-space normal map from scalar height array [0..1] (OpenGL +Y = UV +v)
+      function heightToNormalTex(arr, w, h, strength, clampEdge) {
+        strength = strength == null ? 2.4 : strength;
+        var cv = bufCanvas(w, h, function (d) {
+          var at = function (x, y) {
+            var xx = clampEdge ? clamp(x, 0, w - 1) : ((x + w) % w);
+            var yy = clampEdge ? clamp(y, 0, h - 1) : ((y + h) % h);
+            return arr[yy * w + xx];
+          };
+          for (var y = 0; y < h; y++) {
+            for (var x = 0; x < w; x++) {
+              var tl = at(x - 1, y - 1), tc = at(x, y - 1), tr = at(x + 1, y - 1);
+              var ml = at(x - 1, y), mr = at(x + 1, y);
+              var bl = at(x - 1, y + 1), bc = at(x, y + 1), br = at(x + 1, y + 1);
+              var dx = ((tl + 2 * ml + bl) - (tr + 2 * mr + br)) * 0.25 * strength;
+              var dy = ((bl + 2 * bc + br) - (tl + 2 * tc + tr)) * 0.25 * strength;
+              var len = Math.hypot(dx, dy, 1) || 1, o = (y * w + x) * 4;
+              d[o] = ((dx / len) * 0.5 + 0.5) * 255;
+              d[o + 1] = ((dy / len) * 0.5 + 0.5) * 255;
+              d[o + 2] = ((1 / len) * 0.5 + 0.5) * 255;
+              d[o + 3] = 255;
+            }
+          }
+        });
+        return toTex(cv, true, clampEdge);
+      }
+      // Convert any bump CanvasTexture into a cached tangent-space normalMap
+      var autoNormalCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+      function bumpToNormal(bumpTex, strength) {
+        if (!bumpTex) return null;
+        if (autoNormalCache && autoNormalCache.has(bumpTex)) return autoNormalCache.get(bumpTex);
+        try {
+          var img = bumpTex.image;
+          if (!img || !img.width || !img.height) return null;
+          var w = img.width, h = img.height, ctx = img.getContext && img.getContext('2d');
+          var raw;
+          if (ctx) raw = ctx.getImageData(0, 0, w, h).data;
+          else {
+            var tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+            var tg = tmp.getContext('2d'); tg.drawImage(img, 0, 0, w, h);
+            raw = tg.getImageData(0, 0, w, h).data;
+          }
+          var arr = new Float32Array(w * h);
+          for (var i = 0; i < arr.length; i++) { var o = i * 4; arr[i] = (raw[o] * 0.299 + raw[o + 1] * 0.587 + raw[o + 2] * 0.114) / 255; }
+          var clampEdge = bumpTex.wrapS === T.ClampToEdgeWrapping;
+          var nt = heightToNormalTex(arr, w, h, strength == null ? 2.2 : strength, clampEdge);
+          nt.wrapS = bumpTex.wrapS; nt.wrapT = bumpTex.wrapT;
+          nt.repeat.copy(bumpTex.repeat); nt.offset.copy(bumpTex.offset);
+          if (autoNormalCache) autoNormalCache.set(bumpTex, nt);
+          return nt;
+        } catch (e) { return null; }
+      }
+      function syncTex(src, ref) {
+        if (!src || !ref || typeof src.clone !== 'function') return null;
+        if (src.repeat && ref.repeat && src.wrapS === ref.wrapS && src.wrapT === ref.wrapT
+          && src.repeat.x === ref.repeat.x && src.repeat.y === ref.repeat.y
+          && src.offset.x === ref.offset.x && src.offset.y === ref.offset.y) return src;
+        var c = src.clone();
+        c.wrapS = ref.wrapS; c.wrapT = ref.wrapT;
+        c.repeat.copy(ref.repeat); c.offset.copy(ref.offset);
+        c.rotation = ref.rotation; c.center.copy(ref.center);
+        c.needsUpdate = true;
+        return c;
+      }
+      var pbrBank = {}, pbrSeq = 0;
+      function attachPBR(texObj, opts) {
+        if (!texObj) return texObj;
+        texObj.userData = texObj.userData || {};
+        pbrSeq++; pbrBank[pbrSeq] = opts;
+        texObj.userData._pbrId = pbrSeq;
+        return texObj;
+      }
+      function getPBR(texObj) {
+        return texObj && texObj.userData && texObj.userData._pbrId ? pbrBank[texObj.userData._pbrId] : null;
+      }
 
-      // ---- textures (each one is built once and kept) ----
+      // ---- textures (each one is built once and kept, now with high-res PBR companion maps) ----
       var cache = {};
       var tex = {};
 
-      // Wind ripples over broad swells, a lit side and a shaded side, a fine grain. Tiles.
+      // Wind ripples over broad swells, a lit side and a shaded side, a fine quartz grain. Tiles.
       tex.sand = function (seed) {
         var key = 'sand' + (seed || 11);
         if (cache[key]) return cache[key];
@@ -100,134 +188,197 @@
           for (var x = 0; x < size; x++) {
             var u = x / size, v = y / size;
             var warp = fbm(u * 4, v * 4, seed, 3, 4, 4);
-            var rip = Math.sin((u * 13 + v * 3 + warp * 1.4) * Math.PI * 2);
+            var ph = (u * 13 + v * 3 + warp * 1.4) * Math.PI * 2;
+            var rip = Math.sin(ph) + 0.25 * Math.sin(ph * 2 - 0.6);
             var broad = fbm(u * 3, v * 3, seed + 9, 4, 3, 3);
-            h[y * size + x] = clamp(0.5 + 0.17 * rip + (broad - 0.5) * 0.9, 0, 1);
+            h[y * size + x] = clamp(0.5 + 0.15 * rip + (broad - 0.5) * 0.9, 0, 1);
           }
         }
         var light = hex(0xf6d29a), mid = hex(0xdba96e), dark = hex(0xa6683c);
-        var albedo = pixelCanvas(size, size, function (u, v, x, y) {
-          var hv = h[y * size + x], t = hv;
-          var c = t < 0.45 ? mix(dark, mid, smooth(0.12, 0.45, t)) : mix(mid, light, smooth(0.45, 0.88, t));
-          var hr = h[y * size + ((x + 1) % size)];
-          var sl = (hv - hr) * 70, g = (hash2(x, y, seed + 3) - 0.5) * 14;
-          return [clamp(c[0] + g + sl, 0, 255), clamp(c[1] + g + sl, 0, 255), clamp(c[2] + g * 0.8 + sl, 0, 255)];
+        var albedo = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var hv = h[y * size + x], c = hv < 0.45 ? mix(dark, mid, smooth(0.12, 0.45, hv)) : mix(mid, light, smooth(0.45, 0.88, hv));
+            var hr = h[y * size + ((x + 1) % size)], sl = (hv - hr) * 70, g = (hash2(x, y, seed + 3) - 0.5) * 14;
+            var o = (y * size + x) * 4;
+            d[o] = clamp(c[0] + g + sl, 0, 255); d[o + 1] = clamp(c[1] + g + sl, 0, 255); d[o + 2] = clamp(c[2] + g * 0.8 + sl, 0, 255); d[o + 3] = 255;
+          }
         });
-        var r = { map: toTex(albedo), bump: toTex(greyCanvas(size, h), true) };
+        var rm = new Float32Array(size * size);
+        for (var i = 0; i < rm.length; i++) rm[i] = 0.82 - h[i] * 0.12 + (hash2(i & 511, i >> 9, seed + 5) - 0.5) * 0.08;
+        var map = toTex(albedo), bump = toTex(greyCanvas(size, h), true);
+        var normalMap = heightToNormalTex(h, size, size, 2.2), roughMap = toTex(greyCanvas(size, rm), true);
+        attachPBR(map, { normalMap: normalMap, roughnessMap: roughMap, normalScale: new T.Vector2(0.7, 0.7) });
+        var r = { map: map, bump: bump, normal: normalMap, rough: roughMap };
         cache[key] = r;
         return r;
       };
 
-      // A round of irregular flagstones with a broken edge (an alpha cut-out), for the paving of a camp.
+      // A round of irregular flagstones with a broken edge (an alpha cut-out), worn polish, sandy mortar joints.
       tex.flagDisc = function (seed) {
         var key = 'flag' + (seed || 5);
         if (cache[key]) return cache[key];
         seed = seed || 5;
-        var size = 512, N = 16, hm = new Float32Array(size * size);
-        var albedo = pixelCanvas(size, size, function (u, v, x, y) {
-          var ci = Math.floor(u * N), cj = Math.floor(v * N), m1 = 9, m2 = 9, id = 0;
-          for (var dj = -1; dj <= 1; dj++) {
-            for (var di = -1; di <= 1; di++) {
+        var size = 512, N = 16, hm = new Float32Array(size * size), rm = new Float32Array(size * size);
+        var albedo = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var ci = Math.floor(u * N), cj = Math.floor(v * N), m1 = 9, m2 = 9, id = 0;
+            for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
               var ni = ci + di, nj = cj + dj;
               var px = (ni + 0.18 + hash2(ni, nj, seed) * 0.64) / N, py = (nj + 0.18 + hash2(ni, nj, seed + 1) * 0.64) / N;
-              var d = Math.sqrt((u - px) * (u - px) + (v - py) * (v - py));
-              if (d < m1) { m2 = m1; m1 = d; id = hash2(ni, nj, seed + 2); } else if (d < m2) m2 = d;
+              var dist = Math.hypot(u - px, v - py);
+              if (dist < m1) { m2 = m1; m1 = dist; id = hash2(ni, nj, seed + 2); } else if (dist < m2) m2 = dist;
             }
+            var edge = (m2 - m1) * N, bevel = smooth(0.03, 0.2, edge);
+            var mott = fbm(u * 16, v * 16, seed + 4, 3, 0, 0), fine = fbm(u * 38, v * 38, seed + 11, 2, 0, 0);
+            var base = mix([136, 112, 84], [210, 182, 138], clamp(id * 0.75 + (mott - 0.5) * 0.55 + 0.12, 0, 1));
+            var grain = (hash2(x, y, seed + 7) - 0.5) * 14;
+            var r = Math.hypot(u - 0.5, v - 0.5) * 2, rn = r + (fbm(u * 8, v * 8, seed + 6, 3, 0, 0) - 0.5) * 0.24;
+            var rimK = 1 - smooth(0.7, 0.9, rn) * 0.3, idx = y * size + x, o = idx * 4;
+            hm[idx] = bevel * (0.76 + 0.16 * mott + 0.08 * fine);
+            rm[idx] = lerp(0.95, 0.66 + (fine - 0.5) * 0.18, bevel);
+            var c = mix([78, 60, 44], base, bevel);
+            d[o] = clamp(c[0] * rimK + grain, 0, 255); d[o + 1] = clamp(c[1] * rimK + grain, 0, 255); d[o + 2] = clamp(c[2] * rimK + grain, 0, 255); d[o + 3] = rn < 0.9 ? 255 : 0;
           }
-          var edge = (m2 - m1) * N;
-          var bevel = smooth(0.03, 0.2, edge);
-          var mott = fbm(u * 16, v * 16, seed + 4, 3, 0, 0);
-          var base = mix([136, 112, 84], [208, 180, 136], clamp(id * 0.8 + (mott - 0.5) * 0.6 + 0.1, 0, 1));
-          var grain = (hash2(x, y, seed + 7) - 0.5) * 16;
-          var r = Math.sqrt((u - 0.5) * (u - 0.5) + (v - 0.5) * (v - 0.5)) * 2;
-          var rn = r + (fbm(u * 8, v * 8, seed + 6, 3, 0, 0) - 0.5) * 0.24;
-          var rimK = 1 - smooth(0.7, 0.9, rn) * 0.3;
-          hm[y * size + x] = bevel * (0.8 + 0.2 * mott);
-          var c = mix([82, 64, 46], base, bevel);
-          return [clamp(c[0] * rimK + grain, 0, 255), clamp(c[1] * rimK + grain, 0, 255), clamp(c[2] * rimK + grain, 0, 255), rn < 0.9 ? 255 : 0];
         });
-        var r2 = { map: toTex(albedo, false, true), bump: toTex(greyCanvas(size, hm), true, true) };
+        var map = toTex(albedo, false, true), bump = toTex(greyCanvas(size, hm), true, true);
+        var normalMap = heightToNormalTex(hm, size, size, 2.8, true), roughMap = toTex(greyCanvas(size, rm), true, true);
+        attachPBR(map, { normalMap: normalMap, roughnessMap: roughMap, normalScale: new T.Vector2(0.95, 0.95) });
+        var r2 = { map: map, bump: bump, normal: normalMap, rough: roughMap };
         cache[key] = r2;
         return r2;
       };
 
-      // Courses of cut stone with mortar, chips and stains. Tiles both ways (rows and per are whole numbers).
+      // Courses of cut stone with recessed mortar, bevelled edges, damp stains, mineral grain & cracks. Tiles.
       tex.masonry = function (seed, rows, per) {
         var key = 'mas' + (seed || 3) + '_' + rows + '_' + per;
         if (cache[key]) return cache[key];
         seed = seed || 3; rows = rows || 6; per = per || 4;
-        var size = 256, hm = new Float32Array(size * size);
-        var albedo = pixelCanvas(size, size, function (u, v, x, y) {
-          var rowF = v * rows, row = Math.floor(rowF), fv = rowF - row;
-          var bu = u * per + (row % 2) * 0.5, bi = Math.floor(bu), fu = bu - bi;
-          var id = hash2(((bi % per) + per) % per, row, seed);
-          var mort = fv < 0.1 || fv > 0.965 || fu < 0.045 || fu > 0.985;
-          var stain = fbm(u * 5, v * 3, seed + 3, 3, 5, 3);
-          var grain = (hash2(x, y, seed + 5) - 0.5) * 14;
-          var base = mix([172, 142, 102], [222, 196, 150], clamp(0.2 + id * 0.55 + (stain - 0.5) * 0.5, 0, 1));
-          var k = 0.84 + 0.16 * smooth(0.1, 0.4, fv);
-          var chip = hash2(x, y, seed + 9) > 0.993 ? 0.78 : 1;
-          hm[y * size + x] = mort ? 0.12 : 0.8 + (stain - 0.5) * 0.25;
-          if (mort) return [clamp(98 + grain, 0, 255), clamp(80 + grain, 0, 255), clamp(60 + grain, 0, 255)];
-          return [clamp(base[0] * k * chip + grain, 0, 255), clamp(base[1] * k * chip + grain, 0, 255), clamp(base[2] * k * chip + grain, 0, 255)];
+        var size = lowPower ? 256 : 512, hm = new Float32Array(size * size), rm = new Float32Array(size * size);
+        var albedo = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var rowF = v * rows, row = Math.floor(rowF), fv = rowF - row;
+            var bu = u * per + (row % 2) * 0.5, bi = Math.floor(bu), fu = bu - bi;
+            var bMod = ((bi % per) + per) % per, id = hash2(bMod, row, seed), id2 = hash2(bMod, row, seed + 19);
+            var stain = fbm(u * 5, v * 3, seed + 3, 3, 5, 3), mineral = fbm(u * 18, v * 12, seed + 13, 3, 18, 12);
+            var warp = (mineral - 0.5) * 0.025;
+            var edV = Math.min(fv, 1 - fv) * rows * 0.22 + warp * 0.5;
+            var edU = Math.min(fu, 1 - fu) * per * 0.22 + warp * 0.5;
+            var edgeD = Math.min(edV, edU);
+            var mort = smooth(0.018, 0.055, edgeD);
+            var bevel = smooth(0.055, 0.14, edgeD);
+            var grain = (hash2(x, y, seed + 5) - 0.5) * 14;
+            var damp = smooth(0.55, 0.85, fbm(u * 2, v * 2, seed + 29, 3, 2, 2)) * 0.18;
+            var base = mix([158, 132, 98], [220, 194, 152], clamp(0.18 + id * 0.5 + (stain - 0.5) * 0.45 + (id2 - 0.5) * 0.12, 0, 1));
+            var k = (0.86 + 0.14 * smooth(0.08, 0.38, fv) + 0.08 * (mineral - 0.5)) * (1 - damp);
+            var chip = (edgeD < 0.14 && hash2(Math.floor(u * 64), Math.floor(v * 64), seed + 9) > 0.94) ? 0.72 : 1;
+            var idx = y * size + x, o = idx * 4;
+            hm[idx] = lerp(0.08, (0.72 + 0.18 * mineral + 0.08 * stain) * chip, bevel * mort);
+            rm[idx] = lerp(0.95, clamp(0.72 + (1 - mineral) * 0.14 + damp * 0.3, 0.55, 0.92), mort);
+            var mc = [92 + grain, 76 + grain, 60 + grain];
+            var sc = [base[0] * k * chip + grain, base[1] * k * chip + grain, base[2] * k * chip + grain];
+            var fc = mix(mc, sc, smooth(0.25, 0.75, mort));
+            d[o] = clamp(fc[0], 0, 255); d[o + 1] = clamp(fc[1], 0, 255); d[o + 2] = clamp(fc[2], 0, 255); d[o + 3] = 255;
+          }
         });
-        var r = { map: toTex(albedo), bump: toTex(greyCanvas(size, hm), true) };
+        var map = toTex(albedo), bump = toTex(greyCanvas(size, hm), true);
+        var normalMap = heightToNormalTex(hm, size, size, 2.8), roughMap = toTex(greyCanvas(size, rm), true);
+        attachPBR(map, { normalMap: normalMap, roughnessMap: roughMap, normalScale: new T.Vector2(0.95, 0.95) });
+        var r = { map: map, bump: bump, normal: normalMap, rough: roughMap };
         cache[key] = r;
         return r;
       };
 
-      // Layers of sandstone in rust, ochre and cream, warped and streaked by erosion. Tiles.
+      // Layers of sandstone in rust, ochre and cream, warped and streaked by erosion, with strata normal relief. Tiles.
       tex.strata = function (seed) {
         var key = 'str' + (seed || 7);
         if (cache[key]) return cache[key];
         seed = seed || 7;
         var pal = [[188, 112, 70], [222, 162, 104], [240, 210, 156], [170, 92, 58], [208, 140, 88], [234, 188, 130]];
-        var size = 256;
-        var c = pixelCanvas(size, size, function (u, v, x, y) {
-          var warp = fbm(u * 3, v * 3, seed, 4, 3, 3), streak = fbm(u * 20, v * 2, seed + 5, 3, 20, 2);
-          var yy = v * 6 + (warp - 0.5) * 1.8, bi = Math.floor(yy), f = yy - bi;
-          var c0 = pal[((bi % 6) + 6) % 6], c1 = pal[(((bi + 1) % 6) + 6) % 6];
-          var col = mix(c0, c1, smooth(0.78, 1, f) * 0.6);
-          var k = (0.82 + 0.3 * streak) * (f < 0.05 ? 0.82 : 1);
-          var g = (hash2(x, y, seed + 2) - 0.5) * 12;
-          return [clamp(col[0] * k + g, 0, 255), clamp(col[1] * k + g, 0, 255), clamp(col[2] * k + g, 0, 255)];
-        });
-        var r = toTex(c);
-        cache[key] = r;
-        return r;
-      };
-
-      // Woven cloth in two colours with a faint dirt. Stripes whole per tile.
-      tex.cloth = function (a, b, stripes, seed) {
-        var key = 'cl' + a + '_' + b + '_' + stripes + '_' + (seed || 1);
-        if (cache[key]) return cache[key];
-        var A = hex(a), B = hex(b), size = 256;
-        var c = pixelCanvas(size, size, function (u, v, x, y) {
-          var col = (Math.floor(u * stripes) % 2) ? A : B;
-          var weave = (((x >> 1) + (y >> 1)) & 1) ? 1 : 0.9;
-          var dirt = 0.86 + 0.14 * fbm(u * 6, v * 6, (seed || 1) + 4, 3, 6, 6);
-          var hemline = v > 0.93 ? 0.7 : 1;
-          var g = (hash2(x, y, (seed || 1) + 8) - 0.5) * 10;
-          return [clamp(col[0] * weave * dirt * hemline + g, 0, 255), clamp(col[1] * weave * dirt * hemline + g, 0, 255), clamp(col[2] * weave * dirt * hemline + g, 0, 255)];
+        var size = lowPower ? 256 : 512, hm = new Float32Array(size * size), rm = new Float32Array(size * size);
+        var c = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var warp = fbm(u * 3, v * 3, seed, 4, 3, 3), streak = fbm(u * 20, v * 2, seed + 5, 3, 20, 2);
+            var fine = fbm(u * 12, v * 24, seed + 11, 3, 12, 24);
+            var yy = v * 6 + (warp - 0.5) * 1.8, bi = Math.floor(yy), f = yy - bi;
+            var c0 = pal[((bi % 6) + 6) % 6], c1 = pal[(((bi + 1) % 6) + 6) % 6];
+            var col = mix(c0, c1, smooth(0.78, 1, f) * 0.6);
+            var seam = f < 0.055 ? smooth(0, 0.055, f) : 1;
+            var k = (0.82 + 0.3 * streak) * (0.8 + 0.2 * seam), g = (hash2(x, y, seed + 2) - 0.5) * 10;
+            var idx = y * size + x, o = idx * 4;
+            hm[idx] = clamp(0.3 + 0.35 * seam + 0.2 * streak + 0.15 * fine, 0, 1);
+            rm[idx] = clamp(0.84 - streak * 0.12 + (1 - seam) * 0.1, 0.6, 0.96);
+            d[o] = clamp(col[0] * k + g, 0, 255); d[o + 1] = clamp(col[1] * k + g, 0, 255); d[o + 2] = clamp(col[2] * k + g, 0, 255); d[o + 3] = 255;
+          }
         });
         var t = toTex(c);
+        attachPBR(t, { normalMap: heightToNormalTex(hm, size, size, 2.5), roughnessMap: toTex(greyCanvas(size, rm), true), normalScale: new T.Vector2(0.85, 0.85) });
         cache[key] = t;
         return t;
       };
 
-      // Planks: long grain, a seam between boards. Tiles.
+      // Woven cloth in two colours with tactile linen/wool weave relief. Stripes whole per tile.
+      tex.cloth = function (a, b, stripes, seed) {
+        var key = 'cl' + a + '_' + b + '_' + stripes + '_' + (seed || 1);
+        if (cache[key]) return cache[key];
+        seed = seed || 1;
+        var A = hex(a), B = hex(b), size = lowPower ? 256 : 512, hm = new Float32Array(size * size), rm = new Float32Array(size * size);
+        var c = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var col = (Math.floor(u * stripes) % 2) ? A : B;
+            var tx = ((x >> 1) & 1), ty = ((y >> 1) & 1), over = (tx ^ ty);
+            var threadH = over ? (0.68 + 0.12 * Math.sin(x * 1.5)) : (0.36 + 0.12 * Math.sin(y * 1.5));
+            var weave = over ? 1.0 : 0.91;
+            var fold = fbm(u * 6, v * 6, seed + 4, 3, 6, 6);
+            var dirt = 0.86 + 0.14 * fold, hemline = v > 0.93 ? 0.72 : 1, g = (hash2(x, y, seed + 8) - 0.5) * 9;
+            var idx = y * size + x, o = idx * 4;
+            hm[idx] = clamp(threadH * 0.55 + fold * 0.45, 0, 1);
+            rm[idx] = clamp(0.84 + (1 - fold) * 0.12 - (over ? 0.04 : 0), 0.65, 0.98);
+            d[o] = clamp(col[0] * weave * dirt * hemline + g, 0, 255);
+            d[o + 1] = clamp(col[1] * weave * dirt * hemline + g, 0, 255);
+            d[o + 2] = clamp(col[2] * weave * dirt * hemline + g, 0, 255);
+            d[o + 3] = 255;
+          }
+        });
+        var t = toTex(c);
+        attachPBR(t, { normalMap: heightToNormalTex(hm, size, size, 1.8), roughnessMap: toTex(greyCanvas(size, rm), true), normalScale: new T.Vector2(0.55, 0.55) });
+        cache[key] = t;
+        return t;
+      };
+
+      // Planks: cathedral wood grain, knots, bevelled board seams & peg detail. Tiles cleanly.
       tex.wood = function (base, seed) {
         var key = 'wd' + base + '_' + (seed || 2);
         if (cache[key]) return cache[key];
-        var B = hex(base), size = 128;
-        var c = pixelCanvas(size, size, function (u, v, x, y) {
-          var gr = 0.5 + 0.5 * Math.sin((u * 6 + fbm(u * 3, v * 1, (seed || 2), 3, 3, 1) * 3) * Math.PI * 2);
-          var seam = (v * 4) % 1 < 0.035 ? 0.55 : 1;
-          var k = (0.78 + 0.34 * gr) * seam;
-          var g = (hash2(x, y, (seed || 2) + 6) - 0.5) * 10;
-          return [clamp(B[0] * k + g, 0, 255), clamp(B[1] * k + g, 0, 255), clamp(B[2] * k + g, 0, 255)];
+        seed = seed || 2;
+        var B = hex(base), size = lowPower ? 256 : 512, hm = new Float32Array(size * size), rm = new Float32Array(size * size);
+        var c = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var plankF = v * 4, plank = Math.floor(plankF), fv = plankF - plank;
+            var pTone = 0.88 + hash2(plank, 3, seed) * 0.24;
+            var su = u + hash2(plank, 7, seed) * 3.7;
+            var turb = fbm(su * 3, fv * 2 + plank, seed, 4, 3, 0);
+            var rings = Math.sin((fv * 5 + turb * 4.5 + Math.sin(su * Math.PI * 2) * 0.35) * Math.PI * 2);
+            var gr = 0.5 + 0.5 * rings, fine = fbm(su * 24, fv * 6, seed + 5, 2, 24, 0);
+            var ed = Math.min(fv, 1 - fv);
+            var seam = smooth(0.015, 0.055, ed);
+            var crossV = ((u + (plank & 1) * 0.5) % 1);
+            var cross = smooth(0.008, 0.025, Math.min(crossV, 1 - crossV));
+            var joint = seam * cross;
+            var k = lerp(0.42, (0.76 + 0.28 * gr + 0.1 * (fine - 0.5)) * pTone, joint);
+            var g = (hash2(x, y, seed + 6) - 0.5) * 8;
+            var idx = y * size + x, o = idx * 4;
+            hm[idx] = clamp(lerp(0.1, 0.55 + 0.28 * gr + 0.12 * fine, joint), 0, 1);
+            rm[idx] = clamp(lerp(0.95, 0.56 + (1 - gr) * 0.2, joint), 0.38, 0.96);
+            d[o] = clamp(B[0] * k + g, 0, 255); d[o + 1] = clamp(B[1] * k + g, 0, 255); d[o + 2] = clamp(B[2] * k + g, 0, 255); d[o + 3] = 255;
+          }
         });
         var t = toTex(c);
+        attachPBR(t, { normalMap: heightToNormalTex(hm, size, size, 2.3), roughnessMap: toTex(greyCanvas(size, rm), true), normalScale: new T.Vector2(0.85, 0.85) });
         cache[key] = t;
         return t;
       };
@@ -235,46 +386,231 @@
       // Palm bark: rings across the trunk, rough along it. For a TubeGeometry (u along the length).
       tex.bark = function () {
         if (cache.bark) return cache.bark;
-        var size = 128;
-        var c = pixelCanvas(size, size, function (u, v, x, y) {
-          var ring = 0.5 + 0.5 * Math.sin(u * 30 * Math.PI * 2);
-          var rough = fbm(u * 8, v * 12, 41, 3, 8, 12);
-          var k = 0.62 + 0.28 * ring + 0.22 * rough;
-          var g = (hash2(x, y, 44) - 0.5) * 12;
-          return [clamp(150 * k + g, 0, 255), clamp(104 * k + g, 0, 255), clamp(66 * k + g, 0, 255)];
+        var size = 256, hm = new Float32Array(size * size);
+        var c = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var ring = 0.5 + 0.5 * Math.sin(u * 30 * Math.PI * 2);
+            var rough = fbm(u * 8, v * 12, 41, 3, 8, 12);
+            var k = 0.62 + 0.28 * ring + 0.22 * rough, g = (hash2(x, y, 44) - 0.5) * 12;
+            var idx = y * size + x, o = idx * 4;
+            hm[idx] = clamp(ring * 0.55 + rough * 0.45, 0, 1);
+            d[o] = clamp(150 * k + g, 0, 255); d[o + 1] = clamp(104 * k + g, 0, 255); d[o + 2] = clamp(66 * k + g, 0, 255); d[o + 3] = 255;
+          }
         });
-        cache.bark = toTex(c);
-        return cache.bark;
+        var t = toTex(c);
+        attachPBR(t, { normalMap: heightToNormalTex(hm, size, size, 2.2), normalScale: new T.Vector2(0.8, 0.8) });
+        cache.bark = t;
+        return t;
       };
 
-      // Painted clay for a jar: horizontal bands, a zigzag, a little wear. u around, v along the profile.
+      // Painted clay for a jar: horizontal wheel grooves, painted bands, subtle ceramic glaze.
       tex.pottery = function (body, band, seed) {
         var key = 'pt' + body + '_' + band + '_' + (seed || 3);
         if (cache[key]) return cache[key];
-        var c = document.createElement('canvas');
-        c.width = 256; c.height = 256;
+        var SZ = lowPower ? 256 : 512, sc = SZ / 256;
+        var c = document.createElement('canvas'); c.width = c.height = SZ;
         var g = c.getContext('2d'), r = rng(seed || 3), B = hex(body), D = hex(band);
-        g.fillStyle = 'rgb(' + B.join(',') + ')';
-        g.fillRect(0, 0, 256, 256);
-        for (var i = 0; i < 260; i++) {
-          var x = r() * 256, y = r() * 256, rad = 4 + r() * 16;
-          var gr = g.createRadialGradient(x, y, 0, x, y, rad);
-          gr.addColorStop(0, r() < 0.5 ? 'rgba(255,224,176,0.18)' : 'rgba(70,32,12,0.16)');
-          gr.addColorStop(1, 'rgba(0,0,0,0)');
-          g.fillStyle = gr;
-          g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+        g.fillStyle = 'rgb(' + B.join(',') + ')'; g.fillRect(0, 0, SZ, SZ);
+        for (var y = 0; y < SZ; y += 4) { g.fillStyle = (y & 4) ? 'rgba(255,236,200,0.04)' : 'rgba(40,18,8,0.06)'; g.fillRect(0, y, SZ, 3); }
+        for (var i = 0; i < 320; i++) {
+          var x = r() * SZ, yy = r() * SZ, rad = (4 + r() * 16) * sc;
+          var gr = g.createRadialGradient(x, yy, 0, x, yy, rad);
+          gr.addColorStop(0, r() < 0.5 ? 'rgba(255,224,176,0.16)' : 'rgba(70,32,12,0.16)');
+          gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rad, yy - rad, rad * 2, rad * 2);
         }
         g.fillStyle = 'rgb(' + D.join(',') + ')';
-        g.fillRect(0, 70, 256, 14);
-        g.fillRect(0, 176, 256, 10);
-        g.fillRect(0, 196, 256, 5);
-        g.strokeStyle = 'rgb(' + D.join(',') + ')';
-        g.lineWidth = 5;
+        g.fillRect(0, 70 * sc, SZ, 14 * sc); g.fillRect(0, 176 * sc, SZ, 10 * sc); g.fillRect(0, 196 * sc, SZ, 5 * sc);
+        g.strokeStyle = 'rgb(' + D.join(',') + ')'; g.lineWidth = 5 * sc;
         g.beginPath();
-        for (var k = 0; k <= 16; k++) { var zx = k * 16, zy = 108 + (k % 2 ? 22 : 0); if (k === 0) g.moveTo(zx, zy); else g.lineTo(zx, zy); }
+        for (var k = 0; k <= 16; k++) { var zx = k * 16 * sc, zy = (108 + (k % 2 ? 22 : 0)) * sc; if (k === 0) g.moveTo(zx, zy); else g.lineTo(zx, zy); }
         g.stroke();
+        var hm = new Float32Array(256 * 256);
+        for (var py = 0; py < 256; py++) for (var px = 0; px < 256; px++) {
+          hm[py * 256 + px] = clamp(0.5 + 0.18 * Math.sin(py * 0.9) + (fbm(px * 0.08, py * 0.08, seed || 3, 2, 20, 20) - 0.5) * 0.25, 0, 1);
+        }
         var t = new T.CanvasTexture(c);
         t.wrapS = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 8;
+        attachPBR(t, { normalMap: heightToNormalTex(hm, 256, 256, 1.5), normalScale: new T.Vector2(0.45, 0.45), roughness: 0.44 });
+        cache[key] = t;
+        return t;
+      };
+
+      // ---- New shared PBR surface kits ("moldes generales" for Stage Path & Alpine scenes) ----
+      // Aged metallic surface (brass / gilt / bronze / iron / silver / copper) with directional brush & subtle hammering.
+      tex.metal = function (kind, seed) {
+        kind = kind || 'brass'; seed = seed || 19;
+        var key = 'met_' + kind + '_' + seed;
+        if (cache[key]) return cache[key];
+        var PAL = {
+          brass: [[196, 152, 68], [136, 98, 36], 0.28, 0.88],
+          gilt: [[224, 180, 82], [156, 114, 40], 0.24, 0.90],
+          bronze: [[148, 102, 58], [76, 52, 30], 0.34, 0.84],
+          iron: [[78, 82, 92], [38, 40, 48], 0.48, 0.82],
+          silver: [[202, 208, 218], [136, 144, 158], 0.22, 0.92],
+          copper: [[188, 106, 70], [108, 56, 38], 0.30, 0.86]
+        }[kind] || [[196, 152, 68], [136, 98, 36], 0.3, 0.88];
+        var size = lowPower ? 256 : 512, hm = new Float32Array(size * size), rm = new Float32Array(size * size);
+        var c = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var hammer = fbm(u * 10, v * 10, seed, 3, 10, 10);
+            var brush = fbm(u * 6, v * 48, seed + 7, 2, 6, 48);
+            var pat = smooth(0.28, 0.72, fbm(u * 4, v * 4, seed + 13, 3, 4, 4));
+            var t = clamp(0.45 * hammer + 0.35 * brush + 0.2 * pat, 0, 1);
+            var col = mix(PAL[1], PAL[0], clamp(t * 1.15, 0, 1)), g = (hash2(x, y, seed + 3) - 0.5) * 6;
+            var idx = y * size + x, o = idx * 4;
+            hm[idx] = clamp(0.45 * hammer + 0.35 * brush + 0.2, 0, 1);
+            rm[idx] = clamp(PAL[2] + (0.6 - t) * 0.24 + (1 - pat) * 0.08, 0.14, 0.72);
+            d[o] = clamp(col[0] + g, 0, 255); d[o + 1] = clamp(col[1] + g, 0, 255); d[o + 2] = clamp(col[2] + g, 0, 255); d[o + 3] = 255;
+          }
+        });
+        var t = toTex(c), normalMap = heightToNormalTex(hm, size, size, 1.5), roughMap = toTex(greyCanvas(size, rm), true);
+        attachPBR(t, { normalMap: normalMap, roughnessMap: roughMap, normalScale: new T.Vector2(0.32, 0.32), metalness: PAL[3], roughness: 1.0 });
+        var out = { map: t, normal: normalMap, rough: roughMap, metalness: PAL[3] };
+        cache[key] = out;
+        return out;
+      };
+
+      // Theatre velvet with directional pile nap and subtle fold patina.
+      tex.velvet = function (base, seed) {
+        base = base == null ? 0x5a1626 : base; seed = seed || 37;
+        var key = 'vel_' + base + '_' + seed;
+        if (cache[key]) return cache[key];
+        var B = hex(base), size = lowPower ? 256 : 512, hm = new Float32Array(size * size), rm = new Float32Array(size * size);
+        var c = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var nap = fbm(u * 14, v * 14, seed, 3, 14, 14), fine = hash2(x, y, seed + 5);
+            var k = 0.74 + 0.34 * nap + (fine - 0.5) * 0.08;
+            var idx = y * size + x, o = idx * 4;
+            hm[idx] = clamp(nap * 0.6 + fine * 0.4, 0, 1);
+            rm[idx] = clamp(0.86 + (1 - nap) * 0.1, 0.75, 0.98);
+            d[o] = clamp(B[0] * k, 0, 255); d[o + 1] = clamp(B[1] * k, 0, 255); d[o + 2] = clamp(B[2] * k, 0, 255); d[o + 3] = 255;
+          }
+        });
+        var t = toTex(c);
+        attachPBR(t, { normalMap: heightToNormalTex(hm, size, size, 1.4), roughnessMap: toTex(greyCanvas(size, rm), true), normalScale: new T.Vector2(0.4, 0.4), roughness: 0.94 });
+        cache[key] = t;
+        return t;
+      };
+
+      // Venetian veined marble with subtle satin polish.
+      tex.marble = function (base, vein, seed) {
+        base = base == null ? 0xd8d0c4 : base; vein = vein == null ? 0x7e6a6e : vein; seed = seed || 47;
+        var key = 'mrb_' + base + '_' + vein + '_' + seed;
+        if (cache[key]) return cache[key];
+        var B = hex(base), V = hex(vein), size = lowPower ? 256 : 512, hm = new Float32Array(size * size), rm = new Float32Array(size * size);
+        var c = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var warp = fbm(u * 4, v * 4, seed, 4, 4, 4);
+            var vn = 1 - Math.abs(Math.sin((u * 2 + v * 3 + warp * 2.6) * Math.PI * 2));
+            var vMask = Math.pow(clamp(vn, 0, 1), 6.0), cloud = fbm(u * 6, v * 6, seed + 9, 3, 6, 6);
+            var col = mix(B, V, clamp(vMask * 0.72 + (cloud - 0.5) * 0.16, 0, 1));
+            var idx = y * size + x, o = idx * 4;
+            hm[idx] = 0.65 - vMask * 0.2 + (cloud - 0.5) * 0.1;
+            rm[idx] = clamp(0.2 + vMask * 0.22 + (1 - cloud) * 0.08, 0.16, 0.52);
+            d[o] = clamp(col[0], 0, 255); d[o + 1] = clamp(col[1], 0, 255); d[o + 2] = clamp(col[2], 0, 255); d[o + 3] = 255;
+          }
+        });
+        var t = toTex(c);
+        attachPBR(t, { normalMap: heightToNormalTex(hm, size, size, 1.0), roughnessMap: toTex(greyCanvas(size, rm), true), normalScale: new T.Vector2(0.28, 0.28), roughness: 1.0 });
+        cache[key] = t;
+        return t;
+      };
+
+      // Venetian theatrical damask brocade: embossed foliage over velvet/silk ground.
+      tex.damask = function (base, accent, seed) {
+        base = base == null ? 0x2a1420 : base; accent = accent == null ? 0x623446 : accent; seed = seed || 53;
+        var key = 'dmk_' + base + '_' + accent + '_' + seed;
+        if (cache[key]) return cache[key];
+        var B = hex(base), A = hex(accent), size = lowPower ? 256 : 512, hm = new Float32Array(size * size), rm = new Float32Array(size * size);
+        var c = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var gx = (u * 4) % 1 - 0.5, gy = (v * 4) % 1 - 0.5;
+            var r = Math.hypot(gx, gy) * 2.1, a = Math.atan2(gy, gx);
+            var petal = 0.55 + 0.35 * Math.cos(a * 4) + 0.15 * Math.cos(a * 8);
+            var medallion = smooth(petal * 0.72, petal * 0.52, r) * (1 - smooth(0.32, 0.18, r) * 0.5);
+            var lattice = smooth(0.08, 0.0, Math.abs(Math.abs(gx) + Math.abs(gy) - 0.82)) * 0.85;
+            var motif = clamp(Math.max(medallion, lattice), 0, 1);
+            var weave = (((x >> 1) ^ (y >> 1)) & 1) ? 1.0 : 0.93;
+            var col = mix(B, A, motif * 0.85);
+            var idx = y * size + x, o = idx * 4;
+            hm[idx] = 0.35 + motif * 0.55;
+            rm[idx] = lerp(0.92, 0.42, motif);
+            d[o] = clamp(col[0] * weave, 0, 255); d[o + 1] = clamp(col[1] * weave, 0, 255); d[o + 2] = clamp(col[2] * weave, 0, 255); d[o + 3] = 255;
+          }
+        });
+        var t = toTex(c);
+        attachPBR(t, { normalMap: heightToNormalTex(hm, size, size, 1.9), roughnessMap: toTex(greyCanvas(size, rm), true), normalScale: new T.Vector2(0.55, 0.55), roughness: 1.0 });
+        cache[key] = t;
+        return t;
+      };
+
+      // Venetian lime plaster / aged stucco with subtle damp mottling.
+      tex.plaster = function (base, seed) {
+        base = base == null ? 0x625866 : base; seed = seed || 59;
+        var key = 'pls_' + base + '_' + seed;
+        if (cache[key]) return cache[key];
+        var B = hex(base), size = lowPower ? 256 : 512, hm = new Float32Array(size * size), rm = new Float32Array(size * size);
+        var c = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var trowel = fbm(u * 5, v * 5, seed, 4, 5, 5), grit = fbm(u * 22, v * 22, seed + 11, 2, 22, 22);
+            var k = 0.78 + 0.36 * trowel + (grit - 0.5) * 0.14;
+            var idx = y * size + x, o = idx * 4;
+            hm[idx] = clamp(trowel * 0.65 + grit * 0.35, 0, 1);
+            rm[idx] = clamp(0.76 + (1 - trowel) * 0.18, 0.65, 0.96);
+            d[o] = clamp(B[0] * k, 0, 255); d[o + 1] = clamp(B[1] * k, 0, 255); d[o + 2] = clamp(B[2] * k, 0, 255); d[o + 3] = 255;
+          }
+        });
+        var t = toTex(c);
+        attachPBR(t, { normalMap: heightToNormalTex(hm, size, size, 1.6), roughnessMap: toTex(greyCanvas(size, rm), true), normalScale: new T.Vector2(0.55, 0.55) });
+        cache[key] = t;
+        return t;
+      };
+
+      // High-altitude alpine granite cliff & wind-scoured snowfield textures.
+      tex.alpineRock = function (seed) {
+        seed = seed || 71;
+        var key = 'alpr_' + seed;
+        if (cache[key]) return cache[key];
+        var size = lowPower ? 256 : 512, hm = new Float32Array(size * size), rm = new Float32Array(size * size);
+        var c = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var f1 = 1 - Math.abs(fbm(u * 6, v * 6, seed, 4, 6, 6) * 2 - 1);
+            var f2 = fbm(u * 14, v * 14, seed + 17, 3, 14, 14);
+            var hv = clamp(f1 * 0.65 + f2 * 0.35, 0, 1), col = mix([42, 46, 64], [116, 122, 148], hv);
+            var idx = y * size + x, o = idx * 4;
+            hm[idx] = hv; rm[idx] = clamp(0.92 - hv * 0.2, 0.68, 0.96);
+            d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+          }
+        });
+        var t = toTex(c);
+        attachPBR(t, { normalMap: heightToNormalTex(hm, size, size, 3.0), roughnessMap: toTex(greyCanvas(size, rm), true), normalScale: new T.Vector2(1.0, 1.0) });
+        cache[key] = t;
+        return t;
+      };
+      tex.snow = function (seed) {
+        seed = seed || 73;
+        var key = 'snow_' + seed;
+        if (cache[key]) return cache[key];
+        var size = lowPower ? 256 : 512, hm = new Float32Array(size * size), rm = new Float32Array(size * size);
+        var c = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var drift = fbm(u * 4, v * 8, seed, 3, 4, 8), sparkle = hash2(x, y, seed + 5) > 0.97 ? 1 : 0;
+            var col = mix([172, 188, 222], [238, 242, 255], clamp(drift * 0.9 + 0.15, 0, 1));
+            var idx = y * size + x, o = idx * 4;
+            hm[idx] = drift; rm[idx] = sparkle ? 0.18 : 0.62 - drift * 0.18;
+            d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+          }
+        });
+        var t = toTex(c);
+        attachPBR(t, { normalMap: heightToNormalTex(hm, size, size, 1.4), roughnessMap: toTex(greyCanvas(size, rm), true), normalScale: new T.Vector2(0.45, 0.45) });
         cache[key] = t;
         return t;
       };
@@ -325,10 +661,153 @@
         return new T.Color(c[0], c[1], c[2]);
       }
 
+      // ---- PMREM HDR Environment Reflection Map (cached per renderer + lighting mood) ----
+      var envCache = new WeakMap();
+      function detectEnvMode(scene) {
+        var bg = (scene.background && scene.background.isColor) ? scene.background : (scene.fog && scene.fog.color);
+        var lum = bg ? (bg.r * 0.2126 + bg.g * 0.7152 + bg.b * 0.0722) : 0.01;
+        if (lum > 0.14) return 'desert';
+        var warmPts = 0, coolDir = 0;
+        scene.traverse(function (o) {
+          if (!o.isLight) return;
+          var c = o.color;
+          if (o.isPointLight && c.r > c.b * 1.15) warmPts++;
+          if (o.isDirectionalLight && c.b > c.r * 1.05) coolDir++;
+        });
+        if (coolDir > 0 && warmPts < 2) return 'alpine';
+        return 'stage';
+      }
+      function env(renderer, scene, o) {
+        if (!renderer || !scene || !T.PMREMGenerator) return null;
+        if (scene.userData && scene.userData._noEnv) return null;
+        o = o || {};
+        if (scene.environment && !o.force) return scene.environment;
+        var mode = (!o.mode || o.mode === 'auto') ? detectEnvMode(scene) : o.mode;
+        var byR = envCache.get(renderer);
+        if (!byR) { byR = {}; envCache.set(renderer, byR); }
+        if (byR[mode]) { scene.environment = byR[mode]; return byR[mode]; }
+        try {
+          var pm = new T.PMREMGenerator(renderer), texOut = null;
+          if (pm.fromScene) {
+            var es = new T.Scene();
+            var stops = mode === 'desert'
+              ? ['#3e72ad', '#8cb4d8', '#f2d0a0', '#b87642']
+              : mode === 'alpine'
+                ? ['#0a132b', '#1c2c52', '#526ca8', '#141a2b']
+                : ['#14122a', '#262044', '#4e3c5c', '#201518'];
+            var skyCv = document.createElement('canvas'); skyCv.width = 128; skyCv.height = 64;
+            var sg = skyCv.getContext('2d'), sgr = sg.createLinearGradient(0, 0, 0, 64);
+            sgr.addColorStop(0, stops[0]); sgr.addColorStop(0.45, stops[1]); sgr.addColorStop(0.55, stops[2]); sgr.addColorStop(1, stops[3]);
+            sg.fillStyle = sgr; sg.fillRect(0, 0, 128, 64);
+            var dome = new T.Mesh(new T.SphereGeometry(20, 16, 12), new T.MeshBasicMaterial({ map: toTex(skyCv, false, true), side: T.BackSide, toneMapped: false }));
+            es.add(dome);
+            var addCard = function (x, y, z, colRGB, size) {
+              var cMat = new T.MeshBasicMaterial({ color: new T.Color(colRGB[0], colRGB[1], colRGB[2]), side: T.DoubleSide, toneMapped: false });
+              var m = new T.Mesh(new T.CircleGeometry(size, 12), cMat);
+              m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m);
+            };
+            if (mode === 'desert') {
+              addCard(6, 11, -5, [4.2, 3.6, 2.4], 2.8);
+              addCard(-8, 6, 7, [1.0, 1.2, 1.5], 4.2);
+            } else if (mode === 'alpine') {
+              addCard(-5, 11, 7, [2.6, 3.0, 4.2], 2.2);
+              addCard(7, 3, -6, [1.4, 1.1, 0.85], 2.0);
+              addCard(0, -10, 0, [0.35, 0.45, 0.65], 7.0);
+            } else {
+              // stage / interior: crisp candlelight & lantern HDR glints + soft indigo ceiling
+              addCard(-6, 3.5, 6, [3.2, 2.1, 1.1], 1.6);
+              addCard(6, 3.2, 5, [2.8, 1.8, 0.95], 1.5);
+              addCard(-5, 4.5, -6, [2.4, 1.5, 0.85], 1.7);
+              addCard(5, 4.2, -6, [2.2, 1.45, 0.85], 1.5);
+              addCard(-3, 12, 4, [1.1, 1.35, 2.1], 3.2);
+            }
+            texOut = pm.fromScene(es, 0.035).texture;
+          } else {
+            var eq = toTex(bufCanvas(256, 128, function (d) {
+              for (var y = 0; y < 128; y++) for (var x = 0; x < 256; x++) {
+                var o = (y * 256 + x) * 4, v = 1 - y / 127;
+                d[o] = 48 + v * 64; d[o + 1] = 42 + v * 68; d[o + 2] = 68 + v * 90; d[o + 3] = 255;
+              }
+            }), false, true);
+            eq.mapping = T.EquirectangularReflectionMapping;
+            texOut = pm.fromEquirectangular(eq).texture;
+            eq.dispose();
+          }
+          pm.dispose();
+          byR[mode] = texOut;
+          scene.environment = texOut;
+          return texOut;
+        } catch (e) { return null; }
+      }
+
       function paintFor() {
+        var metalDetail = null;
         return function (opts, rimColor, rimK) {
-          var m = P.toonSoft ? P.toonSoft(opts) : (P.toon ? P.toon(opts) : new T.MeshToonMaterial(opts));
-          if (rimColor != null && P.rim) P.rim(m, rimColor, rimK == null ? 0.2 : rimK);
+          opts = opts || {};
+          var clean = Object.assign({}, opts);
+          delete clean.gradientMap;
+          var pbr = getPBR(clean.map);
+          var hasMetalOpt = opts.metalness != null;
+          var pbrMetal = pbr && pbr.metalness != null ? pbr.metalness : null;
+          var hasMetalMap = !!(clean.metalnessMap || (pbr && pbr.metalnessMap));
+          var origMetal = clean.metalness != null ? clean.metalness : (!hasMetalMap && pbrMetal != null ? pbrMetal : 0);
+          var isMetal = origMetal >= 0.3;
+          if (clean.roughness == null) clean.roughness = isMetal ? 0.32 : 0.78;
+          if (!hasMetalOpt) clean.metalness = pbrMetal != null ? pbrMetal : 0.04;
+          else if (isMetal) {
+            clean.metalness = clamp(origMetal * 1.15 + 0.14, 0.58, 0.92);
+            clean.roughness = clamp(clean.roughness, 0.16, 0.58);
+          }
+          if (clean.envMapIntensity == null) clean.envMapIntensity = isMetal ? 1.4 : (hasMetalMap ? 1.2 : 0.78);
+
+          // Auto-attach PBR normal / roughness / metalness from SC.tex.* textures
+          if (pbr) {
+            if (!clean.normalMap && !clean.bumpMap && pbr.normalMap) {
+              clean.normalMap = syncTex(pbr.normalMap, clean.map);
+              if (!clean.normalScale && pbr.normalScale) clean.normalScale = pbr.normalScale.clone();
+            }
+            if (!clean.roughnessMap && pbr.roughnessMap) {
+              clean.roughnessMap = syncTex(pbr.roughnessMap, clean.map);
+              if (opts.roughness == null && pbr.roughness != null) clean.roughness = pbr.roughness;
+              else if (opts.roughness == null) clean.roughness = 1.0;
+            }
+            if (!clean.metalnessMap && pbr.metalnessMap) {
+              clean.metalnessMap = syncTex(pbr.metalnessMap, clean.map);
+              if (!hasMetalOpt && pbrMetal != null) clean.metalness = pbrMetal;
+            }
+          }
+          // Upgrade any station-supplied bumpMap (cutStone, lozenges, carveTex) to tangent normalMap
+          if (clean.bumpMap && !clean.normalMap) {
+            var nrm = bumpToNormal(clean.bumpMap, 2.2);
+            if (nrm) {
+              var bs = clean.bumpScale == null ? 0.8 : clean.bumpScale;
+              clean.normalMap = syncTex(nrm, clean.bumpMap);
+              if (!clean.normalScale) {
+                var ns = clamp(0.32 + bs * 0.45, 0.3, 1.25);
+                clean.normalScale = new T.Vector2(ns, ns);
+              }
+              delete clean.bumpMap;
+              delete clean.bumpScale;
+            }
+          }
+          // Give untextured metals subtle brushed/hammered relief & micro-roughness instead of flat plastic
+          if (isMetal && !clean.map && !clean.normalMap && !clean.bumpMap) {
+            if (!metalDetail) metalDetail = tex.metal('brass', 19);
+            clean.normalMap = metalDetail.normal.clone();
+            clean.normalMap.repeat.set(2, 2); clean.normalMap.needsUpdate = true;
+            clean.normalScale = clean.normalScale || new T.Vector2(0.24, 0.24);
+            if (!clean.roughnessMap) {
+              clean.roughnessMap = metalDetail.rough.clone();
+              clean.roughnessMap.repeat.set(2, 2); clean.roughnessMap.needsUpdate = true;
+            }
+          }
+
+          var usePhys = clean.clearcoat != null || clean.sheen != null || clean.transmission != null;
+          var m = usePhys ? new T.MeshPhysicalMaterial(clean) : new T.MeshStandardMaterial(clean);
+          if (rimColor != null && P.rim) {
+            var rk = (rimK == null ? 0.2 : rimK) * (isMetal ? 0.42 : 0.7);
+            P.rim(m, rimColor, rk);
+          }
           return m;
         };
       }
@@ -702,20 +1181,41 @@
         'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
         'float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }',
         'float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ s += a * n2(p); p *= 2.03; a *= 0.5; } return s; }',
+        'float starLayer(vec3 d, float scale, float thresh){',
+        '  vec2 uv = vec2(atan(d.z, d.x), asin(clamp(d.y, -1.0, 1.0))) * scale;',
+        '  vec2 cell = floor(uv), f = fract(uv) - 0.5;',
+        '  float rnd = h21(cell); if (rnd < thresh) return 0.0;',
+        '  vec2 off = vec2(h21(cell + 13.7), h21(cell + 47.3)) - 0.5;',
+        '  float dist = length(f - off * 0.55);',
+        '  float tw = 0.72 + 0.28 * sin(uTime * (1.2 + rnd * 2.4) + rnd * 40.0);',
+        '  return smoothstep(0.18, 0.0, dist) * tw * ((rnd - thresh) / (1.0 - thresh));',
+        '}',
         'void main(){',
-        '  vec3 d = normalize(vDir); float y = max(d.y, 0.0);',
-        '  vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.2, y));',
-        '  col = mix(col, uZenith, smoothstep(0.14, 0.95, y));',
-        '  float s = max(dot(d, normalize(uSun)), 0.0);',
-        '  col += uGlow * (pow(s, 5.0) * 0.28 + pow(s, 48.0) * 0.55);',
-        '  col = mix(col, uDisc, smoothstep(0.9993, 0.9997, s));',
+        '  vec3 d = normalize(vDir), sunD = normalize(uSun); float y = max(d.y, 0.0);',
+        '  vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.22, y));',
+        '  col = mix(col, uZenith, smoothstep(0.14, 0.92, y));',
+        '  float s = max(dot(d, sunD), 0.0);',
+        '  col += uGlow * (pow(s, 4.5) * 0.26 + pow(s, 36.0) * 0.52);',
+        '  col = mix(col, uDisc, smoothstep(0.9992, 0.9997, s));',
+        '  float night = 1.0 - smoothstep(0.02, 0.14, dot(uZenith, vec3(0.2126, 0.7152, 0.0722)));',
         '  vec2 p = d.xz / (d.y + 0.2); p *= vec2(0.9, 1.9);',
-        '  float c = fbm(p * 1.25 + vec2(uTime * 0.006, 0.0));',
-        '  c = smoothstep(0.5, 0.82, c) * smoothstep(0.03, 0.28, y);',
-        '  vec3 cc = mix(uCloudA, uCloudB, smoothstep(0.1, 0.7, fbm(p * 3.1)));',
+        '  float c1 = fbm(p * 1.2 + vec2(uTime * 0.0055, 0.0));',
+        '  float c2 = fbm(p * 2.35 - vec2(uTime * 0.003, 0.0) + 7.1);',
+        '  float c = smoothstep(0.48, 0.82, mix(c1, c2, 0.35)) * smoothstep(0.03, 0.26, y);',
+        '  if (night > 0.01) {',
+        '    float vis = smoothstep(0.06, 0.36, y) * (1.0 - c * uCloudK * 0.85);',
+        '    float mwBand = exp(-pow((d.x * 0.62 + d.z * 0.45 - d.y * 0.45) * 2.6, 2.0));',
+        '    float mwDust = smoothstep(0.32, 0.78, fbm(d.xz * 4.5 + d.y * 3.0));',
+        '    col += vec3(0.10, 0.13, 0.24) * mwBand * mwDust * vis * night * 0.55;',
+        '    float st = starLayer(d, 38.0, 0.965) * 1.1 + starLayer(d, 74.0, 0.972) * 0.65;',
+        '    vec3 starCol = mix(vec3(0.78, 0.86, 1.0), vec3(1.0, 0.92, 0.78), h21(floor(d.xz * 90.0)));',
+        '    col += starCol * st * vis * night * 0.9;',
+        '  }',
+        '  float sunLit = smoothstep(0.15, 0.85, fbm(p * 2.8) + s * 0.35);',
+        '  vec3 cc = mix(uCloudA, uCloudB, sunLit);',
         '  col = mix(col, cc, c * uCloudK);',
-        '  col = mix(col, uHorizon, (1.0 - smoothstep(0.0, 0.085, y)) * 0.8);',
-        '  gl_FragColor = vec4(pow(col, vec3(2.2)), 1.0);',
+        '  col = mix(col, uHorizon, (1.0 - smoothstep(0.0, 0.085, y)) * 0.82);',
+        '  gl_FragColor = vec4(pow(max(col, vec3(0.0)), vec3(2.2)), 1.0);',
         '  #include <encodings_fragment>',
         '}'
       ].join('\n');
@@ -772,36 +1272,50 @@
         geo.computeVertexNormals();
         var s = tex.sand(seed);
         s.map.repeat.set(26, 26);
-        s.bump.repeat.set(26, 26);
-        var mat = paint({ map: s.map, bumpMap: s.bump, bumpScale: 1.4, vertexColors: true }, 0xffe0b0, 0.2);
+        var mat = paint({ map: s.map, vertexColors: true, roughness: 0.92 }, 0xffe0b0, 0.16);
         var mesh = new T.Mesh(geo, mat);
         mesh.receiveShadow = true;
         scene.add(mesh);
         return { mesh: mesh, heightAt: heightAt };
       }
 
-      // ---- far mesas in layers, fading into the haze ----
+      // ---- far mesas or nocturnal alpine ridges in layers, fading into horizon haze ----
       function ridges(scene, o) {
         o = o || {};
         var horizon = hex(o.horizon == null ? 0xe8cfa8 : o.horizon);
+        var horLum = (horizon[0] * 0.2126 + horizon[1] * 0.7152 + horizon[2] * 0.0722) / 255;
+        var isNight = o.night != null ? !!o.night : horLum < 0.25;
         var rings = o.rings || [
           { R: 84, h: 20, seed: 3, col: hex(0xc88a5e), haze: 0.5 },
           { R: 100, h: 30, seed: 9, col: hex(0xa98a86), haze: 0.7 }
         ];
-        var pal = [[200, 122, 80], [228, 170, 112], [242, 214, 164], [182, 100, 66]];
+        var pal = isNight
+          ? [[28, 32, 62], [44, 52, 92], [68, 78, 124], [18, 22, 46]]
+          : [[200, 122, 80], [228, 170, 112], [242, 214, 164], [182, 100, 66]];
         var out = [];
         rings.forEach(function (ring) {
-          var N = 200, K = 9, pos = [], colr = [], idx = [];
+          var N = isNight ? 280 : 220, K = 10, pos = [], colr = [], idx = [];
           for (var i = 0; i <= N; i++) {
             var a = (i / N) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
-            var q = fbm(ca * 2.4 + 20, sa * 2.4 + 20, ring.seed, 4, 0, 0) * 4.4;
-            var step = Math.floor(q) + smooth(0.3, 0.7, q - Math.floor(q));
-            var hh = Math.max(2.2, ring.h * (0.16 + 0.84 * step / 4.4) + fbm(ca * 14, sa * 14, ring.seed + 3, 2, 0, 0) * 1.6);
+            var hh;
+            if (isNight) {
+              var crest = 1 - Math.abs(fbm(ca * 3.1 + 11, sa * 3.1 + 11, ring.seed, 5, 0, 0) * 2 - 1);
+              var crag = Math.pow(clamp(crest, 0, 1), 1.45) * 0.8 + fbm(ca * 9, sa * 9, ring.seed + 7, 3, 0, 0) * 0.35;
+              hh = Math.max(2.0, ring.h * clamp(0.18 + crag, 0.15, 1.35));
+            } else {
+              var q = fbm(ca * 2.4 + 20, sa * 2.4 + 20, ring.seed, 4, 0, 0) * 4.4;
+              var step = Math.floor(q) + smooth(0.3, 0.7, q - Math.floor(q));
+              hh = Math.max(2.2, ring.h * (0.16 + 0.84 * step / 4.4) + fbm(ca * 14, sa * 14, ring.seed + 3, 2, 0, 0) * 1.6);
+            }
             for (var k = 0; k <= K; k++) {
               var fr = k / K, y = -1.5 + (hh + 1.5) * fr;
               pos.push(ca * ring.R, y, sa * ring.R);
               var band = fbm(a * 3, y * 0.35, ring.seed + 5, 3, 0, 0) * 3.9, c0 = pal[Math.floor(band) % 4], c1 = pal[(Math.floor(band) + 1) % 4];
-              var base = mix(ring.col, mix(c0, c1, band - Math.floor(band)), 0.45);
+              var base = mix(ring.col, mix(c0, c1, band - Math.floor(band)), isNight ? 0.38 : 0.45);
+              if (isNight && fr > 0.72) {
+                var moonRim = smooth(0.72, 1.0, fr) * (1 - ring.haze * 0.65);
+                base = mix(base, [132, 148, 210], moonRim * 0.48);
+              }
               var hz = lerp(1, ring.haze, smooth(0.0, 0.55, fr));
               var cc = mix(base, horizon, hz);
               colr.push(Math.pow(cc[0] / 255, 2.2), Math.pow(cc[1] / 255, 2.2), Math.pow(cc[2] / 255, 2.2));
@@ -944,12 +1458,29 @@
         o = o || {};
         var g = new T.Group(), w = o.w || 0.62, h = o.h || 0.46, d = o.d || 0.46;
         var wood = paint({ map: tex.wood(0x8a5c34, 7) }, 0xffd8a8, 0.12);
-        g.add(new T.Mesh(new T.BoxGeometry(w, h, d), wood));
-        var band = paint({ color: 0x3a2a1c });
+        var plankDk = paint({ map: tex.wood(0x6c4524, 9) }, 0xffd8a8, 0.1);
+        g.add(new T.Mesh(new T.BoxGeometry(w - 0.03, h - 0.03, d - 0.03), plankDk));
+        // vertical & horizontal timber framing + forged iron straps & rivet studs
+        [[-w / 2 + 0.025, 0], [w / 2 - 0.025, 0]].forEach(function (qx) {
+          var post = new T.Mesh(new T.BoxGeometry(0.05, h, d + 0.008), wood);
+          post.position.x = qx[0]; g.add(post);
+        });
+        [[-h / 2 + 0.03, 0], [h / 2 - 0.03, 0]].forEach(function (qy) {
+          var rail = new T.Mesh(new T.BoxGeometry(w, 0.06, d + 0.008), wood);
+          rail.position.y = qy[0]; g.add(rail);
+        });
+        var iron = paint({ color: 0x383a42, metalness: 0.78, roughness: 0.45 });
         [-1, 1].forEach(function (sd) {
-          var b = new T.Mesh(new T.BoxGeometry(0.05, h + 0.02, d + 0.02), band);
+          var b = new T.Mesh(new T.BoxGeometry(0.042, h + 0.016, d + 0.02), iron);
           b.position.x = sd * (w / 2 - 0.08);
           g.add(b);
+          [-h * 0.34, h * 0.34].forEach(function (ry) {
+            [-d * 0.42, d * 0.42].forEach(function (rz) {
+              var riv = new T.Mesh(new T.SphereGeometry(0.01, 6, 5), iron);
+              riv.position.set(sd * (w / 2 - 0.08), ry, rz + (rz > 0 ? 0.018 : -0.018));
+              g.add(riv);
+            });
+          });
         });
         g.children.forEach(function (m) { m.position.y += h / 2; });
         return shadowy(g);
@@ -958,16 +1489,31 @@
       function sack(paint, o) {
         o = o || {};
         var g = new T.Group(), c = o.color || 0xd8c49a;
-        var body = new T.Mesh(new T.SphereGeometry(0.28, 16, 12), paint({ map: tex.cloth(c, 0xc8b283, 24, 2) }, 0xfff0d0, 0.14));
-        body.scale.set(1, 0.95, 0.82);
-        body.position.y = 0.26;
+        var bGeo = new T.SphereGeometry(0.28, 22, 16), bp = bGeo.attributes.position;
+        for (var i = 0; i < bp.count; i++) {
+          var x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i), a = Math.atan2(z, x);
+          var slump = y < 0 ? 1 + 0.14 * (-y / 0.28) : 1 - 0.18 * (y / 0.28);
+          var fold = 1 + 0.04 * Math.sin(a * 7 + y * 9);
+          bp.setXYZ(i, x * slump * fold, y, z * slump * fold);
+        }
+        bGeo.computeVertexNormals();
+        var sackMat = paint({ map: tex.cloth(c, 0xbca474, 18, 2) }, 0xfff0d0, 0.14);
+        var body = new T.Mesh(bGeo, sackMat);
+        body.scale.set(1, 0.94, 0.84);
+        body.position.y = 0.25;
         g.add(body);
-        var neck = new T.Mesh(new T.ConeGeometry(0.1, 0.18, 10), paint({ color: 0xc8b283 }));
-        neck.position.y = 0.58;
+        var neckGeo = new T.CylinderGeometry(0.11, 0.065, 0.17, 14, 2, true), np = neckGeo.attributes.position;
+        for (var j = 0; j < np.count; j++) {
+          var nx = np.getX(j), nz = np.getZ(j), nf = 1 + 0.14 * Math.sin(Math.atan2(nz, nx) * 7);
+          np.setX(j, nx * nf); np.setZ(j, nz * nf);
+        }
+        neckGeo.computeVertexNormals();
+        var neck = new T.Mesh(neckGeo, sackMat);
+        neck.position.y = 0.56;
         g.add(neck);
-        var tie = new T.Mesh(new T.TorusGeometry(0.075, 0.014, 6, 12), paint({ color: 0x6a4524 }));
+        var tie = new T.Mesh(new T.TorusGeometry(0.072, 0.015, 7, 16), paint({ map: tex.wood(0x6e4a26, 11) }));
         tie.rotation.x = Math.PI / 2;
-        tie.position.y = 0.5;
+        tie.position.y = 0.49;
         g.add(tie);
         return shadowy(g);
       }
@@ -1000,26 +1546,32 @@
       function column(paint, stoneMat, o) {
         o = o || {};
         var g = new T.Group(), h = o.height || 2.2, r = rng(o.seed || 4);
-        var geo = new T.CylinderGeometry(0.33, 0.38, h, 32, 6);
+        var geo = new T.CylinderGeometry(0.325, 0.375, h - 0.06, 40, 8);
         var p = geo.attributes.position;
         for (var i = 0; i < p.count; i++) {
-          var x = p.getX(i), z = p.getZ(i), y = p.getY(i), a = Math.atan2(z, x), rad = Math.sqrt(x * x + z * z);
+          var x = p.getX(i), z = p.getZ(i), y = p.getY(i), a = Math.atan2(z, x), rad = Math.hypot(x, z);
           if (rad > 0.001) {
-            var f = 1 + Math.cos(a * 16) * 0.05;
+            var flute = 1 + 0.042 * (Math.cos(a * 20) * 0.7 + Math.cos(a * 20) * Math.abs(Math.cos(a * 20)) * 0.3);
+            var endFade = smooth(0, 0.14, y + (h - 0.06) / 2);
+            var f = lerp(1.03, flute, endFade);
             p.setX(i, x * f); p.setZ(i, z * f);
           }
-          if (y > h / 2 - 0.02) p.setY(i, y - (vnoise(x * 5 + 3, z * 5 + 3, 7, 0, 0) * 0.45 + Math.max(0, Math.cos(a - 0.6)) * 0.25));
+          if (y > (h - 0.06) / 2 - 0.02) p.setY(i, y - (vnoise(x * 5 + 3, z * 5 + 3, 7, 0, 0) * 0.45 + Math.max(0, Math.cos(a - 0.6)) * 0.25));
         }
         geo.computeVertexNormals();
         var shaft = new T.Mesh(geo, stoneMat);
-        shaft.position.y = h / 2 + 0.2;
+        shaft.position.y = (h - 0.06) / 2 + 0.26;
         g.add(shaft);
-        var base = new T.Mesh(new T.CylinderGeometry(0.5, 0.58, 0.22, 28), stoneMat);
-        base.position.y = 0.11;
-        g.add(base);
+        // Attic moulded base (plinth + lower torus + scotia + upper torus) within same footprint
+        var plinth = new T.Mesh(new T.BoxGeometry(0.96, 0.1, 0.96), stoneMat);
+        plinth.position.y = 0.05; g.add(plinth);
+        var bProf = [[0.47, 0.1], [0.51, 0.135], [0.47, 0.17], [0.41, 0.2], [0.445, 0.23], [0.41, 0.26], [0.375, 0.27]]
+          .map(function (q) { return new T.Vector2(q[0], q[1]); });
+        g.add(new T.Mesh(new T.LatheGeometry(bProf, 32), stoneMat));
         for (var k = 0; k < 3; k++) {
-          var chunk = new T.Mesh(new T.DodecahedronGeometry(0.12 + r() * 0.1, 0), stoneMat);
+          var chunk = new T.Mesh(new T.IcosahedronGeometry(0.11 + r() * 0.09, 1), stoneMat);
           chunk.position.set((r() - 0.5) * 1.6, 0.1, 0.55 + r() * 0.6);
+          chunk.scale.set(1.2, 0.65, 0.95);
           chunk.rotation.set(r() * 3, r() * 3, r() * 3);
           g.add(chunk);
         }
@@ -1030,14 +1582,21 @@
         o = o || {};
         var g = new T.Group(), r = rng(o.seed || 17), n = o.count || 4, s0 = o.scale || 1;
         var st = tex.strata(o.seed || 7);
-        var mat = paint({ map: st, flatShading: true }, 0xffe2b8, 0.22);
+        var mat = paint({ map: st, vertexColors: true, roughness: 0.88 }, 0xffe2b8, 0.16);
+        var detail = lowPower ? 1 : 2;
         for (var i = 0; i < n; i++) {
-          var geo = new T.IcosahedronGeometry(1, 1), p = geo.attributes.position;
+          var geo = new T.IcosahedronGeometry(1, detail), p = geo.attributes.position;
+          var col = new Float32Array(p.count * 3);
           for (var v = 0; v < p.count; v++) {
             var x = p.getX(v), y = p.getY(v), z = p.getZ(v);
-            var d = 1 + (vnoise(x * 1.4 + i * 5, y * 1.4 + z * 1.4, 31 + i, 0, 0) - 0.5) * 1.1 + Math.sin(y * 7 + i) * 0.03;
+            var n1 = fbm(x * 1.3 + i * 5, z * 1.3 + y * 0.9, 31 + i, 3, 0, 0);
+            var ledge = Math.sin(y * 6.5 + n1 * 3.0) * 0.045;
+            var d = 0.72 + n1 * 0.72 + ledge;
             p.setXYZ(v, x * d, Math.max(y * d, -0.35), z * d);
+            var ao = clamp(0.68 + n1 * 0.44 + y * 0.14, 0.45, 1.08);
+            col[v * 3] = ao; col[v * 3 + 1] = ao * 0.98; col[v * 3 + 2] = ao * 0.95;
           }
+          geo.setAttribute('color', new T.BufferAttribute(col, 3));
           geo.computeVertexNormals();
           var m = new T.Mesh(geo, mat);
           var s = s0 * (i === 0 ? 1 : 0.35 + r() * 0.4);
@@ -1336,78 +1895,129 @@
         return g;
       }
 
-      // Cloth of a robe: pleats down its length, a stitched hem band, fine weave. u around, v along (0 at the hem).
+      // Cloth of a robe: smooth sinusoidal pleats down its length, fine wool twill weave, metallic embroidered hem.
       tex.robe = function (base, trim, seed) {
         var key = 'robe' + base + '_' + trim + '_' + (seed || 1);
         if (cache[key]) return cache[key];
-        var c = document.createElement('canvas');
-        c.width = 512; c.height = 512;
-        var g = c.getContext('2d'), r = rng(seed || 1), B = hex(base), D = hex(trim);
-        var gr = g.createLinearGradient(0, 512, 0, 0);
-        gr.addColorStop(0, 'rgb(' + Math.floor(B[0] * 0.7) + ',' + Math.floor(B[1] * 0.7) + ',' + Math.floor(B[2] * 0.7) + ')');
+        seed = seed || 1;
+        var SZ = 512, c = document.createElement('canvas'); c.width = c.height = SZ;
+        var g = c.getContext('2d'), r = rng(seed), B = hex(base), D = hex(trim);
+        var gr = g.createLinearGradient(0, SZ, 0, 0);
+        gr.addColorStop(0, 'rgb(' + Math.floor(B[0] * 0.72) + ',' + Math.floor(B[1] * 0.72) + ',' + Math.floor(B[2] * 0.72) + ')');
         gr.addColorStop(1, 'rgb(' + B.join(',') + ')');
-        g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
-        for (var x = 0; x < 512; x += 16) {
-          g.fillStyle = ((x / 16) % 2) ? 'rgba(0,0,0,0.13)' : 'rgba(255,230,200,0.07)';
-          g.fillRect(x, 0, 8, 512);
+        g.fillStyle = gr; g.fillRect(0, 0, SZ, SZ);
+        // smooth sinusoidal drape folds
+        for (var x = 0; x < SZ; x++) {
+          var fold = 0.5 + 0.5 * Math.sin((x / SZ) * Math.PI * 16);
+          g.fillStyle = fold > 0.5 ? 'rgba(255,235,210,' + ((fold - 0.5) * 0.14).toFixed(3) + ')' : 'rgba(0,0,0,' + ((0.5 - fold) * 0.22).toFixed(3) + ')';
+          g.fillRect(x, 0, 1, SZ);
         }
-        for (var i = 0; i < 1400; i++) {
-          g.fillStyle = r() < 0.5 ? 'rgba(255,235,210,0.06)' : 'rgba(0,0,0,0.08)';
-          g.fillRect(r() * 512, r() * 512, 1 + r() * 2, 6 + r() * 20);
+        // twill weave texture
+        for (var i = 0; i < 2400; i++) {
+          g.fillStyle = r() < 0.5 ? 'rgba(255,235,210,0.045)' : 'rgba(0,0,0,0.065)';
+          g.fillRect(r() * SZ, r() * SZ, 1 + r() * 2, 5 + r() * 18);
         }
-        // hem band (near v = 0, which is the bottom of the canvas)
-        g.fillStyle = 'rgb(' + D.join(',') + ')'; g.fillRect(0, 462, 512, 34);
-        g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 462, 512, 3); g.fillRect(0, 493, 512, 3);
-        g.fillStyle = 'rgba(255,240,190,0.7)';
-        for (var k = 0; k < 512; k += 32) {
-          g.beginPath(); g.moveTo(k, 479); g.lineTo(k + 8, 470); g.lineTo(k + 16, 479); g.lineTo(k + 8, 488); g.closePath(); g.fill();
+        // hem band (near v = 0, bottom of canvas) with ornate filigree
+        g.fillStyle = 'rgb(' + D.join(',') + ')'; g.fillRect(0, 462, SZ, 34);
+        g.fillStyle = 'rgba(0,0,0,0.38)'; g.fillRect(0, 462, SZ, 3); g.fillRect(0, 493, SZ, 3);
+        g.fillStyle = 'rgba(255,242,196,0.85)';
+        for (var k = 0; k < SZ; k += 32) {
+          g.beginPath(); g.moveTo(k, 479); g.lineTo(k + 8, 469); g.lineTo(k + 16, 479); g.lineTo(k + 8, 489); g.closePath(); g.fill();
+          g.fillRect(k + 22, 477, 4, 4);
         }
-        // a little worn at the very hem
-        var wear = g.createLinearGradient(0, 512, 0, 440);
-        wear.addColorStop(0, 'rgba(120,80,40,0.45)'); wear.addColorStop(1, 'rgba(120,80,40,0)');
-        g.fillStyle = wear; g.fillRect(0, 440, 512, 72);
+        var wear = g.createLinearGradient(0, SZ, 0, 440);
+        wear.addColorStop(0, 'rgba(95,62,32,0.42)'); wear.addColorStop(1, 'rgba(95,62,32,0)');
+        g.fillStyle = wear; g.fillRect(0, 440, SZ, 72);
+
+        // Companion normal, roughness & metalness maps (gold embroidery catches metallic glints)
+        var NS = lowPower ? 256 : 512, hm = new Float32Array(NS * NS), sc = NS / 512;
+        for (var y = 0; y < NS; y++) for (var px = 0; px < NS; px++) {
+          var foldH = 0.5 + 0.22 * Math.sin((px / NS) * Math.PI * 16);
+          var tw = (((px >> 1) + (y >> 1)) & 1) ? 0.05 : -0.05;
+          var hem = (y > 462 * sc && y < 496 * sc) ? 0.22 : 0;
+          hm[y * NS + px] = clamp(foldH + tw + hem, 0, 1);
+        }
+        var nMap = heightToNormalTex(hm, NS, NS, 1.8);
+        var mMap = toTex(bufCanvas(128, 128, function (d, w, h) {
+          for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) {
+            var isGold = (yy >= 115 && yy <= 124) ? 225 : 8;
+            var o = (yy * w + xx) * 4; d[o] = d[o + 1] = d[o + 2] = isGold; d[o + 3] = 255;
+          }
+        }), true);
+        var rMap = toTex(bufCanvas(128, 128, function (d, w, h) {
+          for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) {
+            var isGold = (yy >= 115 && yy <= 124);
+            var rv = isGold ? 72 : 224;
+            var o = (yy * w + xx) * 4; d[o] = d[o + 1] = d[o + 2] = rv; d[o + 3] = 255;
+          }
+        }), true);
         var t = new T.CanvasTexture(c);
         t.wrapS = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 8;
+        attachPBR(t, { normalMap: nMap, roughnessMap: rMap, metalnessMap: mMap, normalScale: new T.Vector2(0.65, 0.65), roughness: 1.0, metalness: 0.86 });
         cache[key] = t;
         return t;
       };
 
-      // Strands of white hair, for beards and brows
+      // Strands of white hair, for beards and brows (with directional strand relief)
       tex.hair = function (tone) {
         var key = 'hair' + (tone || 'w');
         if (cache[key]) return cache[key];
-        var c = document.createElement('canvas');
-        c.width = c.height = 256;
+        var SZ = lowPower ? 256 : 512, sc = SZ / 256;
+        var c = document.createElement('canvas'); c.width = c.height = SZ;
         var g = c.getContext('2d'), r = rng(5);
-        g.fillStyle = tone === 'grey' ? '#cfcdc6' : '#efede8'; g.fillRect(0, 0, 256, 256);
+        g.fillStyle = tone === 'grey' ? '#cfcdc6' : '#efede8'; g.fillRect(0, 0, SZ, SZ);
         for (var i = 0; i < 640; i++) {
-          var x = r() * 256, y = r() * 256, l = 24 + r() * 70;
+          var x = r() * SZ, y = r() * SZ, l = (24 + r() * 70) * sc;
           g.strokeStyle = r() < 0.5 ? 'rgba(140,146,160,0.38)' : 'rgba(255,255,255,0.75)';
-          g.lineWidth = 1 + r() * 1.6;
-          g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (r() - 0.5) * 10, y + l / 2, x + (r() - 0.5) * 14, y + l); g.stroke();
+          g.lineWidth = (1 + r() * 1.6) * sc;
+          g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (r() - 0.5) * 10 * sc, y + l / 2, x + (r() - 0.5) * 14 * sc, y + l); g.stroke();
         }
         var t = new T.CanvasTexture(c);
         t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 8;
+        var nMap = bumpToNormal(t, 1.8);
+        if (nMap) attachPBR(t, { normalMap: nMap, normalScale: new T.Vector2(0.45, 0.45), roughness: 0.56 });
         cache[key] = t;
         return t;
       };
 
-      // The Order's sign: a disc half in light, half in shade
+      // The Order's sign: engraved metallic disc half in light, half in shade
       tex.eclipse = function (light, dark) {
         var key = 'ecl' + light + '_' + dark;
         if (cache[key]) return cache[key];
-        var c = document.createElement('canvas');
-        c.width = c.height = 256;
-        var g = c.getContext('2d'), L = hex(light), D = hex(dark);
-        g.fillStyle = 'rgb(' + D.join(',') + ')'; g.beginPath(); g.arc(128, 128, 122, 0, Math.PI * 2); g.fill();
-        var gl = g.createRadialGradient(100, 100, 10, 128, 128, 122);
+        var SZ = 512, c = document.createElement('canvas'); c.width = c.height = SZ;
+        var g = c.getContext('2d'), L = hex(light), D = hex(dark), M = SZ / 2, R = 244;
+        g.fillStyle = 'rgb(' + D.join(',') + ')'; g.beginPath(); g.arc(M, M, R, 0, Math.PI * 2); g.fill();
+        var gl = g.createRadialGradient(200, 200, 20, M, M, R);
         gl.addColorStop(0, 'rgb(' + Math.min(255, L[0] + 40) + ',' + Math.min(255, L[1] + 40) + ',' + Math.min(255, L[2] + 30) + ')');
         gl.addColorStop(1, 'rgb(' + L.join(',') + ')');
-        g.fillStyle = gl; g.beginPath(); g.arc(128, 128, 122, Math.PI / 2, Math.PI * 1.5); g.closePath(); g.fill();
-        g.strokeStyle = 'rgba(40,24,8,0.8)'; g.lineWidth = 8; g.beginPath(); g.arc(128, 128, 118, 0, Math.PI * 2); g.stroke();
-        g.strokeStyle = 'rgba(255,236,170,0.65)'; g.lineWidth = 3; g.beginPath(); g.arc(128, 128, 104, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = gl; g.beginPath(); g.arc(M, M, R, Math.PI / 2, Math.PI * 1.5); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(40,24,8,0.85)'; g.lineWidth = 14; g.beginPath(); g.arc(M, M, R - 8, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(255,236,170,0.72)'; g.lineWidth = 5; g.beginPath(); g.arc(M, M, 208, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(255,244,210,0.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(M, 24); g.lineTo(M, SZ - 24); g.stroke();
+        // height, metalness & roughness maps for bevelled medallion relief
+        var hCv = document.createElement('canvas'); hCv.width = hCv.height = 256;
+        var hg = hCv.getContext('2d');
+        hg.fillStyle = '#505050'; hg.fillRect(0, 0, 256, 256);
+        hg.fillStyle = '#909090'; hg.beginPath(); hg.arc(128, 128, 122, 0, Math.PI * 2); hg.fill();
+        hg.fillStyle = '#c8c8c8'; hg.beginPath(); hg.arc(128, 128, 122, Math.PI / 2, Math.PI * 1.5); hg.closePath(); hg.fill();
+        hg.strokeStyle = '#ffffff'; hg.lineWidth = 8; hg.beginPath(); hg.arc(128, 128, 118, 0, Math.PI * 2); hg.stroke();
+        hg.strokeStyle = '#d0d0d0'; hg.lineWidth = 3; hg.beginPath(); hg.arc(128, 128, 104, 0, Math.PI * 2); hg.stroke();
+        var rMap = toTex(bufCanvas(128, 128, function (d, w, h) {
+          for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+            var left = x < 64 ? 56 : 168, o = (y * w + x) * 4;
+            d[o] = d[o + 1] = d[o + 2] = left; d[o + 3] = 255;
+          }
+        }), true, true);
+        var mMap = toTex(bufCanvas(128, 128, function (d, w, h) {
+          for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+            var left = x < 64 ? 235 : 80, o = (y * w + x) * 4;
+            d[o] = d[o + 1] = d[o + 2] = left; d[o + 3] = 255;
+          }
+        }), true, true);
         var t = new T.CanvasTexture(c);
         t.encoding = T.sRGBEncoding; t.anisotropy = 8;
+        var nMap = bumpToNormal({ image: hCv, wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping, repeat: new T.Vector2(1, 1), offset: new T.Vector2(0, 0) }, 2.2);
+        attachPBR(t, { normalMap: nMap, roughnessMap: rMap, metalnessMap: mMap, normalScale: new T.Vector2(0.75, 0.75), roughness: 1.0, metalness: 0.9 });
         cache[key] = t;
         return t;
       };
@@ -1437,12 +2047,12 @@
         var stoneMat = stone ? paint({ map: tex.strata(7), color: 0xe6c0a0, flatShading: false }, 0xffe0b8, 0.22) : null;
         function M(opts, rc, rk) { return stone ? stoneMat : paint(opts, rc, rk); }
         var robeMat = M({ map: tex.robe(o.robe == null ? 0x5a2e1c : o.robe, o.trim == null ? 0xd4a345 : o.trim, 3), side: T.DoubleSide }, 0xffb878, 0.3);
-        var mantleMat = M({ color: o.mantle == null ? 0x2e1a10 : o.mantle, side: T.DoubleSide }, 0xffb878, 0.28);
-        var skin = M({ color: tone(0xa8734c) }, 0xffc890, 0.3);
+        var mantleMat = M({ map: tex.velvet(o.mantle == null ? 0x2e1a10 : o.mantle, 7), side: T.DoubleSide }, 0xffb878, 0.24);
+        var skin = M({ color: tone(0xa8734c), roughness: 0.65 }, 0xffc890, 0.28);
         var hairM = M({ map: tex.hair(), color: 0xffffff }, 0xffffff, 0.35);
-        var brass = M({ color: 0xd9aa4a, emissive: 0x3a2404 }, 0xfff0b0, 0.6);
-        var iron = M({ color: 0x34322f }, 0xffb878, 0.3);
-        var leather = M({ color: 0x5a3418 }, 0xffc890, 0.25);
+        var brass = M({ color: 0xd9aa4a, metalness: 0.88, roughness: 0.25, emissive: 0x261802 }, 0xfff0b0, 0.45);
+        var iron = M({ color: 0x464852, metalness: 0.82, roughness: 0.44 }, 0xffb878, 0.25);
+        var leather = M({ color: 0x5a3418, roughness: 0.52 }, 0xffc890, 0.22);
         var ink = new T.MeshBasicMaterial({ color: 0x1c120c });
 
         function put(mesh, x, y, z, parent) { mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; (parent || g).add(mesh); return mesh; }
@@ -1603,7 +2213,7 @@
         var skinDark = paint({ color: tone(0x8a5c3a) }, 0xffc890, 0.2);
         var hairM = paint({ color: 0x2c1d14 }, 0xffb878, 0.2);
         var leather = paint({ color: tone(0x6a4022) }, 0xffc890, 0.22);
-        var brass = paint({ color: tone(0xc79a46), emissive: 0x1a0e02 }, 0xfff0b0, 0.4);
+        var brass = paint({ color: tone(0xc79a46), metalness: 0.86, roughness: 0.28, emissive: 0x1a0e02 }, 0xfff0b0, 0.4);
         var sash = paint({ map: tex.cloth(0x9b3f2b, 0xe0b878, 6, 23), side: T.DoubleSide }, 0xffb878, 0.2);
         var headcloth = paint({ map: tex.cloth(0xe9ddc0, 0x9c4a30, 10, 24), side: T.DoubleSide }, 0xffe0b8, 0.2);
         var wood = paint({ map: tex.wood(0x7a5230, 25) }, 0xffd8a8, 0.12);
@@ -1801,8 +2411,8 @@
         var wrap = paint({ map: tex.cloth(wrapC, F.mixHex(wrapC, 0x6a6480, 0.22), 1, seed + 2), side: T.DoubleSide }, 0xc8d0ff, 0.34);
         var sashMat = paint({ map: tex.cloth(o.sash == null ? 0x8a2c22 : o.sash, 0xd8842c, 8, seed + 3), side: T.DoubleSide }, 0xffb878, 0.26);
         var cloakMat = paint({ map: tex.cloth(F.mixHex(wrapC, robeC, 0.4), wrapC, 5, seed + 4), side: T.DoubleSide }, 0xc8d0ff, 0.22);
-        var leather = paint({ color: tone(0x6a4022) }, 0xffc890, 0.25), leatherDk = paint({ color: tone(0x3a2216) }, 0xffc890, 0.2);
-        var brass = paint({ color: tone(0xc79a46), emissive: 0x1a0e02 }, 0xfff0b0, 0.5);
+        var leather = paint({ color: tone(0x6a4022), roughness: 0.52 }, 0xffc890, 0.25), leatherDk = paint({ color: tone(0x3a2216), roughness: 0.56 }, 0xffc890, 0.2);
+        var brass = paint({ color: tone(0xc79a46), metalness: 0.86, roughness: 0.28, emissive: 0x1a0e02 }, 0xfff0b0, 0.45);
         var skinC = o.skin == null ? 0x7a5238 : o.skin, skin = paint({ color: tone(F.mixHex(skinC, 0x3a1c14, 0.15)) }, 0xffc890, 0.28);
         function put(mesh, x, y, z, parent) { mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; (parent || g).add(mesh); return mesh; }
         var crease = function (k, d) { return function (a, u) { return 1 + d * Math.sin(a * k + u * 9) * Math.sin(u * Math.PI); }; };
@@ -1931,9 +2541,9 @@
         o = o || {};
         var g = new T.Group(), F = window.EclipseFigure;
         var robeMat = paint({ map: tex.robe(o.robe == null ? 0x2e3552 : o.robe, o.trim == null ? 0xb08a4a : o.trim, 5), side: T.DoubleSide }, 0xb8c8ff, 0.26);
-        var mantleMat = paint({ color: o.mantle == null ? 0x1c2034 : o.mantle, side: T.DoubleSide }, 0xb8c8ff, 0.24);
-        var skin = paint({ color: tone(0xb07a58) }, 0xffd0a8, 0.28);
-        var brass = paint({ color: 0xc9a050, emissive: 0x2a1a04 }, 0xfff0b0, 0.5);
+        var mantleMat = paint({ map: tex.velvet(o.mantle == null ? 0x1c2034 : o.mantle, 13), side: T.DoubleSide }, 0xb8c8ff, 0.24);
+        var skin = paint({ color: tone(0xb07a58), roughness: 0.64 }, 0xffd0a8, 0.28);
+        var brass = paint({ color: 0xc9a050, emissive: 0x2a1a04, metalness: 0.86, roughness: 0.28 }, 0xfff0b0, 0.45);
         function put(mesh, x, y, z, parent) { mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; (parent || g).add(mesh); return mesh; }
         function ell(geo, mat, sx, sy, sz) { var m = new T.Mesh(geo, mat); m.scale.set(sx, sy, sz); return m; }
         function sleeve(a, b, rTop, rBot) {
@@ -1942,18 +2552,58 @@
           m.position.copy(A); m.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), B.clone().sub(A).normalize()); m.castShadow = true; g.add(m);
           return m;
         }
-        // the robe falls straight to the floor in soft pleats; a cord at the waist, a mantle over the shoulders
+        // the robe falls straight to the floor in soft pleats; a cord at the waist, a velvet mantle over the shoulders
         var pleat = function (th, t) { return { r: 1 + 0.04 * Math.sin(th * 12 + t * 2) * (1 - t * 0.6) + 0.015 * Math.sin(th * 5 + 1), y: t < 0.05 ? 0.02 * Math.sin(th * 12) : 0 }; };
         put(new T.Mesh(foldedLathe([[0.46, 0.02], [0.42, 0.22], [0.35, 0.5], [0.29, 0.8], [0.25, 1.02], [0.24, 1.2], [0.27, 1.34], [0.2, 1.44], [0.11, 1.5], [0.085, 1.54]], 64, pleat), robeMat), 0, 0, 0);
-        var mfold = function (th, t) { return { r: 1 + 0.03 * Math.sin(th * 9), y: t > 0.8 ? -0.03 * (0.5 + 0.5 * Math.cos(th * 12)) : 0 }; };
+        var mfold = function (th, t) { return { r: 1 + 0.035 * Math.sin(th * 9 + t * 1.4), y: t > 0.8 ? -0.028 * (0.5 + 0.5 * Math.cos(th * 12)) : 0 }; };
         put(new T.Mesh(foldedLathe([[0.12, 1.53], [0.21, 1.5], [0.29, 1.42], [0.34, 1.32], [0.355, 1.2]], 56, mfold), mantleMat), 0, 0, 0);
+        var mTrim = put(new T.Mesh(new T.TorusGeometry(0.354, 0.011, 8, 56), brass), 0, 1.204, 0); mTrim.rotation.x = Math.PI / 2;
         var cord = put(new T.Mesh(new T.TorusGeometry(0.255, 0.014, 8, 44), brass), 0, 1.0, 0); cord.rotation.x = Math.PI / 2;
-        [-0.05, 0.05].forEach(function (x, i) { put(new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 0.36 - i * 0.06, 6), brass), x, 0.82 + i * 0.03, -0.24); });
+        [-0.05, 0.05].forEach(function (x, i) {
+          var len = 0.36 - i * 0.06, cy = 0.82 + i * 0.03;
+          put(new T.Mesh(new T.CylinderGeometry(0.008, 0.008, len, 6), brass), x, cy, -0.24);
+          put(new T.Mesh(new T.SphereGeometry(0.014, 8, 6), brass), x, cy - len / 2 - 0.006, -0.24);
+        });
+        // Order clasp brooch at the throat
+        var clasp = new T.Group(); clasp.position.set(0, 1.465, -0.248); clasp.rotation.set(0.65, Math.PI, 0);
+        clasp.add(new T.Mesh(new T.TorusGeometry(0.03, 0.006, 8, 22), brass));
+        clasp.add(new T.Mesh(new T.CircleGeometry(0.027, 20), paint({ map: tex.eclipse(0xf2c25a, 0x201828), metalness: 0.85, roughness: 0.28 }, 0xfff0b0, 0.3)));
+        clasp.castShadow = true; g.add(clasp);
         put(new T.Mesh(new T.CylinderGeometry(0.05, 0.06, 0.1, 12), skin), 0, 1.53, 0);
-        // the hood, open at the front, and its fall behind
-        var hood = put(ell(new T.SphereGeometry(0.19, 30, 20, Math.PI * 1.5 + 0.8, Math.PI * 2 - 1.6, 0, 2.45), mantleMat, 1.22, 1.36, 1.3), 0, 1.66, 0.025);
+        // the sculpted hood, rolled brim open at the front, and pleated cowl fall behind
+        var hoodGeo = new T.SphereGeometry(0.19, 32, 22, Math.PI * 1.5 + 0.8, Math.PI * 2 - 1.6, 0, 2.45);
+        var hp = hoodGeo.attributes.position, hv = new T.Vector3();
+        for (var hi = 0; hi < hp.count; hi++) {
+          hv.fromBufferAttribute(hp, hi);
+          var rHor = Math.hypot(hv.x, hv.z);
+          if (rHor > 0.015) {
+            var az = Math.atan2(hv.z, hv.x), yN = clamp((hv.y + 0.15) / 0.34, 0, 1);
+            var fold = Math.sin(az * 7 + yN * 3.5) * 0.008 * Math.min(1, rHor / 0.15);
+            var backPeak = hv.z > 0.06 && yN > 0.42 && yN < 0.9 ? 0.022 * Math.sin((yN - 0.42) / 0.48 * Math.PI) * (hv.z / rHor) : 0;
+            var sc = 1 + (fold + backPeak) / Math.max(0.08, rHor);
+            hv.x *= sc; hv.z *= sc;
+            hp.setXYZ(hi, hv.x, hv.y, hv.z);
+          }
+        }
+        hoodGeo.computeVertexNormals();
+        var hood = put(ell(hoodGeo, mantleMat, 1.22, 1.36, 1.3), 0, 1.66, 0.025);
         hood.rotation.x = -0.08;
-        put(new T.Mesh(new T.ConeGeometry(0.11, 0.42, 14), mantleMat), 0, 1.36, 0.18).rotation.x = 0.16;
+        var brimPts = [];
+        for (var bi = 0; bi <= 20; bi++) {
+          var bt = bi / 20, thB = bt < 0.5 ? lerp(2.15, 0.18, bt * 2) : lerp(0.18, 2.15, (bt - 0.5) * 2);
+          var phB = bt < 0.5 ? (Math.PI * 1.5 + 0.8) : (Math.PI * 3.5 - 0.8);
+          var px = -0.19 * Math.cos(phB) * Math.sin(thB) * 1.22;
+          var py = 0.19 * Math.cos(thB) * 1.36;
+          var pz = 0.19 * Math.sin(phB) * Math.sin(thB) * 1.3;
+          brimPts.push(new T.Vector3(px, py * Math.cos(-0.08) - pz * Math.sin(-0.08) + 1.66, py * Math.sin(-0.08) + pz * Math.cos(-0.08) + 0.025));
+        }
+        put(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(brimPts), 28, 0.015, 8, false), mantleMat), 0, 0, 0);
+        put(new T.Mesh(loft([
+          [0, 1.54, 0.19, 0.088, 0.075],
+          [0, 1.40, 0.21, 0.112, 0.092],
+          [0, 1.25, 0.24, 0.122, 0.085],
+          [0, 1.17, 0.25, 0.095, 0.052]
+        ], { radial: 16, caps: false, bump: function (a2, u) { return 1 + 0.08 * Math.sin(a2 * 6) * Math.sin(u * Math.PI); } }), mantleMat), 0, 0, 0);
 
         // (EclipseFigure) a face of seventy-five: fine lines, high cheekbones, grey brows, dark eyes that have waited a long time
         var head = new T.Group(); head.position.set(0, 1.66, 0); head.scale.setScalar(1.22); g.add(head);
@@ -1967,7 +2617,8 @@
         var face = F.face(rig);
         // the veil hangs from the front of the hood; lifting it folds it back over the crown
         var veilPivot = new T.Group(); veilPivot.position.set(0, 0.125, -0.12); head.add(veilPivot);
-        var veilMat = new T.MeshStandardMaterial({ color: 0x161a28, roughness: 0.9, transparent: true, opacity: 0.9, side: T.DoubleSide });
+        var veilTex = tex.velvet(0x161a28, 17), veilPbr = getPBR(veilTex);
+        var veilMat = new T.MeshStandardMaterial({ color: 0x161a28, normalMap: veilPbr ? veilPbr.normalMap : null, normalScale: new T.Vector2(0.35, 0.35), roughness: 0.88, metalness: 0.04, transparent: true, opacity: 0.9, side: T.DoubleSide });
         // a sheet of gauze that curves round the face, not a flat card
         var veilGeo = new T.PlaneGeometry(0.32, 0.44, 4, 8), vp = veilGeo.attributes.position;
         for (var vi = 0; vi < vp.count; vi++) vp.setZ(vi, vp.getZ(vi) + vp.getX(vi) * vp.getX(vi) * 3.6);
@@ -1977,7 +2628,14 @@
 
         // arms in wide sleeves, both hands held out at the chest
         var shR = [0.22, 1.4, 0.0], wrR = [0.2, 1.17, -0.36], shL = [-0.22, 1.4, 0.0], wrL = [-0.2, 1.17, -0.36];
-        [shR, shL].forEach(function (s) { put(new T.Mesh(new T.SphereGeometry(0.075, 14, 10), robeMat), s[0], s[1], s[2]); });
+        [shR, shL].forEach(function (s, idx) {
+          put(new T.Mesh(new T.SphereGeometry(0.075, 14, 10), robeMat), s[0], s[1], s[2]);
+          var wr = idx ? wrL : wrR;
+          var cuff = new T.Mesh(new T.TorusGeometry(0.118, 0.008, 6, 22), brass);
+          cuff.position.set(wr[0], wr[1], wr[2]);
+          cuff.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(wr[0] - s[0], wr[1] - s[1], wr[2] - s[2]).normalize());
+          cuff.castShadow = true; g.add(cuff);
+        });
         sleeve(shR, wrR, 0.075, 0.12); sleeve(shL, wrL, 0.075, 0.12);
         [wrR, wrL].forEach(function (w) {
           var h = F.hand({ mat: skin, size: 0.95, curl: 0.55, side: w[0] < 0 ? -1 : 1 });
@@ -2156,23 +2814,44 @@
       function brazier(paint, o) {
         o = o || {};
         var g = new T.Group(), h = o.height || 1.5;
-        var bronze = paint({ color: 0x6a4a28, emissive: 0x1a0e04 }, 0xffb870, 0.5);
+        var brTex = tex.metal('bronze', 23);
+        var bronze = paint({ map: brTex.map, color: 0xc29e74, emissive: 0x1a0e04 }, 0xffb870, 0.42);
         var bowlProf = [[0.001, 0], [0.12, 0.02], [0.3, 0.12], [0.38, 0.28], [0.4, 0.34], [0.36, 0.36]].map(function (q) { return new T.Vector2(q[0], q[1]); });
         var bowl = new T.Mesh(new T.LatheGeometry(bowlProf, 24), bronze);
-        bowl.position.y = h; bowl.castShadow = true; g.add(bowl);
+        bowl.position.y = h; bowl.castShadow = true; bowl.receiveShadow = true; g.add(bowl);
         var rimT = new T.Mesh(new T.TorusGeometry(0.385, 0.025, 8, 28), bronze);
-        rimT.rotation.x = Math.PI / 2; rimT.position.y = h + 0.35; g.add(rimT);
+        rimT.rotation.x = Math.PI / 2; rimT.position.y = h + 0.35; rimT.castShadow = true; g.add(rimT);
+        for (var ri = 0; ri < 8; ri++) {
+          var ra = ri * Math.PI * 2 / 8;
+          var riv = new T.Mesh(new T.SphereGeometry(0.015, 7, 6), bronze);
+          riv.position.set(Math.cos(ra) * 0.39, h + 0.35, Math.sin(ra) * 0.39); g.add(riv);
+        }
+        var collar = new T.Mesh(new T.TorusGeometry(0.135, 0.016, 8, 22), bronze);
+        collar.rotation.x = Math.PI / 2; collar.position.y = h + 0.015; g.add(collar);
+        var rBot = Math.max(0.06, 0.2 - Math.sin(0.14) * (h + 0.05) / 2);
         for (var i = 0; i < 3; i++) {
           var a = i * Math.PI * 2 / 3 + 0.4;
           var leg = new T.Mesh(new T.CylinderGeometry(0.024, 0.036, h + 0.05, 8), bronze);
           leg.position.set(Math.cos(a) * 0.2, (h + 0.05) / 2, Math.sin(a) * 0.2);
           leg.rotation.set(Math.sin(a) * 0.14, 0, -Math.cos(a) * 0.14);
           leg.castShadow = true; g.add(leg);
+          var foot = new T.Mesh(new T.CylinderGeometry(0.036, 0.052, 0.036, 10), bronze);
+          foot.position.set(Math.cos(a) * rBot, 0.018, Math.sin(a) * rBot); foot.castShadow = true; g.add(foot);
         }
         var ringMid = new T.Mesh(new T.TorusGeometry(0.15, 0.014, 6, 20), bronze);
         ringMid.rotation.x = Math.PI / 2; ringMid.position.y = h * 0.45; g.add(ringMid);
-        var coals = new T.Mesh(new T.CircleGeometry(0.33, 18), new T.MeshBasicMaterial({ color: 0xff7a22, toneMapped: false }));
-        coals.rotation.x = -Math.PI / 2; coals.position.y = h + 0.3; g.add(coals);
+        var ash = new T.Mesh(new T.CircleGeometry(0.32, 18), paint({ color: 0x1c1412, roughness: 0.96, metalness: 0.02 }));
+        ash.rotation.x = -Math.PI / 2; ash.position.y = h + 0.295; ash.receiveShadow = true; g.add(ash);
+        var embers = [], emberR = rng(43);
+        for (var ei = 0; ei < 8; ei++) {
+          var ea = ei * Math.PI * 2 / 8 + emberR() * 0.5, er = ei === 0 ? 0.02 : (0.08 + emberR() * 0.15);
+          var emMat = new T.MeshStandardMaterial({ color: 0x26100a, roughness: 0.86, metalness: 0.06, emissive: ei % 2 ? 0xff9a2e : 0xff5a12, emissiveIntensity: 1.5 });
+          var em = new T.Mesh(new T.DodecahedronGeometry(0.044 + emberR() * 0.022, 0), emMat);
+          em.position.set(Math.cos(ea) * er, h + 0.308 + (ei === 0 ? 0.012 : 0), Math.sin(ea) * er);
+          em.scale.set(1.15, 0.55, 0.95); em.rotation.set(emberR() * 2, emberR() * 3, 0);
+          em.userData = { ph: ei * 1.1 };
+          g.add(em); embers.push(em);
+        }
         var flames = [];
         for (var f = 0; f < 4; f++) {
           var sp = new T.Sprite(new T.SpriteMaterial({ map: tex.flame(), color: 0xff9a48, opacity: 0.85, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
@@ -2196,6 +2875,9 @@
             sp.position.y = u.base + 0.05 * Math.sin(t * 6 + u.ph);
             sp.material.opacity = 0.85 * Math.min(1, 0.45 + 0.55 * L);
           });
+          embers.forEach(function (em) {
+            em.material.emissiveIntensity = (0.75 + 0.65 * L) * (0.78 + 0.22 * Math.sin(t * 7 + em.userData.ph + k));
+          });
           light.intensity = (o.intensity == null ? 1.7 : o.intensity) * L * (0.85 + 0.15 * Math.sin(t * 11 + k) + 0.08 * Math.sin(t * 23 + k * 2));
           glow.material.opacity = (0.42 + 0.1 * Math.sin(t * 8 + k)) * Math.min(1.5, L);
           glow.scale.setScalar(1.3 + 1.3 * Math.min(L, 1.6));
@@ -2208,9 +2890,13 @@
       function bannerCloth(a, b, w, h) {
         var key = 'bn' + a + '_' + b + '_' + w + '_' + h;
         if (cache[key]) return cache[key];
-        var base = tex.cloth(a, b, 2, 8).image, W = 256, H = Math.round(256 * h / w);
+        var vel = tex.velvet(a, 31), W = 256, H = Math.round(256 * h / w);
         var c = document.createElement('canvas'); c.width = W; c.height = H;
-        var g = c.getContext('2d'); g.drawImage(base, 0, 0, W, H);
+        var g = c.getContext('2d'); g.drawImage(vel.image, 0, 0, W, H);
+        // subtle woven border trim along sides and bottom
+        var B = hex(b); g.fillStyle = 'rgba(' + B[0] + ',' + B[1] + ',' + B[2] + ',0.38)';
+        g.fillRect(0, 0, Math.round(W * 0.06), H); g.fillRect(Math.round(W * 0.94), 0, Math.round(W * 0.06), H);
+        g.fillRect(0, H - Math.round(H * 0.03), W, Math.round(H * 0.03));
         var cx = W / 2, cy = H * 0.4, R = W * 0.3, L = [242, 194, 90], D = [36, 20, 16];
         g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 6; g.shadowOffsetY = 2;
         g.fillStyle = 'rgb(' + D.join(',') + ')'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill(); g.restore();
@@ -2221,7 +2907,24 @@
         g.strokeStyle = 'rgba(40,24,8,0.85)'; g.lineWidth = R * 0.065; g.beginPath(); g.arc(cx, cy, R * 0.967, 0, Math.PI * 2); g.stroke();
         g.strokeStyle = 'rgba(255,236,170,0.75)'; g.lineWidth = Math.max(2, R * 0.03); g.beginPath(); g.arc(cx, cy, R * 0.85, 0, Math.PI * 2); g.stroke();
         g.strokeStyle = 'rgba(242,194,90,0.9)'; g.lineWidth = Math.max(2, R * 0.035); g.beginPath(); g.arc(cx, cy, R + 1, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(242,194,90,0.65)'; g.lineWidth = 3; g.strokeRect(W * 0.065, H * 0.02, W * 0.87, H * 0.95);
+        // companion metalness & roughness maps: gold thread/disc gleams, surrounding velvet stays rich matte
+        var mc = document.createElement('canvas'); mc.width = W; mc.height = H;
+        var mg = mc.getContext('2d');
+        mg.fillStyle = '#0c0c0c'; mg.fillRect(0, 0, W, H);
+        mg.fillStyle = '#e8e8e8'; mg.beginPath(); mg.arc(cx, cy, R, Math.PI / 2, Math.PI * 1.5); mg.closePath(); mg.fill();
+        mg.strokeStyle = '#ffffff'; mg.lineWidth = Math.max(3, R * 0.06); mg.beginPath(); mg.arc(cx, cy, R, 0, Math.PI * 2); mg.stroke();
+        mg.strokeStyle = '#cccccc'; mg.lineWidth = 3; mg.strokeRect(W * 0.065, H * 0.02, W * 0.87, H * 0.95);
+        var rc = document.createElement('canvas'); rc.width = W; rc.height = H;
+        var rg = rc.getContext('2d');
+        rg.fillStyle = '#e0e0e0'; rg.fillRect(0, 0, W, H);
+        rg.fillStyle = '#484848'; rg.beginPath(); rg.arc(cx, cy, R, Math.PI / 2, Math.PI * 1.5); rg.closePath(); rg.fill();
+        rg.strokeStyle = '#404040'; rg.lineWidth = Math.max(3, R * 0.06); rg.beginPath(); rg.arc(cx, cy, R, 0, Math.PI * 2); rg.stroke();
+        rg.strokeStyle = '#585858'; rg.lineWidth = 3; rg.strokeRect(W * 0.065, H * 0.02, W * 0.87, H * 0.95);
         var t = toTex(c, false, true);
+        var mMap = toTex(mc, true, true), rMap = toTex(rc, true, true);
+        var velPbr = getPBR(vel), nMap = velPbr ? velPbr.normalMap : null;
+        attachPBR(t, { normalMap: nMap, metalnessMap: mMap, roughnessMap: rMap, normalScale: new T.Vector2(0.45, 0.45), roughness: 1.0, metalness: 0.88 });
         cache[key] = t;
         return t;
       }
@@ -2235,9 +2938,15 @@
         mesh.position.y = -h / 2;
         mesh.castShadow = true;
         g.add(mesh);
-        var pole = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, w + 0.3, 10), paint({ color: 0x5a3a1c }, 0xffd0a0, 0.2));
-        pole.rotation.z = Math.PI / 2; g.add(pole);
-        [-1, 1].forEach(function (sd) { var cap = new T.Mesh(new T.SphereGeometry(0.05, 10, 8), paint({ color: 0xd9aa4a }, 0xfff0b0, 0.5)); cap.position.x = sd * (w / 2 + 0.15); g.add(cap); });
+        var pole = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, w + 0.3, 12), paint({ map: tex.wood(0x4a2e16, 17), roughness: 0.68 }, 0xffd0a0, 0.16));
+        pole.rotation.z = Math.PI / 2; pole.castShadow = true; g.add(pole);
+        var giltCap = paint({ map: tex.metal('gilt', 29).map }, 0xfff0b0, 0.42);
+        [-1, 1].forEach(function (sd) {
+          var cap = new T.Mesh(new T.SphereGeometry(0.048, 12, 8), giltCap);
+          cap.position.x = sd * (w / 2 + 0.15); cap.castShadow = true; g.add(cap);
+          var tip = new T.Mesh(new T.ConeGeometry(0.024, 0.06, 10), giltCap);
+          tip.rotation.z = -sd * Math.PI / 2; tip.position.x = sd * (w / 2 + 0.21); g.add(tip);
+        });
         // the pointed tail is the same cloth: a fan from every point of the hem to one tip, so it can never part from the hem
         var tailGeo = new T.BufferGeometry(), tailPos = new Float32Array(10 * 3), tailUV = new Float32Array(10 * 2), tailIdx = [];
         for (var k = 0; k <= 8; k++) { tailUV[k * 2] = k / 8; tailUV[k * 2 + 1] = 0.02; if (k < 8) tailIdx.push(k, k + 1, 9); }
@@ -2405,9 +3114,268 @@
         };
       }
 
+      // Coursed architectural ashlar stone (warm limestone / vault blocks) with mortar grooves and Sobel relief.
+      tex.ashlar = function (seed, rows, per, baseRGB) {
+        seed = seed || 67; rows = rows || 6; per = per || 3;
+        var base = baseRGB || [118, 112, 104];
+        var key = 'ash_' + seed + '_' + rows + '_' + per + '_' + base.join(',');
+        if (cache[key]) return cache[key];
+        var SZ = lowPower ? 256 : 512, hm = new Float32Array(SZ * SZ), rm = new Float32Array(SZ * SZ), r = rng(seed);
+        var tints = [];
+        for (var j = 0; j < rows * (per + 2); j++) tints.push(0.84 + r() * 0.28);
+        var c = bufCanvas(SZ, SZ, function (d) {
+          for (var y = 0; y < SZ; y++) for (var x = 0; x < SZ; x++) {
+            var u = x / SZ, v = y / SZ;
+            var row = Math.floor(v * rows), fy = (v * rows) - row;
+            var stag = (row % 2) * 0.5, bx = (u * per + stag), colIdx = Math.floor(bx), fx = bx - colIdx;
+            var joint = (fy < 0.045 || fy > 0.965 || fx < 0.025 || fx > 0.975);
+            var bevel = smooth(0.045, 0.13, fy) * smooth(0.965, 0.88, fy) * smooth(0.025, 0.09, fx) * smooth(0.975, 0.91, fx);
+            var edgeShade = fy < 0.14 ? 1.08 : (fy > 0.88 ? 0.88 : 1.0);
+            var tint = tints[(row * (per + 1) + (colIdx % per)) % tints.length];
+            var grain = fbm(u * 12, v * 12, seed + 11, 3, 12, 12), tool = fbm(u * 40, v * 8, seed + 23, 2, 40, 8);
+            var speck = (hash2(x, y, seed + 37) - 0.5) * 14;
+            var idx = y * SZ + x, o = idx * 4;
+            if (joint) {
+              hm[idx] = 0.18 + grain * 0.12; rm[idx] = 0.95;
+              d[o] = clamp(base[0] * 0.48 + speck, 0, 255);
+              d[o + 1] = clamp(base[1] * 0.47 + speck, 0, 255);
+              d[o + 2] = clamp(base[2] * 0.45 + speck, 0, 255);
+            } else {
+              var k = tint * edgeShade * (0.86 + grain * 0.22 + (tool - 0.5) * 0.08);
+              hm[idx] = clamp(0.38 + bevel * 0.36 + grain * 0.18 + (tool - 0.5) * 0.08, 0, 1);
+              rm[idx] = clamp(0.84 - grain * 0.16, 0.62, 0.95);
+              d[o] = clamp(base[0] * k + speck, 0, 255);
+              d[o + 1] = clamp(base[1] * k + speck, 0, 255);
+              d[o + 2] = clamp(base[2] * k + speck, 0, 255);
+            }
+            d[o + 3] = 255;
+          }
+        });
+        var t = toTex(c);
+        attachPBR(t, { normalMap: heightToNormalTex(hm, SZ, SZ, 2.2), roughnessMap: toTex(greyCanvas(SZ, rm), true), normalScale: new T.Vector2(0.85, 0.85) });
+        cache[key] = t;
+        return t;
+      };
+
+      // Shared PBR preset material factory ("moldes generales")
+      var defPaint = null;
+      function getPaint(p) { return p || (defPaint || (defPaint = paintFor())); }
+      var matPresets = {
+        gold: function (o, p) { o = o || {}; return getPaint(p)(Object.assign({ map: tex.metal('gilt', o.seed || 19).map }, o), 0xfff0b0, 0.38); },
+        brass: function (o, p) { o = o || {}; return getPaint(p)(Object.assign({ map: tex.metal('brass', o.seed || 23).map }, o), 0xfff0b0, 0.38); },
+        bronze: function (o, p) { o = o || {}; return getPaint(p)(Object.assign({ map: tex.metal('bronze', o.seed || 29).map }, o), 0xffb870, 0.36); },
+        iron: function (o, p) { o = o || {}; return getPaint(p)(Object.assign({ map: tex.metal('iron', o.seed || 31).map }, o), 0x90a4c8, 0.28); },
+        velvet: function (hexC, o, p) { o = o || {}; return getPaint(p)(Object.assign({ map: tex.velvet(hexC == null ? 0x5a1626 : hexC, o.seed || 37), side: T.DoubleSide }, o), 0xc8a0b0, 0.18); },
+        marble: function (base, vein, o, p) { o = o || {}; return getPaint(p)(Object.assign({ map: tex.marble(base, vein, o.seed || 47) }, o), 0xe8e0d4, 0.16); },
+        damask: function (base, accent, o, p) { o = o || {}; return getPaint(p)(Object.assign({ map: tex.damask(base, accent, o.seed || 53) }, o), 0xd8a8b8, 0.16); },
+        wood: function (hexC, o, p) { o = o || {}; return getPaint(p)(Object.assign({ map: tex.wood(hexC == null ? 0x4c3018 : hexC, o.seed || 17), roughness: 0.68 }, o), 0xffd0a0, 0.14); },
+        ashlar: function (baseRGB, o, p) { o = o || {}; return getPaint(p)(Object.assign({ map: tex.ashlar(o.seed || 67, o.rows || 6, o.per || 3, baseRGB) }, o), 0xc8c0b4, 0.14); }
+      };
+
+      // Ornate Baroque gilt frame (mirrors, wall medallions, stage proscenium panels)
+      function giltFrame(paint, o) {
+        o = o || {}; paint = getPaint(paint);
+        var w = o.width || 1.4, h = o.height || 1.9, th = o.thick || 0.11, d = o.depth || 0.085;
+        var g = new T.Group(), met = paint({ map: tex.metal(o.finish || 'gilt', o.seed || 19).map }, 0xfff0b0, 0.4);
+        var trim = paint({ map: tex.metal('bronze', 29).map }, 0xffd090, 0.3);
+        var horiz = new T.BoxGeometry(w + th * 2, th, d), vert = new T.BoxGeometry(th, h, d);
+        [[-h / 2 - th / 2, horiz], [h / 2 + th / 2, horiz]].forEach(function (r) {
+          var m = new T.Mesh(r[1], met); m.position.y = r[0]; m.castShadow = true; m.receiveShadow = true; g.add(m);
+        });
+        [[-w / 2 - th / 2, vert], [w / 2 + th / 2, vert]].forEach(function (r) {
+          var m = new T.Mesh(r[1], met); m.position.x = r[0]; m.castShadow = true; m.receiveShadow = true; g.add(m);
+        });
+        // stepped inner slip molding & corner floral bosses
+        var slipH = new T.BoxGeometry(w + 0.04, 0.028, d * 0.65), slipV = new T.BoxGeometry(0.028, h + 0.04, d * 0.65);
+        [[-h / 2 - 0.014, slipH], [h / 2 + 0.014, slipH]].forEach(function (r) {
+          var m = new T.Mesh(r[1], trim); m.position.set(0, r[0], 0.012); g.add(m);
+        });
+        [[-w / 2 - 0.014, slipV], [w / 2 + 0.014, slipV]].forEach(function (r) {
+          var m = new T.Mesh(r[1], trim); m.position.set(r[0], 0, 0.012); g.add(m);
+        });
+        if (o.rosettes !== false) {
+          [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
+            var boss = new T.Mesh(new T.CylinderGeometry(th * 0.56, th * 0.64, d + 0.025, 12), met);
+            boss.rotation.x = Math.PI / 2; boss.position.set(c[0] * (w / 2 + th / 2), c[1] * (h / 2 + th / 2), 0.008);
+            boss.castShadow = true; g.add(boss);
+            var gem = new T.Mesh(new T.SphereGeometry(th * 0.24, 10, 8), trim);
+            gem.position.set(boss.position.x, boss.position.y, d / 2 + 0.012); g.add(gem);
+          });
+        }
+        if (o.backing !== false) {
+          var back = new T.Mesh(new T.BoxGeometry(w + th * 0.6, h + th * 0.6, 0.025), paint({ map: tex.wood(0x28180e, 19), roughness: 0.8 }, 0x806040, 0.1));
+          back.position.z = -d * 0.42; back.receiveShadow = true; g.add(back);
+        }
+        return g;
+      }
+
+      // Wrought brass standing candelabra with turned stem, scrolled arms, wax candles & flickering light
+      function candelabra(paint, o) {
+        o = o || {}; paint = getPaint(paint);
+        var h = o.height || 1.65, arms = o.arms == null ? 5 : o.arms, g = new T.Group();
+        var met = paint({ map: tex.metal(o.metal || 'brass', o.seed || 23).map }, 0xfff0b0, 0.4);
+        var wax = paint({ color: 0xeae0c8, roughness: 0.46, metalness: 0.02 }, 0xfff0d0, 0.18);
+        var stemProf = [
+          [0.001, 0], [0.22, 0.02], [0.20, 0.06], [0.11, 0.12], [0.05, 0.24],
+          [0.075, h * 0.34], [0.042, h * 0.52], [0.068, h * 0.72], [0.036, h * 0.88], [0.08, h * 0.94], [0.001, h * 0.96]
+        ].map(function (q) { return new T.Vector2(q[0], q[1]); });
+        var stem = new T.Mesh(new T.LatheGeometry(stemProf, 20), met);
+        stem.castShadow = true; stem.receiveShadow = true; g.add(stem);
+        var tips = [[0, h * 0.98, 0]];
+        var outerArms = arms <= 1 ? 0 : (arms <= 3 ? 2 : 4);
+        for (var ai = 0; ai < outerArms; ai++) {
+          var ang = (outerArms === 2 ? (ai === 0 ? 0 : Math.PI) : ai * Math.PI / 2 + Math.PI / 4);
+          var spread = 0.26, tipY = h * (0.93 + (ai % 2) * 0.03);
+          var tx = Math.cos(ang) * spread, tz = Math.sin(ang) * spread;
+          var armC = new T.CatmullRomCurve3([
+            new T.Vector3(Math.cos(ang) * 0.04, h * 0.78, Math.sin(ang) * 0.04),
+            new T.Vector3(Math.cos(ang) * spread * 0.55, h * 0.72, Math.sin(ang) * spread * 0.55),
+            new T.Vector3(tx, tipY - 0.02, tz)
+          ]);
+          var armM = new T.Mesh(new T.TubeGeometry(armC, 12, 0.011, 7, false), met);
+          armM.castShadow = true; g.add(armM);
+          tips.push([tx, tipY, tz]);
+        }
+        var flames = [];
+        tips.forEach(function (pt, idx) {
+          var dish = new T.Mesh(new T.CylinderGeometry(0.045, 0.026, 0.022, 12), met);
+          dish.position.set(pt[0], pt[1], pt[2]); g.add(dish);
+          var cH = idx === 0 ? 0.22 : 0.18, cM = new T.Mesh(new T.CylinderGeometry(0.016, 0.018, cH, 10), wax);
+          cM.position.set(pt[0], pt[1] + cH / 2 + 0.01, pt[2]); cM.castShadow = true; g.add(cM);
+          if (o.lit !== false) {
+            var sp = new T.Sprite(new T.SpriteMaterial({ map: tex.flame(), color: 0xffbc68, opacity: 0.9, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+            sp.position.set(pt[0], pt[1] + cH + 0.065, pt[2]); sp.scale.set(0.085, 0.15, 1);
+            sp.userData = { ph: idx * 1.9, base: sp.position.y };
+            g.add(sp); flames.push(sp);
+          }
+        });
+        var light = null;
+        if (o.lit !== false && o.light !== false) {
+          light = new T.PointLight(0xffb466, o.intensity == null ? 1.3 : o.intensity, o.range || 8.5, 1.7);
+          light.position.y = h + 0.28; g.add(light);
+        }
+        g.userData.update = function (t, ph, lvl) {
+          var k = ph || 0, L = lvl == null ? 1 : lvl;
+          flames.forEach(function (sp) {
+            var u = sp.userData;
+            sp.scale.set(0.085 * (0.9 + 0.14 * Math.sin(t * 10 + u.ph + k)) * Math.min(1.4, 0.5 + 0.5 * L), 0.15 * (0.88 + 0.22 * Math.sin(t * 8 + u.ph * 1.7)) * Math.min(1.4, 0.5 + 0.5 * L), 1);
+            sp.position.y = u.base + 0.008 * Math.sin(t * 7 + u.ph);
+            sp.material.opacity = 0.9 * Math.min(1, 0.35 + 0.65 * L);
+          });
+          if (light) light.intensity = (o.intensity == null ? 1.3 : o.intensity) * L * (0.88 + 0.12 * Math.sin(t * 13 + k) + 0.06 * Math.sin(t * 27 + k));
+        };
+        return g;
+      }
+
+      // Gathered velvet stage curtain drape with vertex AO inside fold troughs and brass rod
+      function velvetCurtain(paint, o) {
+        o = o || {}; paint = getPaint(paint);
+        var w = o.width || 1.8, h = o.height || 4.2, swags = o.swags || 6, g = new T.Group();
+        var sx = 28, sy = 20, geo = new T.PlaneGeometry(w, h, sx, sy);
+        var pos = geo.attributes.position, cols = new Float32Array(pos.count * 3);
+        var tieSide = o.tie || 0, tieY = o.tieY == null ? -0.15 : o.tieY;
+        for (var i = 0; i < pos.count; i++) {
+          var vx = pos.getX(i), vy = pos.getY(i), u = (vx / w) + 0.5, vTop = 0.5 - (vy / h);
+          var pinch = 1 - 0.14 * (1 - smooth(0, 0.25, vTop));
+          if (tieSide) {
+            var waist = Math.exp(-Math.pow((vTop - (0.5 - tieY)) * 4.2, 2));
+            vx = vx * (1 - 0.42 * waist) + tieSide * (w * 0.26) * waist;
+          }
+          var wave = Math.sin(u * Math.PI * 2 * swags + 0.4) * (0.045 + 0.065 * vTop) + Math.sin(u * Math.PI * 2 * (swags * 0.5)) * 0.025;
+          pos.setXYZ(i, vx * pinch, vy, wave);
+          var ao = 0.62 + 0.38 * smooth(-0.1, 0.1, wave);
+          cols[i * 3] = cols[i * 3 + 1] = cols[i * 3 + 2] = ao;
+        }
+        geo.setAttribute('color', new T.BufferAttribute(cols, 3));
+        geo.computeVertexNormals();
+        var vTex = tex.velvet(o.color == null ? 0x5c1424 : o.color, o.seed || 37);
+        var cMat = paint({ map: vTex, vertexColors: true, side: T.DoubleSide }, 0xc8a0b0, 0.18);
+        var drape = new T.Mesh(geo, cMat);
+        drape.position.y = -h / 2; drape.castShadow = true; drape.receiveShadow = true; g.add(drape);
+        if (o.trim !== false) {
+          var band = new T.Mesh(new T.BoxGeometry(w * 0.98, 0.06, 0.08), paint({ map: tex.metal('gilt', 29).map }, 0xfff0b0, 0.36));
+          band.position.set(0, -h + 0.03, 0); g.add(band);
+        }
+        if (o.rod !== false) {
+          var brassM = paint({ map: tex.metal('brass', 23).map }, 0xfff0b0, 0.4);
+          var rod = new T.Mesh(new T.CylinderGeometry(0.028, 0.028, w + 0.28, 10), brassM);
+          rod.rotation.z = Math.PI / 2; g.add(rod);
+          [-1, 1].forEach(function (sd) {
+            var cap = new T.Mesh(new T.SphereGeometry(0.046, 10, 8), brassM);
+            cap.position.x = sd * (w / 2 + 0.14); g.add(cap);
+          });
+        }
+        return g;
+      }
+
+      // Multi-fractal sculpted alpine mountain massif with slope/altitude granite + snow shader color
+      function alpineRange(scene, paint, o) {
+        o = o || {}; paint = getPaint(paint);
+        var w = o.width || 150, d = o.depth || 75, maxH = o.height || 28, seed = o.seed || 83;
+        var snowLine = o.snowLine == null ? 0.52 : o.snowLine;
+        var sx = lowPower ? 48 : (o.segsX || 76), sz = lowPower ? 26 : (o.segsZ || 38);
+        var peaks = o.peaks || [
+          { x: -0.34, z: -0.05, h: 0.78, w: 0.22 },
+          { x: -0.14, z: 0.06, h: 0.92, w: 0.20 },
+          { x: 0.04, z: -0.04, h: 1.0, w: 0.24 },
+          { x: 0.23, z: 0.05, h: 0.86, w: 0.21 },
+          { x: 0.40, z: -0.02, h: 0.68, w: 0.19 }
+        ];
+        function hAtLocal(lx, lz) {
+          var nx = lx / w, nz = lz / d, sum = 0;
+          for (var pi = 0; pi < peaks.length; pi++) {
+            var pk = peaks[pi], dx = (nx - pk.x) / pk.w, dz = (nz - pk.z) / (pk.w * 1.45);
+            var dist2 = dx * dx + dz * dz;
+            sum = Math.max(sum, pk.h * Math.exp(-dist2 * 1.55));
+          }
+          var ridge1 = Math.pow(1 - Math.abs(fbm(nx * 4.5 + 3, nz * 4.5 + 7, seed, 4) * 2 - 1), 1.55);
+          var ridge2 = Math.pow(1 - Math.abs(fbm(nx * 10 + 11, nz * 10 + 13, seed + 17, 3) * 2 - 1), 1.4) * 0.32;
+          var apron = smooth(0.5, 0.18, Math.abs(nz)) * smooth(0.5, 0.36, Math.abs(nx));
+          return Math.max(0, maxH * (sum * (0.58 + 0.55 * ridge1 + ridge2)) * apron);
+        }
+        var geo = new T.PlaneGeometry(w, d, sx, sz);
+        geo.rotateX(-Math.PI / 2);
+        var pos = geo.attributes.position, uv = geo.attributes.uv;
+        for (var i = 0; i < pos.count; i++) {
+          var vx = pos.getX(i), vz = pos.getZ(i);
+          pos.setY(i, hAtLocal(vx, vz));
+          uv.setXY(i, vx * 0.06, vz * 0.06);
+        }
+        geo.computeVertexNormals();
+        var nrm = geo.attributes.normal, cols = new Float32Array(pos.count * 3);
+        var granDk = [0.22, 0.25, 0.34], granLt = [0.46, 0.50, 0.62], snowC = [0.84, 0.89, 0.99], iceC = [0.64, 0.74, 0.92];
+        for (var ci = 0; ci < pos.count; ci++) {
+          var py = pos.getY(ci), yN = py / maxH, up = nrm.getY(ci);
+          var rockNoise = fbm(pos.getX(ci) * 0.08, pos.getZ(ci) * 0.08, seed + 29, 2);
+          var rCol = mix(granDk, granLt, clamp(yN * 0.7 + rockNoise * 0.4, 0, 1));
+          var snowAmt = smooth(snowLine - 0.08, snowLine + 0.12, yN + (up - 0.62) * 0.35) * smooth(0.46, 0.74, up);
+          var sCol = mix(iceC, snowC, smooth(0.62, 0.9, up));
+          var fc = mix(rCol, sCol, clamp(snowAmt, 0, 1));
+          cols[ci * 3] = fc[0]; cols[ci * 3 + 1] = fc[1]; cols[ci * 3 + 2] = fc[2];
+        }
+        geo.setAttribute('color', new T.BufferAttribute(cols, 3));
+        var rTex = tex.alpineRock(seed); rTex.repeat.set(1, 1);
+        var mMat = paint({ map: rTex, vertexColors: true, roughness: 0.9, metalness: 0.04 }, o.rimColor == null ? 0x6e8ed4 : o.rimColor, o.rimK == null ? 0.24 : o.rimK);
+        var mesh = new T.Mesh(geo, mMat);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        var g = new T.Group(), ctr = o.center || [0, -0.4, -65];
+        g.position.set(ctr[0], ctr[1], ctr[2]);
+        if (o.rotY) g.rotation.y = o.rotY;
+        g.add(mesh);
+        if (scene) scene.add(g);
+        return {
+          group: g, mesh: mesh,
+          heightAt: function (wx, wz) {
+            var dx = wx - g.position.x, dz = wz - g.position.z;
+            if (o.rotY) { var c = Math.cos(-o.rotY), s = Math.sin(-o.rotY); var rx = dx * c - dz * s, rz = dx * s + dz * c; dx = rx; dz = rz; }
+            return g.position.y + hAtLocal(dx, dz);
+          }
+        };
+      }
+
       window.EclipseScenery = {
-        tex: tex, preTone: preTone, clothSim: clothSim, rope: rope, bake: bake, faceLife: faceLife, persona: persona, foldedLathe: foldedLathe, loft: loft, orbit: orbit, beams: beams, cliffWall: cliffWall, util: { hex: hex, mix: mix, smooth: smooth, clamp: clamp, lerp: lerp, pixelCanvas: pixelCanvas, toTex: toTex, greyCanvas: greyCanvas }, chars: { elder: elder, nomad: youngNomad, raider: raider, camel: camel, oracle: oracle }, sky: sky, terrain: terrain, ridges: ridges, scatter: scatter, air: air, lights: lights, desertCamp: desertCamp,
-        props: { brazier: brazier, banner: banner, palm: palm, awning: awning, amphora: amphora, crate: crate, sack: sack, firepit: firepit, column: column, rocks: rocks, tracks: tracks },
+        tex: tex, env: env, mat: matPresets, alpineRange: alpineRange, preTone: preTone, clothSim: clothSim, rope: rope, bake: bake, faceLife: faceLife, persona: persona, foldedLathe: foldedLathe, loft: loft, orbit: orbit, beams: beams, cliffWall: cliffWall, util: { hex: hex, mix: mix, smooth: smooth, clamp: clamp, lerp: lerp, pixelCanvas: pixelCanvas, toTex: toTex, greyCanvas: greyCanvas }, chars: { elder: elder, nomad: youngNomad, raider: raider, camel: camel, oracle: oracle }, sky: sky, terrain: terrain, ridges: ridges, scatter: scatter, air: air, lights: lights, desertCamp: desertCamp,
+        props: { brazier: brazier, banner: banner, palm: palm, awning: awning, amphora: amphora, crate: crate, sack: sack, firepit: firepit, column: column, rocks: rocks, tracks: tracks, giltFrame: giltFrame, candelabra: candelabra, velvetCurtain: velvetCurtain },
         paint: paintFor, shadowy: shadowy, noise: { vnoise: vnoise, fbm: fbm, hash2: hash2, rng: rng }
       };
     })();

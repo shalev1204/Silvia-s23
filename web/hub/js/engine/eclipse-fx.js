@@ -105,6 +105,8 @@
         '  else c = texture2D(tScene, uv).rgb;',
         '  c += texture2D(tBloom, uv).rgb * uBloom;',
         '  c += texture2D(tShafts, uv).rgb * uShafts;',
+        '  float cm = max(c.r, max(c.g, c.b));',
+        '  if (cm > 0.85) { c *= (0.85 + (cm - 0.85) / (1.0 + (cm - 0.85) * 0.65)) / cm; }',
         '  vec3 s = toSRGB(c);',
         '  float l = dot(s, vec3(0.2126, 0.7152, 0.0722));',
         // the sky lights what the sun cannot reach: shadows take its colour instead of going grey
@@ -212,6 +214,9 @@
           scale: function () { return scale; },
           render: function (scene, camera, dt) {
             dt = dt || 0.016;
+            if (scene && !scene.environment && !(scene.userData && scene.userData._noEnv) && window.EclipseScenery && window.EclipseScenery.env) {
+              window.EclipseScenery.env(renderer, scene);
+            }
             if (!api.enabled) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
             resize();
             // a slow GPU loses the bloom's finest level and the colour fringe before it loses its frame rate
@@ -730,6 +735,8 @@
         var k = { post: null, gait: null, dust: null, sparks: null, prints: null, shake: null };
         if (!o.noPost) { try { k.post = post(renderer, o.look || {}); } catch (e) { k.post = null; } }
         if (k.post && o.sun) k.post.params.sun = o.sun;
+        if (o.env === false && scene && scene.userData) scene.userData._noEnv = true;
+        else if (scene && window.EclipseScenery && window.EclipseScenery.env) window.EclipseScenery.env(renderer, scene, o.env);
         k.shake = shaker({ idle: o.idle == null ? 0.002 : o.idle });
         k.dust = particles(scene, { max: o.maxDust || 320, wind: o.wind || [0.8, 0, 0.2], heightAt: hAt });
         k.sparks = particles(scene, { max: o.maxSparks || 240, additive: true, heightAt: hAt });

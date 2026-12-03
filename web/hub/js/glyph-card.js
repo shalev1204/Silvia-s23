@@ -66,7 +66,9 @@
     c.classList.remove('is-on');
     setTimeout(() => c.remove(), 500);
   }
-  function show(l) {
+  function show(l, waited) {
+    // a film is playing: the card waits for it to end (up to a minute), so it never covers the film's header
+    if ((waited || 0) < 120 && document.querySelector('.chasm3d-stage.is-cine')) { setTimeout(() => show(l, (waited || 0) + 1), 500); return; }
     style();
     hide();
     const c = document.createElement('div');

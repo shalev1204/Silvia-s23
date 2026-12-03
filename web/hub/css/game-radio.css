@@ -26,6 +26,9 @@
 .game-radio.is-on { opacity: 1; transform: translate(-50%, 0); }
 /* the 3D windows lift every child into the flow (.chasm3d-window > :not(.chasm3d-ambient)): the line stays on top of the scene */
 .chasm3d-window > .game-radio.game-radio, .chasm3d-stage > .game-radio { position: absolute; z-index: 40; }
+/* one voice at a time: a subtitle or a notice of the game that comes on while Hermes is on the radio puts the radio line out */
+.chasm3d-stage:has(.chasm3d-subtitle.is-on) > .game-radio.is-on, .chasm3d-stage:has(.calm-toast.is-on) > .game-radio.is-on { opacity: 0; }
+.chasm3d-window:has(.chasm3d-subtitle.is-on) > .game-radio.is-on, .chasm3d-window:has(.calm-toast.is-on) > .game-radio.is-on { opacity: 0; }   /* the radio can sit in the window, beside the stage */
 .game-radio .gr-ico { flex: 0 0 auto; }
 .game-radio .gr-who { flex: 0 0 auto; font-family: 'Cinzel', serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #d4a853; }
 .game-radio .gr-text { font-style: italic; }

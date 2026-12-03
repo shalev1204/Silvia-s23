@@ -35,6 +35,23 @@
     .mirrors-plan-label.is-in { font-size: 13px; }
     .mirrors-plan-dark { fill: #120c1c; stroke: #8a70c0; stroke-width: 1.6; }
     .mirrors-plan-trail { fill: none; stroke: #fde68a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.75; }
+    /* hint 3 acted out: the west half of the little plan turns over the axis, and the west trail lands on the east */
+    .mirrors-plan-flap-paper { fill: rgba(40, 30, 22, 0.94); stroke: #f3e2b8; stroke-width: 2; }
+    .mirrors-plan-flap-shade { fill: #000; }
+    .mirrors-plan-flap-trail { fill: none; stroke: #fde68a; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+    .mirrors-plan-ghost { fill: none; stroke: #fde68a; stroke-width: 2.6; stroke-dasharray: 5 5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85;
+      animation: mirrors-ghost-in 0.6s ease both; }
+    @keyframes mirrors-ghost-in { from { opacity: 0; stroke-width: 6; } to { opacity: 0.85; stroke-width: 2.6; } }
+    #modal-hall-of-mirrors .mirrors3d-map { transform-origin: top right; transition: transform 0.45s ease, box-shadow 0.45s ease; }
+    #modal-hall-of-mirrors .chasm3d-stage:not(.is-flat) .mirrors3d-map.is-folding { transform: scale(1.3); box-shadow: 0 0 0 2px rgba(253, 230, 138, 0.55), 0 10px 26px rgba(0, 0, 0, 0.6); }
+    #modal-hall-of-mirrors .mirrors-fold { color: #fde68a; border-color: rgba(253, 230, 138, 0.55); }
+    #modal-hall-of-mirrors .mirrors-fold.is-offer { animation: mirrors-offer 1.6s ease-in-out 3; }
+    @keyframes mirrors-offer { 50% { box-shadow: 0 0 0 3px rgba(253, 230, 138, 0.45); } }
+    @media (prefers-reduced-motion: reduce) {
+      .mirrors-plan-ghost { animation: none; }
+      #modal-hall-of-mirrors .mirrors3d-map { transition: none; }
+      #modal-hall-of-mirrors .mirrors-fold.is-offer { animation: none; box-shadow: 0 0 0 2px rgba(253, 230, 138, 0.45); }
+    }
     .mirrors-plan-ring { fill: rgba(253, 230, 138, 0.18); stroke: #fde68a; stroke-width: 2; }
     .mirrors-plan-dot { fill: #fde68a; }
     /* the reward: the twenty paces drawn in, one after the other */

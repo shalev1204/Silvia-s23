@@ -795,6 +795,12 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         { text: "Is Aurelia crying?", silviaMsg: "Is Aurelia crying?",
           reply: ["Yes. So am I. Neither of us is going to mention it."] }
       ] },
+      "She has asked for the wire again, Silvia. I did not even see her hand move.",
+      { from: 'aurelia', say: [
+        "Silvia. Aurelia. The glass is whole, and for the first time in fifty-five years I saw myself in it: an old woman with snow in her hair, standing beside him.",
+        "Whatever waits at the top of the mountain, I am not afraid of it now. You put the picture back together. I can do the same with what I remember."
+      ] },
+      "She gave the wire back and wiped her eyes on my scarf, the one the fragments lay on. Nothing in this tower is wasted.",
       "And then, Silvia, far behind the house, very small, on a white mountain road: a figure climbing. A man with a mask and a bundle on his back that catches the light like brass. The Astrolabe.",
       "He was going up toward the snow. Toward the north. Toward my tower.",
       "So now we know where, and we know who is waiting there. What do you want me to do?"

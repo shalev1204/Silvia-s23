@@ -41,6 +41,11 @@
 
       // ---- The stage, in metres: x across (left to right as seen from the hall), y up, z toward the hall ----
       const STAGE_Y = 0.5, LAMP_Z = -2.0, FLAME_Y = 2.05, RAIL_Y = 2.62;
+      // Hermes stands behind the moon's groove (the moon slides past him into the right wings): a step in from the wing while the
+      // stage is seen from above, so the high camera holds all of him; out by the wing when the linen is down, so its right post
+      // does not hide him from the house. He walks between the two (the fx kit's gait plants his feet).
+      const HERMES_Z = -1.6, HERMES_IN = 2.5, HERMES_OUT = 3.1;
+      const hermesSpot = () => ((!isSet() || view.user === 'back') && !isDone() ? HERMES_IN : HERMES_OUT);
       const Z = { moon: -1.2, tower: -0.4, mask: -0.34 };
       const SCR = { x0: -2, x1: 2, y0: 0.55, y1: 3.0, k: 256 };       // the linen (z = 0) and its canvas, 256 px a metre
       const CW = Math.round((SCR.x1 - SCR.x0) * SCR.k), CH = Math.round((SCR.y1 - SCR.y0) * SCR.k);
@@ -192,12 +197,13 @@
       // ---- Animated state: what the eye sees glides toward what the stage is ----
       const A = { lamps: [0, 1, 2].map((i) => ({ x: hookX(S.lamps[i].h), lit: S.lamps[i].lit ? 1 : 0, swing: 0 })),
         moon: { x: notchX(S.moon.n), y: MOON_Y[S.moon.lv], up: S.moon.up ? 1 : 0 }, tower: { x: notchX(S.tower.n), up: S.tower.up ? 1 : 0 },
-        mask: { x: notchX(S.mask.n), up: S.mask.up ? 1 : 0 }, c: 0, unroll: isSet() ? 1 : 0 };
+        mask: { x: notchX(S.mask.n), up: S.mask.up ? 1 : 0 }, c: 0, k: -1, unroll: isSet() ? 1 : 0 };
       function snapAnim() {
         S.lamps.forEach((l, i) => { A.lamps[i].x = hookX(l.h); A.lamps[i].lit = l.lit ? 1 : 0; A.lamps[i].swing = 0; });
         ['moon', 'tower', 'mask'].forEach((k) => { A[k].x = notchX(S[k].n); A[k].up = S[k].up ? 1 : 0; });
         A.moon.y = MOON_Y[S.moon.lv];
         A.unroll = isSet() ? 1 : 0;
+        const sc = currentScene(); A.k = sc ? SCENES.indexOf(sc) : -1; A.c = 0;
       }
       function stepAnim(dt) {
         const rm = reduced(), k = rm ? 1 : 1 - Math.exp(-dt * 7), kl = rm ? 1 : 1 - Math.exp(-dt * 5);
@@ -210,7 +216,13 @@
         });
         ['moon', 'tower', 'mask'].forEach((f) => { go(A[f], 'x', notchX(S[f].n), k); go(A[f], 'up', S[f].up ? 1 : 0, rm ? 1 : 1 - Math.exp(-dt * 4)); });
         go(A.moon, 'y', MOON_Y[S.moon.lv], k);
-        const sc = currentScene(), want = view.lock ? 1 : (sc ? closeness(sc) : 0);
+        // the letters on the linen belong to one scene: those of a scene just played scatter away before the next scene's can gather
+        // (else the next scene's two letters flashed in their place for a moment as the burning ones faded)
+        const sc = currentScene(), ki = sc ? SCENES.indexOf(sc) : -1;
+        if (A.k !== ki && A.c <= 0.01) A.k = ki;
+        // (the letters burn in only when the whole scene locks: no glow that grows as the moon nears, so it is read off the page,
+        // not found notch by notch; the Operator, 3-12)
+        const want = A.k !== ki ? 0 : view.lock ? 1 : 0;
         go(A, 'c', want, rm ? 1 : 1 - Math.exp(-dt * 3));
         if (view.unrollT) { const u = clamp((performance.now() - view.unrollT) / 2600, 0, 1); A.unroll = rm ? 1 : ease(u); if (u >= 1) view.unrollT = 0; moving = true; }
         else A.unroll = isSet() ? 1 : 0;
@@ -329,6 +341,8 @@
         if (l.lit === on) return false;
         l.lit = on;
         if (on) { if (!snd('lamp_light', { volume: 0.7 })) cue('flame'); } else if (!snd('candle_snuff', { volume: 0.75 })) cue('drop', { v: 0.05 });
+        // put out by the keys or the panel while her taper rests at that wick: it must not take again by itself
+        if (!on && TP.near === i) TP.block = i;
         if (W) W.flare[i] = on ? 1 : -1;
         return changed('lamp' + i);
       }
@@ -505,7 +519,10 @@
         if (el.up) el.up.disabled = el.up.disabled || S.moon.lv >= 4;
         if (el.down) el.down.disabled = el.down.disabled || S.moon.lv <= 0;
       }
-      const tick = (ok) => '<span class="shadow-tick' + (ok ? ' is-ok' : '') + '" aria-hidden="true">' + (ok ? '✓' : '·') + '</span>';
+      const tick = (ok, fresh) => '<span class="shadow-tick' + (ok ? ' is-ok' : '') + (fresh ? ' is-new' : '') + '" aria-hidden="true">' + (ok ? '✓' : '·') + '</span>';
+      // the book keeps its counsel while she tries: no line takes its tick until the whole scene locks, and then all four pop
+      // together and the quill scratches them (the Operator, 3-12: the moon must be read off the printed page, not found by trial)
+      let bookWas = null;
       function sketch(sc) {
         // a little drawing in the margin of the book: the tower, the flame on its side, and where the moon should sit
         const fx = sc.lamp < 3 ? 14 : sc.lamp > 3 ? 106 : 60, my = sc.at === 'crown' ? 18 : sc.at === 'windows' ? 40 : 66;
@@ -521,13 +538,24 @@
         if (!el.book) return;
         const sc = currentScene(), k = scenesDone();
         if (!sc) {
-          el.book.innerHTML = k >= 3 ? '<div class="shadow-book-end">✦ The play is over: “The Vow”, in three scenes ✦</div>' : '';
+          bookWas = null; delete el.book.dataset.was;
+          const end = k >= 3 ? '<div class="shadow-book-end">✦ The play is over: “The Vow”, in three scenes ✦</div>' : '';
+          if (el.book.innerHTML !== end) el.book.innerHTML = end;
           return;
         }
-        const st = lineState(sc), locked = !!view.lock;
-        el.book.innerHTML = '<div class="shadow-book-head"><small>The prompter’s book · “The Vow”</small><b>Scene ' + sc.roman + ' · ' + sc.title + '</b></div>'
-          + '<div class="shadow-book-body"><ol class="shadow-lines">' + sc.lines.map((t, i) => '<li class="' + (st[i] || locked ? 'is-ok' : '') + '">' + tick(st[i] || locked) + '<span>' + t + '</span></li>').join('') + '</ol>' + sketch(sc) + '</div>'
+        const locked = !!view.lock, k0 = SCENES.indexOf(sc);
+        const ok = sc.lines.map(() => locked), prev = bookWas && bookWas.k === k0 ? bookWas.ok : null;
+        const fresh = ok.map((v, i) => v && !!prev && !prev[i]);
+        // (a beat after the prompter's bell, so the scratch is heard on its own)
+        if (fresh.some(Boolean) && modal.style.display !== 'none') setTimeout(() => { if (modal.style.display !== 'none' && !snd('quill_scratch', { volume: 0.35 })) cue('paper', { dur: 0.3 }); }, reduced() ? 0 : 420);
+        bookWas = { k: k0, ok };
+        const html = '<div class="shadow-book-head"><small>The prompter’s book · “The Vow”</small><b>Scene ' + sc.roman + ' · ' + sc.title + '</b></div>'
+          + '<div class="shadow-book-body"><ol class="shadow-lines">' + sc.lines.map((t, i) => '<li class="' + (ok[i] ? 'is-ok' : '') + '">' + tick(ok[i], fresh[i]) + '<span>' + t + '</span></li>').join('') + '</ol>' + sketch(sc) + '</div>'
           + (locked ? '<div class="shadow-book-done">✦ The shadows align ✦</div>' : '');
+        // the same page is not written again (so nothing on it flickers while she moves a figure)
+        if (!fresh.some(Boolean) && el.book.dataset.was === html.replace(/ is-new/g, '')) return;
+        el.book.dataset.was = html.replace(/ is-new/g, '');
+        el.book.innerHTML = html;
       }
       function paintStrip() {
         const k = scenesDone(), letters = SCENES.slice(0, k).map((s) => s.letters).join('');
@@ -571,6 +599,7 @@
         paintBook();
         paintStrip();
         statusLine();
+        drawMarksText();   // the tag over what she has chosen says what it is from the first frame
         linenDirty = true;
       }
 
@@ -693,13 +722,13 @@
           if (mark === 'moon') g.stroke(PATHS.glass); else if (mark === 'tower') g.stroke(PATHS.towerPick); else PATHS.mask.forEach((pt) => g.stroke(pt.p));
           g.setLineDash([]);
         }
-        // the letters: dots that gather as the moon comes to its place, and burn when it is there
+        // the letters: once the scene locks, dots fly in from the dark, gather, and burn
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.globalCompositeOperation = 'lighter';
         if (isDone()) drawWord(g, t);
         else {
-          const sc = currentScene();
-          if (sc && A.c > 0.01) drawLetters(g, sc, A.c, t, !!view.lock);
+          const sc = A.k >= 0 ? SCENES[A.k] : null;
+          if (sc && A.c > 0.01) drawLetters(g, sc, A.c, t, !!view.lock && view.lock.k === A.k);
         }
         g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
         if (LN.tex) LN.tex.needsUpdate = true;
@@ -725,7 +754,7 @@
             g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
           });
         });
-        // a few stray sparks while the moon is close but not there
+        // a few stray sparks while the dots are still flying in
         if (!burning && c < 0.99) {
           const n = 26;
           for (let i = 0; i < n; i++) {
@@ -1077,6 +1106,11 @@
           return { mesh, halo };
         }
         const figs = {};
+        const poolTex = P.canvasTex(128, 128, (g, w) => {
+          const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+          gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = gr; g.fillRect(0, 0, w, w);
+        });
         ['tower', 'mask', 'moon'].forEach((f) => {
           const g = new T.Group(); g.position.set(notchX(S[f].n), 0, Z[f]); scene.add(g);
           const pivot = new T.Group(); pivot.position.y = STAGE_Y; g.add(pivot);      // it falls over from the foot of its rod
@@ -1095,7 +1129,12 @@
             const foot = solid(new T.BoxGeometry(0.1, 0.03, 0.07), iron, 0, STAGE_Y + 0.015, 0, holder);
             foot.castShadow = false;
           }
-          figs[f] = { g, pivot, holder, lift, mesh: pl.mesh, halo: pl.halo, glass: glassMesh, rod: rodMesh, tilt: (f === 'tower' ? 0.18 : f === 'mask' ? -0.25 : 0.1) };
+          // a warm pool of light on the boards where the figure lies, so from the high camera it reads as a figure and not a stain
+          const b = PATHS.bounds[f], len = f === 'moon' ? 0.34 : b[3] - STAGE_Y;
+          const pool = new T.Mesh(new T.PlaneGeometry(b[1] - b[0] + 0.5, len + 0.5), new T.MeshBasicMaterial({ map: poolTex, color: 0xffb870, transparent: true, opacity: 0,
+            depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+          pool.rotation.x = -Math.PI / 2; pool.renderOrder = 1; pool.visible = false; scene.add(pool);
+          figs[f] = { g, pivot, holder, lift, mesh: pl.mesh, halo: pl.halo, pool, glass: glassMesh, rod: rodMesh, tilt: (f === 'tower' ? 0.18 : f === 'mask' ? -0.25 : 0.1) };
         });
 
         // ---- The prompter's box at the front of the stage, Aurelia's bronze disc set in its lid, Fragment VI waiting inside ----
@@ -1132,6 +1171,8 @@
         discBack.rotation.y = Math.PI;
         const discRim = solid(new T.TorusGeometry(0.13, 0.008, 8, 40), gilt, 0, 0, 0, disc);
         discFront.castShadow = discBack.castShadow = discRim.castShadow = false;
+        // a slow glint on the disc once it is in Aurelia's hands, so it reads even when she holds it edge-on to the camera
+        const discGlint = glow(0xffe2a0, 0); discGlint.scale.set(0.42, 0.42, 1); discGlint.position.set(0, 0, 0.02); disc.add(discGlint);
         const boxGlow = glow(0xfff0c0, 0); boxGlow.scale.set(0.9, 0.9, 1); boxGlow.position.set(0, 0.3, 0); box.add(boxGlow);
         const boxLight = new T.PointLight(0xffe0a0, 0, 2.6, 1.8); boxLight.position.set(0, 0.45, 0.2); box.add(boxLight);
         let shard = null;
@@ -1167,11 +1208,13 @@
         try {
           HM = P.buildHermes(T, glowTex);
           HM.hermes.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-          HM.hermes.position.set(2.85, STAGE_Y + 0.02, -1.05);
+          // (a step in from the wing, so the stage's high camera holds the whole of him and not half; and behind the moon's
+          // groove, so the moon slides past him into the right wings without going through him)
+          HM.hermes.position.set(HERMES_IN, STAGE_Y + 0.02, HERMES_Z);
           HM.hermes.rotation.y = faceYaw(-1, 0.15);
           scene.add(HM.hermes);
         } catch (e) { HM = null; }
-        const hermesLight = new T.PointLight(0xffc27a, 0.9, 4.5, 1.6); hermesLight.position.set(2.75, 1.7, -1.1); scene.add(hermesLight);
+        const hermesLight = new T.PointLight(0xffc27a, 0.9, 4.5, 1.6); hermesLight.position.set(HERMES_IN - 0.1, 1.7, HERMES_Z + 0.05); scene.add(hermesLight);
         let aurelia = null;
         const lampLight = new T.PointLight(0xffc27a, 0.5, 4, 1.6); scene.add(lampLight);
         try {
@@ -1183,7 +1226,7 @@
           const lf = glow(0xffc070, 0.7); lf.scale.set(0.3, 0.3, 1); lf.position.y = 0.09; lamp.add(lf);
           lamp.position.set(0, -0.02, 0.06);
           if (aurelia.userData.hold) aurelia.userData.hold.add(lamp);
-          aurelia.userData.lampAt = lf;
+          aurelia.userData.lampAt = lf; aurelia.userData.lampGroup = lamp;
           aurelia.position.set(-3.35, 0.02, 1.55);
           aurelia.rotation.y = faceYaw(3.35, -1.55);
           scene.add(aurelia);
@@ -1260,7 +1303,8 @@
           });
         });
 
-        return { T, renderer, scene, camera, lowPower, lamps, figs, linen, roller, batten, linenLight, foot, gears, box, hoodPivot, disc, boxGlow, boxLight, shard, sconce,
+        const discHome = { p: disc.position.clone(), r: disc.rotation.clone() };
+        return { T, renderer, scene, camera, lowPower, lamps, figs, linen, roller, batten, linenLight, foot, gears, box, hoodPivot, disc, discHome, discGlint, boxGlow, boxLight, shard, sconce,
           taperLight, taperGlow, shadeUni, taperShadows, wallWash,
           H: HM, hermes: HM && HM.hermes, hermesLight, aurelia, lampLight, fx, dust, air, shafts, flare: [0, 0, 0], nudge: 0, lid: 0, spin: 0,
           ray: new T.Raycaster(), cam: { p: null, l: null } };
@@ -1288,8 +1332,9 @@
       function cameraPhase(now) {
         if (view.winT) { const e = (now - view.winT) / 1000; if (e >= 0 && e < 9) return 'box'; }
         if (view.lock && now - view.lock.t < 2900) return 'close';
-        if (view.user === 'back' && !isDone()) return 'behind';
-        return isSet() || isDone() ? 'hall' : 'stage';
+        if (isDone()) return 'rest';
+        if (view.user === 'back') return 'behind';
+        return isSet() ? 'hall' : 'stage';
       }
       function shotFor(ph) {
         const asp = W.camera.aspect || 1.6, tv = Math.tan(W.camera.fov * Math.PI / 360);
@@ -1301,6 +1346,13 @@
         if (ph === 'stage') return fitTo([0, 3.05, 4.9], [0, 1.45, -1.1], 3.0, 1.55);
         if (ph === 'hall') return fitTo([0, 1.9, 5.6], [0, 1.78, 0], 2.3, 1.35);
         if (ph === 'behind') return fitTo([0, 2.9, 4.4], [0, 1.4, -1.0], 2.9, 1.5);
+        if (ph === 'rest') {
+          // the won room: Aurelia in the house with the disc in her hands; on a wide screen the linen burns ALWAYS beside her and the
+          // prompter's box glows open, on an upright phone the shot comes round to her face and the disc. It breathes in and out slowly.
+          const s = asp >= 1.2 ? { p: [1.7, 1.78, 5.5], l: [-1.4, 1.48, 0.55] } : { p: [-0.5, 1.72, 4.2], l: [-3.15, 1.25, 1.4] };
+          const k = reduced() ? 0 : 0.05 * Math.sin(performance.now() / 1000 * 0.09);
+          return { p: s.p.map((v, i) => v + (s.l[i] - v) * k), l: s.l };
+        }
         if (ph === 'close') {
           // the whole shadow of the tower, with the crescent on it, filling the screen
           // the letters a little above the middle of the screen, clear of the words at the bottom
@@ -1347,7 +1399,8 @@
       function drawMarksText() {
         if (!MK.tag) return;
         const it = ITEMS.find((o) => o.id === sel);
-        MK.tag.innerHTML = '<b>' + it.icon + ' ' + it.label + '</b><i>' + describe(sel) + '</i>';
+        const html = '<b>' + it.icon + ' ' + it.label + '</b><i>' + describe(sel) + '</i>';
+        if (MK.tag.innerHTML !== html) { MK.tag.innerHTML = html; MK.tag.__w = 0; MK.tag.__h = 0; }   // its width is measured again once, as it now reads
       }
       const proj = (x, y, z, r) => {
         const v = new W.T.Vector3(x, y, z).project(W.camera);
@@ -1359,7 +1412,13 @@
         el.marks.classList.toggle('is-on', show);
         if (!show) return;
         const r = { width: el.stage.clientWidth, height: el.stage.clientHeight };
-        const put = (s, p, dx, dy) => { s.style.transform = 'translate(' + Math.round(p.x + (dx || 0)) + 'px,' + Math.round(p.y + (dy || 0)) + 'px) translate(-50%,-50%)'; s.style.visibility = p.ok ? '' : 'hidden'; };
+        // (each label keeps where it was put and, measured once, its size: so two labels on each other are found without reading the page)
+        const put = (s, p, dx, dy) => {
+          s.__x = Math.round(p.x + (dx || 0)); s.__y = Math.round(p.y + (dy || 0)); s.__ok = p.ok;
+          s.style.transform = 'translate(' + s.__x + 'px,' + s.__y + 'px) translate(-50%,-50%)'; s.style.visibility = p.ok ? '' : 'hidden';
+        };
+        const size = (s) => { if (!s.__w) { s.__w = s.offsetWidth; s.__h = s.offsetHeight; } return s; };
+        const meet = (a, b, pad) => a.__ok && b.__ok && Math.abs(a.__x - b.__x) * 2 < (a.__w || 0) + (b.__w || 0) + (pad || 0) && Math.abs(a.__y - b.__y) * 2 < (a.__h || 0) + (b.__h || 0) + (pad || 0);
         const front = view.phase === 'hall' || view.phase === 'stage';
         const linenDown = A.unroll > 0.9 && front;   // 'behind': the linen thins to gauze and the figures are named where they stand
         el.marks.classList.toggle('is-behind', linenDown);
@@ -1370,7 +1429,14 @@
         const at = (n) => [S.tower.n, S.mask.n, S.moon.n].indexOf(n) >= 0;
         MK.marks.forEach((s, i) => { put(s, proj(notchX(i * 2 + 1), STAGE_Y + 0.01, gz, r), 0, 14); s.classList.toggle('is-hot', at(i * 2 + 1)); });
         MK.ticks.forEach((s, i) => { put(s, proj(notchX(i * 2 + 2), STAGE_Y + 0.01, gz, r), 0, 14); s.classList.toggle('is-hot', at(i * 2 + 2)); });
-        MK.wings.forEach((s, i) => put(s, proj(i ? 2.45 : -2.45, STAGE_Y + 0.01, gz, r), 0, 14));
+        // a word near the edge of a narrow screen is pulled in, so it is never cut by the frame
+        const inside = (s, p) => { size(s); const hw = (s.__w || 60) / 2 + 4; p.x = clamp(p.x, hw, Math.max(hw, r.width - hw)); return p; };
+        MK.wings.forEach((s, i) => {
+          put(s, inside(s, proj(i ? 2.45 : -2.45, STAGE_Y + 0.01, gz, r)), 0, 14);
+          // pulled in on a narrow screen it would sit on mark I or VII: there the word gives way to the number
+          const end = MK.marks[i ? MK.marks.length - 1 : 0];
+          s.classList.toggle('is-under', meet(s, size(end), 2));
+        });
         put(MK.hookCap, linenDown ? proj(-2.2, SCR.y1 + 0.2, 0, r) : proj(-2.25, RAIL_Y + 0.17, LAMP_Z, r), -26, 0);
         // the tag over what she has chosen: over the thing itself, or over its shadow when the linen hides it
         let tp;
@@ -1381,7 +1447,9 @@
           if (linenDown && first >= 0 && A[f].up > 0.5) { const lx = A.lamps[first].x, m = mOf(Z[f]); tp = proj(lx + (A[f].x - lx) * m, Math.min(2.85, FLAME_Y + (top - FLAME_Y) * m), 0, r); }
           else tp = proj(A[f].x, A[f].up > 0.5 ? top : STAGE_Y + 0.2, Z[f], r);
         }
-        put(MK.tag, tp, 0, -22);
+        put(MK.tag, inside(MK.tag, tp), 0, -22);
+        // the tag is read first: a number of the rail or the boards it lies on fades under it
+        MK.hooks.concat(MK.marks).forEach((s) => s.classList.toggle('is-under', meet(size(s), MK.tag, 4)));
       }
       const LAMP_Y_TOP = FLAME_Y + 0.28;
 
@@ -1418,8 +1486,16 @@
             if (F.rod) { const len = a.y - PATHS.R - 0.3; F.rod.scale.y = len; F.rod.position.y = 0.3 + len / 2; }
           }
           const hot = view.hover === f, chosen = sel === f;
-          const want = (hot ? 0.95 : chosen ? 0.5 : 0) * (A.unroll > 0.9 && view.phase === 'hall' ? 0 : 1);
+          // lying on the boards, a figure keeps a faint warm rim and a pool of light under it, breathing slowly, until it stands
+          const lying = fall > 0.02 ? fall * (rm ? 0.42 : 0.38 + 0.08 * Math.sin(t * 1.6 + F.tilt * 9)) : 0;
+          const want = Math.max(hot ? 0.95 : chosen ? 0.5 : 0, lying) * (A.unroll > 0.9 && view.phase === 'hall' ? 0 : 1);
           F.halo.material.opacity += (want - F.halo.material.opacity) * Math.min(1, dt * 10);
+          F.pool.visible = lying > 0.01;
+          if (F.pool.visible) {
+            F.g.updateMatrixWorld(true); F.mesh.getWorldPosition(F.pool.position); F.pool.position.y = STAGE_Y + 0.006;
+            F.pool.rotation.z = -F.pivot.rotation.z;
+            F.pool.material.opacity = lying * 0.55;
+          }
         });
         stepTaper(dt, now);
         // the linen comes down from its roller
@@ -1451,9 +1527,14 @@
         }
         // the two of them
         if (W.hermes && W.H) {
+          const to = hermesSpot(), dx = to - W.hermes.position.x;
+          if (W.hermesSnap || rm) { W.hermes.position.x = to; W.hermesSnap = false; }
+          else if (Math.abs(dx) > 0.002) W.hermes.position.x += Math.sign(dx) * Math.min(Math.abs(dx), dt * 0.55);
+          W.hermesLight.position.x = W.hermes.position.x - 0.1;
           const hx = W.hermes.position.x, sx = sel in FIG_NAME ? A[sel].x : A.lamps[+sel[4]].x;
           W.hermes.rotation.y += (faceYaw(sx - hx, (sel in FIG_NAME ? Z[sel] : LAMP_Z) - W.hermes.position.z) - W.hermes.rotation.y) * Math.min(1, dt * 2);
         }
+        if (W.discGlint) W.discGlint.material.opacity = W.disc.parent === W.hoodPivot ? 0 : rm ? 0.42 : 0.34 + 0.14 * Math.sin(t * 1.3);
         if (W.aurelia) {
           if (W.aurelia.userData.update) W.aurelia.userData.update(t);
           if (W.aurelia.userData.lampAt) W.aurelia.userData.lampAt.getWorldPosition(W.lampLight.position);
@@ -1497,6 +1578,18 @@
       // ---- The moments the scene acts out ----
       const react = (kind) => { if (W && W.fx && W.fx.gait) W.fx.gait.react(kind); };
       const aureliaDoes = (kind) => { if (W && W.aurelia && W.aurelia.userData.react) W.aurelia.userData.react(kind); };
+      // once the vow is spoken the disc comes free of the hood and stays in Aurelia's hands (her little lamp goes out of them)
+      function handDisc(on) {
+        if (!W || !W.disc) return;
+        const hold = W.aurelia && W.aurelia.userData.hold, lamp = W.aurelia && W.aurelia.userData.lampGroup;
+        if (on && hold) {
+          if (W.disc.parent !== hold) { hold.add(W.disc); W.disc.position.set(0, -0.055, 0.0); W.disc.rotation.set(0.18, Math.PI, 0); W.disc.scale.setScalar(0.92); }
+          if (lamp) lamp.visible = false;
+        } else if (!on && W.disc.parent !== W.hoodPivot) {
+          W.hoodPivot.add(W.disc); W.disc.position.copy(W.discHome.p); W.disc.rotation.copy(W.discHome.r); W.disc.scale.setScalar(1);
+          if (lamp) lamp.visible = true;
+        }
+      }
 
       // ---- Pointing: exact picking of the plate she sees, of its shadow on the linen, or of a lamp ----
       const pickCtx = document.createElement('canvas').getContext('2d');
@@ -1597,7 +1690,8 @@
       // =========================================================================
       let drag = null;                        // what her hand is on: a lamp or a figure being moved, or a press on a wick
       const GH = { el: null, ring: null, fill: null, t0: 0, plays: 0, lamp: -1, next: 0 };   // the ghost taper that shows the motion once
-      const taperShown = () => !!W && !isDone() && !(cine && cine.active) && !(el.howto && !el.howto.hidden) && modal.style.display !== 'none';
+      // (while the camera is close on the burning letters, or on the prompter's box, the flame at her pointer steps aside)
+      const taperShown = () => !!W && !isDone() && !(cine && cine.active) && !(el.howto && !el.howto.hidden) && modal.style.display !== 'none' && view.phase !== 'close' && view.phase !== 'box';
       const hallNow = () => !!W && A.unroll > 0.9 && W.camera.position.z > 0.05 && view.user !== 'back';
       const stageSize = () => ({ width: el.stage.clientWidth, height: el.stage.clientHeight });
       function buildTaper() {
@@ -1835,7 +1929,7 @@
             return;
           }
           if (cine && cine.active) return;
-          const p = e.pointerType === 'mouse' ? pickAt(e) : null;
+          const p = e.pointerType === 'mouse' && !isDone() ? pickAt(e) : null;   // (the won room is to be looked at: nothing to grab)
           const id = p ? p.id : null;
           if (id !== view.hover) { view.hover = id; linenDirty = true; }
           c.style.cursor = id ? 'grab' : '';
@@ -1874,15 +1968,27 @@
       function openingShots() {
         return [
           { from: { p: [0, 2.3, 7.8], l: [0, 2.0, 0] }, to: { p: [0, 2.0, 5.4], l: [0, 1.7, -0.5] }, dur: 5.5, kicker: 'STATION 25', title: 'THE SHADOW THEATRE', line: 'Behind the heavy curtain lies a small theatre of light and shade.' },
-          { from: { p: [-1.5, 1.0, 1.15], l: [-0.6, 0.55, -1.4] }, to: { p: [-0.7, 0.95, 1.05], l: [0.6, 0.55, -1.4] }, dur: 5.5, line: 'The raiders fled through here. They left the brass figures lying on the boards, and the lamps cold.' },
+          // along the front of the stage, over the fallen tower, the stranger and the moon, up to the three cold lamps on the rail
+          { from: { p: [-2.3, 1.5, 1.5], l: [-1.0, 0.72, -0.6] }, to: { p: [1.3, 1.6, 1.5], l: [1.05, 1.3, -1.4] }, dur: 5.5, line: 'The raiders fled through here. They left the brass figures lying on the boards, and the lamps cold.' },
           { from: { p: [-1.45, 1.6, -0.05], l: [-3.35, 1.55, 1.55] }, to: { p: [-1.75, 1.62, 0.25], l: [-3.35, 1.58, 1.55] }, dur: 5.5, line: 'Aurelia stops by the first bench and looks at the stage for a long time. She has sat in this hall before.' }
         ];
+      }
+      // on a narrow screen (a phone held upright) every shot steps back along its own line of sight, so what it shows on a Mac
+      // stays in the frame and above the subtitle; never further back than the last benches of the house
+      function fitShots(shots) {
+        const asp = (W && W.camera.aspect) || 1.6;
+        if (asp >= 1.2) return shots;
+        const f = clamp(Math.pow(1.25 / asp, 0.7), 1, 1.6);
+        const back = (v) => { const p = v.l.map((l, i) => l + (v.p[i] - l) * f); p[2] = Math.min(p[2], Math.max(v.p[2], 8.2)); return { p, l: v.l.slice() }; };
+        return shots.map((s) => Object.assign({}, s, { from: back(s.from), to: back(s.to) }));
       }
       function closingShots() {
         return [
           { from: { p: [1.0, 1.35, 2.7], l: [0, 0.78, 0.4] }, to: { p: [0.55, 1.15, 2.05], l: [0, 0.76, 0.4] }, dur: 5, kicker: 'ALWAYS', title: 'THE VOW IS SPOKEN', line: 'In the hood of the prompter’s box, the bronze disc turns once, all the way round, and the hood lifts.' },
           { from: { p: [0.25, 1.45, 1.6], l: [0, 0.7, 0.36] }, to: { p: [0.1, 1.32, 1.3], l: [0, 0.74, 0.36] }, dur: 5, line: 'Inside, on a fold of old linen, lies Fragment VI. In it there is a fountain, with snow on its rim.' },
-          { from: { p: [0, 2.1, 7.2], l: [0, 1.9, 0] }, to: { p: [0, 1.95, 5.6], l: [0, 1.85, 0] }, dur: 6, line: 'Across the linen the six letters burn together. In the house, Aurelia holds the disc in both hands and does not let go of it.' }
+          // (the disc passes into Aurelia's hands while the camera is on the linen, so the last shot finds it there)
+          { from: { p: [0, 2.1, 7.2], l: [0, 1.9, 0] }, to: { p: [0, 1.95, 5.9], l: [0, 1.88, 0] }, dur: 4.6, disc: true, line: 'Across the linen the six letters burn together.' },
+          { from: { p: [-1.45, 1.64, 1.0], l: [-3.2, 1.52, 1.42] }, to: { p: [-1.75, 1.6, 1.1], l: [-3.2, 1.52, 1.42] }, dur: 5.2, line: 'In the house, Aurelia holds the disc in both hands and does not let go of it.' }
         ];
       }
 
@@ -1919,9 +2025,9 @@
         justWon = true;
         if (modal.style.display !== 'none') {
           justSet = true;
-          const after = () => { busy = false; view.winT = 0; render(); if (el.done) el.done.focus({ preventScroll: true }); clearTimeout(rewardTimer); rewardTimer = setTimeout(showReward, 700); };
+          const after = () => { busy = false; view.winT = 0; handDisc(true); render(); if (el.done) el.done.focus({ preventScroll: true }); clearTimeout(rewardTimer); rewardTimer = setTimeout(showReward, 700); };
           if (W && cine && !reduced()) {
-            const shots = closingShots();
+            const shots = fitShots(closingShots());
             view.endTimers.push(setTimeout(() => { if (modal.style.display !== 'none') cine.start(shots, after); }, 400));
           } else setTimeout(after, 1200);
         } else showMirror();
@@ -2095,14 +2201,14 @@
         if (W && !cine && el.stage && P.cinema) {
           cine = P.cinema(el.stage, {
             reduced,
-            onShot: (i, sh) => { if (sh.line) subtitle(sh.line, sh.dur - 0.4); if (i === 0) cue(isDone() ? 'reveal' : 'whoosh', { dur: 1.8 }); }
+            onShot: (i, sh) => { if (sh.line) subtitle(sh.line, sh.dur - 0.4); if (sh.disc) handDisc(true); if (i === 0) cue(isDone() ? 'reveal' : 'whoosh', { dur: 1.8 }); }
           });
         }
         if (el.stage) el.stage.classList.toggle('is-flat', !W);
         if (!W && el.stage && LN.c && !LN.c.parentNode) { LN.c.className = 'shadow-flat-linen'; el.stage.appendChild(LN.c); }
         if (W && 'ResizeObserver' in window && !el.stage.__shadowFit) { el.stage.__shadowFit = true; new ResizeObserver(fit).observe(el.stage); }
         fit();
-        if (W) { W.cam.p = null; }
+        if (W) { W.cam.p = null; W.hermesSnap = true; handDisc(isDone()); }
         if (el.fade) el.fade.classList.remove('is-on');
         if (el.speaker && window.EclipseMirrorSpeaker) window.EclipseMirrorSpeaker.render(NODE, el.speaker);
         const k = scenesDone();
@@ -2124,7 +2230,7 @@
         if (W) raf = requestAnimationFrame(frame); else flatLinen();
         if (W && cine && !reduced() && !isDone() && !isSet() && get(CINE_INTRO) !== 'seen') {
           set(CINE_INTRO, 'seen');
-          cine.start(openingShots(), finishOpen);
+          cine.start(fitShots(openingShots()), finishOpen);
         } else finishOpen();
       }
       function closeShadowModal() {
@@ -2238,7 +2344,7 @@
           if (!W) return { gl: false };
           const r2 = (v) => +v.toFixed(2);
           return { gl: true, phase: view.phase, post: !!(W.fx && W.fx.post), hermes: !!W.hermes, aurelia: !!W.aurelia, figures: Object.keys(W.figs).length, lamps: W.lamps.length,
-            unroll: r2(A.unroll), lit: A.lamps.map((a) => r2(a.lit)), lid: r2(-W.hoodPivot.rotation.x), shard: !!(W.shard && W.shard.visible), c: r2(A.c) };
+            unroll: r2(A.unroll), lit: A.lamps.map((a) => r2(a.lit)), lid: r2(-W.hoodPivot.rotation.x), shard: !!(W.shard && W.shard.visible), c: r2(A.c), k: A.k };
         },
         // where a 3D point lies on the screen; where a thing stands (to click it)
         screenOf: (x, y, z) => {

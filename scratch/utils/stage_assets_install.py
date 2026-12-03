@@ -68,7 +68,8 @@ def glimpse_place(points):
     return (cx - side / 2, cy - side / 2, side, side)
 OBJECTS = {"lutenist_key": "lutenist_key", "brass_plumb_bob": "brass_plumb_bob", "twin_disc": "twin_disc", "feather_twin": "feather_twin",
            "aurelia_iron_pin": "aurelia_iron_pin", "meridian_dial_front": "meridian_dial", "watch_page": "watch_page", "servant_spectacles": "servant_spectacles",
-           "chart_case": "chart_case", "servant_key": "servant_key", "vow_chart": "vow_chart"}
+           "chart_case": "chart_case", "servant_key": "servant_key", "vow_chart": "vow_chart",
+           "astrolabe": "astrolabe", "ash_mask": "ash_mask", "joined_discs": "joined_discs"}
 check_only = "--check" in sys.argv
 
 

@@ -88,8 +88,10 @@
 @media (max-width: 760px) {
   #modal-kaleidoscope-lantern .lantern-eye-toggle { left: 8px; top: 8px; padding: 6px 12px; font-size: 0.74rem; }
   #modal-kaleidoscope-lantern .chasm3d-stage.is-eye .chasm3d-subtitle { bottom: auto; top: 30%; }
-  #modal-kaleidoscope-lantern .calm-toast, #modal-kaleidoscope-lantern .chasm3d-stage.is-eye .calm-toast { top: 60px; bottom: auto; width: max-content; }   /* clear of the button that opens the eye-piece, and as wide as the scene lets it be */
-  #modal-kaleidoscope-lantern .chasm3d-stage.is-eye > .game-radio { bottom: auto !important; top: 58px !important; }
+  #modal-kaleidoscope-lantern .calm-toast { top: 60px; bottom: auto; width: max-content; }   /* clear of the button that opens the eye-piece, and as wide as the scene lets it be */
+  /* through the glass the top is the lily's and the middle is the heart button's: a notice or the radio sits at the foot, over the status line */
+  #modal-kaleidoscope-lantern .chasm3d-stage.is-eye .calm-toast { top: auto; bottom: 4px; width: max-content; }
+  #modal-kaleidoscope-lantern .chasm3d-stage.is-eye > .game-radio { top: auto !important; bottom: 4px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   #modal-kaleidoscope-lantern .lantern-eye, #modal-kaleidoscope-lantern .lantern-eye-cap { transition: none; }

@@ -66,7 +66,7 @@
   #modal-mirror-stage .ms-next i, #modal-mirror-stage .ms-hover i { display: none; }
   #modal-mirror-stage .ms-hover b { font-size: 0.7rem; }
   #modal-mirror-stage .ms-arch { width: 20px; height: 20px; font-size: 0.66rem; }
-  #modal-mirror-stage .mstage-intercept { top: 8%; padding: 10px 12px 12px; }
+  #modal-mirror-stage .mstage-intercept { top: calc(11% + 10px); padding: 10px 12px 12px; }   /* under the film's black bar (11%) */
   #modal-mirror-stage .mstage-intercept-text { font-size: 0.8rem; }
 }
 @media (prefers-reduced-motion: reduce) {

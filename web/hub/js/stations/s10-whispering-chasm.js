@@ -276,13 +276,15 @@
       }
       // A warm glow on the edges that turn away from the eye (one shader for all, the colour is per material)
       function rimShader(sh) {
-        sh.uniforms.uRim = this.userData.rim;
+        sh.uniforms.uRim = (this.userData && this.userData.rim) ? this.userData.rim : { value: new THREE.Color(0) };
         sh.fragmentShader = 'uniform vec3 uRim;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
           '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uRim * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6);');
       }
       function rim(mat, color, strength) {
         mat.userData.rim = { value: new THREE.Color(color).multiplyScalar(strength) };
         mat.onBeforeCompile = rimShader;
+        const prev = mat.customProgramCacheKey;
+        mat.customProgramCacheKey = () => (prev ? prev.call(mat) + '|rim' : 'eclipse-rim');
         return mat;
       }
       // Surfaces coloured by where they stand in the world, painted per pixel so they never blur or pixelate
@@ -705,8 +707,35 @@
       function buildHermes(T, glowTex) {
         const hermes = new T.Group();
         const aniso = (t) => { t.anisotropy = 8; return t; };
-        // ---- The robe, painted at 1024 × 512 so it stays crisp close up: royal blue that deepens towards the hem, small
-        // constellations all over, the great one on the back, the gold border at the hem and down the front opening
+        const linTex = (w, h, paint, repeat) => {
+          const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+          paint(cv.getContext('2d'), w, h);
+          const t = new T.CanvasTexture(cv);
+          t.encoding = T.LinearEncoding; t.anisotropy = 8;
+          if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+          return t;
+        };
+        const toNormal = (cv, strength, repeat) => {
+          const w = cv.width, h = cv.height, src = cv.getContext('2d').getImageData(0, 0, w, h).data;
+          const outCv = document.createElement('canvas'); outCv.width = w; outCv.height = h;
+          const og = outCv.getContext('2d'), dst = og.createImageData(w, h), d = dst.data;
+          const lum = (x, y) => { const i = (((y + h) % h) * w + ((x + w) % w)) * 4; return (src[i] * 0.299 + src[i + 1] * 0.587 + src[i + 2] * 0.114) / 255; };
+          for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            const dx = (lum(x - 1, y) - lum(x + 1, y)) * strength, dy = (lum(x, y + 1) - lum(x, y - 1)) * strength;
+            const len = Math.hypot(dx, dy, 1) || 1, o = (y * w + x) * 4;
+            d[o] = ((dx / len) * 0.5 + 0.5) * 255; d[o + 1] = ((dy / len) * 0.5 + 0.5) * 255; d[o + 2] = ((1 / len) * 0.5 + 0.5) * 255; d[o + 3] = 255;
+          }
+          og.putImageData(dst, 0, 0);
+          const t = new T.CanvasTexture(outCv); t.encoding = T.LinearEncoding; t.anisotropy = 8;
+          if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+          return t;
+        };
+        const pbr = (opts, rc, rk) => {
+          const m = new T.MeshStandardMaterial(Object.assign({ roughness: 0.78, metalness: 0.04, envMapIntensity: 0.9 }, opts));
+          return rc != null ? rim(m, rc, (rk == null ? 0.3 : rk) * 0.65) : m;
+        };
+
+        // ---- The robe, painted at 1024 × 512 with fine twill weave, metallic gold constellations & embroidered border ----
         const r2 = rng(43);
         const small = [];
         for (let k = 0; k < 26; k++) {
@@ -714,49 +743,120 @@
           for (let q = 0; q < 4 + Math.floor(r2() * 3); q++) pts.push([cx + (r2() - 0.5) * 100, cy + (r2() - 0.5) * 70, 2.6 + r2() * 2.2]);
           small.push(pts);
         }
-        // the Great Bear over his shoulder blades, centred on the seam of the cloth (his back) so it is drawn at both edges
         const bear = [[0, 120], [34, 100], [70, 104], [100, 82], [136, 60], [150, 100], [112, 138]];
-        const drawBear = (g, cx, thread) => {
-          if (thread) { g.strokeStyle = thread; g.lineWidth = 2.4; g.beginPath(); bear.forEach(([x, y], i) => (i ? g.lineTo(cx + x - 70, y + 20) : g.moveTo(cx + x - 70, y + 20))); g.stroke(); }
+        const drawBear = (g, cx, thread, rBoost) => {
+          const rb = rBoost || 0;
+          if (thread) { g.strokeStyle = thread; g.lineWidth = 2.4 + rb; g.beginPath(); bear.forEach(([x, y], i) => (i ? g.lineTo(cx + x - 70, y + 20) : g.moveTo(cx + x - 70, y + 20))); g.stroke(); }
           bear.forEach(([x, y], i) => {
-            const rr = 5 + (i % 3) * 1.4;
+            const rr = 5 + (i % 3) * 1.4 + rb;
             g.fillStyle = '#fff0b8'; g.beginPath(); g.arc(cx + x - 70, y + 20, rr, 0, Math.PI * 2); g.fill();
-            g.fillStyle = 'rgba(255,224,150,0.35)'; g.beginPath(); g.arc(cx + x - 70, y + 20, rr + 5, 0, Math.PI * 2); g.fill();
+            if (!rb) { g.fillStyle = 'rgba(255,224,150,0.35)'; g.beginPath(); g.arc(cx + x - 70, y + 20, rr + 5, 0, Math.PI * 2); g.fill(); }
           });
         };
-        const drawStars = (g, thread) => {
+        const drawStars = (g, thread, rBoost) => {
+          const rb = rBoost || 0;
           small.forEach((pts) => {
-            if (thread) { g.strokeStyle = thread; g.lineWidth = 1.8; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
-            pts.forEach(([x, y, rr]) => { g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill(); });
+            if (thread) { g.strokeStyle = thread; g.lineWidth = 1.8 + rb * 0.7; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
+            pts.forEach(([x, y, rr]) => { g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(x, y, rr + rb, 0, Math.PI * 2); g.fill(); });
           });
-          drawBear(g, 0, thread); drawBear(g, 1024, thread);
+          drawBear(g, 0, thread, rb); drawBear(g, 1024, thread, rb);
+        };
+        const paintWeave = (g, w, h, seed) => {
+          const rw = rng(seed);
+          for (let y = 0; y < h; y += 2) for (let x = ((y >> 1) & 1) * 2; x < w; x += 4) {
+            g.fillStyle = rw() < 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(6,10,30,0.05)';
+            g.fillRect(x, y, 2, 2);
+          }
         };
         const robeTex = aniso(canvasTex(1024, 512, (g, w, h) => {
           const grad = g.createLinearGradient(0, 0, 0, h);
-          grad.addColorStop(0, '#4678d8'); grad.addColorStop(0.5, '#28489e'); grad.addColorStop(1, '#14275f');
+          grad.addColorStop(0, '#3e6ac6'); grad.addColorStop(0.5, '#254292'); grad.addColorStop(1, '#122254');
           g.fillStyle = grad; g.fillRect(0, 0, w, h);
-          speckle(g, w, h, 41, 'rgba(0,0,0,0)', [['rgba(130,180,255,0.16)', 22], ['rgba(10,20,60,0.2)', 26]], 200);
-          // vertical pleat shading, a hand-painted cloth
-          for (let x = 0; x < w; x += 32) { g.fillStyle = (x / 32) % 2 ? 'rgba(10,20,70,0.10)' : 'rgba(150,190,255,0.07)'; g.fillRect(x, 0, 16, h); }
-          drawStars(g, 'rgba(240,200,110,0.85)');
-          g.fillStyle = '#d9a440'; g.fillRect(0, h - 46, w, 28);
-          g.fillStyle = '#ffe08a'; g.fillRect(0, h - 42, w, 4); g.fillRect(0, h - 28, w, 3);
-          g.fillStyle = 'rgba(255,224,138,0.9)'; for (let x = 8; x < w; x += 24) { g.beginPath(); g.moveTo(x, h - 38); g.lineTo(x + 8, h - 32); g.lineTo(x, h - 26); g.lineTo(x - 8, h - 32); g.closePath(); g.fill(); }
-          // the opening down his front (the middle of the cloth), with its gold edge
-          g.fillStyle = '#1c3270'; g.fillRect(w / 2 - 14, 0, 28, h - 46);
-          g.fillStyle = '#d9a440'; g.fillRect(w / 2 - 18, 0, 6, h); g.fillRect(w / 2 + 12, 0, 6, h);
-          g.fillStyle = '#ffe08a'; g.fillRect(w / 2 - 16, 0, 2, h); g.fillRect(w / 2 + 14, 0, 2, h);
+          speckle(g, w, h, 41, 'rgba(0,0,0,0)', [['rgba(130,180,255,0.16)', 22], ['rgba(10,20,60,0.22)', 26]], 240);
+          for (let x = 0; x < w; x++) {
+            const fold = 0.5 + 0.5 * Math.sin((x / w) * Math.PI * 18);
+            g.fillStyle = fold > 0.5 ? 'rgba(160,198,255,' + ((fold - 0.5) * 0.14).toFixed(3) + ')' : 'rgba(6,12,48,' + ((0.5 - fold) * 0.18).toFixed(3) + ')';
+            g.fillRect(x, 0, 1, h);
+          }
+          paintWeave(g, w, h, 101);
+          drawStars(g, 'rgba(240,200,110,0.88)');
+          g.fillStyle = '#cf9836'; g.fillRect(0, h - 46, w, 28);
+          g.fillStyle = '#ffe28e'; g.fillRect(0, h - 43, w, 3.5); g.fillRect(0, h - 24, w, 3);
+          g.fillStyle = 'rgba(255,232,160,0.92)';
+          for (let x = 8; x < w; x += 24) {
+            g.beginPath(); g.moveTo(x, h - 38); g.lineTo(x + 8, h - 32); g.lineTo(x, h - 26); g.lineTo(x - 8, h - 32); g.closePath(); g.fill();
+            g.fillRect(x - 1, h - 41, 2, 2);
+          }
+          g.fillStyle = '#182b62'; g.fillRect(w / 2 - 14, 0, 28, h - 46);
+          g.fillStyle = '#cf9836'; g.fillRect(w / 2 - 18, 0, 6, h); g.fillRect(w / 2 + 12, 0, 6, h);
+          g.fillStyle = '#ffe28e'; g.fillRect(w / 2 - 16, 0, 2, h); g.fillRect(w / 2 + 14, 0, 2, h);
         }));
+        const paintGoldMask = (g, w, h, stars) => {
+          g.fillStyle = '#080808'; g.fillRect(0, 0, w, h);
+          if (stars) drawStars(g, '#e0e0e0', 0.8);
+          g.fillStyle = '#e8e8e8'; g.fillRect(0, h - 46, w, 28);
+          g.fillRect(w / 2 - 18, 0, 6, h); g.fillRect(w / 2 + 12, 0, 6, h);
+        };
+        const robeMetal = linTex(512, 256, (g, w, h) => { g.save(); g.scale(0.5, 0.5); paintGoldMask(g, 1024, 512, true); g.restore(); });
+        const robeRough = linTex(512, 256, (g, w, h) => {
+          g.fillStyle = '#dcdcdc'; g.fillRect(0, 0, w, h);
+          for (let x = 0; x < w; x += 2) { g.fillStyle = (x & 2) ? '#d2d2d2' : '#e4e4e4'; g.fillRect(x, 0, 2, h); }
+          g.save(); g.scale(0.5, 0.5);
+          g.fillStyle = '#484848'; g.fillRect(0, 512 - 46, 1024, 28);
+          g.fillRect(512 - 18, 0, 6, 512); g.fillRect(512 + 12, 0, 6, 512);
+          drawStars(g, '#505050', 0.8);
+          g.restore();
+        });
+        const robeNormal = toNormal((() => {
+          const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
+          const g = cv.getContext('2d');
+          for (let x = 0; x < 512; x++) {
+            const v = Math.round(128 + 38 * Math.sin((x / 512) * Math.PI * 18));
+            g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(x, 0, 1, 256);
+          }
+          const rW = rng(301);
+          for (let y = 0; y < 256; y += 2) for (let x = ((y >> 1) & 1) * 2; x < 512; x += 4) {
+            g.fillStyle = rW() < 0.5 ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.16)'; g.fillRect(x, y, 2, 2);
+          }
+          g.save(); g.scale(0.5, 0.5);
+          g.fillStyle = '#eaeaea'; g.fillRect(0, 512 - 46, 1024, 28);
+          g.fillRect(512 - 18, 0, 6, 512); g.fillRect(512 + 12, 0, 6, 512);
+          drawStars(g, '#ffffff', 1.0);
+          g.restore();
+          return cv;
+        })(), 2.1);
         const starGlow = aniso(canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); drawStars(g, null); }));
         const warm = 0xffdcae;
-        const robe = rim(toon({ map: robeTex, emissive: 0xffd27a, emissiveMap: starGlow, emissiveIntensity: 0.75, side: T.DoubleSide }), 0x9cc4ff, 0.45);
-        const blue = rim(toon({ color: 0x2c58b8, side: T.DoubleSide }), 0x9cc4ff, 0.45);
+        const robe = pbr({ map: robeTex, normalMap: robeNormal, normalScale: new T.Vector2(0.75, 0.75), roughnessMap: robeRough, metalnessMap: robeMetal, metalness: 0.9, roughness: 1.0, emissive: 0xffd27a, emissiveMap: starGlow, emissiveIntensity: 0.58, side: T.DoubleSide }, 0x9cc4ff, 0.4);
+
+        const clothBlueTex = aniso(canvasTex(256, 256, (g, w, h) => {
+          g.fillStyle = '#274f9e'; g.fillRect(0, 0, w, h);
+          speckle(g, w, h, 83, 'rgba(0,0,0,0)', [['rgba(130,175,255,0.12)', 18], ['rgba(12,24,66,0.18)', 20]], 120);
+          for (let y = 0; y < h; y += 2) for (let x = ((y >> 1) & 1) * 2; x < w; x += 4) {
+            g.fillStyle = 'rgba(255,255,255,0.035)'; g.fillRect(x, y, 2, 2);
+          }
+          g.fillStyle = '#cf9836'; g.fillRect(0, h - 10, w, 6);
+          g.fillStyle = '#ffe28e'; g.fillRect(0, h - 8, w, 2);
+        }, [2, 2]));
+        const clothBlueNormal = toNormal((() => {
+          const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+          const g = cv.getContext('2d'), rw = rng(84);
+          g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
+          for (let y = 0; y < 128; y += 2) for (let x = 0; x < 128; x += 2) {
+            const v = 114 + (((x + y) & 2) ? 24 : 0) + Math.round((rw() - 0.5) * 14);
+            g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(x, y, 2, 2);
+          }
+          return cv;
+        })(), 1.6, [2, 2]);
+        const blue = pbr({ map: clothBlueTex, normalMap: clothBlueNormal, normalScale: new T.Vector2(0.55, 0.55), roughness: 0.86, metalness: 0.03, side: T.DoubleSide }, 0x9cc4ff, 0.35);
+
         // the mantle over the shoulders: darker blue, the Great Bear in gold thread on its back, a gold edge
         const mantleTex = aniso(canvasTex(1024, 256, (g, w, h) => {
           const gr = g.createLinearGradient(0, 0, 0, h);
-          gr.addColorStop(0, '#2c4c9c'); gr.addColorStop(1, '#1a3280');
+          gr.addColorStop(0, '#2a4894'); gr.addColorStop(1, '#162c6e');
           g.fillStyle = gr; g.fillRect(0, 0, w, h);
-          speckle(g, w, h, 17, 'rgba(0,0,0,0)', [['rgba(130,180,255,0.14)', 20], ['rgba(10,20,60,0.2)', 22]], 120);
+          speckle(g, w, h, 17, 'rgba(0,0,0,0)', [['rgba(130,180,255,0.14)', 20], ['rgba(10,20,60,0.2)', 22]], 140);
+          paintWeave(g, w, h, 102);
           const bearBig = [[0, 0.52], [0.09, 0.40], [0.19, 0.43], [0.27, 0.30], [0.36, 0.20], [0.40, 0.42], [0.30, 0.60]];
           const put = (cx) => {
             g.strokeStyle = 'rgba(245,205,115,0.95)'; g.lineWidth = 3; g.beginPath();
@@ -768,24 +868,79 @@
             });
           };
           put(0); put(w);
-          g.fillStyle = '#d9a440'; g.fillRect(0, h - 22, w, 14);
-          g.fillStyle = '#ffe08a'; g.fillRect(0, h - 20, w, 3);
+          g.fillStyle = '#cf9836'; g.fillRect(0, h - 22, w, 14);
+          g.fillStyle = '#ffe28e'; g.fillRect(0, h - 20, w, 3);
           for (let x = 10; x < w; x += 26) { g.beginPath(); g.moveTo(x, h - 15); g.lineTo(x + 7, h - 11); g.lineTo(x, h - 7); g.lineTo(x - 7, h - 11); g.closePath(); g.fill(); }
         }));
+        const mantleMetal = linTex(512, 128, (g) => {
+          g.fillStyle = '#080808'; g.fillRect(0, 0, 512, 128);
+          g.fillStyle = '#ebebeb'; g.fillRect(0, 128 - 11, 512, 7);
+          const bearBig = [[0, 0.52], [0.09, 0.40], [0.19, 0.43], [0.27, 0.30], [0.36, 0.20], [0.40, 0.42], [0.30, 0.60]];
+          [0, 512].forEach((cx) => {
+            g.strokeStyle = '#d8d8d8'; g.lineWidth = 2; g.beginPath();
+            bearBig.forEach(([x, y], i) => (i ? g.lineTo(cx + (x - 0.2) * 150, y * 128) : g.moveTo(cx + (x - 0.2) * 150, y * 128))); g.stroke();
+            bearBig.forEach(([x, y]) => { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(cx + (x - 0.2) * 150, y * 128, 3.5, 0, 7); g.fill(); });
+          });
+        });
         const mantleGlow = aniso(canvasTex(1024, 256, (g, w, h) => {
           g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
           const bearBig = [[0, 0.52], [0.09, 0.40], [0.19, 0.43], [0.27, 0.30], [0.36, 0.20], [0.40, 0.42], [0.30, 0.60]];
           const put = (cx) => bearBig.forEach(([x, y]) => { g.fillStyle = '#fff0b8'; g.beginPath(); g.arc(cx + (x - 0.2) * 300, y * h, 6, 0, 7); g.fill(); });
           put(0); put(w);
         }));
-        const deep = rim(toon({ map: mantleTex, emissive: 0xffd27a, emissiveMap: mantleGlow, emissiveIntensity: 0.8, side: T.DoubleSide }), 0x9cc4ff, 0.4);
-        const leather = rim(toon({ color: 0x7a4a26 }), warm, 0.3);
-        const leatherDk = rim(toon({ color: 0x4e2e16 }), warm, 0.25);
-        const boot = rim(toon({ color: 0x5e3418 }), warm, 0.25);
-        const wood = rim(toon({ color: 0x8a5a2e }), warm, 0.3);
-        const woodDk = rim(toon({ color: 0x5c3a1c }), warm, 0.25);
-        const brass = rim(toon({ color: 0xf0c060 }), 0xfff0b0, 0.6);
-        const gold = rim(toon({ color: 0xf2c25a, emissive: 0x3a2404 }), 0xfff0b0, 0.5);
+        const mantleNormal = toNormal((() => {
+          const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
+          const g = cv.getContext('2d'), rw = rng(302);
+          g.fillStyle = '#707070'; g.fillRect(0, 0, 512, 128);
+          for (let y = 0; y < 128; y += 2) for (let x = ((y >> 1) & 1) * 2; x < 512; x += 4) {
+            g.fillStyle = rw() < 0.5 ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.15)'; g.fillRect(x, y, 2, 2);
+          }
+          g.fillStyle = '#e8e8e8'; g.fillRect(0, 117, 512, 7);
+          const bearBig = [[0, 0.52], [0.09, 0.40], [0.19, 0.43], [0.27, 0.30], [0.36, 0.20], [0.40, 0.42], [0.30, 0.60]];
+          [0, 512].forEach((cx) => bearBig.forEach(([x, y]) => { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(cx + (x - 0.2) * 150, y * 128, 3.5, 0, 7); g.fill(); }));
+          return cv;
+        })(), 2.0);
+        const deep = pbr({ map: mantleTex, normalMap: mantleNormal, normalScale: new T.Vector2(0.7, 0.7), metalnessMap: mantleMetal, metalness: 0.9, roughness: 0.72, emissive: 0xffd27a, emissiveMap: mantleGlow, emissiveIntensity: 0.62, side: T.DoubleSide }, 0x9cc4ff, 0.35);
+
+        // Leather, wood, brass, gold, parchment, canvas bedroll
+        const leatherTex = aniso(canvasTex(256, 256, (g, w, h) => {
+          speckle(g, w, h, 51, '#704222', [['rgba(42,20,8,0.28)', 18], ['rgba(155,104,64,0.2)', 16], ['rgba(25,12,6,0.22)', 8]], 260);
+          g.strokeStyle = 'rgba(218,176,116,0.36)'; g.lineWidth = 2; g.setLineDash([5, 5]);
+          g.strokeRect(8, 8, w - 16, h - 16); g.setLineDash([]);
+        }));
+        const leatherN = toNormal(leatherTex.image, 1.5);
+        const woodTex = aniso(canvasTex(256, 256, (g, w, h) => {
+          g.fillStyle = '#7e522a'; g.fillRect(0, 0, w, h);
+          const rw = rng(63);
+          for (let i = 0; i < 95; i++) {
+            const x = rw() * w;
+            g.strokeStyle = rw() < 0.5 ? 'rgba(42,22,8,0.28)' : 'rgba(176,126,72,0.2)';
+            g.lineWidth = 1 + rw() * 2.5;
+            g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + (rw() - 0.5) * 18, h * 0.33, x + (rw() - 0.5) * 18, h * 0.66, x + (rw() - 0.5) * 10, h); g.stroke();
+          }
+        }));
+        const woodN = toNormal(woodTex.image, 1.6);
+        const metalN = toNormal((() => {
+          const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+          const g = cv.getContext('2d'), rm = rng(99);
+          g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
+          for (let i = 0; i < 180; i++) {
+            const x = rm() * 128, y = rm() * 128, rad = 4 + rm() * 10;
+            const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+            gr.addColorStop(0, rm() < 0.5 ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.22)');
+            gr.addColorStop(1, 'rgba(128,128,128,0)');
+            g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+          }
+          for (let y = 0; y < 128; y += 2) { g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(0, y, 128, 1); }
+          return cv;
+        })(), 1.4, [2, 2]);
+        const leather = pbr({ map: leatherTex, normalMap: leatherN, normalScale: new T.Vector2(0.6, 0.6), roughness: 0.5, metalness: 0.05 }, warm, 0.25);
+        const leatherDk = pbr({ map: leatherTex, color: 0x907060, normalMap: leatherN, normalScale: new T.Vector2(0.6, 0.6), roughness: 0.54, metalness: 0.05 }, warm, 0.2);
+        const boot = pbr({ map: leatherTex, color: 0xa68068, normalMap: leatherN, normalScale: new T.Vector2(0.65, 0.65), roughness: 0.44, metalness: 0.06 }, warm, 0.22);
+        const wood = pbr({ map: woodTex, normalMap: woodN, normalScale: new T.Vector2(0.65, 0.65), roughness: 0.62, metalness: 0.03 }, warm, 0.24);
+        const woodDk = pbr({ map: woodTex, color: 0x7e6856, normalMap: woodN, normalScale: new T.Vector2(0.6, 0.6), roughness: 0.72, metalness: 0.03 }, warm, 0.2);
+        const brass = pbr({ color: 0xdfb256, normalMap: metalN, normalScale: new T.Vector2(0.28, 0.28), metalness: 0.88, roughness: 0.26, envMapIntensity: 1.35 }, 0xfff0b0, 0.28);
+        const gold = pbr({ color: 0xecc05c, normalMap: metalN, normalScale: new T.Vector2(0.22, 0.22), metalness: 0.9, roughness: 0.22, emissive: 0x241602, envMapIntensity: 1.4 }, 0xfff0b0, 0.25);
         const add = (mesh, x, y, z, parent) => { mesh.position.set(x, y, z); mesh.castShadow = true; (parent || hermes).add(mesh); return mesh; };
         const ell = (geo, mat, sx, sy, sz) => { const m = new T.Mesh(geo, mat); m.scale.set(sx, sy, sz); return m; };
 
@@ -811,7 +966,13 @@
         add(new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.42, 14), leatherDk), 0, 0, 0, mapCase);
         [-0.2, 0.2].forEach((y) => { add(new T.Mesh(new T.TorusGeometry(0.052, 0.009, 6, 16), gold), 0, y, 0, mapCase).rotation.x = Math.PI / 2; });
         add(new T.Mesh(new T.CylinderGeometry(0.054, 0.054, 0.03, 14), leather), 0, -0.215, 0, mapCase);
-        const parchment = rim(toon({ color: 0xcbb486 }), warm, 0.25);
+        const chartTex = aniso(canvasTex(128, 128, (g, w, h) => {
+          speckle(g, w, h, 77, '#d4bd8e', [['rgba(130,90,45,0.16)', 14], ['rgba(255,244,218,0.2)', 12]], 80);
+          g.strokeStyle = 'rgba(78,52,24,0.45)'; g.lineWidth = 1.2;
+          g.beginPath(); g.arc(w * 0.5, h * 0.5, w * 0.34, 0, Math.PI * 2); g.stroke();
+          g.beginPath(); g.moveTo(w * 0.16, h * 0.5); g.lineTo(w * 0.84, h * 0.5); g.moveTo(w * 0.5, h * 0.16); g.lineTo(w * 0.5, h * 0.84); g.stroke();
+        }));
+        const parchment = pbr({ map: chartTex, roughness: 0.88, metalness: 0.02 }, warm, 0.2);
         [[-0.014, 0.012, 0.1], [0.016, -0.01, 0.07]].forEach(([x, z, up]) => { add(new T.Mesh(new T.CylinderGeometry(0.019, 0.019, 0.2, 10), parchment), x, 0.2 + up, z, mapCase); });
         add(new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 0.62, 5), leather), -0.215, 1.12, 0.02, cloak).rotation.set(0.1, 0, 0.12);
         add(ell(new T.SphereGeometry(0.07, 14, 10), leather, 1, 1.05, 0.6), 0.2, 0.86, -0.19, cloak);
@@ -825,10 +986,25 @@
           for (let q = 0; q < 8; q++) { const sp = add(new T.Mesh(new T.ConeGeometry(0.008, q % 2 ? 0.02 : 0.034, 4), gold), Math.cos(q * Math.PI / 4) * 0.036, Math.sin(q * Math.PI / 4) * 0.036, 0, br); sp.rotation.z = q * Math.PI / 4 - Math.PI / 2; }
           add(new T.Mesh(new T.SphereGeometry(0.012, 8, 6), brass), 0, 0, -0.008, br);
         });
-        // ---- The hood lies down on his shoulders: a pool of cloth behind the neck, a soft ring in front
-        const cowl = add(new T.Mesh(new T.TorusGeometry(0.15, 0.048, 10, 28), blue), 0, 1.455, 0.035);
+        // ---- The hood lies down on his shoulders: a folded ring behind the neck and draped cloth in front
+        const cowlGeo = new T.TorusGeometry(0.15, 0.048, 12, 32);
+        const cp = cowlGeo.attributes.position;
+        for (let i = 0; i < cp.count; i++) {
+          const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i), a = Math.atan2(y, x);
+          const f = 1 + 0.06 * Math.sin(a * 7 + z * 24) + 0.03 * Math.cos(a * 11);
+          cp.setXYZ(i, x * f, y * f, z);
+        }
+        cowlGeo.computeVertexNormals();
+        const cowl = add(new T.Mesh(cowlGeo, blue), 0, 1.455, 0.035);
         cowl.rotation.x = Math.PI / 2;
-        const drape = add(ell(new T.SphereGeometry(0.17, 20, 14), blue, 1.15, 0.7, 0.95), 0, 1.44, 0.12);
+        const drapeGeo = new T.SphereGeometry(0.17, 24, 16);
+        const dp = drapeGeo.attributes.position;
+        for (let i = 0; i < dp.count; i++) {
+          const x = dp.getX(i), y = dp.getY(i), z = dp.getZ(i), f = 1 + 0.07 * Math.sin(Math.atan2(z, x) * 6 + y * 14);
+          dp.setXYZ(i, x * f, y, z * f);
+        }
+        drapeGeo.computeVertexNormals();
+        const drape = add(ell(drapeGeo, blue, 1.15, 0.7, 0.95), 0, 1.44, 0.12);
         drape.rotation.x = -0.35;
         const tip = add(new T.Mesh(new T.ConeGeometry(0.075, 0.26, 14), blue), 0, 1.24, 0.2);
         tip.rotation.x = 0.12;
@@ -853,7 +1029,8 @@
         const face = F.face(rig);
         // ---- Arms in wide sleeves, with an elbow: the upper sleeve, the bell of the cuff with its gold band, a gloved
         // hand with real fingers closed on what it carries
-        const leatherHand = rim(toon({ color: 0x7a4a26 }), warm, 0.3);
+        const leatherHand = pbr({ map: leatherTex, normalMap: leatherN, normalScale: new T.Vector2(0.55, 0.55), roughness: 0.48, metalness: 0.05 }, warm, 0.25);
+        const liningMat = pbr({ color: 0x16285c, roughness: 0.92, metalness: 0.02, side: T.BackSide }, 0x9cc4ff, 0.15);
         function arm(side, ax, az, bend) {
           const a = new T.Group();
           a.position.set(side * 0.27, 1.34, 0);
@@ -868,7 +1045,7 @@
           const elbow = new T.Mesh(new T.SphereGeometry(0.086, 12, 10), blue); elbow.castShadow = true; fore.add(elbow);
           const bell = new T.Mesh(new T.CylinderGeometry(0.082, 0.128, 0.27, 20, 3, true), blue);
           bell.position.y = -0.135; bell.castShadow = true; fore.add(bell);
-          const lining = new T.Mesh(new T.CylinderGeometry(0.076, 0.12, 0.262, 20, 1, true), rim(toon({ color: 0x16285c, side: T.BackSide }), 0x9cc4ff, 0.2));
+          const lining = new T.Mesh(new T.CylinderGeometry(0.076, 0.12, 0.262, 20, 1, true), liningMat);
           lining.position.y = -0.135; fore.add(lining);
           const cuff = new T.Mesh(new T.TorusGeometry(0.128, 0.015, 8, 24), gold);
           cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.27; fore.add(cuff);
@@ -899,7 +1076,8 @@
           const a = c * Math.PI / 2 + Math.PI / 4;
           bar.position.set(Math.cos(a) * 0.07, 0, Math.sin(a) * 0.07); lampBody.add(bar);
         }
-        const glass = new T.Mesh(new T.CylinderGeometry(0.066, 0.066, 0.17, 16), new T.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: 0.5 }));
+        const glassMat = new T.MeshPhysicalMaterial({ color: 0xffd280, emissive: 0xff9a38, emissiveIntensity: 0.42, roughness: 0.08, metalness: 0.0, clearcoat: 1.0, transparent: true, opacity: 0.58 });
+        const glass = new T.Mesh(new T.CylinderGeometry(0.066, 0.066, 0.17, 16), glassMat);
         lampBody.add(glass);
         const flame = new T.Mesh(new T.SphereGeometry(0.036, 12, 10), new T.MeshBasicMaterial({ color: 0xfff0b8, toneMapped: false }));
         flame.scale.set(1, 1.35, 1);
@@ -928,7 +1106,11 @@
         add(new T.Mesh(new T.BoxGeometry(0.02, 0.05, 0.04), brass), 0.395, 0.9, 0.04);
         const strap = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-0.19, 1.41, 0.06), new T.Vector3(-0.1, 1.3, 0.26), new T.Vector3(0.12, 1.1, 0.29), new T.Vector3(0.3, 0.95, 0.17), new T.Vector3(0.33, 0.9, 0.06)]), 24, 0.012, 6, false), leatherDk);
         strap.castShadow = true; hermes.add(strap);
-        const roll = add(new T.Mesh(new T.CylinderGeometry(0.062, 0.062, 0.46, 16), new T.MeshToonMaterial({ color: 0x9c7a50, gradientMap: toonRamp })), 0, 0.9, 0.3);
+        const rollTex = aniso(canvasTex(128, 128, (g, w, h) => {
+          speckle(g, w, h, 91, '#9c7a50', [['rgba(65,42,20,0.2)', 10], ['rgba(220,196,154,0.16)', 8]], 100);
+          paintWeave(g, w, h, 92);
+        }, [2, 2]));
+        const roll = add(new T.Mesh(new T.CylinderGeometry(0.062, 0.062, 0.46, 16), pbr({ map: rollTex, roughness: 0.88, metalness: 0.02 }, warm, 0.18)), 0, 0.9, 0.3);
         roll.rotation.set(0.12, 0, Math.PI / 2 - 0.1);
         [-0.15, 0.15].forEach((x) => { const b = add(new T.Mesh(new T.TorusGeometry(0.066, 0.009, 6, 16), leatherDk), x, 0.9 + x * 0.1, 0.3); b.rotation.y = Math.PI / 2; });
         const glassTube = add(new T.Mesh(new T.CylinderGeometry(0.03, 0.038, 0.36, 14), brass), -0.31, 0.92, 0.1);

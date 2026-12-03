@@ -1,0 +1,186 @@
+<title>Encargos de Antigravity</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: one narrow column of prompt cards, newest pending first; each card = what it is, status, the prompt to paste, what I do after. */
+:root {
+  --bg: #eef0f4; --panel: #ffffff; --ink: #1a2233; --dim: #5b6578; --rule: #d6dbe4;
+  --accent: #8a6a1f; --accent-ink: #ffffff; --code-bg: #f6f7fa;
+  --pending: #9a5b00; --pending-bg: #fdf1dc; --done: #2f6b3a; --done-bg: #e3f2e5;
+  --display: 'Cinzel', 'Trajan Pro', Georgia, serif;
+  --body: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #070d18; --panel: #0e1828; --ink: #eaf2ff; --dim: #9fb0c8; --rule: #22324a;
+  --accent: #d4b05a; --accent-ink: #0b1524; --code-bg: #0a1220;
+  --pending: #f6c66a; --pending-bg: #3a2a0a; --done: #8fd49a; --done-bg: #12301a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #070d18; --panel: #0e1828; --ink: #eaf2ff; --dim: #9fb0c8; --rule: #22324a;
+  --accent: #d4b05a; --accent-ink: #0b1524; --code-bg: #0a1220;
+  --pending: #f6c66a; --pending-bg: #3a2a0a; --done: #8fd49a; --done-bg: #12301a; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font: 18px/1.55 var(--body); }
+.wrap { max-width: 820px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px; }
+header { display: grid; gap: 8px; }
+.sign { font: 700 1.6rem var(--display); color: var(--accent); line-height: 1; }
+h1 { margin: 0; font: 700 clamp(1.6rem, 5vw, 2.2rem) var(--display); letter-spacing: 0.03em; text-wrap: balance; }
+.lede { margin: 0; color: var(--dim); max-width: 62ch; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 22px; display: grid; gap: 14px; min-width: 0; }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; }
+.card h2 { margin: 0; font: 600 1.15rem var(--display); letter-spacing: 0.04em; flex: 1 1 260px; text-wrap: balance; }
+.chip { font: 500 0.78rem var(--mono); letter-spacing: 0.04em; padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+.chip.pending { color: var(--pending); background: var(--pending-bg); }
+.chip.done { color: var(--done); background: var(--done-bg); }
+.card p { margin: 0; max-width: 66ch; }
+.files { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 0.86rem var(--mono); color: var(--dim); }
+.files code { color: var(--ink); }
+.prompt { position: relative; min-width: 0; }
+.prompt pre { margin: 0; background: var(--code-bg); border: 1px solid var(--rule); border-radius: 8px; padding: 16px; padding-top: 48px;
+  font: 0.8rem/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 420px; overflow: auto; }
+.copy { position: absolute; top: 10px; right: 10px; font: 600 0.8rem var(--display); letter-spacing: 0.06em; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 6px; padding: 7px 14px; }
+.copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.after { font-size: 0.95rem; color: var(--dim); }
+.after strong { color: var(--ink); font-weight: 500; }
+details summary { cursor: pointer; color: var(--dim); font-size: 0.95rem; }
+footer { color: var(--dim); font-size: 0.9rem; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="sign" aria-hidden="true">◐</div>
+    <h1>Encargos de Antigravity</h1>
+    <p class="lede">Prompts listos para pegar tal cual en Antigravity, con las reglas ya incluidas. Los pendientes van arriba. Cuando Antigravity entregue, me avisa y yo instalo, cambio las referencias y lo verifico con capturas.</p>
+  </header>
+
+  <section class="card" id="tower-i-objects">
+    <div class="card-head">
+      <h2>Tres objetos de la Torre I</h2>
+      <span class="chip pending">Pendiente · 3 dic</span>
+    </div>
+    <p>El Astrolabio, la Máscara de Ceniza y los Discos Unidos. Hoy son el mismo marcador vacío de 20 KB y así salen en el zurrón y en su tarjeta tras la S31. Pide cada objeto en JPG sobre negro y en PNG transparente, como el «vow_chart».</p>
+    <ul class="files">
+      <li><code>scratch/stage_assets/objects/astrolabe.jpg</code> + <code>objects_png/astrolabe.png</code></li>
+      <li><code>scratch/stage_assets/objects/ash_mask.jpg</code> + <code>objects_png/ash_mask.png</code></li>
+      <li><code>scratch/stage_assets/objects/joined_discs.jpg</code> + <code>objects_png/joined_discs.png</code></li>
+    </ul>
+    <div class="prompt">
+      <button class="copy" type="button" id="copy-tower-i">Copiar</button>
+<pre id="p-tower-i">RULES FOR THIS TASK
+- You are producing media assets only. Do NOT edit, create or delete any file outside
+  scratch/stage_assets/ in this repository. Do not touch web/, docs/, scripts/ or journal/
+  (you may OPEN files there to look at them). Do not run git commit or git push.
+- Save every file with the exact name and folder given below. If you make alternatives,
+  add a suffix: name_alt1.ext, name_alt2.ext.
+- No text, letters, numbers, logos, watermarks or signatures inside any image. The one
+  exception is the small engraved mark on the brow of the mask, described below.
+- Everything must be original. Do not imitate or quote any existing artwork.
+- When you finish, add to scratch/stage_assets/REPORT.md one line per file with the tool
+  or model used, the prompt you actually sent, and anything you could not do.
+
+TASK: three museum-style photographs of small antique objects for the satchel of a mystery
+game, one object per image, in exactly the style of the files in
+scratch/stage_assets/objects/ and of web/assets/items/item_founders_lamp.jpg (open two of
+them first). Then open scratch/stage_assets/objects_png/vow_chart.png and
+objects_png/chart_case.png to see how the finished cut-outs must look.
+
+COMMON STYLE (all three):
+- One object floating centred, filling about 70% of the frame.
+- One warm candle-like key light from the upper left with a soft rim light, shallow
+  shadows, very fine surface detail: tool marks, patina, wear, dust.
+- Aged and hand-made, late 19th century workshop quality.
+- No hands, no table, no stand, no props, no text, letters or numbers.
+
+OBJECT 1 · astrolabe · "The Astrolabe"
+The brass instrument of a secret order of astronomers, about 30 cm tall, stolen and carried
+across a desert. It must read at once as ONE precise instrument:
+- A round brass frame: a thick disc with a raised rim. The rim is engraved all round with
+  fine degree tick marks (ticks only, no numbers).
+- Over the face of the frame, three thin brass rings, nested and set at different angles
+  to each other, so they show depth.
+- A long flat sighting rule with two small pierced sight vanes, turning on a central pin
+  across the face.
+- At the top, a small hanging lug with a ring. A fine linen thread is wound round the lug,
+  and a small brass plumb bob hangs from it a little below the frame.
+- Polished bright where hands have held it; elsewhere a dark brass patina, a few fine
+  scratches from the journey, and a little pale sand caught in the engraved lines.
+- Three-quarter view from slightly in front, so the three rings show their depth.
+
+OBJECT 2 · ash_mask · "The Mask of Ash"
+A full-face mask of blackened silver, about 20 cm tall, worn by a silent man who never
+spoke. Calm and still, not frightening.
+- A serene, neutral face with the eyes CLOSED (carved closed lids, no eye holes) and NO
+  mouth: smooth metal where the mouth would be.
+- Soot-black tarnish all over, with the silver showing through, softly polished, on the
+  high points: the brow, the ridge of the nose, the cheekbones.
+- On the middle of the brow, small and finely engraved: a plain circle cut by one straight
+  stroke. This is the only mark on the mask.
+- Two small holes at the temples for a cord, no cord, no ribbon.
+- Lying face up, seen from slightly above and in front, at a gentle angle.
+
+OBJECT 3 · joined_discs · "The Joined Discs"
+Two bronze discs, about 12 cm across, one lying exactly on the other.
+- First open scratch/stage_assets/objects_png/twin_disc.png: that is the UPPER disc, a
+  bronze casting with twenty-four rays (spokes) and three small round openings. Keep its
+  design, its rays and its three openings exactly.
+- The LOWER disc is its twin, made by a different hand: the same size, the same
+  twenty-four rays and the same three openings, but engraved by hand in warmer, brighter
+  brass, with fine hand-cut burin lines along every ray.
+- The upper disc lies on the lower one, turned so that the rays and the three openings of
+  both discs line up exactly. Shift it only 2-3 mm, so the two rims read as two layers.
+- A warm golden light shines from behind and comes through all three openings: three small
+  points of light, the brightest thing in the picture.
+- Seen from slightly above and in front, so the thickness of the two discs shows.
+
+DELIVER TWO FILES PER OBJECT, all 1024 x 1024 px:
+ 1) scratch/stage_assets/objects/&lt;name&gt;.jpg   JPEG quality 90, the object on a pure black
+    (#000000) background.
+ 2) scratch/stage_assets/objects_png/&lt;name&gt;.png   the SAME image cut out onto a fully
+    transparent background (RGBA PNG-24).
+Names: astrolabe, ash_mask, joined_discs.
+
+HOW TO CUT OUT (quality matters more than speed):
+- Use a real matting / background-removal tool (for example rembg with the isnet or
+  birefnet model, or an equivalent), not a plain "black to transparent" colour key: the
+  mask is nearly black and the brass has deep shadows.
+- Clean the edge: no dark fringe or halo, soft anti-aliasing, never a black outline.
+- Dark parts INSIDE an object stay fully opaque. Only the background goes.
+- Transparent too: the space inside the three rings of the astrolabe, the gaps between the
+  rays of the discs and the openings of the discs, BUT keep the light glowing in the three
+  openings of the discs as part of the object (opaque, not a hole).
+- Keep the object centred and the same size as in the JPEG. Do not crop tighter.
+- Check each PNG over FOUR backgrounds before saving: white, dark crimson #2a0810, night
+  blue #0b1524 and mid grey #808080. On all four: no halo, no holes, no black patches.
+  Save a small proof sheet of the three objects over #0b1524 as
+  scratch/stage_assets/objects_png/_proof_tower_i.png</pre>
+    </div>
+    <p class="after"><strong>Cuando entregue:</strong> lo instalo con <code>python3 scratch/utils/stage_assets_install.py --satchel</code> (ya reconoce los tres nombres). Copia los PNG a <code>web/assets/items/</code>, cambia las referencias <code>.jpg</code> a <code>.png</code> y luego reviso el zurrón y la recompensa de la S31 con capturas.</p>
+  </section>
+
+  <details class="card" id="done">
+    <summary>Entregados e instalados</summary>
+    <p>«vow_chart» (la carta celeste quemada y cosida, S30). Entregada en PNG transparente, instalada el 2 dic y desplegada con el commit 1ea0658.</p>
+  </details>
+
+  <footer>Los prompts nuevos de la S26, la S27 y la S28 se añaden aquí a medida que hagan falta.</footer>
+</div>
+
+<script>
+document.querySelectorAll('.copy').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var pre = btn.parentElement.querySelector('pre');
+    var text = pre.textContent;
+    var done = function () { btn.textContent = 'Copiado'; setTimeout(function () { btn.textContent = 'Copiar'; }, 1800); };
+    var fallback = function () {
+      var r = document.createRange(); r.selectNodeContents(pre);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      btn.textContent = 'Seleccionado: copie';
+    };
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+  });
+});
+</script>

@@ -183,6 +183,9 @@
             if (!t) return;
             var kind = f.classList.contains('is-error') ? 'error' : (f.classList.contains('is-ok') ? 'ok' : '');
             remember(t, kind || 'event');
+            // a station marks a line data-calm-quiet when its scene already says it in a subtitle: kept in the panel, not shown twice,
+            // and the notice still on screen is old news, so it goes too
+            if (f.dataset.calmQuiet) { delete f.dataset.calmQuiet; if (toast) { clearTimeout(notice.t); toast.classList.remove('is-on'); } return; }
             if (modal && shown(modal) && Date.now() - openedAt > 900) notice(t, kind);
           }).observe(f, { childList: true, characterData: true, subtree: true });
         });

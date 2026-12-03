@@ -91,6 +91,8 @@
 
     /* the reward: the dial as it ended, letter by letter */
     .chasm3d-reward.is-on .lantern-rw-letter { animation: chasm-rise 0.45s ease var(--t) both; }
+    /* the dial is wider than it is tall: the shared square box left a band of empty parchment under it */
+    .chasm3d-reward.lantern-reward .rw-map svg { aspect-ratio: auto; }
 
     @media (max-width: 520px) {
       #modal-kaleidoscope-lantern .chasm-header-bar { padding: 10px 40px 10px 36px; }
