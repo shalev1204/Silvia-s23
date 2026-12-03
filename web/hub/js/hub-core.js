@@ -2500,7 +2500,13 @@
             };
             const roomCard = () => {
               const builtCard = window.STAGE_CARDS && window.STAGE_CARDS[node];
-              if (typeof builtCard === 'function') return builtCard();
+              if (typeof builtCard === 'function') {
+                const built = builtCard();
+                if (built && !built.btnDisabled && typeof (window.STAGE_OPENERS || {})[node] === 'function') {
+                  return Object.assign({}, built, { action: () => window.STAGE_OPENERS[node]() });
+                }
+                return built;
+              }
               const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][i];
               return {
                 badge: 'STATION ' + station + ' // STAGE PATH',
@@ -2772,6 +2778,7 @@
         const data = (typeof nodesData[id] === 'function') ? nodesData[id]() : nodesData[id];
         if (!data) return;
         window.__inspNodeId = id;   // the card on show: drawn again, silently, when the Quest Map is opened or the tab comes back (a sealed card must not outlive the walk)
+        if (+id >= 40 && +id <= 48 && window.StageMirror && typeof window.StageMirror.select === 'function') window.StageMirror.select(+id);
 
         // Switch to trail view if not already there
         const trailNavBtn = document.querySelector('[data-view="view-trail"]');
@@ -2787,7 +2794,18 @@
         if (inspTitle) inspTitle.innerText = data.title;
         if (inspLore) inspLore.innerText = data.lore;
         if (data.thumb && inspThumb) inspThumb.src = data.thumb;
-        if (inspThumb && inspThumb.parentElement) inspThumb.parentElement.classList.toggle('is-veiled', !!data.veiled);
+        const thumbFrame = inspThumb ? inspThumb.parentElement : null;
+        if (thumbFrame) {
+          thumbFrame.classList.toggle('is-veiled', !!data.veiled);
+          const canLaunch = !data.btnDisabled && (typeof data.action === 'function' || !!data.url);
+          thumbFrame.classList.toggle('is-launchable', canLaunch);
+          thumbFrame.title = canLaunch ? (data.btnText || 'Enter station') : '';
+          thumbFrame.onclick = canLaunch ? (e) => {
+            e.preventDefault();
+            if (typeof data.action === 'function') data.action();
+            else if (data.url) window.location.href = data.url;
+          } : null;
+        }
 
         // Render Unlocked Relics & Canonical Rewards
         if (inspRelicsChips && data.rewards && data.rewards.length > 0) {

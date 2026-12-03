@@ -12,7 +12,7 @@
     // Styles: hub/css/game-loader.css.
     window.EclipseLoader = (function () {
       'use strict';
-      var MIN_FIRST = 5000, MIN_AGAIN = 2400, MAX = 10000;
+      var MIN_FIRST = 10000, MIN_AGAIN = 3200, MAX = 20000;
       var STAGE_LINES = ['The stagehands are setting the scene', 'The footlights warm, one by one', 'The orchestra tunes in the pit',
         'The ropes are drawn and tied off', 'The house goes quiet'];
       var TOWER_LINES = ['The frost leaves the glass of the dome', 'The great lens turns toward the night', 'The lamps of the stair are lit',
@@ -24,7 +24,7 @@
       function bypass() { return !!(navigator.webdriver && !window.__eclipseLoaderOn); }
       function flush() { var q = queue; queue = []; q.forEach(function (fn) { try { fn(); } catch (e) { setTimeout(function () { throw e; }); } }); }
 
-      // ---- every scene a renderer draws is noted (renderer, scene, camera), so the card can compile it whole on the GPU
+      // ---- every scene a renderer draws is noted (renderer, scene, camera), so the card can compile it gently on the GPU
       (function hookScenes() {
         var T = window.THREE;
         if (!T || !T.Scene) return;
@@ -53,15 +53,14 @@
           M.itemEnd = function () { if (current && current.texWait > 0) current.texWait--; return end.apply(this, arguments); };
         }
       })();
-      // the room's scenes are compiled at once (every material, seen or not yet), and its textures are listed to be sent to the
-      // GPU a few per frame (sendSome), so the card keeps turning while they go
-      function warmGpu(modal, c) {
-        var list = new Set(), renderer = null;
+      // collect scenes and unique textures belonging to this modal without stalling the frame
+      function collectGpu(modal, c) {
+        var list = new Set(), renderer = null, compileQueue = [];
         scenes.forEach(function (s) {
           var el = s.renderer && s.renderer.domElement;
           if (!el || !modal.contains(el)) return;
           renderer = renderer || s.renderer;
-          try { s.renderer.compile(s.scene, s.camera); } catch (e) {}
+          compileQueue.push(s);
           try {
             s.scene.traverse(function (o) {
               var mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
@@ -73,31 +72,35 @@
         scenes = [];
         c.renderer = renderer && renderer.initTexture ? renderer : null;
         c.toSend = c.renderer ? Array.from(list) : [];
+        c.compileQueue = compileQueue;
+        c.totalTex = c.toSend.length;
+        c.totalCompile = compileQueue.length;
       }
-      function sendSome(c, n) {
-        while (n > 0 && c.toSend.length) {
+      function sendOne(c) {
+        while (c.toSend.length) {
           var t = c.toSend.shift(), im = t.image;
-          if (im && !(im.width || im.videoWidth || t.isDataTexture)) continue;   // a picture still on its way goes up when it arrives
+          if (im && !(im.width || im.videoWidth || t.isDataTexture)) continue;
           try { c.renderer.initTexture(t); } catch (e) {}
-          n--;
+          c.texSent = c.totalTex - c.toSend.length;
+          return true;
         }
+        c.texSent = c.totalTex;
+        return false;
       }
 
-      // ---- what the room needs before it plays: the fonts and its own pictures
+      // ---- what the room needs before it plays: the fonts and its own pictures (decoded 1-by-1 so images never spike the thread)
       function waitFor(modal, c) {
-        var jobs = [];
-        if (document.fonts && document.fonts.ready) jobs.push(document.fonts.ready);
+        var makeJobs = [];
+        if (document.fonts && document.fonts.ready) makeJobs.push(function () { return document.fonts.ready; });
         Array.prototype.forEach.call(modal.querySelectorAll('img'), function (im) {
           if (!im.getAttribute('src') || im.loading === 'lazy' || (im.complete && im.naturalWidth)) return;
-          jobs.push(new Promise(function (ok) { im.addEventListener('load', ok, { once: true }); im.addEventListener('error', ok, { once: true }); }));
+          makeJobs.push(function () { return new Promise(function (ok) { im.addEventListener('load', ok, { once: true }); im.addEventListener('error', ok, { once: true }); }); });
         });
         Array.prototype.forEach.call(modal.querySelectorAll('image'), function (im) {
           var href = im.getAttribute('href') || im.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
           if (!href || href.indexOf('data:') === 0) return;
-          jobs.push(new Promise(function (ok) { var p = new Image(); p.onload = ok; p.onerror = ok; p.src = href; }));
+          makeJobs.push(function () { return new Promise(function (ok) { var p = new Image(); p.onload = ok; p.onerror = ok; p.src = href; }); });
         });
-        // and the pictures of its reward, decoded ahead (the fragment of the mirror and the mirror's photograph): the reward
-        // rises without a stall
         var M = window.StageMirror, idx = c.node - 40;
         if (M && idx >= 0 && idx < 9) {
           var urls = ['./assets/items/item_mirror_fragment_' + (idx + 1) + '.png'];
@@ -105,15 +108,26 @@
           c.keep = [];
           urls.filter(function (u, i) { return urls.indexOf(u) === i; }).forEach(function (u) {
             var im = new Image(); c.keep.push(im); im.src = u;
-            jobs.push(im.decode ? im.decode().catch(function () {}) : new Promise(function (ok) { im.onload = ok; im.onerror = ok; }));
+            makeJobs.push(function () {
+              return im.decode ? im.decode().catch(function () {}) : new Promise(function (ok) { im.onload = ok; im.onerror = ok; });
+            });
           });
         }
-        c.jobs = jobs.length + 1;   // and one for the steady frames
-        jobs.forEach(function (j) { Promise.resolve(j).then(function () { c.done++; }, function () { c.done++; }); });
+        c.jobs = makeJobs.length + 1;   // and one for the steady frames
+        var chain = Promise.resolve();
+        makeJobs.forEach(function (mk) {
+          chain = chain.then(function () {
+            if (current !== c || c.lifted) return;
+            return Promise.resolve().then(mk).catch(function () {}).then(function () {
+              c.done++;
+              return new Promise(function (ok) { setTimeout(ok, 16); });
+            });
+          });
+        });
       }
 
-      // ---- the card
-      function card(modal, kind, info) {
+      // ---- the card (mounted on document.body so it paints immediately with 0 ms freeze)
+      function card(host, kind, info) {
         var box = document.createElement('div');
         box.className = 'game-loader is-' + kind + (reduced() ? ' is-still' : '');
         box.setAttribute('role', 'status');
@@ -139,12 +153,11 @@
           '</div>';
         box.querySelector('.gl-kicker').textContent = info.kicker;
         box.querySelector('.gl-title').textContent = info.room;
-        modal.appendChild(box);
+        host.appendChild(box);
         return { box: box, ring: box.querySelector('.gl-ring'), len: LEN, bar: box.querySelector('.gl-bar i'), pct: box.querySelector('.gl-pct'), line: box.querySelector('.gl-line span') };
       }
-      function infoOf(modal, node) {
-        var peak = modal.classList.contains('is-peak-room');
-        if (peak) {
+      function infoFromNode(node) {
+        if (node >= 49) {
           var rooms = window.TowerDome && window.TowerDome.rooms ? window.TowerDome.rooms : [];
           var r = rooms.find(function (x) { return x.node === node; }) || {};
           return { kind: 'tower', room: r.room || 'Tower I', kicker: r.station ? 'Station ' + r.station + ' · Tower I' : 'Tower I · the last door', lines: TOWER_LINES };
@@ -153,46 +166,114 @@
         return { kind: 'stage', room: st.room || 'Tower III', kicker: st.station ? 'Station ' + st.station + ' · Tower III' : 'Tower III', lines: STAGE_LINES };
       }
 
-      // ---- one loading, from the open to the lift
-      function begin(modal, node) {
-        var info = infoOf(modal, node);
-        var first = !visited[modal.id]; visited[modal.id] = true;
-        var min = first ? MIN_FIRST : MIN_AGAIN;
-        var c = { modal: modal, t0: performance.now(), last: 0, frames: 0, dts: [], done: 0, jobs: 1, texWait: 0, compiled: false, shown: 0, lineAt: 0, line: -1, ending: false, lines: info.lines, node: node, toSend: [] };
+      // ---- one progressive loading, painted before building the 3D scene
+      function begin(fn, ctx, args, node) {
+        var info = infoFromNode(node);
+        var c = {
+          modal: null, node: node, phase: 'paint', t0: performance.now(), last: 0, frames: 0, dts: [], steadyStreak: 0,
+          done: 0, jobs: 1, texWait: 0, compiled: false, shown: 0, min: MIN_FIRST, lineAt: 0, line: -1,
+          ending: false, lines: info.lines, toSend: [], compileQueue: [], totalTex: 0, texSent: 0, totalCompile: 0,
+          compiledCount: 0, nextCompileAt: 0, collectUntil: 0, first: true
+        };
         current = c;
-        c.ui = card(modal, info.kind, info);
+        c.ui = card(document.body, info.kind, info);
         document.documentElement.classList.add('is-game-loading');
-        waitFor(modal, c);
         var keys = function (e) { if (current === c) { e.preventDefault(); e.stopImmediatePropagation(); } };
         c.keys = keys;
         window.addEventListener('keydown', keys, true);
         nextLine(c);
-        c.guard = setTimeout(function () { lift(c); }, MAX + 400);   // a hidden tab draws no frames: the card lifts all the same
+        paint(c);
+        c.guard = setTimeout(function () { lift(c); }, MAX + 600);   // a hidden tab draws no frames: the card lifts cleanly
+        var workFrac = function () {
+          var jobFrac = c.jobs > 1 ? Math.min(1, c.done / (c.jobs - 1)) : 1;
+          var texFrac = c.totalTex ? Math.min(1, c.texSent / c.totalTex) : 1;
+          var compFrac = c.totalCompile ? Math.min(1, c.compiledCount / c.totalCompile) : 1;
+          if (c.phase === 'paint') return 0.04;
+          if (c.phase === 'build' || c.phase === 'collect') return 0.14;
+          if (c.phase === 'textures') return 0.18 + 0.48 * (0.6 * texFrac + 0.4 * jobFrac);
+          if (c.phase === 'compile') return 0.66 + 0.22 * compFrac;
+          return 0.88 + 0.12 * Math.min(1, c.steadyStreak / 18);
+        };
         var tick = function (now) {
           if (current !== c || c.ending) return;
-          if (!shown(modal)) { abort(c); return; }
-          if (c.last) { c.dts.push(now - c.last); if (c.dts.length > 15) c.dts.shift(); }
-          c.last = now; c.frames++;
-          // after the room's first frames every scene it has drawn is compiled whole, with its textures sent to the card
-          if (c.frames === 4 && !c.compiled) { c.compiled = true; warmGpu(modal, c); c.dts = []; }
-          else if (c.toSend.length) { sendSome(c, 3); c.dts = []; }
+          if (c.modal && !shown(c.modal)) { abort(c); return; }
+          var dt = c.last ? now - c.last : 16;
+          c.last = now;
+          c.frames++;
+
+          if (c.phase === 'paint') {
+            if (c.frames >= 3) c.phase = 'build';
+          } else if (c.phase === 'build') {
+            var all = Array.prototype.slice.call(document.querySelectorAll('.chasm-modal-backdrop'));
+            var before = all.filter(shown);
+            try { fn.apply(ctx, args); } catch (e) { abort(c); setTimeout(function () { throw e; }); return; }
+            var modal = all.find(function (m) { return shown(m) && before.indexOf(m) < 0; });
+            if (!modal) { abort(c); return; }
+            c.modal = modal;
+            c.first = !visited[modal.id]; visited[modal.id] = true;
+            c.min = c.first ? MIN_FIRST : MIN_AGAIN;
+            waitFor(modal, c);
+            if (info.kind === 'stage' && window.StageFrame && window.StageFrame.preload) window.StageFrame.preload();
+            c.phase = 'collect';
+            c.collectUntil = c.frames + 6;
+            c.last = performance.now();
+          } else if (c.phase === 'collect') {
+            if (c.frames >= c.collectUntil) {
+              collectGpu(c.modal, c);
+              c.phase = c.toSend.length ? 'textures' : (c.compileQueue.length ? 'compile' : 'settle');
+              c.nextCompileAt = now + 80;
+              c.last = performance.now();
+            }
+          } else if (c.phase === 'textures') {
+            if (c.toSend.length) {
+              if (c.frames % 2 === 0 && dt <= 24) sendOne(c);
+            } else {
+              c.phase = c.compileQueue.length ? 'compile' : 'settle';
+              c.nextCompileAt = now + 120;
+            }
+          } else if (c.phase === 'compile') {
+            if (c.compileQueue.length) {
+              if (now >= c.nextCompileAt && dt <= 28) {
+                var s = c.compileQueue.shift();
+                try { s.renderer.compile(s.scene, s.camera); } catch (e) {}
+                c.compiledCount++;
+                c.nextCompileAt = performance.now() + 200;
+                c.last = performance.now();
+              }
+            } else {
+              c.compiled = true;
+              c.dts = [];
+              c.steadyStreak = 0;
+              c.phase = 'settle';
+            }
+          } else if (c.phase === 'settle') {
+            c.dts.push(dt);
+            if (c.dts.length > 24) c.dts.shift();
+            if (dt < 38) c.steadyStreak++; else c.steadyStreak = 0;
+          }
+
           var t = now - c.t0;
-          var steady = c.compiled && !c.toSend.length && c.frames > 40 && c.dts.length >= 15 && c.dts.every(function (d) { return d < 42; });
+          var steady = c.phase === 'settle' && (c.steadyStreak >= 18 || (c.dts.length >= 24 && c.dts.filter(function (d) { return d < 42; }).length >= 20));
           var ready = c.done + (steady ? 1 : 0);
-          var work = Math.min(1, ready / c.jobs) * (c.texWait ? 0.85 : 1);
-          var target = Math.min(1, 0.55 * Math.min(1, t / min) + 0.45 * work);
+          var work = workFrac() * (c.texWait ? 0.9 : 1);
+          var target = Math.min(1, 0.48 * Math.min(1, t / c.min) + 0.52 * work);
           if (t >= MAX) target = 1;
-          c.shown += (target - c.shown) * (reduced() ? 1 : 0.08);
-          if (target >= 1 && c.shown > 0.995) c.shown = 1;
+          var step = (target - c.shown) * (reduced() ? 1 : 0.055);
+          if (step > 0) c.shown += step;
+          if (target >= 1 && c.shown > 0.988) c.shown = 1;
           paint(c);
-          if (now - c.lineAt > 1900) nextLine(c);
-          if (c.shown >= 1 && (t >= MAX || (t >= min && ready >= c.jobs && !c.texWait))) { setTimeout(function () { lift(c); }, reduced() ? 0 : 320); c.ending = true; return; }
+          if (now - c.lineAt > 2300) nextLine(c);
+          if (c.shown >= 1 && (t >= MAX || (t >= c.min && c.phase === 'settle' && ready >= c.jobs && !c.texWait && steady))) {
+            setTimeout(function () { lift(c); }, reduced() ? 0 : 280);
+            c.ending = true;
+            return;
+          }
           requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
       }
       function paint(c) {
-        var k = c.shown;
+        var k = Math.max(0, Math.min(1, c.shown));
         c.ui.ring.setAttribute('stroke-dashoffset', (c.ui.len * (1 - k)).toFixed(2));
         c.ui.bar.style.transform = 'scaleX(' + k.toFixed(4) + ')';
         c.ui.pct.textContent = Math.round(k * 100) + '%';
@@ -209,35 +290,29 @@
         window.removeEventListener('keydown', c.keys, true);
         document.documentElement.classList.remove('is-game-loading');
         if (current === c) current = null;
-        born = null; c.toSend = [];
+        born = null; c.toSend = []; c.compileQueue = []; scenes = [];
         hold = false;
       }
       function lift(c) {
         if (c.lifted) return;
         c.lifted = true; c.shown = 1; paint(c);
+        var m = c.modal;
         end(c);
-        if (!shown(c.modal)) { queue = []; c.ui.box.remove(); return; }
+        if (!shown(m)) { queue = []; c.ui.box.remove(); return; }
         flush();   // the film, the curtain or the iris start now, under the card as it fades
         c.ui.box.classList.add('is-leaving');
         setTimeout(function () { c.ui.box.remove(); }, reduced() ? 0 : 650);
       }
       function abort(c) {
         if (c.lifted) return;
-        c.lifted = true; end(c); queue = []; c.ui.box.remove();
+        c.lifted = true; end(c); flush(); c.ui.box.remove();
       }
 
       // ---- the way in: every opener of a room passes here
       function run(fn, ctx, args, node) {
         if (bypass() || current || hold) return fn.apply(ctx, args);
-        var all = Array.prototype.slice.call(document.querySelectorAll('.chasm-modal-backdrop'));
-        var before = all.filter(shown);
         hold = true; queue = []; born = new Set();
-        var res;
-        try { res = fn.apply(ctx, args); } catch (e) { hold = false; born = null; flush(); throw e; }
-        var modal = all.find(function (m) { return shown(m) && before.indexOf(m) < 0; });
-        if (!modal) { hold = false; born = null; flush(); return res; }   // the room stayed shut (a toast said why): nothing to load
-        begin(modal, node);
-        return res;
+        begin(fn, ctx, args, node);
       }
       function wrap(fn, key) {
         if (typeof fn !== 'function' || fn.__loader) return fn;

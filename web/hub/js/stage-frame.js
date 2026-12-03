@@ -48,7 +48,18 @@
           .then(function (b) { return new Promise(function (ok, no) { actx.decodeAudioData(b, ok, no); }); })
           .then(function (buf) { buffers[key] = buf; }).catch(function () { asked[key] = false; });
       }
-      function preload() { SOUNDS.forEach(function (n) { load('sfx/' + n); }); }
+      var PRIORITY_SOUNDS = ['three_knocks', 'footlights_on', 'curtain_rise', 'curtain_fall', 'fragment_set'];
+      var preloadStarted = false;
+      function preload() {
+        if (preloadStarted || !audio()) return;
+        preloadStarted = true;
+        var ordered = PRIORITY_SOUNDS.concat(SOUNDS.filter(function (n) { return PRIORITY_SOUNDS.indexOf(n) < 0; }));
+        var idx = 0;
+        (function step() {
+          for (var k = 0; k < 2 && idx < ordered.length; k++) load('sfx/' + ordered[idx++]);
+          if (idx < ordered.length) setTimeout(step, 85);
+        })();
+      }
       function sound(name, o) {
         o = o || {};
         var c = audio(), buf = buffers['sfx/' + name];
@@ -88,11 +99,21 @@
         if (!win || reduced()) return;
         var old = win.querySelector('.stage-curtain'); if (old) old.remove();
         var first = !seen[modal.id]; seen[modal.id] = true;
+        var leftPos = [11, 33, 55, 77, 98.8];
+        var rightPos = [23, 45, 67, 89];
+        var hemHtml = function (xs, offset, claspLast) {
+          return '<div class="sc-hem"><div class="sc-foot">' + xs.map(function (x, k) {
+            var cls = claspLast && k === xs.length - 1 ? ' class="sc-clasp"' : '';
+            return '<i' + cls + ' style="--i:' + (offset + k) + ';--x:' + x + '%"></i>';
+          }).join('') + '</div><div class="sc-fringe"></div></div>';
+        };
         var c = document.createElement('div');
         c.className = 'stage-curtain' + (first ? ' is-first' : ' is-quick');
         c.setAttribute('aria-hidden', 'true');
-        c.innerHTML = '<div class="sc-half sc-left"></div><div class="sc-half sc-right"></div><div class="sc-valance"></div>'
-          + '<div class="sc-foot">' + Array.from({ length: 9 }, function (_, i) { return '<i style="--i:' + i + '"></i>'; }).join('') + '</div>';
+        c.innerHTML =
+          '<div class="sc-half sc-left">' + hemHtml(leftPos, 0, true) + '</div>' +
+          '<div class="sc-half sc-right">' + hemHtml(rightPos, 5, false) + '</div>' +
+          '<div class="sc-valance"></div>';
         win.appendChild(c);
         onStage();
         if (first) {
@@ -209,5 +230,5 @@
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-      return { rooms: ROOMS, inRoom: inRoom, note: note, play: play, motif: motif, curtain: curtain, sound: sound, sounds: SOUNDS, loaded: function (name) { return !!buffers['sfx/' + name]; } };
+      return { rooms: ROOMS, inRoom: inRoom, preload: preload, note: note, play: play, motif: motif, curtain: curtain, sound: sound, sounds: SOUNDS, loaded: function (name) { return !!buffers['sfx/' + name]; } };
     })();

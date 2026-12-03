@@ -2,6 +2,25 @@
        SANCTUARY GATE — SEEKER AUTHENTICATION MODAL & PROFILE CONTROLLER
        ===================================================================== */
     .sanctuary-gate-overlay {
+      --bg-darkest: #020409;
+      --bg-deep: #050811;
+      --bg-surface: #080d19;
+      --bg-panel: rgba(10, 16, 28, 0.94);
+      --bg-panel-hover: rgba(16, 25, 42, 0.98);
+      --brass-bright: #ffe099;
+      --brass-base: #d4a853;
+      --brass-dark: #7a541c;
+      --brass-shadow: #3b280a;
+      --brass-dim: rgba(212, 168, 83, 0.35);
+      --brass-glow: rgba(255, 224, 153, 0.45);
+      --cyan-beam: #4fe3c1;
+      --cyan-glow: rgba(79, 227, 193, 0.5);
+      --amber-pulse: #f6ad55;
+      --parchment: #f6eee3;
+      --parchment-dim: #a4b3ca;
+      --parchment-muted: #67758d;
+      --border-brass: 1.5px solid rgba(212, 168, 83, 0.35);
+      --border-brass-bright: 1.5px solid rgba(255, 224, 153, 0.65);
       position: fixed;
       inset: 0;
       z-index: 99999;

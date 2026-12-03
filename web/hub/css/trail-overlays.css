@@ -350,6 +350,15 @@
       transform: scale(1.06);
     }
 
+    .inspector-thumb-frame.is-launchable {
+      cursor: pointer;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .inspector-thumb-frame.is-launchable:hover {
+      border-color: var(--brass-bright);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.72), 0 0 18px var(--brass-glow);
+    }
+
     /* A station Hermes has not reached: its picture stays in the fog */
     .inspector-thumb-frame.is-veiled img,
     .star-inspector-panel:hover .inspector-thumb-frame.is-veiled img {

@@ -103,7 +103,7 @@
   // mirror and its box share their edges and the programme beside it can line up with them (living-mirror.css: 548 / 828)
   var VIEW = { x: 26, y: 22, w: 548, h: 828 };
   var root = null, svg = null, canvas = null, ctx = null, ribbon = null, caption = null, speaker = null, clock = null, tower = null, tabs = null;
-  var angle = 0, spin = 0.0016, drag = null, raf = null, visible = true, lastT = 0;
+  var angle = 0, spin = 0.0016, drag = null, raf = null, visible = true, lastT = 0, selectedNode = null;
 
   /* ------------------------------------------------------------------ the kaleidoscope */
   // A handful of glass chips in one wedge; the wedge is drawn 12 times, every other one mirrored.
@@ -326,6 +326,7 @@
     root.classList.toggle('is-complete', done);
     renderRibbon(have, next);
     renderTower(have, next);
+    applySelected();
     showView();
     sizeCanvas();
     kick();
@@ -399,8 +400,19 @@
     if (waiting) clock = setInterval(function () { if (root && root.offsetParent && !document.hidden) { var h = owned(); renderRibbon(h, h.indexOf(false)); } }, 60000);
   }
 
+  function applySelected() {
+    if (!root) return;
+    [].forEach.call(root.querySelectorAll('.sm-shard[data-node], .sm-room[data-node], .st-room[data-node]'), function (n) {
+      n.classList.toggle('is-selected', selectedNode != null && parseInt(n.getAttribute('data-node'), 10) === selectedNode);
+    });
+  }
+  function select(node) {
+    selectedNode = node == null ? null : parseInt(node, 10);
+    applySelected();
+  }
   function open(node) {
-    if (typeof window.selectStageStation === 'function') window.selectStageStation(node);
+    select(node);
+    if (typeof window.selectMapNode === 'function') window.selectMapNode(node, true);
   }
 
   function mount(container) {
@@ -411,7 +423,7 @@
     root.className = 'stage-mirror';
     root.tabIndex = 0;
     root.setAttribute('role', 'group');
-    root.setAttribute('aria-label', 'The Mirror of Tower III. Drag, or use the arrow keys, to turn the kaleidoscope behind the missing fragments. Choose a fragment to open its room.');
+    root.setAttribute('aria-label', 'The Mirror of Tower III. Drag, or use the arrow keys, to turn the kaleidoscope behind the missing fragments. Choose a fragment to inspect its room in the card above.');
     canvas = document.createElement('canvas');
     canvas.className = 'stage-mirror-kaleido';
     canvas.setAttribute('aria-hidden', 'true');
@@ -530,7 +542,7 @@
   })();
 
   window.StageMirror = {
-    mount: mount, refresh: refresh, stations: STATIONS, reflectedName: reflectedName,
+    mount: mount, refresh: refresh, select: select, stations: STATIONS, reflectedName: reflectedName,
     // where the photograph lies for fragment i (hub/js/stage-frame.js draws the same mirror in small); null until it has loaded
     photo: function (i, whole) { return pictureOf(i, whole); }
   };
