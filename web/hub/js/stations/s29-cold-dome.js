@@ -31,7 +31,7 @@
       const DOME_KEY = 'order_cold_dome_dome_pushed';       // and the same for the push on the dome
       const PAGE_IMG = './assets/journal/the_cold_dome.webp';
       const CASE = {
-        id: 'chart_case', name: 'The Chart Case', category: 'Order Relic', image: 'assets/items/item_chart_case.jpg',
+        id: 'chart_case', name: 'The Chart Case', category: 'Order Relic', image: 'assets/items/item_chart_case.png',
         origin: 'The chart shelf of the Alpine Observatory · Tower I · Station 29',
         summary: 'A cylindrical case of tin with brass caps and a leather strap, scorched along one side.',
         lore: 'Aurelia carried it out of the fire in 1971, with the charts of the Order inside. It stood in the shelf behind the burning-glass for fifty-five years, until Silvia carried one thread of starlight across the dome to open it.'

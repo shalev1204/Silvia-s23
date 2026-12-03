@@ -169,7 +169,10 @@
         var open = modal.style.display && modal.style.display !== 'none';
         var check = function () {
           var now = !!(modal.style.display && modal.style.display !== 'none');
-          if (now && !open) curtain(modal);
+          if (now && !open) {   // under the loading card (hub/js/game-loader.js) the curtain waits and parts as the card lifts
+            if (window.EclipseLoader && window.EclipseLoader.holding()) window.EclipseLoader.after(function () { if (modal.style.display && modal.style.display !== 'none') curtain(modal); });
+            else curtain(modal);
+          }
           if (now !== open) inRoom();
           open = now;
           if (!now) return;

@@ -30,7 +30,7 @@
       const KEYS = { done: 'order_burnt_chart_completed', placed: 'order_burnt_chart_placed', worn: 'order_burnt_chart_spectacles', rests: 'order_burnt_chart_wrong_rests' };
       const PREV = 'order_cold_dome_completed';
       const HOWTO_KEY = 'order_burnt_chart_howto', CINE_INTRO = 'order_burnt_chart_cine_intro', GESTURE_KEY = 'order_burnt_chart_gesture_seen';
-      const PAGE_IMG = './assets/journal/the-burnt-chart.webp', RELIC_IMG = './assets/items/item_vow_chart.jpg';
+      const PAGE_IMG = './assets/journal/the-burnt-chart.webp', RELIC_IMG = './assets/items/item_vow_chart.png';
       const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
       const ease = (u) => u * u * (3 - 2 * u);
       const smooth = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };

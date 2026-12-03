@@ -155,3 +155,26 @@
   .chasm3d-reward.is-on .arch-rw-altar, .chasm3d-reward.is-on .arch-rw-signal,
   .chasm3d-reward.is-on .masks-rw-mask, .chasm3d-reward.is-on .masks-rw-face { animation: none !important; }
 }
+
+/* The rewards of the Stage Path and of Tower I (the Operator, 2-12-2026): the two columns start at the same height, and the
+   relic she won and its glyph share one row, side by side, instead of two half-empty rows */
+:is(.is-stage-frame, .is-peak-room) .rw-grid { align-items: start; }
+:is(.is-stage-frame, .is-peak-room) .rw-loot:has(> .drw-relics + .rw-glyphbox) {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; align-items: stretch; align-content: start;
+}
+:is(.is-stage-frame, .is-peak-room) .rw-loot:has(> .drw-relics + .rw-glyphbox) > * { grid-column: 1 / -1; }
+:is(.is-stage-frame, .is-peak-room) .rw-loot:has(> .drw-relics + .rw-glyphbox) > .drw-relics { grid-column: 1; margin-bottom: 12px; align-content: stretch; }
+:is(.is-stage-frame, .is-peak-room) .rw-loot:has(> .drw-relics + .rw-glyphbox) > .rw-glyphbox { grid-column: 2; margin: 0 0 12px; justify-content: center; }
+:is(.is-stage-frame, .is-peak-room) .rw-loot:has(> .drw-relics + .rw-glyphbox) > .drw-relics > .drw-relic { justify-content: center; }
+/* two relics and a glyph: the relics take two shares of the row, the glyph one */
+:is(.is-stage-frame, .is-peak-room) .rw-loot:has(> .drw-relics > .drw-relic + .drw-relic):has(> .drw-relics + .rw-glyphbox) { grid-template-columns: minmax(0, 2fr) minmax(150px, 1fr); }
+:is(.is-stage-frame, .is-peak-room) .rw-loot:has(> .drw-relics + .rw-glyphbox) > .rw-glyphbox { align-content: center; }
+@media (min-width: 521px) {
+  :is(.is-stage-frame, .is-peak-room) .rw-loot:has(> .drw-relics + .rw-glyphbox) > .drw-relics:has(> .drw-relic + .drw-relic) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* two relics and two glyphs (Station 31): the glyphs need room for two cards */
+:is(.is-stage-frame, .is-peak-room) .rw-loot:has(> .drw-relics > .drw-relic + .drw-relic):has(> .rw-glyphbox .alignment-glyph-two) { grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr); }
+@media (max-width: 520px) {
+  :is(.is-stage-frame, .is-peak-room) .rw-loot:has(> .drw-relics > .drw-relic + .drw-relic):has(> .drw-relics + .rw-glyphbox) { grid-template-columns: minmax(0, 1fr); }
+  :is(.is-stage-frame, .is-peak-room) .rw-loot:has(> .drw-relics > .drw-relic + .drw-relic):has(> .drw-relics + .rw-glyphbox) > .rw-glyphbox { grid-column: 1; }
+}

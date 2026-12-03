@@ -947,7 +947,7 @@
           + '</section>'
           + '<section class="rw-loot">'
           + '<div class="drw-relics">'
-          + '<button type="button" class="drw-relic' + (justWon ? ' is-new' : '') + '" data-relic="mirror_fragment_1" aria-label="Fragment I of the mirror: open the card"><span class="drw-pic"><img src="./assets/items/item_mirror_fragment_1.jpg" alt="" width="140" height="140"></span><span class="drw-name"><b>Fragment I</b><small>One ninth of the mirror of Tower III</small></span></button>'
+          + '<button type="button" class="drw-relic' + (justWon ? ' is-new' : '') + '" data-relic="mirror_fragment_1" aria-label="Fragment I of the mirror: open the card"><span class="drw-pic"><img src="./assets/items/item_mirror_fragment_1.png" alt="" width="140" height="140"></span><span class="drw-name"><b>Fragment I</b><small>One ninth of the mirror of Tower III</small></span></button>'
           + '</div>'
           + (window.EclipseGlyphCard ? '<div class="rw-glyphbox"><div class="rw-label">A new glyph</div>' + window.EclipseGlyphCard.html('W') + '</div>' : '')
           + (get(KEYS.feather) === 'spent' ? '<div class="rw-label drw-label">The satchel gave</div><ul class="drw-spent"><li><img src="./assets/items/item_gilded_feather.png" alt=""><span><b>The Messenger\'s Gilded Feather</b>Its gold is on the glass now: three faces written with it.</span></li></ul>' : '')
@@ -1573,7 +1573,8 @@
           for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i) / 0.55 + 0.5; uv[i * 2 + 1] = pos.getY(i) / 0.55 + 0.5; }
           geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
           shard = new T.Mesh(geo, new T.MeshStandardMaterial({ map: shardTex, roughness: 0.1, metalness: 0.3, emissive: 0xffffff, emissiveMap: shardTex, emissiveIntensity: 0.35, side: T.DoubleSide }));
-          shard.position.z = 0.06; niche.add(shard);
+          // far enough off the plate of the niche that its tips never sink into it as it turns (±0.25 rad swings them ±0.07 back)
+          shard.position.z = 0.16; niche.add(shard);
           const edge = new T.LineLoop(new T.BufferGeometry().setFromPoints(shape.getPoints().map((v) => new T.Vector3(v.x, v.y, 0.002))), new T.LineBasicMaterial({ color: 0xf7dc8c, toneMapped: false }));
           shard.add(edge);
         }

@@ -76,7 +76,20 @@
   #modal-shadow-theatre .shadow-sketch { width: 60px; }
   #modal-shadow-theatre .shadow-slot { width: 30px; height: 36px; font-size: 1.05rem; }
 }
+@media (max-width: 520px) {
+  /* a compact header on the phone, like Stations 20 to 23: the title on one or two lines, the buttons clear of the corners */
+  #modal-shadow-theatre .chasm-header-bar { padding: 10px 40px 10px 36px; }
+  #modal-shadow-theatre .chasm-header-title-wrap { gap: 8px; min-width: 0; }
+  #modal-shadow-theatre .chasm-header-icon { font-size: 1.15rem; }
+  #modal-shadow-theatre .chasm-header-title { font-size: 0.95rem; }
+  #modal-shadow-theatre .chasm-header-subtitle { display: none; }
+  #modal-shadow-theatre .chasm-close-btn, #modal-shadow-theatre .ambience-toggle { width: 36px; height: 36px; }
+  #modal-shadow-theatre .ambience-toggle { margin-right: 8px; }
+}
 @media (prefers-reduced-motion: reduce) {
   #modal-shadow-theatre .shadow-chip, #modal-shadow-theatre .shadow-slot, #modal-shadow-theatre .shadow-lines li { transition: none; }
   #modal-shadow-theatre .shadow-tick.is-ok, #modal-shadow-theatre .shadow-slot.is-on, #modal-shadow-theatre #shadow-word-input.is-shake { animation: none; }
 }
+/* the reward's drawing keeps its own shape (the shared .rw-map svg rule makes plans square), and its card is as tall as what it holds */
+.shadow-reward .rw-map svg.shadow-rw-scenes { height: auto; aspect-ratio: 170 / 124; }
+.shadow-reward .rw-map { align-self: start; }

@@ -380,7 +380,7 @@
         if (!snd('linen_roll', { volume: 0.75 })) cue('paper', { dur: 1.6 });
         cue('whoosh', { dur: 2.2, v: 0.05 });
         if (!cue('reveal')) { if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }
-        feedback('The last flame takes. Above the stage the roll of linen turns by itself and the screen comes down, taut and pale.', 'ok');
+        feedback('The last flame takes: the stage stands as the engraving draws it.', 'ok');   // the subtitle tells of the linen, so the two never say it twice
         subtitle('With a dry whisper of cloth the linen unrolls by itself, and the three shadows spring onto it.', 4.6, 'act');
         react('wonder');
         aureliaDoes('nod');
@@ -1144,7 +1144,19 @@
           const geo = new T.ShapeGeometry(shape), pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
           for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i) / 0.3 + 0.5; uv[i * 2 + 1] = pos.getY(i) / 0.3 + 0.5; }
           geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
-          shard = new T.Mesh(geo, new T.MeshStandardMaterial({ map: shardTex, roughness: 0.1, metalness: 0.3, emissive: 0xffffff, emissiveMap: shardTex, emissiveIntensity: 0.25, side: T.DoubleSide }));
+          // the shard shows its own piece of the mirror's photograph, as the reward card and the mirror on the map do (as in Station 24);
+          // the drawn fountain stays as the fallback
+          let shardMap = shardTex;
+          try {
+            const ph = window.StageMirror && typeof window.StageMirror.photo === 'function' ? window.StageMirror.photo(5, false) : null;
+            if (ph && ph.href && ph.width && ph.height) {
+              for (let i = 0; i < pos.count; i++) { uv[i * 2] = (pos.getX(i) / sc + cx - ph.x) / ph.width; uv[i * 2 + 1] = 1 - (-pos.getY(i) / sc + cy - ph.y) / ph.height; }
+              geo.attributes.uv.needsUpdate = true;
+              shardMap = new T.TextureLoader().load(ph.href);
+              shardMap.encoding = T.sRGBEncoding;
+            }
+          } catch (e) { shardMap = shardTex; }
+          shard = new T.Mesh(geo, new T.MeshStandardMaterial({ map: shardMap, roughness: 0.1, metalness: 0.3, emissive: 0xffffff, emissiveMap: shardMap, emissiveIntensity: 0.4, side: T.DoubleSide }));
           shard.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(shape.getPoints().map((v) => new T.Vector3(v.x, v.y, 0.002))), new T.LineBasicMaterial({ color: 0xf7dc8c, toneMapped: false })));
           shard.position.set(0, 0.16, 0.02); shard.rotation.x = -1.2; shard.visible = false; box.add(shard);
           const cloth = solid(new T.PlaneGeometry(0.4, 0.26), paint({ color: 0x9a8a70, side: T.DoubleSide }), 0, 0.105, 0.0, box); cloth.rotation.x = -Math.PI / 2;
@@ -1675,7 +1687,7 @@
       function ghostHide() {
         GH.t0 = 0;
         if (GH.el) { GH.el.classList.remove('is-on'); GH.el.style.opacity = ''; }
-        if (GH.ring) GH.ring.classList.remove('is-on');
+        if (GH.ring) GH.ring.classList.remove('is-on', 'is-arrived');
       }
       // the first time, a ghost of the taper shows the motion once on the scene: it glides to a cold wick and waits there until the
       // lamp would take. It comes back twice at most while she has not done it herself, and never again once she has.
@@ -1701,6 +1713,7 @@
         GH.ring.style.transform = 'translate(' + a.x.toFixed(1) + 'px,' + a.y.toFixed(1) + 'px)';
         GH.ring.classList.add('is-on');
         GH.ring.classList.toggle('is-caught', hold >= 1 && !rm);
+        GH.ring.classList.toggle('is-arrived', u >= 1);   // the four words show once the ghost stands at the wick, so the taper never crosses them
         GH.fill.setAttribute('stroke-dashoffset', (100 * (1 - hold)).toFixed(1));
       }
       function stepTaper(dt, now) {
@@ -1875,10 +1888,10 @@
 
       // ---- The win ----
       let justWon = false, justSet = false, rewardTimer = 0;
-      const FRAG = { id: 'mirror_fragment_6', name: 'Fragment VI of the Mirror · The Shadow Theatre', category: 'Mirror Fragment', image: 'assets/items/item_mirror_fragment_6.jpg',
+      const FRAG = { id: 'mirror_fragment_6', name: 'Fragment VI of the Mirror · The Shadow Theatre', category: 'Mirror Fragment', image: 'assets/items/item_mirror_fragment_6.png',
         origin: 'The Shadow Theatre · Tower III · Station 25', summary: 'A shard of silvered glass with a fountain in it, and snow on its rim.',
         lore: 'It lay in the prompter’s box under a disc that only a vow could turn. Six of nine.' };
-      const DISC = { id: 'twin_disc', name: 'The Twin Disc', category: 'Relic', image: 'assets/items/item_twin_disc.jpg',
+      const DISC = { id: 'twin_disc', name: 'The Twin Disc', category: 'Relic', image: 'assets/items/item_twin_disc.png',
         origin: 'The Shadow Theatre · Tower III · Station 25', summary: 'A disc of bronze with twenty-four spokes and three small openings. On its back: “A. · Autumn 1970”.',
         lore: 'Hermes engraved the first disc for Aurelia. She cast this one in bronze, its twin, and pierced it where the lamps of the theatre burn.' };
       const reward = window.EclipseReward ? window.EclipseReward.create({
@@ -1921,11 +1934,11 @@
             + '<path d="M15 84 V36 H17 V30 H22 V36 H27 V30 H32 V36 H35 V84 Z" fill="#0c0604"/>'
             + '<circle cx="25" cy="' + my + '" r="11" fill="rgba(40,50,80,0.55)"/>'
             + '<text x="25" y="' + (my + 3.5) + '" text-anchor="middle" font-size="9" font-family="Cinzel, serif" fill="#ffe7a8" letter-spacing="2">' + sc.letters + '</text>'
-            + '<text x="25" y="100" text-anchor="middle" font-size="6.5" font-family="Cinzel, serif" fill="#a8987f">SCENE ' + sc.roman + '</text></g>';
+            + '<text x="25" y="100" text-anchor="middle" font-size="6.5" font-family="Cinzel, serif" fill="currentColor" opacity="0.72">SCENE ' + sc.roman + '</text></g>';
         };
-        return '<svg viewBox="0 0 170 124" style="width:100%;max-width:340px;display:block;margin:0 auto" role="img" aria-label="The three scenes of the play: A L above the tower, W A in its windows, Y S in its door. Together: ALWAYS.">'
+        return '<svg class="shadow-rw-scenes" viewBox="0 0 170 124" style="width:100%;max-width:340px;display:block;margin:0 auto" role="img" aria-label="The three scenes of the play: A L above the tower, W A in its windows, Y S in its door. Together: ALWAYS.">'
           + SCENES.map((sc, i) => panel(6 + i * 56, sc)).join('')
-          + '<text x="85" y="119" text-anchor="middle" font-size="10" font-family="Cinzel, serif" fill="#fde68a" letter-spacing="4">ALWAYS</text></svg>';
+          + '<text x="85" y="119" text-anchor="middle" font-size="10" font-family="Cinzel, serif" font-weight="700" fill="currentColor" letter-spacing="4">ALWAYS</text></svg>';
       }
       function showReward() {
         clearTimeout(rewardTimer);
@@ -1940,8 +1953,8 @@
           stats: [[rings + bells, 'bell rung too soon', 'bells rung too soon'], [words, 'word the linen did not take', 'words the linen did not take'], [notes, 'note from Aurelia', 'notes from Aurelia']],
           flawless: rings + bells + words === 0 && notes === 0 ? '✦ The stage set and the play played without a single bell ✦' : '',
           relics: [
-            { id: 'mirror_fragment_6', img: './assets/items/item_mirror_fragment_6.jpg', name: 'Fragment VI', desc: 'Six ninths of the mirror of Tower III', isNew: justWon },
-            { id: 'twin_disc', img: './assets/items/item_twin_disc.jpg', name: 'The Twin Disc', desc: 'Bronze, twenty-four spokes, three small openings', isNew: justWon }
+            { id: 'mirror_fragment_6', img: './assets/items/item_mirror_fragment_6.png', name: 'Fragment VI', desc: 'Six ninths of the mirror of Tower III', isNew: justWon },
+            { id: 'twin_disc', img: './assets/items/item_twin_disc.png', name: 'The Twin Disc', desc: 'Bronze, twenty-four spokes, three small openings', isNew: justWon }
           ],
           blocks: [
             { label: 'In the prompter’s box', lines: ['On a fold of old linen, a piece of mirror with a fountain in it, and snow on its rim.', 'Nothing in this tower looks like it.'] },

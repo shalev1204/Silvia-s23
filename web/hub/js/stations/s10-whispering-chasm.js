@@ -2401,6 +2401,9 @@
           get active() { return !!run; },
           start(shots, onEnd, opts) {
             if (hooks.reduced()) { if (onEnd) onEnd(); return false; }
+            // under the loading card of a Stage or Tower room (hub/js/game-loader.js) the film waits for the card to lift
+            const L = window.EclipseLoader;
+            if (L && L.holding()) { L.after(() => this.start(shots, onEnd, opts)); return true; }
             run = { shots, onEnd, fade: !!(opts && opts.fade), i: 0, t: 0 };
             box.hidden = false; stage.classList.add('is-cine');
             requestAnimationFrame(() => box.classList.add('is-on'));

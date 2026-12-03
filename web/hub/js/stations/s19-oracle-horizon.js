@@ -778,7 +778,7 @@
         const vowFails = num(KEYS.vowFails);
         const words = VOW.map((w, i) => '<span class="drw-word" style="--t:' + (3.9 + i * 0.28).toFixed(2) + 's">' + w + '</span>').join(' ');
         const gave = [];
-        if (get(KEYS.key)) gave.push(['item_servant_key.webp', "The Servant's Key", get(KEYS.key) === 'turned' ? 'It turned in the lock of the inner stair.' : 'Back on the old man’s ring.']);
+        if (get(KEYS.key)) gave.push(['item_servant_key.png', "The Servant's Key", get(KEYS.key) === 'turned' ? 'It turned in the lock of the inner stair.' : 'Back on the old man’s ring.']);
         if (get(KEYS.lamp) === 'lit') gave.push(['item_founders_lamp.png', "The Founders' Lamp", 'It burns on the last step of the inner stair.']);
         if (get(KEYS.coin) === 'set') gave.push(['item_servant_coin.png', "The Servant's Coin", 'Set in the Oracle’s door.']);
         if (get(KEYS.pebble) === 'given') gave.push(['item_tuning_pebble.png', 'The Tuning Pebble', 'Back in her hands.']);

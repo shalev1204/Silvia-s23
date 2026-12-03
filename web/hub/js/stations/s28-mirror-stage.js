@@ -88,8 +88,8 @@
 
       // the relics, with their cards for as long as the satchel does not know them yet
       const RELIC_FALLBACK = {
-        mirror_fragment_9: { id: 'mirror_fragment_9', name: 'Fragment IX of the Mirror · The Stage of the Mirror Speaker', category: 'Mirror Fragment', image: 'assets/items/item_mirror_fragment_9.jpg', origin: 'Tower III · The Stage', lore: 'The last piece of the mirror of Tower III, laid on the velvet by a woman in grey who was only ever in the glass. In it, a great door under the middle arch, open, with light inside.' },
-        meridian_dial: { id: 'meridian_dial', name: 'The Meridian Dial', category: 'Instrument of the Order', image: 'assets/items/item_meridian_dial.jpg', origin: 'Tower III · the crest of the great frame', lore: 'The brass sun on the crest of the great frame came loose in Aurelia’s hand. On its back, a little dial with one needle, set at 354°. It remembers a bearing, and waits to be held up somewhere it matters.' }
+        mirror_fragment_9: { id: 'mirror_fragment_9', name: 'Fragment IX of the Mirror · The Stage of the Mirror Speaker', category: 'Mirror Fragment', image: 'assets/items/item_mirror_fragment_9.png', origin: 'Tower III · The Stage', lore: 'The last piece of the mirror of Tower III, laid on the velvet by a woman in grey who was only ever in the glass. In it, a great door under the middle arch, open, with light inside.' },
+        meridian_dial: { id: 'meridian_dial', name: 'The Meridian Dial', category: 'Instrument of the Order', image: 'assets/items/item_meridian_dial.png', origin: 'Tower III · the crest of the great frame', lore: 'The brass sun on the crest of the great frame came loose in Aurelia’s hand. On its back, a little dial with one needle, set at 354°. It remembers a bearing, and waits to be held up somewhere it matters.' }
       };
       const relicItem = (id) => (typeof window.getRelicCard === 'function' && window.getRelicCard(id) ? { id } : RELIC_FALLBACK[id]);
 
@@ -402,7 +402,7 @@
         im.onerror = () => { photoAsked = false; };
         im.src = at.href;
       }
-      { const fr = modal.querySelector('.mstage-fragment'); if (fr) { fr.loading = 'lazy'; fr.src = './assets/items/item_mirror_fragment_9.jpg'; } }
+      { const fr = modal.querySelector('.mstage-fragment'); if (fr) { fr.loading = 'lazy'; fr.src = './assets/items/item_mirror_fragment_9.png'; } }
       const pieceButtons = [];
       if (el.pieces) {
         TRAY.forEach((pi) => {
@@ -674,8 +674,8 @@
           stats: [[misses, 'piece that slid back', 'pieces that slid back'], [arches, 'door counted by mistake', 'doors counted by mistake'], [notes, 'note from Hermes', 'notes from Hermes']].concat(mins ? [[mins, 'minute on the stage', 'minutes on the stage']] : []),
           flawless: misses === 0 && arches === 0 && notes === 0 ? '✦ Nine pieces, nine gaps, not one slid back ✦' : '',
           relics: [
-            { id: 'mirror_fragment_9', img: './assets/items/item_mirror_fragment_9.jpg', name: 'Fragment IX', desc: 'The last ninth of the mirror of Tower III', isNew: justWon },
-            { id: 'meridian_dial', img: './assets/items/item_meridian_dial.jpg', name: 'The Meridian Dial', desc: 'From the crest of the frame · its needle at 354°', isNew: justWon }
+            { id: 'mirror_fragment_9', img: './assets/items/item_mirror_fragment_9.png', name: 'Fragment IX', desc: 'The last ninth of the mirror of Tower III', isNew: justWon },
+            { id: 'meridian_dial', img: './assets/items/item_meridian_dial.png', name: 'The Meridian Dial', desc: 'From the crest of the frame · its needle at 354°', isNew: justWon }
           ],
           blocks: [
             { label: 'In the glass', lines: ['A great house in the snow, at night, its middle door open and full of light.', 'Far behind it, on a mountain road, a small light, climbing.'] },

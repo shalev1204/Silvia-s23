@@ -26,6 +26,8 @@
     .corner-tr { top: 8px; right: 8px; border-left: none; border-bottom: none; }
     .corner-bl { bottom: 8px; left: 8px; border-right: none; border-top: none; }
     .corner-br { bottom: 8px; right: 8px; border-left: none; border-top: none; }
+    /* the game windows keep no corner brackets (the Operator, 2-12) */
+    .chasm-modal-backdrop .map-frame-corner { display: none !important; }
 
     .map-canvas-wrap {
       width: 100%;

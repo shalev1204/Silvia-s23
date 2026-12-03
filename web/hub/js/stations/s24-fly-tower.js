@@ -42,12 +42,12 @@
 
       const FRAG = {
         id: 'mirror_fragment_5', name: 'Fragment V of the Mirror · The Fly Tower', category: 'Mirror Fragment',
-        image: 'assets/items/item_mirror_fragment_5.jpg', origin: 'The Fly Tower · Tower III · Station 24',
+        image: 'assets/items/item_mirror_fragment_5.png', origin: 'The Fly Tower · Tower III · Station 24',
         lore: 'It lay in the sill under the iron curtain, wrapped in grey velvet: a stair of white stone, and a lamp above it. Five of nine.'
       };
       const BOB = {
         id: 'brass_plumb_bob', name: 'The Brass Plumb-Bob', category: 'Instrument of the Order',
-        image: 'assets/items/item_brass_plumb_bob.jpg', origin: 'The clinometer of the Fly Tower · Tower III · Station 24',
+        image: 'assets/items/item_brass_plumb_bob.png', origin: 'The clinometer of the Fly Tower · Tower III · Station 24',
         lore: 'It hung from the star of the clinometer and found the true vertical while the knives worked above. Hermes unhooked it: a tower that has lost its line will need one.'
       };
 
@@ -497,7 +497,7 @@
         const sack = (x, t) => '<g class="fly-rw-item" style="--t:' + t + 's"><path d="M' + (x - 13) + ' 70 q0 -24 13 -26 q13 2 13 26 z" fill="#c8b283" stroke="#5a4020" stroke-width="1.2"/><text x="' + x + '" y="64" text-anchor="middle" font-size="9" font-family="Cinzel, serif" fill="#3a2410">III</text></g>';
         const ingot = (x, t) => '<g class="fly-rw-item" style="--t:' + t + 's"><path d="M' + (x - 16) + ' 70 l4 -14 h24 l4 14 z" fill="#4a4c54" stroke="#9aa0aa" stroke-width="1.2"/><text x="' + x + '" y="67" text-anchor="middle" font-size="9" font-family="Cinzel, serif" fill="#e8e6e0">V</text></g>';
         const glyph = window.EclipseGlyphCard && window.EclipseGlyphCard.html ? window.EclipseGlyphCard.html('Y') : '';
-        return '<svg viewBox="0 0 172 104" style="width:100%;max-width:340px;display:block;margin:0 auto" role="img" aria-label="The plumb-bob on its mark, and the west cradle loaded with three sandbags and one iron ingot: the weight of the curtain">'
+        return '<svg class="fly-rw-balance" viewBox="0 0 172 104" style="width:100%;max-width:340px;display:block;margin:0 auto" role="img" aria-label="The plumb-bob on its mark, and the west cradle loaded with three sandbags and one iron ingot: the weight of the curtain">'
           + '<text x="86" y="14" text-anchor="middle" font-size="7" fill="#6a4a1c" font-family="Cinzel, serif" letter-spacing="0.8">THE WEST CRADLE, IN BALANCE</text>'
           + '<rect x="14" y="24" width="144" height="52" rx="3" fill="none" stroke="#a8803a" stroke-width="2"/>'
           + sack(36, 1.2) + sack(66, 1.4) + sack(96, 1.6) + ingot(128, 1.8)
@@ -521,8 +521,8 @@
           stats: [[bites + overs, 'slip', 'slips'], [falls, 'curtain that fell', 'curtains that fell'], [notes, 'note from Aurelia', 'notes from Aurelia'], [clock(num(KEYS.time)), calmMode() ? 'on the stage' : 'under the knives', calmMode() ? 'on the stage' : 'under the knives']],
           flawless: bites + overs + falls + notes === 0 ? '✦ The balance and the weight at the first try ✦' : '',
           relics: [
-            { id: 'mirror_fragment_5', img: './assets/items/item_mirror_fragment_5.jpg', name: 'Fragment V', desc: 'Five ninths of the mirror of Tower III', isNew: justWon },
-            { id: 'brass_plumb_bob', img: './assets/items/item_brass_plumb_bob.jpg', name: 'The Brass Plumb-Bob', desc: 'A true vertical, kept for later', isNew: justWon }
+            { id: 'mirror_fragment_5', img: './assets/items/item_mirror_fragment_5.png', name: 'Fragment V', desc: 'Five ninths of the mirror of Tower III', isNew: justWon },
+            { id: 'brass_plumb_bob', img: './assets/items/item_brass_plumb_bob.png', name: 'The Brass Plumb-Bob', desc: 'A true vertical, kept for later', isNew: justWon }
           ],
           blocks: [
             { label: 'In the sill, under the curtain', lines: ['Wrapped in grey velvet, a piece of mirror with a stair of white stone in it, and a lamp above the stair.', 'Five of nine.'] },
@@ -1610,7 +1610,7 @@
           let text = '';
           if (hv.kind === 'wheel') text = '⟳ Drag round to turn the wheel';
           else if (hv.kind === 'line') text = hv.dir < 0 ? '⟲ Press and hold to haul back' : 'Press and hold to haul on ⟳';
-          else { const w = W.weights[hv.i]; text = w.slot >= 0 ? '↶ Take this ' + (w.kind === 's' ? 'sandbag' : 'ingot') + ' out' : w.hung ? 'Press and hold to haul it home' : (w.kind === 's' ? 'Sandbag · III' : 'Iron ingot · V') + ' · press and hold to haul it up'; }
+          else { const w = W.weights[hv.i]; text = w.slot >= 0 ? '↶ Take this ' + (w.kind === 's' ? 'sandbag' : 'ingot') + ' out' : w.hung ? 'Press and hold to haul it home' : '↑ Press and hold to haul it up'; }
           view.aim = { text, x: e.clientX - r.left + c.offsetLeft, y: e.clientY - r.top + c.offsetTop };
         }
         c.addEventListener('pointerdown', (e) => {

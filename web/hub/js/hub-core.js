@@ -8197,7 +8197,7 @@
           id: "servant_spectacles",
           name: "The Servant's Spectacles",
           category: "Road Gift",
-          image: "assets/items/item_servant_spectacles.jpg",
+          image: "assets/items/item_servant_spectacles.png",
           origin: "The Gates of Tower II · the farewell",
           summary: "Round wire spectacles with a bent bridge. The left lens is cracked clean across, and shows every light twice.",
           lore: "Found on the bare stone of the burning atrium, given back at the well, and given away at the gates. “In a theatre, surveyor, look twice at everything.”"
@@ -8206,7 +8206,7 @@
           id: "servant_key",
           name: "The Servant's Key",
           category: "Order Relic",
-          image: "assets/items/item_servant_key.webp",
+          image: "assets/items/item_servant_key.png",
           origin: "The Well of the Atrium · Tower II",
           summary: "A heavy bronze key whose bow holds the founders' grid: five squares by five.",
           lore: "The Servant pressed it, still warm, into Hermes's hand. It opens the inner stair down to the Oracle."
@@ -8278,7 +8278,7 @@
           id: "mirror_fragment_1",
           name: "Fragment I of the Mirror · The Gate of Masks",
           category: "Mirror Fragment",
-          image: "assets/items/item_mirror_fragment_1.jpg",
+          image: "assets/items/item_mirror_fragment_1.png",
           origin: "Behind the wall of masks · Tower III · Station 20",
           summary: "A shard of silvered glass with a half-lit face scratched into its back.",
           lore: "Hidden behind the wall of masks, for the one who named the true mask. Its edge is clean: someone looks after it. One of nine."
@@ -8287,7 +8287,7 @@
           id: "mirror_fragment_2",
           name: "Fragment II of the Mirror · The Camera Obscura",
           category: "Mirror Fragment",
-          image: "assets/items/item_mirror_fragment_2.jpg",
+          image: "assets/items/item_mirror_fragment_2.png",
           origin: "The dark room · Tower III · Station 21",
           summary: "A shard of silvered glass that holds the outline of a city of small towers.",
           lore: "The city that fell on the dark wall of the Camera Obscura is still faintly in the glass, like a candle flame left on the eye."
@@ -8296,7 +8296,7 @@
           id: "mirror_fragment_3",
           name: "Fragment III of the Mirror · The Whispering Gallery",
           category: "Mirror Fragment",
-          image: "assets/items/item_mirror_fragment_3.jpg",
+          image: "assets/items/item_mirror_fragment_3.png",
           origin: "The Whispering Gallery · Tower III · Station 22",
           summary: "A shard of silvered glass etched with a wave that comes back on itself.",
           lore: "It answered the tune played backwards. The gallery gives back every word; the mirror, every face. Three of nine."
@@ -8305,7 +8305,7 @@
           id: "mirror_fragment_4",
           name: "Fragment IV of the Mirror · The Automaton Orchestra",
           category: "Mirror Fragment",
-          image: "assets/items/item_mirror_fragment_4.jpg",
+          image: "assets/items/item_mirror_fragment_4.png",
           origin: "The Automaton Orchestra · Tower III · Station 23",
           summary: "A shard of silvered glass with a winged horse in it, in bronze, rearing.",
           lore: "When the orchestra had played the song in the mirror, the drum turned once more by itself and a drawer opened in its end. It lay inside, beside a note sealed with ash. Four of nine."
@@ -8314,7 +8314,7 @@
           id: "lutenist_key",
           name: "The Lutenist’s Key",
           category: "Clockwork",
-          image: "assets/items/item_lutenist_key.jpg",
+          image: "assets/items/item_lutenist_key.png",
           origin: "The Automaton Orchestra · Tower III · Station 23",
           summary: "The brass winding key of the clockwork players, with a lute on its bow.",
           lore: "It lay under the lutenist’s stool, dropped long ago. Aurelia says the Order’s machines all wind from the same gear. She closed Hermes’s hand round it: keep it, we will need it higher up."
@@ -8323,7 +8323,7 @@
           id: "mirror_fragment_5",
           name: "Fragment V of the Mirror · The Fly Tower",
           category: "Mirror Fragment",
-          image: "assets/items/item_mirror_fragment_5.jpg",
+          image: "assets/items/item_mirror_fragment_5.png",
           origin: "The Fly Tower · Tower III · Station 24",
           summary: "A tall shard of silvered glass with a stair of white stone in it, and a lamp above the stair.",
           lore: "It lay in a slot of the sill under the iron curtain, wrapped in grey velvet, and the slot opened only when the curtain rose. Five of nine."
@@ -8332,7 +8332,7 @@
           id: "brass_plumb_bob",
           name: "The Brass Plumb-Bob",
           category: "Instrument of the Order",
-          image: "assets/items/item_brass_plumb_bob.jpg",
+          image: "assets/items/item_brass_plumb_bob.png",
           origin: "The clinometer of the Fly Tower · Tower III · Station 24",
           summary: "A heavy brass bob on a waxed line, turned like a spinning top, with the eclipse of the Order engraved on its belly.",
           lore: "It hung from the star of the clinometer and found the true vertical while the knives worked above. Hermes unhooked it when the curtain had risen: a tower that has lost its line will need one."
@@ -8341,7 +8341,7 @@
           id: "mirror_fragment_8",
           name: "Fragment VIII of the Mirror · The Kaleidoscope Lantern",
           category: "Mirror Fragment",
-          image: "assets/items/item_mirror_fragment_8.jpg",
+          image: "assets/items/item_mirror_fragment_8.png",
           origin: "The Kaleidoscope Lantern · Tower III · Station 27",
           summary: "A shard of old silvered glass. In it, a lamp-post with two globes, in falling snow.",
           lore: "It lay in a little drawer in the base of the Kaleidoscope Lantern, which opened when the passage dial took its word. The lantern had kept it since 1970. Eight of nine."
@@ -8350,7 +8350,7 @@
           id: "aurelia_iron_pin",
           name: "Aurelia’s Iron Pin",
           category: "Order Relic",
-          image: "assets/items/item_aurelia_iron_pin.jpg",
+          image: "assets/items/item_aurelia_iron_pin.png",
           origin: "The gear train of the Kaleidoscope Lantern · Tower III · Station 27",
           summary: "A hand-forged iron pin with a ring for a head, a little bent, grey with the dust of fifty-six years.",
           lore: "In 1970 Aurelia dropped it into the gear train of the lantern so that no stranger could turn the glass. Hermes saw it there in 1998 and left it. Silvia freed it, and Aurelia put it into Hermes’s hand without a word."
@@ -8359,7 +8359,7 @@
           id: "mirror_fragment_9",
           name: "Fragment IX of the Mirror · The Stage of the Mirror Speaker",
           category: "Mirror Fragment",
-          image: "assets/items/item_mirror_fragment_9.jpg",
+          image: "assets/items/item_mirror_fragment_9.png",
           origin: "The Stage of the Mirror Speaker · Tower III · Station 28",
           summary: "The last ninth of the mirror of Tower III: a great door under the middle arch, open, with light inside.",
           lore: "When the eight pieces were in the frame, a woman in grey who was only ever in the side mirror bent down, and when she stood up a ninth piece lay on the velvet. Silvia laid it last. Nine of nine: the mirror is whole."
@@ -8368,7 +8368,7 @@
           id: "meridian_dial",
           name: "The Meridian Dial",
           category: "Instrument of the Order",
-          image: "assets/items/item_meridian_dial.jpg",
+          image: "assets/items/item_meridian_dial.png",
           origin: "The crest of the great frame · Tower III · Station 28",
           summary: "The brass sun from the crest of the mirror frame. On its back, a small dial with a single needle, set at 354°.",
           lore: "When the glass spoke, the brass sun on the crest of the frame turned and came loose in Aurelia’s hand. On its back, a dial with one needle, almost due north. It remembers a bearing, and waits to be held up somewhere it matters."
@@ -8377,7 +8377,7 @@
           id: "mirror_fragment_6",
           name: "Fragment VI of the Mirror · The Shadow Theatre",
           category: "Mirror Fragment",
-          image: "assets/items/item_mirror_fragment_6.jpg",
+          image: "assets/items/item_mirror_fragment_6.png",
           origin: "The Shadow Theatre · Tower III · Station 25",
           summary: "A long shard of silvered glass with a fountain in it, and snow on its rim.",
           lore: "It lay in the prompter's box on a fold of old linen, under a bronze disc that turned only when the shadows of the play had spoken their word. Six of nine."
@@ -8386,7 +8386,7 @@
           id: "twin_disc",
           name: "The Twin Disc",
           category: "Relic",
-          image: "assets/items/item_twin_disc.jpg",
+          image: "assets/items/item_twin_disc.png",
           origin: "The prompter's box of the Shadow Theatre · Tower III · Station 25",
           summary: "A disc of bronze with twenty-four spokes and three small openings. On its back, scratched small: “A. · Autumn 1970”.",
           lore: "Hermes engraved the first disc by hand for Aurelia in 1970. She cast this one in bronze, its twin, and pierced it where the lamps of the little theatre burn. She never told him."
@@ -8395,7 +8395,7 @@
           id: "mirror_fragment_7",
           name: "Fragment VII of the Mirror · The Hall of Mirrors",
           category: "Mirror Fragment",
-          image: "assets/items/item_mirror_fragment_7.jpg",
+          image: "assets/items/item_mirror_fragment_7.png",
           origin: "The Hall of Mirrors · Tower III · Station 26",
           summary: "A shard of silvered glass with a roof of green copper in it, under snow.",
           lore: "It stood on a stone pedestal in the inner chamber, twenty paces from the West gate, in front of a mirror that had nobody in it. Seven of nine."
@@ -8404,7 +8404,7 @@
           id: "feather_twin",
           name: "The Twin of the Golden Feather",
           category: "Relic",
-          image: "assets/items/item_feather_twin.jpg",
+          image: "assets/items/item_feather_twin.png",
           origin: "The threshold of the inner chamber · Station 26",
           summary: "A golden feather, the twin of the one in the satchel since the first day.",
           lore: "It lay across the threshold of the chamber, where the man in the glass had walked ahead of Hermes without ever turning round."
@@ -8413,7 +8413,7 @@
           id: "chart_case",
           name: "The Chart Case",
           category: "Order Relic",
-          image: "assets/items/item_chart_case.jpg",
+          image: "assets/items/item_chart_case.png",
           origin: "The chart shelf of the Alpine Observatory · Tower I · Station 29",
           summary: "A cylindrical case of tin with brass caps and a leather strap, scorched along one side.",
           lore: "Aurelia carried it out of the fire in 1971, with the charts of the Order inside. It stood in the shelf behind the burning-glass for fifty-five years, until Silvia carried one thread of starlight across the dome to open it."
@@ -8422,7 +8422,7 @@
           id: "vow_chart",
           name: "The Vow Chart",
           category: "Chart of the Order",
-          image: "assets/items/item_vow_chart.jpg",
+          image: "assets/items/item_vow_chart.png",
           origin: "The chart room · Tower I · Station 30",
           summary: "A round star chart on vellum, burnt into eight pieces and mended on the light table.",
           lore: "The star chart Aurelia carried out of the fire in 1971: the sky of the night of 23 September 1970. In the margin, in her hand: “II looks to us at 41°. He never checks my sums. A.”"

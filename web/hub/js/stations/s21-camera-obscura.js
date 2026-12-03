@@ -816,7 +816,7 @@
           stats: [[seen, 'change seen on the wall', 'changes seen on the wall'], [misses, 'place that hid nobody', 'places that hid nobody'], [notes, 'note from Hermes', 'notes from Hermes']],
           flawless: misses === 0 && notes === 0 ? '✦ Straight to the smoke, not one wrong place ✦' : '',
           glyph: 'N',
-          relics: [{ id: 'mirror_fragment_2', img: './assets/items/item_mirror_fragment_2.jpg', name: 'Fragment II', desc: 'Two ninths of the mirror of Tower III', isNew: justWon }],
+          relics: [{ id: 'mirror_fragment_2', img: './assets/items/item_mirror_fragment_2.png', name: 'Fragment II', desc: 'Two ninths of the mirror of Tower III', isNew: justWon }],
           blocks: [
             { label: 'Under the narrow house', lines: ['A fire still warm in the cellar, and on the hearth, wrapped in a sooty cloth, a piece of mirror the size of a hand.', 'In it, a window with a candle, and no window in this city has a candle like it.'] },
             { label: 'In the dark glass', lines: ['A woman in a grey gown tilts her head, and draws her straight line in the air.'] }

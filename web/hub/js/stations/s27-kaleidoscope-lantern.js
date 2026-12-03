@@ -363,13 +363,13 @@
       let justWon = false, rewardTimer = 0;
       const FRAG = {
         id: 'mirror_fragment_8', name: 'Fragment VIII of the Mirror · The Kaleidoscope Lantern', category: 'Mirror Fragment',
-        image: 'assets/items/item_mirror_fragment_8.jpg', origin: 'The Kaleidoscope Lantern · Tower III · Station 27',
+        image: 'assets/items/item_mirror_fragment_8.png', origin: 'The Kaleidoscope Lantern · Tower III · Station 27',
         summary: 'A shard of old silvered glass. In it, a lamp-post with two globes, in falling snow.',
         lore: 'It lay in a little drawer in the base of the Kaleidoscope Lantern, which opened when the passage dial took its word. The lantern had held its secret since 1970.'
       };
       const PIN = {
         id: 'aurelia_iron_pin', name: 'Aurelia’s Iron Pin', category: 'Order Relic',
-        image: 'assets/items/item_aurelia_iron_pin.jpg', origin: 'The Kaleidoscope Lantern · Tower III · Station 27',
+        image: 'assets/items/item_aurelia_iron_pin.png', origin: 'The Kaleidoscope Lantern · Tower III · Station 27',
         summary: 'A hand-forged iron pin with a ring for a head, a little bent, grey with the dust of fifty-six years.',
         lore: 'In 1970 Aurelia dropped it into the gear train of the lantern so that no stranger could turn the glass. Hermes saw it there in 1998 and left it. Silvia freed it.'
       };
@@ -412,8 +412,8 @@
           stats: [[pinF + arches, 'arch that stayed dark', 'arches that stayed dark'], [words, 'word the dial refused', 'words the dial refused'], [notes, 'note from Aurelia', 'notes from Aurelia']],
           flawless: pinF === 0 && arches === 0 && words === 0 && notes === 0 ? '✦ The northern angle found at the first try ✦' : '',
           relics: [
-            { id: 'mirror_fragment_8', img: './assets/items/item_mirror_fragment_8.jpg', name: 'Fragment VIII', desc: 'Eight ninths of the mirror of Tower III', isNew: justWon },
-            { id: 'aurelia_iron_pin', img: './assets/items/item_aurelia_iron_pin.jpg', name: 'Aurelia’s Iron Pin', desc: 'Kept since 1970 in the teeth of the lantern', isNew: justWon }
+            { id: 'mirror_fragment_8', img: './assets/items/item_mirror_fragment_8.png', name: 'Fragment VIII', desc: 'Eight ninths of the mirror of Tower III', isNew: justWon },
+            { id: 'aurelia_iron_pin', img: './assets/items/item_aurelia_iron_pin.png', name: 'Aurelia’s Iron Pin', desc: 'Kept since 1970 in the teeth of the lantern', isNew: justWon }
           ],
           blocks,
           next: 'Next · Hermes on the Field Wire', stay: 'Stay on the terrace'
@@ -2293,7 +2293,7 @@
         how0.appendChild(p);
       }
       const fragImg = modal.querySelector('img.lantern-fragment');
-      if (fragImg) fragImg.src = './assets/items/item_mirror_fragment_8.jpg';
+      if (fragImg) fragImg.src = './assets/items/item_mirror_fragment_8.png';
       const hb = $('btn-lantern-howto-back'), hn = $('btn-lantern-howto-next'), hs = $('btn-lantern-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
       if (hn) hn.addEventListener('click', () => { if (howtoPage >= 3) hideHowto(); else showHowto(howtoPage + 1); });

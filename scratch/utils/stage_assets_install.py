@@ -9,6 +9,10 @@
  · mirror/glimpse_N.jpg          -> web/assets/stage/glimpse_N.webp: fragment N's own close-up, shown by that fragment in the
    map while the mirror is broken, and the source of its relic picture.
  · objects/<id>.jpg              -> web/assets/items/item_<id>.jpg, and every "item_<id>.svg" in web/hub/js becomes ".jpg".
+ · objects_png/<id>.png          -> web/assets/items/item_<id>.png (the same object cut out on transparency, as the Desert's
+   satchel is, 02-12-2026); it wins over the .jpg, and every "item_<id>.svg/.jpg/.webp" in web/hub/js becomes ".png".
+   The nine fragments are cut on transparency too (item_mirror_fragment_N.png).
+  python3 scratch/utils/stage_assets_install.py --satchel  only the satchel: the nine fragments and the objects
 The placing of the photo in the glass (PHOTO) is the same in web/assets/js/stage-mirror.js: change both together."""
 import json, os, re, shutil, subprocess, sys
 from PIL import Image, ImageDraw, ImageFilter
@@ -63,7 +67,8 @@ def glimpse_place(points):
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     return (cx - side / 2, cy - side / 2, side, side)
 OBJECTS = {"lutenist_key": "lutenist_key", "brass_plumb_bob": "brass_plumb_bob", "twin_disc": "twin_disc", "feather_twin": "feather_twin",
-           "aurelia_iron_pin": "aurelia_iron_pin", "meridian_dial_front": "meridian_dial", "watch_page": "watch_page", "servant_spectacles": "servant_spectacles"}
+           "aurelia_iron_pin": "aurelia_iron_pin", "meridian_dial_front": "meridian_dial", "watch_page": "watch_page", "servant_spectacles": "servant_spectacles",
+           "chart_case": "chart_case", "servant_key": "servant_key", "vow_chart": "vow_chart"}
 check_only = "--check" in sys.argv
 
 
@@ -123,24 +128,35 @@ def install_mirror():
         d.line(local + [local[0]], fill=(20, 16, 30, 150), width=15, joint="curve")
         d.line(local + [local[0]], fill=(236, 240, 250, 235), width=6, joint="curve")
         piece = Image.alpha_composite(piece.convert("RGBA"), edge).convert("RGB")
-        canvas = Image.new("RGB", (1024, 1024), (0, 0, 0))
+        # on transparency, like every relic of the satchel: the glass, and round it a faint cool glow that fades to nothing
         ox, oy = (1024 - size[0]) // 2, (1024 - size[1]) // 2
         glow = Image.new("L", (1024, 1024), 0)
         glow.paste(mask, (ox, oy))
-        halo = Image.merge("RGB", [glow.filter(ImageFilter.GaussianBlur(26)).point(lambda v, c=c: int(v * c)) for c in (0.30, 0.34, 0.46)])
-        canvas = Image.composite(halo, canvas, glow.filter(ImageFilter.GaussianBlur(26)).point(lambda v: 255 if v > 0 else 0))
-        canvas.paste(piece, (ox, oy), mask)
-        out = os.path.join(ITEMS, "item_mirror_fragment_%d.jpg" % (i + 1))
-        canvas.save(out, "JPEG", quality=88)
+        canvas = Image.new("RGBA", (1024, 1024), (196, 214, 240, 0))
+        canvas.putalpha(glow.filter(ImageFilter.GaussianBlur(22)).point(lambda v: int(v * 0.42)))
+        glass = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+        glass.paste(piece.convert("RGBA"), (ox, oy), mask)
+        canvas = Image.alpha_composite(canvas, glass)
+        out = os.path.join(ITEMS, "item_mirror_fragment_%d.png" % (i + 1))
+        canvas.save(out, "PNG", optimize=True)
         done.append("mirror_fragment_%d" % (i + 1))
-    print("✓ mirror: %d relic pictures (item_mirror_fragment_N.jpg), %d of them from their own close-up (assets/stage/glimpse_N.webp)" % (len(done), close))
+    print("✓ mirror: %d relic pictures (item_mirror_fragment_N.png), %d of them from their own close-up (assets/stage/glimpse_N.webp)" % (len(done), close))
     return done
 
 
 def install_objects():
     done = []
     for name, rid in OBJECTS.items():
+        png = os.path.join(SRC, "objects_png", name + ".png")
         src = os.path.join(SRC, "objects", name + ".jpg")
+        if os.path.exists(png):
+            if check_only:
+                print("✓ object: %s.png is there" % name); continue
+            im = Image.open(png)
+            if im.mode != "RGBA":
+                print("· object: objects_png/%s.png has no transparency, left out" % name); continue
+            shutil.copyfile(png, os.path.join(ITEMS, "item_%s.png" % rid))
+            done.append(rid); continue
         if not os.path.exists(src):
             print("· object: objects/%s.jpg has not arrived" % name); continue
         if check_only:
@@ -153,7 +169,8 @@ def install_objects():
 
 
 def repoint(ids):
-    """Every 'item_<id>.svg' in the Hub's scripts becomes '.jpg' (the drawing stays on disk, unused)."""
+    """Every 'item_<id>.svg' (or .jpg/.webp) in the Hub's scripts points at the picture installed for it: the transparent .png when
+    there is one, else the .jpg (the old files stay on disk, unused)."""
     n = 0
     for base, _, files in os.walk(os.path.join(WEB, "hub/js")):
         for f in files:
@@ -163,7 +180,10 @@ def repoint(ids):
             s = open(p, encoding="utf-8").read()
             t = s
             for rid in ids:
-                t = t.replace("item_%s.svg" % rid, "item_%s.jpg" % rid)
+                ext = "png" if os.path.exists(os.path.join(ITEMS, "item_%s.png" % rid)) else "jpg"
+                for old in ("svg", "jpg", "webp", "png"):
+                    if old != ext:
+                        t = t.replace("item_%s.%s" % (rid, old), "item_%s.%s" % (rid, ext))
             if t != s:
                 open(p, "w", encoding="utf-8").write(t); n += 1
     if ids:
@@ -269,7 +289,11 @@ def install_scenes():
         print("✓ scene: assets/stage/aurelia_note.webp, %d KB, %dx%d" % (os.path.getsize(dst) // 1024, im.width, im.height))
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--satchel" in sys.argv:
+    ids = install_mirror() + install_objects()
+    if not check_only:
+        repoint(ids)
+elif __name__ == "__main__":
     install_scenes()
     install_pictures()
     install_audio()

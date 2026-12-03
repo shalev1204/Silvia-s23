@@ -7784,7 +7784,7 @@ def test_orchestra_gesture(browser):
     check(bool(c) and c["hint"] and js("!!document.querySelector('#orchestra-crank .orch-crank-ghost')"),
           "the first time, a ghost hand turns the wheel once and an arrow of light stays round it", str(c)[:200])
     check("crank" in js("document.querySelector('#orchestra3d-howto .chasm3d-howto-page[data-page=\"1\"]').textContent"), "the How to play names the crank")
-    check(js("document.querySelector('#modal-automaton-orchestra .orchestra-fragment').getAttribute('src')").endswith("item_mirror_fragment_4.jpg"),
+    check(js("document.querySelector('#modal-automaton-orchestra .orchestra-fragment').getAttribute('src')").endswith("item_mirror_fragment_4.png"),
           "the fragment at the end is the photograph")
 
     # backward: the pawl holds, and the drum does not play the answer for her
@@ -7903,7 +7903,7 @@ def test_mirror_stage_gesture(browser):
     js("window.STAGE_OPENERS[48]()")
     check(until(M + ".world().gl && " + M + ".world().photo", 15000) and js(M + ".world().onTray") == 8,
           "the eight pieces on the velvet are cut from the photograph of the Living Mirror, each in the shape of its own shard", str(js(M + ".world()"))[:200])
-    check(js("document.querySelector('#modal-mirror-stage .mstage-fragment').getAttribute('src')").endswith("item_mirror_fragment_9.jpg")
+    check(js("document.querySelector('#modal-mirror-stage .mstage-fragment').getAttribute('src')").endswith("item_mirror_fragment_9.png")
           and js("[...document.querySelectorAll('#mstage-pieces img')].every((i) => i.dataset.photo === '1')"),
           "the panel shows the same glimpses, and Fragment IX of the victory card is its photograph")
     check(not away() and get("order_mirror_stage_gesture_seen") is None, "the room opens with its side panel, and the gesture not yet done")
@@ -8460,7 +8460,7 @@ def test_kaleidoscope_lantern_gesture(browser):
     check(wait_for(lambda: js("getComputedStyle(document.getElementById('modal-kaleidoscope-lantern')).display") != "none" and js("!!document.getElementById('btn-lantern-eye')")),
           "the gallery opens with a way to look through the lantern")
     page.wait_for_timeout(3600)   # the curtain of the Stage Path covers the room for its first three seconds
-    check(js("document.querySelector('img.lantern-fragment').getAttribute('src')") == "./assets/items/item_mirror_fragment_8.jpg", "the fragment at the end is its photograph")
+    check(js("document.querySelector('img.lantern-fragment').getAttribute('src')") == "./assets/items/item_mirror_fragment_8.png", "the fragment at the end is its photograph")
     check("Look through the lantern" in js("document.querySelector('#lantern3d-howto .chasm3d-howto-page[data-page=\"0\"]').textContent"), "the How to play has its line about the eye-piece")
     b = page.locator("#btn-lantern-eye").bounding_box()
     check(b["height"] >= 44 and js("document.getElementById('btn-lantern-eye').classList.contains('is-call')") and not eye()["open"],

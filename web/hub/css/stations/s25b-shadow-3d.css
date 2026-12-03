@@ -105,8 +105,9 @@
   content: ''; position: absolute; left: -17px; top: -36px; width: 34px; height: 64px; border-radius: 17px; border: 1.5px dashed rgba(253, 230, 138, 0.75);
 }
 #modal-shadow-theatre .shadow-wick.is-ghost .sw-track { stroke-dasharray: 3 4; }
+#modal-shadow-theatre .shadow-wick.is-ghost.is-arrived span { opacity: 1; }
 #modal-shadow-theatre .shadow-wick.is-ghost span {
-  position: absolute; left: 0; top: 46px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border-radius: 9px;
+  position: absolute; left: 0; top: 54px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border-radius: 9px; opacity: 0; transition: opacity 0.25s ease;
   font-family: 'Cinzel', Georgia, serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; color: #fde68a;
   background: rgba(10, 7, 9, 0.84); border: 1px solid rgba(253, 230, 138, 0.55); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
 }

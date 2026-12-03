@@ -29,29 +29,19 @@ S .chasm-workbench-window {
   border: 1.5px solid var(--st-silver);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.95), 0 0 0 4px rgba(26, 6, 9, 0.96), 0 0 0 5px rgba(201, 206, 216, 0.3), 0 0 48px rgba(122, 31, 51, 0.45);
 }
-/* the corner brackets: silver, with a small lozenge where the two arms meet */
-S .map-frame-corner { border-color: var(--st-silver) !important; z-index: 7; }
-S .map-frame-corner::after {
-  content: ''; position: absolute; width: 7px; height: 7px; background: var(--st-silver-hi); transform: rotate(45deg);
-  box-shadow: 0 0 6px rgba(238, 241, 246, 0.6);
-}
-S .map-frame-corner.corner-tl::after { left: -5px; top: -5px; }
-S .map-frame-corner.corner-tr::after { right: -5px; top: -5px; }
-S .map-frame-corner.corner-bl::after { left: -5px; bottom: -5px; }
-S .map-frame-corner.corner-br::after { right: -5px; bottom: -5px; }
-/* the header: velvet, a silver fillet, and a scalloped valance hanging under it */
+/* no corner brackets in the Stage rooms (the Operator, 2-12) */
+S .map-frame-corner { display: none !important; }
+/* the header: velvet, joined to the scene with no line between them (the scalloped valance read as a broken dashed line:
+   the Operator, 2-12) */
 S .chasm-header-bar {
   position: relative;
   background: linear-gradient(180deg, #52121f 0%, #3b0d16 55%, #2a0810 100%);
-  border-bottom: 1px solid rgba(201, 206, 216, 0.6);
+  border-bottom: 0 !important;
   box-shadow: inset 0 1px 0 rgba(238, 241, 246, 0.12);
 }
-S .chasm-header-bar::before {   /* the valance: a row of velvet scallops, each edged in silver, hanging over the top of the scene */
-  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 15px; pointer-events: none; z-index: 6;
-  background: radial-gradient(circle at 50% 0, #4a0f1c 0 12px, #2e0911 12px 13px, rgba(201, 206, 216, 0.75) 13px 14.4px, transparent 15px) 0 0 / 30px 15px repeat-x;
-  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.55));
-}S .chasm-header-title {
- color: var(--st-silver-hi);
+S .chasm-header-bar::before { content: none !important; }
+S .chasm-header-title {
+  color: var(--st-silver-hi);
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7), 0 0 18px rgba(238, 241, 246, 0.16);
 }
 S .chasm-header-subtitle { color: var(--st-ivory-dim); }
@@ -166,6 +156,8 @@ S .chasm3d-btn.is-way:hover:not(:disabled), S .chasm3d-howto-next:hover, S .chas
   background: linear-gradient(160deg, #ffffff 0%, #e3e7ee 36%, #b6bdc8 52%, #eef1f5 70%, #d0d5de 100%);
   box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.75), 0 0 30px rgba(255, 231, 176, 0.5), inset 0 1px 0 #ffffff;
 }
+/* Next in the how-to turns to a crimson tile under the hand (the button rule above wins there): its words turn silver with it */
+S .chasm3d-btn.chasm3d-howto-next:hover:not(:disabled) { color: var(--st-silver-hi) !important; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
 S .chasm3d-btn.is-way:disabled { filter: saturate(0.3) brightness(0.7); }
 S .chasm3d-btn.is-way small { color: #5a1626; }
 /* the films: the title card under the limelight, Skip a small mirror tile */
@@ -364,6 +356,14 @@ S .lantern-satchel { color: var(--st-silver-hi); border-color: rgba(201, 206, 21
 S .masks-draw-count { color: var(--st-silver-hi); }
 /* the Fly Tower: the line that falls next glows warm, so she sees which one it is */
 #modal-fly-tower.is-stage-frame .fly3d-lines i.is-next { background: linear-gradient(180deg, #ffe7b0, #e0682e); box-shadow: 0 0 9px rgba(255, 140, 70, 0.85); }
+/* the Shadow Theatre: the prompter's book is old paper written in dark ink; the panel's ivory and silver text must not reach it */
+S .shadow-book { color: #3b0d16; background: linear-gradient(180deg, #f8f1e4, #e6d8c2); border: 1px solid rgba(122, 31, 51, 0.55);
+  box-shadow: inset 0 0 18px rgba(90, 15, 30, 0.18), 0 4px 12px rgba(0, 0, 0, 0.45); }
+S .shadow-book .shadow-book-head b { color: #24080e; }
+S .shadow-book .shadow-book-head small { color: #7a1f33; }
+S .shadow-book .shadow-lines li { color: #3b0d16; }
+S .shadow-book .shadow-lines li.is-ok { color: #2f5a1e; }
+S .shadow-book :is(.shadow-book-done, .shadow-book-end) { color: #7a1f33; }
 
 /* ================================================================== 10 · the screens a room shares with the Hub (while a room is open) */
 html.in-stage-room {
@@ -491,7 +491,7 @@ M .btn-inspector-cinematic { background: rgba(40, 9, 16, 0.85); color: var(--st-
 /* the frame around the mirror */
 M .map-divider-label { color: var(--st-silver); }
 M .constellation-map-frame { background: linear-gradient(135deg, rgba(26, 6, 9, 0.99) 0%, rgba(42, 9, 17, 0.98) 55%, rgba(20, 4, 8, 0.99) 100%); border-color: rgba(201, 206, 216, 0.5); }
-M .map-frame-corner { border-color: var(--st-silver-hi); }
+M .map-frame-corner { display: none !important; }   /* the frame of the Mirror of Tower III keeps no corner brackets */
 
 /* ================================================================== 12 · the Field Wire inside Tower III: a velvet box at the theatre.
    Each room still lends the chat its own light (data-mood, stage-frame.css) and every other voice keeps its own hand (.wire-voice-*). */

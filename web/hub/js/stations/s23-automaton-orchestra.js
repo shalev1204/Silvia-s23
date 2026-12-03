@@ -32,12 +32,12 @@
       const MIRROR = ORIGINAL.slice().reverse();          // read from the opposite rim: E D A C A F
       const NOTE_S = 0.72;                                // one measure, one turn of the drum
       const NOTE_TEXT = 'You were never only the seeker.';
-      const FRAG = { id: 'mirror_fragment_4', img: './assets/items/item_mirror_fragment_4.jpg' };
-      const KEY_RELIC = { id: 'lutenist_key', img: './assets/items/item_lutenist_key.jpg' };
+      const FRAG = { id: 'mirror_fragment_4', img: './assets/items/item_mirror_fragment_4.png' };
+      const KEY_RELIC = { id: 'lutenist_key', img: './assets/items/item_lutenist_key.png' };
       // while hub-core does not know these relics yet, their cards still open with these words
       const RELIC_FALLBACK = {
-        mirror_fragment_4: { id: 'mirror_fragment_4', name: 'Fragment IV of the Mirror · The Automaton Orchestra', category: 'Mirror Fragment', image: 'assets/items/item_mirror_fragment_4.jpg', origin: 'The Automaton Orchestra · Tower III · Station 23', lore: 'A winged horse in bronze, rearing, caught in the glass. When the orchestra had played the song in the mirror, the drum turned once more by itself and a drawer opened in its end. It lay inside. Four of nine.' },
-        lutenist_key: { id: 'lutenist_key', name: 'The Lutenist’s Key', category: 'Clockwork', image: 'assets/items/item_lutenist_key.jpg', origin: 'The Automaton Orchestra · Tower III · Station 23', lore: 'The brass winding key of the clockwork orchestra, with a lute on its bow. It lay under the lutenist’s stool, dropped long ago. Aurelia says the Order’s machines all wind from the same gear. Aurelia closed Hermes’s hand round it: keep it, we will need it higher up.' }
+        mirror_fragment_4: { id: 'mirror_fragment_4', name: 'Fragment IV of the Mirror · The Automaton Orchestra', category: 'Mirror Fragment', image: 'assets/items/item_mirror_fragment_4.png', origin: 'The Automaton Orchestra · Tower III · Station 23', lore: 'A winged horse in bronze, rearing, caught in the glass. When the orchestra had played the song in the mirror, the drum turned once more by itself and a drawer opened in its end. It lay inside. Four of nine.' },
+        lutenist_key: { id: 'lutenist_key', name: 'The Lutenist’s Key', category: 'Clockwork', image: 'assets/items/item_lutenist_key.png', origin: 'The Automaton Orchestra · Tower III · Station 23', lore: 'The brass winding key of the clockwork orchestra, with a lute on its bow. It lay under the lutenist’s stool, dropped long ago. Aurelia says the Order’s machines all wind from the same gear. Aurelia closed Hermes’s hand round it: keep it, we will need it higher up.' }
       };
 
       const el = {
@@ -712,7 +712,7 @@
           });
           return s;
         };
-        return '<svg viewBox="0 0 190 84" style="width:100%;max-width:360px;display:block;margin:0 auto" role="img" aria-label="The old song of the drum, ' + ORIGINAL.map((r) => NOTES[r]).join(' ') + ', and its reflection, read from the opposite rim, ' + MIRROR.map((r) => NOTES[r]).join(' ') + ', which opened the door">'
+        return '<svg class="orch-rw-drums" viewBox="0 0 190 84" style="width:100%;max-width:360px;display:block;margin:12px auto 0" role="img" aria-label="The old song of the drum, ' + ORIGINAL.map((r) => NOTES[r]).join(' ') + ', and its reflection, read from the opposite rim, ' + MIRROR.map((r) => NOTES[r]).join(' ') + ', which opened the door">'
           + drum(ORIGINAL, 4, 12, false, 'THE OLD SONG', 1.2) + '<path d="M93 39 L99 39 M96 36 L99 39 L96 42" stroke="#d4a853" stroke-width="1.2" fill="none"/>' + drum(MIRROR, 102, 12, true, 'IN THE MIRROR', 2.3) + '</svg>';
       }
       function rewardMap() {
@@ -1702,7 +1702,13 @@
         // the plaques follow the size of the drum on the screen, within a size that stays easy to read
         const a = at(bandX(0), R, 0), b = at(bandX(5), R, 0);
         const cell = Math.hypot(b.x - a.x, b.y - a.y) / 5;
-        m.box.style.setProperty('--om', Math.max(18, Math.min(30, cell * 0.36)).toFixed(1) + 'px');
+        // ...and never larger than the gap between two rows at the rims, so the six letters there stay apart on a phone
+        let rowGap = Infinity;
+        for (let r = 1; r < NOTES.length; r++) {
+          const p0 = at(DL / 2 + 0.16, R * Math.sin(rowPhi(r - 1)), R * Math.cos(rowPhi(r - 1))), p1 = at(DL / 2 + 0.16, R * Math.sin(rowPhi(r)), R * Math.cos(rowPhi(r)));
+          if (p0.ok && p1.ok) rowGap = Math.min(rowGap, Math.hypot(p1.x - p0.x, p1.y - p0.y));
+        }
+        m.box.style.setProperty('--om', Math.max(15, Math.min(30, cell * 0.36, rowGap * 1.05)).toFixed(1) + 'px');
         const topPh = rowPhi(5) + 0.5;
         m.cols.forEach((n, k) => put(n, at(bandX(k), (R + 0.06) * Math.sin(topPh), (R + 0.06) * Math.cos(topPh))));
         NOTES.forEach((n, r) => {

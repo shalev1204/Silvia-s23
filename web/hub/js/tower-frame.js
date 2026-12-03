@@ -110,7 +110,10 @@
         var open = modal.style.display && modal.style.display !== 'none';
         var check = function () {
           var now = !!(modal.style.display && modal.style.display !== 'none');
-          if (now && !open) iris(modal);
+          if (now && !open) {   // under the loading card (hub/js/game-loader.js) the iris waits and opens as the card lifts
+            if (window.EclipseLoader && window.EclipseLoader.holding()) window.EclipseLoader.after(function () { if (modal.style.display && modal.style.display !== 'none') iris(modal); });
+            else iris(modal);
+          }
           open = now;
           if (!now || !node || node > 51) return;
           var box = modal.querySelector('.chasm3d-reward');

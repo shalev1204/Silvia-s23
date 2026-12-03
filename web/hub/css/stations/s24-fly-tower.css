@@ -62,7 +62,14 @@
 @keyframes fly-rw-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 520px) {
+  /* a compact header on the phone, like Stations 20 to 23: the title on one or two lines, the buttons clear of the corners */
+  #modal-fly-tower .chasm-header-bar { padding: 10px 40px 10px 36px; }
+  #modal-fly-tower .chasm-header-title-wrap { gap: 8px; min-width: 0; }
+  #modal-fly-tower .chasm-header-icon { font-size: 1.15rem; }
+  #modal-fly-tower .chasm-header-title { font-size: 0.95rem; }
   #modal-fly-tower .chasm-header-subtitle { display: none; }
+  #modal-fly-tower .chasm-close-btn, #modal-fly-tower .ambience-toggle { width: 36px; height: 36px; }
+  #modal-fly-tower .ambience-toggle { margin-right: 8px; }
   #modal-fly-tower .fly-clock-row { flex-wrap: wrap; }
   #modal-fly-tower .fly-calm-btn { width: 100%; }
   #modal-fly-tower .fly-row-3 { grid-template-columns: 1fr 1fr; }
@@ -73,3 +80,6 @@
   #modal-fly-tower .fly-chip, .fly-reward .fly-rw-item { animation: none; }
   #modal-fly-tower .fly-reading, #modal-fly-tower .fly-chip { transition: none; }
 }
+/* the reward's drawing keeps its own shape (the shared .rw-map svg rule makes plans square), and its card is as tall as what it holds */
+.fly-reward .rw-map svg.fly-rw-balance { height: auto; aspect-ratio: 172 / 104; }
+.fly-reward .rw-map { align-self: start; }

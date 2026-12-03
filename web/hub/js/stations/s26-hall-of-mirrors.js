@@ -440,8 +440,8 @@
       }
 
       // ---- The reward (hub/js/reward-screen.js): the plan with the twenty paces, Fragment VII, the feather's twin ----
-      const FRAGMENT = { id: 'mirror_fragment_7', name: 'Fragment VII of the Mirror · The Hall of Mirrors', category: 'Mirror Fragment', image: 'assets/items/item_mirror_fragment_7.jpg', origin: 'The Hall of Mirrors · Tower III · Station 26', lore: 'A piece of the mirror of Tower III. In it, a roof of green copper under snow. Seven of nine.' };
-      const FEATHER = { id: 'feather_twin', name: 'The Twin of the Golden Feather', category: 'Relic', image: 'assets/items/item_feather_twin.jpg', origin: 'The threshold of the inner chamber · Station 26', lore: 'A golden feather, the twin of the one in the satchel, left across the threshold by the man in the glass.' };
+      const FRAGMENT = { id: 'mirror_fragment_7', name: 'Fragment VII of the Mirror · The Hall of Mirrors', category: 'Mirror Fragment', image: 'assets/items/item_mirror_fragment_7.png', origin: 'The Hall of Mirrors · Tower III · Station 26', lore: 'A piece of the mirror of Tower III. In it, a roof of green copper under snow. Seven of nine.' };
+      const FEATHER = { id: 'feather_twin', name: 'The Twin of the Golden Feather', category: 'Relic', image: 'assets/items/item_feather_twin.png', origin: 'The threshold of the inner chamber · Station 26', lore: 'A golden feather, the twin of the one in the satchel, left across the threshold by the man in the glass.' };
       const reward = window.EclipseReward ? window.EclipseReward.create({
         modal, label: 'Your reward for the Hall of Mirrors', className: 'mirrors-reward',
         back: () => el.done, onRelic: () => { justWon = false; },
@@ -482,8 +482,8 @@
           stats: [[bumps, 'pane of glass touched', 'panes of glass touched'], [resets, 'count begun again', 'counts begun again'], [notes, 'note from Aurelia', 'notes from Aurelia']],
           flawless: bumps === 0 && resets === 0 && notes === 0 ? '✦ Twenty paces, and not one of them wasted ✦' : '',
           relics: [
-            { id: 'mirror_fragment_7', img: './assets/items/item_mirror_fragment_7.jpg', name: 'Fragment VII', desc: 'Seven ninths of the mirror of Tower III', isNew: justWon },
-            { id: 'feather_twin', img: './assets/items/item_feather_twin.jpg', name: 'The feather’s twin', desc: 'Left across the threshold by the man in the glass', isNew: justWon }
+            { id: 'mirror_fragment_7', img: './assets/items/item_mirror_fragment_7.png', name: 'Fragment VII', desc: 'Seven ninths of the mirror of Tower III', isNew: justWon },
+            { id: 'feather_twin', img: './assets/items/item_feather_twin.png', name: 'The feather’s twin', desc: 'Left across the threshold by the man in the glass', isNew: justWon }
           ],
           blocks: [
             { label: 'Across the threshold', lines: ['A golden feather, the twin of the one in the satchel.', 'The man in the glass walked ahead of Hermes and never once turned round.'] },

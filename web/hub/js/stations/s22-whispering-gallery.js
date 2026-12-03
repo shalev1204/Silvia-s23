@@ -600,7 +600,7 @@
           stats: [[pins, 'time he listened off the pin', 'times he listened off the pin'], [tunes, 'tune that stayed shut', 'tunes that stayed shut'], [notes, 'note from Hermes', 'notes from Hermes']],
           flawless: pins === 0 && tunes === 0 && notes === 0 ? '✦ The pin found and the tune turned at the first try ✦' : '',
           glyph: 'S',
-          relics: [{ id: 'mirror_fragment_3', img: './assets/items/item_mirror_fragment_3.jpg', name: 'Fragment III', desc: 'Three ninths of the mirror of Tower III', isNew: justWon }],
+          relics: [{ id: 'mirror_fragment_3', img: './assets/items/item_mirror_fragment_3.png', name: 'Fragment III', desc: 'Three ninths of the mirror of Tower III', isNew: justWon }],
           blocks: [
             { label: 'In the niche', lines: ['On a bed of velvet gone grey with dust, a piece of mirror with an arch in it, and the edge of a balcony.', 'Nothing in this tower looks like either.'] },
             { label: 'Inside the little door, in Aurelia’s old hand', paper: './assets/stage/aurelia_note.webp', lines: ['“Listen, and answer.”'] },

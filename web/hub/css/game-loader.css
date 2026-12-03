@@ -1,0 +1,71 @@
+/* The loading card of the Stage Path and of Tower I (hub/js/game-loader.js): the whole screen, in the room's own dress, while
+   the room is built behind it. Stage: crimson velvet and silver. Tower: the night of the dome and its gold. */
+.game-loader {
+  --gl-bg-0: #1a0609; --gl-bg-1: #3b0d16; --gl-fold: rgba(0, 0, 0, 0.22); --gl-hi: #eef1f6; --gl-ink: #c9ced8; --gl-dim: #a99aa0;
+  --gl-accent: #c9ced8; --gl-accent-hi: #ffffff; --gl-glow: rgba(238, 241, 246, 0.35); --gl-disc: #12060a;
+  position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(ellipse 75% 65% at 50% 46%, var(--gl-bg-1) 0%, var(--gl-bg-0) 78%);
+  color: var(--gl-ink); opacity: 1; transition: opacity 0.6s ease; pointer-events: auto; cursor: progress;
+}
+.game-loader.is-tower {
+  --gl-bg-0: #050a14; --gl-bg-1: #12223a; --gl-fold: rgba(0, 0, 0, 0); --gl-hi: #f6dc9a; --gl-ink: #eaf2ff; --gl-dim: #9fb0c8;
+  --gl-accent: #d4b05a; --gl-accent-hi: #f6dc9a; --gl-glow: rgba(246, 220, 154, 0.35); --gl-disc: #0b1524;
+}
+.game-loader.is-leaving { opacity: 0; pointer-events: none; }
+/* the velvet's folds (Stage) or a sky of faint stars (Tower), and a vignette */
+.game-loader .gl-veil { position: absolute; inset: 0; pointer-events: none; }
+.game-loader.is-stage .gl-veil {
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%),
+    repeating-linear-gradient(90deg, transparent 0 34px, var(--gl-fold) 52px, transparent 74px, rgba(255, 255, 255, 0.025) 92px, transparent 110px);
+}
+.game-loader.is-tower .gl-veil {
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.6) 100%),
+    radial-gradient(1.2px 1.2px at 12% 22%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 27% 71%, #dfe8ff 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 41% 13%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 63% 81%, #fff 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 78% 18%, #f6dc9a 50%, transparent 51%), radial-gradient(1px 1px at 88% 57%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 8% 86%, #dfe8ff 50%, transparent 51%), radial-gradient(1.3px 1.3px at 55% 35%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 93% 92%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 34% 45%, #dfe8ff 50%, transparent 51%);
+  animation: gl-twinkle 4.8s ease-in-out infinite alternate;
+}
+@keyframes gl-twinkle { from { opacity: 0.55; } to { opacity: 1; } }
+
+.game-loader .gl-body { position: relative; display: grid; justify-items: center; text-align: center; gap: 0; padding: 24px 28px; max-width: min(620px, 92vw); }
+.game-loader .gl-emblem { width: clamp(118px, 22vmin, 168px); aspect-ratio: 1; margin-bottom: 22px; filter: drop-shadow(0 0 18px var(--gl-glow)); }
+.game-loader .gl-emblem svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.game-loader .gl-track { fill: none; stroke: var(--gl-accent); stroke-opacity: 0.18; stroke-width: 2.5; }
+.game-loader .gl-ring { fill: none; stroke: var(--gl-accent-hi); stroke-width: 2.5; stroke-linecap: round; }
+.game-loader .gl-ticks line { stroke: var(--gl-accent); stroke-opacity: 0.55; stroke-width: 1.6; stroke-linecap: round; }
+.game-loader .gl-ticks { transform-origin: 70px 70px; animation: gl-turn 24s linear infinite; }
+.game-loader .gl-disc { fill: var(--gl-disc); }
+.game-loader .gl-half { fill: var(--gl-accent-hi); }
+.game-loader .gl-rim { fill: none; stroke: var(--gl-accent); stroke-width: 2; }
+/* the ◐ breathes: its light half turns slowly, like the shadow of an eclipse */
+.game-loader .gl-sign { transform-origin: 70px 70px; animation: gl-turn 9s linear infinite; }
+@keyframes gl-turn { to { transform: rotate(360deg); } }
+
+.game-loader .gl-kicker { margin: 0 0 8px; font: 600 0.86rem 'Cinzel', serif; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gl-dim); }
+.game-loader .gl-title {
+  margin: 0; font: 700 clamp(1.5rem, 4.2vmin, 2.25rem) 'Cinzel', serif; letter-spacing: 0.04em; line-height: 1.2; color: var(--gl-hi);
+  text-shadow: 0 0 22px var(--gl-glow), 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+.game-loader .gl-line { margin: 18px 0 0; min-height: 1.6em; font: italic 1.12rem 'EB Garamond', Georgia, serif; color: var(--gl-ink); }
+.game-loader .gl-line span { display: inline-block; opacity: 0; }
+.game-loader .gl-line span.is-on { animation: gl-line 1.9s ease both; }
+@keyframes gl-line { 0% { opacity: 0; transform: translateY(5px); } 18%, 82% { opacity: 0.92; transform: none; } 100% { opacity: 0; transform: translateY(-4px); } }
+.game-loader .gl-bar { position: relative; width: min(300px, 70vw); height: 2px; margin-top: 22px; background: color-mix(in srgb, var(--gl-accent) 22%, transparent); border-radius: 2px; overflow: hidden; }
+.game-loader .gl-bar i { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(0); background: linear-gradient(90deg, var(--gl-accent), var(--gl-accent-hi)); box-shadow: 0 0 10px var(--gl-glow); }
+.game-loader .gl-pct { margin: 10px 0 0; font: 600 0.8rem 'Cinzel', serif; letter-spacing: 0.18em; color: var(--gl-dim); font-variant-numeric: tabular-nums; }
+
+/* reduced motion: the card stands still and goes without a fade */
+.game-loader.is-still, .game-loader.is-still * { animation: none !important; transition: none !important; }
+.game-loader.is-still .gl-line span { opacity: 0.92; }
+@media (prefers-reduced-motion: reduce) {
+  .game-loader, .game-loader * { animation: none !important; transition: none !important; }
+  .game-loader .gl-line span { opacity: 0.92; }
+}
+@media (max-width: 520px) {
+  .game-loader .gl-kicker { font-size: 0.74rem; letter-spacing: 0.16em; }
+  .game-loader .gl-line { font-size: 1rem; }
+}

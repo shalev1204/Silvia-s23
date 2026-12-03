@@ -822,7 +822,7 @@
           + '</section>'
           + '<section class="rw-loot">'
           + '<div class="drw-relics">'
-          + '<button type="button" class="drw-relic' + (justWon ? ' is-new' : '') + '" data-relic="servant_key" aria-label="The Servant\'s Key: open the card"><span class="drw-pic"><img src="./assets/items/item_servant_key.webp" alt="" width="140" height="140"></span><span class="drw-name"><b>The Servant’s Key</b><small>For the inner stair of Tower II</small></span></button>'
+          + '<button type="button" class="drw-relic' + (justWon ? ' is-new' : '') + '" data-relic="servant_key" aria-label="The Servant\'s Key: open the card"><span class="drw-pic"><img src="./assets/items/item_servant_key.png" alt="" width="140" height="140"></span><span class="drw-name"><b>The Servant’s Key</b><small>For the inner stair of Tower II</small></span></button>'
           + '</div>'
           + '<div class="drw-eqs">'
           + '<div class="rw-ledger"><div class="rw-ledger-text"><div class="rw-ledger-kicker">Cut under the hatch of the well</div><div class="rw-ledger-title">The First Line</div><div class="rw-eq" aria-label="H minus U equals 16"><i>H</i><u>−</u><i>U</i><u>=</u><b>16</b></div><p>A line for your Cipher Ledger.</p></div></div>'

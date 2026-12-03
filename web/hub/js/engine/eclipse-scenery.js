@@ -2204,44 +2204,62 @@
       }
 
       // A hanging banner of heavy cloth with the Order's sign; it breathes in the wind
+      // (the sign is painted into the cloth's own picture, so it bends with every fold and no fold can cut through it)
+      function bannerCloth(a, b, w, h) {
+        var key = 'bn' + a + '_' + b + '_' + w + '_' + h;
+        if (cache[key]) return cache[key];
+        var base = tex.cloth(a, b, 2, 8).image, W = 256, H = Math.round(256 * h / w);
+        var c = document.createElement('canvas'); c.width = W; c.height = H;
+        var g = c.getContext('2d'); g.drawImage(base, 0, 0, W, H);
+        var cx = W / 2, cy = H * 0.4, R = W * 0.3, L = [242, 194, 90], D = [36, 20, 16];
+        g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 6; g.shadowOffsetY = 2;
+        g.fillStyle = 'rgb(' + D.join(',') + ')'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill(); g.restore();
+        var gl = g.createRadialGradient(cx - R * 0.23, cy - R * 0.23, R * 0.08, cx, cy, R);
+        gl.addColorStop(0, 'rgb(' + Math.min(255, L[0] + 40) + ',' + Math.min(255, L[1] + 40) + ',' + Math.min(255, L[2] + 30) + ')');
+        gl.addColorStop(1, 'rgb(' + L.join(',') + ')');
+        g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, R, Math.PI / 2, Math.PI * 1.5); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(40,24,8,0.85)'; g.lineWidth = R * 0.065; g.beginPath(); g.arc(cx, cy, R * 0.967, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(255,236,170,0.75)'; g.lineWidth = Math.max(2, R * 0.03); g.beginPath(); g.arc(cx, cy, R * 0.85, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(242,194,90,0.9)'; g.lineWidth = Math.max(2, R * 0.035); g.beginPath(); g.arc(cx, cy, R + 1, 0, Math.PI * 2); g.stroke();
+        var t = toTex(c, false, true);
+        cache[key] = t;
+        return t;
+      }
       function banner(paint, o) {
         o = o || {};
         var w = o.width || 0.9, h = o.height || 2.6, g = new T.Group();
-        var cloth = tex.cloth(o.color == null ? 0x8e2f26 : o.color, o.color2 == null ? 0x6e2018 : o.color2, 2, 8);
+        var cloth = bannerCloth(o.color == null ? 0x8e2f26 : o.color, o.color2 == null ? 0x6e2018 : o.color2, w, h);
         var geo = new T.PlaneGeometry(w, h, 8, 16);
         var mat = paint({ map: cloth, side: T.DoubleSide }, 0xffb080, 0.14);
         var mesh = new T.Mesh(geo, mat);
         mesh.position.y = -h / 2;
         mesh.castShadow = true;
         g.add(mesh);
-        var emb = new T.Mesh(new T.CircleGeometry(w * 0.3, 28), new T.MeshBasicMaterial({ map: tex.eclipse(0xf2c25a, 0x241410), transparent: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
-        emb.position.set(0, -h * 0.4, 0.012);
-        g.add(emb);
         var pole = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, w + 0.3, 10), paint({ color: 0x5a3a1c }, 0xffd0a0, 0.2));
         pole.rotation.z = Math.PI / 2; g.add(pole);
         [-1, 1].forEach(function (sd) { var cap = new T.Mesh(new T.SphereGeometry(0.05, 10, 8), paint({ color: 0xd9aa4a }, 0xfff0b0, 0.5)); cap.position.x = sd * (w / 2 + 0.15); g.add(cap); });
-        var tail = new T.Mesh(new T.ConeGeometry(w / 2, 0.3, 4), paint({ map: cloth, side: T.DoubleSide }));
-        tail.rotation.z = Math.PI; tail.position.y = -h - 0.1; tail.scale.set(1, 1, 0.05);
+        // the pointed tail is the same cloth: a fan from every point of the hem to one tip, so it can never part from the hem
+        var tailGeo = new T.BufferGeometry(), tailPos = new Float32Array(10 * 3), tailUV = new Float32Array(10 * 2), tailIdx = [];
+        for (var k = 0; k <= 8; k++) { tailUV[k * 2] = k / 8; tailUV[k * 2 + 1] = 0.02; if (k < 8) tailIdx.push(k, k + 1, 9); }
+        tailUV[18] = 0.5; tailUV[19] = 0.0;
+        tailGeo.setAttribute('position', new T.BufferAttribute(tailPos, 3)); tailGeo.setAttribute('uv', new T.BufferAttribute(tailUV, 2)); tailGeo.setIndex(tailIdx);
+        var tail = new T.Mesh(tailGeo, mat);
+        tail.castShadow = true; tail.frustumCulled = false;
+        tail.position.y = -h / 2;   // the tail lives in the cloth's own frame
         g.add(tail);
-        // the cloth hangs from the pole and the wind takes it; the emblem is sewn on (its points ride the cloth) and the
-        // pointed tail hangs from the hem
+        // the cloth hangs from the pole and the wind takes it; the tail follows its hem
         var sim = clothSim(mesh, { ws: 8, hs: 16, wind: o.wind || [0.9, 0, 1.6], gust: 1.1, damp: 0.985 });
-        var eg = emb.geometry, eUV = [], eP = eg.attributes.position;
-        for (var i = 0; i < eP.count; i++) eUV.push([(eP.getX(i) + w / 2) / w * 8, (h * 0.4 + -eP.getY(i)) / h * 16]);
-        emb.position.set(0, -h / 2, 0); emb.material.polygonOffsetFactor = -4;
-        var tp = new T.Vector3(), tn = new T.Vector3(), tq = new T.Vector3();
+        var tp = new T.Vector3(), tq = new T.Vector3();
+        function hem() {
+          for (var k = 0; k <= 8; k++) { sim.point(k, 16, tp); tailPos[k * 3] = tp.x; tailPos[k * 3 + 1] = tp.y; tailPos[k * 3 + 2] = tp.z; }
+          // the tip hangs on from the middle of the hem, the way the last strip of cloth was going
+          sim.point(4, 16, tp); sim.point(4, 14, tq); tq.subVectors(tp, tq).normalize().multiplyScalar(Math.min(0.34, w * 0.4));
+          tailPos[27] = tp.x + tq.x; tailPos[28] = tp.y + tq.y; tailPos[29] = tp.z + tq.z;
+          tailGeo.attributes.position.needsUpdate = true; tailGeo.computeVertexNormals();
+        }
+        hem();
         g.userData.cloth = sim;
-        g.userData.update = function (t) {
-          sim.update(t);
-          for (var i = 0; i < eUV.length; i++) {
-            sim.point(eUV[i][0], eUV[i][1], tp); sim.normal(eUV[i][0], eUV[i][1], tn);
-            eP.setXYZ(i, tp.x + tn.x * 0.012, tp.y + tn.y * 0.012, tp.z + tn.z * 0.012);
-          }
-          eP.needsUpdate = true; eg.computeBoundingSphere();
-          sim.point(4, 16, tp); sim.point(4, 14, tq);
-          tail.position.set(tp.x, tp.y - h / 2 - 0.12, tp.z);
-          tail.rotation.x = Math.atan2(tp.z - tq.z, tq.y - tp.y);
-        };
+        g.userData.update = function (t) { sim.update(t); hem(); };
         return g;
       }
 
