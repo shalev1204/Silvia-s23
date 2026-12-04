@@ -38,5 +38,15 @@
       }
       function skip(node) { try { localStorage.setItem('order_stage_pause_skipped_' + node, 'true'); } catch (e) {} }
 
-      return { HOURS: HOURS, remaining: remaining, opensIn: opensIn, skip: skip };
+      // The rooms of Tower III are played in their order (the Operator, 4-12-2026): a room not yet won stays shut until every
+      // room before it is won. Returns the first of those earlier rooms still to win ({ station, node, room, flag }), or null.
+      function before(node) {
+        var list = rooms(), i, at = -1;
+        for (i = 0; i < list.length; i++) if (list[i].node === node) at = i;
+        if (at <= 0 || get(list[at].flag) === 'true') return null;
+        for (i = 0; i < at; i++) if (get(list[i].flag) !== 'true') return list[i];
+        return null;
+      }
+
+      return { HOURS: HOURS, remaining: remaining, opensIn: opensIn, skip: skip, before: before };
     })();

@@ -314,10 +314,26 @@
         hold = true; queue = []; born = new Set();
         begin(fn, ctx, args, node);
       }
+      // A room out of its order never opens, whatever button, link or page asks for it (the map's cards say so first).
+      // Carles (the tester) may still open any room. Under automation it stays out of the way unless window.__eclipseOrderOn.
+      function outOfOrder(node) {
+        if (navigator.webdriver && !window.__eclipseOrderOn) return '';
+        if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return '';
+        if (node >= 41 && node <= 48 && window.EclipseStagePause && window.EclipseStagePause.before) {
+          var f = window.EclipseStagePause.before(node);
+          return f ? 'its door opens once Station ' + f.station + ', ' + f.room + ', is won.' : '';
+        }
+        if (node >= 49 && node <= 52 && window.TowerDome && window.TowerDome.state && window.TowerDome.state(node) === 'shut') return 'that part of the tower is still dark.';
+        return '';
+      }
       function wrap(fn, key) {
         if (typeof fn !== 'function' || fn.__loader) return fn;
         var node = parseInt(key, 10);
-        var g = function () { return run(fn, this, arguments, node); };
+        var g = function () {
+          var why = outOfOrder(node);
+          if (why) { if (typeof window.showDesertToast === 'function') window.showDesertToast('This room is not open yet: ' + why); return null; }
+          return run(fn, this, arguments, node);
+        };
         g.__loader = true; g.__raw = fn;
         return g;
       }

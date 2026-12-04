@@ -2474,6 +2474,19 @@
           rooms.forEach(([node, station, room, sheet, teaser], i) => {
             cards[node] = () => {
               const card = roomCard();
+              // The rooms are played in order: a room whose earlier rooms are not all won stays shut (stage-pause.js, before)
+              const first = window.EclipseStagePause && window.EclipseStagePause.before ? window.EclipseStagePause.before(node) : null;
+              if (first) {
+                const testerNow = typeof window.isAdminTester === 'function' && window.isAdminTester();
+                return Object.assign({}, card, {
+                  status: 'AFTER STATION ' + first.station + ' ✦',
+                  statusClass: 'status-live-badge',
+                  lore: teaser + ' Its door stays shut until Station ' + first.station + ', ' + first.room + ', is won: the rooms of Tower III open one after the other.',
+                  btnText: testerNow ? '⏩ Tester: open it now' : '🔒 First: Station ' + first.station + ', ' + first.room,
+                  btnDisabled: !testerNow,
+                  action: testerNow && card.action ? card.action : () => null
+                });
+              }
               // A pause after the last fragment (hub/js/stage-pause.js): the door stays shut until its hour
               const wait = window.EclipseStagePause ? window.EclipseStagePause.opensIn(node) : '';
               const tester = typeof window.isAdminTester === 'function' && window.isAdminTester();
