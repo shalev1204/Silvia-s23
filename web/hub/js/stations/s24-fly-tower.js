@@ -6,7 +6,7 @@
     // and Sabbatini: I. turn the levelling wheel until the plumb-bob settles still on the mark the page gives, and the
     // brake lets go; II. load the west cradle until it weighs what the bronze plate on the curtain says (sandbags are
     // stamped III, iron ingots V). Then the curtain rises by itself. A mode without the clock is one button away.
-    // If she still carries the raiders' own survey, she can show it to their chief, and the knives slow.
+    // Hermes can face their chief (showing him the raiders' own survey if she still carries it), and the knives slow.
     // Reward: Fragment V of the mirror of Tower III, the brass plumb-bob, the glyph Y.
     // =========================================================================
     (function initFlyTower() {
@@ -221,21 +221,30 @@
       // ---- the chief and the raiders' own survey (side quest A-56) ----
       const RU = () => window.RelicUse;
       function chiefShown() { return get(KEYS.chief) === 'shown'; }
-      function canShowChief() { const ru = RU(); return !!(ru && ru.has && ru.has('raiders_survey')) && !chiefShown() && !isDone() && S.started && !calmMode(); }
+      // The Operator's choice of 4 Dec 2026: the quest never depends on the survey (Silvia may have left it with the Servant).
+      // With it, Hermes holds it up; without it, he looks the chief in the eye. Either way the knives slow.
+      const hasSurvey = () => { const ru = RU(); return !!(ru && ru.has && ru.has('raiders_survey')); };
+      function canShowChief() { return !chiefShown() && !isDone() && S.started && !calmMode(); }
       function showChief() {
         if (chiefShown() || isDone()) return false;
         set(KEYS.chief, 'shown');
         cue('paper'); setTimeout(() => cue('bell', { f: 330, v: 0.05, len: 1.6 }), 500);
         if (W) W.chiefHand = performance.now();
         react('wonder');
-        subtitle('Hermes holds the raiders’ own survey up to the light. On the gallery their chief goes still, then slowly lifts one hand: the knives slow.', 6, 'act');
-        say('I held up their own map, Silvia, the one they lost in the desert. Their chief stopped, looked at it a long time, and lifted a hand: the knives are slower now. And the way he walks along that gallery... I would know that walk anywhere. I cannot think where from.');
+        if (hasSurvey()) {
+          subtitle('Hermes holds the raiders’ own survey up to the light. On the gallery their chief goes still, then slowly lifts one hand: the knives slow.', 6, 'act');
+          say('I held up their own map, Silvia, the one they lost in the desert. Their chief stopped, looked at it a long time, and lifted a hand: the knives are slower now. And the way he walks along that gallery... I would know that walk anywhere. I cannot think where from.');
+        } else {
+          subtitle('Hermes stops hauling and looks straight up at the man in the soot mask. On the gallery the chief goes still, holds his gaze, then slowly lifts one hand: the knives slow.', 6, 'act');
+          say('I looked up at their chief, Silvia, only looked, and he looked back. Then he lifted a hand, and the knives are slower now. And the way he walks along that gallery... I would know that walk anywhere. I cannot think where from.');
+        }
         if (window.EclipseNotebook && typeof window.EclipseNotebook.clue === 'function') { try { window.EclipseNotebook.clue('chief_walk'); } catch (e) {} }
         render();
         return true;
       }
       function askChief() {
         const ru = RU();
+        if (!hasSurvey()) { showChief(); return; }   // nothing of theirs in the satchel: Hermes simply looks up at him
         if (!ru || ru.isOpen()) return;
         ru.ask({
           who: 'Hermes asks',
@@ -663,7 +672,11 @@
         if (el.clockText) el.clockText.textContent = calmMode() ? 'No clock: the knives wait up in the grid while you play.'
           : !S.started ? 'Up in the grid the Ashes wait with their knives. They start cutting when you first turn the wheel.'
           : 'Every twenty or thirty seconds a line is cut, and the curtain drops a little lower.';
-        if (el.chief) el.chief.hidden = !canShowChief();
+        if (el.chief) {
+          el.chief.hidden = !canShowChief();
+          const label = hasSurvey() ? '🎒 Show their chief something from the satchel' : '👁 Look up at their chief';
+          if (el.chief.textContent !== label) el.chief.textContent = label;
+        }
         if (el.hint) {
           const h = done ? '' : !S.brakeOff && levelHints.level() >= 2 ? '✦ Aurelia: the bob does not lie, Silvia, but it needs a moment of stillness to speak.'
             : S.brakeOff && weighHints.level() >= 2 ? '✦ Aurelia: count in the old numbers. The plate and the stamps speak the same tongue.' : '';

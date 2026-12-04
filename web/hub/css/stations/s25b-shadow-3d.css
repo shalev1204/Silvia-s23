@@ -147,6 +147,14 @@
 }
 /* on a phone the scene's notice drops under the "Behind the linen" button instead of covering it */
 @media (max-width: 600px) { #modal-shadow-theatre .calm-toast { top: 46px; } }
+/* on a phone the subtitle takes the width it needs and sits low on the linen, under the shadows; while it speaks the notice
+   at the top steps aside, so the two never cover the cloth together */
+@media (max-width: 760px) {
+  #modal-shadow-theatre .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { width: max-content; max-width: calc(100% - 20px); bottom: 8px; padding: 6px 11px; font-size: 0.84rem; line-height: 1.3; }
+  #modal-shadow-theatre .calm-toast, #modal-shadow-theatre .chasm3d-status { transition: opacity 0.3s ease, transform 0.3s ease; }
+  #modal-shadow-theatre .chasm3d-stage:has(.chasm3d-subtitle.is-on) .calm-toast,
+  #modal-shadow-theatre .chasm3d-stage:has(.chasm3d-subtitle.is-on) .chasm3d-status { opacity: 0; pointer-events: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   #modal-shadow-theatre .shadow-marks, #modal-shadow-theatre .sm-n, #modal-shadow-theatre .sm-tag, #modal-shadow-theatre .shadow-hud-strip,
   #modal-shadow-theatre .shadow-view-btn, #modal-shadow-theatre .shadow-taper, #modal-shadow-theatre .shadow-wick, #modal-shadow-theatre .shadow-taper .st-grip { transition: none; }

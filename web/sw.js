@@ -7,7 +7,7 @@
 // - The cloud save (Supabase) and anything else outside the site are never touched.
 'use strict';
 // <offline-list> written by scripts/web/offline_list.py; do not edit by hand
-var VERSION = 'c4d1ed718ffa';  // 440 files, 81.2 MB
+var VERSION = '81782e4816ef';  // 440 files, 81.2 MB
 var PRECACHE = [
   "./",
   "./assets/audio/peaks/sfx/astrolabe_lift.mp3",

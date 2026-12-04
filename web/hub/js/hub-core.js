@@ -2521,6 +2521,25 @@
                 return built;
               }
               const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][i];
+              // the room's own script has not registered its card yet (the Hub is still starting): a room already won says so
+              const entry = window.StageMirror && Array.isArray(window.StageMirror.stations) ? window.StageMirror.stations.find((r) => r.node === node) : null;
+              if (entry && localStorage.getItem(entry.flag) === 'true') {
+                return {
+                  badge: 'STATION ' + station + ' // STAGE PATH',
+                  status: 'FRAGMENT ' + roman + ' · RECOVERED ✦',
+                  statusClass: 'status-live-badge',
+                  title: room,
+                  thumb: './assets/thumbnails/stage_mirror_preview.webp',
+                  lore: teaser + ' Won: its fragment is in the mirror of Tower III.',
+                  rewards: [
+                    { icon: '📖', label: 'Journal page “' + room + '”', desc: 'The game of this room' },
+                    { icon: '🪞', label: 'Fragment ' + roman, desc: 'One ninth of the mirror of Tower III' }
+                  ],
+                  btnText: 'The room is still being set…',
+                  btnDisabled: true,
+                  action: () => null
+                };
+              }
               return {
                 badge: 'STATION ' + station + ' // STAGE PATH',
                 status: 'FRAGMENT ' + roman + ' · NOT YET ✦',
@@ -7784,6 +7803,7 @@
         '19B': { title: 'The Gate of a Thousand Masks', note: 'A thousand faces guard the theatre of the Order, and six of them lie.', path: 'stage', node: 40, nodeLabel: 'Station 20 · The Gate of a Thousand Masks' },
         '20A': { title: 'The Camera Obscura', note: 'A dark room where the whole city appears upside down on the wall.', path: 'stage', node: 41, nodeLabel: 'Station 21 · The Camera Obscura' },
         '20B': { title: 'The Whispering Gallery', note: 'A gallery where a whisper at one end is heard at the other.', path: 'stage', node: 42, nodeLabel: 'Station 22 · The Whispering Gallery' },
+        '21A': { title: 'The Alpine Memories', note: 'A leaf of Aurelia’s notebook from Tower I, 1970: the dome that turned, and an edelweiss pressed on the twenty-third day of September.' },
         '21B': { title: 'The Automaton Orchestra', note: 'A brass orchestra that plays only what its cylinder remembers.', path: 'stage', node: 43, nodeLabel: 'Station 23 · The Automaton Orchestra' },
         '22A': { title: 'The Fly Tower', note: 'High above the stage, ropes, pulleys and counterweights hold the scenery.', path: 'stage', node: 44, nodeLabel: 'Station 24 · The Fly Tower' },
         '25A': { title: 'The Kaleidoscope Lantern', note: 'The great lantern of the theatre, its glass waiting to be set.', path: 'stage', node: 47, nodeLabel: 'Station 27 · The Kaleidoscope Lantern' },

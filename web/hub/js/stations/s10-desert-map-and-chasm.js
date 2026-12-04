@@ -255,6 +255,19 @@
           toast.className = 'desert-toast-banner';
           document.body.appendChild(toast);
         }
+        // Where she is decides where it shows (it never covers a card of the map nor the header of the Wire):
+        //   · a room is open: at the top, as always (the room has its own header under it)
+        //   · the Field Wire: just under the chapter strip, and "Hermes is waiting for you on the Field Wire" is not said, she is there
+        //   · the map and the rest of the Hub: at the foot of the screen
+        const view = document.body.getAttribute('data-active-view');
+        const roomOpen = Array.prototype.some.call(document.querySelectorAll('[id^="modal-"]'), (m) => m.offsetWidth > 0 && getComputedStyle(m).display !== 'none');
+        const strip = document.getElementById('wire-chapter-strip');
+        toast.classList.remove('at-foot'); toast.style.top = '';
+        if (!roomOpen && view === 'view-field-wire') {
+          msg = String(msg).replace(/\s*Hermes is waiting for you on the Field Wire\.?/, '');
+          const r = strip && strip.offsetWidth ? strip.getBoundingClientRect() : null;
+          if (r && r.bottom > 0) toast.style.top = Math.round(Math.min(r.bottom + 10, window.innerHeight * 0.5)) + 'px';
+        } else if (!roomOpen) toast.classList.add('at-foot');
         toast.textContent = msg;
         toast.classList.add('show');
         if (window._desertToastTimer) clearTimeout(window._desertToastTimer);
