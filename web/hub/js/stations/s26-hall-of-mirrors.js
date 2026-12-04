@@ -152,7 +152,7 @@
 
       // ---- The state of the walk ----
       let pos = GATE.slice(), paces = 0, trail = [GATE.slice()], lit = 0, facing = 'E';
-      let busyUntil = 0, queued = null, replaying = false, popeSeen = false, resetting = false;
+      let busyUntil = 0, queued = [], replaying = false, popeSeen = false, resetting = false;
       // the fold of the little plan: paces off the path in the east half this visit, the offer (once a session), the fold shown
       let offEast = 0, foldOffered = false, foldShown = false, folding = false;
       const onRoute = () => trail.length <= ROUTE.length && trail.every((p, i) => same(p, ROUTE[i]));
@@ -302,13 +302,18 @@
         if (!DIRS[dir] || isDone()) return false;
         if (!(opts && opts.replay) && !canAct()) return false;
         const now = performance.now();
-        // a key pressed just before he lands is kept for him; one pressed during a long beat (the axis) is let go, so he never
-        // takes a step by himself seconds later
-        if (!instant && now < busyUntil - 120) { queued = busyUntil - now < 800 ? dir : null; return false; }
+        // keys pressed while he walks are kept for him, in the order she pressed them (four at most; a held key adds one only
+        // when none is waiting); one pressed during a long beat (the axis) lets them all go, so he never walks by himself later
+        if (!instant && now < busyUntil - 120) {
+          if (busyUntil - now >= 800) queued = [];
+          else if (queued.length < 4 && !(opts && opts.repeat && queued.length)) queued.push(dir);
+          return false;
+        }
         const to = add(pos, DIRS[dir]), k = edge(pos, to);
         facing = dir;
         if (!(opts && opts.replay)) ghostHide();
         if (k === 'stone' || k === 'wall') {
+          queued = [];   // the way she planned is broken: the keys still waiting are let go
           busyUntil = now + (instant ? 0 : 420);
           sceneBump(dir, 'stone');
           if (!cue('thud', { v: 0.18 }) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
@@ -317,6 +322,7 @@
           return false;
         }
         if (!isWay(k)) {
+          queued = [];
           busyUntil = now + (instant ? 0 : 620);
           set(KEYS.bumps, String(num(KEYS.bumps) + 1));
           sceneBump(dir, k);
@@ -368,8 +374,8 @@
         return true;
       }
       function afterBusy() {
-        if (!queued || !canAct()) { queued = null; return; }
-        if (performance.now() >= busyUntil - 120) { const d = queued; queued = null; step(d); }
+        if (!queued.length || !canAct()) { queued = []; return; }
+        if (performance.now() >= busyUntil - 120) step(queued.shift());
       }
       function reachAxis() {
         set(KEYS.axis, 'true');
@@ -396,7 +402,7 @@
       }
       // back at the gate: the count starts again (no fail when she brings him back herself)
       function backToGate(forced) {
-        pos = GATE.slice(); paces = 0; trail = [GATE.slice()]; lit = 0; facing = 'E'; queued = null;
+        pos = GATE.slice(); paces = 0; trail = [GATE.slice()]; lit = 0; facing = 'E'; queued = [];
         view.snapNext = true;
         if (!forced && modal.style.display !== 'none') feedback('Back in the West gate. Aurelia lifts her lamp: count again from here.', '');
         syncWorld();
@@ -655,6 +661,7 @@
         };
         const box = el.plan.closest('.mirrors3d-map');
         cue('whoosh', { dur: 0.6, v: 0.06 });
+        hushNotice();   // the offer (or the last line of the hall) gives way: only the fold's subtitle shows
         if (why === 'hint' || why === 'ask') subtitle('Aurelia folds the little plan along the silver axis, and the west half falls on the east.', 4.5, 'act');
         if (reduced()) { g.remove(); land(); folding = false; render(); return true; }
         if (box) box.classList.add('is-folding');
@@ -1474,7 +1481,7 @@
           e.preventDefault();
           ghostHide();
           const a = aim(f, null);
-          press = { id: e.pointerId, x: e.clientX, y: e.clientY, tapDir: dirTo(bayOf(f)), d: a ? a.d : null, want: a ? a.want : 0, looking: false, timer: 0 };
+          press = { id: e.pointerId, t0: e.timeStamp, x: e.clientX, y: e.clientY, tapDir: dirTo(bayOf(f)), d: a ? a.d : null, want: a ? a.want : 0, looking: false, timer: 0 };
           try { c.setPointerCapture(e.pointerId); } catch (err) {}
           if (el.stage) el.stage.focus({ preventScroll: true });
           if (a) lookPre(a.d, a.want);
@@ -1494,8 +1501,11 @@
         c.addEventListener('pointerup', (e) => {
           if (!press || e.pointerId !== press.id) return;
           const p = press, dx = e.clientX - p.x, dy = e.clientY - p.y, far = Math.hypot(dx, dy);
+          // how long the finger was down, by the clock of the events: on a slow machine a busy frame can let the look's timer
+          // run before the lift is handled, and a quick tap must stay a step
+          const quick = e.timeStamp - p.t0 < HOLD_MS;
           pressDrop();
-          if (p.looking) return;                                           // she looked: no step
+          if (p.looking && !quick) return;                                 // she looked: no step
           if (far < 12) { if (p.tapDir) step(p.tapDir); else ringsBlink(); }  // a tap on a bay next to him; elsewhere, the rings answer
           else if (far >= 26) step(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'S' : 'N'));   // a flick: up is north, as on the page
         });
@@ -1563,7 +1573,7 @@
           h.rotation.y += shortTurn(h.rotation.y, want) * Math.min(1, dt * (rm ? 30 : 10));
           h.updateMatrixWorld(true);
           if (W.H.flame) W.H.flame.getWorldPosition(W.hermesLight.position); else W.hermesLight.position.set(x + 0.3, 1.2, z - 0.2);
-          if (!view.walk && !view.bump && queued) afterBusy();
+          if (!view.walk && !view.bump && queued.length) afterBusy();
         }
         // Aurelia keeps her lamp up at the gate
         if (W.aurelia) {
@@ -1998,6 +2008,7 @@
         if (!W) return;
         view.axisT = performance.now();
         busyUntil = view.axisT + (reduced() ? 0 : AXIS_BEAT);
+        queued = [];   // the keys she pressed on the way are not walked after the beat, by himself
         react('wonder');
         cue('echo', { deg: 6, n: 2, v: 0.05 });
         subtitle('In the glass ahead, two of the Ashes walk away down a corridor that is not there, each with a lantern of the east half.', 6, 'act');
@@ -2091,9 +2102,10 @@
       // a pad button: a tap is a step, as before; held, he lifts his candle that way and takes no step
       if (el.pad) el.pad.querySelectorAll('[data-dir]').forEach((b) => {
         const d = b.getAttribute('data-dir');
-        let timer = 0, looked = false;
+        let timer = 0, looked = false, t0 = 0;
         const letGo = () => { clearTimeout(timer); if (look.by === 'pad') lookEnd(); };
-        b.addEventListener('pointerdown', () => { looked = false; clearTimeout(timer); timer = setTimeout(() => { looked = lookStart(d, 'pad', 1); }, HOLD_MS); });
+        b.addEventListener('pointerdown', (e) => { t0 = e.timeStamp; looked = false; clearTimeout(timer); timer = setTimeout(() => { looked = lookStart(d, 'pad', 1); }, HOLD_MS); });
+        b.addEventListener('pointerup', (e) => { if (looked && e.timeStamp - t0 < HOLD_MS) looked = false; });   // a quick tap stays a step, however busy the page
         ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, letGo));
         b.addEventListener('contextmenu', (e) => e.preventDefault());
         b.addEventListener('click', (e) => { e.preventDefault(); if (looked) { looked = false; return; } step(d); });
@@ -2122,7 +2134,7 @@
         if (!modal.contains(t) && t !== document.body) return;
         e.preventDefault();
         if (e.shiftKey) { if (!e.repeat) lookStart(d, 'key', 1); return; }   // Shift with an arrow: he lifts his candle that way, and takes no step
-        step(d);
+        step(d, { repeat: e.repeat });
       });
       document.addEventListener('keyup', (e) => { if (look.by === 'key' && (e.key === 'Shift' || KEYMAP[e.key])) lookEnd(); });
       window.addEventListener('blur', () => { pressDrop(); if (look.by === 'key' || look.by === 'pad') lookEnd(); });
@@ -2196,7 +2208,7 @@
         fit();
         // every visit starts at the West gate (the count is the Order's: twenty paces from there)
         pos = isDone() ? DOOR.slice() : GATE.slice(); paces = isDone() ? PACES : 0; trail = isDone() ? ROUTE.map((p) => p.slice()) : [GATE.slice()]; lit = 0; facing = 'E';
-        busyUntil = 0; queued = null; replaying = false; resetting = false; popeSeen = false; offEast = 0; foldClear();
+        busyUntil = 0; queued = []; replaying = false; resetting = false; popeSeen = false; offEast = 0; foldClear();
         pressDrop(); ghostHide(); lookEnd(); look.d = null; look.L = 0; look.v = 0; lookReset(); ghostRuns = 0;
         view.filmBay = null; view.filmFace = null;
         view.snapNext = true; view.phase = ''; view.film = ''; view.walk = null; view.bump = null; view.axisT = 0; view.popeT = 0; view.winT = 0; view.speakerT = 0; view.blinkT = 0; view.snuffT = 0;
@@ -2336,6 +2348,6 @@
         frames: (n) => { for (let i = 0; i < (n || 1); i++) drawFrame(performance.now() + i * 33, 1 / 30); },
         // pin the clocks of the story beats (for screenshots): which beat, and how many seconds into it
         at: (beat, secs) => { const t = performance.now() - secs * 1000; if (beat === 'axis') view.axisT = t; else if (beat === 'pope') view.popeT = t; else if (beat === 'speaker') view.speakerT = t; else if (beat === 'win') view.winT = t; },
-        settle: () => { view.axisT = 0; view.popeT = 0; view.speakerT = 0; view.snapNext = true; busyUntil = 0; queued = null; syncWorld(); if (W) W.cam.p = null; }
+        settle: () => { view.axisT = 0; view.popeT = 0; view.speakerT = 0; view.snapNext = true; busyUntil = 0; queued = []; syncWorld(); if (W) W.cam.p = null; }
       };
     })();

@@ -129,10 +129,12 @@
         mk('circle', { r: 22, class: 'gallery-hermes-ring' }, hermes);
         mk('circle', { r: 9, class: 'gallery-hermes-dot' }, hermes);
         el.plan.addEventListener('pointerdown', (e) => { if (!atFocus()) { e.preventDefault(); dragging = e.pointerId; try { el.plan.setPointerCapture(e.pointerId); } catch (err) {} moveToPointer(e); el.plan.focus(); } });
-        el.plan.addEventListener('pointermove', (e) => { if (dragging === e.pointerId) moveToPointer(e); });
         const end = (e) => { if (dragging === e.pointerId) dragging = null; };
+        // a mouse whose button is already up (its release was lost with the capture) only hovers: it no longer leads him
+        el.plan.addEventListener('pointermove', (e) => { if (dragging !== e.pointerId) return; if (e.pointerType === 'mouse' && !e.buttons) end(e); else moveToPointer(e); });
         el.plan.addEventListener('pointerup', end);
         el.plan.addEventListener('pointercancel', end);
+        el.plan.addEventListener('lostpointercapture', end);
         const keys = (e) => {
           if (atFocus() || (cine && cine.active)) return;
           const moves = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, STEP], ArrowDown: [0, -STEP] };
@@ -409,14 +411,16 @@
           : atFocus() ? 'On the west pin ✓ · ' + (playing ? 'the tune is playing' : entered.length + ' of 6 notes played')
           : 'Searching for the west pin · ' + Math.abs(pos[0]) + (pos[0] < 0 ? ' W' : pos[0] > 0 ? ' E' : '') + ', ' + Math.abs(pos[1]) + (pos[1] < 0 ? ' S' : pos[1] > 0 ? ' N' : '');
       }
-      function feedbackTo(node, text, kind) {
+      function feedbackTo(node, text, kind, quiet) {
         if (!node) return;
+        // the scene says it in a subtitle: the panel keeps it, the scene shows it once (as in Stations 26 and 27)
+        if (quiet) node.dataset.calmQuiet = '1'; else delete node.dataset.calmQuiet;
         node.textContent = text;
         node.classList.toggle('is-error', kind === 'error');
         node.classList.toggle('is-ok', kind === 'ok');
       }
       const focusFeedback = (t, k) => feedbackTo(el.focusFeedback, t, k);
-      const echoFeedback = (t, k) => feedbackTo(el.echoFeedback, t, k);
+      const echoFeedback = (t, k, quiet) => feedbackTo(el.echoFeedback, t, k, quiet);
 
       // ---- the first half: stand where a pin stood ----
       function listenHere() {
@@ -458,7 +462,7 @@
         render();
         const a = ensureAudio();
         const t0 = a ? a.ctx.currentTime + 0.1 : 0;
-        echoFeedback('From the east end of the gallery, the niche plays its tune for the raiders: six notes on its five bells.', '');
+        echoFeedback('From the east end of the gallery, the niche plays its tune for the raiders: six notes on its five bells.', '', !!W);
         sceneTune();
         TUNE.forEach((b, k) => {
           if (a) bell(b, t0 + k * NOTE_S, 0.55);
@@ -527,7 +531,7 @@
         set(KEYS.done, 'true');
         cue('stone', { dur: 1.6 });   // the bronze plate sinks and the niche swings open
         if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
-        echoFeedback('The tune, mirrored. The bronze plate sinks a finger’s width and the niche in the wall swings open.', 'ok');
+        echoFeedback('The tune, mirrored. The bronze plate sinks a finger’s width and the niche in the wall swings open.', 'ok', !!W);
         sceneWin();
         hush();
         applyVictory();
@@ -1651,6 +1655,7 @@
             return;
           }
           if (atFocus()) { dropGrab(); return; }
+          if (e.pointerType === 'mouse' && !e.buttons) { end(e); return; }   // its release was lost with the capture: she has let go
           g.cx = e.clientX; g.cy = e.clientY;
           if (!g.live && Math.hypot(g.cx - g.sx, g.cy - g.sy) > 5) {
             g.live = true; view.settle = false; c.classList.add('is-held');
@@ -1667,6 +1672,7 @@
         };
         c.addEventListener('pointerup', end);
         c.addEventListener('pointercancel', end);
+        c.addEventListener('lostpointercapture', end);   // an overlay, the system or a lost window took the pointer: she has let go
         c.addEventListener('pointerleave', (e) => { if (!view.grab) { view.hover = false; c.classList.remove('is-grab'); } });
         c.addEventListener('wheel', (e) => { if (!W || (el.howto && el.howto.contains(e.target))) return; e.preventDefault(); W.cam.tDist = clamp(W.cam.tDist * Math.exp(e.deltaY * 0.001), 0.7, 1.15); }, { passive: false });
       }

@@ -1615,6 +1615,9 @@
         }
         c.addEventListener('pointerdown', (e) => {
           if (!W || (cine && cine.active) || isDone()) return;
+          // one hand at a time: a second finger (a thumb on the wheel while the first holds a rope) took the drag over, and the
+          // first finger's lift was then ignored, so its rope ran on by itself to the end of the arc
+          if (!e.isPrimary || (view.drag && view.drag.id !== e.pointerId)) return;
           const hv = pick(e);
           if (!hv) return;
           e.preventDefault();
@@ -1645,9 +1648,14 @@
           if (!d) { if (!(cine && cine.active) && !isDone()) setHover(pick(e), e); return; }
           if (d.id !== e.pointerId) return;
           if (d.kind === 'wheel') {
-            const a = Math.atan2(e.clientY - d.cy, e.clientX - d.cx);
-            let da = a - d.ang; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
-            d.ang = a; d.acc += da * 180 / Math.PI;
+            // every sample of the hand since the last frame: on a slow machine one move a frame can be more than half a turn
+            // away from the last, and the shortest way round then read a quick turn backward
+            const list = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+            (list && list.length > 1 ? list : [e]).forEach((q) => {
+              const a = Math.atan2(q.clientY - d.cy, q.clientX - d.cx);
+              let da = a - d.ang; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+              d.ang = a; d.acc += da * 180 / Math.PI;
+            });
             while (d.acc >= 12) { d.acc -= 12; turn(1); }
             while (d.acc <= -12) { d.acc += 12; turn(-1); }
           }

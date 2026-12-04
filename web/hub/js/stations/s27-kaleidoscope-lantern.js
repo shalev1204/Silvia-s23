@@ -1230,6 +1230,7 @@
       function shortTurn(a, b) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
       const sinceWin = (now) => (view.final || !view.winT || reduced() ? (isDone() ? 99 : -1) : ((now || performance.now()) - view.winT) / 1000);
       const HERMES_AT = [-0.6, 1.12];
+      const HERMES_END = [1.5, -R - 4.4];   // on the terrace, by the telescope, to the right of Aurelia: in sight of the terrace shot
       // Aurelia: on the catwalk behind Hermes; by the north door while the prisms are set; out on the terrace at the end
       function aureliaSpot(now) {
         const e = sinceWin(now);
@@ -1272,7 +1273,7 @@
       function syncWorld() {
         if (!W) return;
         if (view.snapNext) {
-          const hp = isDone() && view.final ? [-0.9, -R - 2.6] : HERMES_AT;
+          const hp = isDone() && view.final ? HERMES_END : HERMES_AT;
           if (W.hermes) { W.hermes.position.set(hp[0], 0.02, hp[1]); W.hermes.rotation.y = faceYaw(-hp[0], -hp[1]); }
           view.ringA = ringIdx * Math.PI / 4;
           view.prismD = prisms.slice();
@@ -1344,7 +1345,10 @@
           n ? { from: { p: [2.2, 1.25, 0.85], l: [1.04, 1.3, 0.05] }, to: { p: [2.08, 1.66, 0.78], l: [1.1, 1.62, 0.02] }, dur: 3 }
             : { from: { p: [1.78, 1.3, 0.64], l: [1.02, 1.4, 0.05] }, to: { p: [1.66, 1.62, 0.56], l: [1.1, 1.68, 0.02] }, dur: 3 },
           { from: { p: [1.1, 1.9, -4.0], l: [0.1, 1.6, -12] }, to: { p: [0.7, 1.75, -6.3], l: [0, 1.5, -13] }, dur: 5.5, line: 'The bolts slide back one by one, and the door to the northern terrace swings open on the night.' },
-          { from: { p: [3.3, 2.4, -R - 0.7], l: [-2.5, 1.0, -R - 9] }, to: { p: [2.7, 2.15, -R - 1.5], l: [-4, 2.5, -R - 22] }, dur: 6.5, line: 'Across the gorge a line of torches climbs toward the ice. Under a stone on the balustrade, a note is waiting.' }
+          // on a phone the subtitle sits over the middle: from the torches across the gorge, the camera comes round to the two of them
+          // at the balustrade, low enough that their heads stand above the subtitle (Hermes, by the telescope, enters from the right)
+          n ? { from: { p: [2.2, 1.85, -R - 0.7], l: [-5, 1.6, -24] }, to: { p: [0.85, 1.65, -R - 0.7], l: [3, 0, -24] }, dur: 6.5, line: 'Across the gorge a line of torches climbs toward the ice. Under a stone on the balustrade, a note is waiting.' }
+            : { from: { p: [3.3, 2.4, -R - 0.7], l: [-2.5, 1.0, -R - 9] }, to: { p: [2.7, 2.15, -R - 1.5], l: [-4, 2.5, -R - 22] }, dur: 6.5, line: 'Across the gorge a line of torches climbs toward the ice. Under a stone on the balustrade, a note is waiting.' }
         ];
       }
 
@@ -1615,10 +1619,19 @@
         // Hermes at the gears, facing the lantern; after the win he walks out onto the terrace behind Aurelia
         if (W.hermes) {
           const h = W.hermes;
-          if (done && e >= 6 && e < 99 && !W.hWalk) { W.hWalk = 1; W.hPath = { pts: pathTo([h.position.x, h.position.z], [-0.9, -R - 2.6]), i: 1 }; }
+          // he sets off while the drawer opens, at a brisk walk (the kit plants his feet at any pace): the long way round the gallery
+          // takes him through the north door late in the door shot, and he stands on the terrace when its shot begins
+          const HEND = HERMES_END;
+          if (done && e >= 1.6 && e < 99 && !W.hWalk) {
+            const pts = pathTo([h.position.x, h.position.z], HEND);
+            pts.splice(pts.length - 1, 0, [1.7, -R - 2.0]);   // out of the door he keeps to the right of Aurelia, not through her
+            W.hWalk = 1; W.hPath = { pts, i: 1 };
+          }
+          // no walk to see (reduced motion, or the film skipped before he set off): he is simply out there
+          if (done && e >= 99 && !W.hPath && Math.hypot(h.position.x - HEND[0], h.position.z - HEND[1]) > 0.05) { h.position.set(HEND[0], 0.02, HEND[1]); h.rotation.y = faceYaw(-4 - HEND[0], -40 - HEND[1]); }
           let walking = false;
           if (W.hPath) {
-            const tp = W.hPath.pts[W.hPath.i], dx = tp[0] - h.position.x, dz = tp[1] - h.position.z, d = Math.hypot(dx, dz), st = dt * 2.2;
+            const tp = W.hPath.pts[W.hPath.i], dx = tp[0] - h.position.x, dz = tp[1] - h.position.z, d = Math.hypot(dx, dz), st = dt * 2.9;
             if (d <= st) { h.position.x = tp[0]; h.position.z = tp[1]; W.hPath.i++; if (W.hPath.i >= W.hPath.pts.length) W.hPath = null; }
             else { h.position.x += dx / d * st; h.position.z += dz / d * st; }
             if (d > 1e-4) { h.rotation.y += shortTurn(h.rotation.y, faceYaw(dx, dz)) * Math.min(1, dt * 6); walking = true; }

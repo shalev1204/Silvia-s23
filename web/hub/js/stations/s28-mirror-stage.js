@@ -1404,7 +1404,10 @@
         const up = smooth(1.15, 1.8, tg.y) * h.lift;
         const sc = lerp(lerp(q.k, K_HAND, smooth(0.9, 1.85, tg.y) * h.lift), K_FIT, h.fit);
         const txT = clamp(h.vel.y * 0.07, -0.34, 0.34), tyT = clamp(h.vel.x * 0.09, -0.42, 0.42);
-        if (rm) { h.tx = txT * 0.4; h.ty = tyT * 0.4; h.tvx = h.tvy = 0; }   // no swinging back with reduced motion
+        if (rm) {   // no swinging back with reduced motion: a small lean that eases toward the way she moves (an uneven hand does not flicker it)
+          const a = 1 - Math.exp(-dt * 6);
+          h.tx += (txT * 0.4 - h.tx) * a; h.ty += (tyT * 0.4 - h.ty) * a; h.tvx = h.tvy = 0;
+        }
         else {
           h.tvx += ((txT - h.tx) * 140 - h.tvx * 13) * dt; h.tx += h.tvx * dt;
           h.tvy += ((tyT - h.ty) * 140 - h.tvy * 13) * dt; h.ty += h.tvy * dt;
@@ -1473,7 +1476,7 @@
         if (!h.grab) { const T = W.T; h.grab = new T.Vector3(); h.target = new T.Vector3(); h.prev = new T.Vector3(); h.vel = new T.Vector3(); }
         q.anim = null; q.held = true;
         h.q = q; h.sticky = false; h.tapDrop = false; h.id = e.pointerId; h.touch = e.pointerType === 'touch';
-        h.x = h.downX = e.clientX; h.y = h.downY = e.clientY; h.downT = performance.now(); h.moved = false;
+        h.x = h.downX = e.clientX; h.y = h.downY = e.clientY; h.downT = e.timeStamp || performance.now(); h.moved = false;
         if (local) h.grab.copy(local); else h.grab.set(0, 0, 0);
         h.lift = 0; h.fit = 0; h.gap = -1; h.tx = h.ty = h.tvx = h.tvy = 0; h.vel.set(0, 0, 0);
         const tp = carryPoint(h.x, h.y - handUp(), W.t1);
@@ -1601,7 +1604,7 @@
         // its new middle only when her hand is empty (the room never moves under a piece she is carrying)
         const sh = view.shift;
         if (Math.abs(sh[0]) > 0.5 || Math.abs(sh[1]) > 0.5) {
-          const k = hand.q ? 1 : Math.exp(-dt * 3.2), w = el.canvas.clientWidth, h = el.canvas.clientHeight;
+          const k = hand.q ? 1 : reduced() ? 0 : Math.exp(-dt * 3.2), w = el.canvas.clientWidth, h = el.canvas.clientHeight;
           sh[0] *= k; sh[1] *= k;
           cam.setViewOffset(w, h, -sh[0], -sh[1], w, h);
         } else if (cam.view && cam.view.enabled) { sh[0] = sh[1] = 0; cam.clearViewOffset(); }
@@ -1715,8 +1718,9 @@
           if (!W || !h.q || e.pointerId !== h.id) return;
           h.x = e.clientX; h.y = e.clientY;
           try { c.releasePointerCapture(e.pointerId); } catch (err) {}
-          // a short tap that did not move: the piece stays in her hand, lifted, and the next press sets it down
-          if (!h.moved && performance.now() - h.downT < 450) { h.sticky = true; h.id = null; return; }
+          // a short tap that did not move: the piece stays in her hand, lifted, and the next press sets it down (timed by the
+          // events themselves, so a busy frame on a slow machine does not make a tap a drop)
+          if (!h.moved && (e.timeStamp || performance.now()) - h.downT < 450) { h.sticky = true; h.id = null; return; }
           dropPiece();
         });
         c.addEventListener('pointercancel', (e) => { if (hand.q && e.pointerId === hand.id) putBack(); });
@@ -1869,8 +1873,9 @@
         W.camera.clearViewOffset();
         fit();
         const b = midOnPage();
-        // the canvas changed its size at once; the picture stays where it was and slides to its new middle (placeCamera)
-        if (reduced()) view.shift[0] = view.shift[1] = 0; else { view.shift[0] = a[0] - b[0]; view.shift[1] = a[1] - b[1]; }
+        // the canvas changed its size at once; the picture stays where it was and slides to its new middle (placeCamera) once her
+        // hand is empty (with reduced motion it goes there in one step then: never while she holds a piece)
+        view.shift[0] = a[0] - b[0]; view.shift[1] = a[1] - b[1];
         if (!panelTab && el.stage) {
           panelTab = document.createElement('button');
           panelTab.type = 'button'; panelTab.className = 'mstage-panel-tab';

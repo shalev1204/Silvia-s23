@@ -1660,7 +1660,7 @@
           const hit = atZ(ray, LAMP_Z); if (!hit) return;
           let best = 0, bd = 1e9; for (let h = 0; h < 7; h++) { const dd = Math.abs(hookX(h) - (hit[0] - d.dx)); if (dd < bd) { bd = dd; best = h; } }
           const l = S.lamps[+d.id[4]];
-          if (best !== l.h) moveBy(d.id, best > l.h ? 1 : -1);
+          follow(d, best, l.h);
           return;
         }
         let x, y;
@@ -1675,12 +1675,20 @@
         x -= d.dx; y -= d.dy;
         let best = 0, bd = 1e9;
         for (let n = 0; n <= 14; n++) { const dd = Math.abs(notchX(n) - x); if (dd < bd) { bd = dd; best = n; } }
-        const f = S[d.id];
-        if (best !== f.n) moveBy(d.id, best > f.n ? 1 : -1);
+        follow(d, best, S[d.id].n);
         if (d.id === 'moon') {
           let lv = 0, ld = 1e9; MOON_Y.forEach((my, i) => { const dd = Math.abs(my - y); if (dd < ld) { ld = dd; lv = i; } });
-          if (ld < 0.09 && lv !== S.moon.lv) setLevel(S.moon.lv + (lv > S.moon.lv ? 1 : -1));
+          let k = 0;
+          while (ld < 0.09 && lv !== S.moon.lv && k++ < 5) { if (!setLevel(S.moon.lv + (lv > S.moon.lv ? 1 : -1))) break; }
         }
+      }
+      // all the way to the notch (or hook) under her hand, a notch at a time, in one pointer move: a quick hand, or a slow machine
+      // that sends few moves, left the figure short of the pointer, one notch per move. Blocked by the rail or the groove, it waits
+      // there, and the thud is heard once, not on every move while she presses on.
+      function follow(d, best, at) {
+        if (best === at) { d.stop = null; return; }
+        if (d.stop === best) return;
+        d.stop = moveTo(d.id, best) || !isPlayable() ? null : best;   // (while a scene burns in it only waits)
       }
 
       // =========================================================================
@@ -1863,8 +1871,10 @@
             const w = wickPoint(near), a = proj(w[0], w[1], w[2], r);
             fx += (a.x - fx) * 0.6; fy += (a.y + 9 - fy) * 0.6;
           }
-          const vx = dt > 0 ? (TP.cx - (TP.pcx == null ? TP.cx : TP.pcx)) / dt : 0;
-          TP.pcx = TP.cx;
+          // (the speed of her hand over the real time of the frame: dt stops at 50 ms, so on a slow machine it read five times too fast)
+          const real = TP.pt ? Math.max(0.008, (now - TP.pt) / 1000) : dt;
+          const vx = real > 0 ? (TP.cx - (TP.pcx == null ? TP.cx : TP.pcx)) / real : 0;
+          TP.pcx = TP.cx; TP.pt = now;
           if (rm || !shown) { TP.lean = 0; TP.leanV = 0; }
           else {
             const want = clamp(-vx * 0.045, -40, 40);
@@ -1893,6 +1903,7 @@
         c.__shadowPointer = true;
         c.addEventListener('pointerdown', (e) => {
           if (!W || (cine && cine.active)) return;
+          if (!e.isPrimary || (drag && drag.pid !== e.pointerId)) return;   // one hand at a time: a second finger does not steal the first one's figure
           taperAt(e);
           const p = pickAt(e);
           if (!p) {
@@ -1903,6 +1914,8 @@
             if (i < 0) return;
             select('lamp' + i);
             drag = { id: 'lamp' + i, via: 'wick', pid: e.pointerId, x: e.clientX, y: e.clientY, moved: false, was: '', dx: 0, dy: 0 };
+            // (captured like every other press: let go over the panel, the lift still comes here, or the taper stayed 'moving' and lit nothing)
+            try { c.setPointerCapture(e.pointerId); } catch (err) {}
             return;
           }
           e.preventDefault();
@@ -1923,6 +1936,7 @@
         c.addEventListener('pointermove', (e) => {
           if (!W) return;
           taperAt(e);
+          if (drag && drag.pid === e.pointerId && e.pointerType === 'mouse' && !e.buttons) { end(e); return; }   // the button came up where we never heard it
           if (drag && drag.pid === e.pointerId) {
             if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) drag.moved = true;
             if (drag.moved && drag.via !== 'wick' && isPlayable()) dragTo(e, drag);
@@ -1940,7 +1954,7 @@
           const d = drag; drag = null;
           c.style.cursor = view.hover ? 'grab' : '';
           if (d.moved) { if (d.id in FIG_NAME && d.via !== 'wick') snd('brass_figure_set', { volume: 0.3, rate: 1.18 }); return; }
-          if (e.type === 'pointercancel' || d.byTaper) return;
+          if (e.type !== 'pointerup' || d.byTaper) return;   // (a cancel, a lost capture or a lift we never heard is not a press)
           // a quick press on a burning lamp pinches it out (but not in the breath after the taper lit it: that press was on its way)
           if (d.id.indexOf('lamp') !== 0) { if (d.wick >= 0 && S.lamps[d.wick].lit) pinch(d.wick); return; }
           const i = +d.id[4];
@@ -1949,6 +1963,7 @@
         };
         c.addEventListener('pointerup', end);
         c.addEventListener('pointercancel', end);
+        c.addEventListener('lostpointercapture', (e) => { if (drag && drag.pid === e.pointerId) end(e); });
         c.addEventListener('pointerleave', () => { TP.want = false; if (view.hover) { view.hover = null; linenDirty = true; } });
       }
       function onKey(e) {

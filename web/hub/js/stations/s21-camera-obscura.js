@@ -382,10 +382,15 @@
           el.ring.focus();
           turnTo(fromPointer(e));
         });
-        el.ring.addEventListener('pointermove', (e) => { if (dragging === e.pointerId) turnTo(fromPointer(e)); });
         const end = (e) => { if (dragging === e.pointerId) dragging = null; };
+        el.ring.addEventListener('pointermove', (e) => {
+          if (dragging !== e.pointerId) return;
+          if (e.pointerType === 'mouse' && !(e.buttons & 1)) { end(e); return; }   // the button was let go where the page never heard it
+          turnTo(fromPointer(e));
+        });
         el.ring.addEventListener('pointerup', end);
         el.ring.addEventListener('pointercancel', end);
+        el.ring.addEventListener('lostpointercapture', end);
         // The keyboard turns it too: arrows by 5 degrees (Shift: 1), Page Up and Down by 45, Home upright, End upside down
         el.ring.addEventListener('keydown', (e) => {
           if (isDone()) return;
@@ -648,13 +653,14 @@
           try { lens.setPointerCapture(e.pointerId); } catch (err) {}
           const h = handAt(e);
           gs.hand = h.d >= 10 ? h.a : null;   // (at the very middle of the glass a hand has no direction yet)
-          gs.raw = unsoften(angle); gs.vel = 0; gs.moveT = performance.now();
+          gs.raw = unsoften(angle); gs.vel = 0; gs.moveT = e.timeStamp || performance.now();   // (times of the hand itself, not of a late frame)
           lens.classList.add('is-grabbed'); lens.classList.remove('is-ghost');
           if (el.ring) { try { el.ring.focus({ preventScroll: true }); } catch (err) {} }   // the keys go on from where her hand leaves it
         });
         lens.addEventListener('pointermove', (e) => {
           if (gs.id !== e.pointerId) return;
-          const h = handAt(e), t = performance.now();
+          if (e.pointerType === 'mouse' && !(e.buttons & 1)) { release(e); return; }   // let go outside the page (another window took the button up)
+          const h = handAt(e), t = e.timeStamp || performance.now();
           if (h.d < 10) { gs.hand = null; return; }
           if (gs.hand == null) { gs.hand = h.a; gs.moveT = t; return; }
           const step = wrap180(h.a - gs.hand);
@@ -671,7 +677,7 @@
           lens.classList.remove('is-grabbed');
           try { lens.releasePointerCapture(e.pointerId); } catch (err) {}
           if (isDone()) { gs.vel = 0; return; }
-          const n = nearDetent(angle), still = performance.now() - gs.moveT > 90;
+          const n = nearDetent(angle), still = (e.timeStamp || performance.now()) - gs.moveT > 90;   // (a slow frame must not make a flick look like a resting hand)
           gs.raw = angle;
           if (reduced()) { gs.vel = 0; if (n.d !== 0 && Math.abs(n.d) < CATCH) turnTo(n.D); return; }   // no tail: a ring left near a notch is simply seated
           gs.vel = still ? 0 : clamp(gs.vel, -420, 420);
@@ -681,6 +687,8 @@
         };
         lens.addEventListener('pointerup', release);
         lens.addEventListener('pointercancel', release);
+        lens.addEventListener('lostpointercapture', release);
+        gs.release = release;
         lens.addEventListener('contextmenu', (e) => e.preventDefault());
         // one line in the How to play (its second page is about the lens)
         const old = el.howto && el.howto.querySelector('.chasm3d-howto-page[data-page="1"] p');
@@ -1462,6 +1470,8 @@
         const show = !!G && !(cine && cine.active) && view.phase === 'wall' && !handMoment() && G.cam.p && Math.abs(G.cam.p[0] - G.cam.l[0]) < 0.2 && Math.abs(G.cam.p[1] - G.cam.l[1]) < 0.2;
         if (!G) return;
         el.picture.classList.toggle('is-away', !show);
+        // the 3D city stands in whenever the drawing is away (also while the camera glides back to the wall: never a blank wall)
+        G.cityPlane.material.opacity = show ? 0 : 0.55 + 0.3 * G.sharpK;
         if (!show) { lensShow(false); return; }
         G.camera.updateMatrixWorld();
         const T = G.T, a = new T.Vector3(-PW / 2, PY + PH / 2, WALL_Z + 0.03).project(G.camera), b = new T.Vector3(PW / 2, PY - PH / 2, WALL_Z + 0.03).project(G.camera);
@@ -1518,7 +1528,6 @@
         G.air.update(t, dt, rm);
         // the 3D city follows the ring too (it is seen whole when the camera is not square to the wall)
         G.cityTex.rotation = -angle * Math.PI / 180;
-        G.cityPlane.material.opacity = view.phase === 'wall' && !(cine && cine.active) && !handMoment(now) ? 0 : 0.55 + 0.3 * G.sharpK;
         const quake = !rm && endE(now) >= 1.6 ? Math.max(0, 1 - (endE(now) - 1.6) / 1.4) : 0;
         G.cityPlane.position.x = quake * 0.035 * Math.sin(t * 47);
         G.cityPlane.position.y = PY + quake * 0.025 * Math.sin(t * 61 + 1);
@@ -1639,6 +1648,7 @@
       // ---- How to play ----
       function showHowto(page) {
         if (!el.howto) return;
+        if (gs.id != null && gs.release) { gs.release({ pointerId: gs.id }); stopCoast(); }   // the page covers the room: the lens is let go, not turned behind it
         howtoPage = page || 0;
         el.howto.hidden = false;
         el.howto.querySelectorAll('.chasm3d-howto-page').forEach((p) => { p.hidden = Number(p.getAttribute('data-page')) !== howtoPage; });

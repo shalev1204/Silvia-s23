@@ -152,7 +152,7 @@ with sync_playwright() as p:
         check(st()["done"] and w.get("order_kaleidoscope_lantern_completed") == "true", "won", st())
         if not CALM:
             # by the clock of the win (seconds since the word): the drawer, the fragment's glint in its close shot, the door, the terrace
-            for name, at in (("close_1", 2.6), ("close_1b_glint", 5.4), ("close_2", 8.4), ("close_3", 14.5)):
+            for name, at in (("close_1", 2.6), ("close_1b_glint", 5.4), ("close_2", 8.4), ("close_2b_hermes", 10.4), ("close_2c", 11.6), ("close_3", 12.6), ("close_3b", 14.5), ("close_3c", 16.4), ("close_3d", 18.0)):
                 while (js(L + ".world()").get("win") or 0) < at and (js(L + ".world()").get("win") or 0) < 99: w.wait(30)
                 shot(name)
             w.wait(4500)
@@ -162,6 +162,7 @@ with sync_playwright() as p:
             if js(L + ".rewardOpen()"): break
             w.wait(600)
         check(js(L + ".rewardOpen()"), "reward opens")
+        hw = js(L + ".world()").get("hermes"); check(hw and abs(hw[0] - 1.5) < 0.1 and abs(hw[1] + 12.4) < 0.1, "Hermes stands on the terrace by the telescope", hw)
         w.wait(2600); page("reward"); w.wait(5500); page("reward_lines")
         geo = js("""(() => { const r = document.querySelector('.chasm3d-reward.is-on') || document.querySelector('.chasm3d-reward');
           if (!r) return null; const q = (s) => { const n = r.querySelector(s); if (!n) return null; const b = n.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; };

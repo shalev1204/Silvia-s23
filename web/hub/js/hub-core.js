@@ -2805,6 +2805,10 @@
             if (typeof data.action === 'function') data.action();
             else if (data.url) window.location.href = data.url;
           } : null;
+          // what the mouse can click, the keyboard reaches too: the picture is a button while it can launch
+          if (canLaunch) { thumbFrame.tabIndex = 0; thumbFrame.setAttribute('role', 'button'); thumbFrame.setAttribute('aria-label', data.btnText || 'Enter station'); }
+          else { thumbFrame.removeAttribute('tabindex'); thumbFrame.removeAttribute('role'); thumbFrame.removeAttribute('aria-label'); }
+          thumbFrame.onkeydown = canLaunch ? (e) => { if (e.key === 'Enter' || e.key === ' ') thumbFrame.onclick(e); } : null;
         }
 
         // Render Unlocked Relics & Canonical Rewards

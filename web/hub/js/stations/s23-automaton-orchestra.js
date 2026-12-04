@@ -481,7 +481,13 @@
         c.ui.btn.classList.add('is-held');
         c.ui.btn.classList.remove('is-teach');
       }
+      // every sample of the hand since the last frame, not only the last one: on a slow machine Chrome sends one move a frame, and
+      // a quick turn then jumped more than 2.2 radians between two moves, which was dropped as 'a jump across the hub' (the drum stood)
       function crankMove(e) {
+        const list = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+        if (list && list.length > 1) list.forEach(crankMoveOne); else crankMoveOne(e);
+      }
+      function crankMoveOne(e) {
         const c = crank;
         if (!c.held || e.pointerId !== c.pid || performance.now() < c.lockUntil) return;
         const a = crankAngle(e), last = c.pa;

@@ -122,7 +122,7 @@ circle.camera-lens-groove:not([fill]) { fill: none; }
   /* on a phone the stage direction runs the width of the stage, in a few lines under the lens; a notice takes its place for
      a moment (at the top it covered the picture) */
   #modal-camera-obscura .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { left: 4%; right: 4%; transform: none; max-width: none; bottom: 46px; }
-  #modal-camera-obscura .calm-toast { top: auto; bottom: 46px; left: 4%; right: 4%; max-width: none; transform: translate(0, 8px); }
+  #modal-camera-obscura .calm-toast { top: auto; bottom: 46px; left: 4%; right: 4%; width: auto; max-width: none; transform: translate(0, 8px); }   /* (width: auto: the shared max-content would run a long line off the right edge) */
   #modal-camera-obscura .calm-toast.is-on { transform: none; }
   #modal-camera-obscura .chasm3d-stage:has(.calm-toast.is-on) .chasm3d-subtitle { opacity: 0; }
   /* Hermes's radio line sits in the same strip on a phone (game-radio.css): it steps aside while the notice speaks (the note it

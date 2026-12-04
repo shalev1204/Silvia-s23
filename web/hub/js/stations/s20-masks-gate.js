@@ -336,6 +336,7 @@
         });
         el.canvas.addEventListener('pointermove', (e) => {
           if (!current || e.pointerId !== activePointer) return;
+          if (e.pointerType === 'mouse' && !e.buttons) { end(e); return; }   // its release was lost (outside the window, under an overlay)
           let p = pointAt(e);
           const last = current[current.length - 1];
           if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 1.5) return;
@@ -353,6 +354,7 @@
         };
         el.canvas.addEventListener('pointerup', end);
         el.canvas.addEventListener('pointercancel', end);
+        el.canvas.addEventListener('lostpointercapture', end);   // the room closed or something took the pointer: the line ends there
 
         // The keyboard draws too: the arrows move a pen (two at once for a slant, Shift for small steps) and
         // Space or Enter puts it down on the glass and lifts it. Its lines are judged like a finger's.
@@ -586,6 +588,7 @@
         });
         box.addEventListener('pointermove', (e) => {
           if (e.pointerId !== hm.ptr) return;
+          if (e.pointerType === 'mouse' && !e.buttons) { hmPutBack(); return; }   // its release was lost: she has let go
           const before = hm.grip;
           hmGrip(e);
           hm.travel += Math.hypot(hm.grip[0] - before[0], hm.grip[1] - before[1]) / hm.k;
@@ -718,37 +721,46 @@
       function hmTick(t) {
         hm.raf = 0;
         if (!hm.box || modal.style.display === 'none' || el.glass.hidden) return;
-        const dt = hm.last ? Math.min(0.05, (t - hm.last) / 1000) : 0.016;
+        // up to a tenth of a second a frame: everything below is stable at that step (exponential catch-ups, a substepped spring),
+        // so a slow machine sees the mirror and the ghost hand at their true pace rather than in slow motion
+        const dt = hm.last ? Math.min(0.1, (t - hm.last) / 1000) : 0.016;
         hm.last = t;
         if (hm.demo) hmDemoStep(dt);
         const up = hmHeld(), rm = reduced();
-        let tx = HM_REST[0], ty = HM_REST[1], free = true;
+        let tx = HM_REST[0], ty = HM_REST[1];
         if (up) {
           tx = clamp(hm.aim[0], HM_EDGE, W - HM_EDGE); ty = clamp(hm.aim[1], HM_EDGE, H - HM_EDGE);
-          free = tx === hm.aim[0] && ty === hm.aim[1];
-          // a soft catch on the dotted line, where the two halves meet in the glass
-          const near = Math.abs(tx - AX) < 6;
-          if (near) { tx = AX; free = false; }
+          // a soft catch on the dotted line, where the two halves meet in the glass (it lets go a little further out than it
+          // catches, so a hand resting on the line does not make the glass flicker on and off it)
+          const near = Math.abs(tx - AX) < (hm.snap ? 9 : 6);
+          if (near) tx = AX;
           if (near && !hm.snap && !hm.demo) cue('tick', { f: 3200, v: 0.03 });
           hm.snap = near;
         } else hm.snap = false;
         const x0 = hm.x, y0 = hm.y;
         if (rm) { hm.x = tx; hm.y = ty; hm.vx = 0; hm.vy = 0; hm.lift = up ? 1 : 0; }
-        else {
-          // the head of the mirror has weight: it follows the hand a breath behind, and comes to rest with a small swing
-          const K = up ? 680 : 170, C = up ? 43 : 26;
-          hm.vx += ((tx - hm.x) * K - hm.vx * C) * dt; hm.vy += ((ty - hm.y) * K - hm.vy * C) * dt;
-          hm.x += hm.vx * dt; hm.y += hm.vy * dt;
+        else if (hm.ptr !== null || hm.keys) {
+          // in her hand: the glass follows the hand closely and smoothly, at any frame rate (an exponential catch-up, never a
+          // spring that a slow frame can throw into a shake); the handle swings a little toward the way she moves
+          const a = 1 - Math.exp(-dt * 34);
+          hm.x += (tx - hm.x) * a; hm.y += (ty - hm.y) * a;
+          hm.vx = (hm.x - x0) / Math.max(dt, 1e-3); hm.vy = (hm.y - y0) / Math.max(dt, 1e-3);
+          hm.lift += (1 - hm.lift) * (1 - Math.exp(-dt * 15));
+        } else {
+          // the head of the mirror has weight: when the ghost hand carries it or it goes back to its corner, it follows a
+          // breath behind and comes to rest with a small swing (in small steps, so a slow frame cannot make the spring shake)
+          const K = up ? 680 : 170, C = up ? 43 : 26, n = Math.max(1, Math.ceil(dt / 0.006)), h = dt / n;
+          for (let i = 0; i < n; i++) {
+            hm.vx += ((tx - hm.x) * K - hm.vx * C) * h; hm.vy += ((ty - hm.y) * K - hm.vy * C) * h;
+            hm.x += hm.vx * h; hm.y += hm.vy * h;
+          }
           hm.lift += ((up ? 1 : 0) - hm.lift) * (1 - Math.exp(-dt * (up ? 15 : 9)));
         }
         let want = up ? HM_HOLD - clamp(hm.vx * 0.0012, -0.3, 0.3) : HM_LEAN;
         if (hm.ptr !== null && hm.grip) {
-          // in her hand the handle is rigid: it always points at her fingers, and (away from the edges) the glass keeps its length from them
-          const gx = hm.grip[0] - hm.x * hm.k, gy = hm.grip[1] - hm.y * hm.k, len = Math.hypot(gx, gy), d = HM_GRIP * hm.R * (HM_SMALL + (1 - HM_SMALL) * hm.lift);
-          if (len > 1) {
-            want = clamp(-Math.atan2(gx, gy), -1.25, 1.25);
-            if (free && !rm && hm.lift > 0.9) { hm.x = clamp((hm.grip[0] - gx / len * d) / hm.k, HM_EDGE, W - HM_EDGE); hm.y = clamp((hm.grip[1] - gy / len * d) / hm.k, HM_EDGE, H - HM_EDGE); }
-          }
+          // in her hand the handle always points at her fingers
+          const gx = hm.grip[0] - hm.x * hm.k, gy = hm.grip[1] - hm.y * hm.k;
+          if (Math.hypot(gx, gy) > 1) want = clamp(-Math.atan2(gx, gy), -1.25, 1.25);
         }
         hm.ang = rm ? want : hm.ang + (want - hm.ang) * (1 - Math.exp(-dt * 20));
         if (up && !hm.demo) {
@@ -1967,17 +1979,18 @@
         if (!c || c.__masksPointer) return;
         c.__masksPointer = true;
         c.style.touchAction = 'none';
-        const pt = { down: false, x: 0, y: 0 };
-        c.addEventListener('pointerdown', (e) => { pt.down = true; pt.x = e.clientX; pt.y = e.clientY; try { c.setPointerCapture(e.pointerId); } catch (err) {} });
+        const pt = { down: false, id: null, x: 0, y: 0 };   // one finger turns the view; a second one is ignored, so the view cannot jump between them
+        c.addEventListener('pointerdown', (e) => { if (pt.down && e.pointerType !== 'mouse') return; pt.down = true; pt.id = e.pointerId; pt.x = e.clientX; pt.y = e.clientY; try { c.setPointerCapture(e.pointerId); } catch (err) {} });
         c.addEventListener('pointermove', (e) => {
-          if (!pt.down || !G) return;
+          if (!pt.down || !G || e.pointerId !== pt.id) return;
+          if (e.pointerType === 'mouse' && !e.buttons) { pt.down = false; return; }   // its release was lost: a bare hover never turns the view
           const lim = camLimits();
           G.cam.tYaw = clamp(G.cam.tYaw - (e.clientX - pt.x) * 0.003, lim.yLo, lim.yHi);
           G.cam.tPitch = clamp(G.cam.tPitch + (e.clientY - pt.y) * 0.003, lim.pLo, lim.pHi);
           pt.x = e.clientX; pt.y = e.clientY;
         });
-        const up = () => { pt.down = false; };
-        c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+        const up = (e) => { if (e.pointerId === pt.id) pt.down = false; };
+        c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('lostpointercapture', up);
         c.addEventListener('wheel', (e) => { if (!G) return; e.preventDefault(); const lim = camLimits(); G.cam.tDist = clamp(G.cam.tDist * Math.exp(e.deltaY * 0.0012), lim.dLo, lim.dHi); }, { passive: false });
       }
 
@@ -2330,7 +2343,7 @@
       function closeMasksModal() {
         if (modal.style.display === 'none') return;
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
-        current = null;
+        current = null; activePointer = null;   // a line cut short by closing must not leave the pen (and the mirror) waiting for a release that went elsewhere
         clearInterval(hm.armT); hmDemoStop(); hmPutBack();
         hideReward(true);
         clearTimeout(reward.timer);
