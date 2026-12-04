@@ -19,7 +19,7 @@
   ];
   var BEFORE = 'order_mirror_stage_completed';   // the chapter opens when the mirror of Tower III is whole
   var PHOTO = './assets/peaks/dome_inside.webp';   // the photograph of the inside of the dome, under the engraved gores
-  var ART = { pages: false };                    // true once the printed pages 27A–28B are in assets/journal/ (the rooms then offer “Your page”)
+  var ART = { pages: false };                    // true once the printed pages 27A, 28A and 28B are in assets/journal_pages/ (page_27a_cold_dome, page_28a_burnt_chart, page_28b_fourth_door .webp) (the rooms then offer “Your page”)
   var CX = 350, CY = 350, R0 = 74, R1 = 300;
   var mountEl = null, timer = 0;
 
@@ -170,9 +170,16 @@
       li.appendChild(b); ol.appendChild(li);
     });
   }
+  // a gore whose door is open only shows its card under the map, as a fragment of the Stage mirror does: the card's button
+  // opens the room; a gore still shut says why, as before
+  function pick(node) {
+    var s = state(node);
+    if ((s === 'open' || s === 'won') && typeof window.selectMapNode === 'function') { window.selectMapNode(node, true); return; }
+    window.selectPeakStation(node);
+  }
   function bind(g, node) {
-    g.addEventListener('click', function () { window.selectPeakStation(node); });
-    g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); window.selectPeakStation(node); } });
+    g.addEventListener('click', function () { pick(node); });
+    g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(node); } });
   }
 
   function mount(target) {

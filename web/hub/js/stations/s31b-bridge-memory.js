@@ -1465,7 +1465,7 @@ window.BridgeMemory = (function () {
     S.el.skip.hidden = !S.replay;
     bind();
     resize();
-    try { var amb = window.EclipseAmbience; if (amb && amb.hush && amb.state && !amb.state().hushed) { amb.hush(true); S.hushed = true; } } catch (e3) {}
+    // no hush: the ambience now plays the memory's own music (peaks_bridge) while the overlay is up
     try { S.el.root.focus({ preventScroll: true }); } catch (e4) {}
     if (S.mode === 'live') enter('fire'); else setPlate(1);
     step(0.001);

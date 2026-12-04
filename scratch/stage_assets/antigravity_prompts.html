@@ -57,20 +57,19 @@ footer { color: var(--dim); font-size: 0.9rem; }
     <p class="lede">Prompts listos para pegar tal cual en Antigravity, con las reglas ya incluidas. Los pendientes van arriba. Cuando Antigravity entregue, me avisa y yo instalo, cambio las referencias y lo verifico con capturas.</p>
   </header>
 
-  <section class="card" id="tower-i-objects">
+  <section class="card" id="tower-i-mask-envelope">
     <div class="card-head">
-      <h2>Tres objetos de la Torre I</h2>
-      <span class="chip pending">Pendiente · 3 dic</span>
+      <h2>La Máscara de Ceniza y el sobre sellado</h2>
+      <span class="chip pending">Pendiente · 4 dic</span>
     </div>
-    <p>El Astrolabio, la Máscara de Ceniza y los Discos Unidos. Hoy son el mismo marcador vacío de 20 KB y así salen en el zurrón y en su tarjeta tras la S31. Pide cada objeto en JPG sobre negro y en PNG transparente, como el «vow_chart».</p>
+    <p>Lo que quedó del encargo del 3 dic: el Astrolabio y los Discos Unidos ya están instalados, pero la Máscara de Ceniza sigue siendo un marcador vacío en el zurrón y en la recompensa de la S31. Se añade el sobre de las entradas que Silvia ve en la Bóveda, hoy dibujado a mano. El lacre es negro, como dice el texto de la Bóveda.</p>
     <ul class="files">
-      <li><code>scratch/stage_assets/objects/astrolabe.jpg</code> + <code>objects_png/astrolabe.png</code></li>
       <li><code>scratch/stage_assets/objects/ash_mask.jpg</code> + <code>objects_png/ash_mask.png</code></li>
-      <li><code>scratch/stage_assets/objects/joined_discs.jpg</code> + <code>objects_png/joined_discs.png</code></li>
+      <li><code>scratch/stage_assets/objects/sealed_envelope.jpg</code> + <code>objects_png/sealed_envelope.png</code></li>
     </ul>
     <div class="prompt">
-      <button class="copy" type="button" id="copy-tower-i">Copiar</button>
-<pre id="p-tower-i">RULES FOR THIS TASK
+      <button class="copy" type="button" id="copy-mask-envelope">Copiar</button>
+<pre id="p-mask-envelope">RULES FOR THIS TASK
 - You are producing media assets only. Do NOT edit, create or delete any file outside
   scratch/stage_assets/ in this repository. Do not touch web/, docs/, scripts/ or journal/
   (you may OPEN files there to look at them). Do not run git commit or git push.
@@ -82,37 +81,20 @@ footer { color: var(--dim); font-size: 0.9rem; }
 - When you finish, add to scratch/stage_assets/REPORT.md one line per file with the tool
   or model used, the prompt you actually sent, and anything you could not do.
 
-TASK: three museum-style photographs of small antique objects for the satchel of a mystery
-game, one object per image, in exactly the style of the files in
-scratch/stage_assets/objects/ and of web/assets/items/item_founders_lamp.jpg (open two of
-them first). Then open scratch/stage_assets/objects_png/vow_chart.png and
-objects_png/chart_case.png to see how the finished cut-outs must look.
+TASK: two museum-style photographs of small antique objects for a mystery game, one object
+per image, in exactly the style of scratch/stage_assets/objects_png/astrolabe.png and
+objects_png/joined_discs.png (open both first, and web/assets/items/item_founders_lamp.jpg).
 
-COMMON STYLE (all three):
+COMMON STYLE (both):
 - One object floating centred, filling about 70% of the frame.
 - One warm candle-like key light from the upper left with a soft rim light, shallow
-  shadows, very fine surface detail: tool marks, patina, wear, dust.
+  shadows, very fine surface detail: patina, wear, dust, paper fibre.
 - Aged and hand-made, late 19th century workshop quality.
 - No hands, no table, no stand, no props, no text, letters or numbers.
 
-OBJECT 1 · astrolabe · "The Astrolabe"
-The brass instrument of a secret order of astronomers, about 30 cm tall, stolen and carried
-across a desert. It must read at once as ONE precise instrument:
-- A round brass frame: a thick disc with a raised rim. The rim is engraved all round with
-  fine degree tick marks (ticks only, no numbers).
-- Over the face of the frame, three thin brass rings, nested and set at different angles
-  to each other, so they show depth.
-- A long flat sighting rule with two small pierced sight vanes, turning on a central pin
-  across the face.
-- At the top, a small hanging lug with a ring. A fine linen thread is wound round the lug,
-  and a small brass plumb bob hangs from it a little below the frame.
-- Polished bright where hands have held it; elsewhere a dark brass patina, a few fine
-  scratches from the journey, and a little pale sand caught in the engraved lines.
-- Three-quarter view from slightly in front, so the three rings show their depth.
-
-OBJECT 2 · ash_mask · "The Mask of Ash"
+OBJECT 1 · ash_mask · "The Mask of Ash"
 A full-face mask of blackened silver, about 20 cm tall, worn by a silent man who never
-spoke. Calm and still, not frightening.
+spoke. Calm and still, gentle, NOT frightening.
 - A serene, neutral face with the eyes CLOSED (carved closed lids, no eye holes) and NO
   mouth: smooth metal where the mouth would be.
 - Soot-black tarnish all over, with the silver showing through, softly polished, on the
@@ -122,47 +104,44 @@ spoke. Calm and still, not frightening.
 - Two small holes at the temples for a cord, no cord, no ribbon.
 - Lying face up, seen from slightly above and in front, at a gentle angle.
 
-OBJECT 3 · joined_discs · "The Joined Discs"
-Two bronze discs, about 12 cm across, one lying exactly on the other.
-- First open scratch/stage_assets/objects_png/twin_disc.png: that is the UPPER disc, a
-  bronze casting with twenty-four rays (spokes) and three small round openings. Keep its
-  design, its rays and its three openings exactly.
-- The LOWER disc is its twin, made by a different hand: the same size, the same
-  twenty-four rays and the same three openings, but engraved by hand in warmer, brighter
-  brass, with fine hand-cut burin lines along every ray.
-- The upper disc lies on the lower one, turned so that the rays and the three openings of
-  both discs line up exactly. Shift it only 2-3 mm, so the two rims read as two layers.
-- A warm golden light shines from behind and comes through all three openings: three small
-  points of light, the brightest thing in the picture.
-- Seen from slightly above and in front, so the thickness of the two discs shows.
+OBJECT 2 · sealed_envelope · "The Sealed Envelope"
+A closed envelope that holds a gift, kept in a vault of old astronomers.
+- Cream laid paper (fine parallel laid lines visible in the light), about 22 x 11 cm,
+  slightly softened at the corners, clean, NOT torn or burnt.
+- The back flap is closed with ONE round seal of BLACK wax in its middle, about 3 cm,
+  with a little wax spread unevenly round its edge.
+- The seal is pressed with a plain round mark that is half raised and half sunk: one half
+  of the disc catches the light, the other half lies in shadow (a half-light, half-shadow
+  disc). Nothing else on the seal.
+- Absolutely no writing, address, stamp or postmark anywhere.
+- Seen from slightly above, the flap side up, turned a few degrees off straight.
 
 DELIVER TWO FILES PER OBJECT, all 1024 x 1024 px:
  1) scratch/stage_assets/objects/&lt;name&gt;.jpg   JPEG quality 90, the object on a pure black
     (#000000) background.
  2) scratch/stage_assets/objects_png/&lt;name&gt;.png   the SAME image cut out onto a fully
     transparent background (RGBA PNG-24).
-Names: astrolabe, ash_mask, joined_discs.
+Names: ash_mask, sealed_envelope.
 
 HOW TO CUT OUT (quality matters more than speed):
 - Use a real matting / background-removal tool (for example rembg with the isnet or
   birefnet model, or an equivalent), not a plain "black to transparent" colour key: the
-  mask is nearly black and the brass has deep shadows.
+  mask is nearly black and the wax seal is black.
 - Clean the edge: no dark fringe or halo, soft anti-aliasing, never a black outline.
-- Dark parts INSIDE an object stay fully opaque. Only the background goes.
-- Transparent too: the space inside the three rings of the astrolabe, the gaps between the
-  rays of the discs and the openings of the discs, BUT keep the light glowing in the three
-  openings of the discs as part of the object (opaque, not a hole).
+- Dark parts INSIDE an object stay fully opaque (the soot of the mask, the black wax).
+  Only the background goes.
 - Keep the object centred and the same size as in the JPEG. Do not crop tighter.
 - Check each PNG over FOUR backgrounds before saving: white, dark crimson #2a0810, night
   blue #0b1524 and mid grey #808080. On all four: no halo, no holes, no black patches.
-  Save a small proof sheet of the three objects over #0b1524 as
-  scratch/stage_assets/objects_png/_proof_tower_i.png</pre>
+  Save a small proof sheet of the two objects over #0b1524 as
+  scratch/stage_assets/objects_png/_proof_mask_envelope.png</pre>
     </div>
-    <p class="after"><strong>Cuando entregue:</strong> lo instalo con <code>python3 scratch/utils/stage_assets_install.py --satchel</code> (ya reconoce los tres nombres). Copia los PNG a <code>web/assets/items/</code>, cambia las referencias <code>.jpg</code> a <code>.png</code> y luego reviso el zurrón y la recompensa de la S31 con capturas.</p>
+    <p class="after"><strong>Cuando entregue:</strong> copio <code>ash_mask.png</code> a <code>web/assets/items/</code> y cambio la referencia del zurrón y de la recompensa de la S31; el sobre sustituye al dibujo del sobre en la Bóveda (S52), con el texto «To be opened on the day» encima. Luego lo reviso con capturas en Mac y teléfono.</p>
   </section>
 
   <details class="card" id="done">
     <summary>Entregados e instalados</summary>
+    <p>«astrolabe» y «joined_discs» (Torre I, encargo del 3 dic). Entregados en PNG transparente e instalados el 4 dic en <code>web/assets/items/</code> (commit eef9fd8).</p>
     <p>«vow_chart» (la carta celeste quemada y cosida, S30). Entregada en PNG transparente, instalada el 2 dic y desplegada con el commit 1ea0658.</p>
   </details>
 

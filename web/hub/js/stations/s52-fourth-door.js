@@ -44,7 +44,7 @@
         opened: 'order_vault_opened', finished: 'order_game_finished_at'
       };
       const HOWTO_KEY = 'order_fourth_door_howto', CINE_INTRO = 'order_fourth_door_cine_intro', CINE_OPEN = 'order_fourth_door_cine_open', GESTURE_KEY = 'order_fourth_door_gesture_seen';
-      const PAGE_IMG = './assets/journal/the-fourth-door.webp';
+      const PAGE_IMG = './assets/journal_pages/page_28b_fourth_door.webp';
       // Carles's own letter, photographed. Until the photograph is in place (ready: false) the Vault shows the letter folded
       // and asks nothing of the server; with it, the photograph and, if text is set, a button to read it as text
       const LETTER = { img: './assets/vault/letter.jpg', ready: false, text: '' };
@@ -117,7 +117,7 @@
         try { t = (window.EclipseJourney && window.EclipseJourney.profile().tone) || (typeof window.hermesDominantTone === 'function' && window.hermesDominantTone()) || 'warm'; } catch (e) { t = 'warm'; }
         return TONES[t] ? t : 'warm';
       }
-      const AURELIA_LAST = 'Three answers. None of them was ever a ticket. They were the way here.';
+      const AURELIA_LAST = 'Three answers. Open it together; the rest he will tell you himself.';
 
       // ---- Her journey, in figures (journey-profile.js), for Hermes's last transmission ----
       function journey() {

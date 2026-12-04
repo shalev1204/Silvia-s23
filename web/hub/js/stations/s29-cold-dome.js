@@ -29,7 +29,7 @@
       const HOWTO_KEY = 'order_cold_dome_howto', CINE_INTRO = 'order_cold_dome_cine_intro';
       const GESTURE_KEY = 'order_cold_dome_gesture_seen';   // she has turned a mirror with her own hand: the ghost hand rests
       const DOME_KEY = 'order_cold_dome_dome_pushed';       // and the same for the push on the dome
-      const PAGE_IMG = './assets/journal/the_cold_dome.webp';
+      const PAGE_IMG = './assets/journal_pages/page_27a_cold_dome.webp';
       const CASE = {
         id: 'chart_case', name: 'The Chart Case', category: 'Order Relic', image: 'assets/items/item_chart_case.png',
         origin: 'The chart shelf of the Alpine Observatory · Tower I · Station 29',

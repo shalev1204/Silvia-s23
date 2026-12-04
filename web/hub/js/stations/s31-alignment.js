@@ -31,10 +31,10 @@
       const NODE = 51;
       const KEYS = { done: 'order_alignment_completed', plumb: 'order_alignment_plumb', dial: 'order_alignment_dial', pin: 'order_alignment_pin', pinOut: 'order_alignment_pin_out',
         memory: 'order_alignment_memory', throws: 'order_alignment_memory_throws', discs: 'order_alignment_discs', last: 'order_alignment_last_move', moves: 'order_alignment_moves',
-        misses: 'order_alignment_misses', first: 'order_alignment_first_pin', noclock: 'order_alignment_noclock', lent: 'order_alignment_lent' };
+        misses: 'order_alignment_misses', first: 'order_alignment_first_pin', noclock: 'order_alignment_noclock', lent: 'order_alignment_lent', lens: 'order_alignment_lens' };
       const PREV = 'order_burnt_chart_completed';
       const HOWTO_KEY = 'order_alignment_howto', CINE_INTRO = 'order_alignment_cine_intro', GESTURE_KEY = 'order_alignment_gesture_seen';
-      const PAGE_IMG = './assets/journal/the-burnt-chart.webp';
+      const PAGE_IMG = './assets/journal_pages/page_28a_burnt_chart.webp';
       // the photographs of the two relics this room gives: an id is listed here once its picture is in web/assets/items
       // (item_<id>.jpg); until then nothing is asked of the server and the room draws them itself
       const RELIC_PHOTOS = [];
@@ -93,7 +93,7 @@
       // ---- What is true on the terrace. S is the game; view is only how it is drawn ----
       // phase: 'plumb' (hang it, still it) · 'rings' · 'memory' · 'lines' (the film of the three lines) · 'lift' · 'done'
       const S = { phase: 'plumb', plumb: 'none', dial: false, pin: '', pinOut: false, memory: false, discs: false, lastDone: false, lastWait: -1,
-        moves: 0, misses: 0, clock: CLOCK, sel: 1, liftAsk: 0, liftK: 0, afterTrue: -1, afterRing: -1 };
+        moves: 0, misses: 0, clock: CLOCK, sel: 1, liftAsk: 0, liftK: 0, afterTrue: -1, afterRing: -1, lensAsked: false, lensWarned: false, lensNext: -1 };
       let rings = [];
       const bob = { ph: 0, amp: 1, win: 0.3, k: 0 };   // the swing (phase, what is left of it, how wide the centre counts), and how far it has been hung (0…1)
       const him = { move: null, handK: 0, upK: 0, backK: 0, nod: 0, wait: 0 };
@@ -305,6 +305,45 @@
           onRight: () => seatDial(false), onCancel: () => seatDial(true)
         });
       }
+      // ---- Side quest «The lens and the eclipse» (A-56 n.º 5): the scorched spyglass lens, lent and never spent. Through it
+      // Hermes sees the glove lift a few seconds before each move and says which ring; a ring held in her hand is never his ----
+      const lensOn = () => get(KEYS.lens) === 'used';
+      function useLens() {
+        if (lensOn() || isDone() || S.phase !== 'rings' || S.lastDone) return false;
+        set(KEYS.lens, 'used'); S.lensWarned = false; S.lensNext = -1;
+        if (!towerSound('call_glass', { volume: 0.45 })) cue('bell', { f: 659.25, v: 0.05, len: 2 });
+        buzz(10);
+        say('The scorched lens. Ground in this observatory, for one thing in the sky, and tonight it watches a glove. When his hand stirs, I will tell you which ring.');
+        feedback('🔍 Through the scorched lens Hermes watches the gloved hand. A few seconds before it moves, he will name the ring: hold that ring, and the hand cannot take it.', 'ok');
+        render();
+        return true;
+      }
+      function askLens() {
+        if (S.lensAsked || lensOn() || !owns('spyglass_lens') || isDone() || S.lastDone || S.discs || S.phase !== 'rings' || busy()) return;
+        const R = window.RelicUse;
+        if (!R || !R.ask) return;
+        S.lensAsked = true;
+        R.ask({
+          who: 'Hermes whispers', ask: 'He waits for the sand, and then his hand comes. Is there anything in the satchel that sees far enough to catch it before it moves?',
+          want: 'spyglass_lens', cancel: 'Not now',
+          wrong: { brass_plumb_bob: 'The bob knows down. I want an eye.', meridian_dial: 'The dial keeps a bearing. I want an eye.', surveyor_compass: 'A needle, not an eye.', aurelia_iron_pin: 'The pin holds a ring. I want to see his hand.', twin_disc: 'Not the disc. Something made of glass.' },
+          onRight: () => useLens(), onCancel: () => {}
+        });
+      }
+      function lensWarn() {
+        if (S.lensWarned) return;
+        S.lensWarned = true;
+        const free = freeRings();
+        let pool = free.filter((i) => rings[i].was);
+        if (noClock() && S.afterRing > 0) pool = free.filter((i) => i !== S.afterRing);
+        if (!pool.length) pool = free;
+        if (!pool.length) return;
+        const i = pool[Math.floor(Math.random() * pool.length)];
+        S.lensNext = i;
+        if (!towerSound('dial_click', { volume: 0.35, rate: 1.6 })) cue('tick', { f: 1900, v: 0.05 });
+        say('Through the lens: his glove is lifting. The ' + RINGS[i].id + ' ring.');
+        feedback('🔍 His hand will reach for the ' + RINGS[i].id + ' ring. Hold it now, and he has to choose another or wait.', '');
+      }
       function markLent(id) { const l = (get(KEYS.lent) || '').split(',').filter(Boolean); if (l.indexOf(id) < 0) { l.push(id); set(KEYS.lent, l.join(',')); } }
 
       // ---- His hand. He moves ONE free ring off its mark: never the one in her hand, never the inner ring, never a pinned one ----
@@ -315,7 +354,10 @@
         let pool = free.filter((i) => rings[i].was);
         if (noClock() && !final && S.afterRing > 0) { const other = free.filter((i) => i !== S.afterRing); pool = other.length ? other : []; if (!pool.length) return false; }
         if (!pool.length) pool = free;
-        const i = pool[Math.floor(Math.random() * pool.length)], r = rings[i];
+        let i = pool[Math.floor(Math.random() * pool.length)];
+        if (S.lensNext > 0 && pool.indexOf(S.lensNext) >= 0) i = S.lensNext;   // the ring the scorched lens saw his glove reach for
+        S.lensNext = -1; S.lensWarned = false;
+        const r = rings[i];
         let by = (Math.random() < 0.5 ? -1 : 1) * Math.round(20 + Math.random() * 40);
         if (Math.abs(angDiff(r.t + by - RINGS[i].want)) < 9) by += by > 0 ? 14 : -14;
         const undid = r.was;
@@ -339,6 +381,7 @@
         else {
           feedback(m.undid ? 'His hand has moved the ' + RINGS[m.i].id + ' ring off its mark. You can set it again: nothing is lost.' : 'His hand has moved the ' + RINGS[m.i].id + ' ring.', '');
           if (!S.pinOut && (m.undid || S.moves >= 2 || noClock())) later(1400, offerPin);
+          else later(2600, askLens);
         }
         render();
       }
@@ -1373,6 +1416,7 @@
       if (window.RelicUse && window.RelicUse.register) {
         const open = () => modal.style.display !== 'none' && !isDone();
         window.RelicUse.register('brass_plumb_bob', () => (open() && S.plumb === 'none' ? hangBob(false) : false));
+        window.RelicUse.register('spyglass_lens', () => (open() ? useLens() : false));
         window.RelicUse.register('meridian_dial', () => (open() && !S.dial && S.phase === 'rings' ? seatDial(false) : false));
       }
 
@@ -1526,6 +1570,8 @@
         if (S.phase !== 'rings' || !still()) return;
         // his hand: the clock, or (without the clock) one move after each ring she sets, or the last move of all
         if (!S.lastDone && !him.move) {
+          // the scorched lens (if lent) sees the glove lift a few seconds before a move; never before the last one
+          if (lensOn() && !S.discs && !S.lensWarned && (noClock() ? S.afterTrue > 0 : S.clock <= 4)) lensWarn();
           if (S.discs) { S.lastWait -= dt; if (S.lastWait <= 0 && !hisMove(true)) S.lastWait = 0.4; }
           else if (noClock()) { if (S.afterTrue > 0) { S.afterTrue -= dt; if (S.afterTrue <= 0) { S.afterTrue = -1; hisMove(false); } } }
           else { S.clock -= dt; if (S.clock <= 0) { if (!hisMove(false)) { S.clock = CLOCK; view.glassFlip = 1; } } }

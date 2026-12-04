@@ -48,6 +48,8 @@
       // Which bed goes with which game. Parts: wind [level, centre Hz, Q, sway/s, echo?], drone [level, Hz…],
       // drips [level, per second], crackle [level, per second], rumble [level, cutoff Hz], music (a MUSIC key)
       var BEDS = {
+        // the memory of the Southern Bridge (s31b) plays over whatever room called it, so it sits first
+        'bridge-memory': { name: 'the southern bridge, 1971', track: 'peaks_bridge', trackLevel: 1.8 },
         'modal-cairn-one': { name: 'dry wash at dawn', wind: [0.5, 520, 0.7, 0.07], music: 'dawn' },
         'modal-whispering-chasm': { name: 'canyon', wind: [0.55, 340, 1.0, 0.05, true], drone: [0.14, 55, 82.4], music: 'canyon' },
         'modal-salt-playa': { name: 'salt flat', wind: [0.4, 1800, 0.6, 0.1], crackle: [0.12, 0.5], music: 'salt' },
@@ -85,7 +87,8 @@
       var HUB_BEDS = {
         constellation: { name: 'constellation hub', music: 'hubMondstadt' },
         desert: { name: 'desert hub', music: 'hubLiyue' },
-        stage: { name: 'stage hub', music: 'hubFontaine', track: 'stage_hub', trackLevel: 2.0 }
+        stage: { name: 'stage hub', music: 'hubFontaine', track: 'stage_hub', trackLevel: 2.0 },
+        peaks: { name: 'the pass to tower i', music: 'night', track: 'peaks_pass', trackLevel: 1.8 }
       };
       var WIRE_MOOD_BEDS = {
         dawn:  { name: 'the wire', wind: [0.13, 520, 0.7, 0.04], drone: [0.045, 73.42, 110], music: 'wireDawn' },
@@ -643,7 +646,7 @@
       // ---- Which game or Hub path is on screen
       function activePath() {
         var p = document.documentElement && document.documentElement.getAttribute('data-map-path');
-        return (p === 'desert' || p === 'stage') ? p : 'constellation';
+        return (p === 'desert' || p === 'stage' || p === 'peaks') ? p : 'constellation';
       }
       function activeView() {
         return (document.body && document.body.getAttribute('data-active-view')) || '';

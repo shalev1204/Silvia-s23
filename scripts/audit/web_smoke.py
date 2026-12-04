@@ -7005,7 +7005,7 @@ def test_alignment(browser):
     check("The Astrolabe" in rw and "The Mask of Ash" in rw and "middle ring" in rw and js("window.EclipseGlyphCard.has('O') && window.EclipseGlyphCard.has('T')"), "the reward: the Astrolabe, the Mask of Ash, glyphs O and T, how she held the rings", rw[:200])
     wd = world()
     check(wd["maskOnStone"] and not wd["maskOnFace"] and not wd["astro"] and js("window.PEAK_CARDS[51]().state") == "won", "the mask lies on the empty pedestal, and the card of the room is won", str(wd)[:160])
-    bad = [e for e in errors if "status of 404" not in e and "item_astrolabe" not in e and "item_ash_mask" not in e and "the-burnt-chart.webp" not in e]
+    bad = [e for e in errors if "status of 404" not in e and "item_astrolabe" not in e and "item_ash_mask" not in e and "page_28a_burnt_chart.webp" not in e]
     check(not bad, "no page or console errors on the terrace", "; ".join(bad)[:300])
     ctx.close()
 
@@ -7059,7 +7059,7 @@ def test_fourth_door(browser):
     banned = ("bal" + "let", "thea" + "tre", "ope" + "ra", "nut" + "cracker", "vien" + "na", "decem" + "ber", "pope" + "-e", "azimuth", "mucro", "stereographic", "tympan", "her" + "mit")
     low = (src + css).lower()
     check(not [b for b in banned if b in low], "the room names no city, no gift, no date of the last month, no masked man and no banned word")
-    check(low.count("ticket") == 1 and "none of them was ever a ticket. they were the way here." in low, "the one approved line of Aurelia is the only one with that word")
+    check("ticket" not in low and "three answers. open it together; the rest he will tell you himself." in low, "Aurelia's approved line of 4 Dec is there, and the room never says the word ticket")
     check("EclipseMirrorSpeaker" not in src, "the Mirror Speaker's line is the room's own (no call to EclipseMirrorSpeaker)")
 
     old = int(time.time() * 1000) - 9 * 3600 * 1000
@@ -7138,7 +7138,7 @@ def test_fourth_door(browser):
     js("window.PEAK_OPENERS[52]()"); page.wait_for_timeout(1500)
     check(st()["phase"] == "vault" and st()["scene"] == "in" and js("getComputedStyle(document.getElementById('fourthdoor-victory')).display") != "none",
           "opened again: the Vault directly, as she left it")
-    check(not [e for e in errors if "the-fourth-door.webp" not in e and "letter.jpg" not in e], "no errors in the Fourth Door", errors[:3])
+    check(not [e for e in errors if "page_28b_fourth_door.webp" not in e and "letter.jpg" not in e], "no errors in the Fourth Door", errors[:3])
     ctx.close()
 
 
@@ -7328,7 +7328,7 @@ def test_cold_dome(browser):
     check(modal_open() and s["done"] and js(D + ".world().door") == 1 and abs(norm180(s["faces"]["V"] - d["solution"]["V"])) < 0.2 and "watch" in text("colddome-dispatch-text"),
           "coming back, the shelf stands open, the mirrors rest as she left them, and Hermes keeps the watch")
     # (the photograph of the case and the printed page arrive later: until then the room asks for them once and does without)
-    real = [e for e in errors if "item_chart_case.jpg" not in e and "the_cold_dome.webp" not in e and "Failed to load resource" not in e]
+    real = [e for e in errors if "item_chart_case.jpg" not in e and "page_27a_cold_dome.webp" not in e and "Failed to load resource" not in e]
     check(not real, "no page or console errors in the Cold Dome", "; ".join(real[:3]))
     ctx.close()
 
@@ -7473,7 +7473,7 @@ def test_burnt_chart(browser):
     rw = js("(document.querySelector('.burntchart-reward') || {innerText: ''}).innerText")
     check(js("window.__burntchart.rewardOpen()") and "The Vow Chart" in rw and "41°" in rw and "II looks to us" in text("burntchart-margin"), "the reward: the Vow Chart, and Aurelia's line with the bearing", rw[:200])
     check(js("window.PEAK_CARDS[50]().state") == "won", "the card of the room on the dome is won")
-    bad = [e for e in errors if "item_vow_chart" not in e and "the-burnt-chart.webp" not in e and "status of 404" not in e]
+    bad = [e for e in errors if "item_vow_chart" not in e and "page_28a_burnt_chart.webp" not in e and "status of 404" not in e]
     check(not bad, "no page or console errors in the chart room", "; ".join(bad)[:300])
     ctx.close()
 
