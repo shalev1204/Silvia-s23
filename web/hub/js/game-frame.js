@@ -37,7 +37,14 @@
         if (!head || !body || !close || head.querySelector('.gf-tools')) return;
         var tools = document.createElement('div');
         tools.className = 'gf-tools';
-        var fold = button('gf-fold', '⇥'), full = button('gf-full', '⛶');
+        var fold = button('gf-fold', '⇥'), full = button('gf-full', '⛶'), bag = button('gf-satchel', '🎒');
+        // the satchel from inside the room: the Hub's own button and the I key lie under the game, so without this she could never
+        // hand Hermes a relic (Use) once a room is open. It shows only when the satchel itself is on view in the Hub.
+        bag.setAttribute('aria-label', 'Open the satchel'); bag.title = 'The satchel';
+        bag.addEventListener('click', function () { if (typeof window.openSatchelInventoryModal === 'function') window.openSatchelInventoryModal(); });
+        function bagShown() { var inv = document.getElementById('btn-open-inventory'); return !!inv && inv.style.display !== 'none'; }
+        bag.hidden = !bagShown();
+        tools.insertBefore(bag, tools.firstChild);
         // only a game whose side panel holds nothing you must click mid-scene can fold it (the story scenes keep their replies)
         if (body.querySelector(':scope > .chasm3d-panel')) tools.appendChild(fold);
         if (fsApi.can()) tools.appendChild(full);
@@ -66,7 +73,7 @@
         });
         // the game closed: the panel comes back for next time, and the fullscreen it asked for ends
         new MutationObserver(function () {
-          if (modal.style.display !== 'none') return;
+          if (modal.style.display !== 'none') { bag.hidden = !bagShown(); return; }
           if (body.classList.contains('is-folded')) body.classList.remove('is-folded');
           if (owner === modal && fsApi.on()) fsApi.exit();
           if (owner === modal) owner = null;

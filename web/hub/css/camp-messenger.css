@@ -735,6 +735,7 @@
     /* ---- Satchel Relics Inventory Modal (AAA Upgraded) ---- */
     .satchel-inventory-backdrop {
       overscroll-behavior: contain;
+      z-index: 100002;   /* over an open game (100000) and a card it shows (100001), under the relic tray (100003): the toolbar's satchel button opens it mid-game */
     }
     .satchel-inventory-window {
       position: relative;

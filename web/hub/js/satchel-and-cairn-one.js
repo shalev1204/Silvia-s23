@@ -425,6 +425,13 @@
       if (btnReset) btnReset.addEventListener('click', reset);
       if (btnHint) btnHint.addEventListener('click', hint);
       modal.addEventListener('click', (e) => { if (e.target === modal) closeCairnOneModal(); });
+      // the satchel opened over a game (the toolbar's button): Escape closes it first and never reaches the game under it
+      // (window capture runs before every document listener, as with the journal page)
+      window.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const invM = document.getElementById('modal-satchel-inventory');
+        if (invM && invM.style.display !== 'none' && typeof window.closeSatchelInventoryModal === 'function') { e.preventDefault(); e.stopImmediatePropagation(); window.closeSatchelInventoryModal(); }
+      }, true);
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           if (modal && modal.style.display !== 'none') closeCairnOneModal();
