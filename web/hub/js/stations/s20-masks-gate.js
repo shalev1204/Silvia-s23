@@ -2127,7 +2127,7 @@
       }
       function frame(t) {
         if (!G || modal.style.display === 'none') return;
-        const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0.016;
+        const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0.016;   // real time down to 10 fps (springs below are substepped)
         lastT = t;
         drawFrame(t, dt);
         raf = requestAnimationFrame(frame);

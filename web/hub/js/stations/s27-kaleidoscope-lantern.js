@@ -1402,6 +1402,7 @@
           if (!W) return;
           const d = view.drag;
           if (d && d.id === e.pointerId) {
+            if (e.pointerType === 'mouse' && e.buttons === 0) { view.drag = null; return; }   // the button came up where the page never heard it
             const steps = Math.round((e.clientX - d.x0) / 70);
             if (steps !== 0) d.moved = true;
             const want = d.i0 + steps;
@@ -1419,8 +1420,10 @@
           if (!d.moved && d.lens) eyeOpen();
           else if (!d.moved && d.bay >= 0) setRing(d.bay);
         };
+        const drop = (e) => { if (view.drag && view.drag.id === e.pointerId) view.drag = null; };   // a cancelled or stolen pointer turns nothing and opens nothing
         c.addEventListener('pointerup', end);
-        c.addEventListener('pointercancel', end);
+        c.addEventListener('pointercancel', drop);
+        c.addEventListener('lostpointercapture', drop);
         c.addEventListener('wheel', (e) => { if (!W || (el.howto && el.howto.contains(e.target))) return; e.preventDefault(); W.cam.tDist = clamp(W.cam.tDist * Math.exp(e.deltaY * 0.001), 0.7, 1.2); }, { passive: false });
         if (el.stage) el.stage.addEventListener('keydown', (e) => {
           if (e.target !== el.stage || (cine && cine.active)) return;
@@ -1673,7 +1676,7 @@
       }
       function frame(ts) {
         if (!W || modal.style.display === 'none') return;
-        const dt = lastT ? Math.min(0.05, (ts - lastT) / 1000) : 0.016;
+        const dt = lastT ? Math.min(0.1, (ts - lastT) / 1000) : 0.016;   // real time down to 10 fps (springs below are substepped)
         lastT = ts;
         drawFrame(ts, dt);
         raf = requestAnimationFrame(frame);
@@ -2019,13 +2022,13 @@
             E.rot += E.rv * dt; E.rv *= Math.exp(-dt * 2.4);
             eyeDetents();
             if (Math.abs(E.rv) < 1.5 || !pinOut() || northSet()) E.glide = false;
-          } else { E.rv += (-110 * (E.rot - target) - 14 * E.rv) * dt; E.rot += E.rv * dt; }
+          } else for (let k = Math.ceil(dt / 0.016), h = dt / k; k > 0; k--) { E.rv += (-110 * (E.rot - target) - 14 * E.rv) * h; E.rot += E.rv * h; }
         }
         for (let i = 0; i < 5; i++) {
           const target = prisms[i] - BAND;
           if (!(d && d.kind === 'prism' && d.i === i)) {
             if (rm) { E.po[i] = target; E.pv[i] = 0; }
-            else { E.pv[i] += (-170 * (E.po[i] - target) - 15 * E.pv[i]) * dt; E.po[i] += E.pv[i] * dt; }
+            else for (let k = Math.ceil(dt / 0.016), h = dt / k; k > 0; k--) { E.pv[i] += (-170 * (E.po[i] - target) - 15 * E.pv[i]) * h; E.po[i] += E.pv[i] * h; }
           }
           const on = northSet() && Math.abs(E.po[i]) < 0.14 && target === 0;
           E.la[i] = rm ? (on ? 1 : 0) : E.la[i] + ((on ? 1 : 0) - E.la[i]) * Math.min(1, dt * 6);
@@ -2354,7 +2357,7 @@
       }
       function eyeFrame(ts) {
         if (!E.open || modal.style.display === 'none') return;
-        const dt = E.last ? Math.min(0.05, (ts - E.last) / 1000) : 0.016;
+        const dt = E.last ? Math.min(0.1, (ts - E.last) / 1000) : 0.016;
         E.last = ts;
         eyeStep(dt, ts);
         eyeDraw(ts, dt);

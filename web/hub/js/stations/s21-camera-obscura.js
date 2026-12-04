@@ -529,11 +529,13 @@
       function coastStep(t) {
         gs.raf = 0;
         if (gs.id != null || isDone() || modal.style.display === 'none') { gs.vel = 0; return; }
-        const dt = gs.lastT ? Math.min(0.05, (t - gs.lastT) / 1000) : 0.016;
+        const dt = gs.lastT ? Math.min(0.1, (t - gs.lastT) / 1000) : 0.016;
         gs.lastT = t; gs.coastT += dt;
-        const n = nearDetent(gs.raw), caught = Math.abs(n.d) < CATCH;
-        gs.vel += (-3.5 * gs.vel + (caught ? -170 * n.d - 13 * gs.vel : 0)) * dt;
-        gs.raw += gs.vel * dt;
+        for (let k = Math.ceil(dt / 0.016), h = dt / k; k > 0; k--) {   // small steps: a long frame cannot fling the ring past its notch
+          const d = nearDetent(gs.raw).d, caught = Math.abs(d) < CATCH;
+          gs.vel += (-3.5 * gs.vel + (caught ? -170 * d - 13 * gs.vel : 0)) * h;
+          gs.raw += gs.vel * h;
+        }
         const m = nearDetent(gs.raw);
         if (Math.abs(m.d) < CATCH && ((Math.abs(m.d) < 0.25 && Math.abs(gs.vel) < 5) || gs.coastT > 4)) { gs.vel = 0; gs.raw = m.D; turnTo(m.D); return; }
         if (Math.abs(m.d) >= CATCH && (Math.abs(gs.vel) < 3 || gs.coastT > 4)) { gs.vel = 0; turnTo(gs.raw); return; }
@@ -1577,7 +1579,7 @@
       }
       function frame(t) {
         if (!G || modal.style.display === 'none') return;
-        const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0.016;
+        const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0.016;   // real time down to 10 fps (springs below are substepped)
         lastT = t;
         drawFrame(t, dt);
         raf = requestAnimationFrame(frame);

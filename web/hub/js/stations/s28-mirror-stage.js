@@ -1409,8 +1409,10 @@
           h.tx += (txT * 0.4 - h.tx) * a; h.ty += (tyT * 0.4 - h.ty) * a; h.tvx = h.tvy = 0;
         }
         else {
-          h.tvx += ((txT - h.tx) * 140 - h.tvx * 13) * dt; h.tx += h.tvx * dt;
-          h.tvy += ((tyT - h.ty) * 140 - h.tvy * 13) * dt; h.ty += h.tvy * dt;
+          for (let k = Math.ceil(dt / 0.016), s = dt / k; k > 0; k--) {
+            h.tvx += ((txT - h.tx) * 140 - h.tvx * 13) * s; h.tx += h.tvx * s;
+            h.tvy += ((tyT - h.ty) * 140 - h.tvy * 13) * s; h.ty += h.tvy * s;
+          }
         }
         const qt = W.q1.copy(W.lq).slerp(W.qI, up);
         qt.multiply(W.q2.setFromAxisAngle(W.Z, q.lay * (1 - 0.4 * up) * (1 - h.fit)));
@@ -2126,7 +2128,7 @@
       }
       function frame(ts) {
         if (!W || modal.style.display === 'none') return;
-        const dt = lastT ? Math.min(0.05, (ts - lastT) / 1000) : 0.016;
+        const dt = lastT ? Math.min(0.1, (ts - lastT) / 1000) : 0.016;   // real time down to 10 fps (springs below are substepped)
         lastT = ts;
         drawFrame(ts, dt);
         raf = requestAnimationFrame(frame);

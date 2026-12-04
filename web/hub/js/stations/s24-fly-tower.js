@@ -1897,7 +1897,7 @@
       }
       function frame(ts) {
         if (!W || !isOpen()) return;
-        const dt = lastT ? Math.min(0.05, (ts - lastT) / 1000) : 0.016;
+        const dt = lastT ? Math.min(0.1, (ts - lastT) / 1000) : 0.016;   // real time down to 10 fps (springs below are substepped)
         lastT = ts;
         haulStep(dt);
         sim(dt);

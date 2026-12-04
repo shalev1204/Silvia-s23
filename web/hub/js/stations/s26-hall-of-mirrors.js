@@ -1490,6 +1490,7 @@
         c.addEventListener('pointermove', (e) => {
           if (!W) return;
           if (press && e.pointerId === press.id) {
+            if (e.pointerType === 'mouse' && e.buttons === 0) { pressDrop(); return; }   // the button came up where the page never heard it
             const a = aim(floorAt(e), press.d);
             press.d = a ? a.d : null; press.want = a ? a.want : 0;
             if (press.looking) { if (a) lookStart(a.d, 'hand', a.want); else lookEnd(); }
@@ -1510,6 +1511,7 @@
           else if (far >= 26) step(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'S' : 'N'));   // a flick: up is north, as on the page
         });
         c.addEventListener('pointercancel', pressDrop);
+        c.addEventListener('lostpointercapture', (e) => { if (press && e.pointerId === press.id) pressDrop(); });   // the browser took the finger away: no step, no stuck look
         c.addEventListener('pointerleave', () => { view.hover = null; });
         c.addEventListener('contextmenu', (e) => e.preventDefault());        // a long press on a phone is a look, never a menu
         c.addEventListener('wheel', (e) => { if (!W || (el.howto && el.howto.contains(e.target))) return; e.preventDefault(); W.cam.tDist = clamp(W.cam.tDist * Math.exp(e.deltaY * 0.001), 0.7, 1.25); }, { passive: false });
@@ -1758,7 +1760,7 @@
         const live = !!lk.d && lk.want > 0 && canLook() && !view.walk && !view.bump;
         const target = live ? (lk.pre ? Math.min(0.3, lk.want) : lk.want) : 0;
         if (rm) { lk.L = target; lk.v = 0; }
-        else { lk.v += (150 * (target - lk.L) - 19 * lk.v) * dt; lk.L = clamp(lk.L + lk.v * dt, 0, 1.1); }
+        else for (let k = Math.ceil(dt / 0.016), h = dt / k; k > 0; k--) { lk.v += (150 * (target - lk.L) - 19 * lk.v) * h; lk.L = clamp(lk.L + lk.v * h, 0, 1.1); }
         const Lk = clamp(lk.L, 0, 1), kind = lk.d ? lookKind(lk.d) : '';
         const up = live && !lk.pre && lk.L > 0.6;
         if (up && !lk.lit) { lk.lit = true; lk.flare = 1; lookLit(); }
@@ -1932,7 +1934,7 @@
       }
       function frame(ts) {
         if (!W || modal.style.display === 'none') return;
-        const dt = lastT ? Math.min(0.05, (ts - lastT) / 1000) : 0.016;
+        const dt = lastT ? Math.min(0.1, (ts - lastT) / 1000) : 0.016;   // real time down to 10 fps (springs below are substepped)
         lastT = ts;
         drawFrame(ts, dt);
         raf = requestAnimationFrame(frame);

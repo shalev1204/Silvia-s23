@@ -1555,7 +1555,7 @@
       }
       function frame(ts) {
         if (!W || modal.style.display === 'none') return;
-        const dt = lastT ? Math.min(0.05, (ts - lastT) / 1000) : 0.016;
+        const dt = lastT ? Math.min(0.1, (ts - lastT) / 1000) : 0.016;   // real time down to 10 fps (springs below are substepped)
         lastT = ts;
         drawFrame(ts, dt);
         raf = requestAnimationFrame(frame);
@@ -1878,8 +1878,10 @@
           if (rm || !shown) { TP.lean = 0; TP.leanV = 0; }
           else {
             const want = clamp(-vx * 0.045, -40, 40);
-            TP.leanV += ((want - TP.lean) * 120 - TP.leanV * 13) * dt;
-            TP.lean = clamp(TP.lean + TP.leanV * dt, -55, 55);
+            for (let k = Math.ceil(dt / 0.016), h = dt / k; k > 0; k--) {
+              TP.leanV += ((want - TP.lean) * 120 - TP.leanV * 13) * h;
+              TP.lean = clamp(TP.lean + TP.leanV * h, -55, 55);
+            }
           }
           TP.el.style.transform = 'translate(' + fx.toFixed(1) + 'px,' + fy.toFixed(1) + 'px)';
           if (TP.flame) TP.flame.style.transform = 'rotate(' + TP.lean.toFixed(1) + 'deg) scaleY(' + (1 + Math.min(0.35, Math.abs(TP.lean) / 120) + part * 0.25).toFixed(3) + ')';
