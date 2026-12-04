@@ -99,12 +99,16 @@
       const KEYS = {
         done: 'order_camera_obscura_completed',
         fails: 'order_camera_obscura_fails',
-        found: 'order_camera_obscura_found'
+        found: 'order_camera_obscura_found',
+        sun: 'order_camera_obscura_signal_mirror'   // the Desert signal mirror at the window: 'used' (or 'not_now', 'not_now_2' after a "Not now")
       };
       const NODE = 41;
       const NS = 'http://www.w3.org/2000/svg';
       const W = CITY.width, H = CITY.height;
       const SHARP_DEG = 7;          // how far from upright the picture still counts as sharp
+      const SUN_SHARP_DEG = 12;     // ...and with more sun through the lens (the signal mirror at the window)
+      const sunlit = () => get(KEYS.sun) === 'used';
+      const sharpDeg = () => (sunlit() ? SUN_SHARP_DEG : SHARP_DEG);
       const START_DEG = 180;        // the wall shows the city upside down, like Sheet 20A
 
       // What each change is, as Silvia meets it when she points at it
@@ -314,18 +318,21 @@
       }
       // The picture turns about the middle of the wall and shrinks just enough to stay whole
       const deviation = () => Math.min(angle, 360 - angle);
-      const sharp = () => deviation() <= SHARP_DEG;
+      const sharp = () => deviation() <= sharpDeg();
       function applyAngle() {
         const turn = $('camera-turn');
         const a = angle * Math.PI / 180, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a));
         const k = Math.min(1, W / (W * ca + H * sa), H / (W * sa + H * ca));
         if (turn) turn.setAttribute('transform', 'translate(' + W / 2 + ' ' + H / 2 + ') rotate(' + angle + ') scale(' + k.toFixed(4) + ') translate(' + (-W / 2) + ' ' + (-H / 2) + ')');
         if (el.svg) {
-          const dev = deviation();
-          el.svg.style.filter = dev <= SHARP_DEG ? 'none' : 'blur(' + (0.6 + 2.6 * Math.pow(dev / 180, 0.8)).toFixed(2) + 'px)';
-          el.svg.classList.toggle('is-sharp', dev <= SHARP_DEG);
+          const dev = deviation(), sd = sharpDeg(), sun = sunlit();
+          // (with the signal mirror at the window the light is brighter, and the blur a little less)
+          const fl = (sun ? 'brightness(1.18) contrast(1.06)' : '') + (dev <= sd ? '' : ' blur(' + ((0.6 + 2.6 * Math.pow(dev / 180, 0.8)) * (sun ? 0.7 : 1)).toFixed(2) + 'px)');
+          el.svg.style.filter = fl.trim() || 'none';
+          el.svg.classList.toggle('is-sharp', dev <= sd);
+          el.svg.classList.toggle('is-sunlit', sun);
           // the last stretch before upright: the picture quivers, more the closer it comes, then holds still when sharp
-          const near = dev > SHARP_DEG && dev < 34 ? 1 - (dev - SHARP_DEG) / (34 - SHARP_DEG) : 0;
+          const near = dev > sd && dev < 34 ? 1 - (dev - sd) / (34 - sd) : 0;
           el.svg.style.setProperty('--near', near.toFixed(3));
           el.svg.classList.toggle('is-near', near > 0);
         }
@@ -737,6 +744,7 @@
           cue('wrong');
           scenePick(id, 'blur');
           feedback('The picture is still blurred. Turn the lens until the city stands upright and sharp, then point.', 'error');
+          maybeAskSun();
           return;
         }
         if (id === CITY.target) { completeStation(); return; }
@@ -758,6 +766,7 @@
         set(KEYS.fails, String(fails() + 1));
         cityHints.fail();
         render();
+        if (!fresh) maybeAskSun();   // (a miss, not a new change found: Hermes offers more light once)
       }
 
       function completeStation() {
@@ -830,7 +839,7 @@
           blocks: [
             { label: 'Under the narrow house', lines: ['A fire still warm in the cellar, and on the hearth, wrapped in a sooty cloth, a piece of mirror the size of a hand.', 'In it, a window with a candle, and no window in this city has a candle like it.'] },
             { label: 'In the dark glass', lines: ['A woman in a grey gown tilts her head, and draws her straight line in the air.'] }
-          ],
+          ].concat(sunlit() ? [{ label: 'The satchel lent', lines: ['The signal mirror of the Desert, tilted at the shutters: more sun through the lens. It went back into the satchel.'] }] : []),
           next: 'Next · Hermes on the Field Wire', stay: 'Stay in the dark room'
         });
       }
@@ -874,6 +883,78 @@
           el.victoryText.textContent = 'Silvia held the page “The Camera Obscura” against the city on the wall, turned the lens until the picture stood upright, and ' + also + '. Where the raiders had lit their hearth, the second piece of the mirror of Tower III was waiting in the ashes.';
         }
         drawFragment();
+      }
+
+      // ---- The Desert signal mirror (a use of the satchel approved on 4 Dec): Hermes reaches it out between the barred
+      // shutters behind the hole and tilts it to the sun. More light goes through the lens: the picture on the wall burns
+      // brighter and comes sharp a few degrees sooner. Optional, once, and lent, not spent: the mirror stays in the satchel.
+      // Two ways in: Hermes asks once a visit after a miss (twice in all if she says "Not now"), or the Use button ----
+      let sunAsked = false, sunAskT = 0, sunTray = false;
+      const sunHas = () => { const ru = window.RelicUse; return !!(ru && ru.has && ru.has('signal_mirror')); };
+      function sunGlint() {
+        if (!el.picture || reduced()) return;
+        let g = el.picture.querySelector('.camera-sunglint');
+        if (!g) { g = document.createElement('div'); g.className = 'camera-sunglint'; g.setAttribute('aria-hidden', 'true'); el.picture.appendChild(g); }
+        g.classList.remove('is-on'); void g.offsetWidth; g.classList.add('is-on');
+      }
+      function sunUse() {
+        if (isDone() || modal.style.display === 'none') return false;
+        if (sunlit()) {
+          sunGlint(); cue('shimmer', { deg: 8 });
+          say('The mirror is already at the shutters, Silvia, tilted to the sun. The wall has all the light it can hold.');
+          return true;
+        }
+        const before = sharp();
+        set(KEYS.sun, 'used');
+        view.sunT = performance.now();
+        applyAngle();
+        if (sharp() && !before) {
+          detentSound(0); sceneSharp(true);
+          if (el.feedback && /still blurred/.test(el.feedback.textContent)) feedback('', '');
+        }
+        sunGlint();
+        if (!cue('shimmer', { deg: 8 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
+        react('wonder'); aureliaDoes('nod');
+        subtitle('Hermes reaches the little signal mirror out between the barred shutters and tilts it to the sun. The coin of light in the wall flares, and the city on the far wall burns brighter.', 5.5, 'act');
+        say('Your little mirror from the desert, Silvia. I found a crack of sun between the old shutters and tilted it at the hole: more light through the lens, and the city on the wall burns brighter. It comes sharp a breath sooner, too. And the mirror goes back in the satchel: it is only lent.');
+        render();
+        return true;
+      }
+      function askSun() {
+        const ru = window.RelicUse;
+        if (!ru || sunlit() || isDone() || !sunHas() || modal.style.display === 'none') return;
+        if (ru.isOpen() || (cine && cine.active) || (el.howto && !el.howto.hidden) || (reward && reward.isOpen())) { sunAsked = false; return; }   // (another moment: the next miss may ask)
+        sunTray = true;
+        ru.ask({
+          who: 'Hermes asks',
+          ask: 'One coin of daylight for a whole city, Silvia: no wonder the picture is so faint. If I could throw more sun at that hole... Have we anything that catches the sun?',
+          want: 'signal_mirror',
+          wrong: {
+            spyglass_lens: 'The spyglass gathers light for one eye. I want to throw it at the hole.',
+            lamp_oil: 'A lamp at the hole would only show us the lamp. It is the sun I want.',
+            flint_tinder: 'A spark is no sun, Silvia.',
+            founders_lamp: 'Empty, and a lamp would only show us the lamp. It is the sun I want.'
+          },
+          cancel: 'Not now',
+          onRight: () => { sunTray = false; sunUse(); },
+          onCancel: () => {
+            sunTray = false;
+            set(KEYS.sun, get(KEYS.sun) === 'not_now' ? 'not_now_2' : 'not_now');
+            if (modal.style.display !== 'none') say('As you like. The dark room has patience, and so have I.');
+          }
+        });
+      }
+      function maybeAskSun() {
+        if (sunAsked || sunlit() || isDone() || get(KEYS.sun) === 'not_now_2' || !sunHas()) return;
+        sunAsked = true;   // once a visit
+        clearTimeout(sunAskT);
+        sunAskT = setTimeout(askSun, reduced() ? 700 : 1900);   // (after her miss has been read)
+      }
+      if (window.RelicUse) {
+        window.RelicUse.register('signal_mirror', () => {
+          if (modal.style.display === 'none' || isDone() || (cine && cine.active)) return false;
+          return sunUse();
+        });
       }
 
       function render() {
@@ -1371,7 +1452,7 @@
         } catch (e) { fx = null; }
 
         return { T, renderer, scene, camera, lowPower, beam, holeGlow, lens, wallGlow, cityPlane, cityTex, darkGlass, speaker, ghostLight, signLine, cone, air, bounce, stairGlow, flame, doorLight,
-          H: HM, hermes: HM && HM.hermes, aurelia, fx, motes, moteAcc: 0, hMove: null, aMove: null, spot: null, sharpK: 0, coneK: 0,
+          H: HM, hermes: HM && HM.hermes, aurelia, fx, motes, moteAcc: 0, hMove: null, aMove: null, spot: null, sharpK: 0, sunK: 0, coneK: 0,
           cam: { dist: 1, tDist: 1, p: null, l: null } };
       }
 
@@ -1511,11 +1592,16 @@
         const want = done ? 1 : Math.pow(1 - Math.min(1, dev / 180), 2.2) * (sharp() ? 1 : 0.85);
         G.sharpK += (want - G.sharpK) * Math.min(1, dt * 5);
         const flash = view.sharpT && !rm ? Math.max(0, 1 - (now - view.sharpT) / 900) : 0;
-        G.beam.intensity = 0.3 + 0.45 * G.sharpK + 0.5 * flash;
-        G.wallGlow.material.opacity = 0.08 + 0.16 * G.sharpK + 0.18 * flash;
+        // the signal mirror at the shutters: more sun through the hole for good, and a flare as it is first tilted
+        G.sunK += ((sunlit() ? 1 : 0) - G.sunK) * Math.min(1, dt * 1.5);
+        const sunFlash = view.sunT && !rm ? Math.max(0, 1 - (now - view.sunT) / 1600) : 0;
+        G.beam.intensity = 0.3 + 0.45 * G.sharpK + 0.5 * flash + 0.3 * G.sunK + 0.6 * sunFlash;
+        G.wallGlow.material.opacity = 0.08 + 0.16 * G.sharpK + 0.18 * flash + 0.07 * G.sunK + 0.2 * sunFlash;
         G.holeGlow.material.opacity = 0.9 + (rm ? 0 : 0.1 * Math.sin(t * 3));
+        const holeK = 0.5 * (1 + 0.3 * G.sunK + 0.7 * sunFlash);
+        G.holeGlow.scale.set(holeK, holeK, 1);
         // the room answers the picture: the light it throws back, and the cone in the dust (only when the camera stands aside from it)
-        G.bounce.intensity = 0.05 + 0.2 * G.sharpK + 0.15 * flash;
+        G.bounce.intensity = 0.05 + 0.2 * G.sharpK + 0.15 * flash + 0.08 * G.sunK + 0.15 * sunFlash;
         // (and it fades where the camera grazes one of its sides, which would show as a sheet and not as light)
         const cp = G.camera.position, u = clamp((HOLE[2] - cp.z) / (HOLE[2] - WALL_Z), 0.02, 1);
         const d = Math.max(Math.abs(cp.x - HOLE[0]) / (PW / 2 * u), Math.abs(cp.y - (HOLE[1] + (PY - HOLE[1]) * u)) / (PH / 2 * u));
@@ -1724,11 +1810,12 @@
         if (el.stage) el.stage.classList.toggle('is-flat', !G);
         if (G && 'ResizeObserver' in window && !el.stage.__cameraFit) { el.stage.__cameraFit = true; new ResizeObserver(fit).observe(el.stage); }
         fit();
-        view.snapNext = true; view.sharpT = 0; view.pickT = 0; view.foundT = 0; view.phase = ''; view.rect = '';
+        sunAsked = false; clearTimeout(sunAskT);   // a new visit: Hermes may offer the mirror once more
+        view.snapNext = true; view.sharpT = 0; view.sunT = 0; view.pickT = 0; view.foundT = 0; view.phase = ''; view.rect = '';
         stopCoast(); gs.id = null; gs.openT = performance.now(); gs.box = null; gs.shown = true; lensShow(false);
         if (gs.el) gs.el.classList.remove('is-grabbed', 'is-ghost', 'is-teach');
         if (gs.tip) gs.tip.classList.remove('is-on');
-        if (G) { G.cam.p = null; G.spot = null; G.hMove = null; G.aMove = null; G.sharpK = isDone() ? 1 : 0; }
+        if (G) { G.cam.p = null; G.spot = null; G.hMove = null; G.aMove = null; G.sharpK = isDone() ? 1 : 0; G.sunK = sunlit() ? 1 : 0; }
         if (el.picture) el.picture.classList.remove('is-tremble');
         if (el.fade) el.fade.classList.remove('is-on');
         if (el.speaker && window.EclipseMirrorSpeaker) window.EclipseMirrorSpeaker.render(NODE, el.speaker);
@@ -1760,6 +1847,8 @@
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         if (cine && cine.active) cine.skip();
         stopCoast(); clearTimeout(gs.ghostT);
+        clearTimeout(sunAskT);
+        if (sunTray && window.RelicUse && window.RelicUse.isOpen()) window.RelicUse.close();
         unzoom(true);
         if (el.svg) el.svg.classList.remove('is-finale');
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
@@ -1838,6 +1927,7 @@
       // For the smoke tests: the picture's angle, the places, and a way to point without the mouse
       window.__camera = {
         angle: () => angle, sharp, setAngle, pick, found, fails, target: CITY.target,
+        sun: () => ({ key: get(KEYS.sun), sunlit: sunlit(), sharpDeg: sharpDeg(), sunK: G ? +G.sunK.toFixed(2) : null, beam: G ? +G.beam.intensity.toFixed(2) : null, filter: el.svg ? el.svg.style.filter : '' }),
         places: () => CITY.places.map((p) => ({ id: p.id, change: p.change, box: p.box })),
         gfx: () => G,
         camShots: () => ({ open: openingShots(), close: [], phases: { wall: shotFor('wall'), end: shotFor('end') } }),

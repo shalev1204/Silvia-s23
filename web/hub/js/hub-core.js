@@ -1111,17 +1111,17 @@
         // Stations 23 to 28 for the tester: the flag, what "complete" also sets, and the keys a reset forgets (each room's own state)
         const STAGE_TESTER_ROOMS = [
           { id: 's23', station: 23, node: 43, label: 'The Automaton Orchestra', flag: 'order_automaton_orchestra_completed', complete: [['order_orchestra_heard', 'true'], ['order_orchestra_pins', '[2,1,5,0,5,3]']],
-            keys: ['order_orchestra_heard', 'order_orchestra_pins', 'order_orchestra_howto', 'order_orchestra_cine_intro', 'order_glyph_u', 'order_orchestra_gesture_seen'] },
+            keys: ['order_orchestra_heard', 'order_orchestra_pins', 'order_orchestra_howto', 'order_orchestra_cine_intro', 'order_glyph_u', 'order_orchestra_gesture_seen', 'order_orchestra_feather'] },
           { id: 's24', station: 24, node: 44, label: 'The Fly Tower', flag: 'order_fly_tower_completed', complete: [],
             keys: ['order_fly_tower_calm', 'order_fly_tower_chief', 'order_fly_tower_falls', 'order_fly_tower_time', 'order_fly_tower_howto', 'order_fly_tower_cine_intro', 'order_glyph_y', 'order_fly_tower_gesture_seen'] },
           { id: 's25', station: 25, node: 45, label: 'The Shadow Theatre', flag: 'order_shadow_theatre_completed', complete: [['order_shadow_theatre_set', 'true'], ['order_shadow_theatre_scenes', '3']],
-            keys: ['order_shadow_theatre_set', 'order_shadow_theatre_scenes', 'order_shadow_theatre_stage', 'order_shadow_theatre_howto', 'order_shadow_theatre_cine_intro', 'order_glyph_l', 'order_shadow_theatre_gesture_seen'] },
+            keys: ['order_shadow_theatre_set', 'order_shadow_theatre_scenes', 'order_shadow_theatre_stage', 'order_shadow_theatre_howto', 'order_shadow_theatre_cine_intro', 'order_glyph_l', 'order_shadow_theatre_gesture_seen', 'order_shadow_theatre_spectacles'] },
           { id: 's26', station: 26, node: 46, label: 'The Hall of Mirrors', flag: 'order_hall_of_mirrors_completed', complete: [['order_hall_of_mirrors_axis', 'true']],
             keys: ['order_hall_of_mirrors_axis', 'order_hall_of_mirrors_best', 'order_hall_of_mirrors_resets', 'order_hall_of_mirrors_bumps', 'order_hall_of_mirrors_compass', 'order_mirrors_howto', 'order_mirrors_cine_intro', 'order_mirrors_cine_outro', 'order_hint_s26-west_fails', 'order_hint_s26-east_fails', 'order_glyph_h', 'order_hall_of_mirrors_gesture_seen'] },
           { id: 's27', station: 27, node: 47, label: 'The Kaleidoscope Lantern', flag: 'order_kaleidoscope_lantern_completed', complete: [['order_kaleidoscope_lantern_pin', 'true'], ['order_kaleidoscope_lantern_north', 'true'], ['order_kaleidoscope_lantern_ring', '0'], ['order_kaleidoscope_lantern_prisms', '[3,3,3,3,3]']],
             keys: ['order_kaleidoscope_lantern_pin', 'order_kaleidoscope_lantern_north', 'order_kaleidoscope_lantern_ring', 'order_kaleidoscope_lantern_prisms', 'order_kaleidoscope_lantern_howto', 'order_kaleidoscope_lantern_cine_intro', 'order_kaleidoscope_lantern_cine_outro', 'order_kaleidoscope_lantern_answer', 'order_kaleidoscope_lantern_key_used', 'order_glyph_m', 'order_kaleidoscope_lantern_gesture_seen', 'order_kaleidoscope_lantern_gesture_petal_seen'] },
           { id: 's28', station: 28, node: 48, label: 'The Stage of the Mirror Speaker', flag: 'order_mirror_stage_completed', complete: [['order_mirror_stage_set', '9'], ['order_mirror_stage_arches', '[0,1,2,3,4]']],
-            keys: ['order_mirror_stage_set', 'order_mirror_stage_arches', 'order_mirror_stage_misses', 'order_mirror_stage_started', 'order_mirror_stage_howto', 'order_mirror_stage_cine_intro', 'order_mirror_stage_gesture_seen'] }
+            keys: ['order_mirror_stage_set', 'order_mirror_stage_arches', 'order_mirror_stage_misses', 'order_mirror_stage_started', 'order_mirror_stage_howto', 'order_mirror_stage_cine_intro', 'order_mirror_stage_gesture_seen', 'order_mirror_stage_wax_seal', 'order_mirror_stage_wax_seal_gap'] }
         ];
         const GAMES = [
           {
@@ -1258,12 +1258,12 @@
           {
             id: 's21', tag: 'Station 21', label: 'The Camera Obscura · Tower III', flag: 'order_camera_obscura_completed', built: true,
             complete() { set('order_camera_obscura_found', JSON.stringify(['flag', 'cart', 'shutter', 'smoke'])); set('order_camera_obscura_completed', 'true'); },
-            reset() { dels(['order_camera_gesture_seen', 'order_camera_obscura_completed', 'order_camera_obscura_fails', 'order_camera_obscura_found', 'order_stage_pause_skipped_42', 'order_speaker_line_42']); }
+            reset() { dels(['order_camera_gesture_seen', 'order_camera_obscura_completed', 'order_camera_obscura_fails', 'order_camera_obscura_found', 'order_camera_obscura_signal_mirror', 'order_stage_pause_skipped_42', 'order_speaker_line_42']); }
           },
           {
             id: 's22', tag: 'Station 22', label: 'The Whispering Gallery · Tower III', flag: 'order_whispering_gallery_completed', built: true,
             complete() { set('order_whispering_gallery_focus', 'true'); set('order_whispering_gallery_completed', 'true'); },
-            reset() { dels(['order_whispering_gallery_gesture_seen', 'order_whispering_gallery_completed', 'order_whispering_gallery_focus', 'order_stage_pause_skipped_43', 'order_speaker_line_43']); }
+            reset() { dels(['order_whispering_gallery_gesture_seen', 'order_whispering_gallery_completed', 'order_whispering_gallery_focus', 'order_whispering_gallery_pebble', 'order_stage_pause_skipped_43', 'order_speaker_line_43']); }
           }
         ].concat(STAGE_TESTER_ROOMS.map((r) => ({
           id: r.id, tag: 'Station ' + r.station, label: r.label + ' · Tower III', flag: r.flag, built: true,
@@ -2573,7 +2573,7 @@
                 card.action = () => { if (window.EclipsePeakWatch) window.EclipsePeakWatch.skip(node); if (window.EclipseSheetSeals && window.EclipseSheetSeals.skip) window.EclipseSheetSeals.skip(node); return open(); };
               }
               if (s === 'seal') card.lore = t[2] + ' Its door opens with the seal printed on “' + t[1] + '”. Scan it with your camera.';
-              if (s === 'watch') card.lore = t[2] + ' Hermes and Aurelia are keeping watch in the cold: ' + D.line(room).toLowerCase() + '.';
+              if (s === 'watch') card.lore = t[2] + (node === 49 ? ' Hermes and Aurelia are still climbing the Chasm Pass: they arrive in ' : ' Hermes and Aurelia are keeping watch in the cold: the watch ends in ') + (window.EclipsePeakWatch ? window.EclipsePeakWatch.opensIn(node) : '') + '.';
               return card;
             };
           });
@@ -2924,7 +2924,7 @@
           const desertNo = { 10: '10', 21: '11', 11: '12', 12: '13', 27: 'Gates', 23: '14', 24: '15', 25: '16', 26: '17', 13: '18', 14: '19', 22: 'Cairn I' };
           const desertTarget = desertNo[id] && typeof window.getNextDesertNodeId === 'function' ? window.getNextDesertNodeId() : null;
           const targetStation = desertTarget || (isMidnightDone ? 9 : 8);
-          if (id == targetStation || data.hideReturnBtn || (+id >= 40 && +id <= 48)) {   // the Stage rooms keep their own ribbon
+          if (id == targetStation || data.hideReturnBtn || (+id >= 40 && +id <= 52)) {   // the Stage rooms and those of Tower I keep their own ribbon
             // On the Desert Path the button keeps its box (display:none shrinks the inspector and the 3D map under it repaints every frame)
             inspBtnReset.style.display = desertNo[id] ? 'inline-flex' : 'none';
             inspBtnReset.style.visibility = desertNo[id] ? 'hidden' : '';
@@ -7967,6 +7967,7 @@
       // Capture phase: pills or seals inside a bubble/button must open their card, not send the reply
       document.addEventListener('click', (e) => {
         const pill = e.target.closest ? e.target.closest('.journal-ref-pill') : null;
+        if (pill && pill.closest('#wire-choices-grid button')) return;   // inside a reply the pill is part of the reply: a tap sends it (on a phone it fills the button)
         if (pill) {
           e.preventDefault();
           e.stopPropagation();
@@ -8466,7 +8467,7 @@
           id: "astrolabe",
           name: "The Astrolabe",
           category: "Instrument of the Order",
-          image: "assets/items/item_astrolabe.jpg",
+          image: "assets/items/item_astrolabe.png",
           origin: "The roof terrace of the Alpine Observatory · Tower I · Station 31",
           summary: "The stolen instrument of the Order: three brass rings over a frame cut in degrees, a sighting rule and a plumb line. It measures six stars by itself.",
           lore: "Taken from the observatory in the spring of 2026 and carried across the desert ahead of Hermes. On the roof terrace of Tower I Silvia set its three rings true at one moment, against a hand that kept moving them, and lifted it from the stone. Its rule had already swung by itself, and pointed down into the gorge."
@@ -8484,7 +8485,7 @@
           id: "joined_discs",
           name: "The Joined Discs",
           category: "Relic",
-          image: "assets/items/item_joined_discs.jpg",
+          image: "assets/items/item_joined_discs.png",
           origin: "The outer ring of the Astrolabe · the roof terrace of Tower I · Station 31",
           summary: "Two discs of bronze, one lying on the other, each with twenty-four rays and three small openings. Where they overlap, the openings meet and the light comes through all three.",
           lore: "The disc Hermes engraved by hand in 1970, and the twin Aurelia cast in bronze and never told him about. On the terrace of Tower I she laid hers over his without a word, and the outer ring read true. They have not been apart since."
@@ -10013,6 +10014,11 @@
           location = 'Tower III · Camera Obscura'; icon = '🕯️'; bearing = 'Narrow House';
         } else if (wireCurrentStep >= 41 && wireCurrentStep <= 44) {
           location = 'Tower III · Whispering Gallery'; icon = '🎶'; bearing = 'West Focus';
+        } else if (wireCurrentStep >= 70) {
+          // Tower I, the return: the climb up the Chasm Pass (70), then the dome (71–78), the terrace (79–82), the gorge and the Vault (83–86)
+          const climbing = wireCurrentStep === 70 && !peaksMarch.over();
+          location = climbing ? 'Chasm Pass → Tower I' : wireCurrentStep <= 78 ? 'Tower I · The Cold Dome' : wireCurrentStep <= 82 ? 'Tower I · The Roof Terrace' : wireCurrentStep <= 84 ? 'The Gorge · Under the First Arch' : 'The Vault of the Grand Eclipse';
+          icon = climbing ? '🥾' : wireCurrentStep <= 78 ? '🔭' : wireCurrentStep <= 82 ? '🏮' : wireCurrentStep <= 84 ? '🪨' : '◐'; bearing = climbing ? 'North 354°' : 'Polaris';
         } else if (wireCurrentStep >= 45) {
           const PLACES = [['Tower III · Automaton Orchestra', '🎻', 'Under the Stage'], ['Tower III · Fly Tower', '🪢', 'The Fly Gallery'], ['Tower III · Shadow Theatre', '🏮', 'The Shadow Stage'],
             ['Tower III · Hall of Mirrors', '🪞', 'Twenty Paces East'], ['Tower III · Kaleidoscope Lantern', '🔮', 'The Northern Angle'], ['Tower III · The Great Stage', '🎭', 'The Frame']];
@@ -12528,14 +12534,15 @@
         const holdForDoor = (node, title, room, step) => {
           const door = roomDoor(node);
           if (!door.wait && !door.face) return false;
-          showWaypointBar(title, (door.wait ? '🕯 Interval. ' : '') + 'Next: ' + room + '. ' + (door.wait ? 'Its door opens in ' + door.wait + '.' : 'Its door opens with the seal printed on ' + (window.EclipseSheetSeals && window.EclipseSheetSeals.page ? window.EclipseSheetSeals.page(node) : 'its page in your journal') + '.'), step);
+          const doorText = (d) => (d.wait ? '🕯 Interval. ' : '') + 'Next: ' + room + '. ' + (d.wait ? 'Its door opens in ' + d.wait + '.' : 'Its door opens with the seal printed on ' + (window.EclipseSheetSeals && window.EclipseSheetSeals.page ? window.EclipseSheetSeals.page(node) : 'its page in your journal') + '.');
+          const descEl = showWaypointBar(title, doorText(door), step);
           if (window.__wireDoorTimer) clearInterval(window.__wireDoorTimer);
           window.__wireDoorTimer = setInterval(() => {
             const d = roomDoor(node);
             if (!wireCompletedBar || wireCompletedBar.style.display === 'none' || (!d.wait && !d.face)) {
               clearInterval(window.__wireDoorTimer); window.__wireDoorTimer = null;
               if (!d.wait && !d.face) renderWireChoices();
-            }
+            } else if (descEl && wireCurrentStep === step) descEl.textContent = doorText(d);   // the hours count down, and the seal follows the interval
           }, 30000);
           return true;
         };
@@ -12589,13 +12596,16 @@
           if (room && wireCurrentStep === room.start - 1 && room.node !== 49) {
             const wait = watchFor(room.node);
             if (wait) {
-              showWaypointBar(room.prev, '🕯 Watch. Next: ' + room.name + (room.station ? ' (Station ' + room.station + ')' : '') + '. The watch ends in ' + wait + '.', wireCurrentStep);
+              const watchText = (w) => '🕯 Watch. Next: ' + room.name + (room.station ? ' (Station ' + room.station + ')' : '') + '. The watch ends in ' + w + '.';
+              const watchEl = showWaypointBar(room.prev, watchText(wait), wireCurrentStep);
+              const watchStep = wireCurrentStep;
               if (window.__wireDoorTimer) clearInterval(window.__wireDoorTimer);
               window.__wireDoorTimer = setInterval(() => {
-                if (!wireCompletedBar || wireCompletedBar.style.display === 'none' || !watchFor(room.node)) {
+                const w = watchFor(room.node);
+                if (!wireCompletedBar || wireCompletedBar.style.display === 'none' || !w) {
                   clearInterval(window.__wireDoorTimer); window.__wireDoorTimer = null;
-                  if (!watchFor(room.node)) renderWireChoices();
-                }
+                  if (!w) renderWireChoices();
+                } else if (watchEl && wireCurrentStep === watchStep) watchEl.textContent = watchText(w);   // the hours count down
               }, 30000);
               return;
             }
@@ -12613,6 +12623,10 @@
         }
         if (wireCurrentStep >= WIRE_LAST_STEP) {
           showWaypointBar('The Order Thanks Its Keeper', 'The three paths are walked and the Vault of the Grand Eclipse is open. The Hub stays open as a keepsake: every room can be played again.', WIRE_LAST_STEP);
+          // the first time she reaches the end, the Order's own piece plays once over the line (assets/audio/stage/music/peaks_keeper.mp3)
+          if (localStorage.getItem('order_keeper_heard') !== 'true' && window.EclipseAmbience && window.EclipseAmbience.sting && window.EclipseAmbience.sting('peaks_keeper', 1.6)) {
+            try { localStorage.setItem('order_keeper_heard', 'true'); } catch (e) {}
+          }
           return;
         }
         if (wireCurrentStep === 8) {

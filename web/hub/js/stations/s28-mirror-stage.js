@@ -36,7 +36,9 @@
         set: 'order_mirror_stage_set',          // how many pieces are in the frame (0 to 9), always I, II, III… in order
         arches: 'order_mirror_stage_arches',    // the arches of the loggia counted so far (JSON list of 0..4)
         misses: 'order_mirror_stage_misses',    // pieces that slid back
-        start: 'order_mirror_stage_started'     // when she first stood on the stage
+        start: 'order_mirror_stage_started',    // when she first stood on the stage
+        seal: 'order_mirror_stage_wax_seal',    // the Order's seal shown to the side mirror: 'used'; or 'asked' / 'declined' after a "Not now"
+        sealGap: 'order_mirror_stage_wax_seal_gap'   // the gap whose piece the Mirror Speaker warmed when she saw the seal (0..7)
       };
       const HOWTO_KEY = 'order_mirror_stage_howto', CINE_INTRO = 'order_mirror_stage_cine_intro';
       const GESTURE_KEY = 'order_mirror_stage_gesture_seen';   // she has carried a piece to the glass by hand: the ghost hand rests
@@ -132,6 +134,9 @@
       }) : null;
       const hints = { fail: (h) => { if (h) h.fail(); }, refresh: () => { if (frameHints) frameHints.refresh(); if (archHints) archHints.refresh(); } };
       const warmHint = () => !!frameHints && frameHints.level() >= 3;
+      // the Order's seal, shown (not spent): the piece of the gap that was glowing then stays warm until it is laid
+      const sealShown = () => get(KEYS.seal) === 'used';
+      const sealWarm = () => sealShown() && !isDone() && setCount() < 8 && String(setCount()) === get(KEYS.sealGap);
 
       // ---- Painting: the drawings in the pieces, the glass as it is now, and the glass made whole ----
       const CREAM = '#f6e3b0';
@@ -471,7 +476,7 @@
       }
 
       function render() {
-        const n = setCount(), done = isDone(), p = part(), warm = warmHint() && n < 8;
+        const n = setCount(), done = isDone(), p = part(), warm = (warmHint() && n < 8) || sealWarm();
         hints.refresh();
         if (el.trayStep) el.trayStep.classList.remove('is-locked');
         if (el.ninthStep) el.ninthStep.classList.toggle('is-locked', n < 8);
@@ -505,7 +510,7 @@
 
       // ---- The game ----
       const view = { snapNext: true, phase: '', speakT: 0, healT: 0, nameT: 0, endTimers: [], hover: null, film: '', shot: -1, ghost: 0, line: 0, archFlash: [], wrongT: 0,
-        hands: false, panelKept: false, shift: [0, 0], kick: 0, openT: 0, idleT: 0, handT0: 0, handOn: false, gestureSeen: false, bloomT: 0, nameRung: false, faceGlass: 0 };
+        hands: false, panelKept: false, shift: [0, 0], kick: 0, openT: 0, idleT: 0, handT0: 0, handOn: false, gestureSeen: false, bloomT: 0, nameRung: false, faceGlass: 0, sealT: 0, sealAsked: false };
       let W = null, raf = 0, lastT = 0, cine = null, howtoPage = 0;
       const busy = () => !!(W && W.pieces && W.pieces.some((q) => q.anim));
       // the ninth piece is on the velvet once the reflection has laid it (at once when she comes back to it later)
@@ -545,9 +550,68 @@
           view.wrongT = performance.now();
           if (frameHints) frameHints.fail();
           react('worry');
+          setTimeout(maybeAskSeal, reduced() ? 900 : 1700);
         }
         render();
       }
+
+      // ---- The Order's scarlet seal (approved 4-12-2026): Hermes shows it to the Mirror Speaker as his credentials ----
+      // It is shown, not used to open anything (it opens one door only, and this is not it), and it stays in the satchel.
+      // The woman in grey, in the side mirror, knows the Order and bows; the piece for the glowing gap warms on the velvet.
+      const SEAL = 'order_wax_seal';
+      const RU = () => window.RelicUse || null;
+      const sealMoment = () => modal.style.display !== 'none' && !isDone() && setCount() < 8 && !(cine && cine.active) && !busy();
+      function showSeal() {
+        if (!sealMoment()) return false;
+        if (hand.q) putBack(true);
+        const n = setCount();
+        if (sealShown()) {
+          say('She has seen the Order’s seal already, Silvia, and she bowed to it. Once is enough for her. The rest of the glass is yours.');
+          return true;
+        }
+        set(KEYS.seal, 'used'); set(KEYS.sealGap, String(n));
+        view.sealT = performance.now();
+        cue('paper');
+        setTimeout(() => { if (modal.style.display !== 'none') cue('shimmer', { deg: 24 }); }, reduced() ? 0 : 1300);
+        if (W && W.sparks && W.wing && !reduced()) {
+          setTimeout(() => {
+            if (modal.style.display === 'none' || !W) return;
+            const c = W.wing.localToWorld(new W.T.Vector3(0, 1.35, 0.08));
+            W.sparks.emit({ x: c.x, y: c.y, z: c.z }, W.lowPower ? 10 : 24, { color: 0xd23a3a, size: [0.01, 0.026], speed: [0.1, 0.45], up: [0.05, 0.25], spread: 0.3, gravity: 0.1, life: [0.7, 1.4], alpha: 0.9 });
+          }, 1600);
+        }
+        react('wonder'); aureliaDoes('nod');
+        subtitle('Hermes holds the Order’s scarlet seal up to the side mirror. Inside the glass a woman in grey looks at it a long time, and bows.', 5, 'act');
+        say('I did not break the seal, Silvia: it opens one door only, and this is not it. I only held it up to the side mirror, the half-lit sun in red wax. The woman in grey looked at it and bowed, as to an old friend of the house. Look at the velvet: one piece is warm now. The seal is back in your satchel.');
+        trayFeedback('The Mirror Speaker knows the Order’s seal. On the velvet, the piece for Gap ' + PIECES[n].n + ' glows faintly. Lay it yourself.', 'ok');
+        render();
+        return true;
+      }
+      function maybeAskSeal() {
+        const ru = RU(), st = get(KEYS.seal);
+        if (!ru || !ru.has || !ru.has(SEAL) || ru.isOpen() || view.sealAsked || st === 'used' || st === 'declined') return;
+        if (!sealMoment() || hand.q || (el.howto && !el.howto.hidden)) return;
+        view.sealAsked = true;
+        ru.ask({
+          who: 'Hermes asks',
+          ask: 'That mirror at the side of the stage, Silvia: for a breath I saw a woman in grey in it, and there is nobody here but us. She does not know who we are. Have we anything that speaks for the Order?',
+          want: SEAL,
+          wrong: {
+            statue_seal: 'That is the keepers’ seal, from the desert. She would want the Order’s own.',
+            raiders_survey: 'Their map? She would close the glass on us.',
+            gilded_feather: 'A lovely feather. It says nothing of who sent us.',
+            meridian_dial: 'Not that. Something with the Order’s mark on it.'
+          },
+          cancel: 'Not now',
+          onRight: () => { showSeal(); },
+          onCancel: () => {
+            set(KEYS.seal, st === 'asked' ? 'declined' : 'asked');
+            say('As you like, Silvia. The seal stays in the satchel. The pieces are yours to lay.');
+          }
+        });
+      }
+      if (window.RelicUse) window.RelicUse.register(SEAL, () => showSeal());
+
       function beginNinth() {
         view.speakT = performance.now();
         trayFeedback('Eight pieces in the frame. One gap is left, at the top.', 'ok');
@@ -694,7 +758,7 @@
             { label: 'In the glass', lines: ['A great house in the snow, at night, its middle door open and full of light.', 'Far behind it, on a mountain road, a small light, climbing.'] },
             { label: 'On the line, from nobody', lines: ['“…the glass has spoken, and the key has heard it… leave a lamp at every turn of the road.”'] },
             { label: 'On the crest of the frame', lines: ['The brass sun came loose in Aurelia’s hand. On its back, a dial, its needle at 354°.'] }
-          ],
+          ].concat(sealShown() ? [{ label: 'The satchel lent', lines: ['The Order’s scarlet seal, shown to the woman in the side mirror. She bowed to it, and it went back into the satchel.'] }] : []),
           next: 'Next · Hermes on the Field Wire', stay: 'Stay on the stage'
         });
       }
@@ -1539,6 +1603,7 @@
       }
       function cameraPhase(now) {
         if (view.speakT && setCount() === 8 && (now - view.speakT) / 1000 < (reduced() ? SPEAK_CALM : 5.6)) return 'speaker';
+        if (view.sealT && setCount() < 8 && (now - view.sealT) / 1000 < (reduced() ? SPEAK_CALM : 4.8)) return 'speaker';   // she sees the Order's seal
         if (setCount() >= 9) return 'glass';
         return 'frame';
       }
@@ -2016,7 +2081,7 @@
           W.crest.rotation.z = e > 4 && e < 99 ? Math.sin(clamp((e - 4) / 1.5, 0, 1) * Math.PI * 2) * 0.12 : 0;
         } else W.namePlate.material.opacity = 0;
         // the pieces on the velvet: lifted under the pointer, warm when the hints say so; the ninth appears when it is given
-        const warm = warmHint() && n < 8;
+        const warm = (warmHint() && n < 8) || sealWarm();
         let held = null;
         W.pieces.forEach((q) => {
           const onTray = q.i >= n && (q.i < 8 || ninthGiven());
@@ -2060,6 +2125,11 @@
           se = (now - view.speakT) / 1000;
           if (rm) { ghost = se < SPEAK_CALM ? 1 : 0; kneel = 1; }
           else { ghost = se < 6.5 ? clamp(se / 1.2, 0, 1) : clamp(1 - (se - 6.5) / 2, 0, 1); kneel = kneelAt(se); }
+        } else if (view.sealT && n < 8) {
+          // she sees the Order's seal: she comes into the glass, bows a little, and goes (with reduced motion: seen once, still)
+          const sa = (now - view.sealT) / 1000;
+          if (rm) ghost = sa < SPEAK_CALM ? 1 : 0;
+          else { ghost = sa < 3.6 ? clamp(sa / 1.0, 0, 1) : clamp(1 - (sa - 3.6) / 1.2, 0, 1); kneel = 0.3 * Math.sin(Math.PI * clamp((sa - 1.2) / 1.8, 0, 1)); }
         }
         if (rm) view.ghost = ghost; else view.ghost += (ghost - view.ghost) * Math.min(1, dt * 2.5);
         if (W.speaker) {
@@ -2256,7 +2326,7 @@
         if (el.stage) el.stage.classList.toggle('is-flat', !W);
         if (W && 'ResizeObserver' in window && !el.stage.__mstageFit) { el.stage.__mstageFit = true; new ResizeObserver(fit).observe(el.stage); }
         fit();
-        view.snapNext = true; view.phase = ''; view.speakT = 0; view.healT = 0; view.nameT = 0; view.nameRung = false; view.faceGlass = isDone() ? 1 : 0; view.ghost = 0; view.line = 0; view.film = ''; view.shot = -1; view.archFlash = [];
+        view.snapNext = true; view.phase = ''; view.speakT = 0; view.sealT = 0; view.sealAsked = false; view.healT = 0; view.nameT = 0; view.nameRung = false; view.faceGlass = isDone() ? 1 : 0; view.ghost = 0; view.line = 0; view.film = ''; view.shot = -1; view.archFlash = [];
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         if (W) { W.cam.p = null; W.cam.dist = W.cam.tDist = 1; letGo(); W.pieces.forEach((q) => { q.anim = null; q.held = false; q.seen = 1; }); }
         view.openT = view.idleT = performance.now(); view.handOn = false; view.panelKept = false; view.kick = 0; view.bloomT = 0; view.gestureSeen = get(GESTURE_KEY) === 'seen';
@@ -2385,7 +2455,7 @@
         archAt: (i) => { if (!W) return null; const a = W.archMeshes[i].center; return [a[0], a[1], 0.02]; },
         climbAt: () => climbWorld(),
         frames: (n) => { for (let i = 0; i < (n || 1); i++) drawFrame(performance.now() + i * 33, 1 / 30); },
-        settle: () => { view.speakT = 0; view.healT = 0; view.nameT = 0; view.snapNext = true; if (W) { letGo(); W.cam.p = null; W.pieces.forEach((q) => { q.anim = null; q.held = false; }); } syncWorld(); render(); },
+        settle: () => { view.speakT = 0; view.sealT = 0; view.healT = 0; view.nameT = 0; view.snapNext = true; if (W) { letGo(); W.cam.p = null; W.pieces.forEach((q) => { q.anim = null; q.held = false; }); } syncWorld(); render(); },
         // the gesture: what her hand holds, and where things are on the page for a real pointer
         hand: () => ({ held: hand.q ? hand.q.i : -1, sticky: hand.sticky, gap: hand.gap, seen: get(GESTURE_KEY) === 'seen', away: view.hands, ghost: !!(marks && marks.ghost.style.display !== 'none') }),
         grabAt: (pi) => { if (!W) return null; const q = W.pieces[pi]; q.g.updateMatrixWorld(true); const v = q.inside.clone().applyMatrix4(q.g.matrixWorld); return window.__mirrorstage.screenOf(v.x, v.y, v.z); },

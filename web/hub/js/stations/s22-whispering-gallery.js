@@ -30,7 +30,8 @@
       const every = (last, ms) => performance.now() - last >= ms;
       const KEYS = {
         done: 'order_whispering_gallery_completed',
-        focus: 'order_whispering_gallery_focus'
+        focus: 'order_whispering_gallery_focus',
+        pebble: 'order_whispering_gallery_pebble'   // 'used': Aurelia's tuning pebble has rung its note here (lent, not spent)
       };
       const NODE = 42;
       const NS = 'http://www.w3.org/2000/svg';
@@ -511,7 +512,80 @@
         radio(straight ? 'They tried exactly that, Silvia. The niche wants an answer, not an echo.'
           : 'Not that order. I can ask the niche to play its tune again, if you want to hear it once more.');
         render();
+        askPebbleSoon();
       }
+
+      // ---- the satchel: Aurelia's tuning pebble (approved 4 Dec 2026; the relic is lent, not spent) ----
+      // Struck on the bronze plate it rings one true note, the one her song begins on, and the bell of that note hums back:
+      // the first bell of the answer, and nothing more. Optional: Hermes asks once after her first wrong answer (once a
+      // visit, twice at most), or she offers it with Use. If she gave it back to the Oracle in the Desert, it is not in the
+      // satchel (RelicUse.has) and nothing appears.
+      const RU = () => window.RelicUse;
+      const PEBBLE_BELL = MIRROR[0];
+      const pebbleUsed = () => get(KEYS.pebble) === 'used';
+      const pebbleMoment = () => modal.style.display !== 'none' && atFocus() && !isDone() && !playing
+        && !(cine && cine.active) && !(reward && reward.isOpen());
+      let pebbleAsks = 0, pebbleAskedVisit = false, pebbleAsking = false, pebbleAskT = 0, pebbleT = 0;
+      function strikePebble() {
+        if (!pebbleMoment()) return false;
+        const again = pebbleUsed();
+        set(KEYS.pebble, 'used');
+        if (!cue('click') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();   // painted stone on bronze
+        const a = ensureAudio();
+        if (a) { const t = a.ctx.currentTime; bell(PEBBLE_BELL, t + 0.3, -0.25, 0.35); bell(PEBBLE_BELL, t + 1.1, 0, 0.8); }
+        react('wonder');
+        aureliaDoes('offer');
+        clearTimeout(pebbleT);
+        pebbleT = setTimeout(() => {
+          if (modal.style.display === 'none' || isDone()) return;
+          glow(PEBBLE_BELL);
+          sceneBell(PEBBLE_BELL, false);
+          paintPebble(true);
+        }, reduced() ? 0 : 1100);
+        const name = BELL_NAMES[PEBBLE_BELL];
+        subtitle('Aurelia taps her painted pebble on the bronze plate. It rings one clear, true note, and in the frame beside Hermes ' + name + ' hums back.', 5.5, 'act');
+        echoFeedback('Aurelia’s pebble rang one true note, and bell ' + (PEBBLE_BELL + 1) + ', ' + name + ', answered it: the first note of the answer.', '', !!W);
+        say(again ? 'Once more, Silvia: the pebble’s note, and ' + name + ' answering it. That is where the answer begins. The rest is yours.'
+          : 'Aurelia struck her pebble on the plate, Silvia, the one she wedged in the pillar of Cairn IV, and it sang one true note. ' + name.charAt(0).toUpperCase() + name.slice(1) + ' answered it. Her song begins on that note, she says, and so does our answer. The other five are yours.');
+        render();
+        return true;
+      }
+      // the bell of the pebble's note keeps a little lapis star while the niche is shut (and after a reload)
+      function paintPebble(fresh) {
+        const b = el.bells && el.bells.children[PEBBLE_BELL];
+        if (!b) return;
+        const on = pebbleUsed() && !isDone();
+        b.classList.toggle('is-pebble', on);
+        if (!on) b.classList.remove('is-pebble-new');
+        if (fresh && on && !reduced()) { b.classList.remove('is-pebble-new'); void b.offsetWidth; b.classList.add('is-pebble-new'); }
+        b.setAttribute('aria-label', 'Bell ' + (PEBBLE_BELL + 1) + ', ' + BELL_NAMES[PEBBLE_BELL] + (on ? ', the note of Aurelia’s pebble' : ''));
+      }
+      function askPebbleSoon() {
+        const ru = RU();
+        if (pebbleUsed() || pebbleAskedVisit || pebbleAsks >= 2 || !ru || !ru.has('tuning_pebble')) return;
+        clearTimeout(pebbleAskT);
+        pebbleAskT = setTimeout(askPebble, 2400);   // after the dots have emptied and Hermes has said his word on the miss
+      }
+      function askPebble() {
+        const ru = RU();
+        if (!ru || ru.isOpen() || !pebbleMoment() || pebbleUsed() || pebbleAskedVisit || !ru.has('tuning_pebble')) return;
+        pebbleAskedVisit = true; pebbleAsks++; pebbleAsking = true;
+        ru.ask({
+          who: 'Hermes asks',
+          ask: 'Aurelia is humming under her breath, Silvia, trying to find where to begin. She says she once tuned a whole canyon with something small and painted. Is it still in the satchel?',
+          want: 'tuning_pebble',
+          wrong: {
+            gilded_feather: 'A feather does not ring, Silvia. Something that sings when it is struck.',
+            signal_mirror: 'The mirror catches light, not notes. Something of hers.',
+            order_wax_seal: 'Wax only thuds. Something that rings.',
+            servant_spectacles: 'His spectacles would only show me two of every bell.'
+          },
+          cancel: 'Not now',
+          onRight: () => { pebbleAsking = false; strikePebble(); },
+          onCancel: () => { pebbleAsking = false; }
+        });
+      }
+      if (window.RelicUse) window.RelicUse.register('tuning_pebble', () => strikePebble());
       function paintEntered() {
         if (!el.played) return;
         el.played.textContent = '';
@@ -609,7 +683,7 @@
             { label: 'In the niche', lines: ['On a bed of velvet gone grey with dust, a piece of mirror with an arch in it, and the edge of a balcony.', 'Nothing in this tower looks like either.'] },
             { label: 'Inside the little door, in Aurelia’s old hand', paper: './assets/stage/aurelia_note.webp', lines: ['“Listen, and answer.”'] },
             { label: 'Her first letter', lines: ['It is waiting, sealed, in the Chronicles.'] }
-          ],
+          ].concat(pebbleUsed() ? [{ label: 'The satchel lent', lines: ['Aurelia’s tuning pebble: one true note, and the first bell of the answer rang with it. It is back in the satchel.'] }] : []),
           next: 'Next · Hermes on the Field Wire', stay: 'Stay in the gallery'
         });
         rewardSound();
@@ -662,6 +736,7 @@
         if (el.plan) el.plan.setAttribute('aria-disabled', focus ? 'true' : 'false');
         if (el.bellsCard) el.bellsCard.style.display = focus && !done ? '' : 'none';
         if (el.bells) Array.prototype.forEach.call(el.bells.children, (b) => { b.disabled = playing || done; });
+        paintPebble();
         if (el.again) el.again.disabled = playing;
         if (el.restart) el.restart.disabled = playing || !entered.length;
         if (el.sound) el.sound.textContent = soundOn() ? '🔊 Use headphones if you can: the whisper moves from one ear to the other as the horn moves.' : '🔇 The sound is off (speaker button): watch the rings of light round the horn. Every whisper is written below, and each bell glows as it rings.';
@@ -2160,6 +2235,7 @@
         dropGrab();
         Object.assign(view, { settle: false, heardC: -1, restT: 0, openT: performance.now(), ghostT: -1, ghostRuns: 0 });
         heardLevel = 0; ashSaid = false;
+        pebbleAskedVisit = false;
         misses = []; paintMisses();
         view.vel[0] = view.vel[1] = 0;
         if (W && !cine && el.stage && P.cinema) {
@@ -2207,6 +2283,8 @@
         dropGrab();
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         clearTimeout(rewardTimer);
+        clearTimeout(pebbleAskT); clearTimeout(pebbleT);
+        if (pebbleAsking && RU() && RU().isOpen()) RU().close();
         rwTimers.forEach(clearTimeout); rwTimers = [];
         if (reward) reward.hide(true);
         if (el.fade) el.fade.classList.remove('is-on');

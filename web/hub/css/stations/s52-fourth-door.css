@@ -205,7 +205,7 @@
 #modal-fourth-door .fde-row .chasm3d-btn { min-height: 44px; min-width: 200px; }
 
 @media (max-width: 760px) {
-  #modal-fourth-door .calm-toast { left: 8px; right: 8px; max-width: none; top: 8px; transform: none; }
+  #modal-fourth-door .calm-toast { left: 8px; right: 8px; width: auto; max-width: none; top: 8px; transform: none; }   /* width: auto, or the shared max-content runs a long line off the right edge */
   #modal-fourth-door .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { bottom: 44px; max-width: 92%; font-size: 0.86rem; }
   #modal-fourth-door .fourthdoor-call { top: 40px; padding: 5px 10px; }
   #modal-fourth-door .fourthdoor-plate { font-size: 0.74rem; width: 28px; margin-left: -14px; }

@@ -31,7 +31,8 @@
         done: 'order_shadow_theatre_completed',
         set: 'order_shadow_theatre_set',
         scenes: 'order_shadow_theatre_scenes',
-        stage: 'order_shadow_theatre_stage'
+        stage: 'order_shadow_theatre_stage',
+        specs: 'order_shadow_theatre_spectacles'   // 'used:<scene>' once the Servant's spectacles lent their twin (never spent)
       };
       const HOWTO_KEY = 'order_shadow_theatre_howto', CINE_INTRO = 'order_shadow_theatre_cine_intro', GESTURE_KEY = 'order_shadow_theatre_gesture_seen';
       // a recorded effect of the Stage Path (stage-frame.js); false while it is not loaded, so the room's synth cue answers instead
@@ -220,6 +221,8 @@
         // (else the next scene's two letters flashed in their place for a moment as the burning ones faded)
         const sc = currentScene(), ki = sc ? SCENES.indexOf(sc) : -1;
         if (A.k !== ki && A.c <= 0.01) A.k = ki;
+        // the twin of the crescent gliding to its place (the Servant's spectacles)
+        if (view.specT) { if (performance.now() - view.specT < 1900) moving = true; else view.specT = 0; }
         // (the letters burn in only when the whole scene locks: no glow that grows as the moon nears, so it is read off the page,
         // not found notch by notch; the Operator, 3-12)
         const want = A.k !== ki ? 0 : view.lock ? 1 : 0;
@@ -230,7 +233,7 @@
       }
 
       // ---- The play: which scene is on, which of its lines are set, and how close the moon is ----
-      const view = { lock: null, lockT: 0, unrollT: 0, winT: 0, user: 'front', phase: '', endTimers: [], hover: null, flash: 0 };
+      const view = { lock: null, lockT: 0, unrollT: 0, winT: 0, user: 'front', phase: '', endTimers: [], hover: null, flash: 0, specT: 0 };
       // The taper (the gesture of this room): inside the scene her pointer is a small flame. Where it is on the screen (cx, cy,
       // in the stage's own pixels), where that puts it in the theatre (x, y, z), which wick it is held to and for how long.
       const TP = { want: false, touch: false, on: 0, cx: 0, cy: 0, clientX: 0, clientY: 0, x: 0, y: 1.8, z: LAMP_Z, hall: false,
@@ -366,6 +369,8 @@
         } else if (!isDone() && !view.lock) {
           const sc = currentScene();
           if (sc && lineState(sc).every(Boolean)) lockScene();
+          // the moon is the only line left and she has been hunting for it a while: Hermes thinks of the spectacles
+          else if (sc && id === 'moon' && lineState(sc).slice(0, 3).every(Boolean) && ++specs.moves >= 12) specsLater(700);
         }
         paintHands();
         paintBook();
@@ -408,6 +413,7 @@
         const k = scenesDone();
         if (k >= 3) return;
         busy = true;
+        specs.moves = 0;
         view.lock = { k, t: performance.now() };
         set(KEYS.scenes, String(k + 1));
         if (!snd('prompter_bell', { volume: 0.6, rate: 1.12 })) cue('bell', { deg: 3 });
@@ -445,6 +451,75 @@
           'The prompter’s bell rings. The shadows of the crescent and the tower do not yet align.'
         ];
         feedback(miss < 0 ? 'Everything is in its place.' : say2[miss], 'error');
+        if (miss === 3) specsLater(1100);   // only the moon is wrong: the moment for the spectacles
+      }
+
+      // ---- The Servant's spectacles (the satchel, approved 4-12; lent, never spent) ----
+      // Through the cracked lens every shadow stands twice, and the crescent's twin drifts to where the scene wants the moon and
+      // waits there, faint. She still sets every line and brings the moon over its twin herself. One scene only: his eyes will
+      // not bear two of everything for long. Hermes asks once a visit (twice a session at most); the Use button works at the same moments.
+      const RU = () => window.RelicUse;
+      const specsScene = () => { const m = /^used:(\d)$/.exec(get(KEYS.specs) || ''); return m ? +m[1] : -1; };
+      const specsUsed = () => /^used/.test(get(KEYS.specs) || '');
+      // the scene the twin waits in (it goes when that scene locks), or -1
+      const specsGhost = () => { const k = specsScene(); return k >= 0 && isSet() && !isDone() && !view.lock && k === scenesDone() ? k : -1; };
+      const specs = { asked: false, asks: 0, moves: 0, timer: 0 };
+      const specsFit = () => modal.style.display !== 'none' && isSet() && !isDone() && scenesDone() < 3 && !view.lock && !busy && !(cine && cine.active);
+      function wearSpecs() {
+        if (!specsFit() || specsUsed()) return false;
+        const sc = SCENES[scenesDone()];
+        set(KEYS.specs, 'used:' + scenesDone());
+        view.specT = reduced() ? 0 : performance.now();
+        linenDirty = true;
+        if (!cue('shimmer', { deg: 6 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
+        setTimeout(() => cue('tick', { f: 1700, v: 0.04 }), reduced() ? 0 : 1600);
+        react('wonder');
+        aureliaDoes('nod');
+        subtitle('Hermes settles the Servant’s cracked spectacles on his nose. On the linen the crescent’s shadow splits in two, and its faint twin drifts away across the cloth, and waits.', 6, 'act');
+        say('Through the Servant’s cracked lens every shadow stands twice, Silvia. And the twin of the crescent will not stay with ours: it has drifted to where this scene wants the moon, and it waits there, faint. Bring ours over its twin. Only for this scene, mind: my eyes will not bear two of everything for long.');
+        feedback('👓 Through the Servant’s spectacles a faint twin of the crescent’s shadow waits on the linen, where Scene ' + sc.roman + ' wants the moon.', 'ok');
+        render();
+        return true;
+      }
+      function askSpecs() {
+        const ru = RU();
+        if (!ru || !ru.ask || ru.isOpen() || specs.asked || specs.asks >= 2 || specsUsed() || !ru.has('servant_spectacles') || !specsFit()) return;
+        specs.asked = true; specs.asks++;
+        ru.ask({
+          who: 'Hermes asks',
+          ask: 'The crescent will not sit where the play wants it, Silvia, and from back here I cannot judge how far it is. The Servant said that in a theatre a man should look twice at everything. Have we anything that sees twice?',
+          want: 'servant_spectacles',
+          wrong: {
+            spyglass_lens: 'The lens sees far, Silvia. This is near: I need to see it twice.',
+            signal_mirror: 'A mirror would throw another light on the linen and muddle every shadow.',
+            surveyor_compass: 'North will not help a moon find its tower.'
+          },
+          cancel: 'Not now',
+          onRight: () => { wearSpecs(); }
+        });
+      }
+      function specsLater(ms) { clearTimeout(specs.timer); specs.timer = setTimeout(askSpecs, reduced() ? 0 : ms); }
+      if (window.RelicUse && window.RelicUse.register) window.RelicUse.register('servant_spectacles', () => wearSpecs());
+      // the twin on the linen: the crescent's shadow cast from the scene's own flame, from where the scene wants the moon,
+      // drawn a hair apart twice over as the cracked lens shows it. It leaves from the crescent's real shadow and glides there.
+      function drawTwin(g, sc, t) {
+        const rm = reduced(), u = view.specT ? clamp((performance.now() - view.specT) / 1800, 0, 1) : 1, e = rm ? 1 : ease(u);
+        const tx = notchX(sc.moon[0]), ty = MOON_Y[sc.moon[1]], tl = hookX(sc.lamp);
+        const lit = A.lamps.findIndex((a) => a.lit > 0.5), from = u < 1 && lit >= 0 && A.moon.up > 0.5;
+        const fx = from ? A.moon.x + (tx - A.moon.x) * e : tx, fy = from ? A.moon.y + (ty - A.moon.y) * e : ty, lx = from ? A.lamps[lit].x + (tl - A.lamps[lit].x) * e : tl;
+        const pulse = rm ? 1 : 0.78 + 0.22 * Math.sin(t * 2.2), a0 = (from ? 1 : e) * pulse, m = mOf(Z.moon);
+        g.globalCompositeOperation = 'source-over';
+        [[0.012, 'rgba(150,170,215,'], [-0.012, 'rgba(255,214,140,']].forEach(([dx, col], i) => {
+          shadowTransform(g, lx, fx + dx, fy, Z.moon);
+          if (i) { g.globalAlpha = 0.3 * a0; g.fillStyle = '#1a0f07'; g.fill(PATHS.moon[0].p, 'evenodd'); }
+          g.globalAlpha = (i ? 0.85 : 0.45) * a0;
+          g.strokeStyle = col + '1)';
+          g.lineWidth = 0.011 / m;
+          g.setLineDash(i ? [0.026 / m, 0.016 / m] : []);
+          g.stroke(PATHS.moon[0].p);
+        });
+        g.setLineDash([]);
+        g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
       }
 
       // ---- Part III: the word ----
@@ -709,6 +784,9 @@
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.globalCompositeOperation = 'multiply'; g.globalAlpha = 1;
         g.drawImage(LN.weave, 0, 0);
+        // the Servant's spectacles: the crescent's twin, waiting where the scene wants the moon
+        const twin = specsGhost();
+        if (twin >= 0) drawTwin(g, SCENES[twin], t);
         // the outline of the shadow she is pointing at, or has chosen
         const first = A.lamps.findIndex((a) => a.lit > 0.5);
         const mark = view.hover && view.hover in FIG_NAME ? view.hover : sel in FIG_NAME ? sel : null;
@@ -2083,7 +2161,7 @@
             { label: 'In the prompter’s box', lines: ['On a fold of old linen, a piece of mirror with a fountain in it, and snow on its rim.', 'Nothing in this tower looks like it.'] },
             { label: 'On the back of the disc, scratched small', lines: ['“A. · Autumn 1970”', 'The twin of the disc Hermes engraved for her. Her second letter is waiting, sealed, in the Chronicles.'] },
             { label: 'A new glyph', lines: ['The Order’s glyph for L joins the others in your journal.'] }
-          ],
+          ].concat(specsScene() >= 0 ? [{ label: 'The satchel lent', lines: ['The Servant’s spectacles, still in the satchel: for Scene ' + SCENES[specsScene()].roman + ' the cracked lens showed Hermes the twin of the crescent’s shadow.'] }] : []),
           next: 'Next · Hermes on the Field Wire', stay: 'Stay in the theatre'
         });
       }
@@ -2200,7 +2278,8 @@
         buildChips();
         S = load();
         busy = false;
-        view.lock = null; view.winT = 0; view.unrollT = 0; view.hover = null; view.user = 'front';
+        view.lock = null; view.winT = 0; view.unrollT = 0; view.hover = null; view.user = 'front'; view.specT = 0;
+        specs.asked = false; specs.moves = 0; clearTimeout(specs.timer);
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         snapAnim();
         modal.style.display = 'flex';
@@ -2257,6 +2336,7 @@
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         if (view.lock) { view.lock = null; }
         busy = false; view.winT = 0;
+        clearTimeout(specs.timer);
         TP.want = false; drag = null; ghostHide();
         if (TP.el) { TP.el.classList.remove('is-on'); TP.ring.classList.remove('is-on'); TP.puff.classList.remove('is-on'); el.canvas.classList.remove('is-taper'); }
         clearTimeout(rewardTimer);
@@ -2340,6 +2420,7 @@
         scene: () => { const sc = currentScene(); return sc ? { roman: sc.roman, lines: lineState(sc), c: closeness(sc) } : null; },
         solution: () => SCENES.map((s) => ({ lamp: s.lamp, tower: s.tower, mask: s.mask, moon: s.moon.slice(), letters: s.letters })),
         view: (v) => { view.user = v === 'back' ? 'back' : 'front'; render(); },
+        specs: () => ({ used: specsUsed(), scene: specsScene(), twin: specsGhost(), asked: specs.asked, asks: specs.asks, moves: specs.moves }),
         phase: () => view.phase, hover: () => view.hover,
         // the taper: where it burns, the wick it is held to, what it has lit and pinched, the ghost that teaches it
         taper: () => ({ on: +TP.on.toFixed(2), want: TP.want, touch: TP.touch, at: [+TP.x.toFixed(3), +TP.y.toFixed(3), +TP.z.toFixed(3)], hall: TP.hall, near: TP.near, dwell: +TP.dwell.toFixed(2),

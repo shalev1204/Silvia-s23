@@ -1546,6 +1546,12 @@
         m.ghost.style.transform = 'translate(' + pt.x.toFixed(1) + 'px,' + pt.y.toFixed(1) + 'px)';
         m.ghost.style.visibility = pt.ok ? '' : 'hidden';
         m.ghost.style.opacity = (rm ? 1 : Math.min(come, 1 - go)).toFixed(2);
+        // its caption stays inside the scene: by the hand-line, near the right edge of a phone, it slides in instead of being cut off
+        const cap = m.cap || (m.cap = m.ghost.querySelector('em'));
+        if (cap) {
+          const half = (m.capW || (m.capW = cap.offsetWidth)) / 2, lo = el.canvas.offsetLeft + 6, hi = el.canvas.offsetLeft + el.canvas.clientWidth - 6;
+          cap.style.marginLeft = (Math.min(0, hi - (pt.x + half)) + Math.max(0, lo - (pt.x - half))).toFixed(0) + 'px';
+        }
         const dx = (1 - ease(come)) * 22, dy = (1 - ease(come)) * 26 + (what === 'line' ? fillK * 12 : -fillK * 10);
         m.handSvg.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + (1 - 0.1 * press).toFixed(3) + ')';
         m.fill.style.strokeDashoffset = (100 * (1 - (rm ? 0.6 : fillK))).toFixed(1);

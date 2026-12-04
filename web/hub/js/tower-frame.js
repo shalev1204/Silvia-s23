@@ -17,12 +17,12 @@
 
       // ---- recorded sounds (assets/audio/peaks/sfx/<name>.mp3). INSTALLED turns true when the files are in the Hub;
       // until then sound() always answers false and nothing is ever asked of the server.
-      var INSTALLED = false;
+      var INSTALLED = true;   // the 34 recorded sounds are in assets/audio/peaks/sfx (4 Dec 2026)
       var AUDIO = './assets/audio/peaks/', actx = null, bus = null, buffers = {}, asked = {}, touched = false, shown = false;
       var SOUNDS = ['iris_open', 'iris_close', 'frost_clear', 'breath', 'call_glass', 'watch_bell', 'dome_turn_loop', 'dome_stop', 'mirror_turn', 'mirror_catch',
         'light_dies', 'brazier_hiss', 'shelf_unlock', 'case_open', 'piece_lift', 'piece_slide', 'piece_set', 'chart_whole', 'ring_turn_loop', 'ring_true',
         'ring_nudged', 'plumb_swing', 'plumb_still', 'pin_set', 'tremor', 'lines_meet', 'astrolabe_lift', 'mask_down', 'bridge_run_loop', 'stone_break',
-        'case_throw', 'case_caught', 'knock_bronze', 'dial_click'];
+        'case_throw', 'case_caught', 'knock_bronze', 'dial_click', 'door_opens'];
       function muted() { try { return !!(window.EclipseAmbience && window.EclipseAmbience.state && window.EclipseAmbience.state().muted); } catch (e) { return false; } }
       function audio() {
         if (actx || !touched) return actx;   // a browser lets sound start only after the first touch or key

@@ -45,7 +45,18 @@
     .gallery-played { display: flex; justify-content: center; gap: 8px; margin-bottom: 8px; }
     .gallery-played-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px dashed rgba(201, 154, 59, 0.6); }
     .gallery-played-dot.is-on { border-style: solid; border-color: #f7dc8c; background: #f7dc8c; }
-    @media (prefers-reduced-motion: reduce) { .gallery-bell { transition: none; } .gallery-bell.is-ringing { transform: none; } }
+    /* the bell of the note Aurelia's tuning pebble rang: a gold star on lapis, like the pebble itself (strikePebble) */
+    .gallery-bell.is-pebble { position: relative; border-color: #fde68a; box-shadow: 0 0 0 1px rgba(253, 230, 138, 0.45), 0 0 14px rgba(253, 230, 138, 0.28); }
+    .gallery-bell.is-pebble::after {
+      content: '✦'; position: absolute; top: -9px; right: -7px; width: 20px; height: 20px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 11px; line-height: 1; color: #fde68a;
+      background: radial-gradient(circle at 35% 30%, #3b5bb5, #1e2f6e 70%); border: 1px solid #fde68a; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+    .gallery-bell.is-pebble-new { animation: gallery-pebble-ring 1.4s ease-out; }
+    .gallery-bell.is-pebble-new::after { animation: gallery-pebble-star 0.9s cubic-bezier(0.2, 1.6, 0.4, 1); }
+    @keyframes gallery-pebble-ring { 0% { box-shadow: 0 0 0 0 rgba(253, 230, 138, 0.75); } 70% { box-shadow: 0 0 0 16px rgba(253, 230, 138, 0); } 100% { box-shadow: 0 0 0 1px rgba(253, 230, 138, 0.45), 0 0 14px rgba(253, 230, 138, 0.28); } }
+    @keyframes gallery-pebble-star { 0% { transform: scale(0) rotate(-90deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .gallery-bell { transition: none; } .gallery-bell.is-ringing { transform: none; } .gallery-bell.is-pebble-new, .gallery-bell.is-pebble-new::after { animation: none; } }
     /* where he listened in vain: a cross on the plan for each place, the newest drawn in, the older ones fading (paintMisses) */
     .gallery-miss line { stroke: #f0a58f; stroke-width: 4.5; stroke-linecap: round; }
     .gallery-miss.is-new line { stroke-dasharray: 40; animation: gallery-miss-draw 0.45s ease-out both; }

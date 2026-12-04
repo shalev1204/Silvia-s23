@@ -73,7 +73,7 @@
     @keyframes td-ember { 0%, 100% { fill: #2c1b06; } 50% { fill: #5a3a0c; } }
 
     @media (max-width: 1080px) { .td-wrap { grid-template-columns: 1fr; gap: 14px; } .td-svg { max-height: none; } }
-    @media (max-width: 520px) { #peaks-map-canvas-wrap { padding: 12px 6px 16px; } .td-name { font-size: 27px; } .td-state { display: none; } }
+    @media (max-width: 520px) { #peaks-map-canvas-wrap { padding: 12px 6px 16px; } .td-name { font-size: 22px; letter-spacing: 0.01em; }   /* 27 px ran "The Alignment" and "The Cold Dome" off the rim */ .td-state { display: none; } }
     @media (prefers-reduced-motion: reduce) {
       .td-polaris path, .td-thread, .td-gore.is-open .td-plate, .td-crown .td-crown-eye { animation: none !important; }
       .td-row { transition: none; }

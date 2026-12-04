@@ -20,7 +20,8 @@
       const cue = (kind, o) => { const a = window.EclipseAmbience; return !!(a && a.sfx && a.sfx(kind, o)); };
       const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       const NODE = 43;
-      const KEYS = { done: 'order_automaton_orchestra_completed', heard: 'order_orchestra_heard', pins: 'order_orchestra_pins' };
+      const KEYS = { done: 'order_automaton_orchestra_completed', heard: 'order_orchestra_heard', pins: 'order_orchestra_pins',
+        feather: 'order_orchestra_feather' };   // the gilded feather as the lutenist's quill: '' not asked, 'asked' (Not now once), 'declined' (twice), 'used'
       const HOWTO_KEY = 'order_orchestra_howto', CINE_INTRO = 'order_orchestra_cine_intro', GESTURE_KEY = 'order_orchestra_gesture_seen';
       // the recorded effects of the Stage Path (stage-frame.js); false while one is not loaded, so the room's synth cue answers instead
       const snd = (name, o) => { try { const f = window.StageFrame; return !!(f && f.sound && f.sound(name, o)); } catch (e) { return false; } };
@@ -296,9 +297,11 @@
           c.classList.toggle('is-ringing', !!playing && playing.m === m && pin);
           c.classList.toggle('is-moved', pin && justM === m);
           c.classList.toggle('is-jam', pin && jamAt === m);
+          const gold = quillRing && quillOn() && !isDone() && m === 0 && r === MIRROR[0];
+          c.classList.toggle('is-quill', gold);
           c.tabIndex = m === cursor.m && r === cursor.r ? 0 : -1;
           c.disabled = lockedOut;
-          c.setAttribute('aria-label', 'Measure ' + ROMAN[m] + ', bell ' + NOTES[r] + (pin ? ': the pin of this measure is here' : rust ? ': the rust ring of the old pin' : ': empty'));
+          c.setAttribute('aria-label', 'Measure ' + ROMAN[m] + ', bell ' + NOTES[r] + (pin ? ': the pin of this measure is here' : rust ? ': the rust ring of the old pin' : ': empty') + (gold ? '. The lutenist’s quill rang this note' : ''));
           c.setAttribute('aria-selected', pin ? 'true' : 'false');
         });
       }
@@ -399,6 +402,7 @@
             : released + (released === 1 ? ' bolt slid' : ' bolts slid') + ' back, then measure ' + ROMAN[m] + ' rang ' + NOTES[song[m]] + '. The drum caught, and the ' + (released === 1 ? 'bolt dropped' : 'bolts dropped') + ' back into place.', 'error');
         pinHints.fail();
         jamWord(same ? -1 : released, m);
+        quillAskSoon();
         if (!same) { jamAt = m; clearTimeout(jamT); jamT = setTimeout(() => { jamAt = -1; paintGrid(); }, 3200); scenePinNudge(m); }
         setTimeout(() => { if (!playing && !isDone()) paintBolts(0); }, 1100);
         mood();
@@ -437,6 +441,93 @@
         }
         completeStation();
       }
+
+      // ---- the satchel: the gilded feather as the lutenist's quill (the Operator's decision of 4 Dec 2026) ----
+      // Old lutes were played with a quill. Hermes lends the lutenist the gilded feather (the one Silvia may have kept at the
+      // masks): he plucks E twice, where the old song ends and again for measure I, and a gold ring stays on that one hole of
+      // the drum. One note, never the song. The feather is NOT spent: Hermes puts it back in the satchel.
+      const QUILL = 'gilded_feather', QUILL_RING_MS = 2400, QUILL_HOLD_S = 8;
+      const RU = () => window.RelicUse;
+      const quillOn = () => get(KEYS.feather) === 'used';
+      let quillAsked = false, quillRing = false, quillTimer = 0, quillTimers = [];
+      function quillFits() {
+        return modal.style.display !== 'none' && heard() && !isDone() && !playing && !quillOn()
+          && !(cine && cine.active) && !(el.howto && !el.howto.hidden) && !(reward && reward.isOpen());
+      }
+      function quillClear() { clearTimeout(quillTimer); quillTimers.forEach(clearTimeout); quillTimers = []; }
+      function quillPluck(m, mark) {
+        const r = MIRROR[0];
+        pluck(r, 0.45); ring(r, 0.16);
+        if (W) {
+          const b = W.bellsArr[r]; if (b) b.t = performance.now();
+          // a burst of gold at that hole of the drum (the stage may be out of the picture on a phone; the drum never is)
+          if (W.fx && W.fx.sparks && !reduced()) {
+            const v = W.radial(m, r, 0.02, new W.T.Vector3()); W.spin.localToWorld(v);
+            W.fx.sparks.emit({ x: v.x, y: v.y, z: v.z }, 18, { color: 0xffd890, size: [0.012, 0.03], speed: [0.1, 0.4], up: [0.15, 0.4], life: [0.5, 1.1], alpha: 0.95, gravity: -0.4, spread: 0.06 });
+          }
+        }
+        view.musician = performance.now();
+        const letters = [], marks = [];
+        letters[m] = NOTES[r]; marks[m] = mark;
+        paintScore('The lutenist’s quill', letters, marks);
+      }
+      function useQuill() {
+        if (!quillFits()) return false;
+        set(KEYS.feather, 'used');
+        quillClear();
+        clearNotice();
+        view.quillT = performance.now();
+        if (!cue('shimmer', { deg: 23 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
+        if (W && W.quill && W.fx && W.fx.sparks && !reduced()) {
+          const at = W.quill.getWorldPosition(new W.T.Vector3());
+          W.fx.sparks.emit({ x: at.x, y: at.y, z: at.z }, 14, { color: 0xffd890, size: [0.012, 0.03], speed: [0.1, 0.35], up: [0.1, 0.3], life: [0.5, 1.1], alpha: 0.9, gravity: -0.3, spread: 0.2 });
+        }
+        subtitle('Hermes slips the gilded feather between the lutenist’s pearwood fingers. A quill again, as old lutes were played.', 5, 'act');
+        say((get('order_masks_feather') === 'declined' ? 'The feather you kept at the masks, Silvia! ' : 'The gilded feather of my last pigeon, Silvia. ')
+          + 'In his fingers it is a quill again. Listen: he plucks E, the note the old song ends on, and then gives it to measure I. The rest is yours. The feather goes back in the satchel after.');
+        render();
+        quillTimers.push(setTimeout(() => quillPluck(5, ''), 1100));
+        quillTimers.push(setTimeout(() => {
+          quillPluck(0, 'ok');
+          quillRing = true;
+          paintGrid();
+          const c = cellAt(0, MIRROR[0]);
+          if (c) { c.classList.remove('is-quill-new'); void c.offsetWidth; c.classList.add('is-quill-new'); }
+          pinFeedback('The quill rang E twice: once where the old song ends, at measure VI, and once for measure I. A gold ring marks that hole on the drum.', 'ok');
+          render();
+        }, QUILL_RING_MS));
+        quillTimers.push(setTimeout(() => subtitle('Hermes takes the feather back from the lutenist and slips it into the satchel.', 4, 'act'), QUILL_HOLD_S * 1000 - 600));
+        return true;
+      }
+      function askQuill() {
+        const ru = RU();
+        if (!ru || ru.isOpen() || !quillFits()) return;
+        quillAsked = true;
+        ru.ask({
+          who: 'Hermes asks',
+          ask: 'Look at the lutenist, Silvia: his fingers are bare. Old lutes were played with a quill, a feather with a fine tip. Give him one, and he might pluck us one true note. Have we anything?',
+          want: QUILL,
+          wrong: {
+            tuning_pebble: 'The pebble would only knock on his lute. Something light, Silvia, with a fine tip.',
+            signal_mirror: 'A mirror cannot pluck a string. Something light, with a fine tip.',
+            surveyor_compass: 'The needle would scratch his strings. Something softer.'
+          },
+          cancel: 'Not now',
+          onRight: () => { useQuill(); },
+          onCancel: () => {
+            set(KEYS.feather, get(KEYS.feather) === 'asked' ? 'declined' : 'asked');
+            say('Bare fingers, then. If you think of a quill, hand it to me from the satchel.');
+          }
+        });
+      }
+      // after a song that stuck: once a visit, and on a later visit once more at most
+      function quillAskSoon() {
+        const ru = RU(), st = get(KEYS.feather) || '';
+        if (quillAsked || st === 'used' || st === 'declined' || !ru || !ru.has(QUILL)) return;
+        clearTimeout(quillTimer);
+        quillTimer = setTimeout(askQuill, 2600);
+      }
+      if (window.RelicUse) window.RelicUse.register(QUILL, () => useQuill());
 
       // =====================================================================
       // THE CRANK. She takes the brass wheel at the drum and turns it with a circular drag: the drum turns with her hand,
@@ -746,7 +837,7 @@
           blocks: [
             { label: 'In the drawer of the drum', lines: ['A piece of mirror with a winged horse in it, in bronze, rearing.', 'Nothing in this tower looks like it.'] },
             { label: 'Beside it, in a slanted hand', lines: ['“' + NOTE_TEXT + '”', 'Sealed with a circle of ash, cut by a line.'] }
-          ],
+          ].concat(quillOn() ? [{ label: 'The satchel lent', lines: ['The gilded feather, for one note the lutenist’s quill. It is back in the satchel.'] }] : []),
           next: 'Next · Hermes on the Field Wire', stay: 'Stay in the music room'
         });
       }
@@ -790,7 +881,8 @@
         if (el.again) el.again.disabled = !!playing || done || !h;
         if (el.sound) el.sound.textContent = soundOn() ? '🔊 Each bell rings as its measure comes round; the score over the scene shows its letter.' : '🔇 The sound is off: each bell glows as it rings, and the score over the scene shows its letter.';
         if (el.hint) {
-          const hint = done ? '' : h && pinHints.level() >= 2 ? '✦ Aurelia: a mirror gives the song back, but it begins where the song ended.' : '';
+          const hint = done ? '' : h && pinHints.level() >= 2 ? '✦ Aurelia: a mirror gives the song back, but it begins where the song ended.'
+            : h && quillRing && quillOn() ? '✦ The lutenist’s quill rang E for measure I: the gold ring on the drum.' : '';
           el.hint.style.display = hint ? '' : 'none';
           el.hint.textContent = hint;
         }
@@ -827,7 +919,7 @@
       const faceYaw = (dx, dz) => Math.atan2(-dx, -dz);   // the figures of the kit face -z
       const shortTurn = (from, to) => { let d = to - from; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
       let W = null, raf = 0, lastT = 0, cine = null, howtoPage = 0;
-      const view = { snapNext: true, phase: '', winT: 0, endTimers: [], hover: [-1, -1], panelHover: [-1, -1], wind: 0, jamT: 0, musician: 0, songT: 0, pinsIn: false };
+      const view = { snapNext: true, phase: '', winT: 0, endTimers: [], hover: [-1, -1], panelHover: [-1, -1], wind: 0, jamT: 0, musician: 0, songT: 0, pinsIn: false, quillT: 0 };
 
       function buildWorld() {
         const T = window.THREE;
@@ -1337,6 +1429,15 @@
           return { root, body, torso, head, arms, inst, pose, kind: o.kind, ph: o.x };
         }
         const players = MUS.map(automaton);
+        // the gilded feather of the satchel, lent to the lutenist as a quill: in his plucking hand, hidden until Hermes gives it
+        const quill = new T.Group();
+        const quillGold = paint({ color: 0xd8a640, metalness: 0.6, roughness: 0.35 }, 0xffd070, 0.5);
+        solid(new T.CylinderGeometry(0.005, 0.009, 0.2, 6), quillGold, 0, 0.04, 0, quill).castShadow = false;               // the bare shaft, cut to a point
+        const vane = solid(new T.SphereGeometry(0.09, 14, 10), quillGold, 0.02, 0.3, 0, quill); vane.scale.set(0.42, 2.3, 0.12); vane.castShadow = false;
+        const quillGlow = glow(0xffe0a0, 0); quillGlow.scale.set(0.5, 0.5, 1); quillGlow.position.y = 0.26; quill.add(quillGlow);
+        quill.position.set(0, -0.29, 0.03); quill.rotation.set(0.6, 0, -0.6);   // across the strings, like a plectrum
+        quill.visible = false;
+        players[0].arms[1].el.add(quill);
 
         // ---- the crank of the drum: a brass handwheel on a short shaft that leans back toward whoever turns it, a pearwood
         //      grip on its rim, a ratchet and its pawl behind. Beside the drum's right end on a wide screen; on a tall one
@@ -1464,7 +1565,7 @@
         try { [shell, dress].forEach((g) => SC.bake(g, { shallow: true })); } catch (e) {}
 
         return { T, renderer, scene, camera, lowPower, drumRoot, spin, body, pinsW, radial, hoverRing, ghost, ghostMat, holes, rust, sled, striker, sledGlow,
-          bellsArr, bolts, hinge, roomLight, shard, shardGlow, stand, capHinge, scroll, noteGlow, keyG, pinion, gearGrp, players, crank: crankW,
+          bellsArr, bolts, hinge, roomLight, shard, shardGlow, stand, capHinge, scroll, noteGlow, keyG, pinion, gearGrp, players, quill, quillGlow, crank: crankW,
           chand, foot, footFlames, chFlames, chHalo, sconceFlames, sconceL, sconceR, shafts, ocHalo,
           H: HM, hermes: HM && HM.hermes, hermesLight, aurelia, lampLight, fx, dust, dustAcc: 0,
           spinA: 0, spinFrom: 0, spinT: 1, carX: bandX(0), doorOpen: 0, capOpen: 0, wind: 0,
@@ -1897,6 +1998,17 @@
           pl.head.rotation.y = rm ? 0 : Math.sin(t * 0.8 + i * 2) * 0.08 * live;
           pl.torso.rotation.z = rm ? 0 : Math.sin(t * 2.0 + i) * 0.03 * live;
         });
+        // the lent quill: it grows into the lutenist's hand, glints as he plucks, and goes back to the satchel after a few seconds
+        if (W.quill) {
+          const q = view.quillT ? (now - view.quillT) / 1000 : -1, on = q >= 0 && q < QUILL_HOLD_S;
+          W.quill.visible = on;
+          if (on) {
+            const k = rm ? 1 : Math.min(ease(clamp(q / 0.6, 0, 1)), ease(clamp((QUILL_HOLD_S - q) / 0.6, 0, 1)));
+            W.quill.scale.setScalar(Math.max(0.001, k));
+            const pl = [1.1, QUILL_RING_MS / 1000].reduce((v, at) => Math.max(v, q >= at && q < at + 1 ? 1 - (q - at) : 0), 0);
+            W.quillGlow.material.opacity = k * (0.25 + 0.6 * pl + (rm ? 0 : 0.08 * Math.sin(t * 3)));
+          }
+        }
         // Hermes at the key: he turns it as the drum plays
         if (W.hermes) {
           const h = W.hermes;
@@ -2062,6 +2174,7 @@
         Object.assign(crank, { pos: 0, want: 0, vel: 0, amt: 0, idle: 0, lockUntil: 0, toy: null, hover: false });
         if (crank.ui) crank.ui.btn.classList.remove('is-teach', 'is-hint');
         view.pinsIn = false;
+        quillClear(); quillAsked = false; quillRing = quillOn(); view.quillT = 0;
         pins = loadPins();
         view.snapNext = true; view.phase = ''; view.winT = 0; view.songT = 0; view.hover = [-1, -1]; view.panelHover = [-1, -1];
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
@@ -2098,6 +2211,7 @@
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         if (cine && cine.active) cine.skip();
         clearPlay(); playing = null;
+        quillClear();
         crankLetGo(true);
         clearTimeout(crankTeach.t);
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
@@ -2184,6 +2298,8 @@
         pins: () => pins.slice(), setPin, listen: () => turnDrum('old'), play: () => turnDrum('mine'), reset: resetPins,
         playing: () => !!playing, heard, done: isDone, original: ORIGINAL.slice(), mirror: MIRROR.slice(), notes: NOTES.slice(),
         bolts: () => (playing ? playing.released : isDone() ? 6 : 0),
+        // the lent quill (the satchel's gilded feather): its state, the gold ring on the drum, and the quill in the lutenist's hand
+        quill: () => { const c = cellAt(0, MIRROR[0]); return { state: get(KEYS.feather) || '', used: quillOn(), ring: !!(c && c.classList.contains('is-quill')), inHand: !!(W && W.quill && W.quill.visible) }; },
         gfx: () => W,
         camShots: () => ({ open: openingShots(), close: closingShots(), phases: { drum: shotFor('drum'), room: shotFor('room') } }),
         // the crank: where its wheel and its grip lie on the screen (for real pointer events), and how far the drum has turned

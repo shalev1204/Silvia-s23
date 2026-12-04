@@ -47,6 +47,7 @@
         lamp_oil: 'I will burn it when the dark is worth it, Silvia.',
         falcon_weight: 'The falcon waits for its place in the desert.',
         tuning_pebble: 'Not yet. I keep it for someone.',
+        signal_mirror: 'I will hold it up when there is a sun to catch, Silvia.',
         gilded_star: 'Not yet. That one is for the very end.',
         raiders_survey: 'I will show it to someone who knows the Order’s hands.'
       };

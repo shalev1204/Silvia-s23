@@ -18,7 +18,7 @@
     { node: 52, station: 0, room: 'The Fourth Door', flag: 'order_fourth_door_completed', numeral: 'IV' }
   ];
   var BEFORE = 'order_mirror_stage_completed';   // the chapter opens when the mirror of Tower III is whole
-  var PHOTO = '';                                // './assets/peaks/dome_inside.webp' once the photograph is installed
+  var PHOTO = './assets/peaks/dome_inside.webp';   // the photograph of the inside of the dome, under the engraved gores
   var ART = { pages: false };                    // true once the printed pages 27A–28B are in assets/journal/ (the rooms then offer “Your page”)
   var CX = 350, CY = 350, R0 = 74, R1 = 300;
   var mountEl = null, timer = 0;
@@ -58,6 +58,15 @@
     for (var k in attrs) n.setAttribute(k, attrs[k]);
     if (parent) parent.appendChild(n);
     return n;
+  }
+  // a long state ("Hermes arrives in 3 h 00 min") would run under the hub of the dome: in the two side gores, past 18 letters
+  // it takes two lines (the bottom gore is wide, and its rim is close below)
+  function stateLabel(t, s, x) {
+    var cut = -1, mid = s.length / 2;
+    if (s.length > 18 && Math.abs(x - CX) > 1) for (var k = 0; k < s.length; k++) if (s[k] === ' ' && (cut < 0 || Math.abs(k - mid) < Math.abs(cut - mid))) cut = k;
+    if (cut < 0) { t.textContent = s; return; }
+    el('tspan', { x: x, dy: 0 }, t).textContent = s.slice(0, cut);
+    el('tspan', { x: x, dy: 15 }, t).textContent = s.slice(cut + 1);
   }
   function pt(r, deg) { var a = deg * Math.PI / 180; return [CX + r * Math.sin(a), CY - r * Math.cos(a)]; }
   function f(p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
@@ -117,7 +126,7 @@
       var c = pt(188, mid), art = el('g', { 'class': 'td-art', transform: 'translate(' + c[0].toFixed(1) + ' ' + (c[1] - 14).toFixed(1) + ')' }, g);
       ENGRAVING[room.node](art);
       var t1 = el('text', { x: c[0].toFixed(1), y: (c[1] + 72).toFixed(1), 'class': 'td-name' }, g); t1.textContent = room.room;
-      var t2 = el('text', { x: c[0].toFixed(1), y: (c[1] + 92).toFixed(1), 'class': 'td-state' }, g); t2.textContent = line(room);
+      var t2 = el('text', { x: c[0].toFixed(1), y: (c[1] + 92).toFixed(1), 'class': 'td-state' }, g); stateLabel(t2, line(room), c[0].toFixed(1));
       bind(g, room.node);
     });
 

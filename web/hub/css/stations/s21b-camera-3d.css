@@ -146,3 +146,22 @@ circle.camera-lens-groove:not([fill]) { fill: none; }
 #modal-camera-obscura .camera3d-unzoom.is-on { opacity: 1; transform: none; pointer-events: auto; }
 #modal-camera-obscura .camera3d-unzoom:focus-visible { outline: 2px solid #eef1f6; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { #modal-camera-obscura .camera3d-unzoom { transition: none; } }
+
+/* ---- The Desert signal mirror at the shutters (a use of the satchel, s21-camera-obscura.js sunUse): a warm wash of sun
+   over the picture and a band of light that sweeps across it once ---- */
+#modal-camera-obscura .camera-sunglint {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden; opacity: 0;
+  background: radial-gradient(ellipse at 50% 55%, rgba(255, 226, 170, 0.26), rgba(255, 226, 170, 0) 72%);
+}
+#modal-camera-obscura .camera-sunglint::before {
+  content: ''; position: absolute; top: -12%; bottom: -12%; left: 0; width: 34%;
+  background: linear-gradient(90deg, rgba(255, 240, 200, 0), rgba(255, 244, 214, 0.55) 50%, rgba(255, 240, 200, 0));
+  transform: translateX(-120%) skewX(-14deg);
+}
+#modal-camera-obscura .camera-sunglint.is-on { animation: camera-sunwash 2.2s ease-out both; }
+#modal-camera-obscura .camera-sunglint.is-on::before { animation: camera-sunsweep 1.8s cubic-bezier(0.3, 0.6, 0.4, 1) 0.15s both; }
+@keyframes camera-sunwash { 0% { opacity: 0; } 14% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes camera-sunsweep { from { transform: translateX(-120%) skewX(-14deg); } to { transform: translateX(320%) skewX(-14deg); } }
+@media (prefers-reduced-motion: reduce) {
+  #modal-camera-obscura .camera-sunglint { display: none; }
+}
