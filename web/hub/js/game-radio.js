@@ -40,7 +40,7 @@
         'modal-shadow-theatre': ["A little theatre, Silvia, and it smells of lamp oil and dust. I am your stagehand tonight. Tell me where things go.", "Aurelia has sat down on the first bench. She says she will just watch. She is not just watching."],
         'modal-hall-of-mirrors': ["A hall of glass, Silvia, and a Hermes in every pane. Tell me which one is me.", "Twenty paces, Aurelia says. I am counting every one of them out loud."],
         'modal-cold-dome': ["This is my house, Silvia, and I am ashamed of it tonight. Help me set one thing right.", "Seven mirrors, and I ground every one of them. Six still know their work."],
-        'modal-burnt-chart': ["Eight pieces, Silvia, and I am afraid to breathe on them. Tell me which star is which. Aurelia will lay them.", "The lamp under the glass is the one I used to draw by. It still draws. Slide them gently."],
+        'modal-burnt-chart': ["Tell me which star is which, Silvia. Aurelia will lay them.", "It is the lamp I used to draw by. Slide them gently."],
         'modal-alignment': ["Quietly, Silvia. He hears everything and answers nothing.", "The plumb line first. Then the bearings. I will not speak unless I must."],
         'modal-fourth-door': ["We are down, Silvia. A bronze door under the first arch, and Aurelia has her hand flat on it.", "Six rings and no keyhole. I have a feeling it is not waiting for me."]
       };
@@ -75,6 +75,8 @@
       var said = {};        // the greeting is said once per station per visit to the page
       var nth = 0;
       function pick(list) { nth++; return list[nth % list.length]; }
+      // rooms where Hermes keeps quiet after his greeting (S31: the masked man hears everything): no idle or miss lines
+      var HUSHED = { 'modal-alignment': 1 };
       function path(id) { return PEAKS[id] ? 'peaks' : STAGE[id] ? 'stage' : 'desert'; }
       function shown(el) { return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'; }
 
@@ -148,7 +150,7 @@
       }
       function armIdle() {
         clearTimeout(idleT);
-        if (!cur || cur.idleSaid) return;
+        if (!cur || cur.idleSaid || HUSHED[cur.id]) return;
         // counted from her last touch or his last line, whichever came later
         var since = function () { return Math.max(last, cur ? cur.lastAct : 0); };
         idleT = setTimeout(function () {
@@ -162,7 +164,7 @@
         var d = e.detail || {};
         if (!cur) return;
         if (d.kind === 'level' && NOTE[d.n]) { clearTimeout(openT); say(NOTE[d.n], true); return; }
-        if (d.kind === 'fail') {
+        if (d.kind === 'fail' && !HUSHED[cur.id]) {
           cur.misses++;
           // the first miss, the third, the fifth: not every one (a radio that talks at each slip is a nag)
           if (cur.misses === 1 || cur.misses === 3 || cur.misses === 5) say(pick(MISS[path(cur.id)]));
@@ -174,7 +176,8 @@
         if (cur && cur.modal === modal) return;
         hush();
         cur = { modal: modal, id: modal.id, idleSaid: false, misses: 0, lastAct: Date.now() };
-        openT = setTimeout(function () { greet(0); }, OPEN_MS);
+        // in the Cold Dome the ghost hand shows the first touch: his greeting waits until it has gone
+        openT = setTimeout(function () { greet(0); }, OPEN_MS + (!F && modal.id === 'modal-cold-dome' ? 7000 : 0));
         armIdle();
       }
       function closed(modal) {

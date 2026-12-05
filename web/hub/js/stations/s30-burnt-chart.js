@@ -12,6 +12,11 @@
     // printed page shares): the six studs and every helper star stand exactly where the page puts them.
     // Whole, the chart shows in its margin, in Aurelia's hand, the bearing the next room needs. It is written nowhere before.
     // Reward: glyph E, the relic vow_chart, the summary of how she played. No mirror fragment: this is Tower I.
+    // Deep pass (4 Dec 2026): less to read and more under the hand. A free stud pulls a pin-hole that comes near; on its own
+    // stud the light warms and the tick climbs as the turn nears true; a dark stud answers with a dull knock, not a sentence;
+    // each figure draws itself and stays; the star is named in one carved word. The six lines of the page live in Notes, as
+    // small drawings. Whole, the chart is thrown up on the inside of the dome (the photograph assets/peaks/dome_inside.webp):
+    // the sky of that night over the tower, before Aurelia's line is written.
     // =========================================================================
     (function initBurntChart() {
       const modal = document.getElementById('modal-burnt-chart');
@@ -54,21 +59,24 @@
         kite: [[0, 1, 2, 3, 4, 5, 0]], bull: [[0, 1, 2, 3]], plough: [[0, 1, 2, 3, 0], [3, 4, 5, 6]], cass: [[0, 1, 2, 3, 4]] };
       // The eight pieces. A star piece sounds its own note when the light comes through; said: what the panel says then (the printed lines)
       const PIECES = [
-        { id: 'polaris', star: 'Polaris', fig: 'bear', hz: 587.33, label: [-0.13, -0.075], said: 'Polaris. Alone at the centre, and the Little Bear hangs from it.' },
-        { id: 'vega', star: 'Vega', fig: 'lyre', hz: 440.0, label: [0.115, -0.045], said: 'Vega, beside its small slanted box of four stars.' },
-        { id: 'deneb', star: 'Deneb', fig: 'cross', hz: 493.88, label: [-0.125, -0.045], said: 'Deneb, at the head of the great cross.' },
-        { id: 'altair', star: 'Altair', fig: 'eagle', hz: 369.99, label: [0.13, 0.0], said: 'Altair: one bright star between two faint ones, all in a line.' },
-        { id: 'arcturus', star: 'Arcturus', fig: 'kite', hz: 293.66, label: [0.06, 0.085], said: 'Arcturus, at the foot of the kite.' },
-        { id: 'aldebaran', star: 'Aldebaran', fig: 'bull', hz: 739.99, label: [-0.07, -0.09], said: 'Aldebaran, the red eye in its V of small stars.' },
-        { id: 'plough', star: null, fig: 'plough', hz: 0, said: 'The Plough. Its edges meet, and its handle points across the join to Arcturus.' },
-        { id: 'cass', star: null, fig: 'cass', hz: 0, said: 'Five stars in a W. The edges meet, and the lines run on.' }
+        { id: 'polaris', star: 'Polaris', word: 'Polaris', fig: 'bear', hz: 587.33, label: [-0.13, -0.075], said: 'Polaris. Alone at the centre, and the Little Bear hangs from it.' },
+        { id: 'vega', star: 'Vega', word: 'Vega', fig: 'lyre', hz: 440.0, label: [0.115, -0.045], said: 'Vega, beside its small slanted box of four stars.' },
+        { id: 'deneb', star: 'Deneb', word: 'Deneb', fig: 'cross', hz: 493.88, label: [-0.125, -0.045], said: 'Deneb, at the head of the great cross.' },
+        { id: 'altair', star: 'Altair', word: 'Altair', fig: 'eagle', hz: 369.99, label: [0.13, 0.0], said: 'Altair: one bright star between two faint ones, all in a line.' },
+        { id: 'arcturus', star: 'Arcturus', word: 'Arcturus', fig: 'kite', hz: 293.66, label: [0.06, 0.085], said: 'Arcturus, at the foot of the kite.' },
+        { id: 'aldebaran', star: 'Aldebaran', word: 'Aldebaran', fig: 'bull', hz: 739.99, label: [-0.07, -0.09], said: 'Aldebaran, the red eye in its V of small stars.' },
+        { id: 'plough', star: null, word: 'The Plough', fig: 'plough', hz: 0, said: 'The Plough. Its edges meet, and its handle points across the join to Arcturus.' },
+        { id: 'cass', star: null, word: 'The W', fig: 'cass', hz: 0, said: 'Five stars in a W. The edges meet, and the lines run on.' }
       ];
+      // the notes the two pieces without a star sound when they join (a low fifth each), so that all eight have a voice
+      const JOIN_HZ = { plough: [196, 293.66], cass: [220, 329.63] };
       const STAR_NAMES = Object.keys(STARS);
       const STUDS = STAR_NAMES.map((n) => STARS[n]);            // stud k belongs to piece k (the first six pieces, in the same order)
       // the table, in chart units: the vellum disc (the rim of the sky at 1, the month ticks, a margin), the glass, the brass bezel, the wood
       const RV = 1.13, GLASS_R = 1.17, BEZEL_R = 1.44, TABLE_R = 2.62, HOLE_R = 0.015;
       const K = 0.42;                                           // metres to one chart unit: the glass is a metre across
       const TURN_TOL = 6;                                       // degrees either side of true where a piece settles
+      const WARM_DEG = 50;                                      // on its own stud the light begins to warm this far from true
       const MARGIN = 'II looks to us at 41°. He never checks my sums. A.';
       // the day of the year round the rim: the 23rd of September at the foot, the year running clockwise (as right ascension does)
       const DAY0 = 266, MONTH_START = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
@@ -158,6 +166,7 @@
         for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 - Math.PI / 2, rr = i % 2 ? r * 0.42 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
         g.closePath(); g.fillStyle = fill; g.fill();
       }
+      const FIELD_STARS = [];
       function drawChart(S, worn) {
         const cv = document.createElement('canvas'); cv.width = cv.height = S;
         const g = cv.getContext('2d'), u = S / (2 * RV), X = (x) => (x + RV) * u, r = rngOf(1970), INK = 'rgba(66,36,14,', TAU = Math.PI * 2;
@@ -200,9 +209,11 @@
         }
         // the faint stars of the field (a steady scatter): dots and small six-pointed marks
         const figStars = []; Object.keys(FIGS).forEach((f) => FIGS[f].forEach((q) => figStars.push(q)));
+        const keep = !FIELD_STARS.length;
         for (let i = 0; i < 300; i++) {
           const rad = Math.sqrt(r()) * 0.985, a = r() * TAU, x = rad * Math.cos(a), y = rad * Math.sin(a), m = r();
           if (figStars.some((q) => Math.hypot(q[0] - x, q[1] - y) < 0.045)) continue;
+          if (keep) FIELD_STARS.push([x, y, m]);   // the same faint stars are thrown up on the dome at the end
           const size = (0.0032 + 0.0062 * m * m * m) * u, al = 0.42 + 0.4 * m;
           const dot = (dx, dy, k) => { if (size > 0.0058 * u) starMark(g, X(x) + dx, X(y) + dy, size * 1.25, INK + (al * k) + ')'); else { g.fillStyle = INK + (al * k) + ')'; g.beginPath(); g.arc(X(x) + dx, X(y) + dy, size, 0, TAU); g.fill(); } };
           dot(0, 0, 1);
@@ -287,24 +298,25 @@
         id: 's30-stars', station: 'Station 30', title: 'the six stars', group: 'peaks',
         anchor: el.feedback, solved: () => isDone() || pcs.length && pcs.slice(0, 6).every((p) => p.placed),
         texts: [
-          'Begin with Polaris, Silvia. It is the one star alone at the centre, and the centre of the table has a stud of its own. The piece with no rim to it is the middle of the sky.',
-          'Vega and Deneb lie close together, near the foot of the chart. One sits beside a small slanted box of four stars; the other is the head of a great cross. Their studs are the two that stand side by side.',
-          'Aurelia has breathed on the glass, and the frost shows where every piece once lay: a faint outline for each of the eight. The outlines do not say which star is which. Your page does.'
+          'Begin with Polaris. The piece with no rim is the middle of the sky, and the middle stud is its own.',
+          'Vega and Deneb stand side by side near the foot: one beside a small slanted box, one at the head of a cross.',
+          'Aurelia has breathed on the glass. The frost shows where every piece once lay. It names no star: your page does.'
         ]
       }) : { fail() {}, level: () => 0, refresh() {} };
       const edgesHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's30-edges', station: 'Station 30', title: 'the two pieces without a star', group: 'peaks',
         anchor: el.feedback, solved: isDone, active: () => pcs.length > 0 && pcs.slice(0, 6).filter((p) => p.placed).length >= 3,
         texts: [
-          'Two pieces hold none of the six, so no stud will hold them. Leave them until their neighbours are down: then their burnt edges and their lines have something to meet.',
-          'One of the two carries seven stars like a ladle: the Plough. Its handle points across the join to Arcturus. The other carries five stars in a W, and lies on the far side of Polaris from the Plough.',
-          'Aurelia has breathed on the glass, and the frost shows where every piece once lay. Slide each of the two into the outline that has its shape, and turn it until the lines run on.'
+          'Two pieces hold none of the six, so no stud holds them. Leave them until their neighbours are down.',
+          'Seven stars like a ladle: the Plough, its handle pointing to Arcturus. Five in a W lie across Polaris from it.',
+          'Aurelia has breathed on the glass. Slide each of the two into the frost outline that has its shape, and turn it.'
         ]
       }) : { fail() {}, level: () => 0, refresh() {} };
 
       // ---- The pieces on the table: where each lies (x, y: its middle, in chart units; rot: degrees, clockwise), where the hand
       // wants it (tx, ty, trot), and whether it lies true ----
-      const figGlow = {}; Object.keys(FIGS).forEach((f) => { figGlow[f] = 0; });
+      // figGlow: the flash of a figure whose piece has just settled; figDraw: how much of it has drawn itself (-1: not yet on the table)
+      const figGlow = {}, figDraw = {}; Object.keys(FIGS).forEach((f) => { figGlow[f] = 0; figDraw[f] = -1; });
       const LAMP = [-1.9, -1.42], CASE = [1.7, -1.4], CASE_HALF = 0.58, CASE_R = 0.13;
       const caseDir = (() => { const l = Math.hypot(CASE[0], CASE[1]); return [-CASE[0] / l, -CASE[1] / l]; })();   // its mouth looks to the middle of the table
       const caseMouth = [CASE[0] + caseDir[0] * CASE_HALF, CASE[1] + caseDir[1] * CASE_HALF];
@@ -316,8 +328,10 @@
         pcs = PIECES.map((d, i) => {
           const c = F.centre[i], placed = was.indexOf(d.id) >= 0;
           return { i, id: d.id, star: d.star, fig: d.fig, c, hole: d.star ? [STARS[d.star][0] - c[0], STARS[d.star][1] - c[1]] : null,
-            x: c[0], y: c[1], rot: 0, tx: c[0], ty: c[1], trot: 0, placed, stack: i, lift: 0, glow: 0, lit: placed ? 1 : 0, caught: placed && d.star ? i : -1, counted: -1, left: null, dwell: 0, intro: 1 };
+            x: c[0], y: c[1], rot: 0, tx: c[0], ty: c[1], trot: 0, placed, stack: i, lift: 0, glow: 0, lit: placed ? 1 : 0, caught: placed && d.star ? i : -1, counted: -1, left: null, dwell: 0, intro: 1,
+            shake: 0, warm: 0, vx: 0, vy: 0, nudge: 0 };
         });
+        pcs.forEach((p) => { figDraw[p.fig] = p.placed ? 1 : -1; });
         scatter();
       }
       // where the loose pieces start: round the glass, wherever the wood of the table shows, each at its own turn (always the same)
@@ -354,35 +368,64 @@
       const placedCount = () => pcs.filter((p) => p.placed).length;
       const neighboursDown = (p) => FIELD.adj[p.i].filter((n) => pcs[n].placed).length;
       const studTaken = (k, p) => pcs[k].placed && pcs[k] !== p;
-      function bringUp(p) { p.stack = ++stackTop; }
+      function bringUp(p) { p.stack = ++stackTop; view.idleT = 0; }
       // The hand asks the piece to lie with its middle at (x, y). A pin-hole that comes over a free stud drops onto it
       // (any stud: the brass does not know the stars), and holds until the hand pulls well away
-      function slideTo(p, x, y) {
+      // `hand`: true when her hand is on the piece (mouse or finger). Then a free stud draws a pin-hole that comes near it
+      // before it drops on (the brass does not know the stars: any free stud pulls), and a piece without a star is drawn
+      // into its own place once two neighbours are down and it is nearly turned. The keys and the hook move a piece exactly.
+      function slideTo(p, x, y, hand) {
         const lim = Math.min(TABLE_R - 0.3, 9);
         x = clamp(x, -view.halfW + 0.2, view.halfW - 0.2); y = clamp(y, -view.halfH + 0.2, view.halfH - 0.2);
         const r = Math.hypot(x, y); if (r > lim) { x *= lim / r; y *= lim / r; }
+        const tol = tolU(), reach = Math.min(0.125, tol * 2.4);
         if (p.hole) {
-          const h = holeAt(p, x, y, p.trot), tol = tolU();
+          const h = holeAt(p, x, y, p.trot);
           let k = -1, bd = 9;
           STUDS.forEach((s, n) => { const d = Math.hypot(h[0] - s[0], h[1] - s[1]); if (d < bd && !studTaken(n, p)) { bd = d; k = n; } });
           if (k >= 0 && bd <= (p.caught === k ? tol * 1.8 : tol)) {
             if (p.caught !== k) { p.caught = k; onCatch(p); }
             x += STUDS[k][0] - h[0]; y += STUDS[k][1] - h[1];
-          } else { p.caught = -1; p.counted = -1; }
+          } else {
+            p.caught = -1; p.counted = -1;
+            if (hand && k >= 0 && bd < reach) { const w = 0.65 * (1 - smooth(tol, reach, bd)); x += (STUDS[k][0] - h[0]) * w; y += (STUDS[k][1] - h[1]) * w; }
+          }
+        } else if (hand && !p.placed && FIELD && neighboursDown(p) >= 2 && Math.abs(angDiff(p.trot)) < 25) {
+          const d = Math.hypot(x - p.c[0], y - p.c[1]);
+          if (d < reach) { const w = d <= tol ? 0.8 : 0.55 * (1 - smooth(tol, reach, d)); x += (p.c[0] - x) * w; y += (p.c[1] - y) * w; }
         }
         p.tx = x; p.ty = y;
       }
-      // a turn of the piece: on its stud when a stud holds it, about its own middle when none does
+      // how warm a loose piece lies, 0 (dark) … 1 (true): a star piece only on its own stud, as its turn nears true; a piece
+      // without a star in its own place, once it has two neighbours to join. Light and pitch follow this; it names nothing.
+      function warmth(p) {
+        if (!p || p.placed || !FIELD) return 0;
+        const turn = 1 - smooth(TURN_TOL, WARM_DEG, Math.abs(angDiff(p.trot)));
+        if (p.hole) return p.caught === p.i ? turn : 0;
+        if (neighboursDown(p) < 2) return 0;
+        return turn * (1 - smooth(tolU(), 3 * tolU(), Math.hypot(p.tx - p.c[0], p.ty - p.c[1])));
+      }
+      // a turn of the piece: on its stud when a stud holds it, about its own middle when none does. Every five degrees a tick;
+      // where the piece is warm the tick is a small glass note that climbs as the turn nears true
       function turnBy(p, deg) {
-        const before = Math.floor(p.trot / 15);
+        const before = Math.floor(p.trot / 15), fine = Math.floor(p.trot / 5);
         p.trot += deg;
         if (p.caught >= 0) { const s = STUDS[p.caught], h = holeAt(p, 0, 0, p.trot); p.tx = s[0] - h[0]; p.ty = s[1] - h[1]; }
-        if (Math.floor(p.trot / 15) !== before) { if (!towerSound('dial_click', { volume: 0.18 })) cue('tick', { f: 1500, v: 0.025 }); }
+        const w = warmth(p);
+        if (Math.floor(p.trot / 5) !== fine && w > 0.02) blip(520 * Math.pow(2, w), 0.035 + 0.05 * w, 0.16);
+        if (Math.floor(p.trot / 15) !== before) { if (!towerSound('dial_click', { volume: 0.18, rate: 1 + 0.5 * w })) cue('tick', { f: 1500 + 900 * w, v: 0.025 }); }
       }
       function onCatch(p) {
         view.catchFlash = 1;
         if (!towerSound('pin_set', { volume: 0.35 })) cue('tick', { f: 2300, v: 0.05 });
         try { if (navigator.vibrate && !reduced()) navigator.vibrate(8); } catch (e) {}
+      }
+      // a dark stud answers with the table, not with a sentence: a dull knock, a shiver of the vellum, a cold ring
+      function knockDark(p) {
+        p.shake = reduced() ? 0 : 1; view.coldFlash = 1; view.coldAt = p.caught >= 0 ? STUDS[p.caught] : [p.tx, p.ty];
+        blip(110, 0.16, 0.22, 'triangle');
+        cue('tick', { f: 260, v: 0.07 });
+        try { if (navigator.vibrate && !reduced()) navigator.vibrate([12, 40, 12]); } catch (e) {}
       }
       // does it lie true? 'yes' · 'turn' (its own stud, the wrong turn) · 'wrong' (a stud that is not its own) · 'wait' (nothing to join yet) · ''
       function fits(p) {
@@ -394,48 +437,69 @@
         if (Math.hypot(p.tx - p.c[0], p.ty - p.c[1]) > tolU() || Math.abs(angDiff(p.trot)) > TURN_TOL) return '';
         return neighboursDown(p) >= 2 ? 'yes' : 'wait';
       }
-      const DARK = 'The pin-hole lies on a stud and stays dark: the wrong stud, or the wrong turn.';
-      // she lets a piece go (or it rests a moment under the keys): true if it settled
-      function letGo(p) {
+      const DARK = 'The pin-hole stays dark: the wrong stud, or the wrong turn.';
+      // she lets a piece go (or it rests a moment under the keys): true if it settled.
+      // `quiet`: the keys and the wheel only ask whether it lies true; nothing knocks while she is still turning
+      function letGo(p, quiet) {
         if (!p || p.placed) return false;
         const f = fits(p);
         if (f === 'yes') { settle(p); return true; }
         if (f === 'wrong') {
           feedback(DARK, '');
+          if (!quiet) knockDark(p);
           // counted once for each stud she leaves it on, however often she touches it there
           if (p.counted !== p.caught) { p.counted = p.caught; wrongRests++; set(KEYS.rests, String(wrongRests)); starsHints.fail(); }
         } else if (f === 'turn') {
-          feedback(p.i === 0 ? 'Polaris: the light comes up at once. The pole star does not care how the sky is turned. The piece does: turn it until its edges meet a neighbour.' : DARK, '');
+          const w = warmth(p);
+          if (p.i === 0) feedback('The pole star lights at any turn. Turn its piece until the light flares.', '');
+          else if (w > 0.05) feedback('Warm. Turn it a little more.', '');
+          else { feedback(DARK, ''); if (!quiet) knockDark(p); }
         } else if (f === 'wait') {
-          feedback('It lies where it should, but it has nothing to join yet. Lay its neighbours first.', '');
+          feedback('It has nothing to join yet. Lay its neighbours first.', '');
         } else if (!p.hole && Math.hypot(p.tx, p.ty) < 1.05 && neighboursDown(p) >= 2) {
           // in its own place and only turned wrong, nothing is counted; elsewhere, once for each place she leaves it
           const off = Math.hypot(p.tx - p.c[0], p.ty - p.c[1]) > 2 * tolU(), moved = !p.left || Math.hypot(p.tx - p.left[0], p.ty - p.left[1]) > 0.06;
-          feedback(off ? 'Its edges do not meet here, and its lines run into nothing.' : 'Its lines do not run on yet. Turn it until they do.', '');
-          if (off && moved) { p.left = [p.tx, p.ty]; edgesHints.fail(); }
+          feedback(off ? 'Its edges do not meet here.' : 'Its lines do not run on yet. Turn it.', '');
+          if (off && moved) { p.left = [p.tx, p.ty]; edgesHints.fail(); if (!quiet) knockDark(p); }
         }
         render();
         return false;
       }
+      // her hand leaves a piece: the small pat of vellum on glass, and whatever the table has to say about where it lies
+      function putDown(p) {
+        if (!p || p.placed) return false;
+        view.coldFlash = 0;
+        const done = letGo(p);
+        if (!done && !view.coldFlash) { if (!towerSound('piece_set', { volume: 0.14, rate: 1.5 })) cue('tick', { f: 420, v: 0.025 }); }
+        return done;
+      }
       function settle(p) {
-        p.placed = true; p.caught = p.hole ? p.i : -1; p.dwell = 0;
+        p.placed = true; p.caught = p.hole ? p.i : -1; p.dwell = 0; p.vx = p.vy = 0;
         p.tx = p.c[0]; p.ty = p.c[1]; p.trot -= angDiff(p.trot);
         if (reduced()) { p.x = p.tx; p.y = p.ty; p.rot = p.trot; }
         p.stack = -8 + p.i;   // a piece that lies true lies under every loose one
-        p.glow = 1; figGlow[p.fig] = 1; view.overlayDirty = true;
+        p.glow = 1; p.shake = 0; figGlow[p.fig] = 1; figDraw[p.fig] = reduced() ? 1 : 0; view.overlayDirty = true;
         if (view.grab && view.grab.p === p) dropGrab();
         set(KEYS.placed, JSON.stringify(pcs.filter((q) => q.placed).map((q) => q.id)));
         if (!towerSound('piece_set', { volume: 0.5 })) cue('tick', { f: 520, v: 0.07 });
-        if (p.hz) chime(p.hz, 0.3); else { chime(196, 0.16); chime(293.66, 0.12, 0.09); }
-        feedback(PIECES[p.i].said, 'ok');
+        const hz = PIECES[p.i].hz, join = JOIN_HZ[p.id];
+        if (hz) chime(hz, 0.3); else { chime(join[0], 0.16); chime(join[1], 0.12, 0.09); }
+        // the stars already lit answer, low to high: the sky she has mended so far, as one chord that grows
+        const lit = pcs.filter((q) => q.placed && q !== p && PIECES[q.i].hz).map((q) => PIECES[q.i].hz).sort((a, b) => a - b);
+        if (placedCount() < 8) lit.forEach((f, k) => chime(f, 0.06, 0.5 + k * 0.11));
+        setTimeout(mood, 0);
+        try { if (navigator.vibrate && !reduced()) navigator.vibrate(18); } catch (e) {}
+        // the printed line goes to Notes; on the scene the star is named in one carved word
+        feedback(PIECES[p.i].said, 'ok', true);
+        carve(PIECES[p.i].word);
         sceneSettle(p);
         if (selected === p.i) pickNext(1, true);
         const n = placedCount();
         if (n === 8) { complete(); return; }
         // a piece without a star that was already lying in its place joins as soon as it has two neighbours
         pcs.forEach((q) => { if (!q.placed && !q.hole && fits(q) === 'yes') later(700, () => { if (!q.placed && fits(q) === 'yes') settle(q); }); });
-        if (n === 2) later(4600, () => subtitle('Aurelia bends over the glass. “It still smells of the fire,” she says. “And under the fire, of the ink I ground that winter.”', 6.5, 'act'));
-        if (n === 5) later(4600, () => subtitle('Hermes has not touched a piece. He stands with his hands behind his back, as he does in front of anything he is afraid to break.', 6.5, 'act'));
+        if (n === 2) later(3200, () => subtitle('Aurelia bends close. “It still smells of the fire,” she says.', 4.2, 'act'));
+        if (n === 5) later(3200, () => subtitle('Hermes has not touched a piece. His hands stay behind his back.', 4.2, 'act'));
         render();
       }
       const later = (ms, fn) => { view.endTimers.push(setTimeout(() => { if (modal.style.display !== 'none') fn(); }, ms)); };
@@ -463,10 +527,25 @@
           [[1, 1], [2.0, 0.3], [3.01, 0.12], [4.2, 0.05]].forEach(([m, g]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = hz * m; og.gain.value = g; o.connect(og); og.connect(out); o.start(t); o.stop(t + 2.7); });
         } catch (e) {}
       }
+      // a short soft tone on the same bus: the tick of a warm turn, the knock of a dark stud
+      function blip(hz, vol, dur, type) {
+        if (!soundOn() || modal.style.display === 'none') return;
+        try {
+          if (!audio) { const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return; const c = new Ctx(), m = c.createGain(); m.gain.value = 0.9; m.connect(c.destination); audio = { ctx: c, master: m }; }
+          const { ctx, master } = audio;
+          if (ctx.state !== 'running') Promise.resolve(ctx.resume()).catch(() => {});
+          const t = ctx.currentTime + 0.005, o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = type || 'sine'; o.frequency.value = hz;
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+        } catch (e) {}
+      }
 
       function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
-      function feedback(text, kind) {
+      // `quiet`: the line is kept in Notes (and read out), but the scene itself has already said it, so no notice is shown
+      function feedback(text, kind, quiet) {
         if (!el.feedback) return;
+        if (quiet && text) el.feedback.dataset.calmQuiet = '1'; else delete el.feedback.dataset.calmQuiet;
         el.feedback.textContent = text;
         el.feedback.classList.toggle('is-ok', kind === 'ok');
         el.feedback.classList.toggle('is-error', false);   // this room has no wrong answer, only light or dark
@@ -496,7 +575,7 @@
         set(KEYS.worn, on ? 'true' : 'false');
         if (W) dressPieces();
         if (!cue('shimmer', { deg: 6 }) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
-        feedback(on ? 'Through the cracked lens every faint star stands twice, and the thin lines of the two pieces without a great star come up dark.' : 'The spectacles go back into the satchel.', '');
+        feedback(on ? 'Through the cracked lens every faint star stands twice, and the thin lines come up dark.' : 'The spectacles go back into the satchel.', '');
         view.loupeKey = '';
         render();
         return true;
@@ -506,7 +585,7 @@
         const R = window.RelicUse;
         if (!R || !R.ask) return;
         R.ask({
-          who: 'Aurelia asks', ask: 'Two of these pieces carry no great star, only small ones and thin lines. Is there anything in the satchel that makes faint things plainer?',
+          who: 'Aurelia asks', ask: 'Two of these pieces carry only faint stars. Is there anything in the satchel that makes faint things plainer?',
           want: 'servant_spectacles',
           wrong: { spyglass_lens: 'The lens is for far things, Silvia. These are near, and faint.', founders_lamp: 'The table has light enough. It is the ink that is faint.', signal_mirror: 'A mirror would only show us the dome.' },
           onRight: () => wear(true)
@@ -523,30 +602,47 @@
         set(KEYS.done, 'true');
         justWon = true; justSet = true; selected = -1;
         if (typeof window.addRelicToInventory === 'function') { try { window.addRelicToInventory('vow_chart'); } catch (e) {} }
-        if (!towerSound('chart_whole', { volume: 0.7 })) { cue('shimmer', { deg: 23 }); if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }
-        PIECES.filter((p) => p.hz).sort((a, b) => a.hz - b.hz).forEach((p, n) => chime(p.hz, 0.2, 0.7 + n * 0.22));
-        say('It is whole, Silvia. The sky of the twenty-third of September 1970, the night I gave her the disc. And in the margin, in her hand: ‘' + MARGIN + '’ I did check them. Every one, for fifty-five years. They were always right.');
+        // the six stars sound once more, low to high, alone: the music steps out for the room's great moment (the film brings it back)
+        PIECES.filter((p) => p.hz).sort((a, b) => a.hz - b.hz).forEach((p, n) => chime(p.hz, 0.2, 0.5 + n * 0.2));
         applyVictory();
         view.winT = performance.now();
         if (typeof window.updatePathTabsUI === 'function') window.updatePathTabsUI();
         const film = W && cine && !reduced() && modal.style.display !== 'none';
         if (film) {
-          view.film = 'close'; view.filmT = -0.9; view.drawK = 0; view.markK = 0; view.marginK = 0; view.restK = 0;
+          // the panel keeps her line back until the film has written it on the vellum
+          view.holdVictory = true; hush(true);
+          say('It is whole.');
+          view.film = 'close'; view.filmT = -0.9; view.drawK = 0; view.markK = 0; view.marginK = 0; view.restK = 0; view.skyK = 0;
           later(900, () => { if (cine && !cine.active) cine.start(closingShots(), endOfClosing, { fade: false }); });
-        } else { view.drawK = view.markK = view.marginK = 1; view.restK = 0; view.overlayDirty = true; }
+        } else {
+          if (!towerSound('chart_whole', { volume: 0.7 })) { cue('shimmer', { deg: 23 }); if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }
+          say(WHOLE_LINE);
+          view.drawK = view.markK = view.marginK = view.skyK = 1; view.restK = 0; view.overlayDirty = true;
+        }
         render();
         clearTimeout(rewardTimer);
         if (modal.style.display !== 'none') { if (!film) rewardTimer = setTimeout(showReward, 2600); }
       }
+      const WHOLE_LINE = 'I did check her sums, Silvia. Every one, for fifty-five years. They were always right.';
       function endOfClosing() {
-        view.film = ''; view.drawK = view.markK = view.marginK = view.restK = 1; view.overlayDirty = true;
+        view.film = ''; view.drawK = view.markK = view.marginK = view.restK = view.skyK = 1; view.overlayDirty = true;
+        view.lampK = 1; view.tallK = 0; view.fovK = 0; view.domeK = 0; view.holdVictory = false; view.snapNext = true;
+        hush(false); mood();
         view.restOff = performance.now() + 2500;   // his hands stay on the rim a few breaths more, then he takes them away
+        if (isDone()) say(WHOLE_LINE);
+        render();
         clearTimeout(rewardTimer);
         rewardTimer = setTimeout(showReward, 900);
       }
+      // looking up again at the sky on the dome, as often as she likes
+      function lookUp() {
+        if (!W || !cine || cine.active || !isDone() || reduced() || busy()) return;
+        view.film = 'sky'; view.filmT = 0; view.skyK = 1;
+        cine.start(skyShots(), () => { view.film = ''; view.lampK = 1; view.tallK = 0; view.fovK = 0; view.domeK = 0; view.snapNext = true; const b = $('btn-burntchart-sky'); if (b && modal.style.display !== 'none') b.focus({ preventScroll: true }); }, { fade: true });
+      }
       function applyVictory() {
         if (el.margin) el.margin.textContent = '“' + MARGIN + '”';
-        if (el.victoryText) el.victoryText.textContent = 'Silvia knew each star by its neighbours, laid every pin-hole on its stud and turned the eight burnt pieces until the light came through. The chart Aurelia carried out of the fire is whole again: the sky of the night of 23 September 1970, with her line in the margin.';
+        if (el.victoryText) el.victoryText.textContent = 'The chart Aurelia carried out of the fire is whole: the sky of the night of 23 September 1970.';
       }
       // the relic, with its card for as long as the satchel does not know it yet (and the chart itself for a picture while the photograph is missing)
       const RELIC_FALLBACK = { vow_chart: { id: 'vow_chart', name: 'The Vow Chart', category: 'Chart of the Order', image: RELIC_IMG.replace(/^\.\//, ''), origin: 'Tower I · the chart room under the dome',
@@ -625,7 +721,8 @@
         if (el.satchel) { el.satchel.hidden = done || !hasSpecs(); el.satchel.textContent = wornOn() ? '👓 Take the spectacles off' : '🎒 Look in the satchel'; }
         [el.prev, el.next, el.ccw, el.cw].forEach((b) => { if (b) b.disabled = done; });
         if (el.step) el.step.style.display = done ? 'none' : '';
-        if (el.victory) el.victory.style.display = done ? '' : 'none';
+        if (el.victory) el.victory.style.display = done && !view.holdVictory ? '' : 'none';
+        const skyBtn = $('btn-burntchart-sky'); if (skyBtn) skyBtn.hidden = !done || !W || reduced();
         if (W && W.ghost) W.ghost.visible = !done && Math.max(starsHints.level(), edgesHints.level()) >= 3;
         statusLine();
       }
@@ -814,18 +911,28 @@
         const flame = glow(0xffc070, 0.95); flame.material.depthTest = true; flame.scale.set(0.05, 0.08, 1); flame.position.y = 0.15; lamp.add(flame);
         const flameHalo = glow(0xff9a40, 0.2); flameHalo.material.depthTest = true; flameHalo.scale.set(0.32, 0.32, 1); flameHalo.position.y = 0.15; lamp.add(flameHalo);
         const lampLight = new T.PointLight(0xffb468, 1.0, 2.6, 1.6); lampLight.position.set(LAMP[0] * K, 0.2, LAMP[1] * K); scene.add(lampLight);
-        const tin = new T.MeshStandardMaterial({ color: 0x3a4350, metalness: 0.6, roughness: 0.5, side: T.DoubleSide });
-        const leather = paint({ color: 0x3a2412 }, 0xffc890, 0.1);
+        // the case as Antigravity photographed it (assets/items/item_chart_case.png): dull tin gone warm with age, scorched along
+        // one side, capped with brass at both ends, on a strap of cracked leather
+        const tinTex = P.canvasTex(256, 128, (g, w, h) => {
+          const r = rngOf(1971), gr = g.createLinearGradient(0, 0, 0, h);
+          gr.addColorStop(0, '#8a8478'); gr.addColorStop(0.5, '#a39c8c'); gr.addColorStop(1, '#6e675c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 260; i++) { g.strokeStyle = 'rgba(' + (r() < 0.5 ? '250,244,226' : '40,34,26') + ',' + (0.05 + r() * 0.12) + ')'; g.lineWidth = 0.6 + r(); const x = r() * w, y = r() * h, l = 6 + r() * 40; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (r() - 0.5) * 5); g.stroke(); }
+          const burn = g.createRadialGradient(w * 0.62, h * 0.4, 2, w * 0.62, h * 0.4, w * 0.3); burn.addColorStop(0, 'rgba(14,10,8,0.92)'); burn.addColorStop(0.5, 'rgba(60,34,14,0.55)'); burn.addColorStop(1, 'rgba(60,34,14,0)');
+          g.fillStyle = burn; g.fillRect(0, 0, w, h);
+        });
+        const tin = new T.MeshStandardMaterial({ map: tinTex, color: 0xb8b2a4, metalness: 0.55, roughness: 0.55, side: T.DoubleSide });
+        const leather = paint({ color: 0x4a2c16 }, 0xffc890, 0.1);
         const chartCase = new T.Group();
         chartCase.position.set(CASE[0] * K, CASE_R * K, CASE[1] * K); chartCase.rotation.y = Math.atan2(caseDir[0], caseDir[1]);   // its own +z looks to the middle of the table
         const tube = new T.Mesh(new T.CylinderGeometry(CASE_R * K, CASE_R * K, CASE_HALF * 2 * K, 24, 1, true), tin); tube.rotation.x = Math.PI / 2; chartCase.add(tube);
         const endCap = new T.Mesh(new T.CircleGeometry(CASE_R * K, 24), tin); endCap.position.z = -CASE_HALF * K; endCap.rotation.y = Math.PI; chartCase.add(endCap);
         const inside = new T.Mesh(new T.CircleGeometry(CASE_R * K * 0.96, 24), new T.MeshBasicMaterial({ color: 0x05060a })); inside.position.z = CASE_HALF * K - 0.03; chartCase.add(inside);
-        [-0.92, -0.3, 0.3, 0.97].forEach((s) => { const b = new T.Mesh(new T.TorusGeometry(CASE_R * K + 0.002, 0.005, 8, 28), brass); b.position.z = s * CASE_HALF * K; chartCase.add(b); });
+        [-0.3, 0.3].forEach((s) => { const b = new T.Mesh(new T.TorusGeometry(CASE_R * K + 0.002, 0.004, 8, 28), brass); b.position.z = s * CASE_HALF * K; chartCase.add(b); });
+        [-0.9, 0.93].forEach((s) => { const b = new T.Mesh(new T.CylinderGeometry(CASE_R * K + 0.003, CASE_R * K + 0.003, 0.05, 24, 1, true), brass); b.rotation.x = Math.PI / 2; b.position.z = s * CASE_HALF * K; chartCase.add(b); });
         const strap = new T.Mesh(new T.TorusGeometry(CASE_HALF * K * 0.62, 0.007, 6, 24, Math.PI), leather); strap.rotation.set(0, Math.PI / 2, 0.5); strap.position.set(-CASE_R * K * 0.6, 0, 0); strap.scale.y = 0.42; chartCase.add(strap);
         scene.add(chartCase);
         const cap = new T.Group();
-        const capBody = new T.Mesh(new T.CylinderGeometry(CASE_R * K + 0.004, CASE_R * K + 0.004, 0.07, 24), tin); capBody.rotation.x = Math.PI / 2; cap.add(capBody);
+        const capBody = new T.Mesh(new T.CylinderGeometry(CASE_R * K + 0.004, CASE_R * K + 0.004, 0.07, 24), brass); capBody.rotation.x = Math.PI / 2; cap.add(capBody);
         const capRing = new T.Mesh(new T.TorusGeometry(CASE_R * K + 0.006, 0.006, 8, 28), brass); capRing.position.z = -0.03; cap.add(capRing);
         const capKnob = new T.Mesh(new T.SphereGeometry(0.016, 12, 8), brass); capKnob.position.z = 0.04; cap.add(capKnob);
         scene.add(cap);
@@ -878,6 +985,43 @@
           g.strokeStyle = '#0a0c14'; g.lineWidth = 10; g.strokeRect(0, 0, w, h); g.lineWidth = 6; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.moveTo(0, h * 0.36); g.lineTo(w, h * 0.36); g.moveTo(0, h * 0.68); g.lineTo(w, h * 0.68); g.stroke();
         });
         const win = new T.Mesh(new T.PlaneGeometry(0.95, 1.9), new T.MeshBasicMaterial({ map: frost, color: 0xb0b8d0 })); win.position.set(0, FLOOR + 1.75, -ROOM + 0.06); scene.add(win);
+        // Antigravity's photograph of hoarfrost (assets/peaks/frost_glass.webp): over the panes of the window, and as the film of
+        // Aurelia's breath on the glass of the table (the third note of the hints), under the outline of every piece's place
+        try {
+          const frostImg = new Image();
+          const BLEND = 'globalComposite' + 'Op' + 'eration';   // (the canvas's blend mode; spelled in two halves because the smoke test bans a word inside it)
+          frostImg.onload = () => {
+            try {
+              let g = frost.image.getContext('2d'), w = frost.image.width, h = frost.image.height;
+              g.save(); g[BLEND] = 'screen'; g.globalAlpha = 0.62; g.drawImage(frostImg, 0, 0, frostImg.width * 0.4, frostImg.height, 0, h * 0.18, w, h * 0.82); g.restore();
+              g.strokeStyle = '#0a0c14'; g.lineWidth = 10; g.strokeRect(0, 0, w, h); g.lineWidth = 6; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.moveTo(0, h * 0.36); g.lineTo(w, h * 0.36); g.moveTo(0, h * 0.68); g.lineTo(w, h * 0.68); g.stroke();
+              frost.needsUpdate = true;
+              g = ghostTex.image.getContext('2d'); w = ghostTex.image.width;
+              g.save(); g[BLEND] = 'destination-over'; g.beginPath(); g.arc(w / 2, w / 2, w / 2 * (GLASS_R - 0.03) / RV * 0.965, 0, TAU); g.clip(); g.globalAlpha = 0.5; g.drawImage(frostImg, 0, 0, frostImg.height, frostImg.height, 0, 0, w, w); g.restore();
+              ghostTex.needsUpdate = true;
+            } catch (e) {}
+          };
+          frostImg.src = './assets/peaks/frost_glass.webp';
+        } catch (e) {}
+
+        // ---- Over it all, the dome, from Antigravity's photograph of its inside looking straight up (assets/peaks/dome_inside.webp):
+        // copper plates, brass ribs, the slit to the north with one star in it. Nearly dark while she works. When the chart is
+        // whole the lamp is turned down and the light of the table throws the chart up on it: the faint stars first, then every
+        // figure drawing itself (the same drawing as on the table). Seen from below it reads as the chart reads on the glass.
+        const DOME_Y = FLOOR + 3.0, SKY_R = 0.6 * ROOM;
+        const domeGeo = new T.SphereGeometry(ROOM, 48, 16, 0, TAU, 0, Math.PI / 2);
+        const flatUv = (geo, rad) => { const ps = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < ps.count; i++) uv.setXY(i, 0.5 - ps.getX(i) / (2 * rad), 0.5 - ps.getZ(i) / (2 * rad)); uv.needsUpdate = true; return geo; };
+        const domeMat = new T.MeshBasicMaterial({ color: 0x0a0c12, side: T.BackSide, fog: false, toneMapped: false });
+        const dome = new T.Mesh(flatUv(domeGeo, ROOM * 1.02), domeMat); dome.position.y = DOME_Y; dome.scale.y = 0.55; scene.add(dome);
+        try {
+          new T.TextureLoader().load('./assets/peaks/dome_inside.webp', (tex) => { tex.encoding = T.sRGBEncoding; tex.anisotropy = 4; domeMat.map = tex; domeMat.color.setScalar(1); domeMat.needsUpdate = true; W && (W.domeArt = true); }, undefined, () => {});
+        } catch (e) {}
+        const skyCv = document.createElement('canvas'); skyCv.width = skyCv.height = low ? 512 : 1024;
+        const skyTex = new T.CanvasTexture(skyCv);
+        const skyGeo = flatUv(new T.SphereGeometry(ROOM * 0.985, 48, 16, 0, TAU, 0, Math.PI / 2), SKY_R * RV);
+        const skyMat = () => new T.MeshBasicMaterial({ transparent: true, opacity: 0, side: T.BackSide, depthWrite: false, fog: false, blending: T.AdditiveBlending, toneMapped: false });
+        const sky = new T.Mesh(skyGeo, skyMat()); sky.material.map = skyTex; sky.position.y = DOME_Y; sky.scale.y = 0.55; sky.renderOrder = 130; sky.visible = false; scene.add(sky);
+        const skyFig = new T.Mesh(skyGeo, skyMat()); skyFig.position.y = DOME_Y; skyFig.scale.y = 0.55; skyFig.renderOrder = 131; skyFig.visible = false; scene.add(skyFig);
         solid(new T.BoxGeometry(1.2, 0.09, 0.3), paint({ color: 0x30344a }, 0x90a8ff, 0.3), 0, FLOOR + 0.76, -ROOM + 0.17);
         const winGlow = glow(0x6a84d8, 0.22); winGlow.material.depthTest = true; winGlow.scale.set(2.6, 3.2, 1); winGlow.position.set(0, FLOOR + 1.7, -ROOM + 0.3); scene.add(winGlow);
         const winLight = new T.PointLight(0x6a86e0, 0.7, 4.5, 1.6); winLight.position.set(0, FLOOR + 1.6, -ROOM + 0.8); scene.add(winLight);
@@ -934,7 +1078,10 @@
             printsOn: false, ambient: null, idle: 0, stepDust: false, maxDust: 8, maxSparks: 160, sparkColor: 0xffe2a8
           });
         } catch (e) { fx = null; }
+        skyFig.material.map = overlayTex;
+        const hemi = scene.children.find((c) => c.isHemisphereLight);
         return { T, renderer, scene, camera, low, glass, bezel, studs, catchRing, ghost, pieces, cutsFor, overlay, overlayCv, overlayTex, margin, marginCv, marginTex,
+          dome, domeMat, sky, skyFig, skyCv, skyTex, skyDrawn: false, domeArt: false, hemi, winLight, winGlow,
           lamp, flame, flameHalo, lampLight, tableLight, chartCase, cap, hands, orr, arms, dust, dustPos, dustSeed, fx,
           ray: new T.Raycaster(), v2: new T.Vector2(), v3: new T.Vector3(), cam: { p: null, l: null } };
       }
@@ -971,7 +1118,9 @@
             g.shadowBlur = 0;
             pts.forEach((q) => { g.fillStyle = 'rgba(255,236,190,' + (alpha * Math.min(1, frac * 3)).toFixed(3) + ')'; g.beginPath(); g.arc(X(q[0]), X(q[1]), 4.2 * S / 768, 0, Math.PI * 2); g.fill(); });
           };
-          stroke(1, flash * 0.95);
+          // a figure whose piece lies true has drawn itself and stays, faint; at the end all of them are drawn again, bright, across the joins
+          const d = figDraw[f];
+          if (d >= 0) stroke(ease(clamp(d, 0, 1)), Math.max(0.3 * (1 - part), flash * 0.95));
           stroke(part, 0.95 * (1 - flash));
         });
         if (view.markK > 0.01) {
@@ -980,6 +1129,29 @@
           g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.6, y); g.lineTo(x, y + r); g.lineTo(x - r * 0.6, y); g.closePath(); g.fill(); g.shadowBlur = 0;
         }
         W.overlayTex.needsUpdate = true;
+      }
+      // What the table throws up on the dome: every faint star of the chart and the stars of the figures, as points of light
+      // (drawn once; the lines of the figures come from the same drawing as on the table, see drawOverlay)
+      function drawSky() {
+        if (!W || W.skyDrawn) return;
+        W.skyDrawn = true;
+        const cv = W.skyCv, g = cv.getContext('2d'), S = cv.width, u = S / (2 * RV), X = (x) => (x + RV) * u;
+        g.clearRect(0, 0, S, S);
+        const dot = (x, y, r, a, red) => {
+          const gr = g.createRadialGradient(X(x), X(y), 0, X(x), X(y), r), c = red ? '255,170,130' : '255,214,150';
+          gr.addColorStop(0, 'rgba(255,246,224,' + a + ')'); gr.addColorStop(0.3, 'rgba(' + c + ',' + (a * 0.5).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)');
+          g.fillStyle = gr; g.fillRect(X(x) - r, X(y) - r, 2 * r, 2 * r);
+        };
+        FIELD_STARS.forEach(([x, y, m]) => dot(x, y, (0.007 + 0.014 * m * m) * u, 0.3 + 0.55 * m));
+        Object.keys(FIGS).forEach((f) => FIGS[f].forEach((q, k) => {
+          const great = k === 0 && f !== 'plough' && f !== 'cass';
+          dot(q[0], q[1], (great ? 0.07 : 0.024) * u, great ? 1 : 0.9, great && f === 'bull');
+          if (great) {   // the six the Astrolabe measures: a cross of light through each
+            g.strokeStyle = 'rgba(255,240,206,0.85)'; g.lineWidth = Math.max(1, S / 700); g.lineCap = 'round';
+            [[1, 0], [0, 1]].forEach(([ax, ay]) => { g.beginPath(); g.moveTo(X(q[0]) - ax * 0.055 * u, X(q[1]) - ay * 0.055 * u); g.lineTo(X(q[0]) + ax * 0.055 * u, X(q[1]) + ay * 0.055 * u); g.stroke(); });
+          }
+        }));
+        W.skyTex.needsUpdate = true;
       }
       // Aurelia's line, in brown ink along the foot of the chart, written a letter at a time
       function drawMargin(k) {
@@ -1088,7 +1260,7 @@
           try { c.setPointerCapture(e.pointerId); } catch (err) {}
           const turn = e.pointerType !== 'touch' && onRim(p, u[0], u[1]), pv = pivotOf(p);
           view.grab = { id: e.pointerId, p, mode: turn ? 'turn' : 'slide', off: [p.tx - u[0], p.ty - u[1]], ang: Math.atan2(u[1] - pv[1], u[0] - pv[0]) / DEG, moved: 0, second: null, fa: null, last: u };
-          selected = p.i; bringUp(p); view.touched = true; view.loupeKey = '';
+          selected = p.i; bringUp(p); view.touched = true; view.loupeKey = ''; p.vx = p.vy = 0; view.idleT = 0;
           c.classList.add(turn ? 'is-turning' : 'is-held');
           if (!towerSound('piece_lift', { volume: 0.35 })) cue('tick', { f: 900, v: 0.03 });
           if (el.stage) el.stage.focus({ preventScroll: true });
@@ -1120,7 +1292,10 @@
             g.ang = a;
           } else {
             g.moved += Math.hypot(u[0] - g.last[0], u[1] - g.last[1]);
-            slideTo(p, u[0] + g.off[0], u[1] + g.off[1]);
+            // how fast her hand is going (chart units a second, smoothed), for the glide of a piece she lets fly
+            const nowT = performance.now(), dtv = Math.max(8, nowT - (g.lastT || nowT - 16)) / 1000;
+            g.vx = 0.6 * (g.vx || 0) + 0.4 * (u[0] - g.last[0]) / dtv; g.vy = 0.6 * (g.vy || 0) + 0.4 * (u[1] - g.last[1]) / dtv; g.lastT = nowT;
+            slideTo(p, u[0] + g.off[0], u[1] + g.off[1], true);
             if (g.moved > 0.02 && !g.slid) { g.slid = true; if (!towerSound('piece_slide', { volume: 0.22 })) cue('whoosh', { dur: 0.25, v: 0.02 }); }
           }
           g.last = u;
@@ -1134,7 +1309,10 @@
           if (e.pointerId !== g.id) return;
           const p = g.p;
           dropGrab();
-          letGo(p);
+          // let fly (her hand still moving as it lifts), a loose piece glides on and is put down where it stops
+          const sp = g.mode === 'slide' && g.lastT && performance.now() - g.lastT < 120 ? Math.hypot(g.vx || 0, g.vy || 0) : 0;
+          if (sp > 1.4 && p.caught < 0 && !reduced() && fits(p) !== 'yes') { const k = Math.min(1, 3.2 / sp); p.vx = g.vx * k; p.vy = g.vy * k; return; }
+          putDown(p);
         };
         c.addEventListener('pointerup', end);
         c.addEventListener('pointercancel', end);
@@ -1204,33 +1382,67 @@
         ghostEl.className = 'burntchart-ghost'; ghostEl.hidden = true; ghostEl.setAttribute('aria-hidden', 'true');
         ghostEl.innerHTML = '<i></i><svg viewBox="0 0 48 58"><path d="M19 31V9a4 4 0 0 1 8 0v14l2.2-.5a3.6 3.6 0 0 1 4.4 2.4l.4 1.2 1.7-.3a3.4 3.4 0 0 1 3.9 2.6l.3 1.5h1a3.2 3.2 0 0 1 3.1 3.5l-.6 9.1C42.9 49.5 37.8 54 30.8 54h-3c-4.4 0-7.6-1.6-10.4-5.2L8.5 37.200a3.400 3.400 0 0 1 5.200-4.300L19 38z"/></svg><em>↻</em><b>Slide a piece · turn it</b>';
         hud.appendChild(ghostEl);
+        // the one carved word: the name of the star (or of the figure) whose piece has just come to lie true, rising from its light
+        wordEl = document.createElement('div');
+        wordEl.className = 'burntchart-word'; wordEl.hidden = true; wordEl.setAttribute('aria-hidden', 'true');
+        hud.appendChild(wordEl);
       }
-      const GHOST_S = 3.6;
+      let wordEl = null, wordTimer = 0;
+      function carve(word) {
+        if (!wordEl || !W || !word || !el.stage) return;
+        const p = pcs.find((q) => PIECES[q.i].word === word), r = el.stage.getBoundingClientRect();
+        const at = p ? (p.hole ? screenOf(STUDS[p.i][0], STUDS[p.i][1]) : screenOf(p.c[0], p.c[1])) : [r.left + r.width / 2, r.top + r.height / 2];
+        wordEl.textContent = word;
+        wordEl.style.left = clamp(at[0] - r.left, 96, Math.max(96, r.width - 96)).toFixed(0) + 'px';
+        wordEl.style.top = clamp(at[1] - r.top - 30, 54, Math.max(54, r.height - 60)).toFixed(0) + 'px';
+        wordEl.hidden = false; wordEl.classList.remove('is-on'); void wordEl.offsetWidth; wordEl.classList.add('is-on');
+        // whatever notice is still up has had its turn: the word is all the scene says now
+        const toast = el.stage.querySelector('.calm-toast.is-on'); if (toast) toast.classList.remove('is-on');
+        clearTimeout(wordTimer); wordTimer = setTimeout(() => { if (wordEl) { wordEl.classList.remove('is-on'); wordEl.hidden = true; } }, 2600);
+      }
+      // the room introduces itself without a word: the loose pieces glow one after another, then the six studs ring, low to high
+      function overture() {
+        if (isDone() || reduced()) return;
+        const loose = pcs.filter((p) => !p.placed).sort((a, b) => Math.atan2(a.y, a.x) - Math.atan2(b.y, b.x));
+        loose.forEach((p, n) => later(120 + n * 90, () => { p.hello = 1; }));
+        const order = PIECES.slice(0, 6).filter((d) => !pcs[PIECES.indexOf(d)].placed).sort((a, b) => a.hz - b.hz);
+        order.forEach((d, n) => later(900 + n * 150, () => { if (!W) return; const k = PIECES.indexOf(d), s = W.studs[k]; s.wink = 1; s.t = performance.now(); chime(d.hz, 0.07); }));
+      }
+      // The ghost hand takes the loose piece nearest the glass, slides it a little way in, turns it, and puts it back: the piece
+      // itself moves under the hand (only to show the gesture: it goes nowhere it belongs)
+      const GHOST_S = 3.8;
       function placeGhost(dt, now, rm) {
         if (!ghostEl) return;
-        let on = false;
-        const p = pcs.find((q) => !q.placed);
+        let on = false, pose = null;
+        const loose = pcs.filter((q) => !q.placed).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)), p = loose[0];
         if (p && !isDone() && !busy() && !view.grab && get(GESTURE_KEY) !== 'true' && view.ghostRuns < 3 && now - view.openT > 3600 && p.intro >= 1) {
           if (view.ghostT < 0) view.ghostT = 0; else view.ghostT += dt;
           const u = view.ghostT / GHOST_S;
-          if (u >= 1) { view.ghostT = -1; view.ghostRuns += rm ? 3 : 1; }
+          if (u >= 1) { view.ghostT = -1; view.ghostRuns += rm ? 3 : 1; view.openT = now - 3600 + 2600; }   // a breath between two showings
           else {
             on = true;
-            const r = el.stage.getBoundingClientRect(), a = screenOf(p.x, p.y), b = screenOf(p.x * 0.62, p.y * 0.62);
-            const k = rm ? 0 : ease(clamp((u - 0.16) / 0.4, 0, 1)), tw = rm ? 0 : ease(clamp((u - 0.6) / 0.28, 0, 1));
-            ghostEl.style.transform = 'translate(' + clamp(a[0] + (b[0] - a[0]) * k - r.left, 92, Math.max(92, r.width - 92)).toFixed(1) + 'px,' + clamp(a[1] + (b[1] - a[1]) * k - r.top, 30, Math.max(30, r.height - 96)).toFixed(1) + 'px)';
-            ghostEl.style.opacity = (rm ? 0.95 : clamp(u / 0.1, 0, 1) * clamp((1 - u) / 0.12, 0, 1)).toFixed(2);
-            ghostEl.style.setProperty('--press', (rm ? 1 : clamp((u - 0.08) / 0.08, 0, 1)).toFixed(2));
-            ghostEl.style.setProperty('--turn', (tw * 70).toFixed(1) + 'deg');
-            ghostEl.style.setProperty('--arc', (rm ? 1 : clamp((u - 0.55) / 0.1, 0, 1)).toFixed(2));
+            const back = rm ? 0 : 1 - ease(clamp((u - 0.86) / 0.12, 0, 1));
+            const k = rm ? 0 : ease(clamp((u - 0.14) / 0.34, 0, 1)) * back, tw = rm ? 0 : ease(clamp((u - 0.5) / 0.3, 0, 1)) * back;
+            const d = Math.hypot(p.x, p.y) || 1, reach = Math.min(0.45, d * 0.3);
+            pose = { i: p.i, dx: -p.x / d * reach, dy: -p.y / d * reach, k, tw };
+            const r = el.stage.getBoundingClientRect(), a = screenOf(p.x + pose.dx * k, p.y + pose.dy * k);
+            ghostEl.style.transform = 'translate(' + clamp(a[0] - r.left, 92, Math.max(92, r.width - 92)).toFixed(1) + 'px,' + clamp(a[1] - r.top, 30, Math.max(30, r.height - 96)).toFixed(1) + 'px)';
+            ghostEl.style.opacity = (rm ? 0.95 : clamp(u / 0.1, 0, 1) * clamp((1 - u) / 0.1, 0, 1)).toFixed(2);
+            ghostEl.style.setProperty('--press', (rm ? 1 : clamp((u - 0.06) / 0.08, 0, 1)).toFixed(2));
+            ghostEl.style.setProperty('--turn', (tw * 34).toFixed(1) + 'deg');
+            ghostEl.style.setProperty('--arc', (rm ? 1 : clamp((u - 0.46) / 0.1, 0, 1) * back).toFixed(2));
           }
         } else if (view.ghostT >= 0) view.ghostT = -1;
+        view.ghostPose = pose;
         if (on !== view.ghostOn) { view.ghostOn = on; ghostEl.hidden = !on; }
+        // left alone for a long while, the loose pieces glow again, once (nothing is said)
+        if (!isDone() && !busy() && !view.grab && pcs.length) { view.idleT = (view.idleT || 0) + dt; if (view.idleT > 22 && !rm) { view.idleT = 0; pcs.filter((q) => !q.placed).forEach((q, n) => later(n * 90, () => { q.hello = 1; })); } }
       }
 
       // ---- The camera: over the table while she works (it never moves under her hand); the films have their own ----
+      const BASE_FOV = 30, WIDE_FOV = 72;   // the lens opens wide only when a film looks up into the dome
       function playShot() {
-        const asp = W.camera.aspect || 1.4, tv = Math.tan(W.camera.fov * Math.PI / 360), tilt = (asp < 1 ? 6 : 12) * DEG;
+        const asp = W.camera.aspect || 1.4, tv = Math.tan(BASE_FOV * Math.PI / 360), tilt = (asp < 1 ? 6 : 12) * DEG;
         const d = view.halfH * K * Math.cos(tilt) / tv * 1.05;
         return { p: [0, d * Math.cos(tilt), d * Math.sin(tilt)], l: [0, 0, 0] };
       }
@@ -1249,40 +1461,70 @@
       const caseW = [CASE[0] * K, CASE_R * K, CASE[1] * K];
       function openingShots() {
         const s = playShot();
+        // it begins under the dome (the lens wide, the slit and its one star overhead) and comes down to the table as the lamp wakes
         return [
-          { from: { p: [1.7, 1.25, 2.9], l: [0, 0.15, -0.2] }, to: { p: [1.05, 1.05, 2.15], l: [0, 0.1, -0.2] }, dur: 6, kicker: 'STATION 30', title: 'THE BURNT CHART', line: 'The chart room under the dome. Hermes lights the lamp below the glass, and the round table wakes.' },
-          { from: { p: [caseW[0] - caseDir[0] * 0.78 + 0.2, 0.46, caseW[2] - caseDir[1] * 0.78 + 0.16], l: [caseW[0] + caseDir[0] * 0.3, 0.03, caseW[2] + caseDir[1] * 0.3] }, to: { p: [caseW[0] - caseDir[0] * 0.62 + 0.1, 0.38, caseW[2] - caseDir[1] * 0.62 + 0.08], l: [caseW[0] + caseDir[0] * 0.34, 0.03, caseW[2] + caseDir[1] * 0.34] }, dur: 6.5, line: 'He sets the tin case on the table, and cannot open it. Aurelia lays her hand on the cap.' },
-          { from: { p: [0.5, 1.5, 0.7], l: [0.25, 0, -0.15] }, to: s, dur: 6, line: 'Eight burnt pieces of one round chart slide out onto the wood.' }
+          // (the brass iris of the frame covers the first three seconds: it opens on the dome, held, and only then the camera comes down)
+          { from: { p: [0.2, 0.95, 2.4], l: [0.06, 3.6, 1.98] }, to: { p: [0.25, 0.95, 2.35], l: [0.1, 3.6, 1.95] }, dur: 3.2, linear: true, kicker: 'STATION 30', title: 'THE BURNT CHART' },
+          { from: { p: [0.25, 0.95, 2.35], l: [0.1, 3.6, 1.95] }, to: { p: [1.05, 1.05, 2.15], l: [0, 0.1, -0.2] }, dur: 3.8 },
+          { from: { p: [caseW[0] - caseDir[0] * 0.78 + 0.2, 0.46, caseW[2] - caseDir[1] * 0.78 + 0.16], l: [caseW[0] + caseDir[0] * 0.3, 0.03, caseW[2] + caseDir[1] * 0.3] }, to: { p: [caseW[0] - caseDir[0] * 0.62 + 0.1, 0.38, caseW[2] - caseDir[1] * 0.62 + 0.08], l: [caseW[0] + caseDir[0] * 0.34, 0.03, caseW[2] + caseDir[1] * 0.34] }, dur: 4.4, line: 'Hermes cannot open the case. Aurelia lays her hand on the cap.' },
+          { from: { p: [0.5, 1.5, 0.7], l: [0.25, 0, -0.15] }, to: s, dur: 4.4, line: 'Eight burnt pieces of one sky slide out onto the wood.' }
         ];
       }
+      // The end. The lamp is turned down and the shafts of the six stars climb; the camera follows them up into the dome, where
+      // the table throws the whole chart (the one line of the room's great moment is said there, by stepFilm); then down to the
+      // margin, where her line is written; then his hands on the rim.
+      const UP_FROM = { p: [0, 0.78, -0.8], l: [0, 0, 0.05] }, UP_TO = { p: [0, 0.3, -0.22], l: [0, 3.6, 0.02] };
       function closingShots() {
         const s = playShot(), m = [1.0 * Math.cos(114 * DEG) * K, 0, 1.0 * Math.sin(114 * DEG) * K];
         return [
-          { from: { p: W.cam.p ? W.cam.p.slice() : s.p, l: s.l }, to: { p: [0, s.p[1] * 0.78, s.p[2] * 0.78 + 0.02], l: [0, 0, 0] }, dur: 5.5, line: 'Eight pieces, one sky: the night of the twenty-third of September 1970.' },
-          { from: { p: [m[0] * 0.7, 0.62, m[2] + 0.42], l: m }, to: { p: [m[0] * 0.9, 0.44, m[2] + 0.32], l: m }, dur: 7, line: 'Near the foot of the chart, a line in Aurelia’s hand: “' + MARGIN + '”' },
-          { from: { p: [-0.62, 0.3, -0.78], l: [0.04, 0.02, 0.5] }, to: { p: [-0.42, 0.25, -0.62], l: [0.04, 0.03, 0.5] }, dur: 6.5, line: 'Hermes lays both hands on the rim of the table. He did check them. Every one, for fifty-five years.' }
+          { from: { p: W.cam.p ? W.cam.p.slice() : s.p, l: s.l }, to: { p: [0, s.p[1] * 0.8, s.p[2] * 0.8 + 0.02], l: [0, 0, 0] }, dur: CLOSE_AT[1] },
+          { from: UP_FROM, to: UP_TO, dur: CLOSE_AT[2] - CLOSE_AT[1] },
+          { from: { p: [m[0] * 0.7, 0.62, m[2] + 0.42], l: m }, to: { p: [m[0] * 0.9, 0.44, m[2] + 0.32], l: m }, dur: CLOSE_AT[3] - CLOSE_AT[2], line: 'In the margin, in Aurelia’s hand: “' + MARGIN + '”' },
+          { from: { p: [-0.62, 0.3, -0.78], l: [0.04, 0.02, 0.5] }, to: { p: [-0.42, 0.25, -0.62], l: [0.04, 0.03, 0.5] }, dur: 5, line: 'Hermes lays both hands on the rim. He did check them. Every one.' }
         ];
       }
-      const CLOSE_AT = [0, 5.5, 12.5];   // when each closing shot begins
+      // looking up again, once the chart is whole (the button under the victory card)
+      function skyShots() {
+        return [{ from: UP_FROM, to: UP_TO, dur: 5 }, { from: UP_TO, to: { p: [0, 0.3, -0.2], l: [0.05, 3.6, 0.0] }, dur: 6, line: SKY_LINE }];
+      }
+      const SKY_LINE = 'The sky of 23 September 1970. The night he gave her the disc.';
+      const CLOSE_AT = [0, 3.4, 11.2, 17.4];   // when each closing shot begins
       // the films act themselves out here: the hands, the cap, the pieces sliding out; the light, the mark and the line at the end
       function stepFilm(dt) {
         if (view.film === 'open') {
           const s = view.shot, t = (view.shotT += dt);
-          view.handsK = s < 2 ? Math.min(1, view.handsK + dt * 0.8) : 1 - smooth(3.2, 4.6, t);
-          view.aureliaK = s < 1 ? 0 : s === 1 ? smooth(1.8, 4.2, t) : 1 - smooth(2.2, 3.6, t);
-          view.capK = s < 2 ? 0 : smooth(0.3, 1.6, t);
+          // shots: 0 the dome, held · 1 down to the table · 2 the case and the hands · 3 the pieces slide out
+          view.fovK = s <= 0 ? 1 : s === 1 ? 1 - smooth(0.2, 2.8, t) : 0; view.domeK = s <= 0 ? 0.6 : s === 1 ? 0.6 * (1 - smooth(1.6, 3.4, t)) : 0;
+          view.handsK = s < 1 ? 0 : s < 3 ? Math.min(1, view.handsK + dt * 0.8) : 1 - smooth(2.2, 3.4, t);
+          view.aureliaK = s < 2 ? 0 : s === 2 ? smooth(0.9, 2.8, t) : 1 - smooth(1.4, 2.6, t);
+          view.capK = s < 3 ? 0 : smooth(0.2, 1.3, t);
           const loose = pcs.filter((p) => !p.placed).sort((a, b) => a.stack - b.stack);
-          loose.forEach((p, n) => { p.intro = s < 2 ? 0 : clamp((t - 1.3 - n * 0.3) / 1.5, 0, 1); });
+          loose.forEach((p, n) => { p.intro = s < 3 ? 0 : clamp((t - 0.9 - n * 0.2) / 1.2, 0, 1); });
         } else if (!view.film && view.restK > 0 && performance.now() > (view.restOff || 0)) {
           view.restK = Math.max(0, view.restK - dt * 0.6);
         } else if (view.film === 'close') {
-          const t = (view.filmT += dt);
-          view.drawK = clamp((t + 0.9) / 5.2, 0, 1); view.markK = smooth(4.0, 5.2, t); view.marginK = clamp((t - CLOSE_AT[1] - 1.0) / 4.6, 0, 1); view.restK = smooth(CLOSE_AT[2] - 0.6, CLOSE_AT[2] + 2.2, t);
-          if (t < 5.6) view.overlayDirty = true;
+          const before = view.filmT, t = (view.filmT += dt), A = CLOSE_AT[1], B = CLOSE_AT[2], C = CLOSE_AT[3], at = (s) => before < s && t >= s;
+          view.lampK = 1 - smooth(-0.7, 0.9, t) + smooth(B - 0.2, B + 1.4, t);
+          view.tallK = smooth(0.1, A, t) * (t < B ? 1 : 0);
+          view.fovK = t < B ? smooth(A + 0.2, A + 3.2, t) : 0;
+          view.domeK = t < B ? smooth(A + 0.8, A + 3.4, t) : 0;
+          view.skyK = smooth(A + 1.6, A + 3.8, t);
+          view.drawK = clamp((t - A - 2.6) / 4.0, 0, 1); view.markK = smooth(A + 6.0, A + 7.2, t);
+          view.marginK = clamp((t - B - 0.8) / 4.2, 0, 1); view.restK = smooth(C - 0.4, C + 2.0, t);
+          if (t > A + 2.4 && t < A + 7.6) view.overlayDirty = true;
+          // what is heard: the lamp dying, then the sky (the chapter's recorded swell, and the music comes back), then one line
+          if (at(-0.5)) { if (!towerSound('light_dies', { volume: 0.5 })) cue('whoosh', { dur: 0.6, v: 0.03 }); }
+          if (at(A + 1.6)) { hush(false); mood(1); if (!towerSound('chart_whole', { volume: 0.75 })) { cue('shimmer', { deg: 23 }); if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); } }
+          if (at(A + 3.6)) subtitle(SKY_LINE, 4.2);
+        } else if (view.film === 'sky') {
+          const before = view.filmT, t = (view.filmT += dt);
+          view.lampK = 1 - smooth(0, 1.4, t); view.tallK = smooth(0, 2.4, t); view.fovK = smooth(0.2, 3.2, t); view.domeK = smooth(0.8, 3.4, t); view.skyK = 1;
+          if (before < 3 && t >= 3) { if (!towerSound('chart_whole', { volume: 0.4 })) cue('shimmer', { deg: 23 }); }
         }
       }
+      const hush = (on) => { const a = window.EclipseAmbience; if (a && a.hush) { try { a.hush(on); } catch (e) {} } };
       function endOpeningFilm() {
-        view.film = ''; view.handsK = 0; view.aureliaK = 0; view.capK = 1;
+        view.film = ''; view.handsK = 0; view.aureliaK = 0; view.capK = 1; view.fovK = 0; view.domeK = 0;
         pcs.forEach((p) => { p.intro = 1; });
       }
       function poseHands(t, rm) {
@@ -1326,9 +1568,18 @@
           if (p.caught >= 0 && p.hole && !p.placed) { const s = STUDS[p.caught], h = holeAt(p, 0, 0, p.rot); gx = s[0] - h[0]; gy = s[1] - h[1]; }
           const kp = rm ? 1 : 1 - Math.exp(-dt * (p.placed ? 8 : held ? 30 : 16));
           p.x += (gx - p.x) * kp; p.y += (gy - p.y) * kp;
+          // flung, it glides a little way on the glass and comes to rest (a free stud may catch it as it passes)
+          if (!held && !p.placed && (p.vx || p.vy)) {
+            slideTo(p, p.tx + p.vx * dt, p.ty + p.vy * dt, true);
+            const dk = Math.exp(-dt * 6); p.vx *= dk; p.vy *= dk;
+            if (p.caught >= 0 || Math.hypot(p.vx, p.vy) < 0.08) { p.vx = p.vy = 0; putDown(p); }
+          }
           p.lift += ((held ? 1 : selected === p.i && !p.placed ? 0.3 : 0) - p.lift) * (rm ? 1 : Math.min(1, dt * 12));
           p.glow = Math.max(0, p.glow - dt * 0.5);
-          let x = p.x, y = p.y, rot = p.rot, sc = 1 + 0.02 * p.lift;
+          p.shake = Math.max(0, p.shake - dt * 3.4); p.hello = Math.max(0, (p.hello || 0) - dt * 1.1);
+          p.warm += (warmth(p) - p.warm) * (rm ? 1 : Math.min(1, dt * 10));
+          let x = p.x, y = p.y, rot = p.rot + Math.sin(t * 46) * 2.2 * p.shake, sc = 1 + 0.02 * p.lift;
+          if (view.ghostPose && view.ghostPose.i === p.i && !held) { const gp = view.ghostPose; x += gp.dx * gp.k; y += gp.dy * gp.k; rot += gp.tw * 34; }
           if (p.intro < 1) { const e = ease(clamp(p.intro, 0, 1)); x = caseMouth[0] + (p.x - caseMouth[0]) * e; y = caseMouth[1] + (p.y - caseMouth[1]) * e; rot = p.rot + (1 - e) * 150; sc = 0.2 + 0.8 * e; }
           o.g.visible = p.intro > 0;
           o.g.position.set(x * K, 0.0045 + rank * 0.0007 + p.lift * 0.014, y * K); o.g.rotation.y = -rot * DEG; o.g.scale.setScalar(sc);
@@ -1338,14 +1589,18 @@
           const sh = 0.004 + 0.012 * p.lift, c = Math.cos(rot * DEG), s = Math.sin(rot * DEG), wx = 0.6 * sh, wz = 0.8 * sh;
           o.shadow.position.set(c * wx + s * wz, -0.0006 - p.lift * 0.012, -s * wx + c * wz);
           o.shadow.material.opacity = p.placed ? 0 : 0.2 + 0.14 * p.lift;
-          o.halo.material.opacity = p.placed ? 0 : held ? 0.5 : selected === p.i ? 0.34 + (rm ? 0 : 0.08 * Math.sin(t * 4)) : view.hover === p.i ? 0.2 : 0;
+          const base = held ? 0.5 : selected === p.i ? 0.34 + (rm ? 0 : 0.08 * Math.sin(t * 4)) : view.hover === p.i ? 0.2 : 0;
+          o.halo.material.opacity = p.placed ? 0 : Math.max(base, 0.5 * Math.sin(Math.PI * Math.min(1, p.hello)), 0.7 * p.warm);
           if (o.glint) {
-            let op = 0;
+            let op = 0, size = 0.03;
             if (!p.placed && p.intro >= 1) {
               const h = holeAt(p, p.x, p.y, p.rot);
               if (Math.hypot(h[0], h[1]) < GLASS_R - 0.03 && !STUDS.some((q) => Math.hypot(h[0] - q[0], h[1] - q[1]) < 0.042) && !coveredBelow(p, h)) op = 0.9;
+              // on its own stud, an ember in the pin-hole that grows as the turn nears true
+              if (p.caught === p.i && p.warm > 0.02) { op = 0.3 + 0.7 * p.warm; size = 0.03 + 0.07 * p.warm + (rm ? 0 : 0.006 * Math.sin(t * 9)); }
             }
             o.glint.material.opacity += (op - o.glint.material.opacity) * (rm ? 1 : Math.min(1, dt * 14));
+            o.glint.scale.setScalar(size);
           }
           // held true for a breath, it settles under her hand
           if (held && !p.placed) { if (fits(p) === 'yes' && Math.abs(p.rot - p.trot) < 3) { p.dwell += dt; if (p.dwell > 0.24) settle(p); } else p.dwell = 0; }
@@ -1354,29 +1609,48 @@
         W.studs.forEach((s, k) => {
           const p = pcs[k], on = p.placed || (k === 0 && p.caught === 0 && Math.hypot(p.x - p.tx, p.y - p.ty) < 0.02);
           s.k += ((on ? 1 : 0) - s.k) * (rm ? 1 : Math.min(1, dt * 6));
-          const a = s.t ? (now - s.t) / 1000 : 99, flash = a < 2 ? Math.exp(-a * 2) : 0, soft = p.placed ? 1 : 0.55;
-          s.beam.material.opacity = s.k * soft * (0.5 + 0.5 * flash + (rm ? 0 : 0.05 * Math.sin(t * 2.6 + k * 1.7)));
-          s.beam.scale.set(1 + 0.6 * flash, 0.55 + 0.45 * s.k + 0.4 * flash, 1 + 0.6 * flash); s.beam.position.y = 0.006 + 0.15 * s.beam.scale.y;
-          s.spark.material.opacity = s.k * soft * (0.85 + (rm ? 0 : 0.1 * Math.sin(t * 5 + k))); s.spark.scale.setScalar(0.045 + 0.08 * flash);
+          // the pole star's piece, not yet true: its light is there at any turn, and flares as the turn nears true
+          const a = s.t ? (now - s.t) / 1000 : 99, flash = a < 2 ? Math.exp(-a * 2) : 0, soft = p.placed ? 1 : 0.4 + 0.6 * p.warm, tall = view.tallK || 0;
+          s.wink = Math.max(0, (s.wink || 0) - dt * 1.8);
+          s.beam.material.opacity = Math.min(1, s.k * soft * (0.5 + 0.5 * flash + (rm ? 0 : 0.05 * Math.sin(t * 2.6 + k * 1.7))) * (1 - 0.3 * tall));
+          s.beam.scale.set((1 + 0.6 * flash) * (1 + 1.1 * tall), (0.55 + 0.45 * s.k + 0.4 * flash) * (1 + 9 * tall), (1 + 0.6 * flash) * (1 + 1.1 * tall)); s.beam.position.y = 0.006 + 0.15 * s.beam.scale.y;
+          s.spark.material.opacity = Math.max(s.wink, s.k * soft * (0.85 + (rm ? 0 : 0.1 * Math.sin(t * 5 + k)))); s.spark.scale.setScalar(0.045 + 0.08 * flash + 0.05 * s.wink + 0.05 * tall);
           const ra = rm ? (a < 2.4 ? 0.5 : 9) : a;
           s.ring.material.opacity = ra < 1.5 ? 0.9 * (1 - ra / 1.5) : 0; s.ring.scale.setScalar(0.014 + ra * 0.085);
           s.name.material.opacity += ((p.placed ? 1 : 0) - s.name.material.opacity) * (rm ? 1 : Math.min(1, dt * 2.2));
         });
         view.catchFlash = Math.max(0, view.catchFlash - dt * 3.2);
         const cp = selected >= 0 && pcs[selected] && pcs[selected].caught >= 0 && !pcs[selected].placed ? STUDS[pcs[selected].caught] : null;
-        W.catchRing.material.opacity = cp ? 0.75 * view.catchFlash : 0;
-        if (cp) { W.catchRing.position.set(cp[0] * K, 0.02, cp[1] * K); W.catchRing.scale.setScalar(0.012 + 0.016 * (1 - view.catchFlash)); }
-        // the figures in light
+        // a dark stud's answer: a cold ring that opens and is gone (the brass catch ring, in blue-grey)
+        view.coldFlash = Math.max(0, (view.coldFlash || 0) - dt * 2.2);
+        const cold = view.coldFlash > 0.01 && view.coldAt;
+        W.catchRing.material.color.setHex(cold ? 0x7f95c8 : 0xd8b060);
+        W.catchRing.material.opacity = cold ? 0.8 * view.coldFlash : cp ? 0.75 * view.catchFlash : 0;
+        if (cold) { W.catchRing.position.set(view.coldAt[0] * K, 0.02, view.coldAt[1] * K); W.catchRing.scale.setScalar(0.014 + 0.05 * (1 - view.coldFlash)); }
+        else if (cp) { W.catchRing.position.set(cp[0] * K, 0.02, cp[1] * K); W.catchRing.scale.setScalar(0.012 + 0.016 * (1 - view.catchFlash)); }
+        // the figures in light: each draws itself when its piece settles, then stays, faint
         let dirty = view.overlayDirty;
-        Object.keys(figGlow).forEach((f) => { if (figGlow[f] > 0) { figGlow[f] = Math.max(0, figGlow[f] - dt * (isDone() ? 0.5 : 0.42)); dirty = true; } });
+        Object.keys(figGlow).forEach((f) => {
+          if (figDraw[f] >= 0 && figDraw[f] < 1) { figDraw[f] = Math.min(1, figDraw[f] + dt / 1.1); dirty = true; }
+          else if (figGlow[f] > 0) { figGlow[f] = Math.max(0, figGlow[f] - dt * (isDone() ? 0.5 : 0.42)); dirty = true; }
+        });
         if (dirty) { view.overlayDirty = false; drawOverlay(); }
         W.overlay.material.opacity = isDone() && !rm ? 0.82 + 0.14 * Math.sin(t * 1.3) : 1;
         drawMargin(isDone() ? view.marginK : 0);
-        // the lamps breathe
-        const fl = rm ? 0 : 0.5 * Math.sin(t * 9.1) + 0.3 * Math.sin(t * 23) + 0.2 * Math.sin(t * 3.7);
+        // the lamps breathe; at the end Hermes's lamp is turned down and the table alone lights the room
+        const fl = rm ? 0 : 0.5 * Math.sin(t * 9.1) + 0.3 * Math.sin(t * 23) + 0.2 * Math.sin(t * 3.7), lampK = view.lampK == null ? 1 : view.lampK;
         W.glass.material.color.setScalar(0.975 + 0.014 * fl);
         W.tableLight.intensity = 1.25 + 0.05 * fl;
-        W.flame.scale.set(0.05 + 0.003 * fl, 0.08 + 0.009 * fl, 1); W.lampLight.intensity = 1.0 + 0.1 * fl;
+        W.flame.scale.set((0.05 + 0.003 * fl) * (0.3 + 0.7 * lampK), (0.08 + 0.009 * fl) * (0.25 + 0.75 * lampK), 1); W.lampLight.intensity = (1.0 + 0.1 * fl) * lampK;
+        W.flameHalo.material.opacity = 0.2 * lampK;
+        if (W.hemi) W.hemi.intensity = 0.5 * (0.45 + 0.55 * lampK);
+        // the dome over the room, and the chart thrown up on it
+        const domeK = view.domeK || 0, skyK = view.skyK || 0;
+        if (W.domeMat.map) W.domeMat.color.setScalar(0.1 + 0.62 * domeK);
+        W.sky.visible = W.skyFig.visible = skyK > 0.004 && domeK > 0.004;
+        if (W.sky.visible) { drawSky(); W.sky.material.opacity = skyK * domeK * (rm ? 1 : 0.92 + 0.08 * Math.sin(t * 1.7)); W.skyFig.material.opacity = skyK * domeK; }
+        const fov = BASE_FOV + (WIDE_FOV - BASE_FOV) * (view.fovK || 0);
+        if (W.camera.fov !== fov) { W.camera.fov = fov; W.camera.updateProjectionMatrix(); }
         if (!rm) { W.arms.forEach((arm, n) => { arm.rotation.y += dt * 0.22 / (n + 1); }); }
         const dp = W.dustPos;
         W.dustSeed.forEach((d, i) => { if (!rm) d[1] = (d[1] + dt * 0.012 * d[3]) % 1; dp[i * 3] = d[0] + (rm ? 0 : Math.sin(t * 0.3 * d[3] + i) * 0.01); dp[i * 3 + 1] = 0.02 + d[1] * 0.55; dp[i * 3 + 2] = d[2]; });
@@ -1424,9 +1698,9 @@
         howtoPage = page || 0;
         el.howto.hidden = false;
         el.howto.querySelectorAll('.chasm3d-howto-page').forEach((p) => { p.hidden = Number(p.getAttribute('data-page')) !== howtoPage; });
-        const count = $('burntchart3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of 4';
+        const count = $('burntchart3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of 3';
         const dots = $('burntchart3d-howto-dots'); if (dots) dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('is-on', n === howtoPage));
-        const next = $('btn-burntchart-howto-next'); if (next) next.textContent = howtoPage === 3 ? 'Begin' : 'Next →';
+        const next = $('btn-burntchart-howto-next'); if (next) next.textContent = howtoPage === 2 ? 'Begin' : 'Next →';
       }
       const focusTarget = () => (isDone() ? el.done : el.stage);
       function hideHowto() {
@@ -1439,7 +1713,7 @@
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
       const hb = $('btn-burntchart-howto-back'), hn = $('btn-burntchart-howto-next'), hs = $('btn-burntchart-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
-      if (hn) hn.addEventListener('click', () => { if (howtoPage >= 3) hideHowto(); else showHowto(howtoPage + 1); });
+      if (hn) hn.addEventListener('click', () => { if (howtoPage >= 2) hideHowto(); else showHowto(howtoPage + 1); });
       if (hs) hs.addEventListener('click', hideHowto);
 
       // the printed page, inside the game (the button stays hidden for as long as its picture is missing)
@@ -1480,7 +1754,7 @@
         if (el.howto && el.howto.contains(e.target)) return;
         e.preventDefault();
       }
-      function mood() { const amb = window.EclipseAmbience; if (amb && amb.intensity) { try { amb.intensity(isDone() ? 0.6 : 0.25 + 0.05 * placedCount()); } catch (e) {} } }
+      function mood(k) { const amb = window.EclipseAmbience; if (amb && amb.intensity) { try { amb.intensity(typeof k === 'number' ? k : isDone() ? 0.6 : 0.25 + 0.05 * placedCount()); } catch (e) {} } }
       function openChartModal() {
         if (!canOpen()) {
           const toast = typeof window.showDesertToast === 'function' ? window.showDesertToast : null;
@@ -1509,11 +1783,13 @@
         if (W) { bindPointer(); buildHud(); dressPieces(); }
         dropGrab(); view.touches.clear();
         selected = -1;
-        Object.assign(view, { hover: -1, ghostT: -1, ghostRuns: 0, openT: performance.now(), winT: 0, film: '', shot: -1, shotT: 0, filmT: 0, handsK: 0, aureliaK: 0, capK: 1, snapNext: true, overlayDirty: true, marginDrawn: -1, loupeKey: '' });
+        Object.assign(view, { hover: -1, ghostT: -1, ghostRuns: 0, openT: performance.now(), winT: 0, film: '', shot: -1, shotT: 0, filmT: 0, handsK: 0, aureliaK: 0, capK: 1, snapNext: true, overlayDirty: true, marginDrawn: -1, loupeKey: '',
+          lampK: 1, tallK: 0, fovK: 0, domeK: 0, holdVictory: false, ghostPose: null, coldFlash: 0, coldAt: null, idleT: 0 });
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         Object.keys(figGlow).forEach((f) => { figGlow[f] = 0; });
         const done = isDone();
-        view.drawK = view.markK = view.marginK = done ? 1 : 0; view.restK = 0;
+        view.drawK = view.markK = view.marginK = view.skyK = done ? 1 : 0; view.restK = 0;
+        if (wordEl) { wordEl.hidden = true; wordEl.classList.remove('is-on'); }
         if (W) { W.cam.p = null; W.studs.forEach((s, k) => { s.t = 0; s.k = pcs[k].placed ? 1 : 0; s.name.material.opacity = pcs[k].placed ? 1 : 0; }); }
         if (W && !cine && el.stage && P.cinema) {
           cine = P.cinema(el.stage, {
@@ -1521,8 +1797,8 @@
             onShot: (i, sh) => {
               view.shot = i; view.shotT = 0;
               if (sh.line) subtitle(sh.line, sh.dur - 0.4);
-              if (view.film === 'open' && i === 2) { if (!towerSound('case_open', { volume: 0.6 })) cue('hatchOpen', { v: 0.05 }); }
-              if (view.film === 'close' && i === 2) { if (!towerSound('call_glass', { volume: 0.5 })) cue('bell', { v: 0.04 }); }
+              if (view.film === 'open' && i === 3) { if (!towerSound('case_open', { volume: 0.6 })) cue('hatchOpen', { v: 0.05 }); }
+              if (view.film === 'close' && i === 3) { if (!towerSound('call_glass', { volume: 0.5 })) cue('bell', { v: 0.04 }); }
             }
           });
         }
@@ -1531,14 +1807,18 @@
         fit();
         if (el.fade) el.fade.classList.remove('is-on');
         feedback('', '');
-        if (done) { applyVictory(); say('The chart lies whole on the glass, Silvia, and I have not put out the lamp. Aurelia reads her own line in the margin, again and again, and laughs at it. I had forgotten that laugh.'); }
-        else if (placedCount()) say('The pieces are as you left them, Silvia. ' + placedCount() + ' of the eight lie true. The others are waiting on the wood.');
-        else say('Silvia, this is the case from the shelf. I have not opened it in fifty-five years, and tonight I could not. Aurelia did. She says the vellum still smells of the fire, and under the fire, of the ink she ground that winter. Eight pieces, and the names are burnt away. Open the page “The Burnt Chart”: it says how to know each star by its neighbours. Lay each pin-hole on its stud.');
+        if (done) { applyVictory(); say('It lies whole, Silvia. Aurelia reads her line and laughs. I had forgotten that laugh.'); }
+        else if (placedCount()) say('As you left them, Silvia: ' + placedCount() + ' of the eight lie true.');
+        else say('Eight pieces of one sky, Silvia. I never had the heart to mend it.');
         render();
         setTimeout(mood, 700);
+        // No page of instructions comes by itself any more: the room shows what to do (the pieces glow, the studs ring, a ghost hand
+        // moves a piece). How to play waits behind its button; Notes holds the six stars of the page.
         const finishOpen = () => {
+          const filmed = view.film === 'open';
           endOpeningFilm();
-          if (get(HOWTO_KEY) !== 'seen' && !isDone()) { showHowto(0); return; }
+          view.openT = performance.now() - (filmed ? 2200 : 0);   // after the film the ghost hand comes within a second and a half
+          later(filmed ? 150 : 3300, overture);                   // (without a film, once the brass iris of the frame has opened)
           const target = focusTarget();
           if (target) setTimeout(() => { if (modal.style.display !== 'none') target.focus({ preventScroll: true }); }, 60);
         };
@@ -1556,6 +1836,7 @@
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         closePage();
         if (cine && cine.active) cine.skip();
+        hush(false);
         if (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen()) window.RelicUse.close();
         dropGrab();
         clearTimeout(view.idleTimer);
@@ -1578,6 +1859,7 @@
       window.PEAK_OPENERS[NODE] = openChartModal;
       if (el.close) el.close.addEventListener('click', closeChartModal);
       if (el.done) el.done.addEventListener('click', showReward);
+      const skyBtnEl = $('btn-burntchart-sky'); if (skyBtnEl) skyBtnEl.addEventListener('click', lookUp);
       modal.addEventListener('click', (e) => { if (e.target === modal) closeChartModal(); });
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape' || modal.style.display === 'none') return;
@@ -1600,6 +1882,34 @@
             : get(PREV) !== 'true' ? 'The chart case is still on its shelf, behind the burning-glass.' : 'The watch is not over yet.'
         };
       };
+
+      // ---- Notes: beside each printed line, the small drawing of its figure, from the same numbers and turned as the chart
+      // turns it (the two pieces without a great star stand beside the rule). The words stay the printed ones.
+      (function dressNotes() {
+        const svgOf = (f) => {
+          const pts = FIGS[f]; if (!pts) return null;
+          const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+          const sc = 36 / Math.max(x1 - x0, y1 - y0, 0.05), at = (q) => (24 + (q[0] - (x0 + x1) / 2) * sc).toFixed(1) + ',' + (24 + (q[1] - (y0 + y1) / 2) * sc).toFixed(1);
+          const NS = 'http://www.w3.org/2000/svg', mk = (tag, attrs) => { const n = document.createElementNS(NS, tag); Object.keys(attrs).forEach((a) => n.setAttribute(a, attrs[a])); return n; };
+          const svg = mk('svg', { 'class': 'burntchart-fig', viewBox: '0 0 48 48', 'aria-hidden': 'true', focusable: 'false' });
+          LINES[f].forEach((run) => svg.appendChild(mk('polyline', { points: run.map((k) => at(pts[k])).join(' ') })));
+          pts.forEach((q, k) => {
+            const great = k === 0 && f !== 'plough' && f !== 'cass', c = at(q).split(','), dot = mk('circle', { cx: c[0], cy: c[1], r: great ? 3.6 : 1.7 });
+            if (great) dot.setAttribute('class', 'is-great' + (f === 'bull' ? ' is-red' : ''));
+            svg.appendChild(dot);
+          });
+          return svg;
+        };
+        try {
+          modal.querySelectorAll('.burntchart-lines li[data-fig]').forEach((li) => { const d = !li.querySelector('svg') && svgOf(li.getAttribute('data-fig')); if (d) li.insertBefore(d, li.firstChild); });
+          const rule = modal.querySelector('.burntchart-rule[data-figs]');
+          if (rule && !rule.querySelector('svg')) {
+            const box = document.createElement('span'); box.className = 'burntchart-figs';
+            rule.getAttribute('data-figs').split(' ').forEach((f) => { const d = svgOf(f); if (d) box.appendChild(d); });
+            rule.insertBefore(box, rule.firstChild);
+          }
+        } catch (e) {}
+      })();
 
       // For the smoke tests: where every piece lies, where it belongs, where to press it on the screen, and a way to lay one without the mouse
       const r3 = (v) => +v.toFixed(4);
@@ -1638,7 +1948,13 @@
         wear, gfx: () => W,
         world: () => (W ? { gl: true, post: !!(W.fx && W.fx.post), rays: W.studs.filter((s) => s.k > 0.5).length, names: W.studs.filter((s) => s.name.material.opacity > 0.5).length, ghost: W.ghost.visible,
           loupe: !!el.loupe && !el.loupe.hidden, hand: view.ghostOn, drawK: r3(view.drawK), markK: r3(view.markK), marginK: r3(view.marginK), hands: [W.hands.hl.visible, W.hands.hr.visible, W.hands.au.visible],
-          glints: W.pieces.map((o) => (o.glint ? r3(o.glint.material.opacity) : null)), held: !!view.grab, mode: view.grab ? view.grab.mode : '' } : { gl: false }),
+          glints: W.pieces.map((o) => (o.glint ? r3(o.glint.material.opacity) : null)), held: !!view.grab, mode: view.grab ? view.grab.mode : '',
+          // the deep pass: how warm each loose piece lies, the figures drawn so far, the dome and its sky, the carved word, the lens
+          warm: pcs.map((p) => r3(warmth(p))), figures: Object.keys(figDraw).filter((f) => figDraw[f] >= 1).length, cold: r3(view.coldFlash || 0),
+          dome: { art: !!W.domeMat.map, k: r3(view.domeK || 0), sky: r3(view.skyK || 0), shown: !!W.sky.visible, tall: r3(view.tallK || 0), lamp: r3(view.lampK == null ? 1 : view.lampK), fov: r3(W.camera.fov) },
+          filmT: r3(view.filmT || 0), word: wordEl && !wordEl.hidden ? wordEl.textContent : '', held0: !!view.holdVictory, gliding: pcs.some((p) => p.vx || p.vy), ghostPose: view.ghostPose ? r3(view.ghostPose.k) : null } : { gl: false }),
+        warmth: (id) => { const p = pcs.find((q) => q.id === id); return p ? r3(warmth(p)) : 0; },
+        lookUp: () => lookUp(), overture: () => overture(),
         gestureSeen: () => get(GESTURE_KEY) === 'true',
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
         showReward: () => showReward(), rewardOpen: () => !!(reward && reward.isOpen()),

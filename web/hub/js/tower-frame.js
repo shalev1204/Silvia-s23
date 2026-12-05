@@ -66,16 +66,38 @@
         return 3000;
       }
 
-      // ---- the iris
+      // ---- the iris: twelve brass leaves (the photograph assets/peaks/iris_blade.webp), each turning on its rivet as in a real
+      // shutter, over a dark brass disc that closes what the leaves leave open; behind them, the first time, glass white with frost
+      var LEAVES = 12, PHI_MAX = 58, PIVOT = [0.194, 0.570], REACH = 0.676;   // the rivet and the length of the leaf, as fractions of its picture
+      var ease = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+      // the shutter at e (0 shut … 1 wide open): the leaves swing out and the hole in the disc follows their inner edge
+      function pose(c, e) {
+        var g = c._g; if (!g) return;
+        var phi = e * PHI_MAX, hole = g.rp * Math.sin(phi * Math.PI / 180);
+        c.style.setProperty('--ti-phi', phi.toFixed(2) + 'deg');
+        c.style.setProperty('--ti-hole', (hole * 1.04 + g.rp * 0.08 * Math.min(1, e * 2.2)).toFixed(1) + 'px');
+      }
+      function build(win, first) {
+        var c = document.createElement('div');
+        c.className = 'tower-iris' + (first ? ' is-first' : ' is-quick');
+        c.setAttribute('aria-hidden', 'true');
+        var r = win.getBoundingClientRect(), w = r.width || 800, h = r.height || 600, rp = 0.6 * Math.sqrt(w * w + h * h), size = rp * 1.03 / REACH;
+        var leaves = '';
+        for (var i = 0; i < LEAVES; i++) {
+          var th = i * 360 / LEAVES, x = w / 2 + rp * Math.cos(th * Math.PI / 180), y = h / 2 + rp * Math.sin(th * Math.PI / 180);
+          leaves += '<i style="left:' + (x - PIVOT[0] * size).toFixed(1) + 'px;top:' + (y - PIVOT[1] * size).toFixed(1) + 'px;width:' + size.toFixed(1) + 'px;--a:' + (th + 180) + 'deg"></i>';
+        }
+        c.innerHTML = (first ? '<div class="ti-frost"></div>' : '') + '<div class="ti-blades"></div><div class="ti-leaves">' + leaves + '</div>';
+        c._g = { rp: rp };
+        pose(c, 0);
+        return c;
+      }
       function iris(modal) {
         var win = modal.id === 'peaks-map-canvas-wrap' ? modal : modal.querySelector('.chasm3d-window') || modal.firstElementChild;
         if (!win || reduced()) return;
         var old = win.querySelector('.tower-iris'); if (old) old.remove();
         var first = !seen[modal.id]; seen[modal.id] = true;
-        var c = document.createElement('div');
-        c.className = 'tower-iris' + (first ? ' is-first' : ' is-quick');
-        c.setAttribute('aria-hidden', 'true');
-        c.innerHTML = (first ? '<div class="ti-frost"></div>' : '') + '<div class="ti-blades"></div><div class="ti-ring"></div>';
+        var c = build(win, first);
         win.appendChild(c);
         shown = true; if (touched) preload();
         if (first) {
@@ -84,7 +106,23 @@
         } else if (!sound('iris_open', { volume: 0.4, rate: 1.6 })) {
           sfx('paper');
         }
+        // the leaves open by the clock, so a slow frame never leaves the shutter half shut
+        var t0 = performance.now(), wait = first ? 750 : 100, dur = first ? 1500 : 800;
+        (function step() {
+          if (!c.parentNode) return;
+          var k = (performance.now() - t0 - wait) / dur;
+          pose(c, ease(Math.max(0, Math.min(1, k))));
+          if (k < 1) requestAnimationFrame(step);
+        })();
         setTimeout(function () { if (c.parentNode) c.remove(); }, first ? 3100 : 1100);
+      }
+      // for the probes: the shutter held at e over a window, never removed by itself
+      function irisAt(modal, e, first) {
+        var win = modal.id === 'peaks-map-canvas-wrap' ? modal : modal.querySelector('.chasm3d-window') || modal.firstElementChild;
+        if (!win) return false;
+        var old = win.querySelector('.tower-iris'); if (old) old.remove();
+        var c = build(win, !!first); c.classList.add('is-held'); win.appendChild(c); pose(c, e);
+        return true;
       }
 
       // ---- the dome call, on the reward of a room
@@ -127,12 +165,14 @@
       function watchMap() {
         var wrap = document.getElementById('peaks-map-canvas-wrap'), html = document.documentElement;
         if (!wrap) return;
-        var look = function () {
-          if (seen[wrap.id] || html.getAttribute('data-map-path') !== 'peaks' || !wrap.offsetParent) return;
+        var look = function (tries) {
+          if (seen[wrap.id] || html.getAttribute('data-map-path') !== 'peaks') return;
+          // the path may turn to the dome a frame before its map is shown: look again for a moment
+          if (!wrap.offsetParent) { if ((tries || 0) < 30) requestAnimationFrame(function () { look((tries || 0) + 1); }); return; }
           iris(wrap);
         };
-        try { new MutationObserver(look).observe(html, { attributes: true, attributeFilter: ['data-map-path'] }); } catch (e) {}
-        setTimeout(look, 600);
+        try { new MutationObserver(function () { look(0); }).observe(html, { attributes: true, attributeFilter: ['data-map-path'] }); } catch (e) {}
+        setTimeout(function () { look(0); }, 600);
       }
       function start() {
         Array.prototype.forEach.call(document.querySelectorAll('.is-peak-room'), function (m) { m.classList.add('is-peak-frame'); watch(m); });
@@ -140,5 +180,5 @@
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-      return { sound: sound, sounds: SOUNDS, loaded: function (name) { return !!buffers['sfx/' + name]; }, installed: function () { return INSTALLED; }, iris: iris, call: call };
+      return { sound: sound, sounds: SOUNDS, loaded: function (name) { return !!buffers['sfx/' + name]; }, installed: function () { return INSTALLED; }, iris: iris, irisAt: irisAt, call: call };
     })();

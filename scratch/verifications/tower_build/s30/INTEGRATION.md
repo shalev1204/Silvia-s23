@@ -241,3 +241,16 @@ Lines written for the room (word for word):
 8. The films show Aurelia opening the case whatever Silvia chose in the Wire's second decision (see §7).
 9. Phone: on 390 px the chart is about 230 px across; the loupe (top right) is what makes the small figures readable there.
    The two-finger turn was driven in the probe through the browser's own touch input, not on a real device.
+
+## Deep pass (4–5 Dec 2026) · what changed, for whoever reads this later
+Notes of the play-through: `DEEP_NOTES.md`. Probes: `probe.py` (updated where behaviour changed on purpose; port 8971, serves `[]`),
+`deep_probe.py` (port 8972), `deep_play.py before|after` (the first-visit walk with word counts, port 8970), `deep_sheet.py`.
+- No answer, number, key, flag, relic or glyph changed. New keys: none. Hook `window.__burntchart`: only additions
+  (`world().warm/figures/cold/dome/word/filmT/held0/gliding/ghostPose`, `warmth(id)`, `lookUp()`, `overture()`).
+- How to play never opens by itself (key `order_burnt_chart_howto` is still written when she closes it); 3 pages.
+- “To know a star by its neighbours” (the six printed lines, word for word, `#burntchart-table`) lives in Notes inside
+  `details.chasm3d-laws.burntchart-stars`, each line beside a drawing made by the station from `FIGS`/`LINES`.
+- Art the room asks for now: `assets/peaks/dome_inside.webp`, `assets/peaks/frost_glass.webp`, `assets/items/item_chart_case.png`
+  (How to play), `assets/items/item_vow_chart.png` (reward). All degrade silently if missing. They must be in the offline list.
+- Films: opening 3.2 (the dome, under the iris) + 3.8 + 4.4 + 4.4 s (was 6 + 6.5 + 6); closing 3.4 + 7.8 + 6.2 + 5 s (`CLOSE_AT`), the dome shot in the middle;
+  `lookUp()` replays the dome (button `#btn-burntchart-sky`, hidden with reduced motion).

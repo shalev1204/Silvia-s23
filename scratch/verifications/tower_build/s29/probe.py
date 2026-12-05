@@ -75,7 +75,10 @@ def play(p, tag, vw, vh, touch):
     for _ in range(30):
         if not js("window.__colddome.cine()"): break
         w.wait(400)
-    check(not js("window.__colddome.cine()") and not js("document.getElementById('colddome3d-howto').hidden"), "after the film, the How to play")
+    # (deep pass, 4 Dec: the How to play waits behind its button; the ghost hand teaches on the scene)
+    check(not js("window.__colddome.cine()") and js("document.getElementById('colddome3d-howto').hidden"), "after the film the room is hers at once: no pages in the way")
+    js("document.getElementById('btn-colddome-howto').click()"); w.wait(300)
+    check(not js("document.getElementById('colddome3d-howto').hidden"), "the How to play opens from its button")
     for i in range(4):
         w.wait(250); w.shot("howto_%d" % (i + 1))
         pg.click("#btn-colddome-howto-next")
@@ -125,17 +128,36 @@ def play(p, tag, vw, vh, touch):
             w.wait(250)
         if S()["slitDone"]: break
     check(S()["slitDone"] and S()["slit"] == 0, "held on the north, the dome settles and Polaris stands in the slit", S()["slit"])
-    w.wait(900); w.shot("dome_polaris")
+    w.wait(900); w.shot("dome_polaris"); w.wait(1400); w.shot("dome_thread")
     check(Wd()["thread"] > 0.8 and "Polaris" in js("document.getElementById('colddome-dome-feedback').textContent"), "a thread of light comes down to Mirror I", Wd()["thread"])
 
     # ---- Part II · the mirrors
-    w.wait(3600)
-    check(Wd()["phase"] == "room" and S()["order"] == ["I"] and S()["end"]["type"] == "wall", "the camera rises over the room; Mirror I has the light and throws it back on the wall", S()["chain"])
+    for _ in range(40):
+        if Wd()["phase"] == "room": break
+        w.wait(300)
+    w.wait(900)
+    check(Wd()["phase"] == "room" and S()["order"] == ["I"] and S()["end"]["type"] == "frost" and S()["frost"]["I"] == 1, "the camera rises over the room; Mirror I has the light, and the rime on its glass holds it", S()["chain"])
     w.shot("room_first_light")
     seen = False
-    for _ in range(14):
+    for _ in range(90):                                   # (shown three times, then once more every quarter of a minute: a slow machine may be between two showings)
         w.wait(400)
-        if S()["hand"]:
+        if S()["hand"] and S()["handSays"] == "Touch the glass":
+            seen = True; break
+    check(seen, "a ghost hand shows the touch on the frosted glass of Mirror I")
+    w.shot("frost_ghost_hand")
+    c = js("window.__colddome.mirrorAt('I')")
+    if touch: hand.click(c[0], c[1])
+    else: pg.mouse.click(c[0], c[1])
+    w.wait(250); w.shot("frost_melting")
+    for _ in range(20):
+        if S()["frost"]["I"] == 0: break
+        w.wait(150)
+    w.wait(500)
+    check(S()["frost"]["I"] == 0 and S()["end"]["type"] == "wall", "one touch clears the rime, and Mirror I throws the light back on the wall", S()["chain"])
+    seen = False
+    for _ in range(90):
+        w.wait(400)
+        if S()["hand"] and S()["handSays"] == "Turn the mirror":
             seen = True; break
     check(seen, "a ghost hand shows the turn of Mirror I")
     w.wait(1300); w.shot("mirror_ghost_hand")
@@ -177,7 +199,16 @@ def play(p, tag, vw, vh, touch):
     turn("I", js("window.__colddome.detents('I').filter(x => x.to === 'III')[0].deg"))
     w.wait(700)
     s = S()
-    check(s["order"] == ["I", "III"] and s["end"]["type"] == "cracked" and "dull star" in js("document.getElementById('colddome-light-feedback').textContent"), "sent to Mirror III, the light dies in the broken glass", s["chain"])
+    check(s["order"] == ["I", "III"] and s["end"]["type"] == "frost", "sent to Mirror III, the light is held in its rime", s["chain"])
+    c = js("window.__colddome.mirrorAt('III')")
+    if touch: hand.click(c[0], c[1])
+    else: pg.mouse.click(c[0], c[1])
+    for _ in range(20):
+        if S()["frost"]["III"] == 0: break
+        w.wait(150)
+    w.wait(900)
+    s = S()
+    check(s["order"] == ["I", "III"] and s["end"]["type"] == "cracked" and "dull star" in js("document.getElementById('colddome-light-feedback').textContent"), "her hand clears it: the glass is broken, and the light dies there", s["chain"])
     check(js("localStorage.getItem('order_hint_s29-light_fails')") == "1", "and that is one miss")
     w.shot("mirror_III_dead")
 
@@ -193,11 +224,16 @@ def play(p, tag, vw, vh, touch):
     check(Wd()["lit"] == ["I", "IV", "V", "VII"], "the four mirrors that hold the light glow", Wd()["lit"])
 
     # the view from above, and a mirror turned in it
-    pg.click("#btn-colddome-plan"); w.wait(1900)
+    pg.click("#btn-colddome-plan")
+    for _ in range(30):                                   # (the eye glides up: wait until it is there, however slow the machine)
+        w.wait(300)
+        if Wd()["cam"][1] > 89: break
+    w.wait(900)
     check(S()["plan"] and Wd()["cam"][1] > 88, "Look from above lays the room out as the page draws it", Wd()["cam"])
     w.shot("plan_view")
     turn("II", 100)
-    check(abs(norm180(S()["aims"]["II"] - 100)) < 1.5, "a mirror turns under the hand in the view from above too", S()["aims"]["II"])
+    # (same pixel sizes as above: from above, on the phone, the probe's circle is about 30 px from the axis, so a pixel is nearly two degrees)
+    check(abs(norm180(S()["aims"]["II"] - 100)) < (3.0 if touch else 1.5), "a mirror turns under the hand in the view from above too", S()["aims"]["II"])
     pg.click("#btn-colddome-plan"); w.wait(1700)
 
     # the other trap: Mirror VI sees the shelf, but the glass does not look at it
@@ -230,7 +266,10 @@ def play(p, tag, vw, vh, touch):
             w.shot("lamp_left_burning"); js("document.getElementById('ir-btn-continue').click()")
         w.wait(700)
     check(S()["lamp"], "the lamp is lit on the floor by the pier", S()["lamp"])
-    w.wait(2400); w.shot("beam_with_lamp")
+    for _ in range(30):
+        if Wd()["lampK"] > 0.8: break
+        w.wait(300)
+    w.shot("beam_with_lamp")
     check(Wd()["lampK"] > 0.8, "and the dust shows the whole beam", Wd()["lampK"])
 
     # the last glass: Mirror V, into the burning-glass, and held there
@@ -292,8 +331,7 @@ def keys(p):
         d = js("window.__colddome.data")
         js("window.PEAK_OPENERS[49]()"); w.wait(1500)
         if rm:
-            check(not js("window.__colddome.cine()") and not js("document.getElementById('colddome3d-howto').hidden"), "with reduced motion there is no film: the How to play comes at once")
-            pg.keyboard.press("Escape"); w.wait(300)
+            check(not js("window.__colddome.cine()") and js("document.getElementById('colddome3d-howto').hidden"), "with reduced motion there is no film and no pages: the room at once")
         else:
             check(js("window.__colddome.cine()"), "the film runs"); pg.keyboard.press("Escape"); w.wait(600)
         check(js("document.activeElement && document.activeElement.id") == "colddome3d-stage", "the scene has the focus", js("document.activeElement && document.activeElement.id"))
@@ -384,7 +422,7 @@ def flat(p):
     w.close()
 
 
-H.serve(PORT, ["s29"])
+H.serve(PORT, [])   # the room is in web/index.html since 30 Nov: nothing to patch in
 with sync_playwright() as p:
     if WHICH in ("mac", "all"): play(p, "mac", 1440, 900, False)
     if WHICH in ("phone", "all"): play(p, "phone", 390, 844, True)

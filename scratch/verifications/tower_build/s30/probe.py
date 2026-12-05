@@ -7,7 +7,7 @@ import json, math, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from playwright.sync_api import sync_playwright
 import harness as H
-PORT = 8930
+PORT = 8971
 OUT = "/private/tmp/claude-501/-Users-carlespujol-Documents-Silvia-s23/efb8bae7-a97c-455b-9d6f-70df6684c840/scratchpad/tower/s30"
 WHAT = [a for a in sys.argv[1:]] or ["film", "mac", "phone", "reduced"]
 SKIP = {"order_peak_watch_skipped_50": "true"}
@@ -132,16 +132,21 @@ def part_film(p):
     w.open(); w.wait(1500)
     w.js("window.PEAK_OPENERS[50]()"); w.wait(5200)
     check(w.js("window.__burntchart.cine()") and r.st()["film"] == "open", "the opening film plays")
-    w.shot("film_1_room"); w.wait(5200); w.shot("film_2_hands"); hands = r.world()["hands"]; w.wait(3800); w.shot("film_2b_aurelia"); hands2 = r.world()["hands"]
-    w.wait(4200); w.shot("film_3_pieces"); w.wait(2600); w.shot("film_3b_pieces")
+    # deep pass (4 Dec): the film is shorter (dome 5 s, case 4.4 s, pieces 4.4 s); the hands are watched as the shots pass
+    w.shot("film_1_dome"); hands = [False] * 3; hands2 = [False] * 3
+    for k in range(60):
+        h = r.world()["hands"]; hands = [a or b for a, b in zip(hands, h[:2] + [False])]; hands2[2] = hands2[2] or h[2]
+        if k in (8, 20, 32): w.shot("film_%d" % k)
+        if not w.js("window.__burntchart.cine()"): break
+        w.wait(250)
     check(hands[0] and hands[1] and hands2[2], "Hermes's two hands on the case, then Aurelia's on the cap", str(hands) + str(hands2))
-    w.wait(4200)
-    check(not w.js("window.__burntchart.cine()") and not w.js("document.getElementById('burntchart3d-howto').hidden"), "after the film, How to play opens by itself")
-    for i in range(4):
-        w.shot("howto_%d" % (i + 1)); w.page.click("#btn-burntchart-howto-next"); w.wait(350)
-    check(w.js("document.getElementById('burntchart3d-howto').hidden") and w.js("localStorage.getItem('order_burnt_chart_howto')") == "seen", "four pages, then Begin")
-    w.wait(2600); w.js("window.__burntchart.frames(3)")
+    check(not w.js("window.__burntchart.cine()") and w.js("document.getElementById('burntchart3d-howto').hidden"), "after the film no page of instructions opens by itself (deep pass)")
+    w.wait(2400); w.js("window.__burntchart.frames(3)")
     check(r.world()["hand"], "the ghost hand shows the gesture once she is at the table"); w.shot("ghost_hand")
+    w.page.click("#btn-burntchart-howto"); w.wait(300)
+    for i in range(3):
+        w.shot("howto_%d" % (i + 1)); w.page.click("#btn-burntchart-howto-next"); w.wait(350)
+    check(w.js("document.getElementById('burntchart3d-howto').hidden") and w.js("localStorage.getItem('order_burnt_chart_howto')") == "seen", "How to play behind its button: three pages, then Begin")
     print("  errors:", errors_of(w)); check(not errors_of(w), "no page or console errors (film)", errors_of(w))
     w.close()
 
@@ -183,7 +188,7 @@ def part_mac(p):
     check(not r.pcs()["vega"]["placed"], "turning it on the wrong stud never lights it")
     # the right stud, the wrong turn: dark too, and not counted; then turned true by its burnt edge
     check(r.hole_to("vega", "Vega"), "Vega slid on to its own stud")
-    check(r.st()["wrongRests"] == 1 and "stays dark" in r.text("burntchart-feedback") and r.studs()["Vega"]["lit"] < 0.1, "its own stud at the wrong turn: dark, and not counted")
+    check(r.st()["wrongRests"] == 1 and ("stays dark" in r.text("burntchart-feedback") or "Warm" in r.text("burntchart-feedback")) and r.studs()["Vega"]["lit"] < 0.1, "its own stud at the wrong turn: no ray yet (dark, or warm within fifty degrees), and not counted")
     placed, held = r.rim_true("vega", "Vega")
     check(placed and not held, "dragged round by its burnt edge it turns on the stud and settles under the hand", r.pcs()["vega"])
     w.wait(200); w.shot("06_vega_ray")
@@ -229,8 +234,9 @@ def part_mac(p):
     w.wait(1800)
     s = r.st()
     check(s["done"] and w.js("localStorage.getItem('order_burnt_chart_completed')") == "true" and w.js("window.__burntchart.cine()"), "the chart is whole, and the closing film begins", s)
-    w.shot("15_close_1_figures"); w.wait(5200); w.shot("16_close_2_margin_start"); w.wait(4200); w.shot("17_close_2_margin"); wd2 = r.world()
-    w.wait(4800); w.shot("18_close_3_hands"); wd3 = r.world()
+    # deep pass: table 3.4 s, up into the dome 7.8 s, the margin 6.2 s, the hands 5 s
+    w.shot("15_close_1_table"); w.wait(7200); w.shot("16_close_2_dome"); w.wait(7000); w.shot("17_close_3_margin"); wd2 = r.world()
+    w.wait(4600); w.shot("18_close_4_hands"); wd3 = r.world()
     check(wd2["drawK"] == 1 and wd2["markK"] > 0.9 and wd2["marginK"] > 0.5 and wd3["hands"][0] and wd3["hands"][1] and not wd3["hands"][2], "figures drawn, the mark on the year, her line written, his two hands on the rim", str(wd2)[:120] + str(wd3["hands"]))
     for _ in range(40):
         if w.js("window.__burntchart.rewardOpen()"): break
@@ -315,8 +321,8 @@ def part_reduced(p):
     w = H.walk(p, OUT + "/reduced", H.peak_state("s29", extra=SKIP), PORT, 1440, 900); r = Room(w)
     w.page.emulate_media(reduced_motion="reduce")
     w.open(); w.wait(1500); r.open()
-    check(not w.js("window.__burntchart.cine()") and not w.js("document.getElementById('burntchart3d-howto').hidden"), "no opening film: How to play at once")
-    w.page.click("#btn-burntchart-howto-skip"); w.wait(600); w.js("window.__burntchart.frames(2)"); w.shot("01_open")
+    check(not w.js("window.__burntchart.cine()") and w.js("document.getElementById('burntchart3d-howto').hidden"), "no opening film, and no page of instructions by itself (deep pass)")
+    w.wait(600); w.js("window.__burntchart.frames(2)"); w.shot("01_open")
     for pid in ("polaris", "vega", "deneb", "altair", "arcturus", "aldebaran", "plough", "cass"):
         w.js("window.__burntchart.lay('%s')" % pid); w.wait(200)
     w.wait(1200)
@@ -331,12 +337,19 @@ def part_reduced(p):
     w.close()
 
 
-H.serve(PORT, ["s30"])
-with sync_playwright() as p:
-    if "film" in WHAT: part_film(p)
-    if "mac" in WHAT: part_mac(p)
-    if "phone" in WHAT: part_phone(p)
-    if "reduced" in WHAT: part_reduced(p)
-bad = [w for ok, w in results if not ok]
-print("\n%d checks, %d failed" % (len(results), len(bad)))
-for b in bad: print("  FAILED:", b)
+def main():
+    # the room is in web/index.html since 30 Nov: serve the Hub as it is (putting the modal in twice would double every id)
+    integrated = 'id="modal-burnt-chart"' in open(os.path.join(H._S.WEB, "index.html"), encoding="utf-8").read()
+    H.serve(PORT, [] if integrated else ["s30"])
+    with sync_playwright() as p:
+        if "film" in WHAT: part_film(p)
+        if "mac" in WHAT: part_mac(p)
+        if "phone" in WHAT: part_phone(p)
+        if "reduced" in WHAT: part_reduced(p)
+    bad = [w for ok, w in results if not ok]
+    print("\n%d checks, %d failed" % (len(results), len(bad)))
+    for b in bad: print("  FAILED:", b)
+
+
+if __name__ == "__main__":
+    main()

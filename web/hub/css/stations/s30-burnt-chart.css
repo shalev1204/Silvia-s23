@@ -63,11 +63,36 @@
 /* the panel: Hermes's table of the six stars (always whole, always the same), the eight pieces counted, the second way to play */
 #modal-burnt-chart .burntchart-table { padding: 10px 12px 8px; border: 1px solid rgba(176, 141, 60, 0.42); border-radius: 12px; background: rgba(12, 22, 46, 0.6); }
 #modal-burnt-chart .burntchart-table-title { font-family: 'Cinzel', serif; font-size: 0.86rem; color: #f6dc9a; letter-spacing: 0.03em; margin-bottom: 6px; }
-#modal-burnt-chart .burntchart-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-#modal-burnt-chart .burntchart-lines li { font-family: 'EB Garamond', Georgia, serif; font-size: 0.98rem; line-height: 1.3; color: #e6ecf8; padding-left: 14px; position: relative; }
-#modal-burnt-chart .burntchart-lines li::before { content: '✦'; position: absolute; left: 0; top: 0.1em; font-size: 0.6rem; color: #c9a24a; }
+/* (deep pass) the six lines live in Notes now, each beside the small drawing of its figure, in the ink of the chart on a coin of vellum */
+#modal-burnt-chart .burntchart-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#modal-burnt-chart .burntchart-lines li { font-family: 'EB Garamond', Georgia, serif; font-size: 0.98rem; line-height: 1.3; color: #e6ecf8; position: relative; min-height: 52px; padding: 4px 0 4px 64px; display: block; }
+#modal-burnt-chart .burntchart-fig { width: 52px; height: 52px; border-radius: 50%; flex: 0 0 auto; background: radial-gradient(circle at 42% 38%, #f0deb0, #d9bf88 70%, #b89860); box-shadow: 0 0 0 1px #5a431c, 0 0 0 3px rgba(176, 141, 60, 0.35), 0 3px 8px rgba(0, 0, 0, 0.5); }
+#modal-burnt-chart .burntchart-lines li > .burntchart-fig { position: absolute; left: 0; top: 2px; }
+#modal-burnt-chart .burntchart-fig polyline { fill: none; stroke: rgba(66, 36, 14, 0.72); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+#modal-burnt-chart .burntchart-fig circle { fill: rgba(66, 36, 14, 0.95); }
+#modal-burnt-chart .burntchart-fig circle.is-great { fill: #2a1404; stroke: #fff3c4; stroke-width: 1.1; }
+#modal-burnt-chart .burntchart-fig circle.is-red { fill: #86240f; }
 #modal-burnt-chart .burntchart-lines b { color: #fde68a; font-weight: 600; }
-#modal-burnt-chart .burntchart-rule { margin: 8px 0 0; padding-top: 7px; border-top: 1px solid rgba(176, 141, 60, 0.25); font-family: 'EB Garamond', Georgia, serif; font-size: 0.92rem; line-height: 1.35; font-style: italic; color: rgba(214, 226, 246, 0.86); }
+#modal-burnt-chart .burntchart-rule { margin: 10px 0 0; padding-top: 9px; border-top: 1px solid rgba(176, 141, 60, 0.25); font-family: 'EB Garamond', Georgia, serif; font-size: 0.92rem; line-height: 1.35; font-style: italic; color: rgba(214, 226, 246, 0.86); }
+#modal-burnt-chart .burntchart-figs { display: flex; gap: 10px; margin: 0 0 8px; }
+#modal-burnt-chart .burntchart-stars > summary { color: #f6dc9a; }
+
+/* the one carved word: the name of the star whose piece has just come to lie true, rising from its light */
+#modal-burnt-chart .burntchart-word {
+  position: absolute; left: 50%; top: 20%; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; z-index: 4;
+  font-family: 'Cinzel', serif; font-weight: 700; font-size: clamp(1.25rem, 2.6vw, 2.1rem); letter-spacing: 0.3em; margin-right: -0.3em; text-transform: uppercase;
+  color: #fff3c4; text-shadow: 0 0 14px rgba(255, 214, 130, 0.95), 0 0 34px rgba(255, 170, 70, 0.6), 0 2px 3px rgba(20, 10, 0, 0.9); opacity: 0;
+}
+#modal-burnt-chart .burntchart-word.is-on { animation: burntchart-word 2.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes burntchart-word {
+  0% { opacity: 0; letter-spacing: 0.02em; transform: translate(-50%, -60%) scale(0.86); filter: blur(3px); }
+  16% { opacity: 1; filter: blur(0); }
+  70% { opacity: 1; letter-spacing: 0.3em; transform: translate(-50%, -118%) scale(1); }
+  100% { opacity: 0; letter-spacing: 0.36em; transform: translate(-50%, -150%) scale(1.02); }
+}
+/* looking up at the dome again, once the chart is whole; the picture of the case in How to play */
+#modal-burnt-chart .burntchart-sky { width: 100%; min-height: 44px; margin-top: 8px; color: #fde68a; border-color: rgba(253, 230, 138, 0.5); background: rgba(18, 30, 60, 0.7); }
+#modal-burnt-chart .burntchart-howto-art { display: block; width: min(46%, 200px); height: auto; margin: 2px auto 6px; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6)); }
 #modal-burnt-chart .burntchart-count { display: flex; gap: 7px; justify-content: center; margin: 10px 0 2px; }
 #modal-burnt-chart .burntchart-count i { width: 13px; height: 13px; border-radius: 50%; border: 1px solid rgba(176, 141, 60, 0.6); background: rgba(8, 12, 24, 0.7); transition: background 0.5s ease, box-shadow 0.5s ease; }
 #modal-burnt-chart .burntchart-count i.is-on { background: #fde68a; box-shadow: 0 0 8px rgba(253, 230, 138, 0.8); }
@@ -99,5 +124,6 @@
 @media (prefers-reduced-motion: reduce) {
   #modal-burnt-chart .burntchart-loupe { animation: none; }
   #modal-burnt-chart .burntchart-count i { transition: none; }
+  #modal-burnt-chart .burntchart-word.is-on { animation: none; opacity: 1; transform: translate(-50%, -118%); }
   .burntchart-reward .burntchart-rw-star, .burntchart-reward .burntchart-rw-line { animation: none; opacity: 1; stroke-dashoffset: 0; }
 }

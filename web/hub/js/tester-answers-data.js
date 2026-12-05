@@ -965,7 +965,7 @@
    {
     "part": "Part II · Middle ring (the Stage Tower)",
     "answer": "354 degrees. First seat the Meridian Dial in the middle ring (or Hermes's own).",
-    "how": "Button 'Set something in the seat of the middle ring', then pick Middle ring (key 2) and turn: it starts at 118 (needs +236 or -124). Buttons 1 or 5 degrees, arrows, Shift = 5."
+    "how": "Button 'Fill the seat of the middle ring', then pick Middle ring (key 2) and turn: it starts at 118 (needs +236 or -124). Buttons 1 or 5 degrees, arrows, Shift = 5."
    },
    {
     "part": "Part II · Outer ring (the Sandstone Sanctuary)",

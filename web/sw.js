@@ -7,7 +7,7 @@
 // - The cloud save (Supabase) and anything else outside the site are never touched.
 'use strict';
 // <offline-list> written by scripts/web/offline_list.py; do not edit by hand
-var VERSION = '7b0eb22fa108';  // 442 files, 83.2 MB
+var VERSION = '8478f6c3c00e';  // 444 files, 83.7 MB
 var PRECACHE = [
   "./",
   "./assets/audio/peaks/sfx/astrolabe_lift.mp3",
@@ -225,6 +225,8 @@ var PRECACHE = [
   "./assets/maps/grand_desert_map_spread1.webp",
   "./assets/maps/grand_desert_map_spread2.webp",
   "./assets/peaks/dome_inside.webp",
+  "./assets/peaks/frost_glass.webp",
+  "./assets/peaks/iris_blade.webp",
   "./assets/radio_station_bg.jpg",
   "./assets/silvia_navigator_avatar.jpg",
   "./assets/stage/aurelia_note.webp",

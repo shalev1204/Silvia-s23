@@ -1,39 +1,34 @@
     /* The frame of Tower I, the return (hub/js/tower-frame.js): a brass iris that opens over frosted glass. */
-    @property --ti-open { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
-    @property --ti-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
     @property --ti-clear { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
 
     .chasm-modal-backdrop .chasm3d-window > .tower-iris,
     #peaks-map-canvas-wrap > .tower-iris { position: absolute !important; inset: 0; z-index: 80 !important; pointer-events: none; overflow: hidden; border-radius: inherit; }
 
-    /* the glass, white with frost, clearing from the middle as if breathed on */
+    /* the glass, white with frost (the photograph assets/peaks/frost_glass.webp), clearing from the middle as if breathed on */
     .ti-frost { position: absolute; inset: 0;
       background:
-        radial-gradient(ellipse at 22% 18%, rgba(255, 255, 255, 0.55), transparent 42%),
-        radial-gradient(ellipse at 78% 80%, rgba(255, 255, 255, 0.45), transparent 46%),
-        repeating-linear-gradient(63deg, rgba(255, 255, 255, 0.10) 0 2px, transparent 2px 9px),
-        repeating-linear-gradient(-28deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 7px),
-        linear-gradient(160deg, rgba(196, 216, 245, 0.92), rgba(120, 150, 200, 0.88) 55%, rgba(70, 96, 150, 0.9));
+        radial-gradient(ellipse at 22% 18%, rgba(255, 255, 255, 0.5), transparent 42%),
+        radial-gradient(ellipse at 78% 80%, rgba(255, 255, 255, 0.4), transparent 46%),
+        linear-gradient(160deg, rgba(214, 228, 250, 0.58), rgba(150, 176, 222, 0.5) 55%, rgba(84, 110, 164, 0.55)),
+        url('../../assets/peaks/frost_glass.webp') center / cover no-repeat,
+        #6f8fc4;
       -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
       -webkit-mask: radial-gradient(ellipse at 50% 54%, transparent var(--ti-clear), #000 calc(var(--ti-clear) + 22%));
       mask: radial-gradient(ellipse at 50% 54%, transparent var(--ti-clear), #000 calc(var(--ti-clear) + 22%));
       animation: ti-clear 1.7s 1.25s cubic-bezier(0.3, 0, 0.2, 1) forwards; }
+    .tower-iris.is-held .ti-frost { animation: none; }
 
-    /* the twelve leaves of the shutter */
-    .ti-blades { position: absolute; left: 50%; top: 50%; width: 260%; aspect-ratio: 1; transform: translate(-50%, -50%);
-      background: repeating-conic-gradient(from var(--ti-turn), #3a2a10 0deg, #8a6a26 1.2deg, #d4b05a 9deg, #a17f33 20deg, #6b5020 28.8deg, #2c1f0a 30deg);
-      -webkit-mask: radial-gradient(circle closest-side, transparent var(--ti-open), #000 calc(var(--ti-open) + 0.35%));
-      mask: radial-gradient(circle closest-side, transparent var(--ti-open), #000 calc(var(--ti-open) + 0.35%));
+    /* the dark brass disc behind the leaves: it closes whatever they leave open, and its hole follows their inner edge (tower-frame.js, pose) */
+    .ti-blades { position: absolute; inset: 0;
+      background: repeating-conic-gradient(from calc(var(--ti-phi, 0deg) * 0.7) at 50% 50%, #241807 0deg, #5a431a 1.2deg, #8f6f2c 9deg, #6f5524 20deg, #47340f 28.8deg, #1c1305 30deg);
+      -webkit-mask: radial-gradient(circle at 50% 50%, transparent var(--ti-hole, 0px), #000 calc(var(--ti-hole, 0px) + 1.5px));
+      mask: radial-gradient(circle at 50% 50%, transparent var(--ti-hole, 0px), #000 calc(var(--ti-hole, 0px) + 1.5px));
       box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.6); }
-    .tower-iris.is-first .ti-blades { animation: ti-open 1.5s 0.75s cubic-bezier(0.62, 0, 0.18, 1) forwards; }
-    .tower-iris.is-quick .ti-blades { animation: ti-open 0.8s 0.1s cubic-bezier(0.62, 0, 0.18, 1) forwards; }
-    /* the bright lip of the opening */
-    .ti-ring { position: absolute; left: 50%; top: 50%; width: 260%; aspect-ratio: 1; transform: translate(-50%, -50%);
-      background: radial-gradient(circle closest-side, transparent calc(var(--ti-open) - 0.5%), rgba(255, 232, 170, 0.9) var(--ti-open), transparent calc(var(--ti-open) + 0.9%)); }
-    .tower-iris.is-first .ti-ring { animation: ti-open 1.5s 0.75s cubic-bezier(0.62, 0, 0.18, 1) forwards; }
-    .tower-iris.is-quick .ti-ring { animation: ti-open 0.8s 0.1s cubic-bezier(0.62, 0, 0.18, 1) forwards; }
-
-    @keyframes ti-open { to { --ti-open: 100%; --ti-turn: 46deg; } }
+    /* the twelve leaves of the shutter, each on its rivet outside the frame */
+    .ti-leaves { position: absolute; inset: 0; }
+    .ti-leaves i { position: absolute; aspect-ratio: 1; background: url('../../assets/peaks/iris_blade.webp') center / 100% 100% no-repeat;
+      transform-origin: 19.4% 57%; transform: rotate(calc(var(--a) - var(--ti-phi, 0deg))); will-change: transform; }
+    .ti-leaves i:nth-child(odd) { filter: brightness(0.86); }
     @keyframes ti-clear { to { --ti-clear: 120%; } }
 
     /* the dome call on a reward */

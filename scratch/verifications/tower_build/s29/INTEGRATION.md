@@ -258,3 +258,26 @@ Lines of dialogue that are not on the printed page (word for word, as in the JS)
    that way) over the still preview, but shows no live plan: if you want a drawn plan there, the reward's SVG (`rewardMap`) is the place to start.
 9. **Touch:** probed with CDP touch events at 390 × 844, one finger. No pinch zoom (the wheel zooms on a Mac); two fingers do nothing.
 10. **`group: 'peaks'`** in `EclipseHints.define` and in the Ask Hermes entries: I assumed the name of the chapter's group.
+
+## 11. Deep pass of 4 Dec 2026 (less text, more game) — what changed, for the lead
+
+- **Art asked of the server by this room (add to the offline list):** `assets/peaks/dome_inside.webp` (the dome's inner skin) and
+  `assets/peaks/frost_glass.webp` (rime on the mirrors and on the glass eye of the crown). Both are asked once, when the room is first
+  built; without them the room falls back to the painted dome and a painted rime.
+- **The How to play no longer opens by itself.** `order_cold_dome_howto` is written only when she opens it from its button.
+- **Rime on the mirrors.** Every mirror she has not yet turned is white with frost (derived from `order_cold_dome_mirrors`: a face that
+  still equals its starting face; no new storage key). A frosted glass holds the light (`end.type === 'frost'`) until she touches it
+  (a press, any turn with keys or panel; `__colddome.wipe(name, true)`, `setMirror` and `aimAt` clear it at once).
+- **The slit of the dome now ends at the brass ring of the crown** (as in the photograph), so the dome camera of Part I stands just
+  south of the pier and looks up at 44°; the telescope is parked level to the west.
+- **New hooks:** `state()` adds `frost`, `near`, `handSays`, `howtoSeen`, `notches`, `note`, `homeT`; `world()` adds `photo`, `rime`,
+  `rimePhoto`, `near`, `hemi`, `caseLight`, `threadDust`, `star`, `starShows`; `frost()`, `wipe(name, atOnce)`, `peekDome(deg)`.
+- **`modal.html` in this folder is the copy of 30 Nov**; the live block is in `web/index.html` (task lines and How to play shortened).
+- **New or changed lines (for the Operator's eye):** Hermes “Turn the dome for me, Silvia. It is heavy, and it will not be hurried.” ·
+  “There she is.” (on the scene) / “There she is. Polaris. Her thread is on Mirror I: carry it across the room, Silvia.” ·
+  “Rime on every glass. Warm it with your hand, Silvia, and it will clear.” · “Mirror III. They put a hammer through it. I ground that
+  glass myself.” · “On the side of the tube, Silvia. The glass was set to look at one stand only.” · “It is in the glass. Hold it,
+  Silvia. Do not breathe.” · “Fifty-five years, and it ticked like a watch. Aurelia has her chart case in both hands.” · “We keep the
+  watch by the east brazier, the case between us. The lamp on the stair has not moved.” · the walnut and the lapis lines shortened
+  (same facts) · film: “The shelf Aurelia shut in 1971. Inside, dry as the day she left it: the chart case.” / “Up the terrace stair,
+  the lamp still burns. Someone is waiting.” New facts: rime on the glasses; the glass eye of the crown white with frost.
