@@ -23,9 +23,14 @@
         'light_dies', 'brazier_hiss', 'shelf_unlock', 'case_open', 'piece_lift', 'piece_slide', 'piece_set', 'chart_whole', 'ring_turn_loop', 'ring_true',
         'ring_nudged', 'plumb_swing', 'plumb_still', 'pin_set', 'tremor', 'lines_meet', 'astrolabe_lift', 'mask_down', 'bridge_run_loop', 'stone_break',
         'case_throw', 'case_caught', 'knock_bronze', 'dial_click', 'door_opens'];
+      var TUNED_EXACT = /^(call_glass|watch_bell)/;
       function muted() { try { return !!(window.EclipseAmbience && window.EclipseAmbience.state && window.EclipseAmbience.state().muted); } catch (e) { return false; } }
       function audio() {
         if (actx || !touched) return actx;   // a browser lets sound start only after the first touch or key
+        if (window.EclipseAmbience && window.EclipseAmbience.ctx) {
+          actx = window.EclipseAmbience.ctx();
+          if (actx) return actx;
+        }
         var AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
         try { actx = new AC(); bus = actx.createGain(); bus.gain.value = 0.9; bus.connect(actx.destination); } catch (e) { actx = null; }
@@ -45,12 +50,18 @@
         var c = audio(), buf = buffers['sfx/' + name];
         if (!c) return false;
         if (!buf) { load('sfx/' + name); return false; }
+        if (window.EclipseAmbience && window.EclipseAmbience.playBuffer) {
+          return window.EclipseAmbience.playBuffer(buf, {
+            volume: o.volume, rate: o.rate, delay: o.delay, pan: o.pan, reverb: o.reverb,
+            loop: !!o.loop, exact: !!(o.exact || o.loop || TUNED_EXACT.test(name))
+          });
+        }
         if (c.state !== 'running') { try { c.resume(); } catch (e) {} if (c.state !== 'running') return false; }
         try {
           var src = c.createBufferSource(), g = c.createGain();
           src.buffer = buf; src.playbackRate.value = o.rate || 1; src.loop = !!o.loop;
           g.gain.value = o.volume == null ? 0.8 : o.volume;
-          src.connect(g); g.connect(bus); src.start(c.currentTime + (o.delay || 0));
+          src.connect(g); g.connect(bus || c.destination); src.start(c.currentTime + (o.delay || 0));
           return o.loop ? { stop: function () { try { src.stop(); } catch (e) {} } } : true;
         } catch (e) { return false; }
       }

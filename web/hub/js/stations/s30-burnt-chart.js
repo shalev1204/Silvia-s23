@@ -493,6 +493,7 @@
         feedback(PIECES[p.i].said, 'ok', true);
         carve(PIECES[p.i].word);
         sceneSettle(p);
+        if (placedCount() === 4) try { window.EclipseRadio && window.EclipseRadio.beat('s30-half', { who: 'Aurelia', text: 'Four charred scraps joined true — I can trace my own ink curving toward Tower II.' }); } catch (e) {}
         if (selected === p.i) pickNext(1, true);
         const n = placedCount();
         if (n === 8) { complete(); return; }
@@ -762,16 +763,29 @@
         const tableLight = new T.PointLight(0xffe0ac, 1.25, 4.2, 1.5); tableLight.position.set(0, 0.5, 0); scene.add(tableLight);
         const underLight = new T.PointLight(0xffb060, 0.6, 2.4, 1.6); underLight.position.set(0, -0.55, 0.5); scene.add(underLight);
 
-        // ---- The light table: a round top of dark walnut on a brass drum, a pale glass let into it, a bezel engraved with the year ----
-        const brass = paint({ color: 0x9a7636, emissive: 0x1c1204 }, 0xffe0a0, 0.35);
-        const brassDark = paint({ color: 0x4a3818, emissive: 0x0a0602 }, 0xffd890, 0.3);
-        const wood = paint({ map: SC.tex.wood(0x3a2616, 30), color: 0x6c4c32 }, 0x8098d0, 0.08);
+        // ---- The light table: lacquered walnut top, machined antique brass rim & bezel, riveted skirt ----
+        const brassKit = SC.tex.metal('brass', 30);
+        const bronzeKit = SC.tex.metal('bronze', 30);
+        const ironKit = SC.tex.metal('iron', 30);
+        const leatherTex = SC.tex.leather(0x4a2c16, 30);
+        const masonryKit = SC.tex.masonry(30, 8, 5);
+        const floorKit = SC.tex.masonry(31, 7, 7);
+        const rep = (t, rx, ry) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return t; };
+
+        const brass = paint({ map: rep(brassKit.map.clone(), 2, 2), color: 0xd0a654, metalness: 0.88, roughness: 0.26, emissive: 0x1c1204 }, 0xffe0a0, 0.28);
+        const brassDark = paint({ map: rep(bronzeKit.map.clone(), 2, 2), color: 0x826232, metalness: 0.84, roughness: 0.34, emissive: 0x0a0602 }, 0xffd890, 0.24);
+        const wood = paint({ map: SC.tex.wood(0x3a2416, 30), color: 0x765034, roughness: 0.44, clearcoat: 0.28, clearcoatRoughness: 0.32 }, 0x8098d0, 0.1);
         const top = new T.Mesh(flat(new T.CircleGeometry(TABLE_R * K, 72)), wood); top.position.y = -0.003; scene.add(top);
-        solid(new T.CylinderGeometry(TABLE_R * K, TABLE_R * K - 0.02, 0.07, 72, 1, true), paint({ map: SC.tex.wood(0x2a1a0e, 31), color: 0x5a3e28 }), 0, -0.038, 0);
-        const band = new T.Mesh(new T.TorusGeometry(TABLE_R * K, 0.009, 8, 96), brass); band.rotation.x = Math.PI / 2; band.position.y = -0.004; scene.add(band);
-        solid(new T.CylinderGeometry(0.5, 0.58, 0.72, 32), paint({ map: SC.tex.wood(0x241608, 33), color: 0x4a3220 }), 0, -0.44, 0);
+        solid(new T.CylinderGeometry(TABLE_R * K, TABLE_R * K - 0.02, 0.07, 72, 1, true), paint({ map: SC.tex.wood(0x2a1a0e, 31), color: 0x5c3e26, roughness: 0.56 }), 0, -0.038, 0);
+        const band = new T.Mesh(new T.TorusGeometry(TABLE_R * K, 0.011, 10, 96), brass); band.rotation.x = Math.PI / 2; band.position.y = -0.004; scene.add(band);
+        const subBand = new T.Mesh(new T.TorusGeometry(TABLE_R * K - 0.015, 0.008, 8, 96), brassDark); subBand.rotation.x = Math.PI / 2; subBand.position.y = -0.068; scene.add(subBand);
+        for (let r = 0; r < 16; r++) {
+          const a = r * TAU / 16, rr = (TABLE_R - 0.045) * K;
+          solid(new T.SphereGeometry(0.005, 6, 5), brass, Math.cos(a) * rr, -0.001, Math.sin(a) * rr);
+        }
+        solid(new T.CylinderGeometry(0.5, 0.58, 0.72, 32), paint({ map: SC.tex.wood(0x241608, 33), color: 0x4a3220, roughness: 0.65 }), 0, -0.44, 0);
         solid(new T.CylinderGeometry(0.66, 0.7, 0.08, 32), brassDark, 0, FLOOR + 0.04, 0);
-        for (let n = 0; n < 8; n++) { const a = n * TAU / 8; solid(new T.BoxGeometry(0.02, 0.7, 0.02), brass, Math.cos(a) * 0.53, -0.44, Math.sin(a) * 0.53); }
+        for (let n = 0; n < 8; n++) { const a = n * TAU / 8; solid(new T.BoxGeometry(0.024, 0.7, 0.024), brass, Math.cos(a) * 0.53, -0.44, Math.sin(a) * 0.53); }
         const drumGlow = glow(0xffa850, 0.5); drumGlow.material.depthTest = true; drumGlow.scale.set(0.5, 0.42, 1); drumGlow.position.set(0, -0.5, 0.56); scene.add(drumGlow);
         const ruling = (g, c, u, col, w) => {
           g.strokeStyle = col; g.lineWidth = w;
@@ -814,9 +828,9 @@
           g.strokeStyle = 'rgba(40,24,6,0.7)'; g.lineWidth = 2;
           [GLASS_R + 0.012, BEZEL_R - 0.03].forEach((rad) => { g.beginPath(); g.arc(c, c, rad * u, 0, TAU); g.stroke(); });
         });
-        const bezel = new T.Mesh(flat(new T.RingGeometry((GLASS_R - 0.02) * K, BEZEL_R * K, 96, 1)), paint({ map: bezelTex, color: 0xffffff, emissive: 0x1a1004 }, 0xffe6b0, 0.2));
+        const bezel = new T.Mesh(flat(new T.RingGeometry((GLASS_R - 0.02) * K, BEZEL_R * K, 96, 1)), paint({ map: bezelTex, color: 0xffffff, metalness: 0.76, roughness: 0.34, emissive: 0x1a1004, envMapIntensity: 0.85 }, 0xffe6b0, 0.2));
         bezel.position.y = 0.0015; scene.add(bezel);
-        [[GLASS_R, 0.0035], [BEZEL_R, 0.0045]].forEach(([r, tube]) => { const lip = new T.Mesh(new T.TorusGeometry(r * K, tube, 8, 120), brass); lip.rotation.x = Math.PI / 2; lip.position.y = 0.002; scene.add(lip); });
+        [[GLASS_R, 0.0045], [BEZEL_R, 0.0055]].forEach(([r, tube]) => { const lip = new T.Mesh(new T.TorusGeometry(r * K, tube, 10, 120), brass); lip.rotation.x = Math.PI / 2; lip.position.y = 0.0022; scene.add(lip); });
 
         // the six studs, exactly where the page puts them: low brass heads, dark against the lit glass
         const studGeo = lathe([[0.0148, 0], [0.0148, 0.0006], [0.0128, 0.0012], [0.0104, 0.0024], [0.006, 0.0033], [0.0001, 0.0036]], 20);
@@ -904,15 +918,16 @@
         const margin = new T.Mesh(flat(new T.PlaneGeometry(2 * RV * K, 2 * RV * K)), new T.MeshBasicMaterial({ map: marginTex, transparent: true, depthWrite: false, depthTest: false }));
         margin.position.y = 0.013; margin.renderOrder = 99; scene.add(margin);
 
-        // ---- Round the table: Hermes's lamp, the tin chart case from the shelf, open ----
+        // ---- Round the table: turned brass oil lamp with blown-glass chimney, the open tin chart case & brass divider calipers ----
         const lamp = new T.Group(); lamp.position.set(LAMP[0] * K, 0, LAMP[1] * K); scene.add(lamp);
-        solid(lathe([[0.0001, 0], [0.058, 0], [0.062, 0.012], [0.03, 0.03], [0.022, 0.06], [0.04, 0.085], [0.036, 0.1], [0.0001, 0.1]], 20), brass, 0, 0, 0, lamp);
-        solid(new T.CylinderGeometry(0.026, 0.034, 0.15, 16, 1, true), new T.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.14, depthWrite: false, side: T.DoubleSide }), 0, 0.175, 0, lamp);
+        solid(lathe([[0.0001, 0], [0.06, 0], [0.064, 0.012], [0.052, 0.02], [0.028, 0.036], [0.022, 0.062], [0.044, 0.088], [0.04, 0.104], [0.028, 0.112], [0.0001, 0.112]], 28), brass, 0, 0, 0, lamp);
+        solid(new T.TorusGeometry(0.038, 0.005, 8, 24), brassDark, 0, 0.095, 0, lamp).rotation.x = Math.PI / 2;
+        solid(new T.CylinderGeometry(0.006, 0.006, 0.026, 8), brass, 0.038, 0.096, 0, lamp).rotation.z = Math.PI / 2;
+        const chimneyMat = new T.MeshPhysicalMaterial({ color: 0xffecd0, roughness: 0.07, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.34, depthWrite: false, side: T.DoubleSide, envMapIntensity: 1.8 });
+        solid(lathe([[0.026, 0.104], [0.038, 0.145], [0.029, 0.21], [0.024, 0.27]], 24), chimneyMat, 0, 0, 0, lamp);
         const flame = glow(0xffc070, 0.95); flame.material.depthTest = true; flame.scale.set(0.05, 0.08, 1); flame.position.y = 0.15; lamp.add(flame);
         const flameHalo = glow(0xff9a40, 0.2); flameHalo.material.depthTest = true; flameHalo.scale.set(0.32, 0.32, 1); flameHalo.position.y = 0.15; lamp.add(flameHalo);
-        const lampLight = new T.PointLight(0xffb468, 1.0, 2.6, 1.6); lampLight.position.set(LAMP[0] * K, 0.2, LAMP[1] * K); scene.add(lampLight);
-        // the case as Antigravity photographed it (assets/items/item_chart_case.png): dull tin gone warm with age, scorched along
-        // one side, capped with brass at both ends, on a strap of cracked leather
+        const lampLight = new T.PointLight(0xffb468, 1.05, 2.8, 1.6); lampLight.position.set(LAMP[0] * K, 0.2, LAMP[1] * K); scene.add(lampLight);
         const tinTex = P.canvasTex(256, 128, (g, w, h) => {
           const r = rngOf(1971), gr = g.createLinearGradient(0, 0, 0, h);
           gr.addColorStop(0, '#8a8478'); gr.addColorStop(0.5, '#a39c8c'); gr.addColorStop(1, '#6e675c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -920,22 +935,29 @@
           const burn = g.createRadialGradient(w * 0.62, h * 0.4, 2, w * 0.62, h * 0.4, w * 0.3); burn.addColorStop(0, 'rgba(14,10,8,0.92)'); burn.addColorStop(0.5, 'rgba(60,34,14,0.55)'); burn.addColorStop(1, 'rgba(60,34,14,0)');
           g.fillStyle = burn; g.fillRect(0, 0, w, h);
         });
-        const tin = new T.MeshStandardMaterial({ map: tinTex, color: 0xb8b2a4, metalness: 0.55, roughness: 0.55, side: T.DoubleSide });
-        const leather = paint({ color: 0x4a2c16 }, 0xffc890, 0.1);
+        const tin = new T.MeshStandardMaterial({ map: tinTex, normalMap: ironKit.normal, normalScale: new T.Vector2(0.18, 0.18), roughnessMap: ironKit.rough, color: 0xc2bcb0, metalness: 0.72, roughness: 0.52, side: T.DoubleSide });
+        const leather = paint({ map: leatherTex, color: 0x6a4224, roughness: 0.64 }, 0xffc890, 0.12);
         const chartCase = new T.Group();
-        chartCase.position.set(CASE[0] * K, CASE_R * K, CASE[1] * K); chartCase.rotation.y = Math.atan2(caseDir[0], caseDir[1]);   // its own +z looks to the middle of the table
-        const tube = new T.Mesh(new T.CylinderGeometry(CASE_R * K, CASE_R * K, CASE_HALF * 2 * K, 24, 1, true), tin); tube.rotation.x = Math.PI / 2; chartCase.add(tube);
-        const endCap = new T.Mesh(new T.CircleGeometry(CASE_R * K, 24), tin); endCap.position.z = -CASE_HALF * K; endCap.rotation.y = Math.PI; chartCase.add(endCap);
+        chartCase.position.set(CASE[0] * K, CASE_R * K, CASE[1] * K); chartCase.rotation.y = Math.atan2(caseDir[0], caseDir[1]);
+        const tube = new T.Mesh(new T.CylinderGeometry(CASE_R * K, CASE_R * K, CASE_HALF * 2 * K, 28, 1, true), tin); tube.rotation.x = Math.PI / 2; chartCase.add(tube);
+        const endCap = new T.Mesh(new T.CircleGeometry(CASE_R * K, 28), tin); endCap.position.z = -CASE_HALF * K; endCap.rotation.y = Math.PI; chartCase.add(endCap);
         const inside = new T.Mesh(new T.CircleGeometry(CASE_R * K * 0.96, 24), new T.MeshBasicMaterial({ color: 0x05060a })); inside.position.z = CASE_HALF * K - 0.03; chartCase.add(inside);
-        [-0.3, 0.3].forEach((s) => { const b = new T.Mesh(new T.TorusGeometry(CASE_R * K + 0.002, 0.004, 8, 28), brass); b.position.z = s * CASE_HALF * K; chartCase.add(b); });
-        [-0.9, 0.93].forEach((s) => { const b = new T.Mesh(new T.CylinderGeometry(CASE_R * K + 0.003, CASE_R * K + 0.003, 0.05, 24, 1, true), brass); b.rotation.x = Math.PI / 2; b.position.z = s * CASE_HALF * K; chartCase.add(b); });
+        [-0.3, 0.3].forEach((s) => { const b = new T.Mesh(new T.TorusGeometry(CASE_R * K + 0.002, 0.0045, 8, 28), brass); b.position.z = s * CASE_HALF * K; chartCase.add(b); });
+        [-0.9, 0.93].forEach((s) => { const b = new T.Mesh(new T.CylinderGeometry(CASE_R * K + 0.003, CASE_R * K + 0.003, 0.05, 28, 1, true), brass); b.rotation.x = Math.PI / 2; b.position.z = s * CASE_HALF * K; chartCase.add(b); });
         const strap = new T.Mesh(new T.TorusGeometry(CASE_HALF * K * 0.62, 0.007, 6, 24, Math.PI), leather); strap.rotation.set(0, Math.PI / 2, 0.5); strap.position.set(-CASE_R * K * 0.6, 0, 0); strap.scale.y = 0.42; chartCase.add(strap);
         scene.add(chartCase);
         const cap = new T.Group();
-        const capBody = new T.Mesh(new T.CylinderGeometry(CASE_R * K + 0.004, CASE_R * K + 0.004, 0.07, 24), brass); capBody.rotation.x = Math.PI / 2; cap.add(capBody);
+        const capBody = new T.Mesh(new T.CylinderGeometry(CASE_R * K + 0.004, CASE_R * K + 0.004, 0.07, 28), brass); capBody.rotation.x = Math.PI / 2; cap.add(capBody);
         const capRing = new T.Mesh(new T.TorusGeometry(CASE_R * K + 0.006, 0.006, 8, 28), brass); capRing.position.z = -0.03; cap.add(capRing);
         const capKnob = new T.Mesh(new T.SphereGeometry(0.016, 12, 8), brass); capKnob.position.z = 0.04; cap.add(capKnob);
         scene.add(cap);
+        // Brass divider calipers resting quietly at the edge of the walnut rim
+        const divG = new T.Group(); divG.position.set(1.88 * K, 0.006, 1.15 * K); divG.rotation.y = 0.55; scene.add(divG);
+        solid(new T.CylinderGeometry(0.012, 0.012, 0.008, 14), brass, 0, 0, -0.075, divG);
+        [-0.14, 0.14].forEach((a) => {
+          const leg = solid(new T.ConeGeometry(0.0045, 0.15, 8), a < 0 ? brass : brassDark, Math.sin(a) * 0.075, 0, 0, divG);
+          leg.rotation.set(-Math.PI / 2, 0, -a);
+        });
 
         // hands only, never a face: Hermes's two (dark wool, old knuckles) and Aurelia's one (grey-blue shawl)
         function hand(sleeveCol, skinCol, k, left) {
@@ -967,13 +989,15 @@
           for (let row = 0; row < rows; row++) for (let k = -1; k <= per; k++) { const x = k * bw + (row & 1) * bw / 2, v = r(); g.fillStyle = 'rgb(' + Math.round(52 + v * 22) + ',' + Math.round(58 + v * 22) + ',' + Math.round(78 + v * 26) + ')'; g.fillRect(x + 2, row * bh + 2, bw - 4, bh - 4); if (x + bw > w) g.fillRect(x - w + 2, row * bh + 2, bw - 4, bh - 4); }
           for (let i = 0; i < 2600; i++) { g.fillStyle = (r() < 0.5 ? 'rgba(0,0,0,' : 'rgba(200,214,255,') + (0.03 + r() * 0.06) + ')'; g.fillRect(r() * w, r() * w, 1 + r() * 3, 1 + r() * 2); }
         }, [10, 2]);
-        const wall = new T.Mesh(new T.CylinderGeometry(ROOM, ROOM, 4.2, 48, 1, true), paint({ map: stone, color: 0x8a90a8, side: T.BackSide }, 0x6078c0, 0.05));
+        const wallBump = masonryKit.bump.clone(); rep(wallBump, 10, 2);
+        const wall = new T.Mesh(new T.CylinderGeometry(ROOM, ROOM, 4.2, 48, 1, true), paint({ map: stone, bumpMap: wallBump, bumpScale: 0.9, roughness: 0.86, color: 0x8a90a8, side: T.BackSide }, 0x6078c0, 0.08));
         wall.position.y = FLOOR + 2.1; scene.add(wall);
         const flags = P.canvasTex(512, 512, (g, w) => {
           const r = rngOf(29); g.fillStyle = '#14161e'; g.fillRect(0, 0, w, w);
           for (let ring = 0; ring < 7; ring++) { const n = 6 + ring * 5; for (let k = 0; k < n; k++) { const v = r(); g.fillStyle = 'rgb(' + Math.round(40 + v * 20) + ',' + Math.round(42 + v * 20) + ',' + Math.round(54 + v * 22) + ')'; g.beginPath(); g.arc(w / 2, w / 2, (ring + 1) * w / 14 - 2, k * TAU / n + 0.01, (k + 1) * TAU / n - 0.01); g.arc(w / 2, w / 2, ring * w / 14 + 1, (k + 1) * TAU / n - 0.01, k * TAU / n + 0.01, true); g.closePath(); g.fill(); } }
         });
-        const floor = new T.Mesh(flat(new T.CircleGeometry(ROOM, 48)), paint({ map: flags, color: 0x9098b0 })); floor.position.y = FLOOR; scene.add(floor);
+        const floorBump = floorKit.bump.clone(); rep(floorBump, 4, 4);
+        const floor = new T.Mesh(flat(new T.CircleGeometry(ROOM, 48)), paint({ map: flags, bumpMap: floorBump, bumpScale: 0.65, roughness: 0.78, color: 0x9098b0 })); floor.position.y = FLOOR; scene.add(floor);
         // the window, north: frost ferns over a night sky, its light lying blue on the sill
         const frost = P.canvasTex(256, 512, (g, w, h) => {
           const r = rngOf(1971), gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#16224a'); gr.addColorStop(1, '#2c3c70'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -1022,7 +1046,13 @@
         const skyMat = () => new T.MeshBasicMaterial({ transparent: true, opacity: 0, side: T.BackSide, depthWrite: false, fog: false, blending: T.AdditiveBlending, toneMapped: false });
         const sky = new T.Mesh(skyGeo, skyMat()); sky.material.map = skyTex; sky.position.y = DOME_Y; sky.scale.y = 0.55; sky.renderOrder = 130; sky.visible = false; scene.add(sky);
         const skyFig = new T.Mesh(skyGeo, skyMat()); skyFig.position.y = DOME_Y; skyFig.scale.y = 0.55; skyFig.renderOrder = 131; skyFig.visible = false; scene.add(skyFig);
-        solid(new T.BoxGeometry(1.2, 0.09, 0.3), paint({ color: 0x30344a }, 0x90a8ff, 0.3), 0, FLOOR + 0.76, -ROOM + 0.17);
+        const jambMat = paint({ map: masonryKit.map, color: 0x667090, roughness: 0.82 }, 0x90a8ff, 0.18);
+        const ironMull = paint({ map: ironKit.map, color: 0x2a2e3a, metalness: 0.8, roughness: 0.46 });
+        [-0.54, 0.54].forEach((jx) => solid(new T.BoxGeometry(0.14, 2.02, 0.22), jambMat, jx, FLOOR + 1.75, -ROOM + 0.14));
+        solid(new T.BoxGeometry(1.26, 0.16, 0.28), jambMat, 0, FLOOR + 2.74, -ROOM + 0.15);
+        solid(new T.BoxGeometry(0.03, 1.9, 0.04), ironMull, 0, FLOOR + 1.75, -ROOM + 0.08);
+        [1.45, 2.05].forEach((wy) => solid(new T.BoxGeometry(0.96, 0.03, 0.04), ironMull, 0, FLOOR + wy, -ROOM + 0.08));
+        solid(new T.BoxGeometry(1.28, 0.11, 0.34), jambMat, 0, FLOOR + 0.76, -ROOM + 0.17);
         const winGlow = glow(0x6a84d8, 0.22); winGlow.material.depthTest = true; winGlow.scale.set(2.6, 3.2, 1); winGlow.position.set(0, FLOOR + 1.7, -ROOM + 0.3); scene.add(winGlow);
         const winLight = new T.PointLight(0x6a86e0, 0.7, 4.5, 1.6); winLight.position.set(0, FLOOR + 1.6, -ROOM + 0.8); scene.add(winLight);
         // the shelves, all round the wall but for the window and the door: rolled charts by the hundred, their ends to the room
@@ -1071,9 +1101,11 @@
         const dust = new T.Points(dustGeo, new T.PointsMaterial({ map: glowTex, color: 0xffe6c0, size: 0.012, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
         dust.frustumCulled = false; scene.add(dust);
 
+        if (SC.env) SC.env(renderer, scene, { mode: 'vault' });
         let fx = null;
         try {
           if (window.EclipseFX) fx = window.EclipseFX.kit(renderer, scene, null, {
+            env: { mode: 'vault' },
             look: { bloom: 0.6, threshold: 0.9, knee: 0.15, vignette: 0.5, grain: 0.035, ca: 0.05, sat: 1.04, contrast: 1.1, gain: [1.0, 1.0, 1.03], shade: 0.18, shadeColor: [0.2, 0.26, 0.5] },
             printsOn: false, ambient: null, idle: 0, stepDust: false, maxDust: 8, maxSparks: 160, sparkColor: 0xffe2a8
           });
@@ -1316,6 +1348,8 @@
         };
         c.addEventListener('pointerup', end);
         c.addEventListener('pointercancel', end);
+        // the window lost mid-drag (Cmd-Tab): no pointerup will come, so the piece is put down where it is
+        window.addEventListener('blur', () => { const g = view.grab; view.touches.clear(); if (!g) return; dropGrab(); putDown(g.p); });
         c.addEventListener('pointerleave', () => { if (!view.grab) { view.hover = -1; c.classList.remove('is-grab', 'is-rim'); } });
         // the wheel turns the piece under the pointer (or the one in hand): a notch of the wheel is four degrees
         c.addEventListener('wheel', (e) => {
@@ -1732,6 +1766,10 @@
         const c = v.querySelector('.jpv-close'); if (c) c.focus();
       }
       if (el.pageBtn) el.pageBtn.addEventListener('click', (e) => { e.stopPropagation(); openPage(); });
+      // the Hub's own journal pill handler (and the 📖 copy in Hermes's bubble) must not take this page: catch them first, as S31/S32 do
+      const pageHit = (e) => (e.target && e.target.closest ? e.target.closest('#btn-burntchart-page, #modal-burnt-chart .calm-book') : null);
+      window.addEventListener('click', (e) => { if (pageHit(e)) { e.stopPropagation(); e.preventDefault(); openPage(); } }, true);
+      window.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && pageHit(e)) { e.stopPropagation(); e.preventDefault(); openPage(); } }, true);
 
       let returnFocusTo = null, scrollLockY = 0;
       function lockHubScroll(on) {
@@ -1770,6 +1808,9 @@
         fontReady();
         modal.style.display = 'flex';
         modal.classList.remove('closing');
+        if (isDone() && window.EclipseGlyphCard) { try { window.EclipseGlyphCard.grant('E', 's30'); } catch (e) {} }   // (a room won before: the glyph is still hers)
+        // the 📖 that calm-panel.js copies into Hermes's bubble showed even with no page (a button that did nothing): it follows the pill
+        modal.querySelectorAll('.calm-book').forEach((b) => { b.style.display = el.pagePill && !el.pagePill.hidden ? '' : 'none'; });
         lockHubScroll(true);
         modal.addEventListener('wheel', stopHubScroll, { passive: false });
         modal.addEventListener('touchmove', stopHubScroll, { passive: false });
@@ -1833,6 +1874,7 @@
       }
       function closeChartModal() {
         if (modal.style.display === 'none') return;
+        if (isDone() && window.EclipseGlyphCard) { try { window.EclipseGlyphCard.grant('E', 's30'); } catch (e) {} }   // (closed during the last film: the glyph is still hers)
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         closePage();
         if (cine && cine.active) cine.skip();
@@ -1876,6 +1918,7 @@
         const done = isDone();
         return {
           title: 'The Burnt Chart', sub: 'Station 30 · the chart room under the dome',
+          thumb: './assets/thumbnails/burnt_chart_preview.webp',
           state: done ? 'won' : canOpen() ? 'open' : 'shut',
           note: done ? 'The chart Aurelia carried out of the fire lies whole on the light table, with her line in its margin.'
             : canOpen() ? 'Eight burnt pieces of one round star chart, six brass studs, and a page that tells you how to know a star by its neighbours.'

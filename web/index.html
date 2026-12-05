@@ -106,7 +106,7 @@
   <link rel="stylesheet" href="./hub/css/stations/s30-burnt-chart.css">
   <link rel="stylesheet" href="./hub/css/stations/s31b-bridge-memory.css">
   <link rel="stylesheet" href="./hub/css/stations/s31-alignment.css">
-  <link rel="stylesheet" href="./hub/css/stations/s52-fourth-door.css">
+  <link rel="stylesheet" href="./hub/css/stations/s32-fourth-door.css">
   <link rel="stylesheet" href="./hub/css/hint-ladder.css">
   <link rel="stylesheet" href="./hub/css/previously.css">
   <link rel="stylesheet" href="./hub/css/field-journal.css">
@@ -283,6 +283,7 @@
   <!-- Path-themed backdrops for the map view: night sky (Constellation) and golden-hour dunes (Desert) -->
   <div class="hub-theme-backdrop is-constellation" aria-hidden="true"></div>
   <div class="hub-theme-backdrop is-stage" aria-hidden="true"></div>
+  <div class="hub-theme-backdrop is-peaks" aria-hidden="true"></div>
   <div class="hub-theme-backdrop is-desert" aria-hidden="true">
     <svg class="desert-scenery" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -6391,7 +6392,7 @@
       <div class="chasm3d-body">
         <div class="chasm3d-stage" id="alignment3d-stage" tabindex="0" role="application" aria-label="The Astrolabe on its pedestal. Keys 1, 2 and 3 choose a ring, the arrow keys turn it by one degree, with Shift by five. Space stills the plumb-bob. P sets or pulls the pin. C reads the chart.">
           <canvas id="alignment3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
-          <div class="chasm3d-flat alignment-flat" aria-hidden="true"></div>
+          <div class="chasm3d-flat alignment-flat" aria-hidden="true"><img src="./assets/thumbnails/alignment_preview.webp" alt="" loading="lazy" decoding="async"><canvas class="alignment-flat-plan"></canvas></div>
           <div class="chasm3d-hud">
             <div class="chasm3d-status">
               <div class="chasm3d-clock" id="alignment3d-status">The plumb line is gone</div>
@@ -6508,12 +6509,12 @@
   </div>
 
   <!-- ===================================================================
-       THE FOURTH DOOR (Tower I, the return · node 52) · the door of the Vault of the Grand Eclipse, and the Vault
+       THE FOURTH DOOR (Station 32 · Tower I, the return · node 52) · the door of the Vault of the Grand Eclipse, and the Vault
        At the foot of the gorge, under the first arch of the Southern Bridge, by the dry riverbed, at night, in snow. A lamp
        hangs on an iron hook beside a bronze door with six rings and no keyhole. She knocks Aurelia's call on the bronze
        (three short, a pause, two long), then turns the six rings by hand to her own name in the Order's numbers, read in
        her own Ledger. Inside: the Book of Seekers, a letter, a sealed envelope, a new constellation, and the end of the
-       journey: "The Order thanks its Keeper." (hub/js/stations/s52-fourth-door.js)
+       journey: "The Order thanks its Keeper." (hub/js/stations/s32-fourth-door.js)
        =================================================================== -->
   <div class="chasm-modal-backdrop is-peak-room" id="modal-fourth-door" data-peak-node="52" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="fourthdoor-modal-title">
     <div class="chasm-workbench-window chasm3d-window fourthdoor3d-window">
@@ -6734,7 +6735,7 @@
   <script src="./hub/js/stations/s30-burnt-chart.js"></script>
   <script src="./hub/js/stations/s31b-bridge-memory.js"></script>
   <script src="./hub/js/stations/s31-alignment.js"></script>
-  <script src="./hub/js/stations/s52-fourth-door.js"></script>
+  <script src="./hub/js/stations/s32-fourth-door.js"></script>
   <script src="./hub/js/sandstorm-lockdown.js"></script>
   <script src="./hub/js/previously.js"></script>
   <script src="./hub/js/field-journal.js"></script>

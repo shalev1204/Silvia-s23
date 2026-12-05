@@ -1,6 +1,7 @@
-    /* Path III sits on its own row under the first two paths, low and sealed */
-    .map-path-tab-btn.is-stage { grid-column: 1 / -1; min-height: 0; padding: 12px 22px; border-color: rgba(196, 181, 253, 0.6); }
-    .map-path-tab-btn.is-stage .path-tab-emblem { width: 46px; height: 46px; font-size: 1.45rem; border-color: #c4b5fd; }
+    /* Path III spans full-width only while there are 3 paths; once Path IV unlocks, all 4 paths form a clean 2x2 table */
+    .map-path-tabs-bar:not(.has-peaks-path) .map-path-tab-btn.is-stage { grid-column: 1 / -1; min-height: 0; padding: 12px 22px; border-color: rgba(196, 181, 253, 0.6); }
+    .map-path-tabs-bar:not(.has-peaks-path) .map-path-tab-btn.is-stage .path-tab-emblem { width: 46px; height: 46px; font-size: 1.45rem; border-color: #c4b5fd; }
+    .map-path-tabs-bar.has-peaks-path .map-path-tab-btn.is-stage { border-color: rgba(196, 181, 253, 0.45); }
     .map-path-tab-btn.is-stage .path-tab-count { white-space: normal; }
 
     /* The five seals come home: shown once, when the fifth seal joins the others */
@@ -273,15 +274,15 @@
 
     /* Star Inspector Panel (Active Mission Deck & Station Records) */
     .star-inspector-panel {
-      background: linear-gradient(180deg, rgba(12, 19, 32, 0.96) 0%, rgba(5, 9, 17, 0.98) 100%);
+      background: linear-gradient(165deg, rgba(16, 25, 44, 0.96) 0%, rgba(7, 11, 22, 0.98) 100%);
       border: 1.5px solid var(--brass-base);
-      border-radius: 10px;
+      border-radius: 14px;
       padding: 22px 26px;
       display: grid;
-      grid-template-columns: 160px 1fr;
+      grid-template-columns: 168px 1fr;
       gap: 24px;
       align-items: center;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.85);
+      box-shadow: inset 0 1px 0 rgba(255, 240, 194, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.55), 0 14px 40px rgba(0, 0, 0, 0.85);
       position: relative;
       margin-bottom: 20px;
       transition: border-color 0.3s ease, box-shadow 0.3s ease;
@@ -328,13 +329,13 @@
 
     .inspector-thumb-frame {
       width: 100%;
-      height: 130px;
+      height: 136px;
       border: 1.5px solid var(--border-brass);
-      border-radius: 6px;
+      border-radius: 10px;
       overflow: hidden;
       position: relative;
       background: #020408;
-      box-shadow: inset 0 0 16px rgba(0,0,0,0.85);
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.85), 0 6px 18px rgba(0, 0, 0, 0.5);
     }
 
     .inspector-thumb-frame img {
@@ -465,34 +466,36 @@
 
     .inspector-actions-row {
       display: flex;
-      gap: 14px;
-      margin-top: 6px;
+      gap: 12px;
+      margin-top: 8px;
       flex-wrap: wrap;
+      align-items: center;
     }
 
     .btn-inspector-launch {
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      min-height: 44px;
       padding: 10px 24px;
-      background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass-base) 100%);
-      color: #03050a;
-      border: 1px solid #ffffff;
-      border-radius: 4px;
+      background: linear-gradient(165deg, #fff1c2 0%, var(--brass-bright) 28%, var(--brass-base) 100%);
+      color: #140d04;
+      border: 1px solid rgba(255, 248, 224, 0.9);
+      border-radius: 9px;
       font-family: 'Cinzel', serif;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 800;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.11em;
       text-transform: uppercase;
       text-decoration: none;
-      transition: all 0.2s ease;
+      transition: transform 0.16s ease, filter 0.2s ease, box-shadow 0.22s ease;
       cursor: pointer;
-      box-shadow: 0 4px 14px rgba(212, 168, 83, 0.35);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), inset 0 -1px 0 rgba(70, 44, 10, 0.4), 0 4px 16px rgba(212, 168, 83, 0.32);
     }
 
     .btn-inspector-launch:hover {
-      filter: brightness(1.15);
-      box-shadow: 0 0 22px rgba(255, 224, 153, 0.6);
+      filter: brightness(1.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 6px 24px rgba(255, 224, 153, 0.55);
       transform: translateY(-1px);
     }
 
@@ -500,25 +503,26 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      min-height: 44px;
       padding: 10px 20px;
-      background: rgba(14, 25, 45, 0.85);
+      background: linear-gradient(155deg, rgba(20, 36, 64, 0.92), rgba(10, 18, 34, 0.94));
       color: var(--cyan-beam);
       border: 1px solid var(--cyan-beam);
-      border-radius: 4px;
+      border-radius: 9px;
       font-family: 'Cinzel', serif;
       font-size: 0.82rem;
       font-weight: 700;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       text-decoration: none;
-      transition: all 0.2s ease;
+      transition: transform 0.16s ease, background 0.2s ease, box-shadow 0.22s ease, color 0.2s ease;
       cursor: pointer;
-      box-shadow: 0 0 12px rgba(79, 227, 193, 0.2);
+      box-shadow: inset 0 1px 0 rgba(190, 220, 255, 0.16), 0 4px 14px rgba(0, 0, 0, 0.4);
     }
 
     .btn-inspector-cinematic:hover {
-      background: rgba(79, 227, 193, 0.2);
-      box-shadow: 0 0 20px rgba(79, 227, 193, 0.5);
+      background: linear-gradient(155deg, rgba(44, 96, 118, 0.45), rgba(16, 38, 56, 0.92));
+      box-shadow: 0 0 22px rgba(79, 227, 193, 0.42);
       color: #ffffff;
       transform: translateY(-1px);
     }
@@ -527,11 +531,12 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      min-height: 44px;
       padding: 10px 18px;
       background: rgba(212, 168, 83, 0.08);
       color: var(--brass-bright);
-      border: 1px dashed var(--brass-base);
-      border-radius: 4px;
+      border: 1px dashed rgba(212, 168, 83, 0.65);
+      border-radius: 9px;
       font-family: 'Cinzel', serif;
       font-size: 0.78rem;
       font-weight: 700;
@@ -545,7 +550,7 @@
     .btn-inspector-back:hover {
       background: rgba(212, 168, 83, 0.2);
       border-style: solid;
-      border-color: #ffffff;
+      border-color: var(--brass-bright);
       transform: translateY(-1px);
     }
 
@@ -553,11 +558,12 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      min-height: 44px;
       padding: 10px 18px;
-      background: rgba(18, 28, 48, 0.8);
+      background: linear-gradient(155deg, rgba(24, 38, 66, 0.88), rgba(12, 20, 36, 0.92));
       color: #ffd978;
-      border: 1px solid rgba(212, 175, 55, 0.5);
-      border-radius: 4px;
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      border-radius: 9px;
       font-family: 'Cinzel', serif;
       font-size: 0.8rem;
       font-weight: 700;
@@ -566,7 +572,7 @@
       text-decoration: none;
       transition: all 0.2s ease;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      box-shadow: inset 0 1px 0 rgba(255, 236, 179, 0.12), 0 4px 12px rgba(0,0,0,0.45);
     }
 
     .btn-inspector-replay:hover {

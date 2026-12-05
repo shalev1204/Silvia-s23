@@ -5,15 +5,16 @@
     .chasm-header-bar.gt-bar .gf-tools { gap: 8px; margin-right: 8px; }
     .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn) {
       position: relative !important; inset: auto !important; z-index: auto !important; flex: 0 0 auto; width: 44px !important; height: 44px !important; margin: 0 !important; padding: 0 !important;
-      border-radius: 10px !important; border: 1px solid rgba(212, 168, 83, 0.55) !important; background: linear-gradient(#4a2e14, #2c1a0b) !important;
-      box-shadow: inset 0 0 0 2px rgba(20, 12, 4, 0.55), inset 0 1px 0 rgba(253, 230, 138, 0.18), 0 2px 8px rgba(0, 0, 0, 0.35) !important;
-      color: #ecca7d !important; font-size: 0 !important; line-height: 0 !important; opacity: 1 !important; filter: none !important; transform: none;
-      display: inline-flex !important; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s ease, color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+      border-radius: 11px !important; border: 1px solid rgba(212, 168, 83, 0.58) !important; background: linear-gradient(155deg, #563517 0%, #3a220d 55%, #231407 100%) !important;
+      box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.24), inset 0 -1px 0 rgba(0, 0, 0, 0.55), 0 3px 10px rgba(0, 0, 0, 0.42) !important;
+      color: #f0d086 !important; font-size: 0 !important; line-height: 0 !important; opacity: 1 !important; filter: none !important; transform: none;
+      display: inline-flex !important; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s ease, color 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
     }
     .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn)::before {
       content: ''; position: static !important; transform: none !important; border-radius: 0 !important; width: 22px !important; height: 22px !important; background: currentColor; -webkit-mask: var(--gt-icon) center / contain no-repeat; mask: var(--gt-icon) center / contain no-repeat;
     }
-    .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn):hover { color: #fff3c4 !important; border-color: rgba(253, 230, 138, 0.85) !important; background: linear-gradient(#5c3a18, #36200d) !important; transform: translateY(-1px); }
+    .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn):hover { color: #fff6d2 !important; border-color: rgba(253, 230, 138, 0.9) !important; background: linear-gradient(155deg, #6d441d 0%, #482a10 55%, #2b1809 100%) !important; transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 244, 196, 0.34), 0 6px 16px rgba(0, 0, 0, 0.5) !important; }
+    .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn):active { transform: translateY(1px) scale(0.96); }
     .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn):focus-visible { outline: 3px solid #fde68a !important; outline-offset: 2px; }
     .chasm-header-bar.gt-bar .chasm-close-btn:hover { color: #ffc9b8 !important; border-color: rgba(240, 140, 110, 0.8) !important; background: linear-gradient(#5a2414, #34140a) !important; }
     /* switched off: the same button, dimmer, its drawing crossed out */
@@ -37,7 +38,7 @@
       .chasm-header-bar.gt-bar > .chasm-header-title-wrap { flex: 1 1 100%; }
       .chasm-header-bar.gt-bar > .gf-tools { margin-left: auto; }
       .chasm-header-bar.gt-bar .gf-tools { gap: 6px; margin-right: 6px; }
-      .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn) { width: 40px !important; height: 40px !important; }
+      .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn) { width: 44px !important; height: 44px !important; }   /* (a finger needs 44 px) */
       .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn)::before { width: 20px !important; height: 20px !important; }
     }
     @media (prefers-reduced-motion: reduce) { .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn) { transition: none; transform: none !important; } }

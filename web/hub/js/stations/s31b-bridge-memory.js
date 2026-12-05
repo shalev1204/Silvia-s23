@@ -122,8 +122,13 @@ window.BridgeMemory = (function () {
     var camera = new T.PerspectiveCamera(54, 16 / 10, 0.05, 900);
     scene.add(camera);
     var rnd = NZ.rng(1971), own = [], TAU = Math.PI * 2;
-    // not the soft painted ramp of the other rooms: an old memory, hard noon light and deep warm shade
-    var paint = function (opts, rimColor, rimK) { var m = new T.MeshLambertMaterial(opts); if (rimColor != null && P.rim) P.rim(m, rimColor, rimK == null ? 0.15 : rimK); return m; };
+    // PBR painted materials + noon red sandstorm environment reflections
+    var pbrPaint = SC.paint();
+    var paint = function (opts, rimColor, rimK) {
+      var o = Object.assign({ roughness: 0.84, metalness: 0.04 }, opts || {});
+      return pbrPaint(o, rimColor, rimK == null ? 0.14 : rimK);
+    };
+    if (SC.env) SC.env(renderer, scene, { mode: 'dust' });
     var tex = function (w, h, fn) { var t = P.canvasTex(w, h, fn); own.push(t); return t; };
     var glowTex = tex(64, 64, function (g, w) {
       var gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
@@ -184,18 +189,25 @@ window.BridgeMemory = (function () {
     ridge(560, -60, 210, 11, 0x8a4626, 0x9c5430);
     ridge(380, -60, 120, 23, 0x763a20, 0x8a4a2a);
 
-    // ---- rock, in facets: red and ochre sandstone, drifted sand on whatever looks at the sky ----
-    var rockMat = paint({ vertexColors: true, flatShading: true });
-    var facets = function (geo, seed, deepFrom, deepTo, sandLine, tone) {
+    // ---- canyon sandstone in strata: red & ochre cliffs with normal relief and drifted sand on flat ledges ----
+    var strataTex = SC.tex.strata(17);
+    var strataMap = strataTex.clone(); strataMap.needsUpdate = true; strataMap.wrapS = strataMap.wrapT = T.RepeatWrapping; strataMap.repeat.set(1, 1);
+    if (strataTex.userData && strataTex.userData.__pbr) strataMap.userData = { __pbr: strataTex.userData.__pbr };
+    own.push(strataMap);
+    var spbr = strataTex.userData && strataTex.userData.__pbr;
+    var rockMat = paint({ map: strataMap, normalMap: spbr && spbr.normalMap, normalScale: new T.Vector2(0.85, 0.85), roughness: 0.88, vertexColors: true }, 0xe0a070, 0.1);
+    var facets = function (geo, seed, deepFrom, deepTo, sandLine, tone, smoothNorm) {
       tone = tone == null ? 1 : tone;
-      geo = geo.toNonIndexed(); geo.computeVertexNormals();
+      if (smoothNorm) geo.computeVertexNormals();
+      geo = geo.toNonIndexed();
+      if (!smoothNorm) geo.computeVertexNormals();
       var p2 = geo.attributes.position, nr = geo.attributes.normal, col = new Float32Array(p2.count * 3);
       for (var i = 0; i < p2.count; i += 3) {
         var ny = nr.getY(i), yy = (p2.getY(i) + p2.getY(i + 1) + p2.getY(i + 2)) / 3, v = 0.82 + 0.18 * hash1(i * 0.37 + seed), c0, c1, c2;
-        if (ny > (sandLine == null ? 0.62 : sandLine)) { c0 = 0.76 * v; c1 = 0.49 * v; c2 = 0.31 * v; }
+        if (ny > (sandLine == null ? 0.62 : sandLine)) { c0 = 0.86 * v; c1 = 0.68 * v; c2 = 0.48 * v; }
         else {
-          var dk = (deepFrom == null ? 1 : lerp(1, 0.45, smooth(deepFrom, deepTo, -yy))) * v, band = 0.88 + 0.12 * Math.sin(yy * 1.7 + hash1(seed) * 6), wm = hash1(i * 0.11 + seed * 3) * 0.06;
-          c0 = (0.66 + wm) * dk * band * tone; c1 = (0.38 + wm * 0.5) * dk * band * tone; c2 = 0.25 * dk * band * tone;
+          var dk = (deepFrom == null ? 1 : lerp(1, 0.45, smooth(deepFrom, deepTo, -yy))) * v, band = 0.90 + 0.10 * Math.sin(yy * 1.7 + hash1(seed) * 6), wm = hash1(i * 0.11 + seed * 3) * 0.06;
+          c0 = (0.76 + wm) * dk * band * tone; c1 = (0.54 + wm * 0.5) * dk * band * tone; c2 = 0.38 * dk * band * tone;
         }
         for (var k = 0; k < 3; k++) { col[(i + k) * 3] = c0; col[(i + k) * 3 + 1] = c1; col[(i + k) * 3 + 2] = c2; }
       }
@@ -204,36 +216,42 @@ window.BridgeMemory = (function () {
     };
     // a wall of rock that faces +z: ledges, ribs and gullies; `top(x)` gives the height of its upper edge
     var wall = function (w, h, sw, sh, seed, o) {
-      var geo = new T.PlaneGeometry(w, h, sw, sh), pos = geo.attributes.position, i;
+      var geo = new T.PlaneGeometry(w, h, sw, sh), pos = geo.attributes.position, uv = geo.attributes.uv, i;
       for (i = 0; i < pos.count; i++) {
         var x = pos.getX(i), y = pos.getY(i), v = (y + h / 2) / h, tp = o.top ? o.top(x) : 0, calm = o.calm ? o.calm(x) : 1;
-        var yy = tp - (1 - v) * h;                                         // from the upper edge down
+        var yy = tp - (1 - v) * h;
         var rib = 1 - Math.abs(NZ.fbm(x * 0.045 + 3, yy * 0.012 + 7, seed, 4, 0, 0) * 2 - 1), gul = NZ.fbm(x * 0.13 + 9, yy * 0.05 + 2, seed + 5, 4, 0, 0) - 0.5;
-        var ledge = Math.abs(((yy * (o.ledge || 0.16) + NZ.fbm(x * 0.03, 1, seed + 9, 2, 0, 0) * 3) % 1 + 1) % 1 - 0.5) * 2;   // 0 on a ledge … 1 between two
+        var ledge = Math.abs(((yy * (o.ledge || 0.16) + NZ.fbm(x * 0.03, 1, seed + 9, 2, 0, 0) * 3) % 1 + 1) % 1 - 0.5) * 2;
         var d = (Math.pow(rib, 2) * (o.amp || 4) + gul * (o.amp || 4) * 0.8 + (ledge < 0.18 ? (o.amp || 4) * 0.28 : 0)) * calm;
         pos.setXYZ(i, x + (NZ.fbm(x * 0.2, yy * 0.2, seed + 11, 2, 0, 0) - 0.5) * 1.2 * calm, yy + (v > 0.999 ? 0 : gul * 0.8), d + (o.lean || 0) * (1 - v) * h);
+        uv.setXY(i, x * 0.07, yy * 0.09);
       }
-      var m = new T.Mesh(facets(geo, seed, o.deepFrom, o.deepTo, o.sand, o.tone), rockMat);
+      var m = new T.Mesh(facets(geo, seed, o.deepFrom, o.deepTo, o.sand, o.tone, true), rockMat);
       m.receiveShadow = true; scene.add(m);
       return m;
     };
     // level ground, with sand drifted on it
     var ground = function (w, d, sw, sd, seed, hf, cx, cz) {
       var geo = new T.PlaneGeometry(w, d, sw, sd); geo.rotateX(-Math.PI / 2);
-      var pos = geo.attributes.position;
-      for (var i = 0; i < pos.count; i++) pos.setY(i, hf(pos.getX(i) + cx, pos.getZ(i) + cz));
-      var m = new T.Mesh(facets(geo, seed, null, null, 0.5), rockMat); m.position.set(cx, 0, cz); m.receiveShadow = true; scene.add(m);
+      var pos = geo.attributes.position, uv = geo.attributes.uv;
+      for (var i = 0; i < pos.count; i++) {
+        var gx = pos.getX(i), gz = pos.getZ(i);
+        pos.setY(i, hf(gx + cx, gz + cz));
+        uv.setXY(i, gx * 0.08, gz * 0.08);
+      }
+      var m = new T.Mesh(facets(geo, seed, null, null, 0.5, 1, true), rockMat); m.position.set(cx, 0, cz); m.receiveShadow = true; scene.add(m);
       return m;
     };
     var boulder = function (x, y, z, sx, sy, sz, seed) {
-      var geo = new T.IcosahedronGeometry(1, 3), pos = geo.attributes.position;
+      var geo = new T.IcosahedronGeometry(1, 3), pos = geo.attributes.position, uv = geo.attributes.uv;
       for (var i = 0; i < pos.count; i++) {
         var px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
         var n = NZ.fbm(px * 1.3 + seed, py * 1.3 + pz * 0.9 + 4, seed, 4, 0, 0), n2 = NZ.fbm(pz * 2.4 + 2, px * 2.4 - py + seed, seed + 3, 3, 0, 0);
         var k = 0.62 + 0.62 * n + 0.2 * (n2 > 0.55 ? 0.55 : n2);
         pos.setXYZ(i, px * k * sx, Math.max(-0.35 * sy, py * k * sy), pz * k * sz);
+        uv.setXY(i, (px + pz) * 0.35, py * 0.5);
       }
-      var m = new T.Mesh(facets(geo, seed, null, null, 0.62), rockMat); m.position.set(x, y, z); m.rotation.y = hash1(seed) * 6; m.castShadow = true; m.receiveShadow = true; scene.add(m);
+      var m = new T.Mesh(facets(geo, seed, null, null, 0.62, 1, true), rockMat); m.position.set(x, y, z); m.rotation.y = hash1(seed) * 6; m.castShadow = true; m.receiveShadow = true; scene.add(m);
       return m;
     };
     var calmAt = function (x) { return smooth(3, 9, Math.abs(x)); };   // the faces are smooth where the bridge goes into them
@@ -265,10 +283,11 @@ window.BridgeMemory = (function () {
     })();
     var riverbed = mesh(bed, paint({ map: sandMap, color: 0xe2aa76 }), 0, Y_FLOOR, -20, null, false);
 
-    // ---- the Southern Bridge: dressed stone, two rows of round arches, one above the other ----
-    var stoneMap = SC.tex.masonry(4, 7, 5).map.clone();   // the engine keeps one copy of each texture for every room: this scene sizes its own
-    stoneMap.needsUpdate = true; stoneMap.wrapS = stoneMap.wrapT = T.RepeatWrapping; stoneMap.repeat.set(1 / 6, 1 / 4.2); own.push(stoneMap);
-    var stone = paint({ map: stoneMap, color: 0xf2d6ae }, 0xffcf98, 0.05);
+    // ---- the Southern Bridge: dressed ashlar stone, cutwater buttresses, two tiers of round arches ----
+    var masKit = SC.tex.masonry(4, 7, 5);
+    var stoneMap = masKit.map.clone(), stoneBump = masKit.bump.clone();
+    [stoneMap, stoneBump].forEach(function (t) { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / 6, 1 / 4.2); own.push(t); });
+    var stone = paint({ map: stoneMap, bumpMap: stoneBump, bumpScale: 0.95, roughness: 0.82, color: 0xf2d6ae }, 0xffcf98, 0.06);
     // a shape drawn in (s, y), extruded across the bridge: the matrix turns s into -z and the depth into x
     var toWorld = function (depth) { return new T.Matrix4().set(0, 0, 1, -depth / 2, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 0, 1); };
     var extrude = function (shape, depth) { var g = new T.ExtrudeGeometry(shape, { depth: depth, bevelEnabled: false, curveSegments: 28 }); g.applyMatrix4(toWorld(depth)); return g; };
@@ -286,7 +305,13 @@ window.BridgeMemory = (function () {
     var bridge = new T.Group(); scene.add(bridge);
     var add = function (geo, mat) { var m = new T.Mesh(geo, mat || stone); m.castShadow = true; m.receiveShadow = true; bridge.add(m); return m; };
     add(extrude(row(-6, 46, Y_MID - 0.6, Y_FLOOR - 4, LPIER, Y_SPR_LO, [0, 1, 2, 3, 4]), 2 * W2 + 1.4));     // the lower row, wider
+    for (var kp = 0; kp <= 5; kp++) {
+      var ps = kp * SPAN, cutW = 2 * W2 + 2.2;
+      add(new T.CylinderGeometry(0.45, 0.72, (Y_MID - 0.6) - (Y_FLOOR - 3), 4)).position.set(cutW / 2 - 0.1, (Y_MID + Y_FLOOR - 3.6) / 2, -ps);
+      add(new T.CylinderGeometry(0.45, 0.72, (Y_MID - 0.6) - (Y_FLOOR - 3), 4)).position.set(-cutW / 2 + 0.1, (Y_MID + Y_FLOOR - 3.6) / 2, -ps);
+    }
     add(new T.BoxGeometry(2 * W2 + 1.8, 0.6, 52)).position.set(0, Y_MID - 0.3, -20);                         // the string course between them
+    add(new T.BoxGeometry(2 * W2 + 2.1, 0.24, 52)).position.set(0, Y_MID + 0.08, -20);                       // projecting string cornice trim
     add(extrude(row(-6, BAY0, -0.5, Y_MID, UPIER, Y_SPR_UP, [0, 1]), 2 * W2));                                // the upper row, her side of the middle arch
     add(extrude(row(BAY1, 46, -0.5, Y_MID, UPIER, Y_SPR_UP, [3, 4]), 2 * W2));                                // and the far side
     [[-6, BAY0], [BAY1, 46]].forEach(function (p) { add(new T.BoxGeometry(2 * W2 + 0.3, 0.22, p[1] - p[0])).position.set(0, -0.58, -(p[0] + p[1]) / 2); });   // the cornice under the paving
@@ -323,7 +348,7 @@ window.BridgeMemory = (function () {
       }
       g.putImageData(im, 0, 0);
     });
-    var blockMat = paint({ map: blockTex, color: 0xf0d2a8 }, 0xffcf98, 0.05);
+    var blockMat = paint({ map: blockTex, bumpMap: masKit.bump, bumpScale: 0.45, roughness: 0.82, color: 0xf0d2a8 }, 0xffcf98, 0.05);
     var RL = 0.8, R0 = -4, NR = 63;              // rows of 0.8 m from s = -3.2 to 47.2
     var pave = new T.InstancedMesh(new T.BoxGeometry(1.58, 0.5, RL - 0.025), blockMat, NR * 2);
     var para = new T.InstancedMesh(new T.BoxGeometry(0.32, PAR_H, RL - 0.025), blockMat, NR * 2);
@@ -341,17 +366,27 @@ window.BridgeMemory = (function () {
     }
     pave.instanceMatrix.needsUpdate = true; para.instanceMatrix.needsUpdate = true;
 
-    // ---- the observatory on its crag: the tower, the dome, and the high turret where the lamps went over ----
-    var towerMap = SC.tex.masonry(4, 7, 5).map.clone(); towerMap.needsUpdate = true; towerMap.repeat.set(9, 3); own.push(towerMap);
-    var towerMat = paint({ map: towerMap, color: 0xe8c8a0 }, 0xffc080, 0.05);
+    // ---- the observatory on its crag: ashlar buttresses, cornice, patinated copper dome & burning turret ----
+    var towerMap = masKit.map.clone(), towerBump = masKit.bump.clone();
+    [towerMap, towerBump].forEach(function (t) { t.needsUpdate = true; t.repeat.set(9, 3); own.push(t); });
+    var towerMat = paint({ map: towerMap, bumpMap: towerBump, bumpScale: 0.9, roughness: 0.82, color: 0xe8c8a0 }, 0xffc080, 0.06);
+    var copperKit = SC.tex.patinatedCopper(71);
+    var copperMap = copperKit.map.clone(); copperMap.needsUpdate = true; copperMap.repeat.set(6, 3); own.push(copperMap);
     mesh(new T.CylinderGeometry(4.6, 5, 8.4, 32, 1), towerMat, DOME[0], DOME[1] + 4.2, DOME[2]);
-    mesh(new T.CylinderGeometry(5.05, 5.05, 0.5, 32, 1), paint({ color: 0xc9a47a }), DOME[0], DOME[1] + 8.5, DOME[2]);
-    var bronze = paint({ color: 0x6e5636 }, 0xffc890, 0.18);
-    mesh(new T.SphereGeometry(4.6, 32, 16, 0, TAU, 0, Math.PI / 2), bronze, DOME[0], DOME[1] + 8.7, DOME[2]);
-    for (var rb = 0; rb < 6; rb++) { var rib = mesh(new T.TorusGeometry(4.63, 0.06, 5, 24, Math.PI), paint({ color: 0x8a6a3c }), DOME[0], DOME[1] + 8.7, DOME[2], null, false); rib.rotation.y = rb / 6 * Math.PI; }
+    for (var bti = 0; bti < 10; bti++) {
+      var ba = bti / 10 * TAU;
+      var bt = mesh(new T.BoxGeometry(0.45, 7.8, 0.48), towerMat, DOME[0] + Math.cos(ba) * 4.78, DOME[1] + 3.9, DOME[2] + Math.sin(ba) * 4.78);
+      bt.rotation.y = -ba;
+    }
+    mesh(new T.CylinderGeometry(5.15, 4.95, 0.55, 32, 1), paint({ color: 0xc9a47a, roughness: 0.78 }), DOME[0], DOME[1] + 8.5, DOME[2]);
+    var domeCopper = paint({ map: copperMap, color: 0xaac4b8, metalness: 0.74, roughness: 0.4 }, 0xffc890, 0.22);
+    var ribBrass = paint({ color: 0xa27e3c, metalness: 0.86, roughness: 0.28 }, 0xffe0a0, 0.25);
+    mesh(new T.SphereGeometry(4.6, 32, 16, 0, TAU, 0, Math.PI / 2), domeCopper, DOME[0], DOME[1] + 8.7, DOME[2]);
+    for (var rb = 0; rb < 6; rb++) { var rib = mesh(new T.TorusGeometry(4.63, 0.065, 6, 24, Math.PI), ribBrass, DOME[0], DOME[1] + 8.7, DOME[2], null, false); rib.rotation.y = rb / 6 * Math.PI; }
     var TUR = [DOME[0] - 3.1, DOME[1] + 8.4, DOME[2] - 2.6];
     mesh(new T.CylinderGeometry(1.2, 1.35, 5.6, 20, 1), towerMat, TUR[0], TUR[1] + 2.8, TUR[2]);
-    mesh(new T.ConeGeometry(1.6, 2.4, 20, 1), paint({ color: 0x5a4026 }), TUR[0], TUR[1] + 6.8, TUR[2]);
+    mesh(new T.CylinderGeometry(1.42, 1.25, 0.28, 20), towerMat, TUR[0], TUR[1] + 5.6, TUR[2]);
+    mesh(new T.ConeGeometry(1.62, 2.4, 20, 1), domeCopper, TUR[0], TUR[1] + 6.8, TUR[2]);
     var winTex = tex(64, 128, function (g, w, h) {
       g.clearRect(0, 0, w, h);
       g.beginPath(); g.moveTo(4, h); g.lineTo(4, 34); g.quadraticCurveTo(w / 2, -14, w - 4, 34); g.lineTo(w - 4, h); g.closePath(); g.clip();
@@ -377,28 +412,31 @@ window.BridgeMemory = (function () {
     var fire = new T.PointLight(0xff7a2a, 1.2, 24, 1.6); fire.position.set(TUR[0] + 1.6, TUR[1] + 3, TUR[2] + 0.4); scene.add(fire);
     var halo = glow(0xff7a30, 0.22, 7, true); halo.position.set(TUR[0], TUR[1] + 5.8, TUR[2]); scene.add(halo);
 
-    // ---- the chart case: pewter and brass, with its strap (her drawing on “The Bridge”) ----
-    var pewter = paint({ color: 0x5c6270 }, 0xffd8a8, 0.05), brass = paint({ color: 0x9a7428 }, 0xffe0a8, 0.08), leather = paint({ color: 0x5a3820 }, 0xffb070, 0.12);
+    // ---- the chart case & brass disc: brushed pewter, machined brass caps, pebbled leather & metallic engraved disc ----
+    var ironKit = SC.tex.metal('iron', 71), brassKit = SC.tex.metal('brass', 71), lthTex = SC.tex.leather(0x5a3820, 71).clone();
+    var ironMap = ironKit.map.clone(), brassMap = brassKit.map.clone();
+    [ironMap, brassMap, lthTex].forEach(function (t) { t.needsUpdate = true; own.push(t); });
+    var pewter = paint({ map: ironMap, color: 0x8e96a6, metalness: 0.84, roughness: 0.34 }, 0xffd8a8, 0.08), brass = paint({ map: brassMap, color: 0xd0a850, metalness: 0.88, roughness: 0.24 }, 0xffe0a8, 0.12), leather = paint({ map: lthTex, color: 0x704628, roughness: 0.62 }, 0xffb070, 0.14);
     var makeCase = function () {
       var g = new T.Group();
-      mesh(new T.CylinderGeometry(0.054, 0.054, 0.58, 18), pewter, 0, 0, 0, g);
-      [-0.29, 0.29].forEach(function (y) { mesh(new T.CylinderGeometry(0.06, 0.06, 0.06, 18), brass, 0, y, 0, g); });
-      mesh(new T.SphereGeometry(0.022, 10, 8), brass, 0, 0.33, 0, g);
-      [-0.13, 0.13].forEach(function (y) { mesh(new T.CylinderGeometry(0.057, 0.057, 0.018, 18), brass, 0, y, 0, g); });
+      mesh(new T.CylinderGeometry(0.054, 0.054, 0.58, 22), pewter, 0, 0, 0, g);
+      [-0.29, 0.29].forEach(function (y) { mesh(new T.CylinderGeometry(0.06, 0.06, 0.06, 22), brass, 0, y, 0, g); });
+      mesh(new T.SphereGeometry(0.022, 12, 10), brass, 0, 0.33, 0, g);
+      [-0.13, 0.13].forEach(function (y) { mesh(new T.CylinderGeometry(0.057, 0.057, 0.018, 22), brass, 0, y, 0, g); });
       return g;
     };
-    // ---- the disc: his engraved brass disc, held to her chest (the face drawn once, on a little canvas) ----
-    var discTex = tex(128, 128, function (g, w) {
-      var c = w / 2, i, gr = g.createRadialGradient(c * 0.8, c * 0.7, 4, c, c, c);
+    var discTex = tex(256, 256, function (g, w) {
+      var c = w / 2, i, gr = g.createRadialGradient(c * 0.8, c * 0.7, 8, c, c, c);
       gr.addColorStop(0, '#f6d58c'); gr.addColorStop(0.55, '#c99a44'); gr.addColorStop(1, '#7a5420');
       g.fillStyle = gr; g.fillRect(0, 0, w, w);
-      g.strokeStyle = 'rgba(70,42,12,0.75)'; g.lineWidth = 1.4;
+      g.strokeStyle = 'rgba(70,42,12,0.75)'; g.lineWidth = 2.6;
       [0.96, 0.8, 0.62, 0.3].forEach(function (k) { g.beginPath(); g.arc(c, c, c * k, 0, 7); g.stroke(); });
-      for (i = 0; i < 24; i++) { var a = i / 24 * Math.PI * 2; g.beginPath(); g.arc(c + Math.cos(a) * c * 0.71, c + Math.sin(a) * c * 0.71, 2.1, 0, 7); g.fillStyle = 'rgba(70,42,12,0.8)'; g.fill(); }
+      for (i = 0; i < 24; i++) { var a = i / 24 * Math.PI * 2; g.beginPath(); g.arc(c + Math.cos(a) * c * 0.71, c + Math.sin(a) * c * 0.71, 4.2, 0, 7); g.fillStyle = 'rgba(70,42,12,0.8)'; g.fill(); }
       g.beginPath(); g.arc(c, c, c * 0.18, Math.PI / 2, Math.PI * 1.5); g.fillStyle = 'rgba(70,42,12,0.85)'; g.fill();
     });
-    var discMats = [brass, paint({ map: discTex }, 0xffe0a8, 0.06), paint({ map: discTex })];
-    var makeDisc = function (r) { return new T.Mesh(new T.CylinderGeometry(r, r, r * 0.08, 40, 1), discMats); };
+    var discMatFace = paint({ map: discTex, metalness: 0.86, roughness: 0.24 }, 0xffe0a8, 0.08);
+    var discMats = [brass, discMatFace, discMatFace];
+    var makeDisc = function (r) { return new T.Mesh(new T.CylinderGeometry(r, r, r * 0.08, 44, 1), discMats); };
 
     // ---- Aurelia, from behind: hair, a shoulder, an arm. She has no face in this scene ----
     var woolTex = tex(64, 64, function (g, w, h) {

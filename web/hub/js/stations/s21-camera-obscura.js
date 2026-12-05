@@ -503,7 +503,8 @@
         const b = gs.box || (gs.box = {});
         b.x = x; b.y = y; b.w = pw; b.h = ph;
         const wide = sw > 600, reserve = wide ? 142 : 126, gap = wide ? 24 : 14, bottom = y + ph, free = sh - reserve - bottom;   // (the foot of the stage keeps the subtitles)
-        const D = Math.round(clamp(free - gap - 2, 88, 180)), cy = Math.round(bottom + gap + D / 2), cx = Math.round(sw / 2);
+        const D = Math.round(clamp(free - gap - 2, 88, 180)), cx = Math.round(sw / 2);
+        const g = Math.max(4, Math.min(gap, free - D - 2)), cy = Math.round(bottom + g + D / 2);   // (on a low screen the smallest lens closes up under the picture, off the subtitles)
         if (b.sw !== sw || b.sh !== sh || Math.abs(D - b.D) > 8 || Math.abs(cy - b.cy) > 8) {
           b.sw = sw; b.sh = sh; b.D = D; b.cx = cx; b.cy = cy;
           Object.assign(gs.el.style, { left: cx + 'px', top: cy + 'px', width: D + 'px', height: D + 'px' });
@@ -756,8 +757,14 @@
           remember(place.change);
           if (fresh) {
             sparkAt(place.change); drawMarks(place.change);
-            // Hermes, on the radio, hears each new change as she finds it (and, after the third, that one is left)
-            radio(found().filter((c) => c !== 'smoke').length >= 3 ? 'Three changes, and nobody behind any of them. One left, Silvia.' : CHANGES[place.change].radio);
+            const nChanged = found().filter((c) => c !== 'smoke').length;
+            if (nChanged === 2) {
+              say(CHANGES[place.change].radio);
+              try { window.EclipseRadio && window.EclipseRadio.beat('s21-two', { who: 'Aurelia', text: 'Two things changed since yesterday, and nobody in the square to change them. Keep sweeping the roofs.' }); } catch (e) {}
+            } else {
+              // Hermes, on the radio, hears each new change as she finds it (and, after the third, that one is left)
+              radio(nChanged >= 3 ? 'Three changes, and nobody behind any of them. One left, Silvia.' : CHANGES[place.change].radio);
+            }
           }
           feedback(CHANGES[place.change].text, 'error');
         } else {
@@ -923,7 +930,7 @@
       function askSun() {
         const ru = window.RelicUse;
         if (!ru || sunlit() || isDone() || !sunHas() || modal.style.display === 'none') return;
-        if (ru.isOpen() || (cine && cine.active) || (el.howto && !el.howto.hidden) || (reward && reward.isOpen())) { sunAsked = false; return; }   // (another moment: the next miss may ask)
+        if (ru.isOpen() || (cine && cine.active) || (el.howto && !el.howto.hidden) || (reward && reward.isOpen()) || gs.id != null) { sunAsked = false; return; }   // (another moment, or her hand on the lens: the next miss may ask)
         sunTray = true;
         ru.ask({
           who: 'Hermes asks',
@@ -1045,6 +1052,7 @@
         scene.fog = new T.Fog(0x020103, 9, 22);
         const camera = new T.PerspectiveCamera(50, 16 / 10, 0.05, 100);
         const paint = SC.paint();
+        if (SC.env) SC.env(renderer, scene, { mode: 'stage' });
         const glowTex = P.canvasTex(64, 64, (g, w) => {
           const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
           gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -1068,7 +1076,11 @@
         // border of flags. The far wall keeps a plain lime-washed panel in a stone frame: the picture falls on it ----
         const HALF = ROOM_W / 2, RISE = 1.25, VR = (HALF * HALF + RISE * RISE) / (2 * RISE), VCY = ROOM_H + RISE - VR, VA = Math.asin(HALF / VR);
         const CORN = 4.2, DADO = 0.95, PZ = [WALL_Z + 0.32, -0.6, 2.0, BACK_Z - 0.32];   // cornice and panelling heights; the pilasters down each side
-        const rep = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry); return c; };
+        const rep = (t, rx, ry) => {
+          const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry);
+          if (t.userData && t.userData.__pbr) c.userData = { __pbr: t.userData.__pbr };
+          return c;
+        };
         const place = new T.Object3D();
         // the same piece many times in one draw: each place is [x, y, z, yaw]
         const many = (geo, mat, places, cast) => {
@@ -1078,10 +1090,12 @@
           return m;
         };
         const flat = (geo, mat, x, y, z, ry) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry || 0; m.receiveShadow = true; scene.add(m); return m; };
-        const ash = SC.tex.masonry(21, 7, 4), rough = SC.tex.masonry(33, 5, 3);
-        const coursed = (ms, rx, ry, color, bs) => paint({ map: rep(ms.map, rx, ry), bumpMap: rep(ms.bump, rx, ry), bumpScale: bs == null ? 0.5 : bs, color });
-        const stone = coursed(ash, 2.6, 1.6, 0x403c52);
-        const trimMat = paint({ color: 0x4a4660 }, 0xb8c0ff, 0.1), trimDark = paint({ color: 0x302c40 }, 0xb8c0ff, 0.08);
+        const ashTex = SC.tex.ashlar(21, 7, 4, [168, 160, 184]), rough = SC.tex.masonry(33, 5, 3);
+        const marbleTrim = SC.tex.marble(0x7c7690, 0x3e3a52, 21);
+        const coursed = (tx, rx, ry, color) => paint({ map: rep(tx, rx, ry), color, roughness: 0.88, envMapIntensity: 0.45 });
+        const stone = coursed(ashTex, 2.6, 1.6, 0x48445c);
+        const trimMat = paint({ map: rep(marbleTrim, 1, 1), color: 0x625e78, roughness: 0.62, envMapIntensity: 0.55 }, 0xb8c0ff, 0.1);
+        const trimDark = paint({ map: rep(marbleTrim, 1, 1), color: 0x383448, roughness: 0.68, envMapIntensity: 0.45 }, 0xb8c0ff, 0.08);
         [-1, 1].forEach((sd) => { solid(new T.BoxGeometry(0.3, ROOM_H, BACK_Z - WALL_Z + 0.6), stone, sd * (HALF + 0.15), ROOM_H / 2, (BACK_Z + WALL_Z) / 2).castShadow = false; });
         const far = solid(new T.BoxGeometry(ROOM_W + 0.6, ROOM_H, 0.3), stone, 0, ROOM_H / 2, WALL_Z - 0.15); far.castShadow = false;
         // a wall's outline with the lunette of the vault on top (in its own x, y), and a hole in it if it needs one
@@ -1092,7 +1106,7 @@
           return sh;
         };
         const uvMetres = (geo, tw, th, turn) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) { const u = uv.getX(i) / tw, v = uv.getY(i) / th; if (turn) uv.setXY(i, v, u); else uv.setXY(i, u, v); } return geo; };
-        const stoneFlat = coursed(ash, 1, 1, 0x403c52);
+        const stoneFlat = coursed(ashTex, 1, 1, 0x48445c);
         flat(uvMetres(new T.ShapeGeometry(lunette(ROOM_H - 0.01), 24), 2.1, 2.3), stoneFlat, 0, 0, WALL_Z + 0.001);
         // the back wall: one face, its lunette, the door they came in by (left, seen from the room) cut through it
         const DOOR = { x: -2.25, w: 0.56, h: 2.05 };
@@ -1205,9 +1219,9 @@
         });
         // the floor: worn boards, inside a border of flags along the walls
         const wood0 = rep(SC.tex.wood(0x3a2418, 21), 3, 4);
-        const floor = new T.Mesh(new T.PlaneGeometry(ROOM_W, BACK_Z - WALL_Z), paint({ map: wood0, color: 0x3a2a22 }));
+        const floor = new T.Mesh(new T.PlaneGeometry(ROOM_W, BACK_Z - WALL_Z), paint({ map: wood0, color: 0x3e2d24, roughness: 0.72, envMapIntensity: 0.35 }));
         floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, (BACK_Z + WALL_Z) / 2); floor.receiveShadow = true; scene.add(floor);
-        const flagMat = (lx, lz) => paint({ map: rep(rough.map, lx / 1.4, lz / 1.4), bumpMap: rep(rough.bump, lx / 1.4, lz / 1.4), bumpScale: 0.6, color: 0x4a4658, polygonOffset: true, polygonOffsetFactor: -2 });
+        const flagMat = (lx, lz) => paint({ map: rep(rough.map, lx / 1.4, lz / 1.4), bumpMap: rep(rough.bump, lx / 1.4, lz / 1.4), bumpScale: 0.6, color: 0x4a4658, roughness: 0.78, envMapIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -2 });
         const BORDER = 0.5;
         [[0, WALL_Z + BORDER / 2, ROOM_W, BORDER], [0, BACK_Z - BORDER / 2, ROOM_W, BORDER], [-HALF + BORDER / 2, midZ, BORDER, lengthZ - 2 * BORDER], [HALF - BORDER / 2, midZ, BORDER, lengthZ - 2 * BORDER]].forEach(([x, z, lx, lz]) => {
           const m = new T.Mesh(new T.PlaneGeometry(lx, lz), flagMat(lx, lz)); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.002, z); m.receiveShadow = true; scene.add(m);
@@ -1222,52 +1236,57 @@
           for (let i = 0; i < 18; i++) { g.strokeStyle = 'rgba(90,80,70,' + (0.05 + r() * 0.08) + ')'; g.lineWidth = 1; g.beginPath(); let x = r() * w, y = r() * h; g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (r() - 0.5) * 30; y += (r() - 0.3) * 18; g.lineTo(x, y); } g.stroke(); }
         });
         const PANEL = [PW + 0.24, PH + 0.24];
-        flat(new T.PlaneGeometry(PANEL[0], PANEL[1]), paint({ map: lime, color: 0x57504a }), 0, PY, WALL_Z + 0.006);
+        flat(new T.PlaneGeometry(PANEL[0], PANEL[1]), paint({ map: lime, color: 0x57504a, roughness: 0.95, envMapIntensity: 0.12 }), 0, PY, WALL_Z + 0.006);
         const FR = 0.13, FD = 0.07;
         [[0, PY + PANEL[1] / 2 + FR / 2, PANEL[0] + 2 * FR, FR], [0, PY - PANEL[1] / 2 - FR / 2, PANEL[0] + 2 * FR, FR], [-PANEL[0] / 2 - FR / 2, PY, FR, PANEL[1]], [PANEL[0] / 2 + FR / 2, PY, FR, PANEL[1]]].forEach(([x, y, bw, bh]) => {
           flat(new T.BoxGeometry(bw, bh, FD), trimMat, x, y, WALL_Z + FD / 2);
           flat(new T.BoxGeometry(bw + (bw > bh ? 0.1 : 0.04), bh + (bh > bw ? 0.1 : 0.04), FD * 0.5), trimDark, x, y, WALL_Z + FD * 0.25);
         });
-        const bead = paint({ color: 0x9a7432, emissive: 0x1a0e02 }, 0xffe0a0, 0.35);
+        const giltKit = SC.tex.metal('gilt', 21), brassKit = SC.tex.metal('brass', 21), ironKit = SC.tex.metal('iron', 21);
+        const bead = paint({ map: giltKit.map, color: 0xb0863a, metalness: 0.82, roughness: 0.34, emissive: 0x1a0e02, envMapIntensity: 0.85 }, 0xffe0a0, 0.35);
         [[0, PY + PANEL[1] / 2, PANEL[0], 0], [0, PY - PANEL[1] / 2, PANEL[0], 0], [-PANEL[0] / 2, PY, PANEL[1], 1], [PANEL[0] / 2, PY, PANEL[1], 1]].forEach(([x, y, l, v]) => {
-          const m = flat(new T.CylinderGeometry(0.018, 0.018, l + 0.036, 6).rotateZ(v ? 0 : Math.PI / 2), bead, x, y, WALL_Z + 0.03);
+          const m = flat(new T.CylinderGeometry(0.018, 0.018, l + 0.036, 10).rotateZ(v ? 0 : Math.PI / 2), bead, x, y, WALL_Z + 0.03);
           m.castShadow = false;
         });
         const medal = new T.Mesh(new T.CircleGeometry(0.15, 32), new T.MeshBasicMaterial({ map: SC.tex.eclipse(0xd8b060, 0x1a1420), color: 0x8a7a68, transparent: true }));
         medal.position.set(0, CORN + 0.11, WALL_Z + 0.085); scene.add(medal);
-        const medalRim = flat(new T.TorusGeometry(0.16, 0.02, 6, 32), bead, 0, CORN + 0.11, WALL_Z + 0.085); medalRim.castShadow = false;
+        const medalRim = flat(new T.TorusGeometry(0.16, 0.02, 8, 32), bead, 0, CORN + 0.11, WALL_Z + 0.085); medalRim.castShadow = false;
         // keep the walls' own draw calls few: the frame bars, the panelling and the cornice share their materials
         SC.bake(scene, { shallow: true });
 
         // the hole: a coin of white light in the back wall, with a brass lens set in it
         const holeGlow = glow(0xfff4dc, 1); holeGlow.scale.set(0.5, 0.5, 1); holeGlow.position.set(HOLE[0], HOLE[1], HOLE[2] - 0.16); scene.add(holeGlow);
-        const brass = paint({ color: 0xa8803a, metalness: 0.5, roughness: 0.35, emissive: 0x1a0e02 }, 0xffe0a0, 0.4);
+        const brass = paint({ map: brassKit.map, color: 0xc29644, metalness: 0.84, roughness: 0.28, emissive: 0x1a0e02, envMapIntensity: 0.95 }, 0xffe0a0, 0.4);
         const lens = new T.Group(); lens.position.set(HOLE[0], HOLE[1], HOLE[2] - 0.06); scene.add(lens);
-        const lensRing = solid(new T.TorusGeometry(0.11, 0.025, 10, 32), brass, 0, 0, 0, lens); lensRing.castShadow = false;
+        const lensRing = solid(new T.TorusGeometry(0.11, 0.025, 14, 36), brass, 0, 0, 0, lens); lensRing.castShadow = false;
         const lensMark = solid(new T.BoxGeometry(0.02, 0.05, 0.02), brass, 0, 0.14, 0, lens); lensMark.castShadow = false;
         const lensGlass = new T.Mesh(new T.CircleGeometry(0.1, 24), new T.MeshBasicMaterial({ color: 0xfff6e0, toneMapped: false }));
         lens.add(lensGlass);
         // the dark glass beside the hole
-        const gilt = paint({ color: 0x8a6428, metalness: 0.4, roughness: 0.45 }, 0xffe0a0, 0.3);
+        const gilt = paint({ map: giltKit.map, color: 0xa67c32, metalness: 0.8, roughness: 0.34, envMapIntensity: 0.85 }, 0xffe0a0, 0.3);
         const glassTex = P.canvasTex(128, 256, (g, w, h) => {
           const gr = g.createLinearGradient(0, 0, w, h);
           gr.addColorStop(0, '#1a1622'); gr.addColorStop(0.45, '#0a080e'); gr.addColorStop(0.52, '#2a2434'); gr.addColorStop(0.6, '#0a080e'); gr.addColorStop(1, '#141018');
           g.fillStyle = gr; g.fillRect(0, 0, w, h);
         });
         const darkGlass = new T.Group(); darkGlass.position.set(GLASS[0], GLASS[1], GLASS[2]); darkGlass.rotation.y = Math.PI; scene.add(darkGlass);
-        solid(new T.PlaneGeometry(1.0, 2.0), new T.MeshStandardMaterial({ color: 0x6a6070, map: glassTex, roughness: 0.06, metalness: 0.3, emissive: 0xffffff, emissiveMap: glassTex, emissiveIntensity: 0.22 }), 0, 0, 0, darkGlass).castShadow = false;
+        solid(new T.PlaneGeometry(1.0, 2.0), new T.MeshStandardMaterial({ color: 0x6a6070, map: glassTex, roughness: 0.05, metalness: 0.38, emissive: 0xffffff, emissiveMap: glassTex, emissiveIntensity: 0.22 }), 0, 0, 0, darkGlass).castShadow = false;
         [[0, 1.05, 1.2, 0.1], [0, -1.05, 1.2, 0.1], [-0.55, 0, 0.1, 2.2], [0.55, 0, 0.1, 2.2]].forEach(([x, y, bw, bh]) => { solid(new T.BoxGeometry(bw, bh, 0.06), gilt, x, y, 0.02, darkGlass).castShadow = false; });
 
-        // the glass in a carved gilt frame: a scrolled crest over it and a small console under it
-        const crest = new T.Mesh(new T.TorusGeometry(0.3, 0.035, 6, 24, Math.PI), gilt); crest.position.set(0, 1.12, 0.03); darkGlass.add(crest);
-        [-1, 1].forEach((sd) => { const curl = new T.Mesh(new T.TorusGeometry(0.08, 0.025, 6, 14, Math.PI * 1.4), gilt); curl.position.set(sd * 0.38, 1.12, 0.03); curl.rotation.z = sd > 0 ? -0.3 : Math.PI + 0.3; darkGlass.add(curl); });
-        const console0 = new T.Mesh(new T.BoxGeometry(0.9, 0.08, 0.16), gilt); console0.position.set(0, -1.14, 0.07); darkGlass.add(console0);
-        const corbel = new T.Mesh(new T.ConeGeometry(0.12, 0.26, 4, 1), gilt); corbel.position.set(0, -1.3, 0.05); corbel.rotation.set(Math.PI, Math.PI / 4, 0); darkGlass.add(corbel);
+        // the glass in a carved gilt frame: a scrolled crest over it and a carved lathe console under it
+        const crest = new T.Mesh(new T.TorusGeometry(0.3, 0.035, 8, 28, Math.PI), gilt); crest.position.set(0, 1.12, 0.03); darkGlass.add(crest);
+        [-1, 1].forEach((sd) => {
+          const curl = new T.Mesh(new T.TorusGeometry(0.08, 0.025, 8, 16, Math.PI * 1.4), gilt); curl.position.set(sd * 0.38, 1.12, 0.03); curl.rotation.z = sd > 0 ? -0.3 : Math.PI + 0.3; darkGlass.add(curl);
+          [-1.05, 1.05].forEach((yc) => { const bs = new T.Mesh(new T.SphereGeometry(0.042, 12, 8), gilt); bs.position.set(sd * 0.55, yc, 0.06); bs.scale.set(1, 1, 0.5); darkGlass.add(bs); });
+        });
+        const console0 = new T.Mesh(new T.BoxGeometry(0.92, 0.075, 0.18), gilt); console0.position.set(0, -1.14, 0.07); darkGlass.add(console0);
+        const corbel = new T.Mesh(new T.LatheGeometry([[0.01, -0.26], [0.045, -0.2], [0.035, -0.14], [0.085, -0.06], [0.12, 0.0], [0.001, 0.0]].map((p) => new T.Vector2(p[0], p[1])), 18), gilt);
+        corbel.position.set(0, -1.18, 0.07); darkGlass.add(corbel);
 
         // ---- The wall of the hole: a blocked window, its two old shutters barred shut, the hole bored through a brass plate
         // between them; and to the left the door they came in by, ajar, with the lamp they left on the stair behind it ----
-        const oak = paint({ map: rep(SC.tex.wood(0x4a2c1a, 31), 1, 1), color: 0x6a4a38 }, 0xffc890, 0.08);
-        const iron = paint({ color: 0x1a1618 }, 0x8890b0, 0.12);
+        const oak = paint({ map: rep(SC.tex.wood(0x4a2c1a, 31), 1, 1), color: 0x6a4a38, roughness: 0.72 }, 0xffc890, 0.08);
+        const iron = paint({ map: ironKit.map, color: 0x262226, metalness: 0.76, roughness: 0.42, envMapIntensity: 0.75 }, 0x8890b0, 0.12);
         const WIN = { r: 0.66, sill: 1.62, jamb: 1.28 };
         flat(archRing(WIN.r, WIN.jamb, 0.16, 0.16), trimMat, 0, WIN.sill, BACK_Z + 0.01, Math.PI);
         flat(new T.BoxGeometry(2 * WIN.r + 0.5, 0.1, 0.26), trimMat, 0, WIN.sill - 0.05, BACK_Z - 0.12);
@@ -1343,17 +1362,20 @@
           fl.position.set(HALF - 0.24 - i * 0.12, (hgt + 0.6) / 2 * Math.cos(0.12), z - i * 0.35); fl.rotation.z = -(0.12 - i * 0.02);   // (the tops lean on the wall) fl.castShadow = true; fl.receiveShadow = true; scene.add(fl);
         });
         const trunk = new T.Group(); trunk.position.set(-HALF + 0.5, 0, 1.0); trunk.rotation.y = Math.PI / 2 + 0.06; scene.add(trunk);
-        const leather = paint({ map: SC.tex.wood(0x4a1c18, 13), color: 0x8a5a50 }, 0xffc0a0, 0.1);
+        const leather = paint({ map: rep(SC.tex.leather(0x4a1c18, 21), 2, 1), color: 0x8a5248, roughness: 0.62, envMapIntensity: 0.55 }, 0xffc0a0, 0.1);
         const tb = new T.Mesh(new T.BoxGeometry(1.1, 0.5, 0.6), leather); tb.position.y = 0.25; trunk.add(tb);
-        const lid = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 1.1, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), leather); lid.position.y = 0.5; lid.scale.set(1, 0.45, 1); trunk.add(lid);
-        [-0.36, 0.36].forEach((x) => { const band = new T.Mesh(new T.BoxGeometry(0.06, 0.52, 0.62), bead); band.position.set(x, 0.25, 0); trunk.add(band); const bl = new T.Mesh(new T.CylinderGeometry(0.31, 0.31, 0.06, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), bead); bl.position.set(x, 0.5, 0); bl.scale.set(1, 0.47, 1); trunk.add(bl); });
+        const lid = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 1.1, 20, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), leather); lid.position.y = 0.5; lid.scale.set(1, 0.45, 1); trunk.add(lid);
+        [-0.36, 0.36].forEach((x) => { const band = new T.Mesh(new T.BoxGeometry(0.06, 0.52, 0.62), bead); band.position.set(x, 0.25, 0); trunk.add(band); const bl = new T.Mesh(new T.CylinderGeometry(0.31, 0.31, 0.06, 20, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), bead); bl.position.set(x, 0.5, 0); bl.scale.set(1, 0.47, 1); trunk.add(bl); });
+        [-0.53, 0.53].forEach((x) => [-0.28, 0.28].forEach((z) => { const st = new T.Mesh(new T.SphereGeometry(0.025, 8, 6), bead); st.position.set(x, 0.49, z); trunk.add(st); }));
         const lock = new T.Mesh(new T.BoxGeometry(0.12, 0.14, 0.03), bead); lock.position.set(0, 0.44, 0.31); trunk.add(lock);
+        const keyhole = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 0.035, 10), iron); keyhole.rotation.x = Math.PI / 2; keyhole.position.set(0, 0.44, 0.315); trunk.add(keyhole);
         const hemp = paint({ map: SC.tex.cloth(0x8a7650, 0x6e5c3e, 18, 4), color: 0xa08a70 }, 0xffe0b0, 0.1);
-        for (let k = 0; k < 4; k++) { const coil = new T.Mesh(new T.TorusGeometry(0.2 - k * 0.012, 0.026, 6, 24), hemp); coil.rotation.x = Math.PI / 2; coil.position.set(0.22, 0.64 + k * 0.045, 0.02); trunk.add(coil); }
+        for (let k = 0; k < 4; k++) { const coil = new T.Mesh(new T.TorusGeometry(0.2 - k * 0.012, 0.026, 8, 28), hemp); coil.rotation.x = Math.PI / 2; coil.position.set(0.22, 0.64 + k * 0.045, 0.02); trunk.add(coil); }
         trunk.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         const stool = new T.Group(); stool.position.set(-HALF + 0.75, 0, 2.3); scene.add(stool);
-        const seat = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.05, 16), railMat); seat.position.y = 0.48; stool.add(seat);
-        for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3; const lg = new T.Mesh(new T.CylinderGeometry(0.02, 0.025, 0.5, 6), railMat); lg.position.set(Math.cos(a) * 0.13, 0.24, Math.sin(a) * 0.13); lg.rotation.set(Math.sin(a) * 0.15, 0, -Math.cos(a) * 0.15); stool.add(lg); }
+        const seat = new T.Mesh(new T.LatheGeometry([[0.001, 0], [0.19, 0], [0.21, 0.025], [0.195, 0.05], [0.001, 0.05]].map((p) => new T.Vector2(p[0], p[1])), 24), railMat); seat.position.y = 0.455; stool.add(seat);
+        const legGeo = new T.LatheGeometry([[0.016, -0.25], [0.024, -0.14], [0.018, 0.0], [0.026, 0.12], [0.02, 0.25]].map((p) => new T.Vector2(p[0], p[1])), 12);
+        for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3; const lg = new T.Mesh(legGeo, railMat); lg.position.set(Math.cos(a) * 0.13, 0.24, Math.sin(a) * 0.13); lg.rotation.set(Math.sin(a) * 0.15, 0, -Math.cos(a) * 0.15); stool.add(lg); }
         stool.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
         // ---- The light of the picture itself: what falls on the wall lights the room a little, more as the lens comes true ----

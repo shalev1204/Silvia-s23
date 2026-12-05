@@ -83,7 +83,7 @@
       };
 
       const isDone = () => get(KEYS.done) === 'true';
-      const pinOut = () => isDone() || get(KEYS.pin) === 'true';
+      const pinOut = () => isDone() || get(KEYS.pin) === 'true' || get(KEYS.north) === 'true';   // the north is only ever set with the pin out
       const northSet = () => isDone() || get(KEYS.north) === 'true';
       const answerSeen = () => get(KEYS.answer) === 'seen';
       const mod8 = (n) => ((n % 8) + 8) % 8;
@@ -231,7 +231,7 @@
         if (!pinOut() || northSet() || view.whirlT) return;
         ringIdx += d < 0 ? -1 : 1;
         set(KEYS.ring, String(mod8(ringIdx)));
-        if (!snd('prism_turn', { volume: 0.7, rate: 0.8 })) cue('brassTurn', { i: mod8(ringIdx) });
+        if (!snd('prism_turn', { volume: 0.7, rate: 0.8, pan: Math.sin(mod8(ringIdx) * Math.PI / 4) * 0.55 })) cue('brassTurn', { i: mod8(ringIdx) });
         if (el.angleFeedback && el.angleFeedback.classList.contains('is-error')) { feedbackTo(el.angleFeedback, '', ''); dropMissNotice(); }
         render();
       }
@@ -256,6 +256,7 @@
           feedbackTo(el.angleFeedback, 'The ring catches with a deep note and locks. The amber light rests on the lily door and its bronze dial.', 'ok', true);
           sceneNorth();
           say('It caught, Silvia! Deep inside, the ring locked with a sound like a church door. The light rests on the lily door, on its bronze dial: the passage dial. Aurelia has gone round the gallery to stand by it. Now the five little prisms on the amber glass: each throws one coloured ray onto the dial. Set them for me.');
+          try { window.EclipseRadio && window.EclipseRadio.beat('s27-north', { who: 'Aurelia', text: 'Five coloured rays trembling over the bronze lily. Turn each prism till the shadow yields.' }); } catch (e) {}
           render();
           return;
         }
@@ -275,8 +276,8 @@
         const was = aligned();
         prisms[i] = v;
         set(KEYS.prisms, JSON.stringify(prisms));
-        if (!snd('prism_turn', { volume: 0.55, rate: 1.06 + i * 0.05 })) cue('lens');
-        if (v === BAND) { eyeTrue(i); setTimeout(() => { if (!snd('prism_chime', { volume: 0.7, rate: 0.9 + i * 0.05 })) cue('scaleChime'); }, 120); }
+        if (!snd('prism_turn', { volume: 0.55, rate: 1.06 + i * 0.05, pan: (i - 2) * 0.28 })) cue('lens');
+        if (v === BAND) { eyeTrue(i); setTimeout(() => { if (!snd('prism_chime', { volume: 0.7, rate: 0.9 + i * 0.05, pan: (i - 2) * 0.28 })) cue('scaleChime'); }, 120); }
         if (!was && aligned()) {
           setTimeout(() => cue('starAlign', { count: 5, all: true }), 300);
           feedbackTo(el.wordFeedback, 'All five rays rest on the golden band, and five letters burn on the dial. Read them from left to right.', 'ok');
@@ -794,9 +795,11 @@
         renderer.shadowMap.type = T.PCFSoftShadowMap;
         const scene = new T.Scene();
         scene.background = new T.Color(0x04050a);
+        const fogIn = new T.Color(0x05060c), fogOut = new T.Color(0x0c1630);
         scene.fog = new T.Fog(0x05060c, 20, 95);
-        const camera = new T.PerspectiveCamera(46, 16 / 10, 0.05, 200);
+        const camera = new T.PerspectiveCamera(46, 16 / 10, 0.05, 700);
         const paint = SC.paint();
+        if (SC.env) SC.env(renderer, scene, { mode: 'stage' });
         const glowTex = P.canvasTex(64, 64, (g, w) => {
           const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
           gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -822,22 +825,27 @@
         const stairLight = new T.PointLight(0xff9a50, 0.9, 7, 1.8); stairLight.position.set(0, 1.0, R - 0.8); scene.add(stairLight);
 
         // ---- Textures and materials ----
-        const stone0 = SC.tex.masonry(27, 7, 4), stone = { map: stone0.map.clone(), bump: stone0.bump.clone() };
-        [stone.map, stone.bump].forEach((t) => { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(10, 1.8); });
-        const flags0 = SC.tex.masonry(28, 8, 8), flags = { map: flags0.map.clone(), bump: flags0.bump.clone() };
-        [flags.map, flags.bump].forEach((t) => { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(5, 5); });
-        const wallMat = paint({ map: stone.map, bumpMap: stone.bump, bumpScale: 0.6, color: 0x6a5a58, side: T.BackSide });
-        const stoneMat = paint({ map: stone.map, bumpMap: stone.bump, bumpScale: 0.5, color: 0x6a5a54 });
-        const trimMat = paint({ color: 0x6e5e56 });
-        const darkStone = paint({ color: 0x3a3036 });
-        const brass = paint({ color: 0x8a6426 }, 0xffd890, 0.22);
-        const bronze = paint({ color: 0x55361a }, 0xffc880, 0.18);
-        const iron = paint({ color: 0x2a2624, metalness: 0.5, roughness: 0.6 });
+        const rep = (t, rx, ry) => {
+          const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry);
+          if (t.userData && t.userData.__pbr) c.userData = { __pbr: t.userData.__pbr };
+          return c;
+        };
+        const ash27 = SC.tex.ashlar(27, 7, 4, [132, 118, 114]), flags0 = SC.tex.masonry(28, 8, 8);
+        const stoneMap = rep(ash27, 10, 1.8), flagMap = rep(flags0.map, 5, 5), flagBump = rep(flags0.bump, 5, 5);
+        const marble27 = SC.tex.marble(0xa49488, 0x625652, 27);
+        const giltKit = SC.tex.metal('gilt', 27), brassKit = SC.tex.metal('brass', 27), bronzeKit = SC.tex.metal('bronze', 27), ironKit = SC.tex.metal('iron', 27);
+        const wallMat = paint({ map: stoneMap, color: 0x766462, roughness: 0.84, side: T.BackSide, envMapIntensity: 0.55 });
+        const stoneMat = paint({ map: stoneMap, color: 0x786862, roughness: 0.82, envMapIntensity: 0.55 });
+        const trimMat = paint({ map: rep(marble27, 2, 1), color: 0x86746a, roughness: 0.52, envMapIntensity: 0.65 });
+        const darkStone = paint({ map: rep(marble27, 1, 1), color: 0x463c42, roughness: 0.62 });
+        const brass = paint({ map: brassKit.map, color: 0xb88c38, metalness: 0.86, roughness: 0.28, envMapIntensity: 0.95 }, 0xffd890, 0.22);
+        const bronze = paint({ map: bronzeKit.map, color: 0x7c5028, metalness: 0.82, roughness: 0.34, envMapIntensity: 0.9 }, 0xffc880, 0.18);
+        const iron = paint({ map: ironKit.map, color: 0x322e30, metalness: 0.8, roughness: 0.44, envMapIntensity: 0.85 });
         const grate = gratingTex(); grate.wrapS = grate.wrapT = T.RepeatWrapping;
         const voidMat = (kind) => new T.MeshBasicMaterial({ map: voidTex(kind), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, fog: true });
 
         // ---- The gallery floor, its edge over the void, and eight brass lines toward the arches ----
-        const floor = new T.Mesh(new T.RingGeometry(RI, R, 96, 1), paint({ map: flags.map, bumpMap: flags.bump, bumpScale: 0.35, color: 0x6a5e58, side: T.DoubleSide }));
+        const floor = new T.Mesh(new T.RingGeometry(RI, R, 96, 1), paint({ map: flagMap, bumpMap: flagBump, bumpScale: 0.35, color: 0x726660, roughness: 0.68, side: T.DoubleSide }));
         floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
         const lip = new T.Mesh(new T.CylinderGeometry(RI, RI, 0.45, 96, 1, true), paint({ color: 0x5a4e4a, side: T.DoubleSide }));
         lip.position.y = -0.22; scene.add(lip);
@@ -845,8 +853,9 @@
           const a = k * Math.PI / 4, mid = (RI + R) / 2, p = at(a, mid, 0.004);
           const strip = solid(new T.BoxGeometry(0.035, 0.006, R - RI - 0.6), brass, p[0], p[1], p[2]); strip.rotation.y = -a; strip.castShadow = false;
         }
-        // the balustrade round the void, open where the catwalk leaves for the lantern
-        const balG = new T.CylinderGeometry(0.045, 0.06, 0.78, 8), railList = [], balList = [], NB = 104;
+        // the balustrade round the void: turned Renaissance stone balusters, open where the catwalk leaves for the lantern
+        const balG = new T.LatheGeometry([[0.001, -0.39], [0.068, -0.39], [0.064, -0.33], [0.036, -0.24], [0.072, -0.06], [0.056, 0.14], [0.032, 0.28], [0.062, 0.39], [0.001, 0.39]].map((q) => new T.Vector2(q[0], q[1])), 12);
+        const railList = [], balList = [], NB = 104;
         for (let k = 0; k < NB; k++) {
           const a = (k / NB) * Math.PI * 2;
           if (Math.abs(a - Math.PI) < 0.17) continue;
@@ -858,7 +867,7 @@
         many(new T.BoxGeometry(0.3, 0.08, 0.16), trimMat, railList);
 
         // ---- The void: the fly loft falls thirty paces to the bare stage, with its ghost light ----
-        const pit = new T.Mesh(new T.CylinderGeometry(RI, RI, 22, 64, 1, true), paint({ map: stone.map, color: 0x2a2428, side: T.BackSide }));
+        const pit = new T.Mesh(new T.CylinderGeometry(RI, RI, 22, 64, 1, true), paint({ map: stoneMap, color: 0x2a2428, side: T.BackSide }));
         pit.position.y = -11.4; scene.add(pit);
         const boards = new T.Mesh(new T.CircleGeometry(RI, 48), paint({ map: SC.tex.wood(0x3a2418, 27), color: 0x4a3020 }));
         boards.rotation.x = -Math.PI / 2; boards.position.y = -22.3; scene.add(boards);
@@ -877,7 +886,7 @@
         const nuv = nGeo.attributes.position, nuvA = new Float32Array(nuv.count * 2);
         for (let i = 0; i < nuv.count; i++) { nuvA[i * 2] = nuv.getX(i) * 0.55; nuvA[i * 2 + 1] = nuv.getY(i) * 0.3; }
         nGeo.setAttribute('uv', new T.BufferAttribute(nuvA, 2));
-        const nstone = stone.map.clone(); nstone.needsUpdate = true; nstone.wrapS = nstone.wrapT = T.RepeatWrapping; nstone.repeat.set(1, 1);
+        const nstone = rep(ash27, 1, 1);
         solid(nGeo, paint({ map: nstone, color: 0x6a5a58, side: T.DoubleSide }), 0, 0, northZ).castShadow = false;
 
         // the arches: a molded frame, a dark recess, a keystone with its carving; a little loggia above each
@@ -1039,7 +1048,7 @@
         const drum = new T.Group(); lantern.add(drum);
         const RING_Y = 1.36, RING_R = 0.84;
         const ringBody = solid(new T.CylinderGeometry(RING_R, RING_R, 0.1, 64, 1, true), brass, 0, RING_Y, 0, drum); ringBody.material = brass;
-        const ringTop = new T.Mesh(new T.RingGeometry(0.6, RING_R, 64), paint({ color: 0x9a7030, side: T.DoubleSide }, 0xffd890, 0.22));
+        const ringTop = new T.Mesh(new T.RingGeometry(0.6, RING_R, 64), paint({ map: giltKit.map, color: 0xc29242, metalness: 0.85, roughness: 0.28, side: T.DoubleSide, envMapIntensity: 0.95 }, 0xffd890, 0.22));
         ringTop.rotation.x = -Math.PI / 2; ringTop.position.y = RING_Y + 0.05; drum.add(ringTop);
         const teeth = [];
         for (let k = 0; k < 72; k++) { const a = k * Math.PI / 36; teeth.push([Math.sin(a) * (RING_R + 0.025), RING_Y, -Math.cos(a) * (RING_R + 0.025), -a]); }
@@ -1059,7 +1068,7 @@
         many(new T.BoxGeometry(0.05, 1.72, 0.05), brass, ribs, drum);
         [1.42, 3.08].forEach((y) => { const f = solid(new T.CylinderGeometry(0.7, 0.7, 0.07, 8), brass, 0, y, 0, drum); f.rotation.y = Math.PI / 8; });
         const face = new T.Group(); face.position.set(0, FACE_Y, -FACE_R); face.rotation.y = Math.PI; drum.add(face);
-        const quartz = new T.MeshStandardMaterial({ color: 0xc8d4ec, emissive: 0xffe8c0, emissiveIntensity: 0.08, transparent: true, opacity: 0.75, roughness: 0.1, metalness: 0.2 });
+        const quartz = new T.MeshPhysicalMaterial({ color: 0xd0dcff, emissive: 0xffe8c0, emissiveIntensity: 0.08, transparent: true, opacity: 0.78, roughness: 0.05, metalness: 0.1, clearcoat: 1.0, clearcoatRoughness: 0.04, reflectivity: 1.0, envMapIntensity: 1.2 });
         const prismMeshes = [];
         for (let i = 0; i < 5; i++) {
           const piv = new T.Group(); piv.position.set((2 - i) * 0.1, 0, 0.04); face.add(piv);
@@ -1133,50 +1142,146 @@
         });
         const doorLight = new T.PointLight(0x9ab0e8, 0, 9, 1.5); doorLight.position.set(0, 1.6, northZ + 0.8); scene.add(doorLight);
 
-        // ---- The northern terrace under the stars: the gorge, the torches, Tower I on its peak, the telescope, the note ----
-        const sky = SC.sky(scene, { zenith: 0x03061a, mid: 0x0b1636, horizon: 0x1a2650, glow: 0x34508c, sun: [-0.35, 0.42, -0.84], cloudA: new T.Color(0.12, 0.14, 0.26), cloudB: new T.Color(0.2, 0.24, 0.4), cloudK: 0.25, disc: new T.Color(0.92, 0.95, 1.0) });
-        const starN = lowPower ? 500 : 1000, sp = new Float32Array(starN * 3);
-        for (let i = 0; i < starN; i++) { const a = Math.random() * Math.PI * 2, e = 0.08 + Math.random() * 1.4, r = 110; sp[i * 3] = Math.cos(e) * Math.sin(a) * r; sp[i * 3 + 1] = Math.sin(e) * r; sp[i * 3 + 2] = -Math.cos(e) * Math.cos(a) * r; }
-        const starGeo = new T.BufferGeometry(); starGeo.setAttribute('position', new T.BufferAttribute(sp, 3));
-        const stars = new T.Points(starGeo, new T.PointsMaterial({ map: glowTex, color: 0xdfe8ff, size: 0.9, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false }));
+        // ---- The northern terrace under the stars: photorealistic Alpine night cyclorama, 3D precipice & pines, climbing torches, light mist & snow ----
+        const sky = SC.sky(scene, {
+          radius: 560, zenith: 0x02040d, mid: 0x050b1e, horizon: 0x0b1530, glow: 0x16264e, sun: [-0.293, 0.327, -0.898],
+          cloudA: new T.Color(0.05, 0.08, 0.16), cloudB: new T.Color(0.08, 0.12, 0.24), cloudK: 0.0, disc: new T.Color(0x050b1e)
+        });
+        const starN = lowPower ? 260 : 520, sp = new Float32Array(starN * 3), sc = new Float32Array(starN * 3);
+        const starRng = P.rng(2709);
+        for (let i = 0; i < starN; i++) {
+          const a = starRng() * Math.PI * 2, e = 0.22 + starRng() * 1.25, r = 510;
+          sp[i * 3] = Math.cos(e) * Math.sin(a) * r; sp[i * 3 + 1] = Math.sin(e) * r; sp[i * 3 + 2] = -Math.cos(e) * Math.cos(a) * r;
+          const lum = 0.35 + Math.pow(starRng(), 2.5) * 0.55;
+          sc[i * 3] = lum * 0.88; sc[i * 3 + 1] = lum * 0.94; sc[i * 3 + 2] = lum;
+        }
+        const starGeo = new T.BufferGeometry();
+        starGeo.setAttribute('position', new T.BufferAttribute(sp, 3));
+        starGeo.setAttribute('color', new T.BufferAttribute(sc, 3));
+        const stars = new T.Points(starGeo, new T.PointsMaterial({ map: glowTex, vertexColors: true, size: 1.4, transparent: true, opacity: 0.45, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false }));
         stars.frustumCulled = false; scene.add(stars);
-        const moonTex = P.canvasTex(128, 128, (c, w) => { c.clearRect(0, 0, w, w); c.fillStyle = '#f4f0dc'; c.beginPath(); c.arc(w / 2, w / 2, w * 0.36, 0, Math.PI * 2); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(w / 2 + w * 0.17, w / 2 - w * 0.08, w * 0.33, 0, Math.PI * 2); c.fill(); });
-        const crescent = new T.Sprite(new T.SpriteMaterial({ map: moonTex, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
-        crescent.scale.set(7, 7, 1); crescent.position.set(-34, 40, -84); scene.add(crescent);
-        try { SC.ridges(scene, { horizon: 0x141c38, rings: [{ R: 70, h: 14, seed: 27, col: [28, 34, 52], haze: 0.8 }, { R: 92, h: 24, seed: 31, col: [22, 26, 42], haze: 0.88 }] }); } catch (e) {}
-        const terr = solid(new T.PlaneGeometry(12, 8.4), paint({ map: flags.map, bumpMap: flags.bump, bumpScale: 0.3, color: 0x5a5260 }), 0, 0, northZ - 4.2); terr.rotation.x = -Math.PI / 2; terr.castShadow = false;
+
+        const terr = solid(new T.PlaneGeometry(12, 8.4), paint({ map: flagMap, bumpMap: flagBump, bumpScale: 0.3, color: 0x625a6a, roughness: 0.72 }), 0, 0, northZ - 4.2); terr.rotation.x = -Math.PI / 2; terr.castShadow = false;
         const tb = [];
         for (let x = -5.8; x <= 5.81; x += 0.3) tb.push([x, 0.42, northZ - 8.25]);
         for (let z = northZ - 0.6; z >= northZ - 8.2; z -= 0.3) { tb.push([-5.9, 0.42, z]); tb.push([5.9, 0.42, z]); }
         many(balG, stoneMat, tb);
         solid(new T.BoxGeometry(12, 0.1, 0.24), trimMat, 0, 0.86, northZ - 8.25);
         [-5.9, 5.9].forEach((x) => solid(new T.BoxGeometry(0.24, 0.1, 7.8), trimMat, x, 0.86, northZ - 4.4));
-        // the peak of Tower I across the gorge, with the observatory dome and one lit window
-        // a massif, not a single cone: the peak of Tower I and its two shoulders, snow on the tops, dark land below the gorge
-        const rockMat = paint({ color: 0x1a2032 }), snowMat = paint({ color: 0x8e9ab8, emissive: 0x0c1020 });
-        [[-16, -9, -62, 13, 34, 9], [-3, -11, -57, 11, 22, 8], [-29, -11, -68, 12, 25, 7], [6, -12, -70, 14, 20, 6]].forEach(([x, y, z, r, h, seg], n) => {
-          const m = new T.Mesh(new T.ConeGeometry(r, h, seg, 1), rockMat); m.position.set(x, y + h / 2, z); m.rotation.y = n * 0.7; scene.add(m);
-          const k = n === 0 ? 0.3 : 0.22, sn = new T.Mesh(new T.ConeGeometry(r * k * 1.02, h * k, seg, 1), snowMat);
-          sn.position.set(x, y + h - h * k / 2 + 0.02, z); sn.rotation.y = n * 0.7; scene.add(sn);
-        });
-        const land = new T.Mesh(new T.CircleGeometry(115, 32), paint({ color: 0x0a0e1a })); land.rotation.x = -Math.PI / 2; land.position.y = -11; scene.add(land);
-        solid(new T.CylinderGeometry(0.9, 1.0, 1.3, 16), paint({ color: 0x6a6a78 }), -16, 25.4, -62).castShadow = false;
-        solid(new T.SphereGeometry(0.9, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), paint({ color: 0x8a90a0 }), -16, 26.05, -62).castShadow = false;
-        const obsWin = glow(0xffc070, 0.9); obsWin.scale.set(0.9, 0.9, 1); obsWin.position.set(-15.7, 25.4, -61.0); scene.add(obsWin);
-        const cliff = new T.Mesh(new T.ConeGeometry(22, 18, 6, 1), paint({ color: 0x1c2032 })); cliff.position.set(14, -14, -48); scene.add(cliff);
-        // a line of torches climbing the winding path toward the ice
+
+        // Curved photorealistic 16:9 Alpine night panorama cyclorama (zero geometric distortion, exact UV mapping)
+        const CYC_X = 0, CYC_Y = 35, CYC_Z = -9.0, CYC_R = 280, CYC_H = 250;
+        const CYC_ARC = (CYC_H * 16 / 9) / CYC_R, CYC_THETA_MID = Math.PI + 0.11;
+        const cycGeo = new T.CylinderGeometry(CYC_R, CYC_R, CYC_H, 64, 1, true, CYC_THETA_MID - CYC_ARC / 2, CYC_ARC);
+        const cycUv = cycGeo.attributes.uv;
+        for (let ui = 0; ui < cycUv.count; ui++) cycUv.setX(ui, 1 - cycUv.getX(ui));
+        const panTex = new T.TextureLoader().load('./assets/stage/s27_alpine_panorama.webp');
+        panTex.encoding = T.sRGBEncoding;
+        panTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        panTex.wrapS = panTex.wrapT = T.ClampToEdgeWrapping;
+        const panMesh = new T.Mesh(cycGeo, new T.MeshBasicMaterial({ map: panTex, side: T.BackSide, fog: false, toneMapped: false }));
+        panMesh.position.set(CYC_X, CYC_Y, CYC_Z);
+        panMesh.frustumCulled = false; panMesh.renderOrder = -50;
+        scene.add(panMesh);
+        const cycPoint = (u, v, inset) => {
+          const r = CYC_R - (inset || 4), th = CYC_THETA_MID + (0.5 - u) * CYC_ARC;
+          return [CYC_X + Math.sin(th) * r, CYC_Y + (0.5 - v) * CYC_H, CYC_Z + Math.cos(th) * r];
+        };
+
+        // Live 3D Observatory window flicker & 14 pinpoint climbing torches anchored precisely to the mountain ridge in the photo
+        const obsPt = cycPoint(0.369, 0.356, 4);
+        const obsHalo = glow(0xffa448, 0.22); obsHalo.material.fog = false; obsHalo.scale.set(7.5, 7.5, 1); obsHalo.position.set(obsPt[0], obsPt[1], obsPt[2]); scene.add(obsHalo);
+        const obsWin = glow(0xffcf7a, 0.92); obsWin.material.fog = false; obsWin.scale.set(2.2, 2.2, 1); obsWin.position.set(obsPt[0], obsPt[1], obsPt[2] + 0.1); scene.add(obsWin);
+        const TRAIL_UV = [
+          [0.535, 0.725], [0.475, 0.675], [0.505, 0.620], [0.455, 0.565],
+          [0.420, 0.505], [0.388, 0.455], [0.369, 0.398]
+        ];
         const torches = [];
-        for (let n = 0; n < 10; n++) {
-          const u = n / 9, x = -2 - u * 13 + Math.sin(u * 9) * 2.2, y = -10 + u * 29, z = -36 - u * 23;
-          const s = glow(0xff9a40, 0.9); s.scale.set(0.8, 0.8, 1); s.position.set(x, y, z); scene.add(s);
-          torches.push({ s, ph: n * 1.7 });
+        for (let n = 0; n < 14; n++) {
+          const tPos = (n / 13) * (TRAIL_UV.length - 1), idx = Math.min(TRAIL_UV.length - 2, Math.floor(tPos)), frac = tPos - idx;
+          const a0 = TRAIL_UV[idx], a1 = TRAIL_UV[idx + 1];
+          const tu = a0[0] + (a1[0] - a0[0]) * frac, tv = a0[1] + (a1[1] - a0[1]) * frac;
+          const pt = cycPoint(tu, tv, 4), u = n / 13, scTorch = 2.0 - 0.9 * u;
+          const s = glow(0xffa044, 0.90); s.material.fog = false; s.scale.set(scTorch, scTorch, 1); s.position.set(pt[0], pt[1], pt[2]); scene.add(s);
+          torches.push({ s, base: scTorch, ph: n * 1.7 });
         }
-        // the telescope on its tripod, the little lantern on the balustrade, and the note under a stone
+
+        // Foreground 3D rocky precipice ledges & moonlit alpine conifers flanking the terrace drop-off for real spatial parallax
+        const chasmRockMat = paint({ map: SC.tex.alpineRock(27), color: 0x1c2438, roughness: 0.94 }, 0x6278a8, 0.22);
+        [[-10.5, -5.8, -19.5, 3.2, 11], [11.2, -6.2, -20.5, 3.5, 13], [-15.5, -8.5, -27.5, 4.6, 17], [16.0, -9.0, -29.0, 4.8, 19], [-5.5, -11.5, -22.5, 2.8, 23], [6.2, -12.0, -23.5, 3.0, 29]].forEach((rc) => {
+          try {
+            const rGrp = SC.props.rocks(paint, { seed: rc[4], scale: rc[3], count: lowPower ? 3 : 5 });
+            rGrp.traverse((o) => { if (o.isMesh) { o.material = chasmRockMat; o.castShadow = false; o.receiveShadow = false; } });
+            rGrp.position.set(rc[0], rc[1], rc[2]); scene.add(rGrp);
+          } catch (e) {}
+        });
+        const pineDarkMat = paint({ color: 0x0d1522, roughness: 0.92 }, 0x4b6296, 0.20);
+        [
+          [-13.5, -9.5, -21, 1.35], [-10.0, -8.2, -24, 1.15], [-7.2, -9.8, -28, 1.4],
+          [-15.2, -7.8, -32, 1.5], [-8.8, -10.8, -35, 1.25], [-5.4, -10.6, -21, 0.95],
+          [7.4, -9.6, -22, 1.1], [10.6, -8.0, -25, 1.3], [14.0, -9.2, -20, 1.4],
+          [12.8, -10.4, -31, 1.55], [8.6, -11.0, -36, 1.35], [16.5, -8.4, -34, 1.45]
+        ].forEach((tr) => {
+          const pGrp = new T.Group(); pGrp.position.set(tr[0], tr[1], tr[2]); pGrp.scale.setScalar(tr[3]);
+          [0, 1.15, 2.25, 3.15].forEach((ty, ti) => {
+            const cM = new T.Mesh(new T.ConeGeometry(1.15 - ti * 0.24, 1.65 - ti * 0.18, 7), pineDarkMat);
+            cM.position.y = ty + 0.8; pGrp.add(cM);
+          });
+          scene.add(pGrp);
+        });
+        const precipFloor = new T.Mesh(new T.CircleGeometry(28, 24), paint({ map: SC.tex.alpineRock(27), color: 0x050812, roughness: 0.96 }));
+        precipFloor.rotation.x = -Math.PI / 2; precipFloor.position.set(0, -18, northZ - 14); scene.add(precipFloor);
+
+        // Understated, silky low-altitude chasm mist hugging ONLY the valley bottom (clear peaks & moonlit sky above)
+        const cloudBankTex = P.canvasTex(256, 128, (g, w, h) => {
+          const r = P.rng(2744);
+          g.clearRect(0, 0, w, h);
+          for (let i = 0; i < 14; i++) {
+            const cx = w * (0.14 + r() * 0.72), cy = h * (0.30 + r() * 0.40);
+            const rx = w * (0.14 + r() * 0.22), ry = h * (0.12 + r() * 0.16);
+            g.save(); g.translate(cx, cy); g.scale(1, ry / rx);
+            const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+            gr.addColorStop(0, 'rgba(218,232,255,0.22)'); gr.addColorStop(0.55, 'rgba(178,202,244,0.09)'); gr.addColorStop(1, 'rgba(155,180,235,0)');
+            g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill();
+            g.restore();
+          }
+        });
+        const gorgeMist = [
+          [-18, -9, -26, 44, 8, 0x6f8ac4, 0.12, 0.028, 4.5, 0.4],
+          [14, -10, -30, 48, 8.5, 0x6883bd, 0.11, 0.025, 5.0, 1.9],
+          [-4, -12, -38, 60, 10, 0x738ec8, 0.13, 0.022, 6.0, 3.1],
+          [-26, -8, -46, 66, 11, 0x6f8ac4, 0.10, 0.024, 6.5, 4.6],
+          [24, -9, -52, 70, 11, 0x6a85bf, 0.09, 0.021, 7.0, 1.1],
+          [-10, -14, -62, 82, 13, 0x728dc7, 0.12, 0.019, 8.0, 2.5],
+          [10, -16, -72, 92, 14, 0x6b86c0, 0.10, 0.018, 8.5, 5.2],
+          [-28, -11, -78, 88, 13, 0x708bc5, 0.08, 0.020, 9.0, 3.8],
+          [0, -17, -88, 106, 15, 0x7590ca, 0.11, 0.016, 9.5, 0.8],
+          [-16, -15, -95, 112, 15, 0x6e89c3, 0.09, 0.015, 10.0, 4.2]
+        ].map((q) => {
+          const s = new T.Sprite(new T.SpriteMaterial({ map: cloudBankTex, color: q[5], transparent: true, opacity: 0, depthWrite: false, fog: false }));
+          s.position.set(q[0], q[1], q[2]); s.scale.set(q[3], q[4], 1);
+          s.userData = { x: q[0], op: q[6], spd: q[7], amp: q[8], ph: q[9] };
+          scene.add(s); return s;
+        });
+        // live drifting alpine snowfall across the open northern terrace & gorge edge
+        const tSnowN = lowPower ? 180 : 360, tSnowPos = new Float32Array(tSnowN * 3), tFlakes = [];
+        const tSnowRng = P.rng(2777);
+        for (let i = 0; i < tSnowN; i++) {
+          const fx = (tSnowRng() - 0.5) * 36, fy = -3 + tSnowRng() * 16, fz = northZ - 1.2 - tSnowRng() * 32.8;
+          tFlakes.push({ x: fx, y: fy, z: fz, vy: 0.72 + tSnowRng() * 1.10, vx: 0.42 + tSnowRng() * 0.60, ph: tSnowRng() * 6.28 });
+          tSnowPos[i * 3] = fx; tSnowPos[i * 3 + 1] = fy; tSnowPos[i * 3 + 2] = fz;
+        }
+        const tSnowGeo = new T.BufferGeometry(); tSnowGeo.setAttribute('position', new T.BufferAttribute(tSnowPos, 3));
+        const tSnowMat = new T.PointsMaterial({ map: glowTex, color: 0xeaf2ff, size: 0.085, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false });
+        const terraceSnow = new T.Points(tSnowGeo, tSnowMat); terraceSnow.frustumCulled = false; scene.add(terraceSnow);
+        // the brass refractor telescope on its mahogany tripod, the Venetian balustrade lantern, and the note under a stone
         const scope = new T.Group(); scope.position.set(2.4, 0, northZ - 5.0); scene.add(scope);
-        [0, 2.1, 4.2].forEach((a) => { const l = solid(new T.CylinderGeometry(0.02, 0.025, 1.4, 6), paint({ map: SC.tex.wood(0x3a2418, 33), color: 0x5a3a22 }), Math.sin(a) * 0.3, 0.65, Math.cos(a) * 0.3, scope); l.rotation.set(Math.cos(a) * 0.22, 0, -Math.sin(a) * 0.22); });
-        const tube = solid(new T.CylinderGeometry(0.07, 0.09, 1.2, 14), brass, 0, 1.45, -0.2, scope); tube.rotation.x = -0.9;
+        const tripodWood = paint({ map: SC.tex.wood(0x3a2418, 33), color: 0x623f26, roughness: 0.6 });
+        [0, 2.1, 4.2].forEach((a) => { const l = solid(new T.CylinderGeometry(0.022, 0.028, 1.4, 8), tripodWood, Math.sin(a) * 0.3, 0.65, Math.cos(a) * 0.3, scope); l.rotation.set(Math.cos(a) * 0.22, 0, -Math.sin(a) * 0.22); });
+        solid(new T.CylinderGeometry(0.08, 0.09, 0.08, 12), brass, 0, 1.32, 0, scope);
+        const tube = solid(new T.LatheGeometry([[0.032, -0.6], [0.04, -0.48], [0.068, -0.45], [0.072, 0.1], [0.095, 0.14], [0.095, 0.56], [0.105, 0.6], [0.085, 0.6]].map((q) => new T.Vector2(q[0], q[1])), 18), brass, 0, 1.45, -0.2, scope); tube.rotation.x = -0.9;
         const balLamp = new T.Group(); balLamp.position.set(-2.6, 0.92, northZ - 8.25); scene.add(balLamp);
-        solid(new T.CylinderGeometry(0.08, 0.1, 0.22, 8), bronze, 0, 0.11, 0, balLamp);
+        solid(new T.LatheGeometry([[0.001, 0], [0.095, 0], [0.08, 0.04], [0.105, 0.21], [0.03, 0.28], [0.001, 0.3]].map((q) => new T.Vector2(q[0], q[1])), 12), bronze, 0, 0, 0, balLamp);
         const balFlame = glow(0xffc070, 0.8); balFlame.scale.set(0.6, 0.6, 1); balFlame.position.y = 0.18; balLamp.add(balFlame);
         const balLight = new T.PointLight(0xffb060, 0.7, 5, 1.6); balLight.position.y = 0.3; balLamp.add(balLight);
         const note = new T.Mesh(new T.PlaneGeometry(0.3, 0.22), paint({ map: noteTex(), color: 0xffffff, emissive: 0x2a2010 }));
@@ -1221,7 +1326,7 @@
 
         return { T, renderer, scene, camera, lowPower, bays, lantern, drum, panes, ringBody, prismMeshes, quartz, drawer, shard, shardGlow, shardStar, pin, pinGlow, pinion, wheel2,
           flame, core, flameLight, beamMesh, wallGlow, spot, rays, ghosts, leaves, bolts, winLetters, dialMesh, dialGlow, spots, letters, doorLight,
-          patches, torches, noteGlow, sky, stairLight, ghost,
+          patches, torches, gorgeMist, terraceSnow, tSnowPos, tSnowGeo, tSnowMat, tFlakes, northZ, obsHalo, obsWin, fogIn, fogOut, noteGlow, sky, stairLight, ghost,
           H: HM, hermes: HM && HM.hermes, hermesLight, aurelia, lampLight, fx, dust, dustAcc: 0, sparks, aPath: null, aSpot: null,
           beamK: 0, doorOpen: 0, drawerOut: 0, pinUp: 0, cam: { p: null, l: null, dist: 1, tDist: 1 } };
       }
@@ -1617,7 +1722,52 @@
         W.leaves[0].rotation.y = ease(dk) * 1.75; W.leaves[1].rotation.y = -ease(dk) * 1.75;
         W.doorLight.intensity = 1.2 * dk;
         W.noteGlow.material.opacity = done ? (0.25 + (rm ? 0 : 0.15 * Math.sin(t * 2))) * dk : 0;
-        W.torches.forEach((tc) => { tc.s.material.opacity = 0.75 + (rm ? 0 : 0.25 * Math.sin(t * 7 + tc.ph) * Math.sin(t * 3.1 + tc.ph)); });
+        const outFog = ease(dk);
+        if (W.fogIn && W.fogOut) {
+          W.scene.fog.color.copy(W.fogIn).lerp(W.fogOut, outFog);
+          W.scene.fog.near = 20 + 12 * outFog;
+          W.scene.fog.far = 95 + 85 * outFog;
+        }
+        if (Math.abs(outFog - (W._envDoor == null ? -1 : W._envDoor)) > 0.04) {
+          W._envDoor = outFog;
+          try {
+            if (window.EclipseAmbience) {
+              if (window.EclipseAmbience.setEnv) window.EclipseAmbience.setEnv('amb_alpine_wind', outFog * 0.62, 0.8);
+              if (window.EclipseAmbience.setRoomProfile) window.EclipseAmbience.setRoomProfile(outFog > 0.45 ? 'exterior' : 'stone_hall');
+            }
+          } catch (err) {}
+        }
+        W.torches.forEach((tc) => {
+          const flk = rm ? 1 : 0.78 + 0.22 * Math.sin(t * 7 + tc.ph) * Math.sin(t * 3.1 + tc.ph);
+          tc.s.material.opacity = 0.90 * flk;
+          if (tc.base) tc.s.scale.setScalar(tc.base * (0.94 + 0.08 * flk));
+        });
+        if (W.obsHalo) W.obsHalo.material.opacity = (0.18 + (rm ? 0 : 0.06 * Math.sin(t * 2.2))) * outFog;
+        if (W.obsWin) W.obsWin.material.opacity = (0.85 + (rm ? 0 : 0.12 * Math.sin(t * 5.7) * Math.sin(t * 2.9))) * outFog;
+        if (W.gorgeMist) {
+          W.gorgeMist.forEach((s) => {
+            const u = s.userData;
+            if (!rm) s.position.x = u.x + Math.sin(t * u.spd + u.ph) * u.amp;
+            s.material.opacity = outFog * u.op * (rm ? 1 : 0.88 + 0.14 * Math.sin(t * 0.22 + u.ph));
+          });
+        }
+        if (W.tSnowMat) {
+          W.tSnowMat.opacity = outFog * 0.54;
+          if (outFog > 0.05 && !rm && W.tFlakes) {
+            const flk = W.tFlakes, posArr = W.tSnowPos, zMax = W.northZ - 1.2, zMin = W.northZ - 34.0;
+            for (let i = 0; i < flk.length; i++) {
+              const f = flk[i];
+              f.y -= f.vy * dt;
+              f.x += (f.vx + Math.sin(t * 0.65 + f.ph) * 0.35) * dt;
+              f.z += Math.cos(t * 0.45 + f.ph) * 0.18 * dt;
+              if (f.y < -3) f.y += 16;
+              if (f.x > 18) f.x -= 36; else if (f.x < -18) f.x += 36;
+              if (f.z > zMax) f.z = zMin + (f.z - zMax); else if (f.z < zMin) f.z = zMax - (zMin - f.z);
+              posArr[i * 3] = f.x; posArr[i * 3 + 1] = f.y; posArr[i * 3 + 2] = f.z;
+            }
+            W.tSnowGeo.attributes.position.needsUpdate = true;
+          }
+        }
         if (W.sky && W.sky.uniforms && W.sky.uniforms.uTime) W.sky.uniforms.uTime.value = t;
         // Hermes at the gears, facing the lantern; after the win he walks out onto the terrace behind Aurelia
         if (W.hermes) {
@@ -2467,7 +2617,7 @@
         rocks = 0; lastRock = 0;
         view.snapNext = true; view.phase = ''; view.whirlT = 0; view.winT = 0; view.final = isDone(); view.rockT = 0; view.wickT = 0; view.hover = null; view.drag = null;
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
-        if (W) { W.cam.p = null; W.cam.dist = W.cam.tDist = 1; W.aSpot = null; W.aPath = null; }
+        if (W) { W.cam.p = null; W.cam.dist = W.cam.tDist = 1; W.aSpot = null; W.aPath = null; W._envDoor = null; }   // the Hub cleared the wind of the terrace when the room closed: set it again
         if (el.fade) el.fade.classList.remove('is-on');
         if (el.speaker && window.EclipseMirrorSpeaker) window.EclipseMirrorSpeaker.render(NODE, el.speaker);
         if (isDone()) { applyVictory(); say('We are out on the northern terrace, Silvia, wrapped in our coats. Aurelia has not said a word since she read the note under the stone. She is watching the torches on the far side of the gorge.'); }

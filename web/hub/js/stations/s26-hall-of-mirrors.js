@@ -242,7 +242,7 @@
         look.d = d; look.by = 'hand'; look.pre = true; look.want = want;
       }
       function lookEnd() { look.want = 0; look.pre = false; look.by = ''; }
-      function lookLit() { if (!snd('lamp_light', { volume: 0.5 })) cue('flame', { v: 0.09 }); }
+      function lookLit() { if (!snd('lamp_light', { volume: 0.5, pan: DIRS[look.d] ? DIRS[look.d][0] * 0.55 : 0 })) cue('flame', { v: 0.09 }); }
       function lookAnswered() {
         cue('tick', { f: 1900, v: 0.045 });
         if (W && W.fx && !reduced() && W.look) W.fx.sparks.emit(W.look.flame.position, 8, { color: 0xffe2b0, size: [0.02, 0.05], speed: [0.1, 0.4], up: [0.1, 0.5], life: [0.4, 0.9], alpha: 0.9, gravity: -0.3, drag: 0.6, spread: 0.15 });
@@ -326,7 +326,7 @@
           busyUntil = now + (instant ? 0 : 620);
           set(KEYS.bumps, String(num(KEYS.bumps) + 1));
           sceneBump(dir, k);
-          if (!snd('glass_bump', { volume: 0.6 })) { cue('lens', { v: 0.2 }); setTimeout(() => cue('wrong'), 120); }
+          if (!snd('glass_bump', { volume: 0.6, pan: DIRS[dir] ? DIRS[dir][0] * 0.5 : 0 })) { cue('lens', { v: 0.2 }); setTimeout(() => cue('wrong'), 120); }
           if (k !== 'dark') ghostLater(dir, 1300);   // she found the glass with his nose: show her, once more, how to look first
           feedback(k === 'dark' ? 'Black glass. It gave back no candle at all, and it is not a way: Hermes walks straight into it.'
             : k === 'false' ? 'The door he saw is a pane in a door’s frame. His twin bumps his nose at the same moment, candle and all.'
@@ -385,6 +385,7 @@
         feedbackTo(el.westFeedback, onRoute() ? 'The silver axis. The west half is behind him, every pace of it right.'
           : 'The silver axis, in ' + paces + ' paces where ten would do: the count will run out before the chamber. The lanterns that stayed dark show where.', onRoute() ? 'ok' : '', true);
         say("I am on the silver axis, Silvia, the line down the middle of your page. Beyond it the hall is dark: the stands are bare, every lantern gone. I saw who took them. Not in the corridor: in the glass. Two of the Ashes, walking away with our light.");
+        try { window.EclipseRadio && window.EclipseRadio.beat('s26-axis', { who: 'Aurelia', text: 'Ten paces on the mirror line, Silvia. Beyond here, only shadows and glass.' }); } catch (e) {}
         sceneAxis();
         render();
       }
@@ -446,8 +447,7 @@
         if (!R || !R.ask) return;
         R.ask({
           who: 'Hermes asks', ask: 'Is there anything in the satchel that cannot be fooled by glass?', want: 'surveyor_compass',
-          onRight: () => useCompass(),
-          onWrong: () => feedbackTo(el.eastFeedback, 'Hermes turns it over in the glass light and hands it back. Not that.', '')
+          onRight: () => useCompass()   // (a wrong relic: the tray's own reply is enough, as in the other rooms)
         });
       }
       if (window.RelicUse && window.RelicUse.register) {
@@ -769,6 +769,7 @@
         // the near plane sits at 0.15 (not 0.05): the depth then holds a floor 2 cm from the ground under it without striping
         const camera = new T.PerspectiveCamera(42, 16 / 10, 0.15, 120);
         const paint = SC.paint();
+        if (SC.env) SC.env(renderer, scene, { mode: 'stage' });
         const glowTex = P.canvasTex(64, 64, (g, w) => {
           const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
           gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -851,7 +852,7 @@
           // the silver axis, dashed as on the page
           for (let y = 6; y < h; y += 66) { g.fillStyle = '#e8ecf4'; g.fillRect(w / 2 - 5, y, 10, 40); g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(w / 2 - 2, y + 2, 3, 36); }
         });
-        const floorMat = paint({ map: floorTex, color: 0xa49aa0 }, 0xffe8d0, 0.05);
+        const floorMat = paint({ map: floorTex, color: 0xb0a6ac, roughness: 0.28, metalness: 0.06, envMapIntensity: 0.85 }, 0xffe8d0, 0.05);
         const floor = new T.Mesh(new T.PlaneGeometry(HALL_W, HALL_D), floorMat);
         floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
         const darkStone = paint({ color: 0x3a3440 }, 0xc8c0ff, 0.05);
@@ -868,11 +869,17 @@
         outer.rotation.x = -Math.PI / 2; outer.position.y = -0.12; outer.receiveShadow = true; scene.add(outer);
 
         // ---- Materials of the walls ----
-        const mas = SC.tex.masonry(26, 4, 2);
-        const stoneMat = paint({ map: mas.map, bumpMap: mas.bump, bumpScale: 1.1, color: 0x8c8496 }, 0xc8c0ff, 0.1);
-        const capMat = paint({ color: 0xb4aaa6 }, 0xfff0d8, 0.14);
-        const gilt = paint({ color: 0xa47a34, metalness: 0.55, roughness: 0.34, emissive: 0x1a1004 }, 0xffe0a0, 0.32);
-        const iron = paint({ color: 0x2c2824, metalness: 0.4, roughness: 0.6 }, 0xffd0a0, 0.12);
+        const rep = (t, rx, ry) => {
+          const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry);
+          if (t.userData && t.userData.__pbr) c.userData = { __pbr: t.userData.__pbr };
+          return c;
+        };
+        const ash26 = SC.tex.ashlar(26, 4, 2, [154, 146, 166]), giltKit = SC.tex.metal('gilt', 26), ironKit = SC.tex.metal('iron', 26);
+        const marble26 = SC.tex.marble(0xdcd4ca, 0x8e8496, 26);
+        const stoneMat = paint({ map: rep(ash26, 1, 1), color: 0x9c94a8, roughness: 0.78, envMapIntensity: 0.6 }, 0xc8c0ff, 0.1);
+        const capMat = paint({ map: rep(marble26, 1, 1), color: 0xc2b8b4, roughness: 0.36, envMapIntensity: 0.75 }, 0xfff0d8, 0.14);
+        const gilt = paint({ map: giltKit.map, color: 0xd0a04a, metalness: 0.86, roughness: 0.26, emissive: 0x1a1004, envMapIntensity: 0.95 }, 0xffe0a0, 0.32);
+        const iron = paint({ map: ironKit.map, color: 0x343030, metalness: 0.8, roughness: 0.42, envMapIntensity: 0.85 }, 0xffd0a0, 0.12);
         // old silvered glass: bright in the middle, clouded and foxed toward the frame
         const foxTex = P.canvasTex(256, 256, (g, w, h) => {
           g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
@@ -976,8 +983,8 @@
         doorway(CH_X, wz(2));
 
         // ---- The mirrored alcoves IV and VI (north) and V, V (south): a round niche of stone behind a pane, an arch above ----
-        const nicheGeo = new T.CylinderGeometry(0.78, 0.78, WH, 20, 1, true, 0, Math.PI);
-        const nicheMat = paint({ map: mas.map, color: 0x6a6276, side: T.BackSide }, 0xc8c0ff, 0.08);
+        const nicheGeo = new T.CylinderGeometry(0.78, 0.78, WH, 24, 1, true, 0, Math.PI);
+        const nicheMat = paint({ map: rep(ash26, 2, 1), color: 0x766e84, side: T.BackSide, roughness: 0.8 }, 0xc8c0ff, 0.08);
         const alcoveAt = {};
         ALCOVES.forEach((a) => {
           const north = a.out[1] < 0, x = wx(a.bay[0]), z = north ? wz(0) - S / 2 : wz(ROWS - 1) + S / 2;
@@ -987,22 +994,26 @@
           alcoveAt[a.bay.join()] = { x, z, north };
         });
 
-        // ---- The black glass by the East door: a tall stone of obsidian in bay (10,3), giving back no candle ----
-        const obsidian = new T.MeshStandardMaterial({ color: 0x07060c, metalness: 0.6, roughness: 0.08, envMap: env, envMapIntensity: 0.55, emissive: 0x08040e });
+        // ---- The black glass by the East door: a faceted obelisk of polished obsidian in bay (10,3), giving back no candle ----
+        const obsidian = new T.MeshPhysicalMaterial({ color: 0x090810, metalness: 0.72, roughness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.04, envMap: env, envMapIntensity: 0.9, emissive: 0x08040e });
         // (in a group standing on the floor, so it sinks with the partitions when it stands between the camera and Hermes)
         const darkGroup = new T.Group(); darkGroup.position.set(wx(DARK[0]), 0, wz(DARK[1])); darkGroup.rotation.y = 0.3; scene.add(darkGroup);
         solid(new T.CylinderGeometry(0.32, 0.5, 2.15, 6, 1), obsidian, 0, 1.075, 0, darkGroup);
         solid(new T.ConeGeometry(0.32, 0.42, 6), obsidian, 0, 2.36, 0, darkGroup);
         darkGroup.userData.h = 1;
 
-        // ---- The lantern stands of the west half: one in every bay Hermes can reach there; each lights as he walks the true path ----
+        // ---- The lantern stands of the west half: turned standards and Venetian cages ----
         const standGeo = merge([
-          [new T.CylinderGeometry(0.17, 0.21, 0.06, 14), 0, 0.03, 0],
-          [new T.CylinderGeometry(0.022, 0.03, 2.2, 8), 0, 1.13, 0],
-          [new T.BoxGeometry(0.3, 0.025, 0.025), 0.13, 2.2, 0],
-          [new T.ConeGeometry(0.1, 0.1, 6), 0.27, 2.05, 0, Math.PI, 0, 0]
+          [new T.LatheGeometry([[0.001, 0], [0.22, 0], [0.2, 0.05], [0.12, 0.09], [0.05, 0.14], [0.028, 0.18], [0.001, 0.18]].map((q) => new T.Vector2(q[0], q[1])), 16), 0, 0, 0],
+          [new T.CylinderGeometry(0.022, 0.032, 2.1, 10), 0, 1.18, 0],
+          [new T.SphereGeometry(0.045, 10, 8), 0, 2.22, 0],
+          [new T.BoxGeometry(0.32, 0.028, 0.028), 0.14, 2.2, 0],
+          [new T.ConeGeometry(0.11, 0.11, 6), 0.27, 2.06, 0, Math.PI, 0, 0]
         ]);
-        const cageGeo = merge([[new T.CylinderGeometry(0.075, 0.09, 0.2, 6, 1), 0, 0, 0], [new T.ConeGeometry(0.1, 0.09, 6), 0, 0.145, 0]]);
+        const cageGeo = merge([
+          [new T.CylinderGeometry(0.078, 0.095, 0.2, 6, 1), 0, 0, 0],
+          [new T.LatheGeometry([[0.001, 0.09], [0.105, 0.09], [0.075, 0.14], [0.02, 0.19], [0.001, 0.22]].map((q) => new T.Vector2(q[0], q[1])), 8), 0, 0, 0]
+        ]);
         const stands = [];
         reachable.forEach((k) => {
           const p = k.split(',').map(Number);
@@ -1027,12 +1038,12 @@
         [standInst, cageInst].forEach((m) => { m.castShadow = m === standInst; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); });
         if (cageInst.instanceColor) cageInst.instanceColor.setUsage(T.DynamicDrawUsage);
 
-        // ---- The inner chamber: a pedestal of white stone with Fragment VII, the feather on the threshold, the great mirror ----
-        const marble = paint({ color: 0xd8d0c8 }, 0xfff4e0, 0.18);
+        // ---- The inner chamber: a carved marble pedestal with Fragment VII, the feather on the threshold, the great mirror ----
+        const marble = paint({ map: rep(marble26, 1, 1), color: 0xe6ddd4, roughness: 0.3, envMapIntensity: 0.8 }, 0xfff4e0, 0.18);
         const ped = new T.Group(); ped.position.set(CH_X + 1.45, 0, CH_Z); scene.add(ped);
-        solid(new T.BoxGeometry(0.56, 0.12, 0.56), marble, 0, 0.06, 0, ped);
-        solid(new T.CylinderGeometry(0.14, 0.17, 0.86, 16), marble, 0, 0.55, 0, ped);
-        solid(new T.BoxGeometry(0.44, 0.08, 0.44), marble, 0, 1.02, 0, ped);
+        solid(new T.BoxGeometry(0.58, 0.11, 0.58), marble, 0, 0.055, 0, ped);
+        solid(new T.LatheGeometry([[0.001, 0], [0.22, 0], [0.21, 0.05], [0.16, 0.12], [0.135, 0.45], [0.15, 0.78], [0.2, 0.84], [0.001, 0.86]].map((q) => new T.Vector2(q[0], q[1])), 24), marble, 0, 0.11, 0, ped);
+        solid(new T.BoxGeometry(0.46, 0.08, 0.46), marble, 0, 1.01, 0, ped);
         const D = window.STAGE_MIRROR;
         const shardPts = D && D.shards && D.shards[6] ? D.shards[6].points : [[20, 10], [90, 30], [80, 90], [12, 70]];
         const shardTex = P.canvasTex(256, 256, (g, w, h) => {
@@ -1660,7 +1671,7 @@
               s.k = 0; s.snuff = 0;
               if (!s.puffed) {
                 s.puffed = true;
-                if (!snd('candle_snuff', { volume: 0.4 })) cue('whoosh', { dur: 0.3, v: 0.05 });
+                if (!snd('candle_snuff', { volume: 0.4, pan: s.lamp ? Math.max(-0.75, Math.min(0.75, (s.lamp.x || 0) / 6)) : 0 })) cue('whoosh', { dur: 0.3, v: 0.05 });
                 if (W.fx && !rm) W.fx.sparks.emit(s.lamp, 9, { color: 0x9a90a8, size: [0.05, 0.11], speed: [0.03, 0.14], up: [0.25, 0.6], life: [0.9, 1.6], alpha: 0.45, gravity: -0.25, drag: 0.8, spread: 0.08 });
               }
             } else s.k = snuffLevel(sn);

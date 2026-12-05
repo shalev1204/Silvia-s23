@@ -21,6 +21,9 @@
         return {
           revealed: get('order_oracle_horizon_completed') === 'true',        // the Oracle has remembered: she is Aurelia
           stage: !!json('order_desert_farewell', {}).done,                   // the Desert Path is walked; Tower III is open
+          peaks: get('order_mirror_stage_completed') === 'true',             // the mirror is whole; the return to Tower I is open
+          unmasked: get('order_alignment_completed') === 'true',             // the three rings met and the mask was left on the stone
+          vault: get('order_fourth_door_completed') === 'true',              // the Vault of the Grand Eclipse stands open
           flags: road && road.flags ? road.flags() : {},
           tone: road && road.tone ? road.tone() : null,
           night: json('order_night_erg', {}),
@@ -190,6 +193,89 @@
             c.stage ? '“In a theatre, look twice at everything,” he said. A strange thing to say to a surveyor. Less strange in this building.'
                     : '“In a theatre, look twice at everything,” he said. I have never been inside a theatre in my life.'
           ];
+        },
+        lutenist_key: function (c) {
+          if (c.has('kaleidoscope_lantern_completed') || get('order_kaleidoscope_lantern_completed') === 'true') return [
+            'The winding key of the clockwork players, with a small lute cast into its bow.',
+            'All the Order’s old gearwork turns on the same pitch. It waited under a wooden stool in Tower III until its brass teeth remembered where they belonged.'
+          ];
+          return [
+            'The Lutenist’s Key. Look at the teeth on the barrel — the same clockwork pitch my observatory dome used when I was young.',
+            'Keep it in your satchel, Silvia. Aurelia thinks we will meet a gear train higher up that has not turned in a long time.'
+          ];
+        },
+        brass_plumb_bob: function (c) {
+          return [
+            'The brass plumb-bob from the fly gallery, with our half-lit eclipse engraved around its belly.',
+            c.unmasked ? 'Without it the inner ring of the Astrolabe would never have held still on the terrace. Everything starts from true vertical.'
+                       : 'Thirty-eight degrees on the bronze arc, and not two degrees off. When a tower loses its line, this is how you find north again.'
+          ];
+        },
+        twin_disc: function (c) {
+          if (c.has('joined_discs') || c.unmasked) return [
+            'The bronze disc Aurelia cast in secret in the autumn of 1970, pierced where the three lamps burn.',
+            'Now that it lies over mine upon the outer ring, both halves of the sky agree.'
+          ];
+          return [
+            'Look at the back, Silvia: “A. · Autumn 1970.” She cast a twin to my disc in bronze and pierced it with three small windows.',
+            'Fifty-six years, and she never told me there were two. I have been turning it over in my hands for an hour.'
+          ];
+        },
+        feather_twin: function (c) {
+          return [
+            'The second golden feather, laid across the threshold of the inner mirror chamber.',
+            c.vault ? 'The first one brought your journal over the Alps; its twin waited until you signed the last line.'
+                    : 'Somebody who knew which bird I sent left this ahead of us in the glass, without once turning round.'
+          ];
+        },
+        aurelia_iron_pin: function (c) {
+          return [
+            'Aurelia’s forged iron pin, grey with fifty-six years of mountain dust.',
+            c.unmasked ? 'You drove it through the middle ring on the terrace, and the whole rock answered — and brought her the bridge back.'
+                       : 'She dropped it into the lantern gears in 1970 so no stranger could turn the light. In 1998 I saw it wedged there and left it undisturbed.'
+          ];
+        },
+        meridian_dial: function (c) {
+          return [
+            'The brass sun from the crest of the great mirror frame. Turn it over: its single needle stops on 354°.',
+            c.vault ? 'And its polished back held one last line from the Mirror Speaker, waiting down in the warm cedar of the Vault.'
+                    : 'Almost due north, straight from the proscenium of Tower III over the shoulder of my own mountain.'
+          ];
+        },
+        chart_case: function (c) {
+          return [
+            'Tin and brass, scorched along one flank from the fire of 1971. Inside my cedar shelf for fifty-five winters.',
+            c.unmasked ? 'She threw it across the breaking keystone so the sky would not go down with her. I caught the tin and thought I had lost everything inside it.'
+                       : 'A blue thumbprint of lapis lazuli still sits on the shelf where she shut it. Fifty-five years, and dry inside.'
+          ];
+        },
+        vow_chart: function (c) {
+          return [
+            'The sky of the twenty-third of September, 1970 — the night of the equinox, when I gave her the disc.',
+            'And in the margin, in pencil, in her own hand: “II looks to us at 41°. He never checks my sums. A.” I checked it on my glove. To the degree.'
+          ];
+        },
+        astrolabe: function () {
+          return [
+            'The Astrolabe of Tower I, home again after crossing a desert and a hall of mirrors.',
+            'You lifted it from the terrace stone yourself, Silvia. Six native stars, three rings, and a sighting rule that knew where the fourth door was sleeping.'
+          ];
+        },
+        ash_mask: function (c) {
+          if (c.vault) return [
+            'Blackened silver, closed eyes, no mouth — and the seal on its brow, turned from a crossed circle into ◐ inside the folded note.',
+            'He stood on the terrace without a word, lit every lamp on the stair ahead of us, and left the key in your own name. I still do not know his face, and I do not need to.'
+          ];
+          return [
+            'He set it gently on the empty pedestal once the three rings met, then carried his lantern down the gorge stair without turning round.',
+            'All season he wore the Ashes’ mark and harmed nobody. Look at the note inside it: half light, half shadow.'
+          ];
+        },
+        joined_discs: function () {
+          return [
+            'Mine engraved by hand in September 1970; hers cast in bronze that same autumn, with three small openings that line up only when they lie together.',
+            'They have not been apart since the terrace, Silvia, and I do not intend to separate them again.'
+          ];
         }
       };
       function sealLines(n, c) {
@@ -200,9 +286,13 @@
       }
       function fragmentLines(n, c) {
         var l = ['Fragment ' + ROMAN[n] + ' of the Mirror. ' + c.frags + ' of nine.'];
-        l.push(n === 1 ? 'The edge is clean. Somebody in Tower III looks after these pieces.'
-          : n === 2 ? 'Tilt it to the window. The city from the dark room is still faintly in the glass.'
-          : 'When the mirror is whole, it will show us the WHERE. Until then, every piece is a promise.');
+        l.push(n === 1 ? 'Look closely at the silvered glass: a crescent moon that is not in any sky, kept clean by someone who watched the gate.'
+          : n === 2 ? 'Hold it to the lamp: a small dark window with a single lit candle, straight out of the Camera Obscura.'
+          : n === 3 ? 'A stone arch and the edge of a balcony, still echoing the tune you answered backwards.'
+          : (c.frags >= 9 ? 'It was one piece of nine on the velvet of Tower III, before the whole glass came together.'
+                           : 'Every shard holds one glimpse of the same house.'));
+        l.push(c.frags >= 9 ? 'Nine of nine — the glass is whole now, and it spoke its name.'
+                            : 'When the mirror is whole, it will show us the WHERE. Until then, every piece is a promise.');
         return l;
       }
       function linesFor(id, c) {

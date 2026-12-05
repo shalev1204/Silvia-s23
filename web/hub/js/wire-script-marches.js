@@ -769,12 +769,12 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
     { at: 0.5, pool: [
       { id: 'plat-last-camp',
         beats: (W) => K([
-          'We found their last camp, Silvia, the one I told you about. Cold ashes, a trench of wheel marks, and a flat place where the animals were tethered.',
-          'The ashes are cold, so they are a day ahead of us. On a flat rock somebody has scratched the same ugly mark: a phoenix over three flames.',
-          'Aurelia read the camp like a letter. She says they cooked in a hurry and left in a quarrel: three half-eaten bowls, boot marks pointing three ways.',
+          'We spotted their last camp below a sandstone shelf, Silvia: wheel trenches, cold soot, and a surprisingly neat ring of stones.',
+          'Hold on — look at what Aurelia just spotted beside the firepit: three half-finished stew bowls, boot prints veering three directions… and one torn scrap of parchment where somebody furiously crossed out orders before walking off.',
+          'Aurelia reads camps like most people read morning mail. She says the riders broke into an argument at dusk because their leader forbade them to touch a single brass pin on the Astrolabe — then someone swept the hearthstones clean before leaving, and dropped one stray thread of gilt silk beside the ash.',
           num(W.seals()) >= 5
-            ? 'Let the Ashes keep their camp. I carry all five seals sewn in my coat, and a woman who reads camps like letters.'
-            : 'Let the Ashes keep their camp. I carry what I have sewn in my coat, and a woman who reads camps like letters.'
+            ? 'Whoever is running that camp isn’t acting like any bandit I have ever chased. Good thing I wear all five seals sewn inside my coat — and a woman beside me sharper than steel.'
+            : 'Whoever runs that camp isn’t acting like any bandit I have ever chased. Good thing I carry what we rescued in my coat — and a woman beside me sharper than steel.'
         ]),
         lapse: 'No answer came, so I chose for myself: we slept a hundred paces off, in a split in the rock. Nobody came back.',
         choices: [
@@ -900,14 +900,14 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
     { at: 1, pool: [
       { id: 'plat-gate-sight',
         beats: (W) => K([
-          'Silvia, I promised to call when the wall came in sight. It is in sight.',
-          'At the end of the plateau, against the last of the light, stands the third tower, dark from top to bottom.',
-          'The raiders’ ruts run straight to its foot. Whatever they came for, they came here first.',
-          'And the gate is not a door, Silvia. It is a wall of masks, hundreds of them, all white, and every one of them is turned toward the road.',
+          'Silvia, I promised to call the instant the wall came into view. Stop whatever you are doing — it is right in front of us.',
+          'At the far rim of the plateau, etched ink-black against the last purple light, towers the Mirror Sanctuary.',
+          'The raiders’ wagon ruts drive straight into its forecourt and stop dead… yet there is not a single guard outside.',
+          'Instead, the gate isn’t timber or bronze at all, Silvia. It is an entire wall of white faces — hundreds of silent Venetian masks gazing straight down the road at us as if they waited since twilight.',
           W.choice(33) === 1
-            ? 'Aurelia has stopped humming. She took my arm and said, very quietly, that the twelve great ones in the middle are watching us.'
-            : 'Aurelia took my arm and said, very quietly, that the twelve great ones in the middle are watching us.',
-          'Open the page “The Gate of a Thousand Masks”, Silvia. We are waiting for you at the gate.'
+            ? 'Aurelia’s humming stopped cold. She slipped her fingers round my wrist and whispered that twelve great masks across the centre aren’t decoration — they’re watching to see which of us blinks.'
+            : 'Aurelia gripped my sleeve and whispered that twelve great masks across the centre aren’t decoration — they’re watching to see who answers.',
+          'Open the page “The Gate of a Thousand Masks”, Silvia. Bring a sharp eye — we’re waiting right at the masks.'
         ]) }
     ] }
   ];

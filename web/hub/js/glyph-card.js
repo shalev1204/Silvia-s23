@@ -56,7 +56,7 @@
       + '.egc-line{font:400 .92rem/1.35 "EB Garamond","Georgia",serif;color:#ecd9b4}'
       + '@keyframes egc-glow{0%{transform:scale(.6);opacity:0}40%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}'
       // on a phone it rises from the foot, smaller, so the room's header and its close button stay in sight (a tap sends it away)
-      + '@media (max-width:760px){.egc-card{top:auto;bottom:max(14px,env(safe-area-inset-bottom));transform:translate(-50%,24px);min-width:0;gap:10px;padding:8px 14px 8px 9px;border-radius:14px}'
+      + '@media (max-width:760px){.egc-card{pointer-events:none;top:auto;bottom:max(14px,env(safe-area-inset-bottom));transform:translate(-50%,24px);min-width:0;gap:10px;padding:8px 14px 8px 9px;border-radius:14px}'
       + '.egc-card.is-on{transform:translate(-50%,0)}.egc-seal{width:42px;height:54px;border-radius:9px}.egc-seal svg{width:29px;height:39px}.egc-title{font-size:.98rem}.egc-line{font-size:.82rem}}'
       + '@media (prefers-reduced-motion: reduce){.egc-card{transition:opacity .2s}.egc-card.is-on .egc-seal svg{animation:none}}';
     document.head.appendChild(s);

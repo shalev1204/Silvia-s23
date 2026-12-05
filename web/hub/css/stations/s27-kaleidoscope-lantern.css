@@ -69,7 +69,7 @@
     #modal-kaleidoscope-lantern .ld-answer.is-seen .ld-window { fill: #2a1e10; }
     #modal-kaleidoscope-lantern .ld-answer.is-seen .ld-ghost { opacity: 0.85; }
 
-    #modal-kaleidoscope-lantern .lantern-prisms { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 4px; margin-top: 6px; }
+    #modal-kaleidoscope-lantern .lantern-prisms { display: grid; grid-template-columns: repeat(5, minmax(52px, 1fr)); gap: 4px; margin-top: 6px; }   /* 52 = a 44 px button inside the padding and border of its column */
     #modal-kaleidoscope-lantern .lantern-prism { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 3px; border-radius: 8px; border: 1px solid transparent; transition: border-color 0.2s ease, background 0.2s ease; }
     #modal-kaleidoscope-lantern .lantern-prism.is-sel { border-color: color-mix(in srgb, var(--c) 60%, transparent); background: rgba(255, 255, 255, 0.04); }
     #modal-kaleidoscope-lantern .lantern-pbtn { min-height: 44px; padding: 0; font-size: 0.95rem; color: var(--c); border-color: color-mix(in srgb, var(--c) 45%, transparent); }

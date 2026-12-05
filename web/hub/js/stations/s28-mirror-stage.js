@@ -540,7 +540,10 @@
           else if (n + 1 === 9) beginHeal();
           else {
             trayFeedback('Fragment ' + PIECES[pi].n + ', ' + PIECES[pi].drawing + ', slides into its gap and the crack around it closes with a line of gold.', 'ok');
-            if (n + 1 === 4) say('Four in the frame, Silvia. Each one goes in with a sound like a held breath let out. Aurelia reads the words that come up in the glass, and does not look away from it.');
+            if (n + 1 === 4) {
+              say('Four in the frame, Silvia. Each one goes in with a sound like a held breath let out. Aurelia reads the words that come up in the glass, and does not look away from it.');
+              try { window.EclipseRadio && window.EclipseRadio.beat('s28-four', { who: 'Aurelia', text: 'Four shards fused in gold. Something behind the silver glass just moved.' }); } catch (e) {}
+            }
           }
           subtitle('“' + LITURGY[n] + '”', 5.5, 'act');
         } else {
@@ -550,7 +553,7 @@
           view.wrongT = performance.now();
           if (frameHints) frameHints.fail();
           react('worry');
-          setTimeout(maybeAskSeal, reduced() ? 900 : 1700);
+          setTimeout(() => { if (setCount() === n) maybeAskSeal(); }, reduced() ? 900 : 1700);   // not once she has laid the right piece meanwhile
         }
         render();
       }
@@ -649,7 +652,8 @@
       }
       // one shard gives its glimpse up for its part of the whole picture (k: the how-manyth, so the notes climb)
       function healNote(i, k) {
-        if (!snd('fragment_set', { volume: 0.2 + k * 0.02, rate: 0.82 + k * 0.05 })) cue('bell', { deg: 10 + k * 2 });
+        const pan = W && W.shards && W.shards[i] ? Math.max(-0.65, Math.min(0.65, W.shards[i].center[0] / 1.5)) : 0;
+        if (!snd('fragment_set', { volume: 0.2 + k * 0.02, rate: 0.82 + k * 0.05, pan })) cue('bell', { deg: 10 + k * 2 });
         const s = W.shards[i];
         W.seatLight.position.set(s.center[0], s.center[1], 0.8); W.seatLight.intensity = 1.5;
         if (W.sparks && !W.lowPower) W.sparks.emit({ x: s.center[0], y: s.center[1], z: 0.1 }, 8, { color: 0xffe0a0, size: [0.01, 0.025], speed: [0.2, 0.6], gravity: 0.3, life: [0.5, 1.0], alpha: 0.8 });
@@ -918,6 +922,7 @@
         scene.fog = new T.Fog(0x040308, 15, 42);
         const camera = new T.PerspectiveCamera(42, 16 / 10, 0.03, 120);
         const paint = SC.paint();
+        if (SC.env) SC.env(renderer, scene, { mode: 'stage' });
         const glowTex = P.canvasTex(64, 64, (g, w) => {
           const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
           gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -925,7 +930,11 @@
         });
         const glow = (color, op) => new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op == null ? 0 : op, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
         const solid = (geo, mat, x, y, z, parent) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; (parent || scene).add(m); return m; };
-        const rep = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry); return c; };
+        const rep = (t, rx, ry) => {
+          const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry);
+          if (t.userData && t.userData.__pbr) c.userData = { __pbr: t.userData.__pbr };
+          return c;
+        };
         const flameMap = SC.tex.flame();
         const flames = [];
         const flame = (x, y, z, s, parent) => { const f = new T.Sprite(new T.SpriteMaterial({ map: flameMap, color: 0xffc070, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); f.scale.set(0.07 * s, 0.14 * s, 1); f.position.set(x, y, z); (parent || scene).add(f); flames.push({ f, s, ph: flames.length * 1.7 }); return f; };
@@ -936,10 +945,12 @@
           m.instanceMatrix.needsUpdate = true; m.castShadow = !!shadow; m.receiveShadow = true; scene.add(m);
           return m;
         };
-        const gilt = paint({ color: 0xb8862e, metalness: 0.45, roughness: 0.36, emissive: 0x1a0e02 }, 0xffe0a0, 0.5);
-        const giltDark = paint({ color: 0x7a5418, metalness: 0.4, roughness: 0.42, emissive: 0x0c0602 }, 0xffd890, 0.3);
-        const velvet = paint({ map: rep(SC.tex.cloth(0x7a1424, 0x5a0c1a, 1, 28), 2, 4), color: 0xa02838, side: T.DoubleSide }, 0xff9a80, 0.22);
-        const darkWood = paint({ color: 0x24120c });
+        const giltKit = SC.tex.metal('gilt', 28), brassKit = SC.tex.metal('brass', 28);
+        const gilt = paint({ map: giltKit.map, color: 0xe0b254, metalness: 0.88, roughness: 0.24, emissive: 0x1a0e02, envMapIntensity: 1.0 }, 0xffe0a0, 0.5);
+        const giltDark = paint({ map: brassKit.map, color: 0x946822, metalness: 0.84, roughness: 0.34, emissive: 0x0c0602, envMapIntensity: 0.9 }, 0xffd890, 0.3);
+        const velvet = paint({ map: rep(SC.tex.velvet(0x7c1424, 28), 2, 4), color: 0xb4283c, side: T.DoubleSide, roughness: 0.9 }, 0xff9a80, 0.22);
+        const damaskBoxMat = paint({ map: rep(SC.tex.damask(0x46101c, 0xc8a050, 28), 2, 1), color: 0x823c46, roughness: 0.66 });
+        const darkWood = paint({ map: rep(SC.tex.wood(0x2a140c, 28), 2, 1), color: 0x361d14, roughness: 0.66 });
 
         // ---- Light: a warm spot from the flies on the frame, the footlights, a cold breath from the back of the stage ----
         scene.add(new T.HemisphereLight(0x50527e, 0x140a08, 0.3));
@@ -966,8 +977,8 @@
         for (let x = -4.5; x <= 4.51; x += 0.75) { hoods.push([x, 0.06, 3.46, Math.PI]); flame(x, 0.1, 3.42, 0.8); }
         many(hoodGeo, giltDark, hoods, false);
 
-        // ---- The proscenium: two great columns, an entablature, a velvet valance with swags, side drapes ----
-        const stoneMat = paint({ map: SC.tex.strata(28), color: 0x6a5a58 }, 0xffd8a0, 0.12);
+        // ---- The proscenium: ashlar stone & Corinthian columns, gilded entablature, Venetian velvet drapes ----
+        const stoneMat = paint({ map: rep(SC.tex.ashlar(28, 6, 3, [142, 126, 122]), 2, 2), color: 0x806e6c, roughness: 0.8, envMapIntensity: 0.55 }, 0xffd8a0, 0.12);
         [-1, 1].forEach((sd) => {
           try {
             const col = SC.props.column(paint, stoneMat, { height: 6.4, seed: 28 + sd });
@@ -1015,12 +1026,25 @@
           try { const rp = SC.rope(ropeMat, [x, 10.5, z], [x, 1.35 + (i % 2) * 0.5, z], { segments: 8, radius: 0.013, slack: 1.0 }); scene.add(rp); ropes.push(rp); } catch (e) { /* no rope */ }
           const sack = solid(new T.SphereGeometry(0.2, 12, 10), sackMat, x, 1.2 + (i % 2) * 0.5, z); sack.scale.set(1, 1.3, 1);
         });
+        // Turned Venetian baroque 3-branch candelabra flanking the frame
+        const candStem = new T.LatheGeometry([[0.001, 0], [0.22, 0], [0.2, 0.05], [0.12, 0.09], [0.06, 0.18], [0.036, 0.55], [0.08, 0.72], [0.036, 0.92], [0.048, 1.25], [0.09, 1.38], [0.035, 1.46], [0.001, 1.47]].map((q) => new T.Vector2(q[0], q[1])), 18);
+        const candBob = new T.LatheGeometry([[0.001, 0], [0.055, 0], [0.068, 0.025], [0.04, 0.035], [0.001, 0.03]].map((q) => new T.Vector2(q[0], q[1])), 14);
+        const candArm = (sd) => new T.TubeGeometry(new T.CatmullRomCurve3([
+          new T.Vector3(0, 1.24, 0),
+          new T.Vector3(sd * 0.16, 1.18, 0),
+          new T.Vector3(sd * 0.26, 1.32, 0),
+          new T.Vector3(sd * 0.32, 1.45, 0)
+        ]), 14, 0.016, 8, false);
         [-1, 1].forEach((sd) => {
           const c = new T.Group(); c.position.set(sd * 2.2, 0, -0.55); scene.add(c);   // beside the frame, behind the plane of the side mirrors
-          solid(new T.CylinderGeometry(0.16, 0.22, 0.08, 16), gilt, 0, 0.04, 0, c);
-          solid(new T.CylinderGeometry(0.03, 0.05, 1.45, 10), gilt, 0, 0.76, 0, c);
-          solid(new T.BoxGeometry(0.6, 0.03, 0.03), gilt, 0, 1.45, 0, c).castShadow = false;
-          [-0.3, 0, 0.3].forEach((x) => { solid(new T.CylinderGeometry(0.025, 0.025, 0.2, 8), paint({ color: 0xf2e8d4 }), x, 1.57, 0, c).castShadow = false; flame(x, 1.72, 0, 1, c); });
+          solid(candStem, gilt, 0, 0, 0, c);
+          solid(candArm(-1), gilt, 0, 0, 0, c);
+          solid(candArm(1), gilt, 0, 0, 0, c);
+          [-0.32, 0, 0.32].forEach((x) => {
+            solid(candBob, gilt, x, 1.45, 0, c);
+            solid(new T.CylinderGeometry(0.024, 0.026, 0.2, 10), paint({ color: 0xf4ead4, roughness: 0.7 }), x, 1.57, 0, c).castShadow = false;
+            flame(x, 1.72, 0, 1, c);
+          });
           const l = new T.PointLight(0xffaa55, 0.55, 5.5, 1.8); l.position.set(sd * 2.2, 1.9, -0.45); scene.add(l);
           footLights.push(l);
         });
@@ -1029,7 +1053,7 @@
         const parapet = new T.BoxGeometry(1.25, 0.85, 0.16), railGeo = new T.CylinderGeometry(0.04, 0.04, 1.3, 8);
         const boxes = [], rails = [];
         [-1, 1].forEach((sd) => [1.9, 4.3].forEach((y) => { for (let k = 0; k < 6; k++) { const z = 4.6 + k * 1.35; boxes.push([sd * 7.0, y, z, Math.PI / 2]); rails.push([sd * 7.0, y + 0.47, z, Math.PI / 2]); } }));
-        many(parapet, velvet, boxes, false);
+        many(parapet, damaskBoxMat, boxes, false);
         const railM = new T.InstancedMesh(railGeo, gilt, rails.length);
         rails.forEach((q, i) => { put.position.set(q[0], q[1], q[2]); put.rotation.set(Math.PI / 2, 0, 0); put.updateMatrix(); railM.setMatrixAt(i, put.matrix); });
         railM.instanceMatrix.needsUpdate = true; scene.add(railM);
@@ -1037,19 +1061,16 @@
         solid(new T.BoxGeometry(3.6, 0.9, 0.18), velvet, 0, 3.45, 12.4).castShadow = false;
         const royalRail = solid(new T.CylinderGeometry(0.05, 0.05, 3.7, 10), gilt, 0, 3.94, 12.4); royalRail.rotation.z = Math.PI / 2; royalRail.castShadow = false;
         const chand = new T.Group(); chand.position.set(0, 8.4, 7.6); scene.add(chand);
-        solid(new T.TorusGeometry(0.9, 0.05, 8, 36), gilt, 0, 0, 0, chand).rotation.x = Math.PI / 2;
-        solid(new T.CylinderGeometry(0.012, 0.012, 3, 4), gilt, 0, 1.5, 0, chand).castShadow = false;
+        solid(new T.TorusGeometry(0.9, 0.05, 10, 36), gilt, 0, 0, 0, chand).rotation.x = Math.PI / 2;
+        solid(new T.TorusGeometry(0.46, 0.035, 8, 28), gilt, 0, 0.36, 0, chand).rotation.x = Math.PI / 2;
+        solid(new T.LatheGeometry([[0.005, -0.45], [0.12, -0.22], [0.06, 0.0], [0.18, 0.25], [0.05, 0.52], [0.005, 0.62]].map((q) => new T.Vector2(q[0], q[1])), 16), gilt, 0, 0.1, 0, chand);
+        solid(new T.CylinderGeometry(0.012, 0.012, 3, 6), gilt, 0, 1.5, 0, chand).castShadow = false;
         for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; flame(Math.cos(a) * 0.9, 0.12, Math.sin(a) * 0.9, 1.1, chand); }
         const chandGlow = glow(0xffd090, 0.35); chandGlow.scale.set(3, 3, 1); chand.add(chandGlow);
 
-        // ---- The great frame: a plinth of dark marble, the gilt Venetian frame with its etched border, a crest, two masks ----
-        const marbleTex = P.canvasTex(256, 256, (g, w) => {
-          g.fillStyle = '#1c2420'; g.fillRect(0, 0, w, w);
-          let s = 77; const r = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-          g.lineWidth = 1.4;
-          for (let i = 0; i < 14; i++) { g.strokeStyle = 'rgba(200,210,190,' + (0.08 + r() * 0.18).toFixed(2) + ')'; g.beginPath(); g.moveTo(r() * w, 0); g.bezierCurveTo(r() * w, w * 0.3, r() * w, w * 0.7, r() * w, w); g.stroke(); }
-        });
-        const marble = paint({ map: marbleTex, color: 0x8a9a8e }, 0xd8e0ff, 0.15);
+        // ---- The great frame: polished emerald marble plinth, Venetian gilt frame with etched border, crest, two masks ----
+        const marbleTex = rep(SC.tex.marble(0x1f2e28, 0x98afa2, 28), 2, 1);
+        const marble = paint({ map: marbleTex, color: 0xa2b6aa, roughness: 0.28, metalness: 0.04, envMapIntensity: 0.85 }, 0xd8e0ff, 0.15);
         solid(new T.BoxGeometry(2.9, 0.86, 0.56), marble, 0, 0.55, -0.02);
         solid(new T.BoxGeometry(3.1, 0.14, 0.7), marble, 0, 0.07, -0.02);
         solid(new T.BoxGeometry(3.05, 0.12, 0.66), gilt, 0, 1.0, -0.02);
@@ -1189,10 +1210,10 @@
         };
         const archMeshes = makeArches(ARCHES);
         // snow falling in the glass, kept inside the arch
-        const NS = lowPower ? 120 : 220;
+        const NS = lowPower ? 140 : 280;
         const snowPos = new Float32Array(NS * 3), flakesD = [];
         const inArch = (x, y) => x > 74 && x < 526 && y < 746 && (y > D.arch.cy || Math.hypot(x - D.arch.cx, y - D.arch.cy) < D.arch.r - 4);
-        for (let i = 0; i < NS; i++) { let x, y; do { x = 74 + Math.random() * 452; y = 92 + Math.random() * 650; } while (!inArch(x, y)); flakesD.push({ x, y, v: 14 + Math.random() * 22, ph: Math.random() * 6 }); }
+        for (let i = 0; i < NS; i++) { let x, y; do { x = 74 + Math.random() * 452; y = 92 + Math.random() * 650; } while (!inArch(x, y)); flakesD.push({ x, y, v: 13 + Math.random() * 23, ph: Math.random() * 6, amp: 4 + Math.random() * 8, freq: 0.6 + Math.random() * 0.8 }); }
         const snowGeo = new T.BufferGeometry(); snowGeo.setAttribute('position', new T.BufferAttribute(snowPos, 3));
         const snowMat = new T.PointsMaterial({ map: glowTex, color: 0xffffff, size: 0.028, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
         const snow = new T.Points(snowGeo, snowMat); snow.frustumCulled = false; snow.position.z = 0.03; scene.add(snow);
@@ -1216,7 +1237,7 @@
 
         // ---- The velvet ledge of the frame, with the pieces on it: deep, and leaning toward her, so every piece can be taken up ----
         const ledge = new T.Group(); ledge.position.set(0, LEDGE.y, LEDGE.z); ledge.rotation.x = LEDGE.tilt; scene.add(ledge);
-        solid(new T.BoxGeometry(2.94, 1.26, 0.05), paint({ map: rep(SC.tex.cloth(0x3a0c18, 0x320a14, 1, 40), 3, 1), color: 0x8a2a3a }, 0xff9a80, 0.2), 0, 0, 0, ledge);
+        solid(new T.BoxGeometry(2.94, 1.26, 0.05), paint({ map: rep(SC.tex.velvet(0x52101e, 28), 3, 1), color: 0x982438, roughness: 0.92 }, 0xff9a80, 0.2), 0, 0, 0, ledge);
         solid(new T.BoxGeometry(3.06, 0.07, 0.1), gilt, 0, -0.65, 0.03, ledge);
         solid(new T.BoxGeometry(3.06, 0.05, 0.07), gilt, 0, 0.65, 0.02, ledge).castShadow = false;
         solid(new T.BoxGeometry(0.07, 1.34, 0.08), gilt, -1.5, 0, 0.02, ledge); solid(new T.BoxGeometry(0.07, 1.34, 0.08), gilt, 1.5, 0, 0.02, ledge);
@@ -1266,7 +1287,10 @@
           const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = yaw; scene.add(g);
           solid(new T.PlaneGeometry(0.95, 1.9), glassMat, 0, 1.35, 0, g).castShadow = false;
           [[0, 2.33, 1.1, 0.08], [0, 0.37, 1.1, 0.08], [-0.51, 1.35, 0.08, 2.0], [0.51, 1.35, 0.08, 2.0]].forEach(([px, py, bw, bh]) => solid(new T.BoxGeometry(bw, bh, 0.07), gilt, px, py, 0.02, g));
-          [-0.62, 0.62].forEach((px) => { solid(new T.CylinderGeometry(0.03, 0.04, 2.0, 8), gilt, px, 1.0, -0.02, g); solid(new T.BoxGeometry(0.08, 0.04, 0.6), gilt, px, 0.02, 0, g); });
+          [-0.62, 0.62].forEach((px) => {
+            solid(new T.LatheGeometry([[0.036, 0], [0.044, 0.18], [0.028, 0.45], [0.042, 0.95], [0.026, 1.5], [0.042, 1.92], [0.05, 2.02], [0.001, 2.06]].map((q) => new T.Vector2(q[0], q[1])), 12), gilt, px, 0, -0.02, g);
+            solid(new T.BoxGeometry(0.08, 0.04, 0.62), gilt, px, 0.02, 0, g);
+          });
           const cr = solid(new T.SphereGeometry(0.08, 12, 8), gilt, 0, 2.47, 0.02, g); cr.scale.set(1.6, 1, 0.5);
           return g;
         }
@@ -2026,8 +2050,9 @@
         // the snow in the glass
         W.snowMat.opacity = h * 0.85;
         if (h > 0.01) {
+          const gust = Math.sin(t * 0.28) * 7;
           W.flakes.forEach((f, i) => {
-            if (!rm) { f.y += f.v * dt; f.x += Math.sin(t * 0.8 + f.ph) * 6 * dt; }
+            if (!rm) { f.y += f.v * dt; f.x += (gust + Math.sin(t * (f.freq || 0.8) + f.ph) * (f.amp || 6)) * dt; }
             if (f.y > 744 || !W.inArch(f.x, f.y)) { let tries = 0; do { f.x = 76 + Math.random() * 448; f.y = 94 + Math.random() * 40; tries++; } while (!W.inArch(f.x, f.y) && tries < 20); }
             W.snowPos[i * 3] = gx(f.x); W.snowPos[i * 3 + 1] = gy(f.y); W.snowPos[i * 3 + 2] = 0;
           });
@@ -2045,7 +2070,9 @@
           s.visible = on * cvis > 0.01;
           if (!s.visible) return;
           s.position.set(gx(v[0]), gy(v[1]) + 0.012, 0.027);
-          s.material.opacity = cvis * on * (rm ? 0.7 : 0.62 + 0.12 * Math.sin(t * 5.3 + k * 1.9));
+          const pulseL = rm ? 1 : 0.92 + 0.16 * Math.sin(t * 4.7 + k * 1.9);
+          s.scale.setScalar(0.04 * pulseL);
+          s.material.opacity = cvis * on * (rm ? 0.7 : 0.64 + 0.14 * Math.sin(t * 5.3 + k * 1.9));
         });
         // the arches: counted ones lit, the one under the pointer outlined, a door touched by mistake flushes
         const cc = counted();

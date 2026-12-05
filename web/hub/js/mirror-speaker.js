@@ -46,9 +46,23 @@
         return id && journal && journal[id] && journal[id].at ? journal[id] : null;
       }
 
-      function compose(page) {
+      var ROOM_ECHO = {
+        41: 'Twelve faces remember the ash on this sill.',
+        42: 'The upside-down square held its breath when the pinhole cleared.',
+        43: 'The dome carries your step back to you, softer each ring.',
+        44: 'The brass players knew whose tune they woke.',
+        45: 'The ropes still shiver where you held the fall.',
+        46: 'Every lamp holds a silhouette that stayed after you walked out.',
+        47: 'Twenty paces of glass, and you never once looked for your own face.',
+        48: 'Thirty paces above the boards, your beam still cuts the dark.'
+      };
+
+      function compose(page, node) {
         var tone = typeof window.hermesDominantTone === 'function' ? window.hermesDominantTone() : 'warm';
-        if (!page) return UNSEEN + ' ' + (TONE[tone] || TONE.warm);
+        if (!page) {
+          var unseen = UNSEEN + ' ' + (TONE[tone] || TONE.warm);
+          return ROOM_ECHO[node] ? unseen + ' ' + ROOM_ECHO[node] : unseen;
+        }
         var h = new Date(page.at).getHours(), parts = [];
         HOUR.forEach(function (r) { if ((h >= r[0] && h < r[1]) || (h + 24 >= r[0] && h + 24 < r[1])) parts.push(r[2]); });
         var fails = page.fails || 0, notes = page.notes || 0;
@@ -59,6 +73,7 @@
           else if (mins > 12 * 60) parts.push(PACE.slow);
         }
         parts.push(TONE[tone] || TONE.warm);
+        if (ROOM_ECHO[node]) parts.push(ROOM_ECHO[node]);
         return parts.join(' ');
       }
 
@@ -69,7 +84,7 @@
         var page = previousPage(node);
         if (page === undefined) return null;
         if (window.EclipseStagePause && window.EclipseStagePause.remaining(node)) return null;
-        var text = compose(page);
+        var text = compose(page, node);
         try { localStorage.setItem(key, text); } catch (e) {}
         return text;
       }

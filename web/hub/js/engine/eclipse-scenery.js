@@ -472,6 +472,59 @@
         return out;
       };
 
+      // Standing-seam patinated copper roofing with verdigris streaks, lap joints & rivets.
+      tex.patinatedCopper = function (seed) {
+        seed = seed || 31;
+        var key = 'pcop_' + seed;
+        if (cache[key]) return cache[key];
+        var size = lowPower ? 256 : 512, hm = new Float32Array(size * size), rm = new Float32Array(size * size);
+        var c = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var su = (u * 8) % 1, seam = smooth(0.06, 0.0, Math.min(su, 1 - su));
+            var sv = (v * 4) % 1, lap = smooth(0.04, 0.0, Math.min(sv, 1 - sv)) * 0.7;
+            var ox = smooth(0.32, 0.72, fbm(u * 4, v * 2.5, seed, 4, 4, 3));
+            var run = fbm(u * 14, v * 3, seed + 11, 3, 14, 3);
+            var patina = clamp(ox * 0.65 + run * 0.45 + seam * 0.15, 0, 1);
+            var col = mix([126, 72, 48], [76, 134, 114], patina);
+            if (seam > 0.2) col = mix(col, [168, 108, 72], seam * 0.55);
+            var idx = y * size + x, o = idx * 4, g = (hash2(x, y, seed + 5) - 0.5) * 6;
+            hm[idx] = clamp(0.45 + seam * 0.45 + lap * 0.2 + (run - 0.5) * 0.12, 0, 1);
+            rm[idx] = clamp(0.34 + patina * 0.36 - seam * 0.1, 0.22, 0.78);
+            d[o] = clamp(col[0] + g, 0, 255); d[o + 1] = clamp(col[1] + g, 0, 255); d[o + 2] = clamp(col[2] + g, 0, 255); d[o + 3] = 255;
+          }
+        });
+        var t = toTex(c), normalMap = heightToNormalTex(hm, size, size, 2.0), roughMap = toTex(greyCanvas(size, rm), true);
+        attachPBR(t, { normalMap: normalMap, roughnessMap: roughMap, normalScale: new T.Vector2(0.55, 0.55), metalness: 0.78, roughness: 1.0 });
+        var out = { map: t, normal: normalMap, rough: roughMap, metalness: 0.78 };
+        cache[key] = out;
+        return out;
+      };
+
+      // Pebbled antique bookbinding / strap leather with grain pores and edge wear.
+      tex.leather = function (base, seed) {
+        base = base == null ? 0x4a2414 : base; seed = seed || 43;
+        var key = 'lth_' + base + '_' + seed;
+        if (cache[key]) return cache[key];
+        var B = hex(base), size = lowPower ? 256 : 512, hm = new Float32Array(size * size), rm = new Float32Array(size * size);
+        var c = bufCanvas(size, size, function (d) {
+          for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+            var u = x / size, v = y / size;
+            var pebble = Math.sin(u * 64 + fbm(u * 12, v * 12, seed, 2, 12, 12) * 3.0) * Math.sin(v * 64 + fbm(v * 12, u * 12, seed + 5, 2, 12, 12) * 3.0);
+            var wear = fbm(u * 5, v * 5, seed + 9, 3, 5, 5);
+            var k = 0.78 + 0.16 * pebble + 0.24 * (wear - 0.4), g = (hash2(x, y, seed + 3) - 0.5) * 6;
+            var idx = y * size + x, o = idx * 4;
+            hm[idx] = clamp(0.52 + 0.24 * pebble + 0.15 * (wear - 0.5), 0, 1);
+            rm[idx] = clamp(0.52 - wear * 0.14 + (1 - pebble) * 0.08, 0.34, 0.78);
+            d[o] = clamp(B[0] * k + g, 0, 255); d[o + 1] = clamp(B[1] * k + g, 0, 255); d[o + 2] = clamp(B[2] * k + g, 0, 255); d[o + 3] = 255;
+          }
+        });
+        var t = toTex(c);
+        attachPBR(t, { normalMap: heightToNormalTex(hm, size, size, 1.8), roughnessMap: toTex(greyCanvas(size, rm), true), normalScale: new T.Vector2(0.5, 0.5), roughness: 1.0 });
+        cache[key] = t;
+        return t;
+      };
+
       // Theatre velvet with directional pile nap and subtle fold patina.
       tex.velvet = function (base, seed) {
         base = base == null ? 0x5a1626 : base; seed = seed || 37;
@@ -694,7 +747,11 @@
               ? ['#3e72ad', '#8cb4d8', '#f2d0a0', '#b87642']
               : mode === 'alpine'
                 ? ['#0a132b', '#1c2c52', '#526ca8', '#141a2b']
-                : ['#14122a', '#262044', '#4e3c5c', '#201518'];
+                : mode === 'vault'
+                  ? ['#140a05', '#2a160a', '#523018', '#120804']
+                  : mode === 'dust'
+                    ? ['#7a3a1e', '#a85a32', '#c87848', '#5e2c18']
+                    : ['#14122a', '#262044', '#4e3c5c', '#201518'];
             var skyCv = document.createElement('canvas'); skyCv.width = 128; skyCv.height = 64;
             var sg = skyCv.getContext('2d'), sgr = sg.createLinearGradient(0, 0, 0, 64);
             sgr.addColorStop(0, stops[0]); sgr.addColorStop(0.45, stops[1]); sgr.addColorStop(0.55, stops[2]); sgr.addColorStop(1, stops[3]);
@@ -711,8 +768,19 @@
               addCard(-8, 6, 7, [1.0, 1.2, 1.5], 4.2);
             } else if (mode === 'alpine') {
               addCard(-5, 11, 7, [2.6, 3.0, 4.2], 2.2);
-              addCard(7, 3, -6, [1.4, 1.1, 0.85], 2.0);
+              addCard(7, 3, -6, [2.2, 1.55, 0.95], 2.1);
+              addCard(-7, 2.5, 5, [1.4, 0.95, 0.55], 1.5);
               addCard(0, -10, 0, [0.35, 0.45, 0.65], 7.0);
+            } else if (mode === 'vault') {
+              addCard(-5, 3.8, 5, [3.6, 2.2, 1.05], 1.8);
+              addCard(5, 3.5, 4, [3.2, 1.9, 0.95], 1.7);
+              addCard(-4, 4.2, -5, [2.8, 1.65, 0.85], 1.6);
+              addCard(4, 4.0, -5, [2.6, 1.55, 0.85], 1.6);
+              addCard(0, 10, 0, [1.2, 0.85, 0.55], 3.5);
+            } else if (mode === 'dust') {
+              addCard(4, 12, -6, [4.0, 3.2, 2.2], 2.6);
+              addCard(-7, 4, 7, [1.5, 0.95, 0.65], 3.6);
+              addCard(0, -10, 0, [0.85, 0.52, 0.34], 7.0);
             } else {
               // stage / interior: crisp candlelight & lantern HDR glints + soft indigo ceiling
               addCard(-6, 3.5, 6, [3.2, 2.1, 1.1], 1.6);
@@ -1239,7 +1307,7 @@
           vertexShader: SKY_VERT,
           fragmentShader: SKY_FRAG
         });
-        var mesh = new T.Mesh(new T.SphereGeometry(120, 32, 18), mat);
+        var mesh = new T.Mesh(new T.SphereGeometry(o.radius || 120, 32, 18), mat);
         mesh.renderOrder = -100;
         mesh.frustumCulled = false;
         scene.add(mesh);
@@ -1307,8 +1375,9 @@
               var step = Math.floor(q) + smooth(0.3, 0.7, q - Math.floor(q));
               hh = Math.max(2.2, ring.h * (0.16 + 0.84 * step / 4.4) + fbm(ca * 14, sa * 14, ring.seed + 3, 2, 0, 0) * 1.6);
             }
+            var baseY = ring.baseY == null ? -1.5 : ring.baseY;
             for (var k = 0; k <= K; k++) {
-              var fr = k / K, y = -1.5 + (hh + 1.5) * fr;
+              var fr = k / K, y = baseY + (hh - baseY) * fr;
               pos.push(ca * ring.R, y, sa * ring.R);
               var band = fbm(a * 3, y * 0.35, ring.seed + 5, 3, 0, 0) * 3.9, c0 = pal[Math.floor(band) % 4], c1 = pal[(Math.floor(band) + 1) % 4];
               var base = mix(ring.col, mix(c0, c1, band - Math.floor(band)), isNight ? 0.38 : 0.45);
@@ -3308,12 +3377,12 @@
         return g;
       }
 
-      // Multi-fractal sculpted alpine mountain massif with slope/altitude granite + snow shader color
+      // Multi-fractal sculpted alpine mountain massif with ridged crags, arête ribs & moonlight/snow vertex shading
       function alpineRange(scene, paint, o) {
         o = o || {}; paint = getPaint(paint);
         var w = o.width || 150, d = o.depth || 75, maxH = o.height || 28, seed = o.seed || 83;
-        var snowLine = o.snowLine == null ? 0.52 : o.snowLine;
-        var sx = lowPower ? 48 : (o.segsX || 76), sz = lowPower ? 26 : (o.segsZ || 38);
+        var snowLine = o.snowLine == null ? 0.42 : o.snowLine;
+        var sx = lowPower ? 80 : (o.segsX || 140), sz = lowPower ? 44 : (o.segsZ || 76);
         var peaks = o.peaks || [
           { x: -0.34, z: -0.05, h: 0.78, w: 0.22 },
           { x: -0.14, z: 0.06, h: 0.92, w: 0.20 },
@@ -3323,15 +3392,32 @@
         ];
         function hAtLocal(lx, lz) {
           var nx = lx / w, nz = lz / d, sum = 0;
+          var rx = fbm(nx * 2.8 + 1.4, nz * 2.8 + 4.1, seed + 11, 3) - 0.5;
+          var rz = fbm(nx * 2.8 + 6.2, nz * 2.8 + 2.7, seed + 13, 3) - 0.5;
           for (var pi = 0; pi < peaks.length; pi++) {
-            var pk = peaks[pi], dx = (nx - pk.x) / pk.w, dz = (nz - pk.z) / (pk.w * 1.45);
-            var dist2 = dx * dx + dz * dz;
-            sum = Math.max(sum, pk.h * Math.exp(-dist2 * 1.55));
+            var pk = peaks[pi], dx = (nx - pk.x + rx * 0.05) / pk.w, dz = (nz - pk.z + rz * 0.05) / (pk.w * 1.32);
+            // anisotropic jagged ridge spine: stretches peaks along arête axes instead of symmetric cones
+            var rot = (pi % 2 === 0 ? 0.52 : -0.44), cr = Math.cos(rot), sr = Math.sin(rot);
+            var ax = dx * cr - dz * sr, az = (dx * sr + dz * cr) * 1.45;
+            var dist = Math.sqrt(ax * ax + az * az);
+            if (dist < 2.05) {
+              var ang = Math.atan2(az, ax);
+              var warp = fbm(nx * 6.5 + pi * 1.7, nz * 6.5 + pi * 2.3, seed + 5, 2) * 3.1;
+              var ribs = 1 + 0.28 * Math.sin(ang * 3.0 + warp) + 0.16 * Math.cos(ang * 6.0 - warp * 1.4);
+              var ridgeDist = Math.abs(ax) * 0.72 + Math.abs(az) * 0.92;
+              var spine = Math.pow(Math.max(0, 1 - (dist * 0.65 + ridgeDist * 0.35) / (1.46 * ribs)), 1.38);
+              var shoulder = Math.exp(-(ax * ax + az * az) * 2.1);
+              sum = Math.max(sum, pk.h * (spine * 0.80 + shoulder * 0.20));
+            }
           }
-          var ridge1 = Math.pow(1 - Math.abs(fbm(nx * 4.5 + 3, nz * 4.5 + 7, seed, 4) * 2 - 1), 1.55);
-          var ridge2 = Math.pow(1 - Math.abs(fbm(nx * 10 + 11, nz * 10 + 13, seed + 17, 3) * 2 - 1), 1.4) * 0.32;
-          var apron = smooth(0.5, 0.18, Math.abs(nz)) * smooth(0.5, 0.36, Math.abs(nx));
-          return Math.max(0, maxH * (sum * (0.58 + 0.55 * ridge1 + ridge2)) * apron);
+          var wn = fbm(nx * 3.8 + 2.1, nz * 3.8 + 5.7, seed + 3, 3) - 0.5;
+          var wm = fbm(nx * 3.8 + 8.3, nz * 3.8 + 1.9, seed + 9, 3) - 0.5;
+          var ridge1 = Math.pow(1 - Math.abs(fbm((nx + wn * 0.26) * 4.8 + 3, (nz + wm * 0.26) * 4.8 + 7, seed, 4) * 2 - 1), 1.9);
+          var ridge2 = Math.pow(1 - Math.abs(fbm((nx - wm * 0.20) * 11.0 + 11, (nz + wn * 0.20) * 11.0 + 13, seed + 17, 3) * 2 - 1), 1.8);
+          var ridge3 = Math.pow(1 - Math.abs(fbm(nx * 24 + 4, nz * 24 + 9, seed + 31, 2) * 2 - 1), 1.55);
+          var ridges = 0.36 + 0.50 * ridge1 + 0.26 * ridge2 + 0.12 * ridge3;
+          var apron = smooth(0.5, 0.12, Math.abs(nz)) * smooth(0.5, 0.22, Math.abs(nx));
+          return Math.max(0, maxH * sum * ridges * apron);
         }
         var geo = new T.PlaneGeometry(w, d, sx, sz);
         geo.rotateX(-Math.PI / 2);
@@ -3339,23 +3425,28 @@
         for (var i = 0; i < pos.count; i++) {
           var vx = pos.getX(i), vz = pos.getZ(i);
           pos.setY(i, hAtLocal(vx, vz));
-          uv.setXY(i, vx * 0.06, vz * 0.06);
+          uv.setXY(i, vx * 0.035, vz * 0.035);
         }
         geo.computeVertexNormals();
         var nrm = geo.attributes.normal, cols = new Float32Array(pos.count * 3);
-        var granDk = [0.22, 0.25, 0.34], granLt = [0.46, 0.50, 0.62], snowC = [0.84, 0.89, 0.99], iceC = [0.64, 0.74, 0.92];
+        var granShadow = [0.04, 0.06, 0.13], granDk = [0.11, 0.15, 0.25], granLt = [0.30, 0.37, 0.52];
+        var snowC = [0.92, 0.96, 1.0], iceC = [0.44, 0.58, 0.84], mistC = [0.09, 0.14, 0.26];
         for (var ci = 0; ci < pos.count; ci++) {
           var py = pos.getY(ci), yN = py / maxH, up = nrm.getY(ci);
-          var rockNoise = fbm(pos.getX(ci) * 0.08, pos.getZ(ci) * 0.08, seed + 29, 2);
-          var rCol = mix(granDk, granLt, clamp(yN * 0.7 + rockNoise * 0.4, 0, 1));
-          var snowAmt = smooth(snowLine - 0.08, snowLine + 0.12, yN + (up - 0.62) * 0.35) * smooth(0.46, 0.74, up);
-          var sCol = mix(iceC, snowC, smooth(0.62, 0.9, up));
+          var moonDot = clamp(nrm.getX(ci) * -0.46 + up * 0.64 + nrm.getZ(ci) * 0.50, 0, 1);
+          var rockNoise = fbm(pos.getX(ci) * 0.065, pos.getZ(ci) * 0.065, seed + 29, 3);
+          var rBase = mix(granDk, granLt, clamp(yN * 0.55 + rockNoise * 0.45, 0, 1));
+          var rCol = mix(granShadow, rBase, smooth(0.18, 0.72, moonDot));
+          var couloir = (rockNoise - 0.5) * 0.26;
+          var snowAmt = smooth(snowLine - 0.08, snowLine + 0.15, yN + (up - 0.68) * 0.48 + couloir) * smooth(0.56, 0.80, up);
+          var sCol = mix(iceC, snowC, smooth(0.54, 0.88, up * 0.6 + moonDot * 0.5));
           var fc = mix(rCol, sCol, clamp(snowAmt, 0, 1));
+          fc = mix(mistC, fc, smooth(0.0, 0.24, yN));
           cols[ci * 3] = fc[0]; cols[ci * 3 + 1] = fc[1]; cols[ci * 3 + 2] = fc[2];
         }
         geo.setAttribute('color', new T.BufferAttribute(cols, 3));
         var rTex = tex.alpineRock(seed); rTex.repeat.set(1, 1);
-        var mMat = paint({ map: rTex, vertexColors: true, roughness: 0.9, metalness: 0.04 }, o.rimColor == null ? 0x6e8ed4 : o.rimColor, o.rimK == null ? 0.24 : o.rimK);
+        var mMat = paint({ map: rTex, vertexColors: true, roughness: 0.92, metalness: 0.03 }, o.rimColor == null ? 0x7696e0 : o.rimColor, o.rimK == null ? 0.28 : o.rimK);
         var mesh = new T.Mesh(geo, mMat);
         mesh.castShadow = true; mesh.receiveShadow = true;
         var g = new T.Group(), ctr = o.center || [0, -0.4, -65];

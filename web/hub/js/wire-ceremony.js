@@ -35,20 +35,19 @@
       close: {
         num: 'III', title: 'Tower II in Flames', place: 'The Oracle of Tower II',
         epilogue: [
-          'The fire gave way to a stone grid and the key that fitted it, and the Servant was found alive by the well.',
-          'At dawn the five seals went home in the arch, the inner stair opened, and the desert heard a name it had not heard since 1971.',
-          'The Oracle was never a stranger or a ghost. She was Aurelia, and she had waited for the light as long as Hermes had walked away from it.',
-          'The first truth was spoken: the WHEN. Two secrets still sleep, and the road to the next tower leaves at dawn, with the two of them walking side by side.'
+          'Out of burning masonry came the grid, the Servant’s coin, and a sky that refused to stay buried.',
+          'At dawn five seals slid home in brass, the inner stair sighed open, and the desert whispered a name untouched since 1971.',
+          'The Oracle behind the veil was Aurelia — waiting as faithfully for the light as Hermes had spent half a century running from it.',
+          'The WHEN is spoken. Two secrets wait ahead, and for the first time in fifty-five years, Hermes does not walk east alone.'
         ],
         prize: 'The first truth: the WHEN'
       },
       open: {
         num: 'IV', title: 'The Mirror Sanctuary', place: 'Tower III · The Stage Tower',
         prologue: [
-          'The desert ends on a plateau of wind, and on the plateau stands a tower made of glass, shadow and echo.',
-          'It is guarded by someone who is never seen, only reflected. Hermes has promised himself to look at the glass and never at the face.',
-          'Nine pieces of a broken mirror lie scattered through its rooms, and each room opens only for the one who has read the room before it.',
-          'The crossing takes eighteen hours, with one short sleep at noon. This time Aurelia walks beside him, and the navigator walks on the wire.'
+          'Where desert wind breaks against limestone, a tower of glass, silk curtains and returning echoes waits in dusk.',
+          'Its keeper never steps before a lantern — only across silvered panes that remember how every guest walked in.',
+          'Nine shards of her shattered glass sleep behind nine locks, and the raiders’ tracks stop right beneath a wall of a thousand white faces.'
         ]
       }
     },
@@ -56,18 +55,18 @@
       close: {
         num: 'IV', title: 'The Mirror Sanctuary', place: 'The Gate of Masks · The Camera Obscura',
         epilogue: [
-          'The wall of masks opened to a single word, and behind it the first piece of the mirror lay waiting in the warm dark.',
-          'In the Camera Obscura a whole city drew itself on the wall in light, upside down and silent, and the second piece came out of its shadow.',
-          'Two fragments are home. Hermes has begun to understand that the mirror is not a thing to be mended, but someone to be answered.'
+          'Twelve masks parted on one silver word, revealing Fragment I — and an impossible ash-sealed note holding the door open for her alone.',
+          'Thirty-one steps underground, an entire city flipped upside down in daylight until a single smoking chimney betrayed the raiders’ hearth.',
+          'Two shards hum together inside wool. Somebody inside this sanctuary isn’t trying to lose Silvia — he is lighting breadcrumbs for her eyes.'
         ],
         prize: 'Fragments I and II of the mirror'
       },
       open: {
         num: 'V', title: 'The Whispering Gallery', place: 'Tower III · Below the Stage',
         prologue: [
-          'The second stair is narrow and goes down. Halfway, the sounds of the tower begin to come back, a heartbeat late.',
-          'In the Whispering Gallery nothing that is said is lost, and nothing returns the same. Words arrive as their own reflections.',
-          'Hermes is afraid of one thing here: that he will hear his own voice say what he never dared to say. Be quiet, listen, and answer.'
+          'Down a dark cellar stair, every footstep returns a half-heartbeat late — rounder, clearer, sharper than when it fell.',
+          'In an oval vault with no corners, shadows kneel over red coals while one unseen leader forbids his men to force the lock.',
+          'Listen twice before breathing aloud: here, only the reversed answer opens stone.'
         ]
       }
     },
@@ -75,18 +74,18 @@
       close: {
         num: 'V', title: 'The Whispering Gallery', place: 'The Gallery · The Automaton Orchestra',
         epilogue: [
-          'In the gallery a tune came back across the dark the wrong way round, and the little door opened for whoever answered it backwards.',
-          'Up the stair, three musicians of pear wood and brass waited with empty hands. She set the pins of their song, and they played it for her.',
-          'In the drawer of the cylinder lay the fourth piece of the mirror and a second note sealed with ash. It did not call her the seeker. It said she was never only that.'
+          'Across pitch darkness, she stood Hermes on the brass rose and echoed five bells backwards until marble unlocked itself.',
+          'Up the hidden stair, pear-wood clockwork bowed on cue, releasing Fragment IV — and a second ash note calling her never only the seeker.',
+          'Four shards pulse as one. Overhead in the dark rigging, iron chains groan as steel knives touch hemp.'
         ],
         prize: 'Fragments III and IV of the mirror'
       },
       open: {
         num: 'VI', title: 'The Machinery of the Stage', place: 'Tower III · The Fly Tower and the Shadow Stage',
         prologue: [
-          'Above every stage there is a forest of ropes, and someone is up there now with a knife.',
-          'Hermes has climbed mountains and crossed a desert. Tonight he must climb a ladder against a clock, and he is more afraid of the ladder.',
-          'Behind the great stage a smaller one waits, with three lamps that light themselves and a promise cast in bronze.'
+          'High above empty boards hangs a ship’s rigging of sandbags, bronze arcs and falling iron.',
+          'While blades cut one rope after another, a surveyor who hates heights climbs toward thirty-eight degrees on your word alone.',
+          'And behind the velvet curtain, three cold lamps wake by themselves over a vow Aurelia cast in secret half a century ago.'
         ]
       }
     },
@@ -94,18 +93,18 @@
       close: {
         num: 'VI', title: 'The Machinery of the Stage', place: 'The Fly Tower · The Shadow Theatre',
         epilogue: [
-          'An iron curtain came down one rope at a time, and she weighed it with sacks and an ingot until it rose again. On the cradle, a tally in chalk from 1970.',
-          'On the shadow stage the tower and the crescent stood together, and the shadows spoke a single word: ALWAYS.',
-          'Aurelia remembered the vow, and gave Hermes the twin of the disc he engraved. Two discs, one sky.'
+          'Rope by snapped rope, she weighed the iron curtain home and found Aurelia’s 1970 chalk tally still waiting on the cradle.',
+          'When tower and crescent aligned in lamp shadow, linen spelled ALWAYS — and Aurelia placed her secret Twin Disc into Hermes’s hands.',
+          'Six shards rest in silk. Beyond the left wing, a lone lantern walks calmly across a corridor of mirrors — matching their stride without ever looking back.'
         ],
         prize: 'Fragments V and VI · the Twin Disc'
       },
       open: {
         num: 'VII', title: 'The Hall of Glass', place: 'Tower III · The Hall of Mirrors and the Lantern',
         prologue: [
-          'In 1998 Hermes came as far as a door of glass, saw himself in it, old and alone, and turned back.',
-          'Behind that door are twenty paces of mirrors, and only one of them does not lie. Above them, in the dome, a lantern turns.',
-          'This time he is not alone. Someone walks ahead of them in the glass, and someone walks with them on the wire.'
+          'In 1998 Hermes saw his own lonely reflection in this doorway and turned around in defeat.',
+          'Twenty Venetian paces separate west gate from threshold, where one glass pane lies and another reflects a masked silhouette leading the way.',
+          'Thirty paces higher in the dome, cut quartz prisms still hold an iron pin dropped in 1970 — waiting for one northern angle.'
         ]
       }
     },
@@ -113,18 +112,18 @@
       close: {
         num: 'VII', title: 'The Hall of Glass', place: 'The Hall of Mirrors · The Kaleidoscope Lantern',
         epilogue: [
-          'Twenty paces through the glass, behind a man who never turned round, and at the door a golden feather.',
-          'In the dome the prisms turned north, the iron pin of 1970 came out of the gears, and the terrace opened on the stars.',
-          'On the parapet a third note sealed with ash: the last door does not need him. Eight pieces of the mirror are home.'
+          'Twenty measured paces in candle reflection, behind a hooded shadow who refused to show his face — leaving a twin golden feather on the sill.',
+          'High beneath the dome, quartz prisms caught the northern bearing NORTH, freeing fifty-five years of mountain dust and opening the starry terrace.',
+          'Upon the parapet waited his third and quietest note: The last door does not need me. Walk. Down on the great stage, every footlight just flared gold.'
         ],
         prize: 'Fragments VII and VIII of the mirror'
       },
       open: {
         num: 'VIII', title: 'The Mirror Speaker', place: 'Tower III · The Great Stage',
         prologue: [
-          'Every lamp in the tower is lit, and nobody lit them.',
-          'In the middle of the great stage stands an empty frame with nine places, and in its darkness a grey reflection holds out her hand.',
-          'The pieces go back in the order they were won. Hermes will hold the lamp. The hands must be hers.'
+          'Every candle and footlight in the sanctuary blazes at once, without a hand near the rails.',
+          'Centre stage stands an empty gilt frame nine pieces tall — and inside its dark silver, a grey gown reaches out one open palm.',
+          'Set all nine shards in the exact rhythm of your road, Silvia, and watch the glass speak what you walked three towers to learn.'
         ]
       }
     },
@@ -132,10 +131,10 @@
       close: {
         num: 'VIII', title: 'The Mirror Speaker', place: 'The Stage Path · Tower III',
         epilogue: [
-          'Nine rooms, nine pieces, and a tower made of glass, shadow and echo, crossed from the gate of masks to the great stage.',
-          'The mirror was set whole in the order its pieces were won. It showed a house of stone under snow, its name written in the glass for her alone.',
-          'Far behind the house, a masked man was climbing toward the peaks with the Astrolabe on his back.',
-          'Two of the three secrets are spoken. The last one waits where the story began.'
+          'Nine rooms of masks, upside-down skies, reversed chimes, iron curtains and truthful glass — crossed shoulder to shoulder.',
+          'Set in its exact sequence, the glass sealed like calm water and held up one snowy stone façade with its name reflected for her eyes alone.',
+          'Far up the white pass behind that silhouette, a lone climber in blackened silver carried the brass Astrolabe home toward the snowline.',
+          'Two answers rest in your ledger. Only one dome remains — where this entire story broke apart in 1971.'
         ],
         prize: 'The mirror whole · the WHERE'
       },

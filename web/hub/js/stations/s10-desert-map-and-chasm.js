@@ -25,8 +25,11 @@
         const stageOpen = done('order_oracle_horizon_completed') && !(window.DesertFarewell && window.DesertFarewell.pending());
         if (stageTab) stageTab.style.display = stageOpen ? '' : 'none';
         // The return to Tower I appears once the mirror of Tower III is whole (Station 28)
+        const isPeaksOpen = peaksOpen();
         const peaksTab = document.getElementById('btn-tab-path-peaks');
-        if (peaksTab) peaksTab.style.display = peaksOpen() ? '' : 'none';
+        if (peaksTab) peaksTab.style.display = isPeaksOpen ? '' : 'none';
+        const tabsBar = document.getElementById('map-path-tabs-bar');
+        if (tabsBar) tabsBar.classList.toggle('has-peaks-path', isPeaksOpen);
         const seeker = (window.currentSeeker || localStorage.getItem('the_eclipse_active_seeker') || 'Silvia').toLowerCase();
         const midnightVal = localStorage.getItem('seeker_' + seeker + '_midnight_completed');
         const midnightDone = midnightVal === null ? true : midnightVal === 'true';

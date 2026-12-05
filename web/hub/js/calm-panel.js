@@ -77,7 +77,7 @@
         if (pill) {
           var book = pill.cloneNode(true);
           var name = txt(pill).replace(/^📖\s*/, '');
-          book.className = 'journal-ref-pill calm-book';
+          book.className = 'journal-ref-pill calm-book'; book.removeAttribute('id');   // (a copy: the room's own button keeps its id)
           book.innerHTML = '<span aria-hidden="true">📖</span>';
           book.setAttribute('aria-label', 'Your page: “' + name + '”');
           book.title = 'Your page: “' + name + '”';

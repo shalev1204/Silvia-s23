@@ -42,7 +42,7 @@
         },
         {
           id: 'II', room: 5, sketch: 'disc', sketchAlt: 'Her sketch in the margin: the brass disc with its twenty-four stars',
-          date: 'The Alpine Observatory · December 1970',
+          date: 'The Alpine Observatory · September 1970',
           body: [
             'You carved twenty-four stars into brass for me, and your hands are still cut from the burin. You think you gave me a gift. You gave me back the man who used to look up.',
             'I keep the disc under my pillow like a girl. Every night I count its stars, and every night there are twenty-four, and every night I am surprised.',
@@ -58,7 +58,7 @@
             'I have painted this terrace so many times that the stones know my brushes. Tonight I only watched. The sky was so full that there was no dark place left to put a star.',
             'If we are ever apart, I will look for you with that light. Three short, a pause, two long. Answer me.'
           ],
-          hermes: 'Three short, a pause, two long. She asked me to answer. It took me forty-five years to see that light, Silvia, and you were beside me on the wire when I finally did.'
+          hermes: 'Three short, a pause, two long. She asked me to answer. It took me fifty-five years to see that light, Silvia, and you were beside me on the wire when I finally did.'
         }
       ];
 

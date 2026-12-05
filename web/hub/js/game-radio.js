@@ -30,19 +30,158 @@
         'modal-solstice-arch': ['The arch is cold at this hour. Whatever we do, we do it before the sun clears the rim.'],
         'modal-polybius-stele': ['Rows and columns of worn letters. I need your patient eyes, Silvia. Mine are tired.'],
         'modal-oracle-horizon': ['She is right here, Silvia. Speak gently. I will repeat every word you send.'],
-        'modal-masks-gate': ['A wall of masks, and every one of them is looking at me. Let us take our time.'],
-        'modal-camera-obscura': ['The room is dark, and the city hangs upside down on the wall. Tell me where to look.'],
-        'modal-whispering-gallery': ['Every whisper here comes back from the far side of the room. Careful what we say.'],
-        'modal-automaton-orchestra': ["Three players, and not one pin in their drum. Read me the old song, Silvia, and I will be your hands."],
-        'modal-fly-tower': ["Ropes everywhere, Silvia, and knives somewhere above them. I have my hand on the wheel. Tell me when to stop.", "The curtain is lower than it was a minute ago. Steady. Steady is faster than quick."],
-        'modal-kaleidoscope-lantern': ["We are thirty paces above the stage, Silvia, and the lantern is right in front of me. Guide my hands.", "Aurelia is watching the glass as if it might speak. Take your time."],
-        'modal-mirror-stage': ["A real stage, Silvia. Boards, footlights, and a mirror taller than me in a gilt frame, broken into nine. Aurelia will not take her eyes off it.", "Eight pieces on the velvet, and I can feel every room we walked through in them. One at a time. The glowing gap first."],
-        'modal-shadow-theatre': ["A little theatre, Silvia, and it smells of lamp oil and dust. I am your stagehand tonight. Tell me where things go.", "Aurelia has sat down on the first bench. She says she will just watch. She is not just watching."],
-        'modal-hall-of-mirrors': ["A hall of glass, Silvia, and a Hermes in every pane. Tell me which one is me.", "Twenty paces, Aurelia says. I am counting every one of them out loud."],
-        'modal-cold-dome': ["This is my house, Silvia, and I am ashamed of it tonight. Help me set one thing right.", "Seven mirrors, and I ground every one of them. Six still know their work."],
-        'modal-burnt-chart': ["Tell me which star is which, Silvia. Aurelia will lay them.", "It is the lamp I used to draw by. Slide them gently."],
-        'modal-alignment': ["Quietly, Silvia. He hears everything and answers nothing.", "The plumb line first. Then the bearings. I will not speak unless I must."],
-        'modal-fourth-door': ["We are down, Silvia. A bronze door under the first arch, and Aurelia has her hand flat on it.", "Six rings and no keyhole. I have a feeling it is not waiting for me."]
+        'modal-masks-gate': [
+          { who: 'Hermes', text: 'Twelve carved faces staring back, and someone stoked the hearth before we arrived. Careful, Silvia.' },
+          { who: 'Aurelia', text: 'I knew this gate when the paint was wet. Look for the smile that lies.' }
+        ],
+        'modal-camera-obscura': [
+          { who: 'Hermes', text: 'Total dark, and the city outside is hanging upside down across our wall. Tell me where to train the glass.' },
+          { who: 'Aurelia', text: 'Flip the sky back on its feet, little bird. Something on that square moves only when watched.' }
+        ],
+        'modal-whispering-gallery': [
+          { who: 'Hermes', text: 'Every breath slides round the stone rim and meets its own echo halfway. Watch which ring answers.' },
+          { who: 'Aurelia', text: 'Stone remembers voices longer than paper. Catch the note before it crosses mine.' }
+        ],
+        'modal-automaton-orchestra': [
+          { who: 'Hermes', text: 'Three brass players with empty drums, and dry ink still on their ledger. Give me the first bar, Silvia.' },
+          { who: 'Aurelia', text: 'Three machines, one stolen tune. When the pins catch, you will hear what froze this house.' }
+        ],
+        'modal-fly-tower': [
+          { who: 'Hermes', text: 'Hempen ropes above us, and counterweights waiting to drop. My hand is on the wheel — call every turn.' },
+          { who: 'Aurelia', text: 'Someone cut the safety knots before we climbed here. Steady hands beat quick hands.' }
+        ],
+        'modal-kaleidoscope-lantern': [
+          { who: 'Hermes', text: 'Thirty paces above the empty boards, and the brass lantern smells of fresh oil. Bring the shards to focus.' },
+          { who: 'Aurelia', text: 'Wait — I painted that prism glass fifty-five winters ago. Turn it slow and look at the floor.' }
+        ],
+        'modal-mirror-stage': [
+          { who: 'Hermes', text: 'Real boards, footlights, and an empty gilt frame waiting for nine pieces. Lay them in the order you won them.' },
+          { who: 'Aurelia', text: 'Nine pieces, one frame. Set them back slowly, and see what stands in the glass.' }
+        ],
+        'modal-shadow-theatre': [
+          { who: 'Hermes', text: 'Warm lamp oil in an empty room. I will carry the cut-outs behind the screen — tell me where they stand.' },
+          { who: 'Aurelia', text: 'Watch the edges of the light, Silvia. Shadows tell the truth people refuse to speak aloud.' }
+        ],
+        'modal-hall-of-mirrors': [
+          { who: 'Hermes', text: 'A hundred reflections and only one real corridor. Pick my true face from the glass before we step.' },
+          { who: 'Aurelia', text: 'Twenty paces between silver walls. One pane shows yesterday instead of us.' }
+        ],
+        'modal-cold-dome': [
+          { who: 'Hermes', text: 'My own observatory, broken open to the wind. Help me turn the mirrors they faced to the wall back toward the sky.' },
+          { who: 'Aurelia', text: 'Fifty-five years since I stood under this iron curve. Seven mirrors, and one of them broken.' }
+        ],
+        'modal-burnt-chart': [
+          { who: 'Hermes', text: 'Charred parchment over the drawing lamp — one wrong slide tears the ash. Call each star for me.' },
+          { who: 'Aurelia', text: 'These are my ink lines beside the burn marks. Set them gentle; every degree hides a road.' }
+        ],
+        'modal-alignment': [
+          { who: 'Hermes', text: 'Quiet now, Silvia. He is standing across the terrace from us, and he has not said a word.' },
+          { who: 'Aurelia', text: 'The plumb line first, then the bearings. Not a word louder than the wind.' }
+        ],
+        'modal-fourth-door': [
+          { who: 'Hermes', text: 'Under the first arch: six bronze rings, zero keyholes, and fresh wax warm on the outer rim.' },
+          { who: 'Aurelia', text: 'My hand is flat against the bronze, and something behind it is beating like a clock.' }
+        ]
+      };
+      var ROOM_MISS = {
+        'modal-masks-gate': [
+          { who: 'Hermes', text: 'That face stays shut. Check the chisel mark along its cheek.' },
+          { who: 'Aurelia', text: 'Wrong jaw, wrong brow. The gate knows flattery from truth.' }
+        ],
+        'modal-camera-obscura': [
+          { who: 'Hermes', text: 'Blurred glass. Remember the world through a pinhole is inverted twice.' },
+          { who: 'Aurelia', text: 'Not that roof — the shadow leans the other way at dusk.' }
+        ],
+        'modal-whispering-gallery': [
+          { who: 'Hermes', text: 'That voice dies in the mortar. Shift your ear one arch over.' },
+          { who: 'Aurelia', text: 'Empty stone. Listen for the echo that arrives half a beat late.' }
+        ],
+        'modal-automaton-orchestra': [
+          { who: 'Hermes', text: 'Flat brass — the pin slipped the score. Read the rest again.' },
+          { who: 'Aurelia', text: 'No, that chord belonged to a different winter. Try the bar before it.' }
+        ],
+        'modal-fly-tower': [
+          { who: 'Hermes', text: 'Wrong rope — I felt an iron weight shift in the dark above us.' },
+          { who: 'Aurelia', text: 'Slack line! Ease off before the batten drops.' }
+        ],
+        'modal-kaleidoscope-lantern': [
+          { who: 'Hermes', text: 'The colours scatter across the dark. One notch back on the prism.' },
+          { who: 'Aurelia', text: 'Not that facet — the red glass must cross the silver beam.' }
+        ],
+        'modal-mirror-stage': [
+          { who: 'Hermes', text: 'That shard refuses the frame. Feel the bevel on its left edge.' },
+          { who: 'Aurelia', text: 'Wait — that reflection belongs to another room. Turn it round.' }
+        ],
+        'modal-shadow-theatre': [
+          { who: 'Hermes', text: 'The silhouette blurs on the linen. Move the lamp closer or trade the cut-out.' },
+          { who: 'Aurelia', text: 'Not that pose. The tower stood taller than that in my sketch.' }
+        ],
+        'modal-hall-of-mirrors': [
+          { who: 'Hermes', text: 'Cold glass — another phantom corridor. Follow the real candle flame.' },
+          { who: 'Aurelia', text: 'Do not step through that pane! Its reflection lacks a shadow.' }
+        ],
+        'modal-cold-dome': [
+          { who: 'Hermes', text: 'Blind mirror — the starlight missed the shutter slit. Count the brass teeth.' },
+          { who: 'Aurelia', text: 'Too far east. Our old dome always leaned half a breath left.' }
+        ],
+        'modal-burnt-chart': [
+          { who: 'Hermes', text: 'The ash edges do not kiss. Slide that scrap clear of the scorch line.' },
+          { who: 'Aurelia', text: 'Look at the ink grain, Silvia — my cross-hatching never crossed a meridian like that.' }
+        ],
+        'modal-fourth-door': [
+          { who: 'Hermes', text: 'The bronze ring grinds and stops. Check the outer ring against your notes.' },
+          { who: 'Aurelia', text: 'Do not force the rings — watch how the shadow on the bronze refuses to line up.' }
+        ]
+      };
+      var ROOM_IDLE = {
+        'modal-masks-gate': [
+          { who: 'Hermes', text: 'No rush. I am checking whether the ash on this sill is still warm.' },
+          { who: 'Aurelia', text: 'Take your time — these carved mouths have kept quiet for half a century.' }
+        ],
+        'modal-camera-obscura': [
+          { who: 'Hermes', text: 'I can still smell tallow in the lens hood. Wait while your eyes adjust.' },
+          { who: 'Aurelia', text: 'The upside-down sky moves slower than we think. Watch the spires.' }
+        ],
+        'modal-whispering-gallery': [
+          { who: 'Hermes', text: 'Do you hear it? Someone is tapping stone on the far side — three taps, then silence.' },
+          { who: 'Aurelia', text: 'Steady. Even quiet air carries secrets across this vault.' }
+        ],
+        'modal-automaton-orchestra': [
+          { who: 'Hermes', text: 'The brass violinist still holds horsehair on her bow. Ready on your beat.' },
+          { who: 'Aurelia', text: 'Whenever you find the measure, Silvia, I will count time with you.' }
+        ],
+        'modal-fly-tower': [
+          { who: 'Hermes', text: 'The loft wind smells of snow through the roof slats. Holding the wheel.' },
+          { who: 'Aurelia', text: 'Look carefully at the rig heights before you call the next pull.' }
+        ],
+        'modal-kaleidoscope-lantern': [
+          { who: 'Hermes', text: 'Dust motes are spinning in the warm lens beam like tiny planets.' },
+          { who: 'Aurelia', text: 'Look at the dark floor below us — even unlit, it waits for the pattern.' }
+        ],
+        'modal-mirror-stage': [
+          { who: 'Hermes', text: 'Nine shards, three towers, and one bright centre I cannot explain.' },
+          { who: 'Aurelia', text: 'Take every seam slowly, Silvia. This mirror has waited since 1971.' }
+        ],
+        'modal-shadow-theatre': [
+          { who: 'Hermes', text: 'The cotton screen glows pale gold in the dark. I have all the figures lined up.' },
+          { who: 'Aurelia', text: 'No hurry. Some stories take a moment to cast the right silhouette.' }
+        ],
+        'modal-hall-of-mirrors': [
+          { who: 'Hermes', text: 'Careful — even my reflection seems a fraction slow to blink here.' },
+          { who: 'Aurelia', text: 'Check the candle height in each pane before we move a boot.' }
+        ],
+        'modal-cold-dome': [
+          { who: 'Hermes', text: 'Snow drifts through the cracked shutter right onto my desk. Ready when you are.' },
+          { who: 'Aurelia', text: 'Fifty-five winters under frost, and the brass gears still turn true.' }
+        ],
+        'modal-burnt-chart': [
+          { who: 'Hermes', text: 'My thumb still knows the ridge where the fire caught this page.' },
+          { who: 'Aurelia', text: 'Breathe gently over the ash, Silvia. We have time to read every star.' }
+        ],
+        'modal-fourth-door': [
+          { who: 'Hermes', text: 'Aurelia has both palms on the bronze now. Something warm answers beneath her fingers.' },
+          { who: 'Aurelia', text: 'Six rings. Every door we walked through is listening from the other side.' }
+        ]
       };
       var MISS = {
         desert: ['Not that one. No harm done. Again.',
@@ -110,29 +249,42 @@
         s.style.top = (stage ? 12 : (head ? head.offsetHeight : 56) + 10) + 'px';
         return s;
       }
-      function say(text, force) {
+      function say(entry, force) {
+        var who = 'Hermes', text = entry;
+        if (entry && typeof entry === 'object') {
+          who = entry.who || 'Hermes';
+          text = entry.text;
+        }
         if (!cur || !text || quiet()) return false;
         var now = Date.now();
         if (!force && now - last < GAP_MS) return false;
         if (busy(cur.modal)) return false;
         // a subtitle is on: a line that must be said waits for it, any other is let go
         if (shown(cur.modal.querySelector('.chasm3d-subtitle.is-on')) || shown(cur.modal.querySelector('.calm-toast.is-on'))) {   // or a notice of the game (calm-panel.js)
-          if (force) { clearTimeout(waitT); waitT = setTimeout(function () { say(text, true); }, 2500); }
+          if (force) { clearTimeout(waitT); waitT = setTimeout(function () { say({ who: who, text: text }, true); }, 2500); }
           return false;
         }
         var s = strip(cur.modal);
         if (!s) return false;
+        var whoEl = s.querySelector('.gr-who');
+        if (whoEl) whoEl.textContent = who;
+        s.classList.toggle('is-aurelia', who === 'Aurelia');
         s.querySelector('.gr-text').textContent = text;
         s.classList.remove('is-on'); void s.offsetWidth; s.classList.add('is-on');
         last = now;
         var fx = window.sfx;
         try { if (fx && fx.playTelegraphArrival) fx.playTelegraphArrival(); } catch (e) {}
         clearTimeout(hideT);
+        clearTimeout(waitT);
+        if (cur) armIdle();
         hideT = setTimeout(function () { s.classList.remove('is-on'); }, onFor(text));
         window.__radioLines = (window.__radioLines || []).concat(text).slice(-20);   // for the smoke test
         return true;
       }
-      function onFor(text) { return SHOW_MS + (F ? 0 : Math.min(4000, text.length * 25)); }
+      function onFor(text) {
+        var t = (text && typeof text === 'object') ? text.text : text;
+        return SHOW_MS + (F ? 0 : Math.min(4000, String(t || '').length * 25));
+      }
       function hush() {
         clearTimeout(hideT); clearTimeout(idleT); clearTimeout(openT); clearTimeout(waitT);
         if (cur) { var s = cur.modal.querySelector('.game-radio'); if (s) s.classList.remove('is-on'); }
@@ -156,7 +308,7 @@
         idleT = setTimeout(function () {
           if (!cur || cur.idleSaid || document.visibilityState === 'hidden') return;
           if (Date.now() - since() < IDLE_MS - 50) { armIdle(); return; }
-          if (say(pick(IDLE[path(cur.id)]))) cur.idleSaid = true; else armIdle();
+          if (say(pick(ROOM_IDLE[cur.id] || IDLE[path(cur.id)]))) cur.idleSaid = true; else armIdle();
         }, Math.max(200, since() + IDLE_MS - Date.now()));
       }
       function onAct() { if (cur) { cur.lastAct = Date.now(); armIdle(); } }
@@ -167,7 +319,7 @@
         if (d.kind === 'fail' && !HUSHED[cur.id]) {
           cur.misses++;
           // the first miss, the third, the fifth: not every one (a radio that talks at each slip is a nag)
-          if (cur.misses === 1 || cur.misses === 3 || cur.misses === 5) say(pick(MISS[path(cur.id)]));
+          if (cur.misses === 1 || cur.misses === 3 || cur.misses === 5) say(pick(ROOM_MISS[cur.id] || MISS[path(cur.id)]));
         }
       });
 
@@ -175,7 +327,7 @@
       function opened(modal) {
         if (cur && cur.modal === modal) return;
         hush();
-        cur = { modal: modal, id: modal.id, idleSaid: false, misses: 0, lastAct: Date.now() };
+        cur = { modal: modal, id: modal.id, idleSaid: false, misses: 0, lastAct: Date.now(), beats: {} };
         // in the Cold Dome the ghost hand shows the first touch: his greeting waits until it has gone
         openT = setTimeout(function () { greet(0); }, OPEN_MS + (!F && modal.id === 'modal-cold-dome' ? 7000 : 0));
         armIdle();
@@ -231,5 +383,18 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
       else init();
 
-      window.GameRadio = { say: function (t) { return say(t, true); }, quiet: quiet, hush: hush };
+      function beat(key, entry, opts) {
+        if (!cur || !entry || quiet() || HUSHED[cur.id]) return false;
+        var k = String(key || '');
+        if (k && cur.beats && cur.beats[k]) return false;
+        var force = !!(opts && opts.force);
+        var minGap = F ? 0 : 9000;
+        if (!force && Date.now() - last < minGap) return false;
+        var spoke = say(entry, true);
+        if (spoke && k && cur && cur.beats) cur.beats[k] = true;
+        return spoke;
+      }
+
+      window.GameRadio = { say: function (t) { return say(t, true); }, quiet: quiet, hush: hush, beat: beat };
+      window.EclipseRadio = { beat: beat, say: function (t) { return say(t, true); }, quiet: quiet };
     })();

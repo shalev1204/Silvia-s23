@@ -430,6 +430,14 @@
           "Two. That one weeps on both sides now, as it should. Every candle in the corridor just leaned toward the glass, and there is no wind in here."
         ];
         say(lines[i]);
+        try {
+          window.EclipseRadio && window.EclipseRadio.beat('s20-mask-' + n, {
+            who: 'Aurelia',
+            text: n === 1
+              ? 'One carved stone turned toward you, Silvia. The second is already watching.'
+              : 'Two faces awake! The candles bowed with no wind — only the last mask remains.'
+          });
+        } catch (e) {}
         setTimeout(() => {
           revealed = false;
           revealIdx = -1;
@@ -1231,15 +1239,15 @@
         // ---- Night on the plateau: a cold moon high behind thin cloud, the gate's two braziers ----
         // The moon gives its light but shows no disc: the only moon to be seen here is the one in Fragment I.
         const NIGHT = 0x1b1b44;   // the sky's horizon as it shows: outside, the plateau melts into it
-        const sky = SC.sky(scene, { zenith: 0x04041a, mid: 0x11123c, horizon: NIGHT, glow: 0x2a3474, sun: [-0.36, 0.72, 0.6],
+        const sky = SC.sky(scene, { radius: 175, zenith: 0x04041a, mid: 0x11123c, horizon: NIGHT, glow: 0x2a3474, sun: [-0.36, 0.72, 0.6],
           cloudA: new T.Color(0.16, 0.17, 0.34), cloudB: new T.Color(0.38, 0.4, 0.62), cloudK: 0.55, disc: new T.Color(0.19, 0.23, 0.45) });
         // the fill and the rim belong to the open night: drawFrame raises them outside and puts them out in the corridor
         const lit = SC.lights(scene, { key: 0xaab8ff, keyI: 0.45, kx: -6, ky: 12, kz: 10, tx: 0, tz: 0, fill: 0x5660b4, fillI: 0, back: 0x7484e6, backI: 0,
           sky: 0x6a72a8, ground: 0x1a0c10, hemi: 0.22, amb: 0, shadowExtent: 11, shadowSize: lowPower ? 1024 : 2048 });
         const stars = new T.BufferGeometry(), sp = [], sr = P.rng(2020);
-        for (let i = 0; i < 1300; i++) { const u = sr() * Math.PI * 2, v = sr() * 1.42; sp.push(Math.sin(v) * Math.cos(u) * 100, 6 + Math.cos(v) * 78, Math.sin(v) * Math.sin(u) * 100); }
+        for (let i = 0; i < 1300; i++) { const u = sr() * Math.PI * 2, v = sr() * 1.42; sp.push(Math.sin(v) * Math.cos(u) * 155, 8 + Math.cos(v) * 120, Math.sin(v) * Math.sin(u) * 155); }
         stars.setAttribute('position', new T.Float32BufferAttribute(sp, 3));
-        scene.add(new T.Points(stars, new T.PointsMaterial({ color: 0xe6e8ff, size: 0.3, sizeAttenuation: true, fog: false })));
+        scene.add(new T.Points(stars, new T.PointsMaterial({ color: 0xe6e8ff, size: 0.42, sizeAttenuation: true, fog: false })));
 
         // the plateau: low swells of wind-packed sand round a level shelf that carries the gate and all that stands behind it
         const LAND_Z = -1, LAND_K = 0.5;
@@ -1253,8 +1261,9 @@
         const lp = land.mesh.geometry.attributes.position;
         for (let i = 0; i < lp.count; i++) if (lp.getZ(i) + LAND_Z < -0.05 && Math.abs(lp.getX(i)) < 6.5) lp.setY(i, -1.2);
         SC.ridges(scene, { horizon: NIGHT, rings: [
-          { R: 86, h: 9, seed: 20, col: SC.util.hex(0x1d1c46), haze: 0.5 },
-          { R: 106, h: 16, seed: 27, col: SC.util.hex(0x141434), haze: 0.7 }
+          { R: 88, h: 12, baseY: -4, seed: 20, col: SC.util.hex(0x21214e), haze: 0.48 },
+          { R: 115, h: 22, baseY: -4, seed: 27, col: SC.util.hex(0x181840), haze: 0.68 },
+          { R: 145, h: 34, baseY: -4, seed: 33, col: SC.util.hex(0x131332), haze: 0.84 }
         ] });
         // and the stage floor of the corridor
         const wood = SC.tex.wood(0x5a3424, 20).clone();
@@ -1479,12 +1488,43 @@
           air = SC.air(scene, { cz: 12, dust: lowPower ? 40 : 70, sand: lowPower ? 60 : 110, birds: 0, seed: 20 });
           scene.children.slice(n0).forEach((o) => { if (o.isPoints) { o.material.color.set(0xa8a4d0); o.material.opacity *= 0.45; } });   // the kit's motes are lit by day
         } catch (e) { air = null; }
-        const mistMap = SC.tex.soft();
-        const mist = [[-12, 4, 0], [13, 5, 1.4], [-17, 12, 2.6], [18, 13, 3.9], [-9, 22, 5.1], [10, 26, 0.7], [-24, -2, 2.2], [25, -4, 4.4]].map((q) => {
-          const s = new T.Sprite(new T.SpriteMaterial({ map: mistMap, color: 0x4c4e90, transparent: true, opacity: 0.1, depthWrite: false, fog: false }));
-          s.position.set(q[0], 0.9, q[1]); s.scale.set(11, 2.6, 1); s.userData = { x: q[0], ph: q[2] }; scene.add(s);
-          return s;
+        const mistBankTex = P.canvasTex(256, 128, (g, w, h) => {
+          const r = P.rng(2088);
+          g.clearRect(0, 0, w, h);
+          for (let i = 0; i < 14; i++) {
+            const cx = w * (0.14 + r() * 0.72), cy = h * (0.28 + r() * 0.44);
+            const rx = w * (0.12 + r() * 0.2), ry = h * (0.14 + r() * 0.18);
+            g.save(); g.translate(cx, cy); g.scale(1, ry / rx);
+            const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+            gr.addColorStop(0, 'rgba(205,212,255,0.22)'); gr.addColorStop(0.55, 'rgba(155,165,230,0.08)'); gr.addColorStop(1, 'rgba(130,140,210,0)');
+            g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill();
+            g.restore();
+          }
         });
+        const mist = [
+          [-12, 0.8, 4, 13, 2.8, 0.12, 0.045, 3.2, 0], [13, 0.9, 5, 14, 3.0, 0.11, 0.04, 3.5, 1.4],
+          [-17, 1.1, 12, 16, 3.4, 0.13, 0.036, 4.0, 2.6], [18, 1.2, 13, 16, 3.4, 0.12, 0.038, 3.8, 3.9],
+          [-9, 1.4, 22, 18, 3.8, 0.12, 0.032, 4.4, 5.1], [10, 1.5, 26, 20, 4.2, 0.13, 0.03, 4.6, 0.7],
+          [-24, 1.6, -2, 18, 4.0, 0.11, 0.034, 4.2, 2.2], [25, 1.6, -4, 19, 4.2, 0.11, 0.031, 4.5, 4.4],
+          [-32, 2.2, 18, 22, 4.8, 0.10, 0.025, 5.0, 1.1], [30, 2.4, 20, 24, 5.0, 0.10, 0.024, 5.2, 3.3],
+          [-18, 2.5, 34, 24, 5.2, 0.09, 0.022, 5.5, 5.6], [20, 2.6, 38, 24, 5.2, 0.09, 0.02, 5.5, 2.0],
+          [0, 1.9, 32, 22, 4.5, 0.08, 0.028, 4.8, 4.8], [-2, 0.7, 16, 12, 2.4, 0.08, 0.05, 3.0, 3.1]
+        ].map((q) => {
+          const s = new T.Sprite(new T.SpriteMaterial({ map: mistBankTex, color: 0x52589c, transparent: true, opacity: q[5], depthWrite: false, fog: false }));
+          s.position.set(q[0], q[1], q[2]); s.scale.set(q[3], q[4], 1);
+          s.userData = { x: q[0], y: q[1], op: q[5], spd: q[6], amp: q[7], ph: q[8] };
+          scene.add(s); return s;
+        });
+        const pSnowN = lowPower ? 80 : 160, pSnowPos = new Float32Array(pSnowN * 3), pFlakes = [];
+        const pSnowRng = P.rng(2099);
+        for (let i = 0; i < pSnowN; i++) {
+          const fx = (pSnowRng() - 0.5) * 34, fy = 0.2 + pSnowRng() * 11, fz = 0.6 + pSnowRng() * 26;
+          pFlakes.push({ x: fx, y: fy, z: fz, vy: 0.35 + pSnowRng() * 0.55, vx: 0.65 + pSnowRng() * 0.85, ph: pSnowRng() * 6.28 });
+          pSnowPos[i * 3] = fx; pSnowPos[i * 3 + 1] = fy; pSnowPos[i * 3 + 2] = fz;
+        }
+        const pSnowGeo = new T.BufferGeometry(); pSnowGeo.setAttribute('position', new T.BufferAttribute(pSnowPos, 3));
+        const pSnowMat = new T.PointsMaterial({ map: glowTex, color: 0xdce4ff, size: 0.11, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false });
+        const plateauSnow = new T.Points(pSnowGeo, pSnowMat); plateauSnow.frustumCulled = false; scene.add(plateauSnow);
         // two braziers burn before the gate (each has its own fire and light)
         const braziers = [];
         [-1, 1].forEach((sd) => {
@@ -1817,7 +1857,7 @@
           }
         } catch (e) { fx = null; }
 
-        return { T, renderer, scene, camera, lowPower, sky, lit, air, banners, mist, fogIn: new T.Color(0x07050e), fogOut: new T.Color(NIGHT), outK: -1,
+        return { T, renderer, scene, camera, lowPower, sky, lit, air, banners, mist, plateauSnow, pSnowPos, pSnowGeo, pSnowMat, pFlakes, fogIn: new T.Color(0x07050e), fogOut: new T.Color(NIGHT), outK: -1,
           halves, poseMasks, poseGreat, great, lanterns, inst, stations, candles, corLights, braziers, niche, shard, shardGlow, shardLight, groundAt,
           speaker, signLine, H: HM, hermes: HM && HM.hermes, aurelia, lampLight, fx, dust, dustAcc: 0, gateOpen: 0, turning: false,
           hMove: null, aMove: null, spot: null, cam: { yaw: 0, pitch: 0, dist: 1, tYaw: 0, tPitch: 0, tDist: 1, p: null, l: null } };
@@ -2095,13 +2135,42 @@
           G.scene.fog.color.copy(G.fogIn).lerp(G.fogOut, out);
           G.scene.fog.near = 12 + 14 * out; G.scene.fog.far = 34 + 71 * out;
           G.lit.fill.intensity = 0.1 * out; G.lit.back.intensity = 0.26 * out;
+          try {
+            if (window.EclipseAmbience) {
+              if (window.EclipseAmbience.setEnv) {
+                window.EclipseAmbience.setEnv('amb_brazier_night', out * 0.55, 0.7);
+                window.EclipseAmbience.setEnv('amb_stone_vault', (1 - out) * 0.45, 0.7);
+              }
+              if (window.EclipseAmbience.setRoomProfile) window.EclipseAmbience.setRoomProfile(out > 0.45 ? 'exterior' : 'stone_hall');
+            }
+          } catch (err) {}
         }
         // the plateau's own life: clouds drift, the cloths take the wind, dust and mist cross the forecourt
+        if (G.pSnowMat) G.pSnowMat.opacity = out * 0.45;
         if (out > 0 && !rm) {
           G.sky.uniforms.uTime.value = t;
           G.banners.forEach((b) => b.userData.update(t));
           if (G.air) G.air.update(t, dt, false);
-          G.mist.forEach((s) => { s.position.x = s.userData.x + Math.sin(t * 0.05 + s.userData.ph) * 3; s.material.opacity = 0.1 + 0.04 * Math.sin(t * 0.21 + s.userData.ph * 2); });
+          G.mist.forEach((s) => {
+            const u = s.userData;
+            s.position.x = u.x + Math.sin(t * u.spd + u.ph) * u.amp;
+            s.position.y = u.y + Math.sin(t * u.spd * 1.4 + u.ph) * 0.25;
+            s.material.opacity = out * u.op * (0.85 + 0.2 * Math.sin(t * 0.21 + u.ph * 2));
+          });
+          if (out > 0.05 && G.pFlakes) {
+            const flk = G.pFlakes, posArr = G.pSnowPos;
+            for (let i = 0; i < flk.length; i++) {
+              const f = flk[i];
+              f.y -= f.vy * dt;
+              f.x += (f.vx + Math.sin(t * 0.55 + f.ph) * 0.3) * dt;
+              f.z += Math.cos(t * 0.4 + f.ph) * 0.16 * dt;
+              if (f.y < 0.15) f.y += 11;
+              if (f.x > 17) f.x -= 34; else if (f.x < -17) f.x += 34;
+              if (f.z > 26.6) f.z -= 26; else if (f.z < 0.6) f.z += 26;
+              posArr[i * 3] = f.x; posArr[i * 3 + 1] = f.y; posArr[i * 3 + 2] = f.z;
+            }
+            G.pSnowGeo.attributes.position.needsUpdate = true;
+          }
         }
         if (G.fx) G.fx.render(G.scene, G.camera, dt); else G.renderer.render(G.scene, G.camera);
         if (G.adapt) G.adapt(dt); else if (P.fitSpeed) G.adapt = P.fitSpeed(G.renderer);

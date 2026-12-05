@@ -97,3 +97,15 @@
   #modal-kaleidoscope-lantern .lantern-eye, #modal-kaleidoscope-lantern .lantern-eye-cap { transition: none; }
   #modal-kaleidoscope-lantern .lantern-eye-toggle.is-call, #modal-kaleidoscope-lantern .lantern-eye-act { animation: none; }
 }
+/* Hermes's radio line is centred at the top of the scene: where the scene is narrow (1280 x 720, a phone held sideways) it would
+   cover the button that opens the eye-piece, so in this room it sits just under that button (on a phone it sits low already) */
+@media (min-width: 601px) {
+  #modal-kaleidoscope-lantern .chasm3d-stage:not(.is-eye) > .game-radio { top: 64px !important; }
+}
+/* a phone held sideways: stacked, the scene keeps 280 px and the panel (the word, the prisms) is squeezed to a 15 px strip no hand
+   can use, so here the panel stands beside the scene again, as on a wide window, and scrolls on its own */
+@media (max-width: 980px) and (max-height: 500px) and (orientation: landscape) {
+  #modal-kaleidoscope-lantern .chasm3d-body { grid-template-columns: minmax(0, 1fr) minmax(330px, 44%); }   /* 330: the five prisms of the dial, as on a wide window */
+  #modal-kaleidoscope-lantern .chasm3d-stage { height: 100%; min-height: 0; }
+  #modal-kaleidoscope-lantern .chasm3d-body > .chasm3d-panel { max-height: 100%; border-top: 0; border-left: 1.5px solid rgba(201, 154, 59, 0.3); }
+}

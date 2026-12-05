@@ -33,9 +33,14 @@
         'boards_step_3', 'glass_bump', 'clockwork_wind', 'clockwork_run', 'pin_click', 'linen_roll', 'lamp_light', 'brass_figure_set', 'prompter_bell',
         'prism_turn', 'prism_chime', 'lens_slide', 'whisper_pass', 'mask_turn', 'door_open_stage']
         .concat(['C', 'D', 'E', 'F', 'G', 'A'].reduce(function (all, n) { return all.concat(['musicbox_' + n + '4', 'lute_' + n + '4', 'bell_' + n + '5']); }, []));
+      var TUNED_EXACT = /^(musicbox_|lute_|bell_|prism_chime)/;
       function muted() { try { return !!(window.EclipseAmbience && window.EclipseAmbience.state && window.EclipseAmbience.state().muted); } catch (e) { return false; } }
       function audio() {
         if (actx || !touched) return actx;   // a browser lets sound start only after the first touch or key
+        if (window.EclipseAmbience && window.EclipseAmbience.ctx) {
+          actx = window.EclipseAmbience.ctx();
+          if (actx) return actx;
+        }
         var AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
         try { actx = new AC(); bus = actx.createGain(); bus.gain.value = 0.9; bus.connect(actx.destination); } catch (e) { actx = null; }
@@ -65,12 +70,18 @@
         var c = audio(), buf = buffers['sfx/' + name];
         if (!c || muted() || SOUNDS.indexOf(name) < 0) return false;   // only the sounds that exist are ever asked of the server
         if (!buf) { load('sfx/' + name); return false; }
+        if (window.EclipseAmbience && window.EclipseAmbience.playBuffer) {
+          return window.EclipseAmbience.playBuffer(buf, {
+            volume: o.volume, rate: o.rate, delay: o.delay, pan: o.pan, reverb: o.reverb,
+            loop: !!o.loop, exact: !!(o.exact || o.loop || TUNED_EXACT.test(name))
+          });
+        }
         if (c.state !== 'running') { try { c.resume(); } catch (e) {} if (c.state !== 'running') return false; }
         try {
           var src = c.createBufferSource(), g = c.createGain();
           src.buffer = buf; src.playbackRate.value = o.rate || 1;
           g.gain.value = o.volume == null ? 0.8 : o.volume;
-          src.connect(g); g.connect(bus); src.start(c.currentTime + (o.delay || 0));
+          src.connect(g); g.connect(bus || c.destination); src.start(c.currentTime + (o.delay || 0));
         } catch (e) { return false; }
         return true;
       }

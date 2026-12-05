@@ -109,50 +109,50 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
   S[47] = {
     hermesInitial: (W) => clean([
       "They played, Silvia. All three. The lute, the flute and the dulcimer, the mirrored song from end to beginning.",
-      "When the last note struck, the dulcimer player lifted her hammers and bowed. To you, I think. She was facing the wire.",
-      "I held the wire up to the six bells while they played it once more. This is your tune, Silvia. Keep it.",
+      "When the final note died away, the pear-wood dulcimer player dipped her hammers in a slow bow — aimed straight toward this wire, as if she knew whose hands set the brass.",
+      "I held the mouthpiece up to the six bells for an encore. Keep this beside you, Silvia.",
       { tune: 'EDACAF', label: 'The answer of the orchestra, on its six bells' },
-      "Aurelia sang along. No words, only the tune, and on the last note she stopped as if somebody had called her name.",
+      "Aurelia sang softly underneath them — no lyrics, just the melody — and on that final note she stopped dead as if somebody had murmured her own name from the wings.",
       { ask: [
-        { text: "Was it beautiful?", silviaMsg: "Was it beautiful, Hermes? Tell me honestly.",
-          reply: ["It was a little out of tune and completely perfect.", "The flute wheezes. Fifty years in the dark will do that to anyone."] },
-        { text: "Is Aurelia all right?", silviaMsg: "Is Aurelia all right? You said she stopped.",
-          reply: ["She is sitting on the edge of the stage with her eyes shut. She says she is listening to the room remember.", "I am letting her."] },
-        { text: "Where did the pins go?", silviaMsg: "Where did the raiders take the pins?",
-          reply: ["We found them in a sack by the back door, every one. They did not steal the music. They only hid it.", "I find that more unsettling than a theft."] }
+        { text: "How did fifty-year-old clockwork sound?", silviaMsg: "Honest answer, Hermes — was the concert any good?",
+          reply: ["Slightly wheezy on the flute, outrageously out of pitch on one reed, and altogether breathtaking.", "Fifty-five winters in the dark would make anyone’s chest rattle a bit."] },
+        { text: "Check on Aurelia — why did she freeze?", silviaMsg: "Is Aurelia alright? You said she went quiet on the last note.",
+          reply: ["Sitting on the crimson stage lip with her eyes shut, listening to the dust settle.", "She says the air still remembers who used to wind it. I didn’t rush her."] },
+        { text: "Wait — where were all the brass pins?", silviaMsg: "Where did the raiders dump the orchestra pins?",
+          reply: ["Neat as buttons inside a burlap sack by the side door. Not one bent, not one tossed down a stairwell.", "They dismantled the song so someone would have to re-assemble it, Silvia — not to break it. Thieves don’t bag up spare pins."] }
       ] },
-      "When the song ended the cylinder turned once more by itself, and a drawer opened in its end. Fragment IV was inside: a winged horse in bronze.",
-      "And under the lutenist’s stool, a key with a lute on its bow, for winding the musicians. The lutenist must have dropped it in 1971. Into my coat it goes.",
-      "There was something else beside the fragment, Silvia. A second note, sealed with ash, the circle and the line. ‘You were never only the seeker.’",
-      "Three things on the table and one Hermes. Which first?"
+      "As the melody finished, the great cylinder turned one quarter-turn on its own and popped open a secret end drawer. Inside rested Fragment IV: a bronze winged horse, rearing.",
+      "Under the lutenist’s wooden stool glinted an old brass winding key shaped like a lute — dropped there around 1971. Straight into my coat.",
+      "Pinned under the fragment waited another smoke-scented slip sealed in ash. Six words, slanted ink: ‘You were never only the seeker.’",
+      "Three mysteries on velvet and one puzzled old surveyor. Pick where we pull the thread."
     ]),
     choices: [
       {
-        text: "Who keeps writing these notes?",
-        silviaMsg: "Who keeps writing these notes, Hermes? And why to me?",
+        text: "Second note: who keeps writing straight to me?",
+        silviaMsg: "Two notes now, both to me: ‘Let her through’, and now ‘You were never only the seeker.’ Who is watching us, Hermes?",
         onPick: () => { if (window.EclipseNotebook && window.EclipseNotebook.clue) window.EclipseNotebook.clue('note2'); },
         hermesReply: [
-          "The same hand as at the gate: fine, careful, a little slanted. The leader of the Ashes, Aurelia thinks. Nobody else uses that seal.",
-          "‘Never only the seeker.’ As if you were something more than the one who looks. I do not know what he means, Silvia, and I do not like not knowing.",
-          "But I notice this: he hides the music instead of breaking it. A thief who cares about a flute. I keep the note with the other one, against my chest."
+          "Same crisp, slightly slanted penmanship as at the gate. Aurelia says nobody else uses that broken-circle ash seal.",
+          "‘Never only the seeker.’ Think about that phrasing, Silvia. He isn’t warning a stranger away. He is telling you something about yourself.",
+          "First he bags the clockwork pins gently so nothing snaps; now he leaves notes about who you really are to him. Straight into my breast pocket with the first note."
         ]
       },
       {
-        text: "Aurelia knew the song.",
-        silviaMsg: "Aurelia knew that song, Hermes. Ask her where from.",
+        text: "Aurelia knew every bar of that tune.",
+        silviaMsg: "Don’t skim past that, Hermes — Aurelia knew that song before the drum even turned. Ask her where she heard it.",
         hermesReply: [
-          "I asked. She said: ‘The observatory. You played it on a little organ in the dome, backwards, to make me laugh.’",
-          "Me, Silvia. I do not remember an organ. I do not remember playing anything, ever, for anyone.",
-          "Your page “The Alpine Memories” is in her hand: a dome that turned, and a flower pressed on the twenty-third of September. I think she is remembering for both of us."
+          "She tilted her chin toward the ceiling and answered softly: ‘The observatory dome. You used to play it backwards on the small chamber organ just to watch me laugh.’",
+          "Me, Silvia. I couldn’t carry a tune in a bucket now, and I remember zero chamber organs — yet there it sits on your page “The Alpine Memories”, dated beside a flower from 23 September.",
+          "She is remembering our life one measure at a time, and waiting patiently for my thick skull to catch up."
         ]
       },
       {
-        text: "Keep the key. We will need it.",
-        silviaMsg: "Keep the Lutenist’s Key safe, Hermes. I have a feeling we will need it higher up.",
+        text: "Keep the Lutenist’s Key round your neck.",
+        silviaMsg: "Don’t pocket that key loose, Hermes. Tie it round your neck — the Order’s clockwork isn’t done with us yet.",
         hermesReply: [
-          "It is on a string round my neck, beside my old compass key. It is warm, which brass has no right to be.",
-          "Aurelia says the Order’s machines all wind from the same gear, in the old way. A key that wakes a lutenist might wake a lantern.",
-          "You decide things before I have finished doubting them, Silvia. I am starting to find that restful."
+          "Looping it onto the cord beside my old compass key right now. Oddest thing: the brass feels warm in my palm.",
+          "Aurelia nodded once: the Order’s old workshops cut every master pinion on the same gauge. A key that wakes a sleeping lutenist can wake machinery higher up.",
+          "You call every move two rooms ahead of my doubts, Silvia. It is remarkably soothing to travel with someone sharper than me."
         ]
       }
     ]
@@ -163,12 +163,13 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
       const c = W.choice(47);
       return clean([
         interval('the music room winds down'),
-        "We have made our beds in the orchestra pit, under the musicians. Every hour the lutenist turns its head, checks on us, and turns back.",
-        c === 0 ? "I read the two notes side by side by the lamp. Same hand. Same ash. Same patience."
-          : c === 1 ? "Aurelia hummed the tune again before she slept, the right way round this time. I lay awake trying to remember an organ."
-          : c === 2 ? "The key is still warm. I wonder who last wound these musicians, and who they played for."
+        "We set down in the velvet orchestra pit beneath the motionless trio. Every hour on the hour the wooden lutenist swivels its painted head once to check the room, then clicks back.",
+        c === 0 ? "I held both ash notes side by side under the lantern. Same ink. Same steady hand. Someone out there is counting the rooms with you."
+          : c === 1 ? "Aurelia whispered the melody forward once before she slept. I lay staring at the dark ceiling trying to remember how an organ keyboard feels beneath cold fingers."
+          : c === 2 ? "The brass lute key hangs warm against my sternum. Someone oiled its bit long before we reached the gate."
           : null,
-        "Fragment IV is set in the mirror: a winged horse in bronze. Four of nine. Above us, ropes creak in the dark, and something heavy is moving."
+        "Stop — look up! The wooden lutenist just clicked halfway round without the hour striking, and stared straight at the ceiling beams above us. Far overhead in the dark rigging, iron chains groaned once… and something metal glinted like a knife.",
+        "Fragment IV shines in the mirror on Path III — that bronze winged horse rearing in gold. Whatever waits above the ceiling isn’t sleeping."
       ]);
     }
   };
@@ -295,12 +296,13 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
       const c = W.choice(51);
       return clean([
         interval('the iron curtain is up'),
-        "We rest on the fly gallery with our legs over the edge, like boys on a wall. The stage below is open again, and empty.",
-        c === 0 ? "Aurelia has her chalk out. She is adding a stroke to the tally of 1970, very small. Five now."
-          : c === 1 ? "The plumb-bob swings from my finger and points at the centre of the earth with complete confidence. I envy it."
-          : c === 2 ? "I am still breathing, as ordered. It is easier than it was this morning."
+        "We sit dangling our boots over the fly gallery rail like two truants hiding from the caretaker. Far below, the empty stage breathes cold draft air through the wings.",
+        c === 0 ? "Aurelia drew out her chalk and quietly added a fifth tally stroke beside 1970. ‘You showed up this time,’ she told nobody."
+          : c === 1 ? "The brass plumb-bob hangs quiet from my thumb, pointing true north-down with calm arrogance."
+          : c === 2 ? "Still breathing steadily, Captain. Oddly enough, the altitude gets easier once the iron stops falling."
           : null,
-        "Fragment V is set in the mirror: a stair of white stone under a lamp. Five of nine. Below us, behind the stage, three lamps have been lit that nobody lit."
+        "Wait — look down behind the left proscenium wing! One by one, without anyone striking a match, three brass oil lamps on a hidden rail just flared to life in the dark — and beside the prompter’s box sits a ceramic cup that wasn’t there five minutes ago, still rising with faint steam.",
+        "Fragment V gleams in the mirror: that white stone stair lit from above. Five of nine. Whoever poured that tea is already waiting backstage."
       ]);
     }
   };
@@ -394,35 +396,35 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
       ] },
       "The bronze disc in the hood of the prompter’s box turned once, and the hood lifted. Inside, on a fold of old linen, lay Fragment VI: a fountain with snow on its rim.",
       "The disc came free in Aurelia’s hand. On its back, scratched small: “A. · Autumn 1970”. The twin of mine, Silvia, cast by her in bronze. She never told me. She put it in my hand without a word.",
-      "A letter, too, in her old hand, from December 1970. It is in your Chronicles now.",
-      "What do we do with all this?"
+      "A letter, too, in her old hand, from September 1970. It is in your Chronicles now.",
+      "Every piece of our life is suddenly sitting on one table, Silvia. What do I touch first?"
     ]),
     choices: [
       {
-        text: "Let Aurelia keep the disc.",
-        silviaMsg: "Give the disc back to Aurelia, Hermes. It is hers. Let her decide.",
+        text: "Let Aurelia keep the twin disc.",
+        silviaMsg: "Put that bronze disc right back in Aurelia’s hands, Hermes. She kept it hidden fifty-six years — let her choose when it leaves.",
         hermesReply: [
-          "I tried. She closed my fingers round it. ‘Two discs, one sky,’ she said. ‘You will need both when the towers line up.’",
-          "So I carry it, Silvia, but it is hers. I will remember that.",
-          "You keep giving her the choice. I think she notices."
+          "I tried. She closed both my scarred knuckles around it: ‘Two discs, one sky. Wait until both towers face north again.’",
+          "So I carry hers beside mine, Silvia — borrowed, never owned.",
+          "Notice how you always hand the choice back to her? She catches every time you do."
         ]
       },
       {
-        text: "Hermes, you said it once. Say it again.",
-        silviaMsg: "You said ‘always’ to her once, Hermes. Say it again. Out loud.",
+        text: "You promised her ‘always’. Tell her again.",
+        silviaMsg: "Don’t hide behind brass, old man. You told her ‘always’ once — whisper it to her now.",
         hermesReply: [
-          "Silvia, I am eighty-two years old and standing on a stage.",
-          "…I said it. Quietly. She heard.",
-          "Do not ask me what she answered. Some things do not go on the wire."
+          "Silvia, I am eighty-two years old and standing under dusty stage curtains…",
+          "…I said it. Under my breath. Just loud enough for two.",
+          "Ask me nothing else about what happened next. Some moments don’t belong to a copper wire."
         ]
       },
       {
-        text: "Read me her letter first.",
-        silviaMsg: "I will read her letter in the Chronicles first, Hermes. Then we talk.",
+        text: "Let me break the seal on her letter first.",
+        silviaMsg: "Hold still — I want to break the wax on her September 1970 letter in Chronicles first.",
         hermesReply: [
-          "Of course. It is yours to open; she wrote to me, but you found the room.",
-          "I have not read it. I will wait until you have. It seems right that someone braver goes first.",
-          "Take your time, Silvia. The lamps will burn for hours yet."
+          "Yours to break. She wrote those lines for me and folded them against a fire, yet you were the one who unlocked the box.",
+          "I haven’t sneaked a single glance. Go read what she hid from my stubborn corrections.",
+          "Take your time, navigator. The three shadow lamps aren’t going out yet."
         ]
       }
     ]
@@ -433,13 +435,14 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
       const c = W.choice(55);
       return clean([
         interval('three lamps burn low'),
-        "Aurelia will not leave the little hall tonight, so we stay. The lamps burn low, and on the linen the shadows of the tower and the moon keep together.",
-        c === 1 ? "Aurelia keeps looking at me as if I had said something astonishing. I suppose I did."
-          : c === 0 ? "The Twin Disc is under my head, hers and mine side by side. They do not hum like the fragments. They simply fit."
-          : c === 2 ? "Tell me when you have read the letter, Silvia. I will be awake."
+        "Aurelia refuses to leave the tiny shadow stage tonight, so we spread our coats in the front row while the crescent and tower shadows hold steady on white linen.",
+        c === 1 ? "Every time I glance over, Aurelia looks at me as though fifty-five vanished winters just folded neatly out of sight."
+          : c === 0 ? "Her twin bronze disc sits tucked beside my watch. They don’t hum like mirror glass — they rest against each other as if machined from one billet."
+          : c === 2 ? "Tell me the instant you read her letter, Silvia. I haven’t stopped wondering what she didn’t want me to correct."
           : null,
-        "Fragment VI is set in the mirror: a fountain with snow on its rim. Six of nine. Beyond the wings there is a hall of glass, and in the glass a light that walks.",
-        { from: 'aurelia', say: "Good night, Silvia. Tell him that he snores. He will not believe it from me." }
+        "Hold still — look through the crack behind the left wing! Across a corridor lined floor-to-ceiling with dark mirrors, a single hooded silhouette is strolling away holding a brass lantern… keeping his stride slow, matching our pace so we don’t miss the threshold.",
+        "Fragment VI glints in the mirror: that snow-rimmed fountain. Six of nine. That hall of mirrors opens the second our three lamps go dark.",
+        { from: 'aurelia', say: "Good night, Silvia. Remind him he snores in F sharp — he insists it’s baritone." }
       ]);
     }
   };
@@ -569,12 +572,13 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
       const c = W.choice(59);
       return clean([
         interval('the glass is dark'),
-        "Tonight we lie down in the inner chamber, with our backs to the great mirror. I would rather not know who else is in it.",
-        c === 0 ? "‘A man I need to meet.’ I keep saying it to the ceiling, and the ceiling does not argue."
-          : c === 1 ? "The feather is in my journal. Every time I open it, the page smells faintly of smoke."
-          : c === 2 ? "She said my name. I keep hearing it, in her voice, from fifty years ago and from this evening at once."
+        "We make camp inside the inner mirror chamber — strictly with our backs pressed against the stone wall so nobody in the glass watches us blink.",
+        c === 0 ? "‘Not yet my friend — a man I need to meet.’ Look at the scoreboard, Silvia: he robbed my dome in September, has never once harmed us, and led us past every false mirror in a labyrinth."
+          : c === 1 ? "Every time I slip that twin golden feather between my journal pages, the paper smells faintly of woodsmoke and frost."
+          : c === 2 ? "She spoke my true name — the one I buried under mountain dust in 1971 — and for five seconds I stood twenty-seven years old again."
           : null,
-        "Fragment VII is set in the mirror: a green copper roof under snow. Seven of nine. Above us, in the dome, something made of glass is turning."
+        "Wait — tilt your chin up! High above the dark proscenium, somewhere inside the lantern cupola thirty paces overhead, cut quartz prisms just groaned and clicked half a notch… throwing one narrow blade of amber light across our ceiling like a signal flare.",
+        "Fragment VII locks into the mirror: a green copper roof dusted with snow. Seven of nine. Only two shards left between us and the WHERE."
       ]);
     }
   };
@@ -650,7 +654,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
   S[63] = {
     hermesInitial: (W) => clean([
       "NORTH, Silvia. The prisms spelled it on the passage dial in amber light, and the terrace door swung open on the night.",
-      has('order_kaleidoscope_lantern_answer')
+      (has('order_kaleidoscope_lantern_answer') || localStorage.getItem('order_kaleidoscope_lantern_answer') === 'seen')   // (S27 stores 'seen')
         ? "And through the cracked lens of the Servant’s spectacles the light split in two, and spelled a second word under the first: ANSWER. Aurelia made me write it down twice."
         : null,
       "The terrace is a ledge of stone under more stars than I have seen since the observatory. Aurelia walked straight to the parapet and put her hands on it, in two worn places that fit them exactly.",
@@ -703,13 +707,14 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
       const c = W.choice(63);
       return clean([
         interval('the lantern turns'),
-        "The terrace is cold, and neither of us wants to go in. One coat, two blankets, and the lantern turning slowly over our heads.",
-        { from: 'aurelia', say: "I said ‘north’ to that lantern in 1970 and it would not listen. It listened to you, Silvia." },
-        c === 0 ? "‘The last door does not need me. Walk.’ Aurelia whispered it to the stars before she slept, like a prayer."
-          : c === 1 ? "The pin is warm from my pocket. I keep touching it to make sure it is real."
-          : c === 2 ? "I am still looking. She noticed, and pretended not to. She is good at that."
+        "Neither of us will climb back inside. One shared greatcoat, freezing stone parapet, and the octagonal lantern wheeling slowly over our crowns like a tethered star.",
+        { from: 'aurelia', say: "I told that lantern ‘north’ in 1970 and it stood stubbornly shut. It took you to wake it, Silvia." },
+        c === 0 ? "‘The last door does not need me. Walk.’ Look how strange his third note feels in frost: not a taunt, not a boast — a promise stepping out of your light."
+          : c === 1 ? "Aurelia’s bent iron pin warms against my palm. Half a century wedged in rust, and still unbroken."
+          : c === 2 ? "Still watching her rather than the mountains. She caught me twice and pretended to study Orion instead."
           : null,
-        "Fragment VIII is set in the mirror: a lamp-post with two globes, in falling snow. Eight of nine. ‘We are one step from the final stage.’ I wrote that in 1998. Tomorrow it is true."
+        "Look out across the black alpine range to the north, Silvia — far up near the snowline, one tiny steady point of firelight just winked awake, climbing higher. And right beneath our boots, down on the great stage, every single footlight in the entire tower just flared bright gold at once!",
+        "Fragment VIII shines in Path III — that snowy double-globe lamp-post. Eight of nine. One final shard stands on the stage below, and the mirror will finally speak."
       ]);
     }
   };
@@ -840,15 +845,16 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
     hermesFinal: (W) => {
       const c = W.choice(67), l = lean(W);
       return clean([
-        "Nobody sleeps tonight. We sit on the great stage under the whole mirror, and its picture glows: the house, the lamps, the snow.",
-        l === 'a' ? "You trusted her memory, Silvia, even when it came in pieces. Every piece you let her find came back to stay."
-          : l === 'h' ? "You steadied me at every door, Silvia. I doubted, and you did not let me stop. I will need that on the mountain."
-          : "You decided, Silvia, at every door, and we followed. Aurelia says the Order never had a navigator like you. She is right.",
-        c === 0 ? "Aurelia packed everything twice. The disc, the pin and the feather are in her bag now. I am not allowed to carry them."
-          : c === 1 ? "I keep thinking about every door I almost did not open. All of them are open now."
-          : c === 2 ? "‘Not yet.’ She said it with a smile. I have been waiting fifty-five years. I can wait one more mountain."
+        "Nobody even pretends to sleep tonight. We sit cross-legged in the footlights under the mended mirror, watching snow drift across that distant lit façade inside the silver.",
+        l === 'a' ? "Every step through this sanctuary, Silvia, you listened for Aurelia’s broken threads instead of forcing the lock — and she brought nearly all of herself back."
+          : l === 'h' ? "At every dark stairwell in this tower my knees and pride both wanted to stop. You kept me walking, navigator — I’ll hold onto that nerve on the pass tomorrow."
+          : "You called every shot in Tower III before I had finished hesitating. Aurelia swears the founders would have handed you the key on day one.",
+        c === 0 ? "Aurelia repacked everything twice — twin disc, iron pin, golden feather stowed tight inside her own satchel while I stand guard."
+          : c === 1 ? "Looking back at every door I nearly left bolted… every last one stands wide behind us."
+          : c === 2 ? "‘Waiting for me at the top.’ She said it without a tremor. I waited fifty-five years for the truth; I can wait one three-hour pass in the snow."
           : null,
-        "Fragment IX is set. The mirror of Tower III is whole, Silvia: nine of nine. At first light we turn north, toward the snow, toward the peaks, toward Tower I."
+        "Look at that distant white switchback reflected behind the house in the glass: the man in the blackened silver mask just crested the ridge with our brass Astrolabe strapped high on his back.",
+        "Nine of nine, Silvia. The WHERE is spoken. At dawn we set off on 354° into the frost, straight toward where this whole story began — Tower I, and the last door he swore doesn’t need him."
       ]);
     }
   };

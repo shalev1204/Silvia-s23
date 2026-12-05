@@ -52,11 +52,12 @@
 #modal-cold-dome .cd-ring-bg { fill: none; stroke: rgba(255, 226, 160, 0.45); stroke-width: 2; stroke-dasharray: 2.5 3; }
 #modal-cold-dome .cd-ring { fill: none; stroke: #fff2c8; stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 5px rgba(255, 226, 160, 0.95)); }
 #modal-cold-dome .cd-glass b {
-  position: absolute; left: 50%; top: -8px; transform: translate(-50%, -100%); white-space: nowrap; padding: 3px 9px; border-radius: 10px;
+  position: absolute; left: 50%; top: auto; bottom: -8px; transform: translate(-50%, 100%); white-space: nowrap;   /* under the ring: above it sat the shelf's ✦ and, seen across, Mirror VI */
+  padding: 3px 9px; border-radius: 10px;
   background: rgba(7, 11, 26, 0.82); border: 1px solid rgba(214, 178, 96, 0.55); color: #f1dca4;
   font-family: 'Cinzel', serif; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1.2;
 }
-#modal-cold-dome .cd-glass.is-edge b { left: auto; right: 4px; transform: translate(0, -100%); }
+#modal-cold-dome .cd-glass.is-edge b { left: auto; right: 4px; transform: translate(0, 100%); }
 #modal-cold-dome .cd-glass.is-hot b { color: #1a1206; background: #ffe6a0; border-color: #fff2c8; box-shadow: 0 0 16px rgba(255, 214, 120, 0.9); }
 #modal-cold-dome .colddome-marks.is-room .cd-glass.is-done { display: none; }
 #modal-cold-dome .cd-find {

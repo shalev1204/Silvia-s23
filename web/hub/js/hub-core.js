@@ -1113,9 +1113,9 @@
           { id: 's23', station: 23, node: 43, label: 'The Automaton Orchestra', flag: 'order_automaton_orchestra_completed', complete: [['order_orchestra_heard', 'true'], ['order_orchestra_pins', '[2,1,5,0,5,3]']],
             keys: ['order_orchestra_heard', 'order_orchestra_pins', 'order_orchestra_howto', 'order_orchestra_cine_intro', 'order_glyph_u', 'order_orchestra_gesture_seen', 'order_orchestra_feather'] },
           { id: 's24', station: 24, node: 44, label: 'The Fly Tower', flag: 'order_fly_tower_completed', complete: [],
-            keys: ['order_fly_tower_calm', 'order_fly_tower_chief', 'order_fly_tower_falls', 'order_fly_tower_time', 'order_fly_tower_howto', 'order_fly_tower_cine_intro', 'order_glyph_y', 'order_fly_tower_gesture_seen'] },
+            keys: ['order_fly_tower_calm', 'order_fly_tower_chief', 'order_fly_tower_falls', 'order_fly_tower_time', 'order_fly_tower_howto', 'order_fly_tower_cine_intro', 'order_glyph_y', 'order_fly_tower_gesture_seen', 'order_hint_s24-level_fails', 'order_hint_s24-weigh_fails'] },
           { id: 's25', station: 25, node: 45, label: 'The Shadow Theatre', flag: 'order_shadow_theatre_completed', complete: [['order_shadow_theatre_set', 'true'], ['order_shadow_theatre_scenes', '3']],
-            keys: ['order_shadow_theatre_set', 'order_shadow_theatre_scenes', 'order_shadow_theatre_stage', 'order_shadow_theatre_howto', 'order_shadow_theatre_cine_intro', 'order_glyph_l', 'order_shadow_theatre_gesture_seen', 'order_shadow_theatre_spectacles'] },
+            keys: ['order_shadow_theatre_set', 'order_shadow_theatre_scenes', 'order_shadow_theatre_stage', 'order_shadow_theatre_howto', 'order_shadow_theatre_cine_intro', 'order_glyph_l', 'order_shadow_theatre_gesture_seen', 'order_shadow_theatre_spectacles', 'order_hint_s25-set_fails', 'order_hint_s25-play_fails', 'order_hint_s25-word_fails'] },
           { id: 's26', station: 26, node: 46, label: 'The Hall of Mirrors', flag: 'order_hall_of_mirrors_completed', complete: [['order_hall_of_mirrors_axis', 'true']],
             keys: ['order_hall_of_mirrors_axis', 'order_hall_of_mirrors_best', 'order_hall_of_mirrors_resets', 'order_hall_of_mirrors_bumps', 'order_hall_of_mirrors_compass', 'order_mirrors_howto', 'order_mirrors_cine_intro', 'order_mirrors_cine_outro', 'order_hint_s26-west_fails', 'order_hint_s26-east_fails', 'order_glyph_h', 'order_hall_of_mirrors_gesture_seen'] },
           { id: 's27', station: 27, node: 47, label: 'The Kaleidoscope Lantern', flag: 'order_kaleidoscope_lantern_completed', complete: [['order_kaleidoscope_lantern_pin', 'true'], ['order_kaleidoscope_lantern_north', 'true'], ['order_kaleidoscope_lantern_ring', '0'], ['order_kaleidoscope_lantern_prisms', '[3,3,3,3,3]']],
@@ -1278,7 +1278,7 @@
             keys: ['order_burnt_chart_placed', 'order_burnt_chart_wrong_rests', 'order_burnt_chart_spectacles', 'order_burnt_chart_howto', 'order_burnt_chart_cine_intro', 'order_burnt_chart_gesture_seen', 'order_glyph_e'] },
           { id: 's31', station: 31, node: 51, label: 'The Alignment', flag: 'order_alignment_completed', complete: [['order_alignment_plumb', 'still'], ['order_alignment_dial', 'set'], ['order_alignment_pin_out', 'true'], ['order_alignment_pin', 'middle'], ['order_alignment_first_pin', 'middle'], ['order_alignment_memory', 'seen'], ['order_bridge_memory', 'seen'], ['order_alignment_discs', 'joined'], ['order_alignment_last_move', 'done'], ['order_alignment_cine_intro', 'seen'], ['order_alignment_howto', 'seen'], ['order_alignment_gesture_seen', 'true'], ['order_glyph_o', 's31'], ['order_glyph_t', 's31']],
             keys: ['order_alignment_plumb', 'order_alignment_dial', 'order_alignment_pin', 'order_alignment_pin_out', 'order_alignment_first_pin', 'order_alignment_memory', 'order_alignment_memory_throws', 'order_alignment_discs', 'order_alignment_last_move', 'order_alignment_moves', 'order_alignment_misses', 'order_alignment_noclock', 'order_alignment_lent', 'order_alignment_lens', 'order_alignment_howto', 'order_alignment_cine_intro', 'order_alignment_gesture_seen', 'order_bridge_memory', 'order_glyph_o', 'order_glyph_t'] },
-          { id: 's52', tag: 'Tower I', station: 32, node: 52, label: 'The Fourth Door', flag: 'order_fourth_door_completed', complete: [['order_fourth_door_called', 'true'], ['order_vault_opened', 'true'], ['order_fourth_door_cine_intro', 'seen'], ['order_fourth_door_cine_open', 'seen'], ['order_fourth_door_howto', 'seen'], ['order_fourth_door_gesture_seen', 'true']],
+          { id: 's32', tag: 'Station 32', station: 32, node: 52, label: 'The Fourth Door', flag: 'order_fourth_door_completed', complete: [['order_fourth_door_called', 'true'], ['order_vault_opened', 'true'], ['order_fourth_door_cine_intro', 'seen'], ['order_fourth_door_cine_open', 'seen'], ['order_fourth_door_howto', 'seen'], ['order_fourth_door_gesture_seen', 'true']],
             keys: ['order_fourth_door_called', 'order_vault_opened', 'order_fourth_door_cine_intro', 'order_fourth_door_cine_open', 'order_fourth_door_howto', 'order_fourth_door_gesture_seen', 'order_fourth_door_rings', 'order_fourth_door_tries', 'order_vault_clasp', 'order_vault_tone', 'order_vault_signature', 'order_game_finished_at'] }
         ];
         PEAK_TESTER_ROOMS.forEach((r) => GAMES.push({
@@ -1301,11 +1301,11 @@
 
         // Where the Hermes chat should stand for the games that are done
         function syncWire(direction) {
-          const p52 = isDone('s52'), p31 = isDone('s31'), p30 = isDone('s30'), p29 = isDone('s29');
+          const p32 = isDone('s32'), p31 = isDone('s31'), p30 = isDone('s30'), p29 = isDone('s29');
           const a28 = isDone('s28'), a27 = isDone('s27'), a26 = isDone('s26'), a25 = isDone('s25'), a24 = isDone('s24'), a23 = isDone('s23');
           const a22 = isDone('s22'), a21 = isDone('s21'), a20 = isDone('s20'), a19 = isDone('s19'), a18 = isDone('s18'), a17 = isDone('s17'), c4 = isDone('s16'), lab = isDone('s15'), m = isDone('s14'), g = isDone('gates'), c = isDone('clepsydra'), l = isDone('lexicon'), ch = isDone('chasm'), p = isDone('playa'), k = isDone('cairn1');
-          const floor = p52 ? 85 : p31 ? 81 : p30 ? 77 : p29 ? 73 : a28 ? 67 : a27 ? 63 : a26 ? 59 : a25 ? 55 : a24 ? 51 : a23 ? 47 : a22 ? 43 : a21 ? 39 : a20 ? 35 : a19 ? 31 : a18 ? 27 : a17 ? 23 : c4 ? 19 : lab ? 15 : m ? 11 : g ? 10 : c ? 8 : l ? 6 : (ch || k || p) ? 4 : 0;
-          const cap = p52 ? 86 : p31 ? 82 : p30 ? 78 : p29 ? 74 : a28 ? 72 : a27 ? 66 : a26 ? 62 : a25 ? 58 : a24 ? 54 : a23 ? 50 : a22 ? 46 : a21 ? 42 : a20 ? 38 : a19 ? 32 : a18 ? 30 : a17 ? 26 : c4 ? 22 : lab ? 18 : m ? 14 : g ? 10 : c ? 9 : l ? 6 : 4;   // until the Lexicon is read, the chat stays on the road of the Chasm and the salt (step 4)
+          const floor = p32 ? 85 : p31 ? 81 : p30 ? 77 : p29 ? 73 : a28 ? 67 : a27 ? 63 : a26 ? 59 : a25 ? 55 : a24 ? 51 : a23 ? 47 : a22 ? 43 : a21 ? 39 : a20 ? 35 : a19 ? 31 : a18 ? 27 : a17 ? 23 : c4 ? 19 : lab ? 15 : m ? 11 : g ? 10 : c ? 8 : l ? 6 : (ch || k || p) ? 4 : 0;
+          const cap = p32 ? 86 : p31 ? 82 : p30 ? 78 : p29 ? 74 : a28 ? 72 : a27 ? 66 : a26 ? 62 : a25 ? 58 : a24 ? 54 : a23 ? 50 : a22 ? 46 : a21 ? 42 : a20 ? 38 : a19 ? 32 : a18 ? 30 : a17 ? 26 : c4 ? 22 : lab ? 18 : m ? 14 : g ? 10 : c ? 9 : l ? 6 : 4;   // until the Lexicon is read, the chat stays on the road of the Chasm and the salt (step 4)
           let step = parseInt(get('order_field_wire_step') || '0', 10) || 0;
           step = direction === 'complete' ? Math.max(step, floor) : Math.min(step, cap);
           set('order_field_wire_step', String(step));
@@ -1334,7 +1334,7 @@
           s22: { wire: 42, node: 42 },
           s23: { wire: 46, node: 43 }, s24: { wire: 50, node: 44 }, s25: { wire: 54, node: 45 },
           s26: { wire: 58, node: 46 }, s27: { wire: 62, node: 47 }, s28: { wire: 66, node: 48 },
-          s29: { wire: 72, node: 49, walk: 'order_peaks_march_bypassed' }, s30: { wire: 76, node: 50 }, s31: { wire: 80, node: 51 }, s52: { wire: 84, node: 52 }
+          s29: { wire: 72, node: 49, walk: 'order_peaks_march_bypassed' }, s30: { wire: 76, node: 50 }, s31: { wire: 80, node: 51 }, s32: { wire: 84, node: 52 }
         };
         const WALKS = ['order_clepsydra_march_bypassed', 'order_gates_march_bypassed', 'order_chasm_march_bypassed', 'order_playa_march_bypassed', 'order_lexicon_march_bypassed', 'order_monolith_march_bypassed', 'order_labyrinth_march_bypassed', 'order_cairn4_march_bypassed', 'order_cairn5_march_bypassed', 'order_stele_march_bypassed', 'order_oracle_stair_bypassed', 'order_masks_march_bypassed', 'order_peaks_march_bypassed'];
 
@@ -2559,14 +2559,25 @@
           });
           return cards;
         })(),
+        // Refresh initial inspector card once downstream station scripts (s20-s32) finish registering STAGE_CARDS / PEAK_CARDS
+        ...((() => {
+          const refreshBootCard = () => {
+            if (window.__inspNodeId != null && document.body && document.body.getAttribute('data-active-view') === 'view-trail' && typeof window.selectMapNode === 'function') {
+              try { window.selectMapNode(window.__inspNodeId, false, true); } catch (e) {}
+            }
+          };
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refreshBootCard, { once: true });
+          else setTimeout(refreshBootCard, 0);
+          return {};
+        })()),
         // Tower I, the return · Stations 29–31 and the last door (nodes 49–52; assets/js/tower-dome.js). A built room adds to its card through PEAK_CARDS.
         ...(() => {
           const cards = {};
           const teasers = {
-            49: ['27A', 'The Cold Dome', 'Hermes’s own observatory, dark and cold. The mirrors are turned to the wall, but the slit still opens to the north.', [{ icon: '📖', label: 'Journal page “The Cold Dome”', desc: 'The plan of the room' }]],
-            50: ['28A', 'The Burnt Chart', 'A chart Aurelia carried out of the fire, broken in eight, and a table of light to mend it on.', [{ icon: '📖', label: 'Journal page “The Burnt Chart”', desc: 'Six stars and their neighbours' }]],
-            51: ['28A', 'The Burnt Chart', 'Three rings, one for each tower. Someone is waiting on the terrace beside them.', [{ icon: '📖', label: 'Journal page “The Burnt Chart”', desc: 'The three rings' }]],
-            52: ['28B', 'The Fourth Door', 'A door with six rings and no keyhole.', [{ icon: '📖', label: 'Journal page “The Fourth Door”', desc: 'The last page of the journal' }]]
+            49: ['27A', 'The Cold Dome', 'Hermes’s own observatory, dark and cold. The mirrors are turned to the wall, but the slit still opens to the north.', [{ icon: '📖', label: 'Journal page “The Cold Dome”', desc: 'The plan of the room' }], './assets/thumbnails/cold_dome_preview.webp'],
+            50: ['28A', 'The Burnt Chart', 'A chart Aurelia carried out of the fire, broken in eight, and a table of light to mend it on.', [{ icon: '📖', label: 'Journal page “The Burnt Chart”', desc: 'Six stars and their neighbours' }], './assets/thumbnails/burnt_chart_preview.webp'],
+            51: ['28A', 'The Burnt Chart', 'Three rings, one for each tower. Someone is waiting on the terrace beside them.', [{ icon: '📖', label: 'Journal page “The Burnt Chart”', desc: 'The three rings' }], './assets/thumbnails/alignment_preview.webp'],
+            52: ['28B', 'The Fourth Door', 'A door with six rings and no keyhole.', [{ icon: '📖', label: 'Journal page “The Fourth Door”', desc: 'The last page of the journal' }], './assets/thumbnails/fourth_door_preview.webp']
           };
           (window.TowerDome ? window.TowerDome.rooms : []).forEach((room) => {
             const node = room.node;
@@ -2580,7 +2591,7 @@
                 status: s === 'won' ? (built.status || 'WON ✓') : D.line(room).toUpperCase() + ' ✦',
                 statusClass: s === 'won' ? 'status-done-badge' : 'status-live-badge',
                 title: built.title || room.room,
-                thumb: built.thumb || './assets/thumbnails/chronicle_station8_locked.webp',
+                thumb: built.thumb || t[4] || './assets/thumbnails/chronicle_station8_locked.webp',
                 lore: (s === 'won' && built.note) || built.sub || t[2],
                 rewards: built.rewards || t[3],
                 btnText: s === 'won' ? 'Go back in ➔' : s === 'open' ? '✦ ENTER ➔' : '🔒 ' + D.line(room),
@@ -7988,6 +7999,7 @@
       document.addEventListener('click', (e) => {
         const pill = e.target.closest ? e.target.closest('.journal-ref-pill') : null;
         if (pill && pill.closest('#wire-choices-grid button')) return;   // inside a reply the pill is part of the reply: a tap sends it (on a phone it fills the button)
+        if (pill && !pill.hasAttribute('data-sheet') && pill.closest('.station-page-pill')) return;   // a room's own page button (Tower I) opens its page itself
         if (pill) {
           e.preventDefault();
           e.stopPropagation();
@@ -8336,7 +8348,7 @@
           category: "Mirror Fragment",
           image: "assets/items/item_mirror_fragment_1.png",
           origin: "Behind the wall of masks · Tower III · Station 20",
-          summary: "A shard of silvered glass with a half-lit face scratched into its back.",
+          summary: "A shard of silvered glass holding a crescent moon that is not in the sky.",
           lore: "Hidden behind the wall of masks, for the one who named the true mask. Its edge is clean: someone looks after it. One of nine."
         },
         mirror_fragment_2: {
@@ -8345,8 +8357,8 @@
           category: "Mirror Fragment",
           image: "assets/items/item_mirror_fragment_2.png",
           origin: "The dark room · Tower III · Station 21",
-          summary: "A shard of silvered glass that holds the outline of a city of small towers.",
-          lore: "The city that fell on the dark wall of the Camera Obscura is still faintly in the glass, like a candle flame left on the eye."
+          summary: "A shard of silvered glass holding a small dark window with a single lit candle.",
+          lore: "Found in the hearth of the narrow house the Camera Obscura revealed, wrapped in ash cloth. Inside the glass, a small window still keeps its flame. Two of nine."
         },
         mirror_fragment_3: {
           id: "mirror_fragment_3",
@@ -8354,7 +8366,7 @@
           category: "Mirror Fragment",
           image: "assets/items/item_mirror_fragment_3.png",
           origin: "The Whispering Gallery · Tower III · Station 22",
-          summary: "A shard of silvered glass etched with a wave that comes back on itself.",
+          summary: "A shard of silvered glass showing a stone arch and the edge of a balcony.",
           lore: "It answered the tune played backwards. The gallery gives back every word; the mirror, every face. Three of nine."
         },
         mirror_fragment_4: {
@@ -8490,13 +8502,13 @@
           image: "assets/items/item_astrolabe.png",
           origin: "The roof terrace of the Alpine Observatory · Tower I · Station 31",
           summary: "The stolen instrument of the Order: three brass rings over a frame cut in degrees, a sighting rule and a plumb line. It measures six stars by itself.",
-          lore: "Taken from the observatory in the spring of 2026 and carried across the desert ahead of Hermes. On the roof terrace of Tower I Silvia set its three rings true at one moment, against a hand that kept moving them, and lifted it from the stone. Its rule had already swung by itself, and pointed down into the gorge."
+          lore: "Taken from the observatory in September of 2026 and carried across the desert ahead of Hermes. On the roof terrace of Tower I Silvia set its three rings true at one moment, against a hand that kept moving them, and lifted it from the stone. Its rule had already swung by itself, and pointed down into the gorge."
         },
         ash_mask: {
           id: "ash_mask",
           name: "The Mask of Ash",
           category: "Trace of the Ashes",
-          image: "assets/items/item_ash_mask.jpg",
+          image: "assets/items/item_ash_mask.png",
           origin: "The empty pedestal · the roof terrace of Tower I · Station 31",
           summary: "A calm mask of blackened silver, with closed eyes and no mouth. The seal of the Ashes, a circle cut by a line, is engraved small on its brow.",
           lore: "The man in the mask never spoke on the terrace and never came closer. When the three lines met he took the mask off, set it down on the stone where the Astrolabe had stood, and went down the gorge stair with his lantern, without turning round."
@@ -10468,7 +10480,7 @@
         58: () => '✦ THE HALL OF MIRRORS · TWENTY PACES · “THE HALL OF MIRRORS” READY · FOLLOW YOUR SHADOW ✦',
         60: () => '✦ THE HALL CROSSED · A GOLDEN FEATHER AT THE DOOR · FRAGMENT VII SET · 7 / 9 ✦',
         62: () => '✦ THE LANTERN · THIRTY PACES UP · “THE KALEIDOSCOPE LANTERN” READY · THE NORTHERN ANGLE ✦',
-        64: () => '✦ THE TERRACE OPENED · THE LIGHT TURNED NORTH' + (localStorage.getItem('order_kaleidoscope_lantern_answer') === 'true' ? ' · A SECOND WORD IN THE SPLIT LIGHT' : '') + ' · A THIRD NOTE SEALED IN ASH · FRAGMENT VIII SET · 8 / 9 ✦',
+        64: () => '✦ THE TERRACE OPENED · THE LIGHT TURNED NORTH' + (['seen', 'true'].includes(localStorage.getItem('order_kaleidoscope_lantern_answer')) ? ' · A SECOND WORD IN THE SPLIT LIGHT' : '') + ' · A THIRD NOTE SEALED IN ASH · FRAGMENT VIII SET · 8 / 9 ✦',
         66: () => '✦ THE GREAT STAGE · AN EMPTY FRAME · “THE STAGE OF THE MIRROR SPEAKER” READY · IN THE ORDER THEY WERE WON ✦',
         68: () => '✦ THE MIRROR RESTORED · 9 / 9 · THE WHERE: ' + ((window.StageMirror && window.StageMirror.reflectedName) ? window.StageMirror.reflectedName() : 'IN THE GLASS') + ' · THE STAGE PATH IS COMPLETE ✦',
         70: () => '✦ NORTH ON 354° · UP THE CHASM PASS TO TOWER I (3 H) · FRESH SNOW · ONE SET OF TRACKS AHEAD ✦',

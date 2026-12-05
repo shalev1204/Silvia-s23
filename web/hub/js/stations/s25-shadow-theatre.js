@@ -428,6 +428,12 @@
           'Y and S, in the doorway. Six letters, and the play is over. Say them for me as one word.'
         ];
         say(lines[k]);
+        if (k === 1) try {
+          window.EclipseRadio && window.EclipseRadio.beat('s25-scene-' + k, {
+            who: 'Aurelia',
+            text: 'I knew those two windows. One final scene, Silvia, and the boards give back the vow.'
+          });
+        } catch (e) {}
         view.endTimers.push(setTimeout(() => {
           view.lock = null; busy = false;
           if (W) W.cam.p && (W.cam.snapSoft = 1);
@@ -930,6 +936,7 @@
         scene.fog = new T.Fog(0x050304, 11, 24);
         const camera = new T.PerspectiveCamera(42, 16 / 10, 0.05, 60);
         const paint = SC.paint();
+        if (SC.env) SC.env(renderer, scene, { mode: 'stage' });
         const glowTex = P.canvasTex(64, 64, (g, w) => {
           const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
           gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -937,7 +944,11 @@
         });
         const glow = (color, op) => new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op == null ? 0 : op, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
         const solid = (geo, mat, x, y, z, parent) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; (parent || scene).add(m); return m; };
-        const rep = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry); return c; };
+        const rep = (t, rx, ry) => {
+          const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry);
+          if (t.userData && t.userData.__pbr) c.userData = { __pbr: t.userData.__pbr };
+          return c;
+        };
         const rod = (a, b, r, mat, parent) => {
           const A0 = new T.Vector3(a[0], a[1], a[2]), B0 = new T.Vector3(b[0], b[1], b[2]);
           const m = new T.Mesh(new T.CylinderGeometry(r, r, A0.distanceTo(B0), 6), mat);
@@ -959,19 +970,19 @@
 
         // ---- Materials ----
         const wood = SC.tex.wood(0x6a4426, 25), woodDark = SC.tex.wood(0x3e2614, 26);
-        const boards = paint({ map: rep(wood, 3, 4) }, 0xffd8a8, 0.12);
-        const darkWood = paint({ map: rep(woodDark, 2, 1) }, 0xffd8a8, 0.1);
-        const mason = SC.tex.masonry(25, 6, 3);
-        const stone = paint({ map: rep(mason.map, 2, 2), bumpMap: rep(mason.bump, 2, 2), bumpScale: 1.4, color: 0x8a7a6a }, 0xffe2b8, 0.12);
-        const brick = paint({ map: rep(mason.map, 3, 2), bumpMap: rep(mason.bump, 3, 2), bumpScale: 1.4, color: 0x6a4a3a }, 0xffd0a0, 0.1);
-        const brass = paint({ color: 0xc9a050, emissive: 0x2a1a04 }, 0xfff0b0, 0.5);
-        const gilt = paint({ color: 0xd8b060, emissive: 0x3a2408 }, 0xfff0b0, 0.55);
-        const iron = paint({ color: 0x2a2624 }, 0x9a90a0, 0.2);
-        const velvetTex = P.canvasTex(256, 64, (g, w, h) => {
-          for (let x = 0; x < w; x++) { const v = 0.55 + 0.45 * Math.pow(Math.abs(Math.sin(x / w * Math.PI * 7)), 0.7); g.fillStyle = 'rgb(' + Math.round(130 * v) + ',' + Math.round(18 * v) + ',' + Math.round(26 * v) + ')'; g.fillRect(x, 0, 1, h); }
-        });
-        const velvet = paint({ map: velvetTex, side: T.DoubleSide }, 0xff9a8a, 0.3);
-        const cushion = paint({ color: 0x7a1420 }, 0xff9a8a, 0.25);
+        const boards = paint({ map: rep(wood, 3, 4), roughness: 0.62, envMapIntensity: 0.55 }, 0xffd8a8, 0.12);
+        const darkWood = paint({ map: rep(woodDark, 2, 1), roughness: 0.68 }, 0xffd8a8, 0.1);
+        const ash25 = SC.tex.ashlar(25, 6, 3, [144, 130, 116]), mason = SC.tex.masonry(25, 6, 3);
+        const stone = paint({ map: rep(ash25, 2, 2), color: 0x948474, roughness: 0.82, envMapIntensity: 0.55 }, 0xffe2b8, 0.12);
+        const brick = paint({ map: rep(mason.map, 3, 2), bumpMap: rep(mason.bump, 3, 2), bumpScale: 1.4, color: 0x6e4e3e, roughness: 0.88 }, 0xffd0a0, 0.1);
+        const damaskMat = paint({ map: rep(SC.tex.damask(0x4a1620, 0xc09848, 25), 2, 3), color: 0x7e4850, roughness: 0.66 });
+        const giltKit = SC.tex.metal('gilt', 25), brassKit = SC.tex.metal('brass', 25), ironKit = SC.tex.metal('iron', 25), bronzeKit = SC.tex.metal('bronze', 25);
+        const brass = paint({ map: brassKit.map, color: 0xd0a650, metalness: 0.86, roughness: 0.28, emissive: 0x221404, envMapIntensity: 0.95 }, 0xfff0b0, 0.5);
+        const gilt = paint({ map: giltKit.map, color: 0xe2bc6a, metalness: 0.88, roughness: 0.24, emissive: 0x2a1a06, envMapIntensity: 1.0 }, 0xfff0b0, 0.55);
+        const iron = paint({ map: ironKit.map, color: 0x322e30, metalness: 0.8, roughness: 0.44, envMapIntensity: 0.8 }, 0x9a90a0, 0.2);
+        const velvetTex = rep(SC.tex.velvet(0x781422, 25), 2, 3);
+        const velvet = paint({ map: velvetTex, color: 0xb62a3e, side: T.DoubleSide, roughness: 0.9 }, 0xff9a8a, 0.3);
+        const cushion = paint({ map: rep(SC.tex.velvet(0x781422, 25), 2, 1), color: 0x9a2030, roughness: 0.9 }, 0xff9a8a, 0.25);
 
         // ---- The house: boards, three rows of benches either side of the aisle, stone walls with sconces ----
         const HALL_D = 8.6;
@@ -979,16 +990,20 @@
         floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 0.3 + HALL_D / 2); floor.receiveShadow = true; scene.add(floor);
         const ceil = new T.Mesh(new T.PlaneGeometry(9.2, HALL_D + 6), paint({ color: 0x120c0a }));
         ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 5.6, 1.5); scene.add(ceil);
+        const sconceBody = new T.LatheGeometry([[0.001, -0.09], [0.032, -0.09], [0.02, -0.04], [0.068, 0.02], [0.075, 0.055], [0.032, 0.065], [0.001, 0.065]].map((q) => new T.Vector2(q[0], q[1])), 14);
         [-1, 1].forEach((sd) => {
           const wall = new T.Mesh(new T.PlaneGeometry(HALL_D, 5.6), stone);
           wall.rotation.y = -sd * Math.PI / 2; wall.position.set(sd * 4.6, 2.8, 0.3 + HALL_D / 2); wall.receiveShadow = true; scene.add(wall);
+          const panel = new T.Mesh(new T.PlaneGeometry(HALL_D - 0.6, 4.2), damaskMat);
+          panel.rotation.y = -sd * Math.PI / 2; panel.position.set(sd * 4.585, 2.75, 0.3 + HALL_D / 2); panel.receiveShadow = true; scene.add(panel);
           for (let z = 1.3; z < 8.5; z += 2.2) {
             solid(new T.BoxGeometry(0.22, 5.6, 0.42), stone, sd * 4.5, 2.8, z);
-            // a brass sconce between the pilasters, its candle low
-            const sx = sd * 4.45, sz = z + 1.1;
+            // a turned brass sconce between the pilasters, its candle low
+            const sx = sd * 4.42, sz = z + 1.1;
             if (sz < 8.4) {
-              solid(new T.CylinderGeometry(0.05, 0.08, 0.14, 10), brass, sx, 2.3, sz);
-              const f = glow(0xffb060, 0.75); f.scale.set(0.42, 0.42, 1); f.position.set(sx - sd * 0.05, 2.46, sz); scene.add(f);
+              solid(sconceBody, brass, sx, 2.24, sz);
+              solid(new T.CylinderGeometry(0.018, 0.02, 0.11, 8), paint({ color: 0xf0e4ce }), sx - sd * 0.01, 2.34, sz).castShadow = false;
+              const f = glow(0xffb060, 0.75); f.scale.set(0.42, 0.42, 1); f.position.set(sx - sd * 0.04, 2.46, sz); scene.add(f);
             }
           }
         });
@@ -1012,7 +1027,7 @@
         solid(new T.BoxGeometry(2.8, 0.08, 0.05), darkWood, 0, 0.04, 0.6);
         const pit = solid(new T.BoxGeometry(2.8, STAGE_Y - 0.1, 0.02), paint({ color: 0x080504 }), 0, 0.26, 0.38);
         pit.receiveShadow = false;
-        const gearMat = paint({ color: 0x8a6a34, emissive: 0x120a02 }, 0xffe0a0, 0.4);
+        const gearMat = paint({ map: brassKit.map, color: 0xa67e38, metalness: 0.85, roughness: 0.28, emissive: 0x120a02, envMapIntensity: 0.95 }, 0xffe0a0, 0.4);
         function gearGeo(r, teeth) {
           const sh = new T.Shape();
           for (let i = 0; i <= teeth * 4; i++) {
@@ -1059,8 +1074,8 @@
         [[-3.2, -1.6], [-3.3, -2.4], [3.25, -0.9], [-1.0, -4.3], [1.4, -4.4]].forEach(([x, z]) => rod([x, STAGE_Y, z], [x, 5.4, z], 0.012, ropeMat));
 
         // ---- The proscenium: two fluted Corinthian columns, the entablature with its dentils, red velvet drawn back ----
-        const fluteTex = P.canvasTex(128, 16, (g, w, h) => { for (let x = 0; x < w; x++) { const v = 0.6 + 0.4 * Math.abs(Math.cos(x / w * Math.PI * 20)); g.fillStyle = 'rgb(' + Math.round(200 * v) + ',' + Math.round(186 * v) + ',' + Math.round(160 * v) + ')'; g.fillRect(x, 0, 1, h); } });
-        const colMat = paint({ map: fluteTex, color: 0xd8cbb0 }, 0xffe2b8, 0.2);
+        const marbleCol = SC.tex.marble(0xd8cbb0, 0x8d7e6c, 25);
+        const colMat = paint({ map: marbleCol, color: 0xe2d5bc, roughness: 0.46, envMapIntensity: 0.7 }, 0xffe2b8, 0.2);
         const capTex = P.canvasTex(128, 64, (g, w, h) => {
           g.fillStyle = '#b8924a'; g.fillRect(0, 0, w, h);
           g.fillStyle = '#e6c47a';
@@ -1152,7 +1167,7 @@
           for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(i * w / 12, h * 0.15); g.quadraticCurveTo(i * w / 12 + w / 24, h * 0.9, (i + 1) * w / 12, h * 0.15); g.stroke(); }
           g.fillStyle = 'rgba(255,240,190,0.35)'; g.fillRect(0, h * 0.45, w, 3);
         });
-        const bowlMat = paint({ map: bowlTex, emissive: 0x2a1404 }, 0xfff0b0, 0.55);
+        const bowlMat = paint({ map: bowlTex, normalMap: bronzeKit.normal, roughnessMap: bronzeKit.rough, color: 0xdab064, metalness: 0.84, roughness: 0.28, emissive: 0x2a1404, envMapIntensity: 0.95 }, 0xfff0b0, 0.55);
         const LAMP_Y = FLAME_Y - 0.13;
         const lamps = [0, 1, 2].map((i) => {
           const g = new T.Group(); g.position.set(hookX(S.lamps[i].h), 0, LAMP_Z); scene.add(g);
@@ -1244,8 +1259,8 @@
           [[c, c], [c - c * 0.45, c + c * 0.42], [c + c * 0.45, c + c * 0.42]].forEach(([x, y]) => { g.beginPath(); g.arc(w - x, y, c * 0.07, 0, Math.PI * 2); g.fill(); });
         });
         const disc = new T.Group(); disc.position.set(0, HOOD_R * 0.92 * 0.66, HOOD_R * 0.76); disc.rotation.x = -0.72; hoodPivot.add(disc);
-        const discFront = solid(new T.CircleGeometry(0.13, 40), new T.MeshStandardMaterial({ map: discTex, alphaTest: 0.5, metalness: 0.7, roughness: 0.35, emissive: 0x2a1404 }), 0, 0, 0.004, disc);
-        const discBack = solid(new T.CircleGeometry(0.13, 40), new T.MeshStandardMaterial({ map: discBackTex, alphaTest: 0.5, metalness: 0.6, roughness: 0.4 }), 0, 0, -0.004, disc);
+        const discFront = solid(new T.CircleGeometry(0.13, 40), new T.MeshStandardMaterial({ map: discTex, normalMap: bronzeKit.normal, alphaTest: 0.5, metalness: 0.82, roughness: 0.3, emissive: 0x2a1404, envMapIntensity: 0.95 }), 0, 0, 0.004, disc);
+        const discBack = solid(new T.CircleGeometry(0.13, 40), new T.MeshStandardMaterial({ map: discBackTex, normalMap: bronzeKit.normal, alphaTest: 0.5, metalness: 0.76, roughness: 0.36, envMapIntensity: 0.9 }), 0, 0, -0.004, disc);
         discBack.rotation.y = Math.PI;
         const discRim = solid(new T.TorusGeometry(0.13, 0.008, 8, 40), gilt, 0, 0, 0, disc);
         discFront.castShadow = discBack.castShadow = discRim.castShadow = false;

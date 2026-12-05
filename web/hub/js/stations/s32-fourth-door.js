@@ -1,5 +1,5 @@
     // =========================================================================
-    // THE FOURTH DOOR (Tower I, the return · node 52) · the door of the Vault of the Grand Eclipse, the Vault, and the end
+    // THE FOURTH DOOR (Station 32 · Tower I, the return · node 52) · the door of the Vault of the Grand Eclipse, the Vault, and the end
     // At the foot of the gorge, under the first arch of the Southern Bridge (a bridge of stone: two tiers of arches, the middle
     // arch of the upper tier broken since 1971), by the dry riverbed, at night, in snow. The man in the mask came down first:
     // his lamp hangs on an iron hook beside a door of bronze with six rings and no keyhole. He has gone on.
@@ -149,7 +149,7 @@
 
       // ---- Hints: the call, then the name (group peaks). They never say a number ----
       const callHints = window.EclipseHints ? window.EclipseHints.define({
-        id: 's52-call', station: 'The Fourth Door', title: 'the call on the bronze', group: 'peaks',
+        id: 's32-call', station: 'The Fourth Door', title: 'the call on the bronze', group: 'peaks',
         anchor: el.callFeedback, solved: isCalled, active: () => view.phase === 'call',
         texts: [
           'Listen to Aurelia hum it, Silvia, and knock it back to the door. It is the call from her letter: the bronze knows it.',
@@ -158,7 +158,7 @@
         ]
       }) : { fail() {}, level: () => 0, refresh() {} };
       const nameHints = window.EclipseHints ? window.EclipseHints.define({
-        id: 's52-name', station: 'The Fourth Door', title: 'the six rings', group: 'peaks',
+        id: 's32-name', station: 'The Fourth Door', title: 'the six rings', group: 'peaks',
         anchor: el.ringsFeedback, solved: isDone, active: () => isCalled() && !isDone(),
         texts: [
           'Hermes: “Not a word. A name. Whose?”',
@@ -316,6 +316,7 @@
         if (W && W.fx && W.fx.post && W.fx.post.pulse) { try { W.fx.post.pulse(0.2, 1.0); } catch (e) {} }
         subtitle('It heard her. The six rings wake, one after the other.', 4);
         say('It heard you, Silvia. Six rings, one to twenty-six each, and not a letter on them. The founders wrote that it does not open to a word, a number or a star. It opens to a name.');
+        try { window.EclipseRadio && window.EclipseRadio.beat('s32-call', { who: 'Aurelia', text: 'Six blank rings glowing beneath my palm. It does not want a riddle — it wants a name.' }); } catch (e) {}
         later(reduced() ? 600 : 2600, () => {
           view.phase = 'rings'; view.camKey = 'rings'; clearKnocks(); callFeedback('', '');
           if (el.call) el.call.hidden = true;
@@ -734,13 +735,24 @@
         const glow = (color, op, scene) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op == null ? 0 : op, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); if (scene) scene.add(s); return s; };
         const solid = (geo, mat, x, y, z, parent) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
         const stoneTex = (seed, rows, per, rep) => { const m = SC.tex.masonry(seed, rows, per), map = m.map.clone(), bump = m.bump.clone(); [map, bump].forEach((t) => { t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep[0], rep[1]); own.push(t); }); return { map, bump }; };
+        const lathe = (pts, n) => new T.LatheGeometry(pts.map((q) => new T.Vector2(q[0], q[1])), n || 24);
+        const rep = (t, rx, ry) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return t; };
+        const masPbr = SC.tex.masonry(32, 6, 4);
+        const snowPbr = SC.tex.snow(32);
+        const alpinePbr = SC.tex.alpineRock(32);
+        const brassKit = SC.tex.metal('brass', 32);
+        const bronzeKit = SC.tex.metal('bronze', 32);
+        const ironKit = SC.tex.metal('iron', 32);
+        const copperKit = SC.tex.patinatedCopper(32);
+        const leatherBurg = SC.tex.leather(0x4a160c, 32);
 
         // ================================ OUTSIDE: the gorge, the bridge, the door =================================
         const out = new T.Scene();
         out.background = new T.Color(0x060a18);
         out.fog = new T.Fog(0x0a1024, 16, 120);
-        out.add(new T.HemisphereLight(0x4a5c9e, 0x080a14, 0.42));
-        const moon = new T.DirectionalLight(0x9aaee8, 0.5); moon.position.set(30, 60, 40); out.add(moon);
+        out.add(new T.HemisphereLight(0x4a5c9e, 0x080a14, 0.45));
+        const moon = new T.DirectionalLight(0x9aaee8, 0.56); moon.position.set(30, 60, 40); out.add(moon);
+        if (SC.env) SC.env(renderer, out, { mode: 'alpine' });
         // the sky: deep blue to black, stars, the far side of the night
         const skyTex = tex(32, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#02040c'); gr.addColorStop(0.45, '#081232'); gr.addColorStop(0.6, '#142250'); gr.addColorStop(1, '#0a1026'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
         const sky = new T.Mesh(new T.SphereGeometry(500, 24, 16), new T.MeshBasicMaterial({ map: skyTex, side: T.BackSide, fog: false, depthWrite: false, toneMapped: false })); sky.renderOrder = -10; out.add(sky);
@@ -767,7 +779,7 @@
             col.setXYZ(i, c * 0.5 + (1.45 - c * 0.5) * k, c * 0.54 + (1.5 - c * 0.54) * k, c * 0.64 + (1.68 - c * 0.64) * k);
           }
           col.needsUpdate = true;
-          mesh.material.map = rockTex; mesh.material.color = new T.Color(0xffffff); mesh.material.needsUpdate = true;
+          mesh.material.map = rockTex; mesh.material.bumpMap = rep(alpinePbr.clone(), 6, 4); mesh.material.bumpScale = 0.8; mesh.material.roughness = 0.88; mesh.material.color = new T.Color(0xffffff); mesh.material.needsUpdate = true;
           return mesh;
         };
         const north = snowRock(SC.cliffWall(paint, { width: 150, height: 44, seed: 31, z: -0.32, rim: 0x9fb4ff, minTop: 27, flat: 2.6, curve: 0.002 }));
@@ -835,21 +847,22 @@
         // fallen stones of the broken arch, on the riverbed below it
         for (let k = 0; k < 7; k++) { const s = 0.5 + hashN(k + 40) * 0.7; const m = solid(new T.BoxGeometry(s * 1.3, s * 0.7, s), bridgeMat, (hashN(k + 9) - 0.5) * 5, s * 0.3, a3 + 1 + hashN(k + 3) * (b3 - a3 - 2), out); m.rotation.set(hashN(k) * 0.6, hashN(k + 1) * 3, hashN(k + 2) * 0.5); }
         // snow on the ledge between the tiers, on the deck and the parapets (none across the break)
-        const snowMat = paint({ color: 0xdce6ff }, 0xbcd0ff, 0.2);
+        const snowMat = paint({ map: rep(snowPbr.clone(), 4, 4), color: 0xe2ebff, roughness: 0.58 }, 0xbcd0ff, 0.2);
         [-1, 1].forEach((s) => solid(new T.BoxGeometry(0.22, 0.12, 46.4), snowMat, s * 1.6, LOW_TOP + 0.06, 22, out));
         [[-1.2, a3 + 1.3], [b3 - 1.1, 45.2]].forEach(([z0, z1]) => {
           solid(new T.BoxGeometry(2.96, 0.14, z1 - z0), snowMat, 0, DECK + 0.07, (z0 + z1) / 2, out);
           [-1, 1].forEach((s) => { solid(new T.BoxGeometry(0.28, 0.9, z1 - z0 - 0.4), bridgeMat, s * 1.36, DECK + 0.45, (z0 + z1) / 2 + (z0 < 0 ? -0.2 : 0.2), out); solid(new T.BoxGeometry(0.32, 0.1, z1 - z0 - 0.4), snowMat, s * 1.36, DECK + 0.95, (z0 + z1) / 2 + (z0 < 0 ? -0.2 : 0.2), out); });
         });
-        // the tower above the gorge, dark, its dome against the stars
+        // the tower above the gorge, ashlar stone & patinated copper dome with ribs against the stars
         const towerG = new T.Group(); towerG.position.set(-16, 0, -24); out.add(towerG);
-        solid(new T.CylinderGeometry(10, 14, 40, 18), paint({ color: 0x1a2034 }), 0, 20, 0, towerG);
-        solid(new T.CylinderGeometry(3.4, 3.6, 7, 24), paint({ map: stoneTex(9, 6, 4, [3, 1]).map, color: 0x4a5068 }, 0x9fb4ff, 0.1), 0, 43.5, 0, towerG);
-        solid(new T.SphereGeometry(3.5, 24, 12, 0, TAU, 0, Math.PI / 2), paint({ color: 0x7a6a4a }, 0xffe0a0, 0.25), 0, 47, 0, towerG);
+        solid(new T.CylinderGeometry(10, 14, 40, 20), paint({ color: 0x1a2034, roughness: 0.88 }), 0, 20, 0, towerG);
+        solid(new T.CylinderGeometry(3.4, 3.6, 7, 24), paint({ map: stoneTex(9, 6, 4, [3, 1]).map, bumpMap: stoneTex(9, 6, 4, [3, 1]).bump, bumpScale: 0.9, roughness: 0.84, color: 0x525870 }, 0x9fb4ff, 0.12), 0, 43.5, 0, towerG);
+        solid(new T.CylinderGeometry(3.75, 3.5, 0.45, 24), paint({ color: 0x3e445a, roughness: 0.82 }), 0, 47.0, 0, towerG);
+        solid(new T.SphereGeometry(3.5, 24, 12, 0, TAU, 0, Math.PI / 2), paint({ map: rep(copperKit.map.clone(), 4, 2), color: 0x8ea89c, metalness: 0.72, roughness: 0.42 }, 0xffe0a0, 0.25), 0, 47.1, 0, towerG);
+        for (let rb = 0; rb < 8; rb++) { const rbm = solid(new T.TorusGeometry(3.54, 0.045, 6, 20, Math.PI), paint({ color: 0x7a6234, metalness: 0.82, roughness: 0.34 }), 0, 47.1, 0, towerG); rbm.rotation.y = rb * Math.PI / 8; }
         const slit = glow(0xffc070, 0.0, null); slit.position.set(2.2, 45, 2.6); slit.scale.set(1.4, 2.6, 1); towerG.add(slit);
 
-        // ---- The door: a portal of cut stone set in the rock, the bronze leaf, the six rings, the ◐ boss ----
-        // dressed stone: grey blocks, chisel marks, frost in the joints
+        // ---- The door: deeply recessed carved stone archway, patinated riveted bronze leaf, 6 machined rings & ◐ boss ----
         const ashlar = (rx, ry, seed) => {
           const t = tex(256, 256, (g, w) => {
             const im = g.createImageData(w, w), d = im.data, r = rngOf(seed);
@@ -861,24 +874,33 @@
           });
           t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); return t;
         };
-        const portMat = paint({ map: ashlar(1, 4, 3), color: 0x8a90a4 }, 0x9fb4ff, 0.12);
-        const lintelMat = paint({ map: ashlar(4, 1, 7), color: 0x8a90a4 }, 0x9fb4ff, 0.12);
-        solid(new T.BoxGeometry(0.52, 2.95, 0.9), portMat, -1.24, 1.475, 0.1, out);
-        solid(new T.BoxGeometry(0.52, 2.95, 0.9), portMat, 1.24, 1.475, 0.1, out);
-        solid(new T.BoxGeometry(3.2, 0.62, 0.98), lintelMat, 0, 3.26, 0.1, out);
-        solid(new T.BoxGeometry(3.4, 0.16, 1.3), lintelMat, 0, 0.0, 0.5, out);
-        solid(new T.BoxGeometry(3.26, 0.12, 1.0), snowMat, 0, 3.62, 0.12, out);
-        solid(new T.BoxGeometry(3.3, 0.06, 0.5), snowMat, 0, 0.1, 0.92, out);
+        const portMat = paint({ map: ashlar(1, 4, 3), bumpMap: rep(masPbr.bump.clone(), 1, 4), bumpScale: 0.95, roughness: 0.84, color: 0x8e96ac }, 0x9fb4ff, 0.14);
+        const lintelMat = paint({ map: ashlar(4, 1, 7), bumpMap: rep(masPbr.bump.clone(), 4, 1), bumpScale: 0.95, roughness: 0.84, color: 0x929ab0 }, 0x9fb4ff, 0.14);
+        const plinthStone = paint({ map: ashlar(2, 1, 9), bumpMap: rep(masPbr.bump.clone(), 2, 1), bumpScale: 0.85, roughness: 0.86, color: 0x767e94 }, 0x9fb4ff, 0.12);
+        // Deeply recessed rusticated jambs, stepped chamfer reveal, carved corbel imposts, stone keystone & projecting cornice
+        solid(new T.BoxGeometry(0.56, 2.98, 0.96), portMat, -1.26, 1.49, 0.12, out);
+        solid(new T.BoxGeometry(0.56, 2.98, 0.96), portMat, 1.26, 1.49, 0.12, out);
+        [-1.02, 1.02].forEach((sx) => {
+          solid(new T.BoxGeometry(0.14, 2.8, 0.68), plinthStone, sx, 1.4, 0.24, out);
+          solid(new T.BoxGeometry(0.68, 0.2, 1.06), plinthStone, sx * 1.24, 0.12, 0.15, out);
+          solid(new T.BoxGeometry(0.66, 0.22, 1.08), plinthStone, sx * 1.24, 2.86, 0.16, out);
+        });
+        solid(new T.BoxGeometry(3.26, 0.64, 1.02), lintelMat, 0, 3.26, 0.12, out);
+        solid(new T.BoxGeometry(3.5, 0.18, 1.18), plinthStone, 0, 3.62, 0.16, out);
+        solid(new T.BoxGeometry(0.46, 0.72, 1.08), plinthStone, 0, 3.28, 0.16, out);   // projecting keystone boss
+        solid(new T.BoxGeometry(3.52, 0.18, 1.36), lintelMat, 0, 0.0, 0.52, out);
+        solid(new T.BoxGeometry(3.54, 0.14, 1.14), snowMat, 0, 3.74, 0.18, out);
+        solid(new T.BoxGeometry(3.3, 0.06, 0.5), snowMat, 0, 0.11, 0.92, out);
         // the lintel carries the ◐, cut in the stone
         const lintelSign = tex(256, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(20,24,36,0.85)'; g.beginPath(); g.arc(w / 2, h / 2, 44, 0, TAU); g.lineWidth = 6; g.strokeStyle = 'rgba(20,24,36,0.85)'; g.stroke(); g.beginPath(); g.arc(w / 2, h / 2, 44, -Math.PI / 2, Math.PI / 2, true); g.fill(); });
-        const signM = solid(new T.PlaneGeometry(0.62, 0.31), new T.MeshBasicMaterial({ map: lintelSign, transparent: true, depthWrite: false }), 0, 3.27, 0.595, out); signM.renderOrder = 2;
+        const signM = solid(new T.PlaneGeometry(0.62, 0.31), new T.MeshBasicMaterial({ map: lintelSign, transparent: true, depthWrite: false }), 0, 3.28, 0.705, out); signM.renderOrder = 2;
         // behind the leaf: the warm light of the Vault, seen only as the door swings in
         const warmTex = tex(128, 192, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h * 0.55, 4, w / 2, h * 0.55, h * 0.7); gr.addColorStop(0, '#d89048'); gr.addColorStop(0.5, '#7a4418'); gr.addColorStop(1, '#2a1406'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
         const warm = solid(new T.PlaneGeometry(DOOR_W, DOOR_H), new T.MeshBasicMaterial({ map: warmTex, transparent: true, opacity: 0 }), 0, DOOR_H / 2, -0.12, out);
         const warmGlow = glow(0xffa850, 0, out); warmGlow.position.set(0, 1.4, 0.4); warmGlow.scale.set(3.2, 3.6, 1);
         const warmLight = new T.PointLight(0xffb060, 0, 9, 1.6); warmLight.position.set(0, 1.4, 0.6); out.add(warmLight);
         const darkIn = solid(new T.PlaneGeometry(DOOR_W, DOOR_H), new T.MeshBasicMaterial({ color: 0x050302 }), 0, DOOR_H / 2, -0.14, out);
-        // the bronze: old patina, green where the snow water ran, a double border, the ◐ engraved, a row of six seats for the rings
+        // the bronze door leaf: patinated verdigris & hammered bronze, 3D raised moulding borders, rivets & strap hinges
         const bronzeTex = tex(512, 700, (g, w, h) => {
           const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#7a5a2c'); gr.addColorStop(0.5, '#8e6a34'); gr.addColorStop(1, '#5c4220'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
           const r = rngOf(23);
@@ -889,17 +911,24 @@
           for (let i = 0; i < 24; i++) { const x = i < 12 ? 28 : w - 28, y = 60 + (i % 12) * ((h - 120) / 11); g.fillStyle = 'rgba(40,24,8,0.9)'; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.fillStyle = 'rgba(230,190,120,0.5)'; g.beginPath(); g.arc(x - 1.5, y - 1.5, 2.5, 0, TAU); g.fill(); }
           const ry = h - RING_Y / DOOR_H * h;
           g.strokeStyle = 'rgba(30,18,6,0.7)'; g.lineWidth = 3; g.strokeRect(46, ry - 52, w - 92, 104);
-          // the founders' rule, cut small along the foot of the leaf
           g.fillStyle = 'rgba(28,16,6,0.75)'; g.font = '600 15px Cinzel, "Times New Roman", serif'; g.textAlign = 'center';
           g.fillText('IT OPENS TO A NAME', w / 2, h - 58);
         });
         const doorPivot = new T.Group(); doorPivot.position.set(-DOOR_W / 2, 0, DOOR_Z); out.add(doorPivot);
         const doorG = new T.Group(); doorG.position.set(DOOR_W / 2, 0, 0); doorPivot.add(doorG);
-        const bronzeEdge = paint({ color: 0x6a4c22, emissive: 0x120a02 }, 0xffd890, 0.3);
-        const leafMats = [bronzeEdge, bronzeEdge, bronzeEdge, bronzeEdge, paint({ map: bronzeTex, color: 0x8e8070, emissive: 0x060302 }, 0xffd8a0, 0.22), bronzeEdge];
+        const bronzeEdge = paint({ map: rep(bronzeKit.map.clone(), 2, 2), color: 0x86622e, metalness: 0.84, roughness: 0.34, emissive: 0x120a02 }, 0xffd890, 0.25);
+        const bronzeTrim = paint({ map: rep(brassKit.map.clone(), 2, 2), color: 0xaa823e, metalness: 0.88, roughness: 0.26, emissive: 0x140c02 }, 0xffd890, 0.3);
+        const leafMats = [bronzeEdge, bronzeEdge, bronzeEdge, bronzeEdge, paint({ map: bronzeTex, normalMap: bronzeKit.normal, normalScale: new T.Vector2(0.4, 0.4), roughnessMap: bronzeKit.rough, color: 0xa29078, metalness: 0.8, roughness: 0.38, emissive: 0x060302 }, 0xffd8a0, 0.22), bronzeEdge];
         const leaf = solid(new T.BoxGeometry(DOOR_W, DOOR_H, 0.12), leafMats, 0, DOOR_H / 2, 0, doorG); leaf.userData.act = 'door';
-        // the six rings: a face of bronze engraved with 1…26 (counter-clockwise from the top, so a turn clockwise counts up),
-        // a rim, and fixed above each a small gold mark that says which number the ring gives
+        // 3D raised bronze stiles, rails, rivets & hinge straps on the bronze leaf
+        [-DOOR_W / 2 + 0.08, DOOR_W / 2 - 0.08].forEach((bx) => solid(new T.BoxGeometry(0.11, DOOR_H - 0.08, 0.032), bronzeEdge, bx, DOOR_H / 2, 0.068, doorG));
+        [0.08, DOOR_H - 0.08, RING_Y - 0.22, RING_Y + 0.22].forEach((by) => solid(new T.BoxGeometry(DOOR_W - 0.14, 0.075, 0.028), bronzeEdge, 0, by, 0.066, doorG));
+        for (let rv = 0; rv < 10; rv++) [-DOOR_W / 2 + 0.08, DOOR_W / 2 - 0.08].forEach((bx) => solid(new T.SphereGeometry(0.016, 8, 6), bronzeTrim, bx, 0.22 + rv * 0.24, 0.084, doorG));
+        [0.52, 2.18].forEach((hy) => {
+          solid(new T.BoxGeometry(0.56, 0.1, 0.036), bronzeEdge, -DOOR_W / 2 + 0.28, hy, 0.07, doorG);
+          solid(new T.CylinderGeometry(0.034, 0.034, 0.18, 12), bronzeTrim, -DOOR_W / 2 + 0.02, hy, 0.08, doorG);
+        });
+        // the six rings: machined antique brass PBR faces with 1..26 numerals + knurled outer rims + gold mark
         const ringTex = tex(512, 512, (g, w) => {
           const c = w / 2, gr = g.createRadialGradient(c * 0.8, c * 0.7, 10, c, c, c); gr.addColorStop(0, '#c49a52'); gr.addColorStop(0.6, '#9a7436'); gr.addColorStop(1, '#6a4c20'); g.fillStyle = gr; g.beginPath(); g.arc(c, c, c, 0, TAU); g.fill();
           g.strokeStyle = 'rgba(40,24,6,0.8)'; g.lineWidth = 4; g.beginPath(); g.arc(c, c, c * 0.62, 0, TAU); g.stroke();
@@ -911,15 +940,14 @@
           }
           for (let i = 0; i < 300; i++) { const a = Math.random() * TAU, rr = Math.random() * c * 0.6; g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,230,170,' : '40,24,6,') + '0.08)'; g.fillRect(c + Math.cos(a) * rr, c + Math.sin(a) * rr, 3, 3); }
         });
-        const ringFace = new T.CircleGeometry(RING_R, 48), rimGeo = new T.TorusGeometry(RING_R, 0.014, 8, 48), hubGeo = new T.CylinderGeometry(0.03, 0.036, 0.03, 20); hubGeo.rotateX(Math.PI / 2);
+        const ringFace = new T.CircleGeometry(RING_R, 48), rimGeo = new T.TorusGeometry(RING_R, 0.015, 10, 48), hubGeo = new T.CylinderGeometry(0.032, 0.038, 0.034, 24); hubGeo.rotateX(Math.PI / 2);
         const markGeo = new T.ShapeGeometry((() => { const s = new T.Shape(); s.moveTo(0, -0.018); s.lineTo(0.022, 0.016); s.lineTo(-0.022, 0.016); s.closePath(); return s; })());
-        const goldMat = new T.MeshBasicMaterial({ color: 0xf2cf72, toneMapped: false });
+        const goldMat = new T.MeshStandardMaterial({ color: 0xf6d378, metalness: 0.9, roughness: 0.2, emissive: 0x3a2808 });
         const ringObjs = [];
         for (let i = 0; i < 6; i++) {
-          const g = new T.Group(); g.position.set(ringX(i) - 0 + 0, RING_Y, 0.07); doorG.add(g);
-          // doorG's origin is the middle of the leaf in x
-          const face = solid(ringFace, new T.MeshPhongMaterial({ map: ringTex, color: 0xffffff, shininess: 60, specular: 0x6a5430, emissive: 0x000000 }), 0, 0, 0.004, g);
-          const rimMat = new T.MeshPhongMaterial({ color: 0x7a5a26, shininess: 40, specular: 0x8a6a3a, emissive: 0x000000 });
+          const g = new T.Group(); g.position.set(ringX(i), RING_Y, 0.07); doorG.add(g);
+          const face = solid(ringFace, paint({ map: ringTex, color: 0xffffff, metalness: 0.62, roughness: 0.32, envMapIntensity: 0.72, emissive: 0x000000 }, 0xffe0a0, 0.14), 0, 0, 0.004, g);
+          const rimMat = new T.MeshStandardMaterial({ map: brassKit.map, normalMap: brassKit.normal, roughnessMap: brassKit.rough, color: 0x9c7834, metalness: 0.86, roughness: 0.28, emissive: 0x000000 });
           solid(rimGeo, rimMat, 0, 0, 0.006, g);
           solid(hubGeo, rimMat, 0, 0, 0.02, g);
           const mark = solid(markGeo, goldMat, ringX(i), RING_Y + RING_R + 0.03, 0.068, doorG); mark.renderOrder = 3;
@@ -928,27 +956,28 @@
           face.userData.act = 'ring'; face.userData.i = i;
           ringObjs.push({ g, face, rimMat, spark, halo });
         }
-        // the boss above the rings: a disc half light, half shadow (press it to try the door)
+        // the boss above the rings: machined bronze casing & gleam ◐ face
         const bossTex = tex(256, 256, (g, w) => { const c = w / 2; g.fillStyle = '#2a1a08'; g.beginPath(); g.arc(c, c, c, 0, TAU); g.fill(); g.fillStyle = '#f2d080'; g.beginPath(); g.arc(c, c, c * 0.78, Math.PI / 2, Math.PI * 1.5); g.fill(); g.strokeStyle = '#f2d080'; g.lineWidth = 8; g.beginPath(); g.arc(c, c, c * 0.78, 0, TAU); g.stroke(); });
-        const bossMat = new T.MeshPhongMaterial({ map: bossTex, shininess: 70, specular: 0xffe0a0, emissive: 0x000000 });
-        const boss = new T.Mesh(new T.CylinderGeometry(0.1, 0.11, 0.04, 40).rotateX(Math.PI / 2), [new T.MeshPhongMaterial({ color: 0x8a6a30 }), bossMat, bossMat]);
+        const bossMat = new T.MeshStandardMaterial({ map: bossTex, metalness: 0.78, roughness: 0.26, emissive: 0x000000 });
+        const boss = new T.Mesh(new T.CylinderGeometry(0.1, 0.11, 0.04, 40).rotateX(Math.PI / 2), [bronzeTrim, bossMat, bossMat]);
         boss.position.set(0, BOSS_Y, 0.08); doorG.add(boss); boss.userData.act = 'boss';
+        solid(new T.TorusGeometry(0.106, 0.012, 8, 36), bronzeTrim, 0, BOSS_Y, 0.086, doorG);
         const bossHalo = glow(0xffe0a0, 0, null); bossHalo.scale.setScalar(0.4); bossHalo.position.set(0, BOSS_Y, 0.12); doorG.add(bossHalo);
-        // where a knock lands: a ring of light that opens on the bronze
         const rippleMat = new T.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
         const ripple = solid(new T.RingGeometry(0.8, 1, 48), rippleMat, 0, 1.4, 0.075, doorG); ripple.renderOrder = 4;
 
-        // ---- The lamp on its iron hook, beside the door: the only warm thing out here ----
-        const iron = new T.MeshPhongMaterial({ color: 0x2a2c32, shininess: 30, specular: 0x4a3a2a });
-        solid(new T.BoxGeometry(0.06, 0.06, 0.5), iron, 1.62, 2.42, 0.62, out);
-        solid(new T.BoxGeometry(0.1, 0.18, 0.04), iron, 1.62, 2.42, 0.36, out);
-        const hook = solid(new T.TorusGeometry(0.06, 0.012, 6, 16, Math.PI * 1.4), iron, 1.62, 2.34, 0.84, out); hook.rotation.set(0, Math.PI / 2, Math.PI * 0.8);
+        // ---- The lamp on its forged iron scroll bracket beside the door, with physical glass panes ----
+        const iron = paint({ map: ironKit.map, color: 0x30343e, metalness: 0.84, roughness: 0.42 }, 0x4a3a2a, 0.22);
+        solid(new T.BoxGeometry(0.16, 0.34, 0.05), iron, 1.62, 2.42, 0.36, out);
+        solid(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(1.62, 2.42, 0.38), new T.Vector3(1.62, 2.46, 0.62), new T.Vector3(1.62, 2.42, 0.84)]), 16, 0.022, 8), iron, 0, 0, 0, out);
+        solid(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(1.62, 2.26, 0.38), new T.Vector3(1.62, 2.38, 0.56), new T.Vector3(1.62, 2.43, 0.72)]), 14, 0.014, 6), iron, 0, 0, 0, out);
+        const hook = solid(new T.TorusGeometry(0.06, 0.012, 8, 16, Math.PI * 1.4), iron, 1.62, 2.34, 0.84, out); hook.rotation.set(0, Math.PI / 2, Math.PI * 0.8);
         const lamp = new T.Group(); lamp.position.set(1.62, 2.26, 0.84); out.add(lamp);
-        solid(new T.TorusGeometry(0.035, 0.008, 6, 12), iron, 0, 0, 0, lamp);
-        solid(new T.ConeGeometry(0.11, 0.1, 4), iron, 0, -0.08, 0, lamp).rotation.y = Math.PI / 4;
+        solid(new T.TorusGeometry(0.035, 0.008, 8, 14), bronzeTrim, 0, 0, 0, lamp);
+        solid(new T.ConeGeometry(0.115, 0.11, 4), iron, 0, -0.08, 0, lamp).rotation.y = Math.PI / 4;
         for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; solid(new T.BoxGeometry(0.014, 0.26, 0.014), iron, Math.cos(a) * 0.075, -0.26, Math.sin(a) * 0.075, lamp); }
         solid(new T.BoxGeometry(0.17, 0.03, 0.17), iron, 0, -0.4, 0, lamp);
-        const lampGlass = solid(new T.CylinderGeometry(0.062, 0.062, 0.22, 12), new T.MeshBasicMaterial({ color: 0xffcf88, transparent: true, opacity: 0.55, toneMapped: false }), 0, -0.26, 0, lamp);
+        const lampGlass = solid(new T.CylinderGeometry(0.062, 0.062, 0.22, 16), new T.MeshPhysicalMaterial({ color: 0xffd28c, emissive: 0xffa042, emissiveIntensity: 0.45, roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.56, envMapIntensity: 1.5 }), 0, -0.26, 0, lamp);
         const flame = glow(0xffc070, 1, null); flame.scale.set(0.09, 0.15, 1); flame.position.set(0, -0.27, 0); lamp.add(flame);
         const lampHalo = glow(0xff9a40, 0.5, null); lampHalo.scale.setScalar(1.1); lampHalo.position.set(0, -0.26, 0); lamp.add(lampHalo);
         const lampLight = new T.PointLight(0xffaa5a, 1.5, 7, 1.7); lampLight.position.set(1.5, 2.0, 1.2); out.add(lampLight);
@@ -965,25 +994,29 @@
         const vin = new T.Scene();
         vin.background = new T.Color(0x0c0704);
         vin.fog = new T.Fog(0x0c0704, 7, 16);
-        vin.add(new T.HemisphereLight(0x6a4a30, 0x100804, 0.22));
+        vin.add(new T.HemisphereLight(0x6a4a30, 0x100804, 0.25));
+        if (SC.env) SC.env(renderer, vin, { mode: 'vault' });
         const VW = 2.5, VD = 6, VH = 3.4;
-        // cut stone, warm in the lamplight: one block is 0.7 × 0.42 m on the walls, 0.8 × 0.8 m on the floor (uv scaled per surface)
         const warmStone = ashlar(1, 1, 11), floorTex = ashlar(1, 1, 19);
-        const wallMat = new T.MeshLambertMaterial({ map: warmStone, color: 0xc89a70 });
-        const floorMat = new T.MeshLambertMaterial({ map: floorTex, color: 0x8a6a50 });
+        const wallMat = paint({ map: warmStone, bumpMap: masPbr.bump, bumpScale: 0.9, roughness: 0.85, color: 0xc89a70 }, 0xffb878, 0.08);
+        const floorMat = paint({ map: floorTex, bumpMap: masPbr.bump, bumpScale: 0.65, roughness: 0.62, color: 0x8a6a50 }, 0xffb878, 0.08);
         const blocks = (geo, w, h, bw, bh) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / bw, uv.getY(i) * h / bh); return geo; };
-        const cedarTex = SC.tex.wood(0x7a4426, 52), cedar = paint({ map: cedarTex, color: 0xb87a50 }, 0xffc080, 0.14), cedarDark = paint({ map: cedarTex, color: 0x7a4a2c }, 0xffc080, 0.1);
+        const cedarTex = SC.tex.wood(0x7a4426, 52), cedar = paint({ map: cedarTex, color: 0xb87a50, roughness: 0.52 }, 0xffc080, 0.14), cedarDark = paint({ map: cedarTex, color: 0x7a4a2c, roughness: 0.58 }, 0xffc080, 0.12);
+        const giltTrim = paint({ map: brassKit.map, color: 0xcfa44e, metalness: 0.88, roughness: 0.24, emissive: 0x2a1a04 }, 0xffe0a0, 0.35);
         const floorM = new T.Mesh(blocks(new T.PlaneGeometry(VW * 2, VD), VW * 2, VD, 0.8, 0.8), floorMat); floorM.rotation.x = -Math.PI / 2; floorM.position.set(0, 0, -VD / 2); vin.add(floorM);
         const wall = (w, h, x, y, z, ry) => { const m = new T.Mesh(blocks(new T.PlaneGeometry(w, h), w, h, 0.7, 0.42), wallMat); m.position.set(x, y, z); m.rotation.y = ry; vin.add(m); return m; };
         wall(VW * 2, VH, 0, VH / 2, -VD, 0);
         wall(VD, VH, -VW, VH / 2, -VD / 2, Math.PI / 2);
         wall(VD, VH, VW, VH / 2, -VD / 2, -Math.PI / 2);
-        // the front wall, round the doorway (the night outside shows through it)
         wall(VW - DOOR_W / 2, VH, -(VW + DOOR_W / 2) / 2, VH / 2, 0, Math.PI);
         wall(VW - DOOR_W / 2, VH, (VW + DOOR_W / 2) / 2, VH / 2, 0, Math.PI);
         wall(DOOR_W, VH - DOOR_H, 0, DOOR_H + (VH - DOOR_H) / 2, 0, Math.PI);
         solid(new T.PlaneGeometry(DOOR_W, DOOR_H), new T.MeshBasicMaterial({ color: 0x0a1230, fog: false }), 0, DOOR_H / 2, 0.3, vin).rotation.y = Math.PI;
-        // the cedar ceiling: beams in a grid round a round panel of lapis in the middle
+        // carved stone corner pilasters & wainscot cedar baseboard
+        [[-VW + 0.14, -VD + 0.14], [VW - 0.14, -VD + 0.14], [-VW + 0.14, -0.14], [VW - 0.14, -0.14]].forEach(([px, pz]) => solid(new T.BoxGeometry(0.28, VH, 0.28), wallMat, px, VH / 2, pz, vin));
+        solid(new T.BoxGeometry(VW * 2, 0.14, 0.08), cedarDark, 0, 0.07, -VD + 0.04, vin);
+        [-VW + 0.04, VW - 0.04].forEach((wx2) => solid(new T.BoxGeometry(0.08, 0.14, VD), cedarDark, wx2, 0.07, -VD / 2, vin));
+        // coffered cedar ceiling, gilt tondo rim with brass star studs
         solid(new T.BoxGeometry(VW * 2, 0.05, VD), cedarDark, 0, VH + 0.02, -VD / 2, vin);
         for (let k = 0; k <= 6; k++) { const z = -k; solid(new T.BoxGeometry(VW * 2, 0.16, 0.12), cedar, 0, VH - 0.08, z, vin); }
         for (let k = -2; k <= 2; k++) solid(new T.BoxGeometry(0.12, 0.16, VD), cedar, k * 1.25, VH - 0.08, -VD / 2, vin);
@@ -992,53 +1025,68 @@
         const tondoTex = new T.CanvasTexture(tondoCv); tondoTex.encoding = T.sRGBEncoding; own.push(tondoTex);
         const tondo = new T.Mesh(new T.CircleGeometry(TONDO_R, 64), new T.MeshBasicMaterial({ map: tondoTex, color: 0xffffff, toneMapped: false }));
         tondo.rotation.x = Math.PI / 2; tondo.position.set(TONDO[0], TONDO[1], TONDO[2]); tondo.userData.act = 'sky'; vin.add(tondo);
-        const tondoRim = new T.Mesh(new T.TorusGeometry(TONDO_R, 0.035, 8, 72), paint({ color: 0xc9a24a, emissive: 0x2a1a04 }, 0xffe0a0, 0.4)); tondoRim.rotation.x = Math.PI / 2; tondoRim.position.set(TONDO[0], TONDO[1] - 0.01, TONDO[2]); vin.add(tondoRim);
-        // the lectern, and the Book of Seekers on it
+        const tondoRim = new T.Mesh(new T.TorusGeometry(TONDO_R, 0.038, 10, 72), giltTrim); tondoRim.rotation.x = Math.PI / 2; tondoRim.position.set(TONDO[0], TONDO[1] - 0.01, TONDO[2]); vin.add(tondoRim);
+        for (let st = 0; st < 12; st++) { const a = st * TAU / 12; solid(new T.SphereGeometry(0.02, 8, 6), giltTrim, TONDO[0] + Math.cos(a) * (TONDO_R + 0.04), TONDO[1] - 0.015, TONDO[2] + Math.sin(a) * (TONDO_R + 0.04), vin); }
+        // turned cedar lectern, pebbled burgundy leather Book of Seekers with gilt corner fittings & sculpted clasp
         const LECT = [0, 0, -3.55];
-        solid(new T.BoxGeometry(0.7, 0.1, 0.5), cedarDark, LECT[0], 0.05, LECT[2], vin);
-        solid(new T.CylinderGeometry(0.08, 0.1, 0.95, 12), cedar, LECT[0], 0.55, LECT[2], vin);
+        solid(new T.BoxGeometry(0.74, 0.1, 0.54), cedarDark, LECT[0], 0.05, LECT[2], vin);
+        solid(new T.BoxGeometry(0.62, 0.06, 0.44), cedar, LECT[0], 0.12, LECT[2], vin);
+        solid(lathe([[0.15, 0.14], [0.11, 0.22], [0.078, 0.45], [0.105, 0.56], [0.072, 0.68], [0.092, 0.92], [0.13, 1.0]], 20), cedar, LECT[0], 0, LECT[2], vin);
         const top = new T.Group(); top.position.set(LECT[0], 1.02, LECT[2]); top.rotation.x = 0.42; vin.add(top);
         solid(new T.BoxGeometry(0.78, 0.04, 0.56), cedar, 0, 0, 0, top);
         solid(new T.BoxGeometry(0.78, 0.04, 0.04), cedarDark, 0, 0.03, 0.27, top);
+        solid(new T.BoxGeometry(0.78, 0.014, 0.018), giltTrim, 0, 0.052, 0.27, top);
         const bookCv = document.createElement('canvas'); bookCv.width = 1024; bookCv.height = 640;
         const bookTex = new T.CanvasTexture(bookCv); bookTex.encoding = T.sRGBEncoding; own.push(bookTex);
-        const leather = new T.MeshPhongMaterial({ color: 0x4a160c, shininess: 20, specular: 0x3a2010 }), endpaper = new T.MeshLambertMaterial({ color: 0xb8a074 });
-        const bookBlock = solid(new T.BoxGeometry(0.66, 0.05, 0.46), paint({ color: 0xe8d8b0 }), 0, 0.045, 0, top);
+        const leather = paint({ map: leatherBurg, color: 0x5c1c12, roughness: 0.48, clearcoat: 0.18, clearcoatRoughness: 0.45 }), endpaper = new T.MeshStandardMaterial({ color: 0xb8a074, roughness: 0.85 });
+        const bookBlock = solid(new T.BoxGeometry(0.66, 0.05, 0.46), paint({ color: 0xe8d8b0, roughness: 0.78 }), 0, 0.045, 0, top);
         const spread = solid(new T.PlaneGeometry(0.66, 0.42), new T.MeshBasicMaterial({ map: bookTex, color: 0xfff4dc, toneMapped: false }), 0, 0.072, 0, top); spread.rotation.x = -Math.PI / 2; spread.visible = false; spread.userData.act = 'book';
         const coverPivot = new T.Group(); coverPivot.position.set(-0.335, 0.075, 0); top.add(coverPivot);
         const cover = solid(new T.BoxGeometry(0.68, 0.016, 0.48), [leather, leather, leather, endpaper, leather, leather], 0.335, 0, 0, coverPivot); cover.userData.act = 'book';
         const coverTex = tex(512, 360, (g, w, h) => { g.fillStyle = '#5a1e14'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9a24a'; g.lineWidth = 6; g.strokeRect(24, 24, w - 48, h - 48); g.fillStyle = '#d8b25a'; g.beginPath(); g.arc(w / 2, h / 2 - 20, 46, Math.PI / 2, Math.PI * 1.5); g.fill(); g.lineWidth = 5; g.beginPath(); g.arc(w / 2, h / 2 - 20, 46, 0, Math.PI * 2); g.stroke(); g.font = '600 30px Cinzel, serif'; g.textAlign = 'center'; g.fillText('THE BOOK OF SEEKERS', w / 2, h - 70); });
         const coverFace = solid(new T.PlaneGeometry(0.64, 0.45), new T.MeshBasicMaterial({ map: coverTex, color: 0xd8c8b8 }), 0.335, 0.0095, 0, coverPivot); coverFace.rotation.x = -Math.PI / 2; coverFace.userData.act = 'book';
-        const claspM = solid(new T.BoxGeometry(0.06, 0.03, 0.1), paint({ color: 0xc9a24a, emissive: 0x2a1a04 }, 0xffe0a0, 0.5), 0.33, 0.06, 0.0, top); claspM.position.set(0.33, 0.06, 0); claspM.userData.act = 'book';
-        const bookLight = new T.PointLight(0xffc888, 0.0, 2.2, 1.6); bookLight.position.set(0, 1.6, -3.1); vin.add(bookLight);
-        // the founders' lamps, in three niches of the back wall
+        [[-0.31, -0.21], [0.31, -0.21], [-0.31, 0.21], [0.31, 0.21]].forEach(([cx, cz]) => solid(new T.BoxGeometry(0.05, 0.02, 0.05), giltTrim, 0.335 + cx, 0.002, cz, coverPivot));
+        const claspM = solid(new T.BoxGeometry(0.065, 0.032, 0.11), giltTrim, 0.33, 0.06, 0.0, top); claspM.position.set(0.33, 0.06, 0); claspM.userData.act = 'book';
+        const bookLight = new T.PointLight(0xffc888, 0.0, 2.4, 1.6); bookLight.position.set(0, 1.6, -3.1); vin.add(bookLight);
+        // founders' arched stone niches with classical LatheGeometry brass oil lamps
+        const oilBowlGeo = lathe([[0.001, 0], [0.068, 0], [0.078, 0.018], [0.048, 0.038], [0.072, 0.064], [0.045, 0.078], [0.001, 0.08]], 20);
         const niches = [-1.5, 0, 1.5].map((x) => {
-          solid(new T.BoxGeometry(0.5, 0.62, 0.05), new T.MeshBasicMaterial({ color: 0x140a04 }), x, 1.95, -VD + 0.03, vin);
-          solid(new T.BoxGeometry(0.56, 0.05, 0.22), cedar, x, 1.64, -VD + 0.11, vin);
-          const lampG = new T.Group(); lampG.position.set(x, 1.68, -VD + 0.14); vin.add(lampG);
-          solid(new T.SphereGeometry(0.07, 14, 8, 0, TAU, 0, Math.PI / 2).scale(1.3, 0.7, 1), paint({ color: 0xa88440, emissive: 0x1a0e02 }, 0xffe0a0, 0.4), 0, 0, 0, lampG);
-          const f = glow(0xffc070, 0, null); f.scale.set(0.07, 0.13, 1); f.position.set(0.05, 0.08, 0); lampG.add(f);
-          const h = glow(0xff9a40, 0, null); h.scale.setScalar(0.7); h.position.set(0.05, 0.08, 0.05); lampG.add(h);
+          solid(new T.BoxGeometry(0.54, 0.66, 0.06), new T.MeshBasicMaterial({ color: 0x140a04 }), x, 1.95, -VD + 0.03, vin);
+          [-0.29, 0.29].forEach((nx) => solid(new T.BoxGeometry(0.08, 0.72, 0.14), wallMat, x + nx, 1.95, -VD + 0.07, vin));
+          solid(new T.BoxGeometry(0.68, 0.1, 0.16), wallMat, x, 2.32, -VD + 0.08, vin);
+          solid(new T.BoxGeometry(0.58, 0.06, 0.24), cedar, x, 1.64, -VD + 0.12, vin);
+          const lampG = new T.Group(); lampG.position.set(x, 1.68, -VD + 0.15); vin.add(lampG);
+          solid(oilBowlGeo, giltTrim, 0, 0, 0, lampG);
+          solid(new T.CylinderGeometry(0.012, 0.016, 0.05, 8), giltTrim, 0.06, 0.065, 0, lampG).rotation.z = -1.1;
+          const f = glow(0xffc070, 0, null); f.scale.set(0.07, 0.13, 1); f.position.set(0.08, 0.11, 0); lampG.add(f);
+          const h = glow(0xff9a40, 0, null); h.scale.setScalar(0.7); h.position.set(0.08, 0.11, 0.05); lampG.add(h);
           const l = new T.PointLight(0xffa860, 0, 6, 1.4); l.position.set(x, 1.9, -VD + 0.6); vin.add(l);
           return { f, h, l };
         });
-        // Hermes's lamp, set on the floor by the door, and his light
-        const hLamp = glow(0xffc070, 0.9, vin); hLamp.position.set(0.55, 0.4, -0.5); hLamp.scale.set(0.12, 0.2, 1);
-        const hHalo = glow(0xff9a40, 0.4, vin); hHalo.position.set(0.55, 0.42, -0.45); hHalo.scale.setScalar(1.2);
-        const hLight = new T.PointLight(0xffa860, 1.1, 6, 1.6); hLight.position.set(0.55, 0.8, -0.6); vin.add(hLight);
-        // the cedar shelf on the east wall: the letter and the envelope, leaning on the stone
+        // Hermes's floor lantern in 3D brass & iron beside the door, cradling hLamp / hHalo
+        const hFloorLantern = new T.Group(); hFloorLantern.position.set(0.55, 0, -0.5); vin.add(hFloorLantern);
+        solid(new T.CylinderGeometry(0.11, 0.12, 0.04, 8), bronzeEdge, 0, 0.02, 0, hFloorLantern);
+        for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; solid(new T.BoxGeometry(0.014, 0.28, 0.014), bronzeEdge, Math.cos(a) * 0.082, 0.18, Math.sin(a) * 0.082, hFloorLantern); }
+        solid(new T.ConeGeometry(0.13, 0.1, 4), bronzeEdge, 0, 0.36, 0, hFloorLantern).rotation.y = Math.PI / 4;
+        const hLamp = glow(0xffc070, 0.9, vin); hLamp.position.set(0.55, 0.2, -0.5); hLamp.scale.set(0.12, 0.2, 1);
+        const hHalo = glow(0xff9a40, 0.4, vin); hHalo.position.set(0.55, 0.22, -0.45); hHalo.scale.setScalar(1.2);
+        const hLight = new T.PointLight(0xffa860, 1.15, 6.2, 1.6); hLight.position.set(0.55, 0.8, -0.6); vin.add(hLight);
+        // the cedar shelf on the east wall with corbel brackets: the letter and the envelope, leaning on the stone
         solid(new T.BoxGeometry(0.36, 0.05, 1.6), cedar, VW - 0.18, 1.0, -3.95, vin);
+        [-3.4, -4.5].forEach((cz) => solid(new T.BoxGeometry(0.28, 0.16, 0.08), cedarDark, VW - 0.14, 0.9, cz, vin));
         const letterTex = tex(256, 340, (g, w, h) => { g.fillStyle = '#efe2c2'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,96,60,0.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, h * 0.36); g.lineTo(w, h * 0.36); g.moveTo(0, h * 0.68); g.lineTo(w, h * 0.68); g.stroke(); g.fillStyle = '#7a1a12'; g.beginPath(); g.arc(w / 2, h * 0.5, 30, 0, TAU); g.fill(); g.fillStyle = '#e2b860'; g.beginPath(); g.arc(w / 2, h * 0.5, 17, Math.PI / 2, Math.PI * 1.5); g.fill(); g.strokeStyle = '#e2b860'; g.lineWidth = 3; g.beginPath(); g.arc(w / 2, h * 0.5, 17, 0, TAU); g.stroke(); });
         const envTex = tex(340, 240, (g, w, h) => { g.fillStyle = '#e6d6b2'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(110,86,50,0.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(w / 2, h * 0.55); g.lineTo(w, 0); g.stroke(); g.fillStyle = '#141010'; g.beginPath(); g.arc(w / 2, h * 0.55, 26, 0, TAU); g.fill(); g.fillStyle = '#d8b25a'; g.beginPath(); g.arc(w / 2, h * 0.55, 15, Math.PI / 2, Math.PI * 1.5); g.fill(); g.fillStyle = 'rgba(40,28,14,0.85)'; g.font = 'italic 24px "EB Garamond", Georgia, serif'; g.textAlign = 'center'; g.fillText('To be opened on the day.', w / 2, h - 26); });
         const letterM = solid(new T.PlaneGeometry(0.24, 0.32), new T.MeshBasicMaterial({ map: letterTex, color: 0xe8dcc8 }), VW - 0.1, 1.19, -3.6, vin); letterM.rotation.set(0, -Math.PI / 2, 0); letterM.rotateX(-0.12); letterM.userData.act = 'letter';
         const envM = solid(new T.PlaneGeometry(0.34, 0.24), new T.MeshBasicMaterial({ map: envTex, color: 0xe8dcc8 }), VW - 0.1, 1.15, -4.3, vin); envM.rotation.set(0, -Math.PI / 2, 0); envM.rotateX(-0.12); envM.userData.act = 'envelope';
-        // the cedar table on the west wall, and the Meridian Dial on it, its polished back to the room
+        // the cedar table on the west wall (turned legs + gimbal cradle) and the polished brass Meridian Dial
         solid(new T.BoxGeometry(0.5, 0.05, 1.3), cedar, -VW + 0.3, 0.86, -3.95, vin);
-        [[-0.55], [0.55]].forEach(([dz]) => [-0.15, 0.15].forEach((dx) => solid(new T.BoxGeometry(0.05, 0.86, 0.05), cedarDark, -VW + 0.3 + dx, 0.43, -3.95 + dz, vin)));
+        const legGeoV = lathe([[0.025, 0], [0.036, 0.12], [0.02, 0.38], [0.038, 0.56], [0.022, 0.72], [0.03, 0.86]], 12);
+        [[-0.55], [0.55]].forEach(([dz]) => [-0.15, 0.15].forEach((dx) => solid(legGeoV, cedarDark, -VW + 0.3 + dx, 0, -3.95 + dz, vin)));
         const dialTex = tex(256, 256, (g, w) => { const c = w / 2, gr = g.createRadialGradient(c * 0.7, c * 0.6, 4, c, c, c); gr.addColorStop(0, '#fff2cc'); gr.addColorStop(0.35, '#d8b26a'); gr.addColorStop(1, '#6a4c20'); g.fillStyle = gr; g.beginPath(); g.arc(c, c, c, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,240,200,0.5)'; g.lineWidth = 3; g.beginPath(); g.arc(c, c, c - 6, 0, TAU); g.stroke(); });
-        const dial = solid(new T.CircleGeometry(0.22, 48), new T.MeshBasicMaterial({ map: dialTex, color: 0xffffff, toneMapped: false }), -VW + 0.32, 1.12, -3.95, vin); dial.rotation.y = Math.PI / 2; dial.userData.act = 'glass';
-        solid(new T.TorusGeometry(0.22, 0.012, 6, 40), paint({ color: 0x8a6a30 }, 0xffe0a0, 0.4), -VW + 0.32, 1.12, -3.95, vin).rotation.y = Math.PI / 2;
-        solid(new T.BoxGeometry(0.1, 0.06, 0.2), cedarDark, -VW + 0.32, 0.91, -3.95, vin);
+        const dial = solid(new T.CircleGeometry(0.22, 48), new T.MeshPhysicalMaterial({ map: dialTex, color: 0xffffff, metalness: 0.86, roughness: 0.16, clearcoat: 0.7, clearcoatRoughness: 0.12, envMapIntensity: 1.4 }), -VW + 0.32, 1.12, -3.95, vin); dial.rotation.y = Math.PI / 2; dial.userData.act = 'glass';
+        solid(new T.TorusGeometry(0.22, 0.014, 8, 44), giltTrim, -VW + 0.32, 1.12, -3.95, vin).rotation.y = Math.PI / 2;
+        solid(new T.TorusGeometry(0.25, 0.01, 6, 36, Math.PI), bronzeEdge, -VW + 0.32, 1.12, -3.95, vin).rotation.set(Math.PI, Math.PI / 2, 0);
+        solid(new T.BoxGeometry(0.12, 0.06, 0.22), cedarDark, -VW + 0.32, 0.91, -3.95, vin);
         const dialGlint = glow(0xfff0c8, 0, vin); dialGlint.position.set(-VW + 0.36, 1.18, -3.97); dialGlint.scale.setScalar(0.3);
         // a few motes of dust in the lamplight
         const ND = low ? 40 : 90, dustPos = new Float32Array(ND * 3), dustSeed = [];
@@ -1050,6 +1098,7 @@
         let fx = null;
         try {
           if (window.EclipseFX) fx = window.EclipseFX.kit(renderer, out, null, {
+            env: { mode: 'alpine' },
             look: { bloom: 0.62, threshold: 0.86, knee: 0.18, vignette: 0.55, grain: 0.035, ca: 0.04, sat: 1.04, contrast: 1.08, gain: [1.0, 1.0, 1.04], shade: 0.16, shadeColor: [0.2, 0.26, 0.5] },
             printsOn: false, ambient: null, idle: 0, stepDust: false, maxDust: 8, maxSparks: 160, sparkColor: 0xffe2a8
           });
@@ -1124,7 +1173,9 @@
       function viewOf(key) {
         const pt = portrait();
         if (key === 'door') return fitBox(0.3, 1.62, 0.2, pt ? 2.9 : 3.6, pt ? 3.6 : 3.4, 0.25);
-        if (key === 'rings') return fitBox(0, 1.44, 0.24, 2.12, 1.05, 0.06);
+        // a phone held sideways leaves a short, very wide stage: frame lower and taller, or the number plates under the rings
+        // fall behind the subtitle and the place label at the bottom
+        if (key === 'rings') return W.camera.aspect > 2.2 ? fitBox(0, 1.36, 0.24, 2.12, 1.3, 0.06) : fitBox(0, 1.44, 0.24, 2.12, 1.05, 0.06);
         if (key === 'room') return { p: [0, 1.62, pt ? 0.25 : 0.2], l: [0, 1.6, -3.6] };
         if (key === 'book') return { p: [0, 1.82, -2.62], l: [0, 1.06, -3.55] };
         if (key === 'sky') return { p: [0, 1.4, pt ? -1.0 : -1.35], l: [0, 3.3, -3.12] };
@@ -1534,6 +1585,11 @@
         const c = v.querySelector('.jpv-close'); if (c) c.focus();
       }
       if (el.pageBtn) el.pageBtn.addEventListener('click', (e) => { e.stopPropagation(); openPage(); });
+      // the button (and its copy in Hermes's bubble, calm-panel.js) carries .journal-ref-pill, whose document-capture handler in
+      // hub-core.js would open the Hub's generic popover instead of this page: the window capture phase runs first, so the page opens here
+      const pageHit = (e) => (e.target && e.target.closest ? e.target.closest('#btn-fourthdoor-page, #modal-fourth-door .calm-book') : null);
+      window.addEventListener('click', (e) => { if (pageHit(e)) { e.stopPropagation(); e.preventDefault(); openPage(); } }, true);
+      window.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && pageHit(e)) { e.stopPropagation(); e.preventDefault(); openPage(); } }, true);
       (function probeArt() {
         try { if (window.TowerDome && window.TowerDome.art && window.TowerDome.art.pages) { const b = new Image(); b.onload = () => { if (el.pagePill) el.pagePill.hidden = false; }; b.src = PAGE_IMG; } } catch (e) {}
       })();
@@ -1623,7 +1679,7 @@
         if (W) raf = requestAnimationFrame(frame);
         const finishOpen = (filmed) => {
           view.film = ''; view.camKey = view.phase === 'vault' ? 'room' : view.phase === 'rings' ? 'rings' : 'door';
-          if (get(HOWTO_KEY) !== 'seen' && !isDone()) { showHowto(0); return; }
+          if (get(HOWTO_KEY) !== 'seen' && !isDone()) set(HOWTO_KEY, 'seen');   // (as in S29–S31: How to play waits for its ? button)
           const target = focusTarget();
           if (target) setTimeout(() => { if (modal.style.display !== 'none') target.focus({ preventScroll: true }); }, 60);
           if (view.phase === 'call') {
@@ -1686,7 +1742,8 @@
       window.PEAK_CARDS[NODE] = function () {
         const done = isDone();
         return {
-          title: 'The Fourth Door', sub: 'Tower I · under the first arch of the Southern Bridge',
+          title: 'The Fourth Door', sub: 'Station 32 · Tower I · under the first arch of the Southern Bridge',
+          thumb: './assets/thumbnails/fourth_door_preview.webp',
           state: done ? 'won' : canOpen() ? 'open' : 'shut',
           note: done ? (isSigned() ? 'The Vault of the Grand Eclipse stands open, and the last line of the Book of Seekers is yours.' : 'The Vault of the Grand Eclipse stands open. The Book of Seekers is waiting for its last line.')
             : canOpen() ? 'At the foot of the gorge, a door of bronze with six rings and no keyhole. A lamp hangs beside it.'

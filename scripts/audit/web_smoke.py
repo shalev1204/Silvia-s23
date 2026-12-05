@@ -1999,7 +1999,7 @@ def test_stage_mirror(browser):
     st = page.evaluate(MIRROR_JS)
     check(st["tab"] and st["path"] == "stage" and st["shown"] and st["shards"] == 9 and st["set"] == 0 and st["canvas"] > 0,
           "after Station 19 the curtain rises on the broken mirror", str(st)[:160])
-    check(st["next"] == "40" and st["title"] == "The Gate of a Thousand Masks", "the lantern waits at Fragment I, Station 20")
+    check(st["next"] == "40" and st["title"].startswith("The Gate of a Thousand Masks"), "the lantern waits at Fragment I, Station 20", st["title"])
     check("STAATSOPER" not in st["text"] and "Vienna" not in st["text"] and "VIENNA" not in st["text"],
           "the WHERE is never written while the mirror is broken")
     page.click(".stage-mirror-ribbon .sm-room:nth-child(4)"); page.wait_for_timeout(400)
@@ -2537,10 +2537,10 @@ def test_ambience(browser):
     check(js("document.getElementById('ambience-toggle').getClientRects().length > 0"), "the speaker toggle is on screen")
     page.mouse.click(5, 5)   # the first gesture lets the browser play sound
     js("window.switchMapPath('constellation', true)")
-    until(page, "EclipseAmbience.state().music === 'hubMondstadt' && EclipseAmbience.state().running && EclipseAmbience.state().notes > 0", 9)
+    until(page, "EclipseAmbience.state().music === 'hubMondstadt' && EclipseAmbience.state().running && (EclipseAmbience.state().notes > 0 || !!EclipseAmbience.state().track)", 9)
     st = state()
-    check(st["bed"] == "constellation hub" and st["music"] == "hubMondstadt" and st["running"] and st["notes"] > 0 and not st["muted"],
-          "Constellation Hub plays Mondstadt-style soundtrack", str(st))
+    check(st["bed"] == "constellation hub" and st["music"] == "hubMondstadt" and st["running"] and (st["notes"] > 0 or st.get("track") == "hub_constellation") and not st["muted"],
+          "the Constellation Hub plays its music (the recorded track, or the composed score without it)", str(st))
 
     js("window.switchMapPath('desert', true)")
     until(page, "EclipseAmbience.state().music === 'hubLiyue'", 9)
@@ -3556,7 +3556,7 @@ def test_camera_obscura(browser):
 
     # the debrief on the wire, and the next door
     open_wire()
-    check(get("order_field_wire_step") == "39" and "Fragment II is in my hands" in wire_text(), "the chat reaches the Station 21 debrief")
+    check(get("order_field_wire_step") == "39" and "Fragment II is ours" in wire_text(), "the chat reaches the Station 21 debrief")
     js("document.querySelector('#wire-choices-grid button').click()"); page.wait_for_timeout(9000)
     check(get("order_field_wire_step") == "40" and "FRAGMENT II SET" in wire_text() and "Fragment II Is Set" in bar(), "the debrief ends at step 40 with Fragment II set", bar())
     check("Whispering Gallery" in bar_desc(), "the bar names the next room", bar_desc())
@@ -3724,7 +3724,7 @@ def test_whispering_gallery(browser):
 
     # the debrief on the wire, and the next door
     open_wire()
-    check(get("order_field_wire_step") == "43" and "Fragment III is in my scarf" in wire_text(), "the chat reaches the Station 22 debrief")
+    check(get("order_field_wire_step") == "43" and "Three shards humming together in my wool scarf" in wire_text(), "the chat reaches the Station 22 debrief")
     js("document.querySelector('#wire-choices-grid button').click()"); page.wait_for_timeout(9000)
     check(get("order_field_wire_step") == "44" and "FRAGMENT III SET" in wire_text() and "Fragment III Is Set" in bar(), "the debrief ends at step 44 with Fragment III set", bar())
     check("Automaton Orchestra" in bar_desc(), "the bar names the next room", bar_desc())
@@ -6312,7 +6312,7 @@ def test_mirror_stage(browser):
             "order_masks_gate_completed": "true", "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true",
             "order_automaton_orchestra_completed": "true", "order_fly_tower_completed": "true", "order_shadow_theatre_completed": "true",
             "order_hall_of_mirrors_completed": "true", "order_kaleidoscope_lantern_completed": "true", "order_active_map_path": "stage",
-            "order_mirror_stage_cine_intro": "seen", "order_mirror_stage_howto": "seen",
+            "order_mirror_stage_cine_intro": "seen", "order_mirror_stage_howto": "seen", "order_mirror_stage_wax_seal": "declined",
             "order_inventory_relics": json.dumps(["mirror_fragment_%d" % i for i in range(1, 9)])}
     ctx, page, errors = new_page(browser, seed)
     page.goto(f"{BASE}/index.html", wait_until="load")
@@ -7054,8 +7054,8 @@ def test_alignment(browser):
 
 def test_fourth_door(browser):
     print("\n79. The Fourth Door: the call on the bronze, six rings to her name, the Vault, the end of the game")
-    src = open(os.path.join(WEB, "hub/js/stations/s52-fourth-door.js"), encoding="utf-8").read()
-    css = open(os.path.join(WEB, "hub/css/stations/s52-fourth-door.css"), encoding="utf-8").read()
+    src = open(os.path.join(WEB, "hub/js/stations/s32-fourth-door.js"), encoding="utf-8").read()
+    css = open(os.path.join(WEB, "hub/css/stations/s32-fourth-door.css"), encoding="utf-8").read()
     # the name in the Order's numbers is written once, in one constant, and nowhere else
     m = re.search(r"NAME_RINGS = \[([^\]]+)\]", src)
     check(src.count("NAME_RINGS = [") == 1 and m and src.count(m.group(1)) == 1 and m.group(1) not in css,
@@ -8802,7 +8802,7 @@ SECTIONS = {
     "peakswire": test_peaks_wire,
     "bridge": test_bridge_memory,
     "s31": test_alignment,
-    "s52": test_fourth_door,
+    "s32": test_fourth_door,
     "s21gesture": test_camera_gesture,
     "s22gesture": test_gallery_gesture,
     "s27gesture": test_kaleidoscope_lantern_gesture,

@@ -26,45 +26,45 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
   // =========================================================================================
   S[69] = {
     hermesInitial: (W) => clean([
-      "First light, Silvia. The mirror is whole behind us, and the tower is quiet for the first time since we came.",
-      "Aurelia climbed to the top of the stair with the white dove in her hands. She held it a long moment and spoke to it, very low.",
-      "Then she opened her hands. It went north, straight as a ruled line, toward the peaks.",
-      W.chose(67, 2) ? "You asked her yesterday if she remembers the bridge. She has not answered. She watched the dove until it was gone, and I think that was her answer for now."
-        : "She watched it until it was gone. Then she turned to me and said, ‘Home, then. Yours.’",
+      "First light, Silvia. Behind us, nine healed fragments hold the whole Stage Tower silent for the first time since we crossed the plateau.",
+      "Aurelia climbed straight to the parapet stair at dawn cradling the white dove in both palms. She bent her mouth beside its ear for ten quiet seconds — so low I couldn’t catch a syllable.",
+      "When she opened her fingers, the bird didn’t circle once. It shot north like a compass needle straight toward the alpine ice.",
+      W.chose(67, 2) ? "Last night you asked if she remembers the bridge. Still not a word — only those fierce grey eyes tracking the dove until snow swallowed its wings."
+        : "She watched it vanish into the mountain glare, then slipped her hand through my arm and murmured, ‘Home, then. Yours.’",
       { ask: [
-        { text: "What did she say to the dove?", silviaMsg: "What did Aurelia whisper to the dove, Hermes?",
-          reply: ["I asked. She said, ‘Where we are going, and that we are slow.’", "Then, after a moment: ‘Somebody up there should know we are coming.’ I did not ask who."] },
-        { text: "Is it far?", silviaMsg: "How far is it to Tower I from here?",
-          reply: ["Three hours, if the snow is kind. Up the Chasm Pass, the same gorge where all this began for you, but from the other end and white now.", "On 354°, Silvia. Your bearing, from the page “Back to the Peaks”."] },
-        { text: "How do you feel?", silviaMsg: "How do you feel, Hermes? Going back there.",
-          reply: ["Like a man walking home after a war he lost. Fifty-five years. I left the door open the day I left.", "And a little like a boy, because she is walking next to me."] }
+        { text: "What did she whisper to the dove?", silviaMsg: "Be honest, Hermes — what did Aurelia whisper to that white dove?",
+          reply: ["I pressed her twice. All she told me was: ‘Where we are climbing, and that two old people move too slowly.’", "Then a half-smile: ‘Somebody up on that summit deserves fair warning we’re on the road.’ Look at her refusing to say who."] },
+        { text: "How steep is the climb?", silviaMsg: "How far up is Tower I from the valley floor?",
+          reply: ["Three stiff hours if frost stays kind — right up the Chasm Pass, the exact gorge where your signal first found me, only climbed from the far shoulder in deep snow.", "Bearing 354° north, Silvia, straight off your page “Back to the Peaks”."] },
+        { text: "How does it feel, going back after 55 years?", silviaMsg: "Truthfully, Hermes — how does it feel walking back toward your own dome after fifty-five years?",
+          reply: ["Half like a fugitive returning to the scene of an old grief, half like a boy running home before supper.", "Because this time she is beside me on the climb."] }
       ] },
-      "The man in the mask is ahead of us with the Astrolabe. Wherever he is going, the mirror showed him climbing to my dome.",
-      "Keep the page “Back to the Peaks” close, Silvia. Tell me when we walk."
+      "Ahead of us on that white ridge climbs one lone man carrying the Astrolabe. Every gate he held open, every lamp he lit — all of it was leading up to this roof.",
+      "Open “Back to the Peaks”, navigator. Tell me when we step into the snow."
     ]),
     choices: [
       {
-        text: "I have “Back to the Peaks” open. North, now.",
-        silviaMsg: "I have “Back to the Peaks” open, Hermes. North, on 354°. Now.",
+        text: "Pages ready. North on 354° — move out.",
+        silviaMsg: "“Back to the Peaks” is open and crisp. North on 354°, Hermes. Let’s go get your observatory back.",
         hermesReply: [
-          "North it is. Aurelia is already ten paces up the path; she climbs better than I do and says so.",
-          "Three hours to the top. I will call you if the mountain has anything to say."
+          "Turning north now! Aurelia is already ten boot-lengths ahead, glaring back at my winter coat as if I’m dawdling.",
+          "Three hours up the pass. Keep the wire warm — something tells me the mountain isn’t done leaving surprises in the snow."
         ]
       },
       {
-        text: "Hermes, it is your house. You lead.",
-        silviaMsg: "It is your house, Hermes. You lead the way up. You know it better than anyone.",
+        text: "Your mountain, Hermes. You take the lead.",
+        silviaMsg: "It is still your house up there, Hermes. Put your boots in front and take the lead.",
         hermesReply: [
-          "My house. Nobody has called it that in a very long time, least of all me.",
-          "Then I lead. Slowly, and with Aurelia behind me telling me where I am wrong. Three hours, Silvia."
+          "‘My house.’ Nobody has called that frozen dome mine since 1971 — least of all me.",
+          "Very well, I lead — slowly, with Aurelia right behind my shoulder gleefully correcting my pace. Three hours, Silvia."
         ]
       },
       {
-        text: "Hold Aurelia's arm on the ice.",
-        silviaMsg: "Hold Aurelia's arm on the ice, Hermes. Both of you, together, all the way up.",
+        text: "Keep Aurelia’s arm on the ice.",
+        silviaMsg: "Slope’s slick with winter frost, Hermes — keep Aurelia on your arm all the way to the cairn.",
         hermesReply: [
-          "I offered. She took it, and then she told me she was only taking it so that I would not fall.",
-          "We are going up arm in arm, then, like two old people at a fair. Three hours, Silvia."
+          "I offered my elbow; she took it instantly and announced she was only holding on to stop me skidding down the gorge.",
+          "Arm in arm up the Chasm Pass like two stubborn conspirators. Three hours to the dome, Silvia."
         ]
       }
     ]
@@ -72,10 +72,10 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
 
   S[70] = {
     hermesFinal: (W) => clean([
-      W.chose(69, 2) ? "Arm in arm, up the pass. The snow begins at the first bend, soft and new."
-        : "Up the pass. The snow begins at the first bend, soft and new, and only our tracks are in it.",
-      "Only ours, and one more set going up before us, a day old. Long strides. A man who knows the way.",
-      "Three hours to the dome. Keep the line open, Silvia."
+      W.chose(69, 2) ? "Arm in arm up the pass. Fresh powder catches our boots past the very first switchback — quiet enough to hear snow settling on granite."
+        : "Into the Chasm Pass. Fresh powder catches our boots past the first switchback, untrodden except for a single line ahead.",
+      "Long, deliberate bootprints, a day ahead of us, climbing straight without a single misstep. Somebody knows this mountain in the dark.",
+      "Three hours until the dome rises over the ridge. Keep this line within reach, Silvia — I don’t think that white dove flew north for nothing."
     ])
   };
 
@@ -85,19 +85,19 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
     { at: 0.3, pool: [
       { id: 'peaks-dove',
         beats: [
-          "Silvia, the dove came back. It dropped out of the white sky onto Aurelia's shoulder as if it had never left.",
-          "Tied to its leg, a red thread. Nothing else. No letter, no word.",
-          "Aurelia untied it, wound it twice round her finger and smiled. ‘He says there is something for us,’ she said, ‘and that it is too heavy for a bird.’",
-          "She will not tell me who ‘he’ is. I am not sure she knows."
+          "Silvia! Wait — the dove came back! It plunged straight out of white mist and settled onto Aurelia’s coat shoulder without breathing hard.",
+          "Knotted cleanly round its ankle: one crimson thread. Nothing written. No capsule, no cipher.",
+          "Aurelia untied it slowly, wound the bright red thread twice round her ring finger, and smiled like someone reading between empty lines: ‘He says a parcel is waiting up ahead — and that iron-grey wind makes it too heavy for wings.’",
+          "Look at the care in that: no cryptic threat, just a signal telling her where to look."
         ] }
     ] },
     { at: 0.62, pool: [
       { id: 'peaks-package',
         beats: [
-          "We are at the last cairn below the dome, Silvia. Under its top stone, wrapped in oilcloth and tied with the same red thread, a package. Dry as a bone.",
-          "Somebody carried it up and left it for us, today. The snow on the stone was brushed off by a hand.",
-          "Whoever carried this up walks faster than we do.",
-          "It is flat and light: pages, I would say. Four of them, by the feel. Do we open it here, in the wind, or at the top?"
+          "Top cairn below the dome — look under the capstone! Brushed clean of frost by a gloved hand, wrapped twice in oiled canvas, and tied with that exact red thread: a flat package, bone dry.",
+          "Somebody climbed this pass before dawn, cleared snow off the rock so damp wouldn’t warp your pages, and tucked it safely out of the wind.",
+          "Whoever carried this up climbs faster than two elders — and cares an awful lot about keeping paper dry for you.",
+          "Four crisp sheets inside by the thickness. Break the red thread out here in the frost, Silvia, or carry it under our roof?"
         ],
         choices: [
           { text: 'Open it here. I want to see.',
@@ -225,8 +225,8 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
 
   S[74] = {
     hermesFinal: (W) => clean([
-      "We keep watch now, Silvia, two hours at the foot of the stair. The braziers are out. I put them out myself, with snow.",
-      "Keep the page “The Burnt Chart” close. When the watch ends, we open the case.",
+      "Two hours of night watch at the foot of the terrace stair. I snuffed every glowing coal in the braziers with handfuls of clean snow.",
+      "Keep “The Burnt Chart” close under your lamp. Above our ceiling, a soft boot-sole just shifted once on snow-dusted slate… then went dead still again.",
       watch('two hours at the foot of the terrace stair')
     ])
   };
@@ -324,8 +324,9 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
 
   S[78] = {
     hermesFinal: (W) => clean([
-      "Three hours of watch now, the longest of the night. The lamp on the terrace has not moved once.",
-      "When it ends, we go up. Keep the page “The Burnt Chart” open at the Alignment, Silvia: inner ring, middle ring, outer ring.",
+      "Three hours of watch — the sharpest night wait since the desert dust cleared. High overhead, that golden terrace lantern hasn’t swayed a millimetre.",
+      "Keep “The Burnt Chart” open at “The Alignment”: inner plumb line, middle ring 354°, outer ring 41°.",
+      "Hush — listen through the frost above the hatch! One crisp brass click just rang down through the slate ceiling, as if someone on the roof terrace just turned an outer ring onto zero and waited for you to step up.",
       watch('three hours, and the lamp on the terrace burning')
     ])
   };
@@ -448,18 +449,18 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
     hermesFinal: (W) => {
       const seen = window.PeaksWire.clues(), saw = seen.filter((c) => c.at).length;
       return clean([
-        "He took off the mask, Silvia. With his back to us. He set it down on the empty pedestal, face up, very gently.",
-        "Then he took the lamp and went down the stair into the gorge, ahead of us, and he did not turn round once. I never saw his face.",
-        "Inside the mask there is a folded note, in the same slanted hand as the three notes of the Stage. The ash seal on it has been turned. It is not a circle with a line through it any more. It is our seal: half light, half shadow.",
+        "Silvia — he lifted off the mask. Still facing away toward the snowline, very slowly, and laid it face-up upon the stone pedestal where the Astrolabe stood.",
+        "Then he unhooked the terrace lantern and vanished down the carved gorge staircase without turning his head once. I never caught a glimpse of his face.",
+        "Curled inside the hollow silver brow lay one final note, in that exact careful slant from Tower III. Look at the wax seal pressed over the fold, Silvia: somebody turned the ash circle round until half fell dark and half shone gold — our Order’s crest, ◐.",
         { from: 'sealed', say: window.PeaksWire.maskNote() },
-        "I did not know, Silvia. I swear I did not know. I am an old fool with a notebook, so I opened the notebook.",
-        "I have written down every sign he left us, with the hour you first saw it. Here they are, in a row, the way you would have put them.",
+        "All autumn I was hunting a thief through sandstorms and corridors… and never saw what stood three inches in front of my nose. I pulled out my own field notebook right there in the frost.",
+        "Look at every sign he left across your road, with the exact hour it touched your eyes:",
         seen.map((c) => (c.at ? '· ' + c.text + ' (' + when(c.at) + ')' : '· ' + c.text + ' You walked past this one.')).join('\n'),
-        saw >= 6 ? "You saw nearly all of them. I saw none. That tells you which of us is the navigator."
-          : "You walked past some of them, and so did I. He hid them well, in plain sight, which is the best place.",
-        holds('watch_page') ? "And the page the Servant tore from his watch book, the one you carry: ‘He came down.’ I read it again tonight. I think it was never only about me." : null,
+        saw >= 6 ? "You spotted nearly every trace while I stared right through them. It was never close which of us deserved the Astrolabe."
+          : "Even the ones we hurried past were waiting cleanly in plain sight — the best hiding place on earth.",
+        holds('watch_page') ? "And pull out that torn watch-book page the Servant handed you: ‘He came down.’ Looking back tonight… I don’t think that prophecy meant me alone." : null,
         { from: 'aurelia', say: ['The mask I knew in 1970 set fires. This one lit lamps. It is not the same man. It is only the same mask.'] },
-        "The page is in your notebook now: “The Man in the Mask”. He left the lamp hanging on the stair for us. Two hours of watch, and then we go down after it.",
+        "I saved a fresh page for tonight in your Chronicles: “The Man in the Mask”. Look down the rock-cut stairwell below our boots — a warm lantern dot is hopping slowly down from hook to hook toward the broken bridge.",
         watch('two hours on the terrace, the mask on the pedestal')
       ]);
     }
@@ -513,7 +514,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
       "It is warm in here, Silvia. The first warm room since the desert.",
       "The book is signed. The last line of the Book of Seekers is not empty any more.",
       "The letter is on the lectern, and the envelope with our seal beside it. I have not touched either. They are not mine to touch.",
-      { from: 'aurelia', say: ['The founders shut this door before either of us was born. It was waiting for someone. It was never us.'] },
+      { from: 'aurelia', say: ['The founders shut this door before either of us was born. It was waiting for someone. It was never us.', 'Three answers brought you here, Silvia — not the end of the road, only the way to this door. The rest is in the envelope, and in his hands.'] },
       "And on the ceiling, a new constellation. It was not there when the founders shut this door. It has your name under it.",
       "I do not know what to say, which you will agree is new."
     ]),

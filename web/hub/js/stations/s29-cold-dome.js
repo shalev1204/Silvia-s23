@@ -322,6 +322,7 @@
         setTimeout(() => { if (!cue('reveal') && sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }, 350);
         domeFeedback('Polaris stands in the slit.', 'ok');
         say('There she is. Polaris. Her thread is on Mirror I: carry it across the room, Silvia.');
+        try { window.EclipseRadio && window.EclipseRadio.beat('s29-polaris', { who: 'Hermes', text: 'Polaris caught in the slit! Warm the frost off the mirrors and carry her thread home.' }); } catch (e) {}
         // the moment of the room: the dome stops, the music steps out, and for a breath there is only the star and her thread coming down
         hush(true); haptic(22);
         clearTimeout(domeHome.t); domeHome.t = setTimeout(() => hush(false), 3200);
@@ -369,21 +370,27 @@
         view.near = k > 0 ? { from: name, to, k } : null;
         return k;
       }
+      function selPan() {
+        const s = W && W.stands ? W.stands[NAMES.indexOf(sel)] : null;
+        return s ? Math.max(-0.7, Math.min(0.7, s.g.position.x / 5.5)) : 0;
+      }
       function turnSound() {
         if (!every(lastTick, 110)) return;
         lastTick = performance.now();
         const k = view.near ? view.near.k : 0;
-        if (!towerSound('mirror_turn', { volume: 0.22 + 0.12 * k, rate: 0.92 + 0.5 * k })) cue('brassTurn', { i: Math.floor(Math.random() * 5) });
+        if (!towerSound('mirror_turn', { volume: 0.22 + 0.12 * k, rate: 0.92 + 0.5 * k, pan: selPan() })) cue('brassTurn', { i: Math.floor(Math.random() * 5) });
         if (k > 0.45) cue('tick', { f: 1500 + 1400 * k, v: 0.02 + 0.03 * k });
       }
-      function catchSound() { if (!towerSound('mirror_catch', { volume: 0.5 })) cue('tick', { f: 1500, v: 0.07 }); haptic(8); }
+      function catchSound() { if (!towerSound('mirror_catch', { volume: 0.5, pan: selPan() })) cue('tick', { f: 1500, v: 0.07 }); haptic(8); }
       // her hand on a glass under rime: the frost gives way from the middle out, in the time of a breath (any turn of a mirror does it too)
       function wipe(name, atOnce) {
         if (!(frost[name] > 0)) return false;
         if (atOnce || reduced()) { frost[name] = 0; melting[name] = false; view.judgeT = Math.max(view.judgeT, 0.1); return true; }
         if (melting[name]) return false;
         melting[name] = true;
-        if (!towerSound('frost_clear', { volume: 0.5, rate: 0.94 + Math.random() * 0.14 })) cue('crack', { v: 0.05 });
+        const s = W && W.stands ? W.stands[NAMES.indexOf(name)] : null;
+        const pan = s ? Math.max(-0.7, Math.min(0.7, s.g.position.x / 5.5)) : 0;
+        if (!towerSound('frost_clear', { volume: 0.5, rate: 0.94 + Math.random() * 0.14, pan })) cue('crack', { v: 0.05 });
         haptic(12);
         view.wiped = name; view.wipeT = 0;
         return true;
@@ -787,51 +794,66 @@
         polaris.position.set(STAR[0] * 150, STAR[1] * 150, STAR[2] * 150); polaris.scale.set(13, 13, 1); polaris.material.depthTest = true;
         scene.add(polaris);
 
-        // ---- Textures of the room: cut stone with frost in its joints, a paved floor with the brass rose, the brass of the dome ----
+        // ---- Textures of the room: cut stone with frost and carved mortar relief, honed alpine flagstones with brass rose, hammered brass & patinated copper ----
+        const masonryKit = SC.tex.masonry(29, 8, 6);
+        const brassKit = SC.tex.metal('brass', 29);
+        const bronzeKit = SC.tex.metal('bronze', 31);
+        const ironKit = SC.tex.metal('iron', 29);
+        const copperKit = SC.tex.patinatedCopper(29);
+        const snowTex = SC.tex.snow(29);
+        const alpineTex = SC.tex.alpineRock(29);
+        const walnutTex = SC.tex.wood(0x4a3524, 29);
+        const cedarTex = SC.tex.wood(0x3a2012, 31);
+        const leatherTex = SC.tex.leather(0x3a2416, 29);
+
         const stoneTex = P.canvasTex(512, 512, (g, w) => {
           const rows = 8, per = 6, bh = w / rows, bw = w / per;
-          g.fillStyle = '#2a2e3e'; g.fillRect(0, 0, w, w);
+          g.fillStyle = '#252a3a'; g.fillRect(0, 0, w, w);
           for (let row = 0; row < rows; row++) for (let k = -1; k <= per; k++) {
             const x = k * bw + (row & 1) * bw / 2, y = row * bh, t = rnd();
-            g.fillStyle = 'rgb(' + Math.round(62 + t * 26) + ',' + Math.round(66 + t * 26) + ',' + Math.round(84 + t * 28) + ')';
+            g.fillStyle = 'rgb(' + Math.round(64 + t * 28) + ',' + Math.round(70 + t * 28) + ',' + Math.round(92 + t * 30) + ')';
             g.fillRect(x + 2, y + 2, bw - 4, bh - 4);
-            g.fillStyle = 'rgba(225,235,255,0.2)'; g.fillRect(x + 2, y + 2, bw - 4, 3);
-            g.fillStyle = 'rgba(10,12,24,0.3)'; g.fillRect(x + 2, y + bh - 6, bw - 4, 4);
+            g.fillStyle = 'rgba(225,235,255,0.22)'; g.fillRect(x + 2, y + 2, bw - 4, 3);
+            g.fillStyle = 'rgba(10,12,24,0.34)'; g.fillRect(x + 2, y + bh - 6, bw - 4, 4);
           }
-          for (let i = 0; i < 2600; i++) { g.fillStyle = (rnd() < 0.5 ? 'rgba(0,0,0,' : 'rgba(255,255,255,') + (0.03 + rnd() * 0.06) + ')'; g.fillRect(rnd() * w, rnd() * w, 1 + rnd() * 2, 1 + rnd() * 2); }
-          for (let i = 0; i < 14; i++) {   // rime in the joints and on the cold faces
+          for (let i = 0; i < 2800; i++) { g.fillStyle = (rnd() < 0.5 ? 'rgba(0,0,0,' : 'rgba(255,255,255,') + (0.03 + rnd() * 0.06) + ')'; g.fillRect(rnd() * w, rnd() * w, 1 + rnd() * 2, 1 + rnd() * 2); }
+          for (let i = 0; i < 16; i++) {   // rime in the joints and on the cold faces
             const x = rnd() * w, y = rnd() * w, rad = 30 + rnd() * 70, gr = g.createRadialGradient(x, y, 2, x, y, rad);
-            gr.addColorStop(0, 'rgba(220,232,255,0.2)'); gr.addColorStop(1, 'rgba(220,232,255,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+            gr.addColorStop(0, 'rgba(220,232,255,0.22)'); gr.addColorStop(1, 'rgba(220,232,255,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
           }
         });
+        const stoneBump = masonryKit.bump.clone(); stoneBump.needsUpdate = true; rep(stoneBump, 9, 1.1);
+        const stoneOutBump = masonryKit.bump.clone(); stoneOutBump.needsUpdate = true; rep(stoneOutBump, 7, 2.2);
+
         const floorTex = P.canvasTex(1024, 1024, (g, w) => {
           const c = w / 2, k = c / (R + 0.3);   // pixels per metre
-          g.fillStyle = '#22252f'; g.fillRect(0, 0, w, w);
-          // rings of flagstones round the pier
+          g.fillStyle = '#20242e'; g.fillRect(0, 0, w, w);
+          // rings of honed alpine flagstones round the pier
           for (let ring = 0; ring < 9; ring++) {
             const r0 = ring * 0.82 * k, r1 = (ring + 1) * 0.82 * k, n = Math.max(6, Math.round(ring * 6.2 + 5)), off = rnd() * TAU;
             for (let i = 0; i < n; i++) {
               const a0 = off + i * TAU / n, a1 = off + (i + 1) * TAU / n, t = rnd();
-              g.fillStyle = 'rgb(' + Math.round(50 + t * 22) + ',' + Math.round(54 + t * 22) + ',' + Math.round(70 + t * 24) + ')';
-              g.beginPath(); g.arc(c, c, r1 - 1.5, a0 + 0.006, a1 - 0.006); g.arc(c, c, r0 + 1.5, a1 - 0.006, a0 + 0.006, true); g.closePath(); g.fill();
+              g.fillStyle = 'rgb(' + Math.round(52 + t * 24) + ',' + Math.round(58 + t * 24) + ',' + Math.round(76 + t * 26) + ')';
+              g.beginPath(); g.arc(c, c, r1 - 1.6, a0 + 0.006, a1 - 0.006); g.arc(c, c, r0 + 1.6, a1 - 0.006, a0 + 0.006, true); g.closePath(); g.fill();
+              g.strokeStyle = 'rgba(210,224,250,0.12)'; g.lineWidth = 1.2; g.stroke();
             }
           }
-          for (let i = 0; i < 5000; i++) { g.fillStyle = (rnd() < 0.5 ? 'rgba(0,0,0,' : 'rgba(255,255,255,') + (0.03 + rnd() * 0.05) + ')'; g.fillRect(rnd() * w, rnd() * w, 1 + rnd() * 2, 1 + rnd() * 2); }
-          // the brass rose: a ring near the wall, eight rays, and N at the north (the top of the page)
-          g.strokeStyle = 'rgba(214,170,82,0.85)'; g.lineWidth = 4;
+          for (let i = 0; i < 5500; i++) { g.fillStyle = (rnd() < 0.5 ? 'rgba(0,0,0,' : 'rgba(255,255,255,') + (0.03 + rnd() * 0.05) + ')'; g.fillRect(rnd() * w, rnd() * w, 1 + rnd() * 2, 1 + rnd() * 2); }
+          // the brass rose inlaid in the stone floor: N marks true north
+          g.strokeStyle = 'rgba(220,178,88,0.88)'; g.lineWidth = 4.5;
           g.beginPath(); g.arc(c, c, 9.25 * U * k, 0, TAU); g.stroke();
-          g.lineWidth = 1.6; g.beginPath(); g.arc(c, c, 9.0 * U * k, 0, TAU); g.stroke();
+          g.lineWidth = 1.8; g.beginPath(); g.arc(c, c, 9.0 * U * k, 0, TAU); g.stroke();
           for (let i = 0; i < 72; i++) { const a = i * TAU / 72, r0 = (i % 9 === 0 ? 8.55 : i % 3 === 0 ? 8.75 : 8.88) * U * k; g.lineWidth = i % 9 === 0 ? 3 : 1.4; g.beginPath(); g.moveTo(c + Math.sin(a) * r0, c - Math.cos(a) * r0); g.lineTo(c + Math.sin(a) * 9.0 * U * k, c - Math.cos(a) * 9.0 * U * k); g.stroke(); }
           for (let i = 0; i < 8; i++) {
             const a = i * TAU / 8, r0 = 2.5 * U * k, r1 = (i % 2 ? 5.2 : 8.4) * U * k;
-            g.strokeStyle = 'rgba(214,170,82,' + (i % 2 ? 0.3 : 0.5) + ')'; g.lineWidth = i % 2 ? 1.6 : 2.6;
+            g.strokeStyle = 'rgba(220,178,88,' + (i % 2 ? 0.34 : 0.56) + ')'; g.lineWidth = i % 2 ? 1.6 : 2.8;
             g.beginPath(); g.moveTo(c + Math.sin(a) * r0, c - Math.cos(a) * r0); g.lineTo(c + Math.sin(a) * r1, c - Math.cos(a) * r1); g.stroke();
           }
-          g.fillStyle = 'rgba(240,200,110,0.95)'; g.font = '600 ' + Math.round(0.8 * k) + 'px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillStyle = 'rgba(245,208,118,0.96)'; g.font = '600 ' + Math.round(0.8 * k) + 'px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
           g.fillText('N', c, c - 9.72 * U * k + 0.42 * k);
-          g.font = '600 ' + Math.round(0.5 * k) + 'px Cinzel, Georgia, serif'; g.fillStyle = 'rgba(214,170,82,0.7)';
+          g.font = '600 ' + Math.round(0.5 * k) + 'px Cinzel, Georgia, serif'; g.fillStyle = 'rgba(220,178,88,0.74)';
           g.fillText('S', c, c + 9.4 * U * k - 0.3 * k); g.fillText('E', c + 9.4 * U * k - 0.3 * k, c); g.fillText('W', c - 9.4 * U * k + 0.3 * k, c);
-          // snow blown in through the slit (it stood to the north-west), and by the door in the west
+          // snow blown in through the slit and west threshold
           const snow = (bx, by, rad, op) => { const x = c + bx * U * k, y = c - by * U * k, gr = g.createRadialGradient(x, y, 1, x, y, rad * U * k); gr.addColorStop(0, 'rgba(232,240,255,' + op + ')'); gr.addColorStop(0.6, 'rgba(225,235,255,' + op * 0.5 + ')'); gr.addColorStop(1, 'rgba(225,235,255,0)'); g.fillStyle = gr; g.fillRect(x - rad * U * k, y - rad * U * k, rad * 2 * U * k, rad * 2 * U * k); };
           for (let i = 0; i < 26; i++) { const a = (SLIT_START + (rnd() - 0.5) * 34) * RAD, rr = 3.5 + rnd() * 6; snow(Math.sin(a) * rr, Math.cos(a) * rr, 0.5 + rnd() * 1.3, 0.16 + rnd() * 0.3); }
           for (let i = 0; i < 8; i++) snow(-9.3 + rnd() * 1.6, -0.9 + (rnd() - 0.5) * 2.2, 0.5 + rnd() * 1.0, 0.25 + rnd() * 0.3);
@@ -839,6 +861,24 @@
           // soot round the three braziers
           BLOCKS.filter((b) => /brazier/.test(b[0])).forEach((b) => { const x = c + b[1][0] * U * k, y = c - b[1][1] * U * k, gr = g.createRadialGradient(x, y, 4, x, y, 1.5 * U * k); gr.addColorStop(0, 'rgba(8,6,6,0.75)'); gr.addColorStop(1, 'rgba(8,6,6,0)'); g.fillStyle = gr; g.fillRect(x - 2 * k, y - 2 * k, 4 * k, 4 * k); });
         });
+        const floorBump = P.canvasTex(512, 512, (g, w) => {
+          const c = w / 2, k = c / (R + 0.3);
+          g.fillStyle = '#383838'; g.fillRect(0, 0, w, w);
+          for (let ring = 0; ring < 9; ring++) {
+            const r0 = ring * 0.82 * k, r1 = (ring + 1) * 0.82 * k, n = Math.max(6, Math.round(ring * 6.2 + 5)), off = ring * 1.3;
+            for (let i = 0; i < n; i++) {
+              const a0 = off + i * TAU / n, a1 = off + (i + 1) * TAU / n;
+              g.fillStyle = '#d4d4d4';
+              g.beginPath(); g.arc(c, c, r1 - 1.2, a0 + 0.008, a1 - 0.008); g.arc(c, c, r0 + 1.2, a1 - 0.008, a0 + 0.008, true); g.closePath(); g.fill();
+            }
+          }
+        });
+        const floorRough = P.canvasTex(512, 512, (g, w) => {
+          const c = w / 2, k = c / (R + 0.3);
+          g.fillStyle = '#b4b4b4'; g.fillRect(0, 0, w, w);
+          g.strokeStyle = '#484848'; g.lineWidth = 4; g.beginPath(); g.arc(c, c, 9.25 * U * k, 0, TAU); g.stroke();
+        });
+
         const domeTex = P.canvasTex(1024, 512, (g, w, h) => {
           const gr = g.createLinearGradient(0, 0, 0, h);
           gr.addColorStop(0, '#5a4826'); gr.addColorStop(0.5, '#6e5a2e'); gr.addColorStop(1, '#4a3c22');
@@ -852,32 +892,33 @@
             g.fillStyle = 'rgba(255,225,160,0.6)';
             for (let q = 0; q < 6; q++) { g.beginPath(); g.arc(i * pw + 6 + q * (pw - 12) / 5, j * ph + 6, 1.5, 0, TAU); g.fill(); }
           }
-          for (let i = 0; i < 40; i++) {   // verdigris runs down from the seams
+          for (let i = 0; i < 40; i++) {
             const x = rnd() * w, y = rnd() * h, len = 20 + rnd() * 90, lg = g.createLinearGradient(x, y, x, y + len);
             lg.addColorStop(0, 'rgba(70,150,130,0.3)'); lg.addColorStop(1, 'rgba(70,150,130,0)'); g.fillStyle = lg; g.fillRect(x, y, 3 + rnd() * 8, len);
           }
-          // the bright brass lips of the slit, and frost creeping in from it
           const fr = g.createLinearGradient(w / 2 - 70, 0, w / 2 + 70, 0);
           fr.addColorStop(0, 'rgba(220,232,255,0)'); fr.addColorStop(0.5, 'rgba(220,232,255,0.42)'); fr.addColorStop(1, 'rgba(220,232,255,0)');
           g.fillStyle = fr; g.fillRect(w / 2 - 70, 0, 140, h * 0.6);
           g.fillStyle = 'rgba(255,225,150,0.75)'; g.fillRect(w / 2 - 33, 0, 5, h * 0.6); g.fillRect(w / 2 + 28, 0, 5, h * 0.6);
         });
         domeTex.wrapS = domeTex.wrapT = T.ClampToEdgeWrapping;
-        const stone = paint({ color: 0xffffff, map: rep(stoneTex, 9, 1.1), side: T.BackSide }, 0x7088c8, 0.12);
-        const stoneOut = paint({ color: 0x9aa2bc, map: rep(stoneTex.clone(), 7, 2.2) }); stoneOut.map.needsUpdate = true;
-        const stoneDark = paint({ color: 0x444a60 });
-        const stonePale = paint({ color: 0x6a7088 }, 0x90a8e0, 0.12);
-        const brass = paint({ color: 0x8c6a22, emissive: 0x140e03 }, 0xffd890, 0.35);
-        const brassDark = paint({ color: 0x4e3d1a, emissive: 0x0a0602 }, 0xc0a060, 0.22);
-        const iron = paint({ color: 0x23252e }, 0x8090c0, 0.2);
-        const wood = paint({ color: 0x4a3524 }, 0xa08060, 0.12);
-        const cedar = paint({ color: 0x321a0e, emissive: 0x070302 }, 0xd0a070, 0.1);
-        const snowMat = paint({ color: 0xdfe8fa, emissive: 0x18202c }, 0xbcd0ff, 0.3);
-        const tin = paint({ color: 0x8e96a0, emissive: 0x0c0e10 }, 0xe0f0ff, 0.45);
+        const stone = paint({ color: 0xffffff, map: rep(stoneTex, 9, 1.1), bumpMap: stoneBump, bumpScale: 0.9, roughness: 0.86, side: T.BackSide }, 0x7088c8, 0.14);
+        const stoneOut = paint({ color: 0x9aa4c2, map: rep(stoneTex.clone(), 7, 2.2), bumpMap: stoneOutBump, bumpScale: 1.15, roughness: 0.84 }, 0x8098d8, 0.12); stoneOut.map.needsUpdate = true;
+        const stoneDark = paint({ map: rep(alpineTex.clone(), 3, 2), color: 0x626c88, roughness: 0.88 }, 0x8ea8e8, 0.14); stoneDark.map.needsUpdate = true;
+        const stonePale = paint({ map: rep(masonryKit.map.clone(), 2, 2), color: 0x8a92ae, roughness: 0.78 }, 0x9ab2ec, 0.14); stonePale.map.needsUpdate = true;
+        const brass = paint({ map: rep(brassKit.map.clone(), 2, 2), color: 0xcaa456, metalness: 0.88, roughness: 0.28, emissive: 0x160f03 }, 0xffd890, 0.28); brass.map.needsUpdate = true;
+        const brassDark = paint({ map: rep(bronzeKit.map.clone(), 2, 2), color: 0x886c3a, metalness: 0.82, roughness: 0.36, emissive: 0x0c0702 }, 0xc8a468, 0.22); brassDark.map.needsUpdate = true;
+        const iron = paint({ map: rep(ironKit.map.clone(), 2, 2), color: 0x4c5264, metalness: 0.82, roughness: 0.44 }, 0x8ea2d6, 0.2); iron.map.needsUpdate = true;
+        const copperOutMat = paint({ map: rep(copperKit.map.clone(), 6, 3), color: 0x96b8ad, metalness: 0.74, roughness: 0.42, emissive: 0x040808 }, 0x9cc0ff, 0.28); copperOutMat.map.needsUpdate = true;
+        const wood = paint({ map: rep(walnutTex.clone(), 2, 2), color: 0x8a6448, roughness: 0.68 }, 0xb89268, 0.14); wood.map.needsUpdate = true;
+        const cedar = paint({ map: rep(cedarTex.clone(), 2, 2), color: 0x8a5234, roughness: 0.58, emissive: 0x080302 }, 0xd4a472, 0.14); cedar.map.needsUpdate = true;
+        const snowMat = paint({ map: rep(snowTex.clone(), 4, 4), color: 0xe6eeff, roughness: 0.56, emissive: 0x141e2e }, 0xbcd0ff, 0.28); snowMat.map.needsUpdate = true;
+        const tin = paint({ map: rep(ironKit.map.clone(), 1, 2), color: 0xa6aeb8, metalness: 0.86, roughness: 0.28, emissive: 0x0c0e12 }, 0xe0f0ff, 0.36); tin.map.needsUpdate = true;
+        const latheGeo = (pts, segs) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(r, y)), segs || 24);
 
         // ---- The floor, the wall and what stands on it. The wall is drawn from inside only, and what hangs on it belongs to a
         // slice of the round: a slice the camera stands behind is not drawn, so nothing ever stands between her and the mirrors ----
-        const floor = new T.Mesh(new T.CircleGeometry(R + 0.3, 72), paint({ color: 0xffffff, map: floorTex }));
+        const floor = new T.Mesh(new T.CircleGeometry(R + 0.3, 72), paint({ color: 0xffffff, map: floorTex, bumpMap: floorBump, bumpScale: 0.55, roughnessMap: floorRough, roughness: 0.82 }));
         floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
         // (the wall is open where the chart shelf is let into it: the press stands in that gap, a hand's depth behind the face of the stone)
         const SHELF_B = bearing(D.shelf[0], D.shelf[1]), GAP = 12.5;
@@ -897,47 +938,59 @@
           return g;
         };
         for (let k = 0; k < NSEC; k++) {
-          // the brass ring the dome runs on, a plinth, and a pilaster at each joint of the round
+          // the toothed brass ring the dome runs on, stepped stone plinth, fluted pilaster & carved corbel at each joint
           const a0 = k * TAU / NSEC - Math.PI / 2;
-          const railGeo = new T.TorusGeometry(R - 0.06, 0.075, 6, 8, TAU / NSEC); railGeo.rotateX(Math.PI / 2); railGeo.rotateY(-a0);
+          const railGeo = new T.TorusGeometry(R - 0.06, 0.075, 8, 12, TAU / NSEC); railGeo.rotateX(Math.PI / 2); railGeo.rotateY(-a0);
           const rail = new T.Mesh(railGeo, brass); rail.position.y = WH - 0.02; sectors[k].g.add(rail);
+          const trackGeo = new T.TorusGeometry(R - 0.14, 0.028, 6, 12, TAU / NSEC); trackGeo.rotateX(Math.PI / 2); trackGeo.rotateY(-a0);
+          const track = new T.Mesh(trackGeo, iron); track.position.y = WH - 0.09; sectors[k].g.add(track);
           const plGeo = new T.TorusGeometry(R - 0.1, 0.16, 5, 8, TAU / NSEC); plGeo.rotateX(Math.PI / 2); plGeo.rotateY(-a0);
           const pl = new T.Mesh(plGeo, stoneDark); pl.position.y = 0.1; pl.scale.y = 1.6; sectors[k].g.add(pl);
           const f = onWall(k * 360 / NSEC + 0.01, k);
           if (Math.abs(angDiff(k * 360 / NSEC + 2, SHELF_B)) > GAP + 1) {   // none before the chart shelf
-            solid(new T.BoxGeometry(0.46, WH, 0.2), stonePale, 0.23, WH / 2, 0.08, f, true);
-            solid(new T.BoxGeometry(0.6, 0.16, 0.3), stonePale, 0.23, WH - 0.22, 0.1, f, true);
+            solid(new T.BoxGeometry(0.46, WH, 0.18), stonePale, 0.23, WH / 2, 0.07, f, true);
+            [-0.14, 0, 0.14].forEach((fx) => solid(new T.BoxGeometry(0.055, WH - 0.44, 0.05), stoneDark, 0.23 + fx, WH / 2, 0.165, f, true));
+            solid(new T.BoxGeometry(0.58, 0.22, 0.28), stoneDark, 0.23, 0.11, 0.11, f, true);
+            solid(new T.BoxGeometry(0.62, 0.14, 0.3), stonePale, 0.23, WH - 0.22, 0.11, f, true);
+            solid(new T.BoxGeometry(0.48, 0.1, 0.36), brassDark, 0.23, WH - 0.12, 0.14, f, true);
           }
-          // the rollers of the ring, three to a slice
-          for (let q = 0; q < 3; q++) { const fr = onWall((k + (q + 0.5) / 3) * 360 / NSEC, k); const rl = solid(new T.CylinderGeometry(0.07, 0.07, 0.1, 10), brassDark, 0, WH - 0.14, 0.12, fr, true); rl.rotation.z = Math.PI / 2; }
+          // toothed brass gear lugs & bogie rollers along the ring (three pairs per slice)
+          for (let q = 0; q < 3; q++) {
+            const fr = onWall((k + (q + 0.5) / 3) * 360 / NSEC, k);
+            const rl = solid(new T.CylinderGeometry(0.072, 0.072, 0.11, 14), brassDark, 0, WH - 0.14, 0.12, fr, true); rl.rotation.z = Math.PI / 2;
+            solid(new T.TorusGeometry(0.074, 0.014, 6, 14), brass, 0, WH - 0.14, 0.12, fr, true).rotation.y = Math.PI / 2;
+            solid(new T.BoxGeometry(0.09, 0.06, 0.16), iron, 0, WH - 0.22, 0.08, fr, true);
+            solid(new T.BoxGeometry(0.09, 0.045, 0.055), brass, 0, WH - 0.05, 0.17, fr, true);
+          }
         }
 
-        // the door they came in by, in the west: oak, standing open, with the snow that walked in before them
+        // the door they came in by, in the west: panelled oak, forged iron hinge straps & cold drifted snow
         const door = onWall(265);
-        solid(new T.BoxGeometry(1.5, 2.3, 0.22), stoneDark, 0, 1.15, 0.0, door, true);
+        solid(new T.BoxGeometry(1.56, 2.34, 0.24), stoneDark, 0, 1.17, 0.0, door, true);
+        solid(new T.BoxGeometry(1.74, 0.22, 0.32), stonePale, 0, 2.38, 0.04, door, true);
         solid(new T.BoxGeometry(1.1, 2.0, 0.06), new T.MeshBasicMaterial({ color: 0x05080f }), 0, 1.0, 0.115, door, true);
         const leaf = new T.Group(); leaf.position.set(-0.55, 0, 0.14); leaf.rotation.y = 1.15; door.add(leaf);
         solid(new T.BoxGeometry(1.1, 2.0, 0.08), wood, 0.55, 1.0, 0, leaf);
-        [0.4, 1.0, 1.6].forEach((y) => solid(new T.BoxGeometry(1.06, 0.07, 0.1), iron, 0.55, y, 0, leaf, true));
+        [-0.36, 0.36].forEach((dx) => solid(new T.BoxGeometry(0.14, 1.92, 0.105), cedar, 0.55 + dx, 1.0, 0, leaf, true));
+        [0.4, 1.0, 1.6].forEach((y) => solid(new T.BoxGeometry(1.06, 0.07, 0.11), iron, 0.55, y, 0, leaf, true));
+        solid(new T.TorusGeometry(0.055, 0.011, 6, 14), brass, 0.92, 1.0, 0.065, leaf, true);
         const drift = solid(new T.SphereGeometry(1, 16, 10), snowMat, 0.1, 0, 0.75, door, true); drift.scale.set(1.2, 0.2, 0.9);
         const doorCold = glow(0x90a8ff, 0.22); doorCold.scale.set(2.6, 2.6, 1); doorCold.position.set(0, 1.0, 0.3); door.add(doorCold);
 
-        // the stair to the terrace, in the east-north-east: an arch shut by an iron grille, and a lamp burning somewhere above it
+        // the stair to the terrace, in the east-north-east: a carved stone arch, iron grille and a warm brass sconce burning above
         const gate = onWall(78);
-        solid(new T.BoxGeometry(1.6, 2.45, 0.24), stoneDark, 0, 1.22, 0.0, gate, true);
+        solid(new T.BoxGeometry(1.64, 2.48, 0.26), stoneDark, 0, 1.24, 0.0, gate, true);
+        solid(new T.BoxGeometry(1.82, 0.24, 0.34), stonePale, 0, 2.52, 0.05, gate, true);
         solid(new T.BoxGeometry(1.14, 2.05, 0.05), new T.MeshBasicMaterial({ color: 0x120a05 }), 0, 1.02, 0.125, gate, true);
         for (let s = 0; s < 4; s++) solid(new T.BoxGeometry(1.1, 0.2, 0.3), stonePale, 0, 0.1 + s * 0.2, 0.02 - s * 0.02, gate, true).scale.set(1, 1, 1 - s * 0.2);
-        for (let b = 0; b < 7; b++) solid(new T.CylinderGeometry(0.018, 0.018, 2.05, 6), iron, -0.48 + b * 0.16, 1.02, 0.17, gate, true);
+        for (let b = 0; b < 7; b++) solid(new T.CylinderGeometry(0.018, 0.018, 2.05, 8), iron, -0.48 + b * 0.16, 1.02, 0.17, gate, true);
         [0.5, 1.2, 1.9].forEach((y) => solid(new T.BoxGeometry(1.14, 0.045, 0.03), iron, 0, y, 0.17, gate, true));
-        solid(new T.BoxGeometry(0.14, 0.2, 0.08), iron, 0.4, 1.05, 0.2, gate, true);   // its lock, on the inside of the bars
-        const stairGlow = glow(0xffb05a, 0.55); stairGlow.scale.set(1.9, 2.6, 1); stairGlow.position.set(0, 1.45, 0.16); gate.add(stairGlow);
-        const stairLight = new T.PointLight(0xffa850, 0.9, 5.5, 1.7); stairLight.position.set(0, 1.7, 0.5); gate.add(stairLight);
+        solid(new T.BoxGeometry(0.14, 0.2, 0.08), iron, 0.4, 1.05, 0.2, gate, true);
+        solid(new T.CylinderGeometry(0.05, 0.06, 0.14, 10), brass, 0.64, 1.72, 0.22, gate, true);
+        const stairGlow = glow(0xffb05a, 0.58); stairGlow.scale.set(1.9, 2.6, 1); stairGlow.position.set(0, 1.45, 0.16); gate.add(stairGlow);
+        const stairLight = new T.PointLight(0xffa850, 1.05, 6.2, 1.7); stairLight.position.set(0, 1.7, 0.5); gate.add(stairLight);
 
-        // ---- The dome: a hemisphere of riveted brass on its ring, drawn from inside, with one slit from its foot past its crown.
-        // Its skin is laid out round the east-west axis, so the slit is a band between two parallels and its lips are straight ----
-        // The photograph of the inside of the dome (assets/peaks/dome_inside.webp: straight up at copper plates, brass ribs and the
-        // slit) is its inner skin. It is laid on as a plan of the hemisphere seen from below (equal steps from the crown to the ring),
-        // drawn in a little toward the slit so that the brass lips of the picture stand exactly on the lips of the opening.
+        // ---- The dome: keep the interior photograph of assets/peaks/dome_inside.webp intact, and enrich the 3D shutter slit rails ----
         const PHOTO = { src: './assets/peaks/dome_inside.webp', S: 0.985, cx: 0.4983, lip: 0.129, end: 0.206, eye: 0.108 };
         const SLIT_HALF = Math.asin(0.6 / R), SLIT_END = (1 - PHOTO.end) * Math.PI / 2;   // the slit stops at the brass ring of the crown, as in the photograph
         const planOf = (la, lon) => {
@@ -950,14 +1003,14 @@
           if (lipCache[key] != null) return lipCache[key];
           let a = 0.001, b = 1.3;
           for (let i = 0; i < 28; i++) { const m = (a + b) / 2; if (planOf(m, lon)[0] < PHOTO.lip) a = m; else b = m; }
-          const k = clamp((lon - SLIT_END - 0.15) / 0.85, 0, 1), e = k * k * (3 - 2 * k);   // past the crown the picture lies as it is
+          const k = clamp((lon - SLIT_END - 0.15) / 0.85, 0, 1), e = k * k * (3 - 2 * k);
           return (lipCache[key] = a + (SLIT_HALF - a) * e);
         };
         function photoUv(lat, lon) {
           const s = lat < 0 ? -1 : 1, al = Math.abs(lat), lip = lipFor(lon);
           const la = al <= SLIT_HALF ? al / SLIT_HALF * lip : lip + (al - SLIT_HALF) / (Math.PI / 2 - SLIT_HALF) * (Math.PI / 2 - lip);
           const p = planOf(la, lon);
-          return [PHOTO.cx - s * p[0] * PHOTO.S / 2, 0.5 + p[1] * PHOTO.S / 2];   // looking up with north at the top, east is on the left
+          return [PHOTO.cx - s * p[0] * PHOTO.S / 2, 0.5 + p[1] * PHOTO.S / 2];
         }
         function domeGeo(Rd, cut) {
           const lats = [], lons = [], NLAT = lowPower ? 36 : 54, NLON = lowPower ? 26 : 40;
@@ -984,9 +1037,19 @@
           return g;
         }
         const dome = new T.Group(); dome.position.y = WH; scene.add(dome);
-        const domeIn = new T.Mesh(domeGeo(R, true), paint({ color: 0xffffff, map: domeTex, side: T.BackSide, emissive: 0x0a0804 }, 0xffd890, 0.1));
+        const domeIn = new T.Mesh(domeGeo(R, true), paint({ color: 0xffffff, map: domeTex, side: T.BackSide, emissive: 0x0a0804, roughness: 0.5, metalness: 0.35 }, 0xffd890, 0.1));
         domeIn.receiveShadow = false; dome.add(domeIn);
-        // the photograph, once it has come: the frost of the night laid over the glass eye of the crown and along the lips of the slit
+        // 3D shutter cheek rails on the inside slit edges (kept flush outside the slit opening so Polaris & dome_inside.webp stay unobstructed)
+        [-1, 1].forEach((s) => {
+          const pts = [];
+          for (let q = 0; q <= 12; q++) {
+            const lon = (q / 12) * SLIT_END, xl = Math.sin(s * SLIT_HALF) * (R - 0.03);
+            const yl = Math.cos(SLIT_HALF) * Math.sin(lon) * (R - 0.03), zl = -Math.cos(SLIT_HALF) * Math.cos(lon) * (R - 0.03);
+            pts.push(new T.Vector3(xl, yl, zl));
+          }
+          const lip = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 16, 0.038, 7, false), brassDark);
+          dome.add(lip);
+        });
         const frostImg = new Image();
         let frostTex = null;
         const frostWaits = [];
@@ -1006,12 +1069,11 @@
               g.drawImage(domeImg, 0, 0, w, w);
               const cx = PHOTO.cx * w, cy = w / 2;
               if (frostImg.complete && frostImg.naturalWidth) {
-                g.save(); g.beginPath(); g.arc(cx, cy, PHOTO.eye * w / 2 * 1.02, 0, TAU); g.clip();   // the eye of the crown is white with frost: no star shows in it
+                g.save(); g.beginPath(); g.arc(cx, cy, PHOTO.eye * w / 2 * 1.02, 0, TAU); g.clip();
                 g.globalAlpha = 0.94; g.drawImage(frostImg, 300, 200, 420, 420, cx - 0.06 * w, cy - 0.06 * w, 0.12 * w, 0.12 * w);
                 g.globalAlpha = 1; const eg = g.createRadialGradient(cx, cy, 0, cx, cy, PHOTO.eye * w / 2); eg.addColorStop(0, 'rgba(214,230,255,0.28)'); eg.addColorStop(1, 'rgba(10,16,34,0.45)'); g.fillStyle = eg; g.fillRect(cx - 0.07 * w, cy - 0.07 * w, 0.14 * w, 0.14 * w);
                 g.restore();
               }
-              // rime on the brass lips of the slit, heaviest at its foot (the cold comes in there)
               [-1, 1].forEach((s) => {
                 const x0 = cx + s * PHOTO.lip * PHOTO.S * w / 2, lg = g.createLinearGradient(x0, 0, x0 + s * 0.085 * w, 0);
                 lg.addColorStop(0, 'rgba(226,238,255,0.34)'); lg.addColorStop(0.3, 'rgba(214,230,255,0.12)'); lg.addColorStop(1, 'rgba(214,230,255,0)');
@@ -1025,122 +1087,186 @@
             domeIn.userData.photo = true;
           } catch (e) {}
         };
-        // two lugs of bright brass on the ring, at the foot of the slit: where the slit is, seen from anywhere (and from above)
         const lugMat = new T.MeshBasicMaterial({ color: 0xffe2a0, toneMapped: false });
         const lugs = [-1, 1].map((s) => { const m = new T.Mesh(new T.BoxGeometry(0.1, 0.34, 0.3), lugMat); m.position.set(s * 0.66, 0.1, -(R - 0.2)); dome.add(m); return m; });
         const slitMark = new T.Mesh(new T.PlaneGeometry(1.2, 0.9), new T.MeshBasicMaterial({ map: glowTex, color: 0xbfd4ff, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
         slitMark.rotation.x = -Math.PI / 2; slitMark.position.set(0, -WH + 0.03, -(R - 0.75)); dome.add(slitMark);
 
-        // ---- Outside, for the first film only: the tower on its summit in the last of the dusk, snow, the gorge, the far peaks ----
+        // ---- Outside (opening film): Renaissance-Alpine ashlar Observatory with buttresses, patinated copper ribs & alpine massif ----
         const outside = new T.Group(); outside.visible = false; scene.add(outside);
-        solid(new T.CylinderGeometry(R + 0.8, R + 1.1, WH + 7, 48, 1, true), stoneOut, 0, (WH - 7) / 2 + 0.05, 0, outside, true);
-        const gallery = solid(new T.CylinderGeometry(R + 2.0, R + 1.7, 0.3, 48), stoneDark, 0, WH - 0.1, 0, outside, true);
+        solid(new T.CylinderGeometry(R + 0.85, R + 1.15, WH + 7.2, 48, 1, true), stoneOut, 0, (WH - 7.2) / 2 + 0.05, 0, outside, true);
+        solid(new T.CylinderGeometry(R + 1.25, R + 1.45, 0.9, 48), stoneDark, 0, -0.35, 0, outside, true);
+        // 12 vertical ashlar stone buttresses & stepped corbel brackets (skipping the west doorway opening around -X / PI*1.5)
+        for (let b = 0; b < 12; b++) {
+          const a = b * TAU / 12;
+          if (Math.cos(a) < -0.82 && Math.abs(Math.sin(a)) < 0.55) continue;
+          const bx = Math.cos(a) * (R + 1.05), bz = Math.sin(a) * (R + 1.05);
+          const but = solid(new T.BoxGeometry(0.56, WH + 6.4, 0.52), stonePale, bx, (WH - 6.4) / 2, bz, outside, true);
+          but.rotation.y = -a;
+          const cor = solid(new T.BoxGeometry(0.68, 0.38, 0.72), stoneDark, Math.cos(a) * (R + 1.28), WH - 0.48, Math.sin(a) * (R + 1.28), outside, true);
+          cor.rotation.y = -a;
+        }
+        const gallery = solid(new T.CylinderGeometry(R + 2.05, R + 1.72, 0.34, 48), stoneDark, 0, WH - 0.1, 0, outside, true);
         gallery.receiveShadow = false;
-        for (let i = 0; i < 36; i++) { const a = i * TAU / 36; solid(new T.CylinderGeometry(0.03, 0.03, 1.0, 5), iron, Math.sin(a) * (R + 1.9), WH + 0.5, Math.cos(a) * (R + 1.9), outside, true); }
-        const galRail = solid(new T.TorusGeometry(R + 1.9, 0.035, 5, 64), iron, 0, WH + 1.0, 0, outside, true); galRail.rotation.x = Math.PI / 2;
-        const domeOut = new T.Mesh(domeGeo(R + 0.5, true), paint({ color: 0x4a6a66, emissive: 0x040808 }, 0x9cc0ff, 0.35));
+        const corniceTrim = solid(new T.TorusGeometry(R + 2.06, 0.08, 8, 56), stonePale, 0, WH + 0.06, 0, outside, true); corniceTrim.rotation.x = Math.PI / 2;
+        for (let i = 0; i < 36; i++) {
+          const a = i * TAU / 36, px = Math.sin(a) * (R + 1.92), pz = Math.cos(a) * (R + 1.92);
+          solid(new T.CylinderGeometry(0.028, 0.034, 1.02, 6), iron, px, WH + 0.51, pz, outside, true);
+          if (i % 3 === 0) solid(new T.SphereGeometry(0.055, 8, 6), brass, px, WH + 1.06, pz, outside, true);
+        }
+        const galRail = solid(new T.TorusGeometry(R + 1.92, 0.042, 8, 64), iron, 0, WH + 1.0, 0, outside, true); galRail.rotation.x = Math.PI / 2;
+        const midRail = solid(new T.TorusGeometry(R + 1.92, 0.024, 6, 64), iron, 0, WH + 0.52, 0, outside, true); midRail.rotation.x = Math.PI / 2;
+
+        // Exterior patinated copper dome + 16 standing-seam ribs + shutter tracks + finial eye collar
+        const domeOut = new T.Mesh(domeGeo(R + 0.52, true), copperOutMat);
         domeOut.visible = false; dome.add(domeOut);
-        const cap = new T.Mesh(new T.SphereGeometry(R + 0.56, 40, 10, 0, TAU, 0, 0.62), snowMat); cap.visible = false; dome.add(cap);
-        const lampOut = glow(0xffb45a, 0.95); lampOut.scale.set(2.4, 2.4, 1); const lo = dirOf(168); lampOut.position.set(lo[0] * (R + 1.4), WH + 1.3, -lo[1] * (R + 1.4)); outside.add(lampOut);
-        const lampCore = glow(0xfff0d0, 1); lampCore.scale.set(0.5, 0.5, 1); lampCore.position.copy(lampOut.position); outside.add(lampCore);
+        for (let r = 0; r < 16; r++) {
+          const b = r * TAU / 16;
+          if (Math.abs(Math.sin(b)) < 0.16 && Math.cos(b) > 0.2) continue;
+          const pts = [];
+          for (let q = 0; q <= 10; q++) {
+            const lat = (q / 10) * (Math.PI * 0.45), rad = (R + 0.55) * Math.cos(lat);
+            pts.push(new T.Vector3(Math.sin(b) * rad, Math.sin(lat) * (R + 0.55), -Math.cos(b) * rad));
+          }
+          domeOut.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 14, 0.042, 6, false), brassDark));
+        }
+        [-1, 1].forEach((s) => {
+          const pts = [];
+          for (let q = 0; q <= 10; q++) {
+            const lon = (q / 10) * SLIT_END;
+            pts.push(new T.Vector3(Math.sin(s * SLIT_HALF) * (R + 0.56), Math.cos(SLIT_HALF) * Math.sin(lon) * (R + 0.56), -Math.cos(SLIT_HALF) * Math.cos(lon) * (R + 0.56)));
+          }
+          domeOut.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 14, 0.055, 6, false), iron));
+        });
+        const crownCollar = new T.Mesh(new T.TorusGeometry(0.95, 0.075, 8, 28), brass); crownCollar.rotation.x = Math.PI / 2; crownCollar.position.y = R + 0.44; domeOut.add(crownCollar);
+        const cap = new T.Mesh(new T.SphereGeometry(R + 0.59, 40, 12, 0, TAU, 0, 0.62), snowMat); cap.visible = false; dome.add(cap);
+
+        // Warm exterior wall lantern + forged iron bracket on terrace cornice (cold/warm contrast)
+        const lo = dirOf(168), lPos = [lo[0] * (R + 1.5), WH + 1.3, -lo[1] * (R + 1.5)];
+        const wallLantern = new T.Group(); wallLantern.position.set(lPos[0], lPos[1], lPos[2]); wallLantern.rotation.y = -168 * RAD; outside.add(wallLantern);
+        solid(new T.BoxGeometry(0.06, 0.06, 0.45), iron, 0, 0.18, 0.15, wallLantern, true);
+        solid(new T.ConeGeometry(0.16, 0.14, 6), brassDark, 0, 0.08, 0.36, wallLantern, true);
+        solid(new T.CylinderGeometry(0.11, 0.09, 0.24, 6), new T.MeshPhysicalMaterial({ color: 0xffd288, emissive: 0xff9a38, emissiveIntensity: 0.7, roughness: 0.15, transparent: true, opacity: 0.78 }), 0, -0.08, 0.36, wallLantern, true);
+        const lampOut = glow(0xffb45a, 0.95); lampOut.scale.set(2.4, 2.4, 1); lampOut.position.set(lPos[0], lPos[1] - 0.06, lPos[2]); outside.add(lampOut);
+        const lampCore = glow(0xfff0d0, 1); lampCore.scale.set(0.55, 0.55, 1); lampCore.position.copy(lampOut.position); outside.add(lampCore);
+
+        // Carved stone arched exterior portal & panelled oak door
         const doorOut = new T.Group(); doorOut.position.set(-(R + 1.02), 0, -dirOf(265)[1] * R); doorOut.rotation.y = -Math.PI / 2; outside.add(doorOut);
-        solid(new T.BoxGeometry(1.7, 2.5, 0.3), stoneDark, 0, 1.25, 0, doorOut, true);
+        solid(new T.BoxGeometry(1.78, 2.58, 0.36), stoneDark, 0, 1.29, 0, doorOut, true);
         solid(new T.BoxGeometry(1.1, 2.0, 0.1), new T.MeshBasicMaterial({ color: 0x020308 }), 0, 1.0, 0.14, doorOut, true);
         const leafOut = solid(new T.BoxGeometry(1.1, 2.0, 0.08), wood, -0.95, 1.0, 0.5, doorOut, true); leafOut.rotation.y = -1.2;
-        [0.4, 1.0, 1.6].forEach((y) => solid(new T.BoxGeometry(1.06, 0.07, 0.1), iron, 0, y - 1.0, 0, leafOut, true));
-        solid(new T.BoxGeometry(1.9, 0.26, 0.4), stonePale, 0, 2.6, 0.02, doorOut, true);   // its lintel
+        [0.4, 1.0, 1.6].forEach((y) => solid(new T.BoxGeometry(1.06, 0.07, 0.11), iron, 0, y - 1.0, 0, leafOut, true));
+        solid(new T.BoxGeometry(2.05, 0.3, 0.48), stonePale, 0, 2.66, 0.04, doorOut, true);
+        solid(new T.BoxGeometry(1.65, 0.14, 0.52), stoneDark, 0, 2.86, 0.05, doorOut, true);
         const driftOut = solid(new T.SphereGeometry(1, 16, 10), snowMat, 0.2, -0.12, 0.45, doorOut, true); driftOut.scale.set(1.2, 0.2, 0.7);
         const driftIn = solid(new T.SphereGeometry(1, 12, 8), snowMat, -0.2, -0.02, 0.1, doorOut, true); driftIn.scale.set(0.7, 0.16, 0.6);
-        // the summit: a cone of rock and snow that falls away on every side, and steeply into the gorge on the east
+
+        // Sculpted alpine crag & multi-layered snowy massif around the observatory peak
         (function () {
-          // rings instead of a fan, so the slopes have somewhere to bend
-          const rings = 26, seg = 72, pos = [], col = [], idx = [];
+          const rings = 34, seg = 96, pos = [], uv = [], col = [], idx = [];
           for (let i = 0; i <= rings; i++) for (let j = 0; j <= seg; j++) {
-            const rr = (R + 1.0) + Math.pow(i / rings, 1.7) * 150, a = j * TAU / seg, x = Math.sin(a) * rr, z = Math.cos(a) * rr;
+            const rr = (R + 1.0) + Math.pow(i / rings, 1.65) * 145, a = j * TAU / seg, x = Math.sin(a) * rr, z = Math.cos(a) * rr;
             const n = Math.sin(a * 3 + 1.3) * 0.5 + Math.sin(a * 7 + i * 0.6) * 0.3 + Math.sin(a * 13 + i * 1.7) * 0.2;
+            const ridge = Math.pow(1 - Math.abs(Math.sin(a * 5 + i * 0.22)), 1.8) * 1.3;
             const fall = (rr - R - 1) * (0.42 + 0.2 * n) + Math.max(0, x - 9) * 0.9 * clamp((rr - R) / 12, 0, 1);
-            const y = -0.05 - fall + n * Math.min(2.2, (rr - R) * 0.12);
-            pos.push(x, y, z);
-            const rock = clamp(0.5 + n * 0.9 + (x > 12 ? 0.5 : 0), 0, 1) > 0.78 ? 1 : 0, sh = 0.72 + 0.28 * rnd();
-            col.push(rock ? 0.16 * sh : 0.62 * sh, rock ? 0.18 * sh : 0.7 * sh, rock ? 0.26 * sh : 0.9 * sh);
+            const y = -0.05 - fall + (n + (ridge - 0.5) * 0.45) * Math.min(2.8, (rr - R) * 0.14);
+            pos.push(x, y, z); uv.push(x * 0.08, z * 0.08);
+            const rock = clamp(0.48 + n * 0.85 + (x > 12 ? 0.5 : 0) + (ridge - 0.5) * 0.4, 0, 1) > 0.72 ? 1 : 0, sh = 0.76 + 0.24 * rnd();
+            col.push(rock ? 0.18 * sh : 0.68 * sh, rock ? 0.21 * sh : 0.76 * sh, rock ? 0.30 * sh : 0.96 * sh);
             if (i < rings && j < seg) { const p0 = i * (seg + 1) + j, p1 = p0 + seg + 1; idx.push(p0, p0 + 1, p1, p1, p0 + 1, p1 + 1); }
           }
           const g = new T.BufferGeometry();
-          g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
-          const m = new T.Mesh(g, paint({ color: 0xffffff, vertexColors: true }, 0x8fa8e8, 0.2)); m.receiveShadow = false; outside.add(m);
-          const apron = new T.Mesh(new T.RingGeometry(R + 0.6, R + 3.2, 48), snowMat); apron.rotation.x = -Math.PI / 2; apron.position.y = -0.04; outside.add(apron);
+          g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+          g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+          const peakMat = paint({ map: alpineTex.clone(), vertexColors: true, roughness: 0.82 }, 0x8fa8e8, 0.24);
+          peakMat.map.repeat.set(1, 1); peakMat.map.needsUpdate = true;
+          const m = new T.Mesh(g, peakMat); m.receiveShadow = false; outside.add(m);
+          const apron = new T.Mesh(new T.RingGeometry(R + 0.6, R + 3.4, 56), snowMat); apron.rotation.x = -Math.PI / 2; apron.position.y = -0.04; outside.add(apron);
         })();
-        // the far ranges: two jagged curtains of rock and snow against the last light
-        [[120, 30, 0x1a2140, 0x6878a8, 1.1], [170, 46, 0x121830, 0x48588a, 4.3]].forEach(([rad, top, low, high, ph]) => {
-          const n = 160, pos = [], col = [], idx = [], cl = new T.Color(low), ch = new T.Color(high);
-          for (let i = 0; i <= n; i++) {
-            const a = i * TAU / n, h = top * (0.45 + 0.3 * Math.abs(Math.sin(a * 3 + ph)) + 0.18 * Math.abs(Math.sin(a * 7.3 + ph * 2)) + 0.1 * Math.abs(Math.sin(a * 17 + ph)) + (i % 2 ? 0.05 : 0));
-            pos.push(Math.sin(a) * rad, -44, Math.cos(a) * rad, Math.sin(a) * rad * 0.94, h - 30, Math.cos(a) * rad * 0.94);
-            col.push(cl.r, cl.g, cl.b, ch.r, ch.g, ch.b);
-            if (i < n) { const p0 = i * 2; idx.push(p0, p0 + 2, p0 + 1, p0 + 1, p0 + 2, p0 + 3); }
-          }
-          const g = new T.BufferGeometry();
-          g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
-          outside.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: true })));
-        });
+        // sculpted alpine ridge ranges (multi-tiered facets with moonlight rim on upper snowfields)
+        if (SC.ridges) {
+          SC.ridges(outside, {
+            night: true, horizon: 0x242c4c,
+            rings: [
+              { R: 118, h: 32, seed: 29, col: SC.util.hex(0x28345c), haze: 0.35 },
+              { R: 168, h: 48, seed: 53, col: SC.util.hex(0x182242), haze: 0.62 }
+            ]
+          });
+        }
 
-        // ---- The pier and the great telescope: a drum of stone, an iron column, the long brass tube left pointing at nothing ----
+        // ---- The pier and the great equatorial refractor: ashlar stone drum, cast-iron mount, brass tube & finder ----
         const pier = new T.Group(); pier.position.set(wx(D.blocks.pier[0]), 0, wz(D.blocks.pier[1])); scene.add(pier);
         const PR = D.blocks.pier[2] * U;
-        solid(new T.CylinderGeometry(PR, PR, 0.2, 40), stoneDark, 0, 0.1, 0, pier);
+        solid(new T.CylinderGeometry(PR, PR * 1.04, 0.2, 40), stoneDark, 0, 0.1, 0, pier);
         const drumTex = stoneTex.clone(); drumTex.needsUpdate = true; rep(drumTex, 2.4, 0.42);
-        solid(new T.CylinderGeometry(PR * 0.84, PR * 0.9, 0.85, 40), paint({ color: 0xd8dcec, map: drumTex }), 0, 0.6, 0, pier);
-        solid(new T.CylinderGeometry(PR * 0.88, PR * 0.84, 0.1, 40), stoneDark, 0, 1.07, 0, pier);
-        solid(new T.CylinderGeometry(0.2, 0.34, 1.35, 16), iron, 0, 1.78, 0, pier);
-        solid(new T.CylinderGeometry(0.44, 0.44, 0.06, 28), brass, 0, 1.2, 0, pier);            // the hour circle
+        const drumBump = masonryKit.bump.clone(); drumBump.needsUpdate = true; rep(drumBump, 2.4, 0.42);
+        solid(new T.CylinderGeometry(PR * 0.84, PR * 0.9, 0.85, 40), paint({ color: 0xd8dcec, map: drumTex, bumpMap: drumBump, bumpScale: 0.9, roughness: 0.84 }), 0, 0.6, 0, pier);
+        solid(new T.CylinderGeometry(PR * 0.92, PR * 0.84, 0.12, 40), stoneDark, 0, 1.08, 0, pier);
+        solid(new T.CylinderGeometry(0.18, 0.34, 1.35, 20), iron, 0, 1.78, 0, pier);
+        solid(new T.TorusGeometry(0.32, 0.04, 8, 24), iron, 0, 1.15, 0, pier).rotation.x = Math.PI / 2;
+        const hourCircle = solid(new T.CylinderGeometry(0.46, 0.46, 0.05, 32), brass, 0, 1.2, 0, pier);
+        solid(new T.TorusGeometry(0.46, 0.018, 8, 32), brassDark, 0, 1.225, 0, pier).rotation.x = Math.PI / 2;
         const SCOPE_B = 264;
         const scope = new T.Group(); scope.position.set(0, 2.5, 0); scope.rotation.order = 'YXZ';
-        scope.rotation.y = -SCOPE_B * RAD; scope.rotation.x = -(Math.PI / 2 - 12 * RAD); pier.add(scope);   // parked almost level, to the west: it leaves the slit and her star clear
-        solid(new T.CylinderGeometry(0.2, 0.25, 4.3, 24), brass, 0, 0.2, 0, scope);
-        solid(new T.CylinderGeometry(0.265, 0.265, 0.5, 24), brassDark, 0, 2.3, 0, scope);       // the dew cap
-        solid(new T.CylinderGeometry(0.09, 0.13, 0.5, 14), brassDark, 0, -2.15, 0, scope);       // the eye end
-        solid(new T.CylinderGeometry(0.05, 0.05, 1.1, 10), brass, 0.3, -1.0, 0, scope);          // the finder
-        [-0.9, 0.2, 1.3].forEach((y) => { const b = solid(new T.TorusGeometry(0.25, 0.025, 6, 24), brassDark, 0, y, 0, scope); b.rotation.x = Math.PI / 2; });
-        const fork = solid(new T.BoxGeometry(0.7, 0.16, 0.2), iron, 0, 2.48, 0, pier); fork.rotation.y = -SCOPE_B * RAD;
-        const cw = solid(new T.SphereGeometry(0.2, 12, 10), iron, 0, 2.1, 0.5, pier); cw.scale.y = 1.3;
-        // the object glass lies in pieces on the stone: a few cold glints
-        const shardMat = new T.MeshBasicMaterial({ color: 0x9cc0f0, transparent: true, opacity: 0.55, toneMapped: false, side: T.DoubleSide });
-        for (let i = 0; i < 9; i++) { const a = rnd() * TAU, rr = PR + 0.15 + rnd() * 0.7, s = new T.Mesh(new T.CircleGeometry(0.05 + rnd() * 0.07, 3), shardMat); s.position.set(pier.position.x + Math.sin(a) * rr, 0.012, pier.position.z + Math.cos(a) * rr); s.rotation.set(-Math.PI / 2, 0, rnd() * 6); scene.add(s); }
+        scope.rotation.y = -SCOPE_B * RAD; scope.rotation.x = -(Math.PI / 2 - 12 * RAD); pier.add(scope);
+        solid(latheGeo([[0.12, -1.92], [0.16, -1.5], [0.215, 0], [0.245, 2.05], [0.25, 2.15]], 28), brass, 0, 0, 0, scope);
+        solid(latheGeo([[0.252, 2.05], [0.268, 2.1], [0.268, 2.56], [0.242, 2.56]], 28), brassDark, 0, 0, 0, scope);   // dew cap
+        solid(latheGeo([[0.055, -2.42], [0.068, -2.36], [0.082, -2.18], [0.135, -1.92]], 18), brassDark, 0, 0, 0, scope);   // eyepiece drawtube
+        solid(new T.CylinderGeometry(0.052, 0.058, 1.15, 14), brass, 0.3, -1.0, 0, scope);   // finder tube
+        [-1.35, -0.65].forEach((fy) => { const br = solid(new T.TorusGeometry(0.064, 0.014, 6, 16), brassDark, 0.3, fy, 0, scope); br.rotation.x = Math.PI / 2; });
+        [-0.9, 0.2, 1.3].forEach((y) => { const b = solid(new T.TorusGeometry(0.245, 0.028, 8, 28), brassDark, 0, y, 0, scope); b.rotation.x = Math.PI / 2; });
+        const fork = solid(new T.BoxGeometry(0.74, 0.16, 0.22), iron, 0, 2.48, 0, pier); fork.rotation.y = -SCOPE_B * RAD;
+        const decCircle = solid(new T.CylinderGeometry(0.28, 0.28, 0.04, 24), brass, 0.39, 2.48, 0, pier); decCircle.rotation.z = Math.PI / 2; decCircle.rotation.y = -SCOPE_B * RAD;
+        const cw = solid(latheGeo([[0.02, -0.18], [0.2, -0.1], [0.22, 0], [0.18, 0.12], [0.02, 0.18]], 18), iron, 0, 2.1, 0.5, pier); cw.scale.y = 1.2;
+        // broken object glass glints on the stone floor
+        const shardMat = new T.MeshPhysicalMaterial({ color: 0xaad0ff, roughness: 0.06, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.7, side: T.DoubleSide });
+        for (let i = 0; i < 9; i++) { const a = rnd() * TAU, rr = PR + 0.15 + rnd() * 0.7, s = new T.Mesh(new T.CircleGeometry(0.05 + rnd() * 0.07, 3), shardMat); s.position.set(pier.position.x + Math.sin(a) * rr, 0.014, pier.position.z + Math.cos(a) * rr); s.rotation.set(-Math.PI / 2, 0, rnd() * 6); scene.add(s); }
 
         // ---- The three braziers of the Ashes: iron, low, their embers nearly out, and a column of smoke over each ----
         const braziers = BLOCKS.filter((b) => /brazier/.test(b[0])).map((b, i) => {
           let g = null;
-          try { g = SC.props.brazier(paint, { height: 0.62, intensity: 0.9, range: 6.5 }); } catch (e) { g = new T.Group(); }
+          try { g = SC.props.brazier(paint, { height: 0.62, intensity: 0.95, range: 6.8 }); } catch (e) { g = new T.Group(); }
           g.scale.setScalar(1.15);
           g.position.set(wx(b[1][0]), 0, wz(b[1][1])); g.rotation.y = i * 2.1;
           g.traverse((o) => {
             if (o.isMesh && o.geometry && o.geometry.type !== 'CircleGeometry') { o.material = iron; o.castShadow = true; }
-            else if (o.isMesh) o.material.color.setHex(0xb8360e);                       // the coals, nearly out
+            else if (o.isMesh) o.material.color.setHex(0xb8360e);
             else if (o.isSprite) { o.material.color.setHex(0xff5a1c); o.material.opacity *= 0.5; }
             else if (o.isPointLight) o.color.setHex(0xff6a30);
           });
           scene.add(g);
           return { g, name: b[0], at: [g.position.x, g.position.z], ph: i * 2.3, lit: 0 };
         });
-        // beside the east brazier, on the floor: the two halves of a walnut, set side by side
+        // beside the east brazier: two halves of a walnut
         const nutAt = [wx(D.blocks.brazier_east[0] + 1.05), wz(D.blocks.brazier_east[1] - 0.75)];
-        const nutMat = paint({ color: 0x8a5a2c, emissive: 0x140a04 }, 0xffc080, 0.3);
-        [-0.045, 0.045].forEach((dx) => { const h = solid(new T.SphereGeometry(0.04, 10, 6, 0, TAU, 0, Math.PI / 2), nutMat, nutAt[0] + dx, 0.004, nutAt[1], scene, true); h.scale.y = 0.8; });
+        const nutMat = paint({ map: walnutTex, color: 0x9c6b3a, roughness: 0.62, emissive: 0x140a04 }, 0xffc080, 0.25);
+        [-0.045, 0.045].forEach((dx) => { const h = solid(new T.SphereGeometry(0.04, 12, 8, 0, TAU, 0, Math.PI / 2), nutMat, nutAt[0] + dx, 0.004, nutAt[1], scene, true); h.scale.y = 0.8; });
 
-        // ---- The ladder they threw down: it lies across an overturned chart bench, and stands in the way of the light ----
+        // ---- The ladder, overturned chart bench, and scattered Renaissance star charts ----
         const lad = new T.Group(); lad.position.set(wx(D.blocks.fallen_ladder[0]), 0, wz(D.blocks.fallen_ladder[1])); lad.rotation.y = 0.7; scene.add(lad);
-        const bench = solid(new T.BoxGeometry(0.75, 0.5, 0.42), wood, 0.12, 0.25, 0.05, lad); bench.rotation.z = 0.12;
+        const bench = solid(new T.BoxGeometry(0.75, 0.48, 0.42), wood, 0.12, 0.24, 0.05, lad); bench.rotation.z = 0.12;
+        solid(new T.BoxGeometry(0.79, 0.06, 0.46), cedar, 0.12, 0.49, 0.05, lad).rotation.z = 0.12;
         const lg = new T.Group(); lg.position.set(-0.46, 0.04, 0); lg.rotation.z = -1.05; lad.add(lg);
-        [-0.2, 0.2].forEach((z) => solid(new T.BoxGeometry(0.06, 2.1, 0.05), wood, 0, 1.05, z, lg));
-        for (let i = 0; i < 6; i++) solid(new T.BoxGeometry(0.035, 0.035, 0.42), wood, 0, 0.25 + i * 0.32, 0, lg);
-        for (let i = 0; i < 4; i++) { const pp = solid(new T.PlaneGeometry(0.3, 0.42), new T.MeshBasicMaterial({ color: 0x9a927c, side: T.DoubleSide }), lad.position.x + (rnd() - 0.5) * 1.6, 0.012 + i * 0.002, lad.position.z + (rnd() - 0.5) * 1.6, scene, true); pp.rotation.set(-Math.PI / 2, 0, rnd() * 6); }
+        [-0.2, 0.2].forEach((z) => {
+          solid(new T.BoxGeometry(0.06, 2.1, 0.05), wood, 0, 1.05, z, lg);
+          [0.12, 1.98].forEach((y) => solid(new T.BoxGeometry(0.07, 0.12, 0.06), iron, 0, y, z, lg, true));
+        });
+        for (let i = 0; i < 6; i++) solid(new T.CylinderGeometry(0.02, 0.02, 0.42, 8), wood, 0, 0.25 + i * 0.32, 0, lg).rotation.x = Math.PI / 2;
+        const chartPaperTex = P.canvasTex(128, 160, (g, w, h) => {
+          g.fillStyle = '#d4c8aa'; g.fillRect(0, 0, w, h);
+          g.strokeStyle = 'rgba(42,32,22,0.55)'; g.lineWidth = 1.5; g.strokeRect(8, 8, w - 16, h - 16);
+          g.beginPath(); g.arc(w / 2, h / 2, 34, 0, TAU); g.stroke();
+          g.beginPath(); g.moveTo(22, h * 0.3); g.lineTo(w * 0.65, h * 0.55); g.lineTo(w * 0.45, h * 0.8); g.stroke();
+        });
+        const chartPaperMat = paint({ map: chartPaperTex, color: 0xddd2b8, roughness: 0.88, side: T.DoubleSide });
+        for (let i = 0; i < 4; i++) { const pp = solid(new T.PlaneGeometry(0.32, 0.44), chartPaperMat, lad.position.x + (rnd() - 0.5) * 1.6, 0.014 + i * 0.002, lad.position.z + (rnd() - 0.5) * 1.6, scene, true); pp.rotation.set(-Math.PI / 2, 0, rnd() * 6); }
 
-        // ---- The seven mirrors: a tripod of brass, a yoke, and a round glass that turns about its own upright axis ----
+        // ---- The seven mirrors: turned Da Vinci brass tripod, yoke cradle, and gleaming physical mirror glass ----
         const mirrorTex = P.canvasTex(128, 128, (g, w) => {
           const gr = g.createLinearGradient(0, 0, w, w);
-          gr.addColorStop(0, '#5f7396'); gr.addColorStop(0.45, '#c7d6ee'); gr.addColorStop(0.55, '#8799b9'); gr.addColorStop(1, '#3f4d6c');
+          gr.addColorStop(0, '#64799e'); gr.addColorStop(0.45, '#cfe0f8'); gr.addColorStop(0.55, '#8a9ebe'); gr.addColorStop(1, '#445372');
           g.fillStyle = gr; g.fillRect(0, 0, w, w);
-          g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 5; g.beginPath(); g.moveTo(18, 96); g.lineTo(96, 18); g.stroke();
+          g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 5; g.beginPath(); g.moveTo(18, 96); g.lineTo(96, 18); g.stroke();
         });
         const crackTex = P.canvasTex(128, 128, (g, w) => {
           g.fillStyle = '#3a4258'; g.fillRect(0, 0, w, w);
@@ -1149,8 +1275,7 @@
           g.fillStyle = '#080a12'; g.beginPath(); g.moveTo(58, 66); g.lineTo(84, 50); g.lineTo(92, 78); g.closePath(); g.fill();
           g.beginPath(); g.moveTo(58, 66); g.lineTo(34, 88); g.lineTo(52, 100); g.closePath(); g.fill();
         });
-        const MR = 0.44;   // the glass is a little larger than life, to be found by a finger
-        // rime on a glass: the photograph of hoarfrost (assets/peaks/frost_glass.webp), which gives way from the middle out as `melt` goes to 1
+        const MR = 0.44;
         const rimeTex = P.canvasTex(64, 64, (g, w) => { g.fillStyle = '#7f95bd'; g.fillRect(0, 0, w, w); for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(235,244,255,' + (0.15 + rnd() * 0.5) + ')'; g.fillRect(rnd() * w, rnd() * w, 1 + rnd() * 3, 1); } });
         rimeTex.wrapS = rimeTex.wrapT = T.RepeatWrapping;
         const rimeMats = [];
@@ -1169,74 +1294,123 @@
           return m;
         };
         withFrost((tex) => { const t2 = tex.clone(); t2.wrapS = t2.wrapT = T.RepeatWrapping; t2.needsUpdate = true; rimeMats.forEach((m) => { m.uniforms.map.value = t2; }); });
-        const discGeo = new T.CylinderGeometry(MR, MR, 0.03, 40); discGeo.rotateX(Math.PI / 2);
-        const faceGeo = new T.CircleGeometry(MR - 0.035, 40);
-        const rimGeo = new T.TorusGeometry(MR, 0.032, 8, 40);
-        const legGeo = new T.CylinderGeometry(0.02, 0.028, 1.0, 6);
+        const discGeo = new T.CylinderGeometry(MR, MR, 0.032, 44); discGeo.rotateX(Math.PI / 2);
+        const backMedGeo = new T.CylinderGeometry(MR * 0.42, MR * 0.46, 0.022, 24); backMedGeo.rotateX(Math.PI / 2);
+        const faceGeo = new T.CircleGeometry(MR - 0.035, 44);
+        const rimGeo = new T.TorusGeometry(MR, 0.034, 10, 44);
+        const legGeo = latheGeo([[0.042, -0.5], [0.022, -0.46], [0.02, 0.25], [0.032, 0.46], [0.022, 0.5]], 10);
+        const hubColGeo = latheGeo([[0.068, 0], [0.082, 0.03], [0.048, 0.08], [0.062, 0.13], [0.042, 0.18]], 16);
         const stands = NAMES.map((name) => {
           const g = new T.Group(); g.position.set(wx(M[name][0]), 0, wz(M[name][1])); scene.add(g);
-          for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + 0.5, leg = solid(legGeo, brassDark, Math.sin(a) * 0.19, 0.42, Math.cos(a) * 0.19, g); leg.rotation.set(Math.cos(a) * 0.42, 0, -Math.sin(a) * 0.42); }
-          solid(new T.CylinderGeometry(0.05, 0.06, 0.12, 10), brass, 0, 0.84, 0, g);
-          solid(new T.CylinderGeometry(0.022, 0.022, 0.3, 8), brass, 0, 0.72, 0, g);
-          const dial = solid(new T.CylinderGeometry(0.2, 0.2, 0.018, 28), brass, 0, 0.78, 0, g);   // the divided circle under the yoke
+          for (let i = 0; i < 3; i++) {
+            const a = i * TAU / 3 + 0.5, leg = solid(legGeo, brassDark, Math.sin(a) * 0.19, 0.42, Math.cos(a) * 0.19, g);
+            leg.rotation.set(Math.cos(a) * 0.42, 0, -Math.sin(a) * 0.42);
+            solid(new T.SphereGeometry(0.034, 10, 8), brass, Math.sin(a) * 0.37, 0.022, Math.cos(a) * 0.37, g);
+          }
+          solid(hubColGeo, brass, 0, 0.68, 0, g);
+          solid(new T.TorusGeometry(0.14, 0.014, 6, 20), brassDark, 0, 0.34, 0, g).rotation.x = Math.PI / 2;
+          const dial = solid(new T.CylinderGeometry(0.21, 0.21, 0.022, 32), brass, 0, 0.78, 0, g);
+          solid(new T.TorusGeometry(0.21, 0.012, 6, 32), brassDark, 0, 0.785, 0, g).rotation.x = Math.PI / 2;
           const head = new T.Group(); head.position.y = HM; g.add(head);
-          const yoke = solid(new T.TorusGeometry(MR + 0.07, 0.02, 6, 24, Math.PI), brassDark, 0, 0, 0, head); yoke.rotation.z = Math.PI;
-          solid(new T.CylinderGeometry(0.02, 0.02, 0.4, 6), brassDark, 0, -MR - 0.23, 0, head);
+          const yoke = solid(new T.TorusGeometry(MR + 0.075, 0.022, 8, 28, Math.PI), brassDark, 0, 0, 0, head); yoke.rotation.z = Math.PI;
+          [-1, 1].forEach((s) => solid(new T.CylinderGeometry(0.034, 0.034, 0.065, 12), brass, s * (MR + 0.075), 0, 0, head).rotation.z = Math.PI / 2);
+          solid(new T.CylinderGeometry(0.024, 0.03, 0.4, 10), brassDark, 0, -MR - 0.23, 0, head);
           solid(discGeo, brassDark, 0, 0, 0.018, head);
+          solid(backMedGeo, brass, 0, 0, 0.036, head);
           solid(rimGeo, brass, 0, 0, 0, head);
-          const glass = new T.Mesh(faceGeo, new T.MeshBasicMaterial({ map: name === D.cracked ? crackTex : mirrorTex, color: name === D.cracked ? 0x8a94aa : 0x9fb0cc, toneMapped: false }));
-          glass.rotation.y = Math.PI; glass.position.z = -0.005; head.add(glass);                // the glass looks north when its bearing is 0
+          const glass = new T.Mesh(faceGeo, new T.MeshPhysicalMaterial({ map: name === D.cracked ? crackTex : mirrorTex, color: name === D.cracked ? 0x8a94aa : 0x9fb0cc, metalness: 0.42, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.06, emissive: name === D.cracked ? 0x101420 : 0x222c42, envMapIntensity: 1.5 }));
+          glass.rotation.y = Math.PI; glass.position.z = -0.005; head.add(glass);
           const rime = new T.Mesh(faceGeo, rimeMat()); rime.rotation.y = Math.PI; rime.position.z = -0.012; rime.renderOrder = 3; head.add(rime);
-          const rimeBack = new T.Mesh(faceGeo, rime.material); rimeBack.position.z = 0.036; rimeBack.scale.setScalar(MR / (MR - 0.035)); rimeBack.renderOrder = 3; head.add(rimeBack);   // and on its brass back, turned to the room
-          const pointer = solid(new T.BoxGeometry(0.03, 0.012, 0.19), lugMat, 0, 0.79 - HM, -0.1, head, true);   // rides the divided circle, on the side the glass looks
+          const rimeBack = new T.Mesh(faceGeo, rime.material); rimeBack.position.z = 0.036; rimeBack.scale.setScalar(MR / (MR - 0.035)); rimeBack.renderOrder = 3; head.add(rimeBack);
+          const pointer = solid(new T.BoxGeometry(0.03, 0.012, 0.19), lugMat, 0, 0.79 - HM, -0.1, head, true);
           const halo = glow(0xcfe2ff, 0); halo.scale.set(1.9, 1.9, 1); halo.position.z = -0.05; head.add(halo);
           const ringM = new T.Mesh(new T.RingGeometry(0.56, 0.62, 48), new T.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, side: T.DoubleSide }));
           ringM.rotation.x = -Math.PI / 2; ringM.position.y = 0.03; g.add(ringM);
           return { name, g, head, glass, halo, hold: ringM, dial, pointer, rime, k: 0, litK: 0, nearK: 0 };
         });
 
-        // ---- The chart shelf: a press of cedar and iron let into the south-east wall. Its door carries a short brass tube with
-        // a burning-glass at its mouth, and the tube was set to look at Mirror V and at nothing else ----
+        // ---- The chart shelf: carved stone arch, panelled cedar press, forged riveted hinges, biconvex lens & real lapis smudge ----
         const shelf = new T.Group();
         const SB = bearing(SHELF_N[0], SHELF_N[1]);
-        shelf.position.set(wx(D.shelf[0]), 0, wz(D.shelf[1])); shelf.rotation.y = -SB * RAD;   // its -z looks along the tube, toward Mirror V
+        shelf.position.set(wx(D.shelf[0]), 0, wz(D.shelf[1])); shelf.rotation.y = -SB * RAD;
         scene.add(shelf);
         const TUBE = 0.42, DEPTH = 0.75;
         const pierTex = stoneTex.clone(); pierTex.needsUpdate = true; rep(pierTex, 0.5, 1.1);
-        const pierMat = paint({ color: 0xffffff, map: pierTex }), PZ = TUBE + DEPTH / 2 + 0.2, PD = DEPTH + 0.3;   // the piece of wall it is let into, built round the press
+        const pierBump = masonryKit.bump.clone(); pierBump.needsUpdate = true; rep(pierBump, 0.5, 1.1);
+        const pierMat = paint({ color: 0xffffff, map: pierTex, bumpMap: pierBump, bumpScale: 0.9, roughness: 0.84 }), PZ = TUBE + DEPTH / 2 + 0.2, PD = DEPTH + 0.3;
         [-1.1, 1.1].forEach((x) => solid(new T.BoxGeometry(1.0, WH, PD), pierMat, x, WH / 2, PZ, shelf));
         solid(new T.BoxGeometry(1.2, WH - 2.05, PD), pierMat, 0, (WH + 2.05) / 2, PZ, shelf);
         solid(new T.BoxGeometry(1.2, 0.35, PD), pierMat, 0, 0.175, PZ, shelf);
         solid(new T.BoxGeometry(1.2, 1.7, 0.3), pierMat, 0, 1.2, TUBE + DEPTH + 0.2, shelf, true);
-        // the press looks at Mirror V, not at the middle of the room: on its south side the wall comes forward past it, as the cheek of an alcove
         solid(new T.BoxGeometry(0.7, WH, 2.3), pierMat, -1.45, WH / 2, -0.35, shelf);
-        
-        solid(new T.BoxGeometry(1.2, 1.7, 0.06), paint({ color: 0x2a1a10 }), 0, 1.2, TUBE + DEPTH - 0.03, shelf, true);   // the back of the press
+        // carved stone architrave jambs & lintel framing the press recess
+        [-0.64, 0.64].forEach((x) => solid(new T.BoxGeometry(0.14, 1.82, 0.16), stonePale, x, 1.2, TUBE + 0.08, shelf));
+        solid(new T.BoxGeometry(1.48, 0.16, 0.2), stonePale, 0, 2.11, TUBE + 0.06, shelf);
+        solid(new T.BoxGeometry(1.48, 0.12, 0.2), stoneDark, 0, 0.32, TUBE + 0.06, shelf);
+
+        solid(new T.BoxGeometry(1.2, 1.7, 0.06), paint({ map: cedarTex, color: 0x422616, roughness: 0.72 }), 0, 1.2, TUBE + DEPTH - 0.03, shelf, true);
         [-0.56, 0.56].forEach((x) => solid(new T.BoxGeometry(0.08, 1.7, DEPTH), cedar, x, 1.2, TUBE + DEPTH / 2, shelf));
         [0.39, 2.01].forEach((y) => solid(new T.BoxGeometry(1.2, 0.08, DEPTH), cedar, 0, y, TUBE + DEPTH / 2, shelf));
         [0.8, 1.25, 1.7].forEach((y) => solid(new T.BoxGeometry(1.04, 0.03, DEPTH - 0.1), cedar, 0, y, TUBE + DEPTH / 2, shelf, true));
-        // rolled charts on the shelves, and on the middle one the case
-        const rollMat = paint({ color: 0xb8ab8a, emissive: 0x100c06 });
-        [[-0.3, 0.86], [-0.14, 0.86], [0.26, 0.86], [-0.34, 1.76], [0.1, 1.76], [0.3, 1.76]].forEach(([x, y]) => { const r = solid(new T.CylinderGeometry(0.045, 0.045, 0.5, 10), rollMat, x, y, TUBE + DEPTH / 2, shelf, true); r.rotation.x = Math.PI / 2; });
+        // rolled charts on the shelves + chartCase in pewter/brass/leather
+        const rollMat = paint({ map: chartPaperTex, color: 0xc2b290, roughness: 0.85, emissive: 0x0c0804 });
+        [[-0.3, 0.86], [-0.14, 0.86], [0.26, 0.86], [-0.34, 1.76], [0.1, 1.76], [0.3, 1.76]].forEach(([x, y]) => {
+          const r = solid(new T.CylinderGeometry(0.045, 0.045, 0.5, 12), rollMat, x, y, TUBE + DEPTH / 2, shelf, true); r.rotation.x = Math.PI / 2;
+          solid(new T.CylinderGeometry(0.047, 0.047, 0.025, 12), brassDark, x, y, TUBE + DEPTH / 2, shelf, true).rotation.x = Math.PI / 2;
+        });
         const chartCase = new T.Group(); chartCase.position.set(0.02, 1.35, TUBE + 0.34); chartCase.rotation.z = Math.PI / 2 - 0.12; shelf.add(chartCase);
-        solid(new T.CylinderGeometry(0.075, 0.075, 0.66, 18), tin, 0, 0, 0, chartCase, true);
-        [-0.33, 0.33].forEach((y) => solid(new T.CylinderGeometry(0.082, 0.082, 0.07, 18), brass, 0, y, 0, chartCase, true));
-        solid(new T.BoxGeometry(0.03, 0.5, 0.012), paint({ color: 0x3a2416 }), 0, 0, 0.078, chartCase, true);   // its strap
-        solid(new T.CylinderGeometry(0.0765, 0.0765, 0.3, 18, 1, true, 2.4, 1.5), new T.MeshBasicMaterial({ color: 0x120e0c }), 0, -0.1, 0, chartCase, true);   // the scorch along one side
+        solid(new T.CylinderGeometry(0.075, 0.075, 0.66, 20), tin, 0, 0, 0, chartCase, true);
+        [-0.33, 0.33].forEach((y) => solid(new T.CylinderGeometry(0.082, 0.082, 0.07, 20), brass, 0, y, 0, chartCase, true));
+        [-0.14, 0.14].forEach((y) => solid(new T.TorusGeometry(0.077, 0.008, 6, 20), brassDark, 0, y, 0, chartCase, true).rotation.x = Math.PI / 2);
+        solid(new T.BoxGeometry(0.03, 0.5, 0.012), paint({ map: leatherTex, color: 0x623c24, roughness: 0.65 }), 0, 0, 0.078, chartCase, true);
+        solid(new T.CylinderGeometry(0.0765, 0.0765, 0.3, 18, 1, true, 2.4, 1.5), new T.MeshStandardMaterial({ color: 0x16100e, roughness: 0.94 }), 0, -0.1, 0, chartCase, true);
         const caseGlow = glow(0xffe6b0, 0); caseGlow.scale.set(0.9, 0.7, 1); caseGlow.position.set(0, 1.35, TUBE + 0.2); shelf.add(caseGlow);
         const caseLight = new T.PointLight(0xffd9a0, 0, 7, 1.5); caseLight.position.set(0, 1.5, -0.5); shelf.add(caseLight);
-        const hinge = new T.Group(); hinge.position.set(-0.52, 0, TUBE); shelf.add(hinge);   // hung on the side of the south wall, so it opens away from the room
+
+        const hinge = new T.Group(); hinge.position.set(-0.52, 0, TUBE); shelf.add(hinge);
         solid(new T.BoxGeometry(1.04, 1.46, 0.07), cedar, 0.52, 1.2, -0.035, hinge);
-        [0.68, 1.2, 1.72].forEach((y) => solid(new T.BoxGeometry(1.04, 0.07, 0.085), iron, 0.52, y, -0.035, hinge, true));
-        solid(new T.CylinderGeometry(0.2, 0.2, 0.03, 24), brass, 0.52, HM, -0.08, hinge, true).rotation.x = Math.PI / 2;   // the lock plate
-        const tube = solid(new T.CylinderGeometry(0.085, 0.1, TUBE - 0.06, 20), brass, 0.52, HM, -TUBE / 2 - 0.04, hinge); tube.rotation.x = Math.PI / 2;
-        solid(new T.TorusGeometry(0.095, 0.018, 8, 24), brass, 0.52, HM, -TUBE, hinge, true);
-        const lens = new T.Mesh(new T.CircleGeometry(0.08, 24), new T.MeshBasicMaterial({ color: 0x4a6490, toneMapped: false }));
-        lens.position.set(0.52, HM, -TUBE - 0.004); lens.rotation.y = Math.PI; hinge.add(lens);
+        // carved panelled door rails & sunken stiles on cedar press
+        [0.54, 1.86].forEach((y) => solid(new T.BoxGeometry(0.98, 0.1, 0.024), wood, 0.52, y, -0.072, hinge, true));
+        [0.12, 0.92].forEach((x) => solid(new T.BoxGeometry(0.1, 1.38, 0.024), wood, x, 1.2, -0.072, hinge, true));
+        // forged riveted iron strap hinges
+        [0.68, 1.2, 1.72].forEach((y) => {
+          solid(new T.BoxGeometry(0.96, 0.068, 0.088), iron, 0.48, y, -0.036, hinge, true);
+          for (let q = 0; q < 4; q++) solid(new T.SphereGeometry(0.012, 6, 5), brassDark, 0.14 + q * 0.24, y, -0.082, hinge, true);
+        });
+        solid(new T.CylinderGeometry(0.2, 0.2, 0.032, 28), brass, 0.52, HM, -0.082, hinge, true).rotation.x = Math.PI / 2;
+        solid(new T.TorusGeometry(0.205, 0.016, 8, 28), brassDark, 0.52, HM, -0.095, hinge, true);
+        // turned Da Vinci stepped optical barrel & biconvex crystal burning-glass lens
+        const tube = solid(latheGeo([[0.12, 0], [0.115, 0.08], [0.092, 0.12], [0.09, TUBE - 0.12], [0.105, TUBE - 0.04], [0.098, TUBE - 0.01]], 24), brass, 0.52, HM, -0.04, hinge); tube.rotation.x = -Math.PI / 2;
+        solid(new T.TorusGeometry(0.104, 0.02, 10, 28), brass, 0.52, HM, -TUBE, hinge, true);
+        solid(new T.TorusGeometry(0.095, 0.014, 8, 24), brassDark, 0.52, HM, -TUBE * 0.55, hinge, true);
+        const lensGeo = new T.SphereGeometry(0.084, 24, 18); lensGeo.scale(1, 1, 0.24);
+        const lens = new T.Mesh(lensGeo, new T.MeshPhysicalMaterial({ color: 0x4a6490, roughness: 0.06, metalness: 0.08, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.78, envMapIntensity: 1.8 }));
+        lens.position.set(0.52, HM, -TUBE - 0.008); hinge.add(lens);
         const lensGlow = glow(0xfff0c8, 0); lensGlow.scale.set(0.9, 0.9, 1); lensGlow.position.set(0.52, HM, -TUBE - 0.03); hinge.add(lensGlow);
-        // on the edge of the press, at the height of a hand: a thumbprint in lapis lazuli
-        const lapis = new T.Mesh(new T.CircleGeometry(0.028, 12), new T.MeshBasicMaterial({ color: 0x2a4ad8, toneMapped: false }));
-        lapis.position.set(0.56, 1.42, TUBE - 0.003); lapis.rotation.y = Math.PI; lapis.scale.set(1, 1.3, 1); shelf.add(lapis);
+
+        // Realistic crushed ultramarine mineral lapis lazuli thumbprint smudge on the edge of the press
+        const lapisTex = P.canvasTex(128, 128, (g, w) => {
+          g.clearRect(0, 0, w, w);
+          const cx = w / 2, cy = w / 2;
+          const base = g.createRadialGradient(cx, cy, 4, cx + 2, cy - 2, 52);
+          base.addColorStop(0, 'rgba(30,64,146,0.92)'); base.addColorStop(0.55, 'rgba(42,84,176,0.72)'); base.addColorStop(0.85, 'rgba(20,42,102,0.28)'); base.addColorStop(1, 'rgba(14,28,68,0)');
+          g.fillStyle = base;
+          g.beginPath(); g.ellipse(cx, cy, 42, 54, -0.18, 0, TAU); g.fill();
+          // concentric organic fingerprint whorl ridges
+          g.strokeStyle = 'rgba(18,38,94,0.68)'; g.lineWidth = 2.0;
+          for (let r = 8; r <= 40; r += 5.5) {
+            g.beginPath(); g.ellipse(cx - 2, cy + 2, r * 0.78, r, -0.18, 0.2, TAU - 0.4); g.stroke();
+          }
+          g.strokeStyle = 'rgba(116,154,232,0.34)'; g.lineWidth = 1.4;
+          for (let r = 10; r <= 38; r += 5.5) {
+            g.beginPath(); g.ellipse(cx + 1, cy - 1, r * 0.76, r * 0.96, -0.18, 0.6, TAU - 0.9); g.stroke();
+          }
+          // microscopic mineral pyrite specks inside the lapis powder
+          g.fillStyle = 'rgba(232,202,126,0.75)';
+          for (let i = 0; i < 18; i++) { const a = rnd() * TAU, rr = rnd() * 34; g.fillRect(cx + Math.cos(a) * rr * 0.75, cy + Math.sin(a) * rr, 1.5, 1.5); }
+        });
+        const lapis = new T.Mesh(new T.PlaneGeometry(0.068, 0.088), new T.MeshStandardMaterial({ map: lapisTex, transparent: true, opacity: 1, roughness: 0.92, metalness: 0.04, alphaTest: 0.04, depthWrite: false }));
+        lapis.position.set(0.56, 1.42, TUBE - 0.004); lapis.rotation.y = Math.PI; shelf.add(lapis);
         const shelfPoint = (x, y, z) => new T.Vector3(x, y, z).applyMatrix4(shelf.matrixWorld);
 
         // ---- The light itself: the thread from the slit, a bright core and a soft sleeve for each leg of its way, motes of dust
@@ -1294,10 +1468,12 @@
           scene.add(aurelia);
         } catch (e) { aurelia = null; }
 
+        if (SC.env) SC.env(renderer, scene, { mode: 'alpine' });
         let fx = null;
         try {
           if (window.EclipseFX) {
             fx = window.EclipseFX.kit(renderer, scene, HMn, {
+              env: { mode: 'alpine' },
               look: { bloom: 0.95, threshold: 0.72, knee: 0.22, vignette: 0.5, grain: 0.04, ca: 0.08, sat: 1.0, contrast: 1.05, gain: [0.97, 1.0, 1.06], shade: 0.32, shadeColor: [0.26, 0.32, 0.56] },
               sandColor: 0x8a8e9c, printsOn: false, scale: 1, wind: [0.02, 0, 0.01], ambient: null, sparkColor: 0xd4e6ff, stepDust: false
             });
@@ -1473,6 +1649,7 @@
         const end = (e) => { const g = view.grab; if (!g || g.id !== e.pointerId) return; dropGrab(); };
         c.addEventListener('pointerup', end);
         c.addEventListener('pointercancel', end);
+        window.addEventListener('blur', () => { if (view.grab) dropGrab(); });   // the window lost mid-drag (Cmd-Tab): no pointerup will come
         c.addEventListener('pointerleave', () => { if (!view.grab) { view.hover = null; c.classList.remove('is-grab'); } });
         c.addEventListener('wheel', (e) => { if (!W || !slitDone() || (el.howto && el.howto.contains(e.target))) return; e.preventDefault(); W.cam.tDist = clamp(W.cam.tDist * Math.exp(e.deltaY * 0.001), 0.62, 1.12); }, { passive: false });
       }
@@ -1556,12 +1733,13 @@
         const sp = W.shelfPoint(0, HM, 0), gp = stagePoint(sp.x, sp.y, sp.z);
         put(marks.glass, gp);
         marks.glass.classList.toggle('is-edge', gp[0] > gp[2].width - 96);   // near the right edge its name is written to the left of it
+        if (marks.glassName || (marks.glassName = marks.glass.querySelector('b'))) marks.glassName.style.right = gp[0] > gp[2].width - 96 ? Math.max(4, gp[0] + 26 - gp[2].width).toFixed(0) + 'px' : '';   // and never past the edge
         marks.ring.style.strokeDashoffset = String(1 - clamp(heat, 0, 1));
         marks.glass.classList.toggle('is-hot', heat > 0.02 && !isDone());
         marks.glass.classList.toggle('is-done', isDone());
         marks.finds.forEach((f) => {
           const p = f.id === 'walnut' ? stagePoint(W.nutAt[0], 0.06, W.nutAt[1]) : (() => { const q = W.shelfPoint(0.56, 1.42, 0.4); return stagePoint(q.x, q.y, q.z); })();
-          put(f.node, p);
+          put(f.node, [clamp(p[0], 22, p[2].width - 22), clamp(p[1], 22, p[2].height - 22), p[2], p[3]]);   // a narrow phone put the shelf's ✦ half off the stage
         });
         // the ghost hand: until she has done it herself, it shows the motion once on the scene (three times at most in a visit)
         let onG = false;
@@ -1717,6 +1895,13 @@
         const flare = lightOn && !rm ? Math.exp(-view.starT * 1.1) * Math.min(1, view.starT / 0.25) : 0;   // the dome comes home: she flares, and settles
         W.polaris.material.opacity = 0.75 + 0.25 * near; W.polaris.scale.setScalar(11 + 5 * near + 16 * flare + (rm ? 0 : 0.8 * Math.sin(t * 3.1)));
         W.polaris.material.rotation = rm ? 0 : flare * 0.5;
+        // intensify cold alpine wind slightly as the slit opens and mirrors clear frost
+        const cleared = NAMES.filter((n) => frost[n] <= FROST_HOLDS).length / NAMES.length;
+        const windTarget = 0.36 + (lightOn ? 0.14 : 0) + cleared * 0.22;
+        if (Math.abs(windTarget - (W._envWind || 0)) > 0.05) {
+          W._envWind = windTarget;
+          try { if (window.EclipseAmbience && window.EclipseAmbience.setEnv) window.EclipseAmbience.setEnv('amb_alpine_wind', windTarget, 1.0); } catch (err) {}
+        }
         // while the burning-glass heats the room goes dark round the thread; when the shelf opens its lantern light comes back warm
         const dark = done ? 0 : clamp(heat, 0, 1) * 0.6;
         W.hemi.intensity = 0.4 * (1 - dark); W.moon.intensity = 0.5 * (1 - dark);
@@ -1913,6 +2098,7 @@
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         modal.style.display = 'flex';
         modal.classList.remove('closing');
+        if (isDone() && window.EclipseGlyphCard) { try { window.EclipseGlyphCard.grant('A', 's29'); } catch (e) {} }   // (a room won before: the glyph is still hers)
         lockHubScroll(true);
         modal.addEventListener('wheel', stopHubScroll, { passive: false });
         modal.addEventListener('touchmove', stopHubScroll, { passive: false });
@@ -1962,6 +2148,7 @@
       }
       function closeDomeModal() {
         if (modal.style.display === 'none') return;
+        if (isDone() && window.EclipseGlyphCard) { try { window.EclipseGlyphCard.grant('A', 's29'); } catch (e) {} }   // (closed during the last film: the glyph is still hers)
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         if (cine && cine.active) cine.skip();
         closePage();

@@ -288,12 +288,12 @@
         const r = rings[i];
         r.was = true; r.glow = 1; r.t = RINGS[i].want + Math.round((r.t - RINGS[i].want) / 360) * 360; r.v = 0;
         if (isLit(i)) {
-          if (!towerSound('ring_true', { volume: 0.6, rate: i === 1 ? 1 : 0.84 })) { cue('tick', { f: 640, v: 0.1 }); cue('bell', { f: i === 1 ? 587.33 : 440, v: 0.06, len: 2.4 }); }
+          if (!towerSound('ring_true', { volume: 0.6, rate: i === 1 ? 1 : 0.84, pan: i === 1 ? -0.35 : 0.35 })) { cue('tick', { f: 640, v: 0.1 }); cue('bell', { f: i === 1 ? 587.33 : 440, v: 0.06, len: 2.4 }); }
           buzz(18); sceneTrue(i);
           feedback(i === 1 ? 'The middle ring is true.' : 'Light through the three openings: the outer ring is true.', 'ok');
           if (S.phase === 'rings' && !S.lastDone) him.nod = Math.max(him.nod, 0.6);
         } else {
-          if (!towerSound('dial_click', { volume: 0.4, rate: 0.7 })) cue('tick', { f: 900, v: 0.07 });
+          if (!towerSound('dial_click', { volume: 0.4, rate: 0.7, pan: i === 1 ? -0.35 : 0.35 })) cue('tick', { f: 900, v: 0.07 });
           feedback('On its mark, but no light: one disc alone lets nothing through.', '');
         }
         if (noClock() && !S.lastDone && S.phase === 'rings' && !S.discs) { S.afterTrue = 1.9; S.afterRing = i; }
@@ -404,7 +404,7 @@
         him.move = { i, from: r.t, by, t: 0, final: !!final, undid };
         r.by = him.move;
         S.moves++; set(KEYS.moves, String(S.moves));
-        if (!towerSound('ring_nudged', { volume: 0.55 })) cue('ringGrind', { ring: i });
+        if (!towerSound('ring_nudged', { volume: 0.55, pan: i === 1 ? -0.35 : 0.35 })) cue('ringGrind', { ring: i });
         const said = ['He moved it. He is testing you. He has not touched you.', 'Again. Slowly, so that you can see him do it.', 'He does not hurry. Neither should you.', 'His hand again.'];
         if (final) say('Once more, the last free ring. Then he lays his sand-glass down.');
         else if (S.moves <= said.length) say(said[S.moves - 1]);
@@ -671,11 +671,14 @@
         if (get(KEYS.first)) { const r = get(KEYS.first) === 'outer' ? 50 : 38, d = dirOf(322); s += '<circle class="alignment-rw-ring" style="--t:2.2s" cx="' + (c + d[0] * r).toFixed(1) + '" cy="' + (c + d[1] * r).toFixed(1) + '" r="3" fill="#20242c" stroke="#aeb6c6" stroke-width="1.2"/>'; }
         return s + '</svg>';
       }
+      // the two glyphs of the room. Also on closing or reopening a won room: a room closed (or reloaded) during the closing
+      // film never shows its reward, and the Cipher Ledger must not lose O and T for that. grant() is a no-op the second time
+      function grantGlyphs() { if (isDone() && window.EclipseGlyphCard) { try { window.EclipseGlyphCard.grant('O', 's31'); window.EclipseGlyphCard.grant('T', 's31'); } catch (e) {} } }
       function showReward() {
         clearTimeout(rewardTimer);
         if (!reward || !isDone() || modal.style.display === 'none' || (cine && cine.active)) return;
         const moves = num(KEYS.moves), misses = num(KEYS.misses), notes = plumbHints.level() + ringsHints.level() + pinHints.level(), first = get(KEYS.first) || 'middle', heldN = num(KEYS.held);
-        if (window.EclipseGlyphCard) { try { window.EclipseGlyphCard.grant('O', 's31'); window.EclipseGlyphCard.grant('T', 's31'); } catch (e) {} }
+        grantGlyphs();
         reward.show({
           kicker: 'Station 31 · The Alignment', title: 'Three Lines, One Point',
           sub: 'Three rings true at one moment, against a hand that kept moving them.',
@@ -827,10 +830,32 @@
         const starGeo = new T.BufferGeometry(); starGeo.setAttribute('position', new T.BufferAttribute(sp, 3)); starGeo.setAttribute('color', new T.BufferAttribute(scol, 3));
         const stars = new T.Points(starGeo, new T.PointsMaterial({ map: glowTex, size: low ? 2.4 : 3, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false }));
         stars.frustumCulled = false; stars.renderOrder = -90; scene.add(stars);
-        // peaks: rings of jagged rock, snow on their heads, paler with distance
+        // peaks: faceted alpine massifs with moonlight on snow crests + close gorge walls
+        const alpineKit = SC.tex.alpineRock(31);
+        const snowPbr = SC.tex.snow(31);
+        const masonryPbr = SC.tex.masonry(51, 4, 10);
+        const ashlarPbr = SC.tex.masonry(31, 4, 6);
+        const brassKit = SC.tex.metal('brass', 31);
+        const bronzeKit = SC.tex.metal('bronze', 31);
+        const ironKit = SC.tex.metal('iron', 31);
+        const silverKit = SC.tex.metal('silver', 31);
+        const copperKit = SC.tex.patinatedCopper(31);
+        const cloakTex = SC.tex.cloth(0x0b0d15, 0x06080e, 4, 31);
+        const gloveTex = SC.tex.leather(0x181a22, 31);
+        const rep = (t, rx, ry) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return t; };
+
+        if (SC.ridges) {
+          SC.ridges(scene, {
+            night: true, horizon: NIGHT,
+            rings: [
+              { R: 74, h: 32, seed: 19, col: SC.util.hex(0x283662), haze: 0.26 },
+              { R: 110, h: 46, seed: 7, col: SC.util.hex(0x1a264a), haze: 0.56 }
+            ]
+          });
+        }
         function peaks(R, base, lo, hi, seed, rock, snow, haze) {
-          const N = 120, r = rngOf(seed), pos = [], col = [], idx = [], hs = [];
-          for (let i = 0; i < N; i++) hs.push(lo + (hi - lo) * Math.pow(r(), 1.6));
+          const N = 140, r = rngOf(seed), pos = [], col = [], idx = [], hs = [];
+          for (let i = 0; i < N; i++) hs.push(lo + (hi - lo) * Math.pow(r(), 1.55));
           const hz = new T.Color(NIGHT), cr = new T.Color(rock).lerp(hz, haze), cs = new T.Color(snow).lerp(hz, haze * 0.7), cb = new T.Color(0x04060e).lerp(hz, haze);
           for (let i = 0; i <= N; i++) {
             const a = i / N * TAU, k = i % N, h = (hs[k] + 0.5 * hs[(k + 1) % N] + 0.5 * hs[(k + N - 1) % N]) / 2, x = Math.cos(a) * R, z = Math.sin(a) * R;
@@ -841,9 +866,7 @@
           const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
           const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false })); m.frustumCulled = false; scene.add(m); return m;
         }
-        peaks(100, -30, 26, 62, 7, 0x0c1226, 0x34447a, 0.45);
-        peaks(66, -34, 22, 50, 19, 0x090e1e, 0x42548c, 0.2);
-        peaks(42, -60, 40, 57, 3, 0x060912, 0x30406e, 0.06);   // the walls of the gorge, close and below
+        peaks(42, -60, 40, 57, 3, 0x080c18, 0x364878, 0.06);   // the walls of the gorge, close and below
 
         // ---- Light: the moon as key (soft shadows on the snow), a blue wash, the lantern at his feet, Hermes's lamp on her side ----
         let L = null;
@@ -866,7 +889,7 @@
           const gd = dirOf(GORGE); track(gd[0] * 5.3, gd[1] * 5.3, HIM[0] + 0.1, HIM[1] - 0.2, 16, 0.04);
           const dk = g.createRadialGradient(c, c, 0.4 * u, c, c, 1.5 * u); dk.addColorStop(0, 'rgba(60,74,116,0.4)'); dk.addColorStop(1, 'rgba(60,74,116,0)'); g.fillStyle = dk; g.fillRect(0, 0, w, w);
         });
-        const floor = new T.Mesh(flat(new T.CircleGeometry(TR, 72)), paint({ map: snowTex, color: 0xe2e9ff }, 0x90a8ff, 0.06)); floor.receiveShadow = true; scene.add(floor);
+        const floor = new T.Mesh(flat(new T.CircleGeometry(TR, 72)), paint({ map: snowTex, bumpMap: rep(snowPbr.clone(), 5, 5), bumpScale: 0.42, roughness: 0.64, color: 0xe2e9ff }, 0x90a8ff, 0.06)); floor.receiveShadow = true; scene.add(floor);
         const stoneTex = P.canvasTex(512, 256, (g, w, h) => {
           const r = rngOf(3420), rows = 4, per = 10, bh = h / rows, bw = w / per;
           g.fillStyle = '#1c2030'; g.fillRect(0, 0, w, h);
@@ -874,42 +897,59 @@
           for (let i = 0; i < 1800; i++) { g.fillStyle = (r() < 0.5 ? 'rgba(0,0,0,' : 'rgba(210,222,255,') + (0.03 + r() * 0.07) + ')'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 2); }
           const sn = g.createLinearGradient(0, 0, 0, h * 0.3); sn.addColorStop(0, 'rgba(226,234,255,0.85)'); sn.addColorStop(1, 'rgba(226,234,255,0)'); g.fillStyle = sn; g.fillRect(0, 0, w, h * 0.3);
         }, [6, 1]);
-        const stone = paint({ map: stoneTex, color: 0xa6aec8, side: T.DoubleSide }, 0x7088d0, 0.08);
-        const stonePlain = paint({ color: 0x4a5270 }, 0x7088d0, 0.1);
-        const snowMat = paint({ color: 0xdfe7ff }, 0xa8c0ff, 0.12);
+        const stoneBump = rep(masonryPbr.bump.clone(), 6, 1);
+        const stone = paint({ map: stoneTex, bumpMap: stoneBump, bumpScale: 0.9, roughness: 0.84, color: 0xa6aec8, side: T.DoubleSide }, 0x7088d0, 0.08);
+        const stonePlain = paint({ map: rep(alpineKit.clone(), 2, 2), color: 0x566080, roughness: 0.86 }, 0x7892dc, 0.12);
+        const snowMat = paint({ map: rep(snowPbr.clone(), 4, 4), color: 0xe2ebff, roughness: 0.58 }, 0xa8c0ff, 0.14);
         const cylStart = (360 - GAP[0]) * DEG, cylLen = (360 - (GAP[1] - GAP[0])) * DEG, ringStart = (270 - GAP[0]) * DEG;
         const WALL = 0.5;
         [TR - 0.16, TR + 0.2].forEach((rad) => { const m = solid(new T.CylinderGeometry(rad, rad, WALL, 72, 1, true, cylStart, cylLen), stone, 0, WALL / 2, 0); m.castShadow = true; m.receiveShadow = true; });
         solid(flat(new T.RingGeometry(TR - 0.2, TR + 0.24, 72, 1, ringStart, cylLen)), snowMat, 0, WALL + 0.04, 0);
         solid(new T.CylinderGeometry(TR + 0.24, TR + 0.24, 0.1, 72, 1, true, cylStart, cylLen), snowMat, 0, WALL - 0.01, 0);
         solid(new T.CylinderGeometry(TR - 0.2, TR - 0.2, 0.1, 72, 1, true, cylStart, cylLen), paint({ color: 0xdfe7ff, side: T.BackSide }), 0, WALL - 0.01, 0);
-        // the iron rail above the wall (the one Aurelia's hand goes to)
-        const railIron = paint({ color: 0x161a26 }, 0x90a8ff, 0.3), railPts = [];
-        for (let b = GAP[1] + 1; b <= GAP[0] + 359; b += 4) { const d = dirOf(b); railPts.push(new T.Vector3(d[0] * (TR + 0.02), 1.08, d[1] * (TR + 0.02))); if ((b - GAP[1] - 1) % 16 === 0) solid(new T.CylinderGeometry(0.018, 0.018, 0.56, 6), railIron, d[0] * (TR + 0.02), WALL + 0.3, d[1] * (TR + 0.02)); }
-        solid(new T.TubeGeometry(new T.CatmullRomCurve3(railPts), 180, 0.022, 6), railIron, 0, 0, 0);
-        const towerTex = stoneTex.clone(); towerTex.repeat.set(6, 20); towerTex.needsUpdate = true;   // courses of the right height all the way down the pillar
+        // the forged wrought-iron rail above the parapet with turned finials
+        const railIron = paint({ map: ironKit.map, color: 0x262a36, metalness: 0.82, roughness: 0.42 }, 0x90a8ff, 0.28), railPts = [];
+        const railFinial = paint({ map: brassKit.map, color: 0x98783a, metalness: 0.85, roughness: 0.34 }, 0xffe0a0, 0.3);
+        for (let b = GAP[1] + 1; b <= GAP[0] + 359; b += 4) {
+          const d = dirOf(b); railPts.push(new T.Vector3(d[0] * (TR + 0.02), 1.08, d[1] * (TR + 0.02)));
+          if ((b - GAP[1] - 1) % 16 === 0) {
+            solid(new T.CylinderGeometry(0.02, 0.024, 0.56, 8), railIron, d[0] * (TR + 0.02), WALL + 0.3, d[1] * (TR + 0.02));
+            solid(new T.SphereGeometry(0.036, 10, 8), railFinial, d[0] * (TR + 0.02), WALL + 0.62, d[1] * (TR + 0.02));
+          }
+        }
+        solid(new T.TubeGeometry(new T.CatmullRomCurve3(railPts), 180, 0.024, 8), railIron, 0, 0, 0);
+        const towerTex = stoneTex.clone(); towerTex.repeat.set(6, 20); towerTex.needsUpdate = true;
         solid(new T.CylinderGeometry(TR + 0.25, TR + 0.9, 46, 48, 1, true), paint({ color: 0x2a3048, map: towerTex }, 0x7088d0, 0.05), 0, -23.02, 0);
-        // the head of the gorge stair: two posts, an iron hook, steps going down and out
+        // the head of the gorge stair
         GAP.forEach((b, n) => { const d = dirOf(b + (n ? 1.5 : -1.5)); const post = solid(new T.BoxGeometry(0.42, 1.45, 0.42), stonePlain, d[0] * TR, 0.72, d[1] * TR); post.rotation.y = -b * DEG; post.castShadow = true; solid(new T.BoxGeometry(0.5, 0.12, 0.5), snowMat, d[0] * TR, 1.5, d[1] * TR).rotation.y = -b * DEG; });
         const gd = dirOf(GORGE);
         for (let k = 0; k < 7; k++) { const st = solid(new T.BoxGeometry(1.25, 0.2, 0.46), k % 2 ? stonePlain : snowMat, gd[0] * (TR + 0.3 + k * 0.42), -0.12 - k * 0.24, gd[1] * (TR + 0.3 + k * 0.42)); st.rotation.y = Math.atan2(gd[0], gd[1]); }
-        // the stair-head they came up by (north): a low arch of stone with lamplight in it
+        // the stair-head they came up by (north): carved stone arch with physical warm sconce lantern
         const head = new T.Group(); head.position.set(0, 0, 4.75); scene.add(head);
-        [-0.62, 0.62].forEach((x) => { solid(new T.BoxGeometry(0.36, 1.9, 0.6), stonePlain, x, 0.95, 0, head).castShadow = true; });
-        solid(new T.BoxGeometry(1.7, 0.36, 0.7), stonePlain, 0, 2.05, 0, head); solid(new T.BoxGeometry(1.8, 0.14, 0.8), snowMat, 0, 2.3, 0, head);
+        [-0.62, 0.62].forEach((x) => {
+          solid(new T.BoxGeometry(0.36, 1.9, 0.6), stonePlain, x, 0.95, 0, head).castShadow = true;
+          solid(new T.BoxGeometry(0.44, 0.16, 0.68), stonePlain, x, 0.08, 0, head);
+        });
+        solid(new T.BoxGeometry(1.74, 0.38, 0.72), stonePlain, 0, 2.05, 0, head);
+        solid(new T.BoxGeometry(1.84, 0.14, 0.82), snowMat, 0, 2.31, 0, head);
         solid(new T.PlaneGeometry(0.9, 1.85), new T.MeshBasicMaterial({ color: 0x1a0e04 }), 0, 0.93, 0.2, head).rotation.y = Math.PI;
-        const doorGlow = glow(0xffa850, 0.55, true); doorGlow.scale.set(1.6, 2.4, 1); doorGlow.position.set(0, 0.9, -0.1); head.add(doorGlow);
-        const doorLight = new T.PointLight(0xffa850, 0.7, 5, 1.6); doorLight.position.set(0, 1.0, 4.2); scene.add(doorLight);
-        // the brass dome, behind her: dark plates, snow on its crown, the slit shut
+        solid(new T.CylinderGeometry(0.06, 0.08, 0.16, 8), railFinial, 0, 1.66, -0.22, head);
+        const doorGlow = glow(0xffa850, 0.58, true); doorGlow.scale.set(1.6, 2.4, 1); doorGlow.position.set(0, 0.9, -0.1); head.add(doorGlow);
+        const doorLight = new T.PointLight(0xffa850, 0.78, 5.5, 1.6); doorLight.position.set(0, 1.0, 4.2); scene.add(doorLight);
+        // the ribbed patinated copper dome behind her: dark plates, snow on its crown, standing-seam ribs
         const domeTex = P.canvasTex(512, 256, (g, w, h) => {
-          const r = rngOf(88); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#d7e0f6'); gr.addColorStop(0.3, '#8f8a78'); gr.addColorStop(0.45, '#6e5a2e'); gr.addColorStop(1, '#3c2f16'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+          const r = rngOf(88); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#d7e0f6'); gr.addColorStop(0.3, '#8b9e96'); gr.addColorStop(0.48, '#5f8476'); gr.addColorStop(1, '#3c2f16'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
           g.strokeStyle = 'rgba(20,14,6,0.7)'; g.lineWidth = 2; for (let k = 0; k < 16; k++) { g.beginPath(); g.moveTo(k * w / 16, 0); g.lineTo(k * w / 16, h); g.stroke(); } for (let k = 1; k < 5; k++) { g.beginPath(); g.moveTo(0, k * h / 5); g.lineTo(w, k * h / 5); g.stroke(); }
           for (let i = 0; i < 500; i++) { g.fillStyle = (r() < 0.5 ? 'rgba(0,0,0,' : 'rgba(230,236,255,') + (0.04 + r() * 0.08) + ')'; g.fillRect(r() * w, r() * h, 2 + r() * 8, 1 + r() * 3); }
           g.fillStyle = '#05070c'; g.fillRect(w * 0.74, 0, w * 0.035, h * 0.8);
         });
-        const dome = solid(new T.SphereGeometry(6.6, 48, 20, 0, TAU, 0, Math.PI / 2), paint({ map: domeTex, color: 0xd0d4e4 }, 0x90a8ff, 0.2), 0.4, 0.6, 12.6);
-        solid(new T.CylinderGeometry(6.7, 6.9, 5, 48, 1, true), paint({ map: stoneTex, color: 0x808aa8 }, 0x7088d0, 0.06), 0.4, -1.9, 12.6);
-        solid(new T.TorusGeometry(6.65, 0.16, 8, 64), paint({ color: 0x6e5a2e }, 0xffe0a0, 0.2), 0.4, 0.62, 12.6).rotation.x = Math.PI / 2;
+        const dome = solid(new T.SphereGeometry(6.6, 48, 20, 0, TAU, 0, Math.PI / 2), paint({ map: domeTex, bumpMap: copperKit.normal, bumpScale: 0.45, roughness: 0.54, metalness: 0.48, color: 0xd0d4e4 }, 0x90a8ff, 0.2), 0.4, 0.6, 12.6);
+        for (let rb = 0; rb < 10; rb++) {
+          const rib = solid(new T.TorusGeometry(6.64, 0.06, 6, 36, Math.PI), paint({ color: 0x6e5a2e, metalness: 0.82, roughness: 0.36 }), 0.4, 0.6, 12.6);
+          rib.rotation.y = rb * Math.PI / 10;
+        }
+        solid(new T.CylinderGeometry(6.7, 6.9, 5, 48, 1, true), paint({ map: stoneTex, bumpMap: stoneBump, bumpScale: 0.85, roughness: 0.86, color: 0x808aa8 }, 0x7088d0, 0.06), 0.4, -1.9, 12.6);
+        solid(new T.TorusGeometry(6.65, 0.16, 8, 64), paint({ map: brassKit.map, color: 0x8a7038, metalness: 0.8, roughness: 0.34 }, 0xffe0a0, 0.24), 0.4, 0.62, 12.6).rotation.x = Math.PI / 2;
 
         // ---- The Southern Bridge, out over the gorge: dressed stone, two tiers of round arches, five spans. In 1971 the keystone
         // of its central upper arch broke and that arch fell: the two halves reach toward each other over the gap. Snow on it.
@@ -932,7 +972,7 @@
             for (let i = 0; i < 2600; i++) { g.fillStyle = (r() < 0.5 ? 'rgba(0,0,0,' : 'rgba(214,224,255,') + (0.03 + r() * 0.07) + ')'; g.fillRect(r() * w, r() * w, 1 + r() * 3, 1 + r() * 2); }
             for (let row = 0; row < rows; row++) { const sn = g.createLinearGradient(0, row * bh, 0, row * bh + bh * 0.24); sn.addColorStop(0, 'rgba(226,234,255,0.42)'); sn.addColorStop(1, 'rgba(226,234,255,0)'); g.fillStyle = sn; g.fillRect(0, row * bh, w, bh * 0.24); }
           }, [0.5, 0.5]);
-          const ashlar = paint({ map: ashlarTex, color: 0xb8c0da }, 0x7088d0, 0.1);
+          const ashlar = paint({ map: ashlarTex, bumpMap: rep(ashlarPbr.bump.clone(), 0.5, 0.5), bumpScale: 0.85, roughness: 0.84, color: 0xb8c0da }, 0x7088d0, 0.1);
           const B = BRIDGE, L = B.span * B.n, PH = 0.7, AR = B.span / 2 - PH, D = B.deck, M = B.mid, F = B.floor;
           const sUp = D - 0.9 - AR, sLo = M - 1.0 - AR, YB = M + 0.35, CU = 2.5 * B.span;   // springing of the two tiers; the foot of the upper one; the middle of the gap
           const bridge = new T.Group(), A0 = bridgePt(0, 0, 0), BD = dirOf(B.axis);
@@ -1002,32 +1042,31 @@
         }
         const doorHint = glow(0xffc070, 0, true); doorHint.scale.set(3.2, 3.2, 1); { const q = bridgePt(1.6, BRIDGE.floor + 1.2, 0.3); doorHint.position.set(q[0], q[1], q[2]); } scene.add(doorHint);
 
-        // ---- The pedestal ----
+        // ---- The pedestal: carved alpine granite plinth, ashlar drum, bevelled cornice & frosted top ----
         const ped = new T.Group(); scene.add(ped);
-        const pedStone = paint({ map: stoneTex, color: 0xb8c0da }, 0x7088d0, 0.1);
-        solid(new T.CylinderGeometry(0.46, 0.5, 0.86, 28), pedStone, 0, 0.43, 0, ped);
-        solid(new T.CylinderGeometry(0.62, 0.66, 0.1, 28), stonePlain, 0, 0.05, 0, ped);
-        solid(new T.CylinderGeometry(0.72, 0.74, 0.07, 28), snowMat, 0, 0.012, 0, ped);
+        const pedStone = paint({ map: stoneTex, bumpMap: rep(masonryPbr.bump.clone(), 2, 1), bumpScale: 0.85, roughness: 0.82, color: 0xb8c0da }, 0x7088d0, 0.12);
+        solid(new T.CylinderGeometry(0.46, 0.52, 0.86, 32), pedStone, 0, 0.43, 0, ped);
+        solid(lathe([[0.74, 0], [0.74, 0.06], [0.64, 0.09], [0.62, 0.15], [0.54, 0.18], [0.5, 0.22]], 32), stonePlain, 0, 0, 0, ped);
+        solid(new T.CylinderGeometry(0.72, 0.74, 0.04, 32), snowMat, 0, 0.012, 0, ped);
         const SLAB = 0.78;
         const slabTex = P.canvasTex(512, 512, (g, w) => {
           const r = rngOf(12); g.fillStyle = '#4a526c'; g.fillRect(0, 0, w, w);
           for (let i = 0; i < 2600; i++) { g.fillStyle = (r() < 0.5 ? 'rgba(0,0,0,' : 'rgba(220,230,255,') + (0.03 + r() * 0.07) + ')'; g.fillRect(r() * w, r() * w, 1 + r() * 4, 1 + r() * 3); }
-          // frost and blown snow in the corners and along the edges; the stone bare where the frame keeps it dry
           for (let i = 0; i < 420; i++) { const a = r() * TAU, d = Math.pow(r(), 0.5), x = w / 2 + Math.cos(a) * w * 0.7 * d, y = w / 2 + Math.sin(a) * w * 0.7 * d, e = Math.max(Math.abs(x - w / 2), Math.abs(y - w / 2)) / (w / 2); if (e < 0.9 - r() * 0.12) continue; const rad = 6 + r() * 18, gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(228,236,255,' + (0.25 + r() * 0.4) + ')'); gr.addColorStop(1, 'rgba(228,236,255,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
           g.strokeStyle = 'rgba(20,24,40,0.6)'; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, w - 16);
         });
         const slab = solid(new T.BoxGeometry(SLAB * 2, 0.14, SLAB * 2), stonePlain, 0, YP - 0.07, 0, ped);
-        solid(flat(new T.PlaneGeometry(SLAB * 2, SLAB * 2)), paint({ map: slabTex, color: 0xa8b0c8 }, 0x7088d0, 0.06), 0, YP + 0.001, 0, ped).receiveShadow = true;
+        solid(new T.BoxGeometry(SLAB * 1.9, 0.08, SLAB * 1.9), stonePlain, 0, YP - 0.16, 0, ped);
+        solid(new T.BoxGeometry(SLAB * 2.04, 0.04, SLAB * 2.04), pedStone, 0, YP - 0.02, 0, ped);
+        solid(flat(new T.PlaneGeometry(SLAB * 2, SLAB * 2)), paint({ map: slabTex, bumpMap: alpineKit, bumpScale: 0.35, roughness: 0.72, color: 0xa8b0c8 }, 0x7088d0, 0.08), 0, YP + 0.001, 0, ped).receiveShadow = true;
         ped.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         void slab;
 
-        // ---- The Astrolabe. A frame cut in degrees (north at her side, east on her left), the mended chart inside it,
-        // three rings above the chart, a hub, the sighting rule across, and a slender crane that holds the plumb line
-        // over the centre. Everything hangs on one group, so that she can lift it ----
+        // ---- The Astrolabe: Da Vinci museum-grade machined antique brass frame, mended vellum chart, 3 numbered rings & crane ----
         const astro = new T.Group(); astro.position.set(0, YP, 0); scene.add(astro);
-        const brass = paint({ color: 0xa8843c, emissive: 0x201404 }, 0xffe0a0, 0.4);
-        const brassDark = paint({ color: 0x5a431c, emissive: 0x0c0702 }, 0xffd890, 0.3);
-        const HY = YR - YP;   // the top of the rings, above the pedestal
+        const brass = paint({ map: rep(brassKit.map.clone(), 2, 2), color: 0xc8a048, metalness: 0.88, roughness: 0.26, emissive: 0x201404 }, 0xffe0a0, 0.3);
+        const brassDark = paint({ map: rep(bronzeKit.map.clone(), 2, 2), color: 0x7c5e2c, metalness: 0.84, roughness: 0.34, emissive: 0x0c0702 }, 0xffd890, 0.24);
+        const HY = YR - YP;
         const onDisc = (g, c, u, b, r) => [c - Math.sin(b * DEG) * r * u, c + Math.cos(b * DEG) * r * u];
         const brassFill = (g, c, r0, r1, seed) => {
           const r = rngOf(seed), gr = g.createRadialGradient(c, c, r0, c, c, r1);
@@ -1051,9 +1090,9 @@
           }
           g.strokeStyle = INKD; g.lineWidth = 3; [0.432, 0.462, 0.498].forEach((r) => { g.beginPath(); g.arc(c, c, r * u, 0, TAU); g.stroke(); });
         });
-        solid(new T.CylinderGeometry(PLATE_R, PLATE_R + 0.006, 0.024, 96), brassDark, 0, 0.012, 0, astro);
-        solid(flat(new T.RingGeometry(0.428, PLATE_R, 128, 1)), paint({ map: scaleTex, color: 0xffffff, emissive: 0x1a1004 }, 0xffe6b0, 0.2), 0, 0.0245, 0, astro);
-        solid(new T.TorusGeometry(PLATE_R, 0.006, 8, 128), brass, 0, 0.024, 0, astro).rotation.x = Math.PI / 2;
+        solid(new T.CylinderGeometry(PLATE_R, PLATE_R + 0.008, 0.024, 96), brassDark, 0, 0.012, 0, astro);
+        solid(flat(new T.RingGeometry(0.428, PLATE_R, 128, 1)), paint({ map: scaleTex, color: 0xffffff, metalness: 0.62, roughness: 0.34, envMapIntensity: 0.72, emissive: 0x1a1004 }, 0xffe6b0, 0.2), 0, 0.0245, 0, astro);
+        solid(new T.TorusGeometry(PLATE_R, 0.007, 8, 128), brass, 0, 0.024, 0, astro).rotation.x = Math.PI / 2;
         // the mended chart of Station 30 under the rings: vellum, the burnt joins, six stars, and her line near the foot
         const chartTex = P.canvasTex(1024, 1024, (g, w) => {
           const c = w / 2, r = rngOf(1970), gr = g.createRadialGradient(c * 0.92, c * 0.9, 20, c, c, c);
@@ -1094,9 +1133,9 @@
         }
         const ringObjs = RINGS.map((d, n) => {
           const g = new T.Group(); g.position.y = HY; astro.add(g);
-          const mat = paint({ map: ringTex(d, n), color: 0xffffff, emissive: 0x000000 }, 0xffe6b0, 0.22);
+          const mat = paint({ map: ringTex(d, n), color: 0xffffff, metalness: 0.62, roughness: 0.34, envMapIntensity: 0.72, emissive: 0x000000 }, 0xffe6b0, 0.22);
           const top = new T.Mesh(flat(new T.RingGeometry(d.r0, d.r1, 128, 1)), mat); g.add(top);
-          const wall = paint({ color: 0x8a6a2c, emissive: 0x140c02, side: T.DoubleSide }, 0xffe0a0, 0.3);
+          const wall = paint({ color: 0x8a6a2c, metalness: 0.84, roughness: 0.32, emissive: 0x140c02, side: T.DoubleSide }, 0xffe0a0, 0.3);
           solid(new T.CylinderGeometry(d.r1, d.r1, 0.03, 128, 1, true), wall, 0, -0.015, 0, g);
           solid(new T.CylinderGeometry(d.r0, d.r0, 0.03, 128, 1, true), wall, 0, -0.015, 0, g);
           [d.r0, d.r1].forEach((r) => { solid(new T.TorusGeometry(r, 0.0028, 6, 128), brass, 0, 0, 0, g).rotation.x = Math.PI / 2; });
@@ -1150,21 +1189,26 @@
         twin.visible = false;
         astro.traverse((o) => { if (o.isMesh && o.geometry.type === 'CylinderGeometry' && !o.material.blending) o.receiveShadow = true; });
 
-        // ---- On the stone beside it: his sand-glass, and (when Aurelia lays it there) the iron pin ----
+        // ---- On the stone beside it: blown-glass sand-glass in turned brass cage, and (when Aurelia lays it there) the iron pin ----
         const GLASS_AT = [-0.58, -0.58], PIN_HOME = [-0.5, 0.5];
         const sand = new T.Group(); sand.position.set(GLASS_AT[0], YP + 0.095, GLASS_AT[1]); scene.add(sand);
-        const glassMat = new T.MeshBasicMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide });
-        [1, -1].forEach((s) => { const cgeo = new T.ConeGeometry(0.034, 0.07, 16, 1, true); const m = new T.Mesh(cgeo, glassMat); m.position.y = s * 0.036; m.rotation.x = s > 0 ? Math.PI : 0; sand.add(m); solid(new T.CylinderGeometry(0.044, 0.044, 0.01, 16), brass, 0, s * 0.078, 0, sand); });
-        for (let k = 0; k < 3; k++) { const a = k * TAU / 3; solid(new T.CylinderGeometry(0.003, 0.003, 0.156, 5), brass, Math.cos(a) * 0.039, 0, Math.sin(a) * 0.039, sand); }
-        const sandMat = new T.MeshBasicMaterial({ color: 0xe8c880 });
-        const sandTop = new T.Mesh(new T.ConeGeometry(0.03, 0.062, 14), sandMat); sandTop.rotation.x = Math.PI; sand.add(sandTop);
-        const sandBot = new T.Mesh(new T.ConeGeometry(0.03, 0.062, 14), sandMat); sand.add(sandBot);
+        const glassMat = new T.MeshPhysicalMaterial({ color: 0xd8e8ff, roughness: 0.07, metalness: 0.06, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.28, depthWrite: false, side: T.DoubleSide, envMapIntensity: 1.8 });
+        solid(lathe([[0.036, -0.072], [0.036, -0.042], [0.022, -0.015], [0.0045, 0], [0.022, 0.015], [0.036, 0.042], [0.036, 0.072]], 28), glassMat, 0, 0, 0, sand);
+        [1, -1].forEach((s) => {
+          solid(new T.CylinderGeometry(0.046, 0.046, 0.01, 20), brass, 0, s * 0.078, 0, sand);
+          solid(new T.TorusGeometry(0.044, 0.004, 6, 20), brassDark, 0, s * 0.074, 0, sand).rotation.x = Math.PI / 2;
+        });
+        const balusterGeo = lathe([[0.005, -0.074], [0.003, -0.05], [0.006, 0], [0.003, 0.05], [0.005, 0.074]], 10);
+        for (let k = 0; k < 3; k++) { const a = k * TAU / 3; solid(balusterGeo, brass, Math.cos(a) * 0.04, 0, Math.sin(a) * 0.04, sand); }
+        const sandMat = new T.MeshStandardMaterial({ color: 0xe8c880, roughness: 0.85, metalness: 0.02 });
+        const sandTop = new T.Mesh(new T.ConeGeometry(0.03, 0.062, 16), sandMat); sandTop.rotation.x = Math.PI; sand.add(sandTop);
+        const sandBot = new T.Mesh(new T.ConeGeometry(0.03, 0.062, 16), sandMat); sand.add(sandBot);
         const sandFall = solid(new T.CylinderGeometry(0.0016, 0.0016, 0.07, 4), sandMat, 0, -0.035, 0, sand);
         sand.traverse((o) => { if (o.isMesh && o.material !== glassMat) o.castShadow = true; });
-        const iron = new T.MeshStandardMaterial({ color: 0x5a6070, metalness: 0.7, roughness: 0.5 });
+        const iron = new T.MeshStandardMaterial({ map: ironKit.map, normalMap: ironKit.normal, roughnessMap: ironKit.rough, color: 0x626878, metalness: 0.84, roughness: 0.4 });
         const pin = new T.Group(); scene.add(pin);
-        const pinShaft = new T.Mesh(new T.CylinderGeometry(0.0042, 0.0024, 0.17, 8), iron); pinShaft.position.y = -0.085; pin.add(pinShaft);
-        const pinHead = new T.Mesh(new T.TorusGeometry(0.014, 0.004, 6, 16), iron); pinHead.position.y = 0.014; pin.add(pinHead);
+        const pinShaft = new T.Mesh(new T.CylinderGeometry(0.0042, 0.0024, 0.17, 10), iron); pinShaft.position.y = -0.085; pin.add(pinShaft);
+        const pinHead = new T.Mesh(new T.TorusGeometry(0.014, 0.004, 8, 18), iron); pinHead.position.y = 0.014; pin.add(pinHead);
         const pinGlow = glow(0xbcd0ff, 0); pinGlow.scale.setScalar(0.13); pin.add(pinGlow);
         pin.traverse((o) => { if (o.isMesh) o.castShadow = true; }); pin.visible = false;
 
@@ -1188,10 +1232,9 @@
         const star = glow(0xfff4d8, 0); star.position.set(0, YR + 0.06, 0); star.renderOrder = 70; scene.add(star);
         const starHalo = glow(0xffc870, 0); starHalo.position.copy(star.position); starHalo.renderOrder = 69; scene.add(starHalo);
 
-        // ---- The man in the mask. Tall, still, a dark cloak, a calm mask of blackened silver. He faces the pedestal.
-        // No face is ever drawn: behind the mask there is only the dark of the hood ----
+        // ---- The man in the mask. Woven cloak, calm mask of blackened silver. No face is ever drawn ----
         const mm = new T.Group(); mm.position.set(HIM[0], 0, HIM[1]); mm.rotation.y = Math.atan2(-HIM[0], -HIM[1]); scene.add(mm);
-        const cloth = paint({ color: 0x0b0d15, side: T.DoubleSide }, 0x7c98e8, 0.1), clothDeep = paint({ color: 0x05060a, side: T.DoubleSide }, 0x7c98e8, 0.06);
+        const cloth = paint({ map: rep(cloakTex.clone(), 3, 3), color: 0x8a92a8, roughness: 0.88, side: T.DoubleSide }, 0x7c98e8, 0.12), clothDeep = paint({ map: rep(cloakTex.clone(), 4, 4), color: 0x52586c, roughness: 0.92, side: T.DoubleSide }, 0x7c98e8, 0.08);
         const fold = (th, t) => ({ r: 1 + 0.055 * Math.sin(th * 9 + t * 2) * (1 - t * 0.7) + 0.025 * Math.sin(th * 4 + 1), y: t < 0.05 ? 0.012 * Math.sin(th * 9) : 0 });
         mm.add(new T.Mesh(SC.foldedLathe([[0.48, 0], [0.46, 0.05], [0.39, 0.45], [0.32, 0.95], [0.28, 1.3], [0.3, 1.5], [0.25, 1.62], [0.12, 1.7]], 48, fold), clothDeep));
         mm.add(new T.Mesh(SC.foldedLathe([[0.11, 1.73], [0.21, 1.71], [0.31, 1.63], [0.36, 1.5], [0.375, 1.34], [0.37, 1.24]], 48, (th, t) => ({ r: 1 + 0.035 * Math.sin(th * 8), y: t > 0.8 ? -0.03 * (0.5 + 0.5 * Math.cos(th * 12)) : 0 })), cloth));
@@ -1200,13 +1243,12 @@
         const hoodRim = new T.Mesh(new T.TorusGeometry(0.158, 0.034, 10, 32), cloth); hoodRim.scale.set(1, 1.2, 1); hoodRim.position.set(0, -0.005, 0.1); headG.add(hoodRim);
         solid(new T.CircleGeometry(0.17, 24), new T.MeshBasicMaterial({ color: 0x010102 }), 0, -0.005, 0.085, headG).scale.y = 1.2;
         solid(new T.CylinderGeometry(0.09, 0.13, 0.16, 16), clothDeep, 0, -0.2, 0, headG);
-        const silver = new T.MeshStandardMaterial({ color: 0x565c68, metalness: 0.82, roughness: 0.36, emissive: 0x090b10 });
+        const silver = new T.MeshStandardMaterial({ map: silverKit.map, normalMap: silverKit.normal, normalScale: new T.Vector2(0.22, 0.22), roughnessMap: silverKit.rough, color: 0x6c7484, metalness: 0.88, roughness: 0.3, emissive: 0x090b10 });
         const dark = new T.MeshBasicMaterial({ color: 0x030406 });
         function buildMask() {
           const g = new T.Group();
           const shell = new T.Mesh(new T.SphereGeometry(1, 40, 28, 0, Math.PI), silver); shell.scale.set(0.112, 0.16, 0.078); g.add(shell);
           const edge = new T.Mesh(new T.TorusGeometry(1, 0.035, 8, 48), silver); edge.scale.set(0.112, 0.16, 0.05); g.add(edge);
-          // closed eyes, a long straight nose, no mouth; small on the brow, the seal of the Ashes: a circle cut by a line
           [-1, 1].forEach((s) => { const lid = new T.Mesh(new T.TorusGeometry(0.026, 0.0046, 6, 16, Math.PI * 0.72), dark); lid.position.set(s * 0.044, 0.034, 0.0712); lid.rotation.set(0.12, s * 0.42, Math.PI * 1.14); g.add(lid); const brow = new T.Mesh(new T.TorusGeometry(0.034, 0.0042, 6, 16, Math.PI * 0.62), silver); brow.position.set(s * 0.044, 0.03, 0.0725); brow.rotation.set(-0.1, s * 0.42, Math.PI * 0.19); g.add(brow); });
           const nose = new T.Mesh(new T.ConeGeometry(0.011, 0.085, 4), silver); nose.position.set(0, -0.008, 0.079); nose.rotation.set(-0.16, Math.PI / 4, 0); g.add(nose);
           const sealR = new T.Mesh(new T.TorusGeometry(0.011, 0.0018, 5, 18), dark); sealR.position.set(0, 0.106, 0.0605); sealR.rotation.x = -0.72; g.add(sealR);
@@ -1215,9 +1257,8 @@
           return g;
         }
         const mask = buildMask(); mask.position.set(0, -0.005, 0.105); headG.add(mask);
-        const maskDown = buildMask(); maskDown.visible = false; scene.add(maskDown);   // the one he leaves on the stone
-        // his arms: a wide sleeve from each shoulder to a gloved hand. The game says where the hands are
-        const leather = new T.MeshStandardMaterial({ color: 0x15161c, roughness: 0.46, metalness: 0.15 });
+        const maskDown = buildMask(); maskDown.visible = false; scene.add(maskDown);
+        const leather = paint({ map: gloveTex, color: 0x323442, roughness: 0.5, metalness: 0.12 });
         function glove(left) {
           const g = new T.Group();
           const palm = new T.Mesh(new T.SphereGeometry(0.046, 16, 12), leather); palm.scale.set(0.95, 0.34, 1.2); palm.position.set(0, 0.012, 0.03); g.add(palm);
@@ -1232,12 +1273,12 @@
         mm.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         // the lantern at his feet: iron, four panes, a small flame that lights his cloak from below
         const lantern = new T.Group(); scene.add(lantern);
-        const ironDark = paint({ color: 0x1a1c24 }, 0xffb060, 0.5);
+        const ironDark = paint({ map: ironKit.map, color: 0x262a34, metalness: 0.82, roughness: 0.42 }, 0xffb060, 0.42);
         solid(new T.CylinderGeometry(0.1, 0.11, 0.03, 8), ironDark, 0, 0.015, 0, lantern);
-        for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + Math.PI / 4; solid(new T.BoxGeometry(0.012, 0.26, 0.012), ironDark, Math.cos(a) * 0.085, 0.16, Math.sin(a) * 0.085, lantern); }
+        for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + Math.PI / 4; solid(new T.BoxGeometry(0.014, 0.26, 0.014), ironDark, Math.cos(a) * 0.085, 0.16, Math.sin(a) * 0.085, lantern); }
         const roof = solid(new T.ConeGeometry(0.13, 0.09, 4), ironDark, 0, 0.335, 0, lantern); roof.rotation.y = Math.PI / 4;
-        solid(new T.TorusGeometry(0.045, 0.006, 6, 14), ironDark, 0, 0.42, 0, lantern);
-        solid(new T.BoxGeometry(0.15, 0.24, 0.15), new T.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.16, depthWrite: false }), 0, 0.16, 0, lantern);
+        solid(new T.TorusGeometry(0.045, 0.006, 6, 14), brass, 0, 0.42, 0, lantern);
+        solid(new T.BoxGeometry(0.15, 0.24, 0.15), new T.MeshPhysicalMaterial({ color: 0xffd088, roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.24, depthWrite: false }), 0, 0.16, 0, lantern);
         const lFlame = glow(0xffd090, 0.95, true); lFlame.scale.set(0.09, 0.14, 1); lFlame.position.y = 0.14; lantern.add(lFlame);
         const lHalo = glow(0xff9a40, 0.3, true); lHalo.scale.set(1.3, 1.3, 1); lHalo.position.y = 0.16; lantern.add(lHalo);
         const lanternLight = new T.PointLight(0xffa858, 1.5, 7, 1.5); lanternLight.position.y = 0.3; lantern.add(lanternLight);
@@ -1272,9 +1313,11 @@
         const snGeo = new T.BufferGeometry(); snGeo.setAttribute('position', new T.BufferAttribute(snPos, 3));
         const snowAir = new T.Points(snGeo, new T.PointsMaterial({ map: glowTex, color: 0xdfe8ff, size: 0.034, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false }));
         snowAir.frustumCulled = false; scene.add(snowAir);
+        if (SC.env) SC.env(renderer, scene, { mode: 'alpine' });
         let fx = null;
         try {
           if (window.EclipseFX) fx = window.EclipseFX.kit(renderer, scene, null, {
+            env: { mode: 'alpine' },
             look: { bloom: 0.85, threshold: 0.78, knee: 0.2, vignette: 0.6, grain: 0.035, ca: 0.06, sat: 1.06, contrast: 1.16, gain: [0.98, 1.0, 1.05], shade: 0.08, shadeColor: [0.2, 0.26, 0.5] },
             printsOn: false, ambient: null, idle: 0.0012, stepDust: false, maxDust: 160, maxSparks: 200, sparkColor: 0xffe2a8, wind: [0.05, 0, 0.02]
           });
@@ -1701,18 +1744,20 @@
         if (S.lastDone && !him.move && allLit()) aligned();
       }
       const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+      // the Astrolabe drawn upward (the 3D frame and the plan without WebGL share it)
+      function stepLift(dt) {
+        S.liftK = clamp(S.liftK + clamp(S.liftAsk - S.liftK, -dt * 0.8, dt * 0.5), 0, 1);
+        // its weight is heard and felt on the way up: a knock at each quarter, each higher than the last
+        if (S.liftK > 0.15) view.lifted = true;
+        const q4 = Math.floor(S.liftK * 4);
+        if (q4 !== view.liftStep) { if (q4 > view.liftStep && q4 < 4) { if (!towerSound('dial_click', { volume: 0.3, rate: 0.55 + 0.16 * q4 })) cue('tick', { f: 380 + 120 * q4, v: 0.06 }); buzz(8 + 5 * q4); } view.liftStep = q4; }
+        if (S.liftK >= 0.985) complete();
+      }
       function drawFrame(now, dt) {
         if (!W) return;
         const t = now / 1000, rm = reduced(), T = W.T, ph = S.phase, done = isDone();
         if (!busy() && ph !== 'memory' && ph !== 'done') stepGame(dt);
-        if (ph === 'lift' && !busy()) {
-          S.liftK = clamp(S.liftK + clamp(S.liftAsk - S.liftK, -dt * 0.8, dt * 0.5), 0, 1);
-          // its weight is heard and felt on the way up: a knock at each quarter, each higher than the last
-          if (S.liftK > 0.15) view.lifted = true;
-          const q4 = Math.floor(S.liftK * 4);
-          if (q4 !== view.liftStep) { if (q4 > view.liftStep && q4 < 4) { if (!towerSound('dial_click', { volume: 0.3, rate: 0.55 + 0.16 * q4 })) cue('tick', { f: 380 + 120 * q4, v: 0.06 }); buzz(8 + 5 * q4); } view.liftStep = q4; }
-          if (S.liftK >= 0.985) complete();
-        }
+        if (ph === 'lift' && !busy()) stepLift(dt);
         stepFilm(dt);
         placeCamera(dt);
         const kf = (rate) => (rm ? 1 : 1 - Math.exp(-dt * rate));
@@ -1800,6 +1845,11 @@
         W.sandTop.scale.setScalar(s1); W.sandTop.position.y = 0.006 + 0.031 * s1; W.sandBot.scale.setScalar(s2); W.sandBot.position.y = -0.073 + 0.031 * s2;
         W.sandFall.visible = !resting && !him.move && !busy();
         if (el.glass && !el.glass.hidden) el.glass.style.setProperty('--k', sk.toFixed(3));
+        const windLvl = 0.45 + (ph === 'lift' ? 0.25 : S.discs ? 0.15 : 0);
+        if (Math.abs(windLvl - (W._envWind || 0)) > 0.04) {
+          W._envWind = windLvl;
+          try { if (window.EclipseAmbience && window.EclipseAmbience.setEnv) window.EclipseAmbience.setEnv('amb_alpine_wind', windLvl, 1.0); } catch (err) {}
+        }
         // the three lines, the point where they meet, the rule that swings and points down
         const lk = view.linesK * (1 - ease(S.liftK)) * (1 - gone), kv = clamp(lk / 0.3, 0, 1);
         W.plumbBeam.visible = lk > 0.001; W.pv[0].scale.y = W.pv[1].scale.y = 1 + 170 * ease(kv);
@@ -1904,10 +1954,10 @@
         if (W.adapt) W.adapt(dt); else if (P.fitSpeed) W.adapt = P.fitSpeed(W.renderer);
       }
       function frame(ts) {
-        if (!W || modal.style.display === 'none') return;
+        if ((!W && !fv.cv) || modal.style.display === 'none') return;
         const dt = lastT ? Math.min(0.05, (ts - lastT) / 1000) : 0.016;
         lastT = ts;
-        drawFrame(ts, dt);
+        if (W) drawFrame(ts, dt); else flatFrame(ts, dt);
         raf = requestAnimationFrame(frame);
       }
       function fit() {
@@ -1915,6 +1965,400 @@
         const w = el.stage.clientWidth || 800, h = el.stage.clientHeight || 500, a = w / Math.max(1, h);
         W.renderer.setSize(w, h, false);
         W.camera.aspect = a; W.camera.fov = a >= 1.05 ? 44 : 50; W.camera.updateProjectionMatrix();
+      }
+
+      // ---- Without WebGL: the instrument drawn as a plan, seen from above as she stands (south at the top, east on her left),
+      // over a dim picture of the terrace. The same game runs under it (stepGame, stepLift, the keys, the panel, the satchel);
+      // only the picture and the hand on it are its own. Plan units are the 3D metres: x (east is -x), z (north is +z) ----
+      const fv = { cv: null, g: null, w: 0, h: 0, pr: 1, cx: 0, cy: 0, k: 1, plate: null, slab: null, lk: 0, rk: 0, snow: null, frames: 0 };
+      const F_PIN = [-0.46, 0.42], F_BOB = RINGS[0].r0 * 0.85, F_HIM = 0.56, F_MASK = [0.06, -0.16];
+      const GLOVE = typeof Path2D === 'function' ? new Path2D('M19 31V9a4 4 0 0 1 8 0v14l2.2-.5a3.6 3.6 0 0 1 4.4 2.4l.4 1.2 1.7-.3a3.4 3.4 0 0 1 3.9 2.6l.3 1.5h1a3.2 3.2 0 0 1 3.1 3.5l-.6 9.1C42.9 49.5 37.8 54 30.8 54h-3c-4.4 0-7.6-1.6-10.4-5.2L8.5 37.2a3.4 3.4 0 0 1 5.2-4.3L19 38z') : null;
+      const fPlan = (i, b, rad) => { const d = dirOf(b), r = rad == null ? (RINGS[i].r0 + RINGS[i].r1) / 2 : rad; return [d[0] * r, d[1] * r]; };
+      function fClient(x, z) { const r = fv.cv.getBoundingClientRect(); return [r.left + fv.cx + x * fv.k, r.top + fv.cy + z * fv.k]; }
+      function fUnder(cx, cy) { const r = fv.cv.getBoundingClientRect(); return [(cx - r.left - fv.cx) / fv.k, (cy - r.top - fv.cy) / fv.k]; }
+      const fBob = () => [bob.amp * Math.sin(bob.ph) * F_BOB, 0];
+      const fPin = () => (S.pin ? fPlan(RINGS.findIndex((d) => d.id === S.pin), PIN_B) : F_PIN.slice());
+      function flatSetup() {
+        if (fv.cv) return true;
+        const cv = modal.querySelector('.alignment-flat-plan'), g = cv && cv.getContext ? cv.getContext('2d') : null;
+        if (!g) return false;
+        fv.cv = cv; fv.g = g;
+        const rnd = rngOf(31);
+        fv.snow = Array.from({ length: 46 }, () => [rnd(), rnd(), 0.4 + rnd() * 0.8, 0.6 + rnd() * 1.6]);
+        bindFlat();
+        return true;
+      }
+      function fFit() {
+        const w = fv.cv.clientWidth || 800, h = fv.cv.clientHeight || 500, pr = Math.min(window.devicePixelRatio || 1, 2);
+        if (w === fv.w && h === fv.h && pr === fv.pr) return;
+        Object.assign(fv, { w, h, pr, plate: null, slab: null });
+        fv.cv.width = Math.round(w * pr); fv.cv.height = Math.round(h * pr);
+        fv.k = Math.min(w * 0.4, h * 0.36) / PLATE_R; fv.cx = w / 2; fv.cy = h * 0.5;
+      }
+      // a layer drawn once per size: (g, k) with the origin at the centre of the instrument
+      function fLayer(rad, paint) {
+        const c = document.createElement('canvas'), s = Math.ceil(rad * fv.k * 2 * fv.pr);
+        c.width = c.height = s;
+        const g = c.getContext('2d'); g.setTransform(fv.pr, 0, 0, fv.pr, s / 2, s / 2); paint(g, fv.k);
+        return c;
+      }
+      // the stone of the pedestal, cut square, cross-hatched like an engraving, snow in its joints
+      function paintSlab(g, k) {
+        const S2 = 0.66 * k, rnd = rngOf(7);
+        const sg = g.createLinearGradient(-S2, -S2, S2, S2); sg.addColorStop(0, '#59607a'); sg.addColorStop(1, '#23283a');
+        g.fillStyle = sg; g.fillRect(-S2, -S2, S2 * 2, S2 * 2);
+        g.save(); g.beginPath(); g.rect(-S2, -S2, S2 * 2, S2 * 2); g.clip();
+        g.strokeStyle = 'rgba(10,12,22,0.32)'; g.lineWidth = 1;
+        for (let x = -S2 * 3; x < S2; x += 5) { g.beginPath(); g.moveTo(x, -S2); g.lineTo(x + S2 * 2, S2); g.stroke(); }
+        g.strokeStyle = 'rgba(10,12,22,0.18)';
+        for (let x = -S2 * 3; x < S2; x += 7) { g.beginPath(); g.moveTo(x, S2); g.lineTo(x + S2 * 2, -S2); g.stroke(); }
+        for (let i = 0; i < 26; i++) { const x = (rnd() - 0.5) * 2 * S2, y = (rnd() - 0.5) * 2 * S2, r = 6 + rnd() * 22, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(232,240,255,' + (0.18 + rnd() * 0.3) + ')'); q.addColorStop(1, 'rgba(232,240,255,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
+        g.restore();
+        g.strokeStyle = 'rgba(214,226,255,0.32)'; g.lineWidth = 2; g.strokeRect(-S2 + 1, -S2 + 1, S2 * 2 - 2, S2 * 2 - 2);
+        g.strokeStyle = 'rgba(6,8,16,0.8)'; g.lineWidth = 1.2; g.strokeRect(-S2 + 7, -S2 + 7, S2 * 2 - 14, S2 * 2 - 14);
+      }
+      // the frame of the instrument (cut in degrees, north at her side) and the mended chart that lies under the rings
+      function paintPlate(g, k) {
+        const R = PLATE_R * k, rin = RINGS[2].r1 * k + 3;
+        const bg = g.createLinearGradient(-R, -R, R, R); bg.addColorStop(0, '#e9c878'); bg.addColorStop(0.5, '#a57c30'); bg.addColorStop(1, '#4a3410');
+        g.fillStyle = bg; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+        g.strokeStyle = '#2c1f0a'; g.lineWidth = 2; g.stroke();
+        g.lineWidth = 1; g.beginPath(); g.arc(0, 0, R - 4, 0, TAU); g.stroke();
+        g.save(); g.rotate(0);
+        for (let b = 0; b < 360; b++) {
+          const a = b * DEG, l = b % 10 === 0 ? 0.42 : b % 5 === 0 ? 0.28 : 0.16, r1 = R - 5, r0 = r1 - (R - 5 - rin) * l;
+          g.strokeStyle = b % 10 === 0 ? 'rgba(36,22,6,0.95)' : 'rgba(36,22,6,0.7)'; g.lineWidth = b % 10 === 0 ? 1.4 : 0.8;
+          g.beginPath(); g.moveTo(-Math.sin(a) * r0, Math.cos(a) * r0); g.lineTo(-Math.sin(a) * r1, Math.cos(a) * r1); g.stroke();
+        }
+        g.restore();
+        const fs = Math.max(9, Math.round((R - rin) * 0.32));
+        g.font = '600 ' + fs + 'px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(40,24,6,0.95)';
+        for (let b = 0; b < 360; b += 30) { const a = b * DEG, r = rin + (R - rin) * 0.3; g.fillText(String(b), -Math.sin(a) * r, Math.cos(a) * r); }
+        g.fillStyle = '#140d04'; g.beginPath(); g.arc(0, 0, rin - 2, 0, TAU); g.fill();   // the dark between the rings
+        // the four quarters, engraved outside the frame
+        g.font = '600 ' + Math.max(12, Math.round(fs * 1.3)) + 'px Cinzel, Georgia, serif'; g.fillStyle = '#f6dc9a';
+        [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([n, b]) => { const a = b * DEG, r = R + fs * 1.1; g.fillText(n, -Math.sin(a) * r, Math.cos(a) * r); });
+        // the chart under the rings: parchment, a burnt seam, her constellation
+        const C = RINGS[0].r0 * k - 1, rnd = rngOf(1970);
+        g.save(); g.beginPath(); g.arc(0, 0, C, 0, TAU); g.clip();
+        const pg = g.createRadialGradient(-C * 0.2, -C * 0.3, 2, 0, 0, C * 1.2); pg.addColorStop(0, '#ecdcae'); pg.addColorStop(1, '#b8955c'); g.fillStyle = pg; g.fillRect(-C, -C, C * 2, C * 2);
+        g.strokeStyle = 'rgba(66,36,14,0.45)'; g.lineWidth = 0.8;
+        for (let y = -C; y < C; y += 4) { g.beginPath(); g.moveTo(-C, y); g.lineTo(C, y + 2); g.stroke(); }
+        g.strokeStyle = 'rgba(30,16,8,0.6)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(C * 0.5, -C); g.quadraticCurveTo(C * 0.2, -C * 0.2, C * 0.6, C * 0.3); g.quadraticCurveTo(C * 0.75, C * 0.6, C * 0.55, C); g.stroke();
+        const st = [[-0.55, -0.4], [-0.25, -0.55], [0.05, -0.3], [-0.4, 0.05], [-0.1, 0.35]];
+        g.strokeStyle = 'rgba(66,36,14,0.6)'; g.lineWidth = 1; g.beginPath(); st.forEach(([x, y], n) => { if (n) g.lineTo(x * C, y * C); else g.moveTo(x * C, y * C); }); g.stroke();
+        st.forEach(([x, y]) => { g.fillStyle = 'rgba(66,36,14,0.9)'; g.beginPath(); g.arc(x * C, y * C, 1.5 + rnd() * 1.5, 0, TAU); g.fill(); });
+        g.restore();
+      }
+      // one ring of brass: its band, its engraving (it turns with the ring), its one mark
+      function fRing(g, i, t, rm) {
+        const k = fv.k, d = RINGS[i], r = rings[i], r0 = d.r0 * k, r1 = d.r1 * k, ph = S.phase, done = isDone();
+        const lit = (i === 0 ? still() : r.was && isLit(i)) || ph === 'lines' || ph === 'lift' || done;
+        const near = lit || i === 0 || (i === 2 && !S.discs) || ph !== 'rings' ? 0 : nearK(i);
+        let ox = 0, oy = 0;
+        if (i === 0 && !rm) { const sw = S.plumb === 'none' ? 0.6 * Math.sin(t * 1.3) : still() ? bob.amp : Math.sin(bob.ph) * bob.amp; ox = 3 * sw; oy = S.plumb === 'none' ? 1.5 * Math.cos(t * 1.1) : 0; }
+        g.save(); g.translate(ox, oy);
+        g.beginPath(); g.arc(0, 0, r1, 0, TAU); g.arc(0, 0, r0, 0, TAU, true);
+        const tone = [['#e2c070', '#a07a2c', '#3e2c0c'], ['#f2d48a', '#bb933e', '#50380f'], ['#f6dc9a', '#c9a24a', '#5c4116']][i];
+        const gr = g.createLinearGradient(-r1, -r1, r1, r1); gr.addColorStop(0, tone[0]); gr.addColorStop(0.45, tone[1]); gr.addColorStop(1, tone[2]);
+        g.fillStyle = gr; g.fill();
+        g.strokeStyle = '#2c1f0a'; g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, r1, 0, TAU); g.stroke(); g.beginPath(); g.arc(0, 0, r0, 0, TAU); g.stroke();
+        g.save(); g.rotate((r.a + view.give[i]) * DEG);
+        // the engraving: a fine running border and a leaf every thirty degrees
+        g.strokeStyle = 'rgba(44,31,10,0.55)'; g.lineWidth = 0.8; g.beginPath(); g.arc(0, 0, (r0 + r1) / 2, 0, TAU); g.stroke();
+        for (let n = 0; n < 12; n++) { g.save(); g.rotate(n * 30 * DEG); g.beginPath(); g.ellipse(0, (r0 + r1) / 2, (r1 - r0) * 0.16, (r1 - r0) * 0.32, 0, 0, TAU); g.stroke(); g.restore(); }
+        g.strokeStyle = 'rgba(44,31,10,0.35)';
+        for (let n = 0; n < 72; n++) { g.save(); g.rotate(n * 5 * DEG + 0.04); g.beginPath(); g.moveTo(0, r0 + 2); g.lineTo(3, r0 + 6); g.stroke(); g.restore(); }
+        // the mark: a lozenge at the outer edge, pointing at the frame's degrees (the inner ring has none: the plumb line is its number)
+        if (d.want != null) {
+          const glow = r.glow * 0.6 + (lit ? 0.6 : 0) + near * 0.5;
+          if (glow > 0.02) { g.save(); g.shadowColor = 'rgba(253,230,138,0.95)'; g.shadowBlur = 6 + 16 * Math.min(1, glow); g.fillStyle = 'rgba(253,230,138,' + Math.min(0.9, glow).toFixed(2) + ')'; g.beginPath(); g.arc(0, r1 - 3, 6 + 4 * Math.min(1, glow), 0, TAU); g.fill(); g.restore(); }
+          g.strokeStyle = 'rgba(30,20,6,0.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, r0 + 2); g.lineTo(0, r1 - 12); g.stroke();   // its index line across the band
+          g.fillStyle = lit ? '#fffbe6' : '#fff3c4'; g.strokeStyle = '#2c1f0a'; g.lineWidth = 1.3;
+          g.beginPath(); g.moveTo(0, r1 + 9); g.lineTo(7, r1 - 4); g.lineTo(0, r1 - 15); g.lineTo(-7, r1 - 4); g.closePath(); g.fill(); g.stroke();
+        }
+        g.restore();
+        // the ring in hand, the ring under the pointer, the ring the lens saw his glove choose
+        const held = view.grab && view.grab.kind === 'ring' && view.grab.i === i;
+        const pick = ph !== 'rings' && ph !== 'plumb' ? 0 : (held ? 0.75 : 0) + (view.hover === i && !held ? 0.45 : 0) + (S.sel === i && !lit ? 0.4 + (rm ? 0 : 0.15 * Math.sin(t * 3.2)) : 0);
+        const glint = view.glint === i && ph === 'rings' ? 0.55 + (rm ? 0 : 0.35 * Math.sin(t * 9)) : 0;
+        if (pick > 0.01 || glint > 0.01) {
+          g.lineWidth = 2.5; g.strokeStyle = glint > 0.01 ? 'rgba(220,232,255,' + Math.min(1, glint).toFixed(2) + ')' : 'rgba(154,184,255,' + Math.min(0.9, pick).toFixed(2) + ')';
+          g.beginPath(); g.arc(0, 0, r1 + 2.5, 0, TAU); g.stroke(); g.beginPath(); g.arc(0, 0, r0 - 2.5, 0, TAU); g.stroke();
+        }
+        if (lit && i === 0) { g.save(); g.shadowColor = 'rgba(253,230,138,0.8)'; g.shadowBlur = 10; g.strokeStyle = 'rgba(253,230,138,0.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, r1 - 1, 0, TAU); g.stroke(); g.restore(); }
+        g.restore();
+      }
+      // a glove of black leather, its first finger toward `to` (lifted: a larger, softer shadow under it)
+      function fGlove(g, at, to, lift, alpha) {
+        if (!GLOVE || alpha < 0.02) return;
+        const k = fv.k, s = Math.max(26, 0.085 * k) / 58 * (1 + 0.16 * lift), x = at[0] * k, y = at[1] * k;
+        const rot = Math.atan2(to[1] * k - y, to[0] * k - x) + Math.PI / 2;
+        g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(rot); g.scale(s, s); g.translate(-23, -5);
+        g.shadowColor = 'rgba(0,0,0,0.65)'; g.shadowBlur = 4 + 18 * lift; g.shadowOffsetY = 3 + 14 * lift;
+        g.fillStyle = '#1b1d26'; g.fill(GLOVE);
+        g.shadowColor = 'transparent'; g.strokeStyle = lift > 0.05 ? 'rgba(190,206,240,' + (0.5 + 0.4 * lift).toFixed(2) + ')' : 'rgba(140,150,175,0.7)'; g.lineWidth = 1.6 / s * 0.6; g.stroke(GLOVE);
+        g.restore();
+      }
+      function fDraw(t, dt) {
+        if (!fv.cv) return;
+        fFit();
+        const g = fv.g, k = fv.k, rm = reduced(), ph = S.phase, done = isDone();
+        if (!fv.plate) { fv.plate = fLayer(PLATE_R + 0.12, paintPlate); fv.slab = fLayer(0.95, paintSlab); }
+        g.setTransform(fv.pr, 0, 0, fv.pr, 0, 0); g.clearRect(0, 0, fv.w, fv.h);
+        const vg = g.createRadialGradient(fv.cx, fv.cy, PLATE_R * k * 0.6, fv.cx, fv.cy, Math.max(fv.w, fv.h) * 0.7); vg.addColorStop(0, 'rgba(3,5,12,0.55)'); vg.addColorStop(1, 'rgba(3,5,12,0.92)');
+        g.fillStyle = vg; g.fillRect(0, 0, fv.w, fv.h);
+        g.save(); g.translate(fv.cx, fv.cy);
+        if (view.tremor > 0.05 && !rm) g.translate((Math.random() - 0.5) * 8 * view.tremor, (Math.random() - 0.5) * 8 * view.tremor);
+        const sl = fv.slab.width / fv.pr; g.drawImage(fv.slab, -sl / 2, -sl / 2, sl, sl);
+        // the man in the mask, across the pedestal (gone down the stair once it is over)
+        const hp = fPlan(0, HIM_BEARING, F_HIM), back = ease(clamp(him.backK, 0, 1));
+        if (!done) {
+          const hx = hp[0] * k * (1 + 0.06 * back), hy = hp[1] * k * (1 + 0.06 * back), hr = Math.max(14, 0.07 * k);
+          g.save(); g.translate(hx, hy); g.rotate(Math.atan2(-hy, -hx) + Math.PI / 2);
+          g.fillStyle = '#0d0f17'; g.strokeStyle = 'rgba(150,170,220,0.45)'; g.lineWidth = 1.5;
+          g.beginPath(); g.ellipse(0, hr * 0.5, hr * 2.1, hr * 1.05, 0, 0, TAU); g.fill(); g.stroke();
+          g.beginPath(); g.arc(0, 0, hr * 0.82, 0, TAU); g.fill(); g.stroke();
+          const mg = g.createLinearGradient(-hr * 0.5, 0, hr * 0.5, 0); mg.addColorStop(0, '#8a909c'); mg.addColorStop(0.5, '#c8ccd6'); mg.addColorStop(1, '#3c4048');
+          g.fillStyle = mg; g.beginPath(); g.ellipse(0, -hr * 0.42, hr * 0.5, hr * 0.32, 0, Math.PI, TAU); g.fill();
+          g.restore();
+        }
+        // the instrument: drawn upward, it grows and its shadow spreads on the stone
+        const lift = ease(clamp(S.liftK, 0, 1));
+        if (!done) {
+          g.save(); g.fillStyle = 'rgba(0,0,0,' + (0.35 + 0.2 * lift).toFixed(2) + ')'; g.filter = 'blur(' + Math.round(4 + 14 * lift) + 'px)';
+          g.beginPath(); g.arc(4 + 10 * lift, 6 + 18 * lift, PLATE_R * k * (1 - 0.06 * lift), 0, TAU); g.fill(); g.restore();
+          g.save(); g.translate(0, -0.05 * k * lift); g.scale(1 + 0.1 * lift, 1 + 0.1 * lift);
+          const pl = fv.plate.width / fv.pr; g.drawImage(fv.plate, -pl / 2, -pl / 2, pl, pl);
+          for (let i = 2; i >= 0; i--) fRing(g, i, t, rm);
+          // the seat of the middle ring: empty (a pulse asks for it) or the Meridian Dial with its needle
+          const s1 = fPlan(1, rings[1].a + view.give[1]), sx = s1[0] * k, sy = s1[1] * k, sr = Math.max(9, 0.03 * k);
+          if (!S.dial) { if (ph === 'rings' && !busy()) { g.strokeStyle = 'rgba(154,184,255,' + (0.5 + (rm ? 0 : 0.35 * Math.sin(t * 3))).toFixed(2) + ')'; g.lineWidth = 2.5; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.stroke(); } }
+          else {
+            const dk = ease(view.dialK || 0), dy = (1 - dk) * -0.12 * k;
+            g.save(); g.translate(sx, sy + dy); g.globalAlpha = Math.max(0.2, dk);
+            g.fillStyle = '#e8e0d0'; g.strokeStyle = '#7a5a20'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, sr, 0, TAU); g.fill(); g.stroke();
+            const wander = still() || rm ? 0 : 13 * Math.sin(t * 0.83) + 7 * Math.sin(t * 2.1 + 1), na = (STAGE_BEARING + wander) * DEG;
+            g.strokeStyle = '#7a1e10'; g.lineWidth = 2; g.beginPath(); g.moveTo(Math.sin(na) * sr * 0.5, -Math.cos(na) * sr * 0.5); g.lineTo(-Math.sin(na) * sr * 0.95, Math.cos(na) * sr * 0.95); g.stroke();
+            g.fillStyle = '#2c1f0a'; g.beginPath(); g.arc(0, 0, 2, 0, TAU); g.fill();
+            g.restore();
+          }
+          // the outer ring's seat: Hermes's bronze disc, and hers laid over it, with three openings that let the light through
+          const s2 = fPlan(2, rings[2].a + view.give[2]), dr = Math.max(9, 0.032 * k);
+          g.fillStyle = '#6a4a22'; g.strokeStyle = '#2c1f0a'; g.lineWidth = 1.4; g.beginPath(); g.arc(s2[0] * k, s2[1] * k, dr, 0, TAU); g.fill(); g.stroke();
+          if (S.discs) {
+            const dk = ease(clamp(view.discK / 0.55, 0, 1)), from = [-0.95, 0.86], p = [from[0] + (s2[0] - from[0]) * dk, from[1] + (s2[1] - from[1]) * dk];
+            const open = dk >= 1 && (rings[2].was || ph === 'lines' || ph === 'lift') ? 0.95 : dk >= 1 ? 0.15 : 0;
+            g.save(); g.translate(p[0] * k, p[1] * k); g.rotate(rings[2].a * DEG);
+            const bz = g.createLinearGradient(-dr, -dr, dr, dr); bz.addColorStop(0, '#d8a860'); bz.addColorStop(1, '#5a3a14');
+            g.fillStyle = bz; g.strokeStyle = '#2c1f0a'; g.beginPath(); g.arc(0, 0, dr * 1.02, 0, TAU); g.fill(); g.stroke();
+            [-1, 0, 1].forEach((n) => { const ox = n * dr * 0.45; g.fillStyle = open > 0.2 ? 'rgba(255,240,200,' + open + ')' : '#1a1206'; if (open > 0.2) { g.shadowColor = 'rgba(255,230,160,0.9)'; g.shadowBlur = 8; } g.beginPath(); g.arc(ox, 0, dr * 0.14, 0, TAU); g.fill(); g.shadowBlur = 0; });
+            g.restore();
+          }
+          // the hub, the hook, and the plumb-bob swinging over the chart: a light wakes at the centre each time it crosses
+          const inWin = S.plumb === 'swing' && bob.k >= 1 && inWindow();
+          const hub = Math.min(1, (inWin ? 0.95 : still() ? 0.25 : 0.05) + fv.lk * 0.4 + (S.plumb === 'none' && ph === 'plumb' && !busy() ? 0.35 + (rm ? 0 : 0.3 * Math.sin(t * 3)) : 0));
+          if (hub > 0.03) { const hr = (0.03 + 0.05 * hub) * k, q = g.createRadialGradient(0, 0, 0, 0, 0, hr); q.addColorStop(0, 'rgba(255,236,170,' + hub.toFixed(2) + ')'); q.addColorStop(1, 'rgba(255,236,170,0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, hr, 0, TAU); g.fill(); }
+          if (S.plumb === 'swing') { const w = bob.win * F_BOB * k; g.strokeStyle = 'rgba(253,230,138,0.55)'; g.lineWidth = 1.5; [-w, w].forEach((x) => { g.beginPath(); g.moveTo(x, -8); g.lineTo(x, 8); g.stroke(); }); }
+          g.fillStyle = '#c9a24a'; g.strokeStyle = '#2c1f0a'; g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, Math.max(4, 0.014 * k), 0, TAU); g.fill(); g.stroke();
+          if (S.plumb !== 'none') {
+            const bk = ease(bob.k), b = fBob(), bx = b[0] * k, br = Math.max(7, 0.024 * k) * (0.4 + 0.6 * bk);
+            g.strokeStyle = 'rgba(40,30,16,0.9)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 0); g.lineTo(bx, 0); g.stroke();
+            g.save(); g.globalAlpha = Math.max(0.15, bk); g.shadowColor = inWin ? 'rgba(255,236,170,0.95)' : 'rgba(0,0,0,0.6)'; g.shadowBlur = inWin ? 16 : 6;
+            const bg = g.createRadialGradient(bx - br * 0.3, -br * 0.3, 1, bx, 0, br); bg.addColorStop(0, '#fff0c0'); bg.addColorStop(0.5, '#c9a24a'); bg.addColorStop(1, '#5c4116');
+            g.fillStyle = bg; g.beginPath(); g.arc(bx, 0, br, 0, TAU); g.fill(); g.restore();
+          }
+          // the three lines, the point where they meet, the rule that swings round and points down into the gorge
+          const lk = fv.lk;
+          if (lk > 0.001) {
+            g.save(); g.shadowColor = 'rgba(255,236,170,0.95)'; g.shadowBlur = 12; g.strokeStyle = 'rgba(255,243,196,0.95)'; g.lineWidth = 2.4; g.lineCap = 'round';
+            [STAGE_BEARING, SAND_BEARING].forEach((b, n) => { const u = ease(clamp((lk - 0.2 - n * 0.2) / 0.6, 0, 1)), d = dirOf(b), far = 1.4 * k; if (u > 0) { g.beginPath(); g.moveTo(d[0] * far, d[1] * far); g.lineTo(d[0] * far * (1 - u), d[1] * far * (1 - u)); g.stroke(); } });
+            const sk = clamp((lk - 0.4) / 0.4, 0, 1), sr2 = (0.02 + 0.03 * sk) * k * (1 + (rm ? 0 : 0.08 * Math.sin(t * 4)));
+            const q = g.createRadialGradient(0, 0, 0, 0, 0, sr2 * 2.4); q.addColorStop(0, 'rgba(255,250,230,' + (0.95 * Math.min(1, lk * 3)).toFixed(2) + ')'); q.addColorStop(1, 'rgba(255,236,170,0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, sr2 * 2.4, 0, TAU); g.fill();
+            g.restore();
+            const rb = GORGE * ease(fv.rk), rl = (PLATE_R - 0.02) * k;
+            g.save(); g.rotate(rb * DEG); g.fillStyle = '#d8b25a'; g.strokeStyle = '#2c1f0a'; g.lineWidth = 1.2;
+            g.beginPath(); g.moveTo(-5, -rl * 0.3); g.lineTo(5, -rl * 0.3); g.lineTo(5, rl - 10); g.lineTo(0, rl); g.lineTo(-5, rl - 10); g.closePath(); g.fill(); g.stroke();
+            g.restore();
+            if (fv.rk > 0.98) { const d = dirOf(GORGE); g.save(); g.setLineDash([3, 7]); g.strokeStyle = 'rgba(255,243,196,0.55)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(d[0] * rl * 1.05, d[1] * rl * 1.05); g.lineTo(d[0] * 1.5 * k, d[1] * 1.5 * k); g.stroke(); g.restore(); }
+          }
+          g.restore();
+          // draw it upward: two arrows over the centre, while she has not tried yet
+          if (ph === 'lift' && S.liftK < 0.02 && !view.lifted && !busy()) {
+            const u = rm ? 0.5 : (t % 1.6) / 1.6;
+            g.save(); g.strokeStyle = 'rgba(253,230,138,' + (rm ? 0.9 : (0.9 * Math.sin(u * Math.PI)).toFixed(2)) + ')'; g.lineWidth = 3; g.lineCap = 'round';
+            [0, 1].forEach((n) => { const y = -0.08 * k - u * 0.1 * k - n * 16; g.beginPath(); g.moveTo(-14, y + 10); g.lineTo(0, y); g.lineTo(14, y + 10); g.stroke(); });
+            g.restore();
+          }
+        } else {
+          // only the mask on the stone, where the Astrolabe stood: the round of bare stone it kept free of snow
+          g.save(); g.strokeStyle = 'rgba(214,226,255,0.22)'; g.lineWidth = 3; g.setLineDash([2, 6]); g.beginPath(); g.arc(0, 0, PLATE_R * k, 0, TAU); g.stroke(); g.restore();
+          g.fillStyle = 'rgba(10,12,22,0.22)'; g.beginPath(); g.arc(0, 0, PLATE_R * k - 2, 0, TAU); g.fill();
+          const mx = F_MASK[0] * k, my = F_MASK[1] * k, mr = Math.max(16, 0.1 * k);
+          const mg = g.createLinearGradient(mx - mr, my - mr, mx + mr, my + mr); mg.addColorStop(0, '#8a909c'); mg.addColorStop(0.4, '#3c4048'); mg.addColorStop(1, '#14161c');
+          g.save(); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 10; g.fillStyle = mg; g.beginPath(); g.ellipse(mx, my, mr * 0.72, mr, 0.3, 0, TAU); g.fill(); g.restore();
+          g.strokeStyle = '#07080c'; g.lineWidth = 2; g.lineCap = 'round';
+          [-1, 1].forEach((s) => { g.beginPath(); g.arc(mx + s * mr * 0.3, my - mr * 0.15, mr * 0.18, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke(); });
+          g.beginPath(); g.arc(mx, my - mr * 0.6, mr * 0.09, 0, TAU); g.moveTo(mx - mr * 0.14, my - mr * 0.6); g.lineTo(mx + mr * 0.14, my - mr * 0.6); g.stroke();
+        }
+        // Aurelia's iron pin: on the stone, in her hand, or through a ring
+        if (S.pinOut && ((!done && ph !== 'lines' && ph !== 'lift') || (S.pin && !done))) {
+          const inHand = view.grab && view.grab.kind === 'pin', pk = ease(view.pinK);
+          const p = inHand ? view.grab.at : S.pin ? fPin() : [F_PIN[0] - (1 - pk) * 0.4, F_PIN[1] + (1 - pk) * 0.3], px = p[0] * k, py = p[1] * k, L = Math.max(30, 0.12 * k);
+          g.save(); g.translate(px, py);
+          if (!S.pin && !inHand && ph === 'rings' && !busy()) { g.strokeStyle = 'rgba(154,184,255,' + (0.45 + (rm ? 0 : 0.3 * Math.sin(t * 3))).toFixed(2) + ')'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, L * 0.62, 0, TAU); g.stroke(); }
+          g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = inHand ? 14 : 5; g.shadowOffsetY = inHand ? 10 : 2;
+          const ig = g.createLinearGradient(-L / 2, 0, L / 2, 0); ig.addColorStop(0, '#dfe8ff'); ig.addColorStop(0.5, '#7a8090'); ig.addColorStop(1, '#2a2e38');
+          if (S.pin && !inHand) { g.fillStyle = ig; g.beginPath(); g.arc(0, 0, Math.max(6, 0.018 * k), 0, TAU); g.fill(); g.shadowBlur = 0; g.strokeStyle = '#11131a'; g.lineWidth = 1.4; g.stroke(); g.beginPath(); g.arc(0, 0, Math.max(2, 0.006 * k), 0, TAU); g.stroke(); }
+          else { g.rotate(-0.6); g.strokeStyle = ig; g.lineWidth = Math.max(4, 0.012 * k); g.lineCap = 'round'; g.beginPath(); g.moveTo(-L / 2, 0); g.lineTo(L / 2 - 8, 0); g.stroke(); g.shadowBlur = 0; g.lineWidth = 2.5; g.strokeStyle = '#9aa2b4'; g.beginPath(); g.arc(L / 2, 0, 7, 0, TAU); g.stroke(); }
+          g.restore();
+        }
+        // his glove: on the frame; lifted over the ring it has chosen before a move; on the ring while it moves it
+        if (!done) {
+          const rest = fPlan(0, HIM_BEARING + 14, PLATE_R + 0.05), m = him.move, up = ease(clamp(him.upK, 0, 1));
+          let at = rest, to = [0, 0], lift2 = 0;
+          if (!m && view.teleK > 0.01 && view.teleRing > 0) { const q = fPlan(view.teleRing, HIM_BEARING - 10), e2 = ease(view.teleK) * 0.9; at = [rest[0] + (q[0] - rest[0]) * e2, rest[1] + (q[1] - rest[1]) * e2]; lift2 = ease(view.teleK); }
+          if (m) {
+            const hk = m.t < 0.7 ? ease(m.t / 0.7) : m.t < 2.9 ? 1 : 1 - ease((m.t - 2.9) / 0.6), e2 = ease(clamp((m.t - 0.7) / 2.2, 0, 1));
+            const ride = clamp(m.by * e2, -15, 15) * Math.sin(Math.PI * clamp((m.t - 0.7) / 2.2, 0, 1)), q = fPlan(m.i, HIM_BEARING - 10 + ride);
+            at = [rest[0] + (q[0] - rest[0]) * hk, rest[1] + (q[1] - rest[1]) * hk]; lift2 = 0.15 * (1 - hk);
+          }
+          if (up > 0) { at = [at[0] + (hp[0] - at[0]) * up, at[1] + (hp[1] - at[1]) * up]; lift2 = Math.max(lift2, up * 0.6); }
+          fGlove(g, at, to, lift2, 1);
+        }
+        g.restore();
+        // snow across what she sees
+        g.fillStyle = 'rgba(232,240,255,0.7)';
+        fv.snow.forEach((f) => { if (!rm) { f[1] += dt * 0.05 * f[2]; if (f[1] > 1) f[1] -= 1; } const x = (f[0] + (rm ? 0 : 0.01 * Math.sin(t * 0.5 * f[2] + f[3] * 9))) * fv.w; g.beginPath(); g.arc(x, f[1] * fv.h, f[3], 0, TAU); g.fill(); });
+        fv.frames++;
+      }
+      function flatFrame(now, dt) {
+        const t = now / 1000, rm = reduced(), ph = S.phase;
+        if (!busy() && ph !== 'memory' && ph !== 'done') stepGame(dt);
+        if (ph === 'lift' && !busy()) stepLift(dt);
+        stepFilm(dt);
+        const kf = (rate) => (rm ? 1 : 1 - Math.exp(-dt * rate));
+        rings.forEach((r, i) => {
+          let want = r.t; const n5 = Math.round(want / 5) * 5;
+          if (r.held && Math.abs(want - n5) < 0.55) want = n5;   // the soft detent at every fifth degree
+          r.a += (want - r.a) * kf(r.held ? 26 : 16);
+          view.give[i] *= Math.exp(-dt * 9);
+          r.glow = Math.max(0, r.glow - dt * 0.6);
+        });
+        view.dialK = S.dial ? Math.min(1, (view.dialK || 0) + dt / 0.5) : 0;
+        if (S.discs && view.discK < 1) view.discK = Math.min(1, view.discK + dt / 3.2);
+        view.pinK = S.pinOut ? Math.min(1, view.pinK + dt / 1.2) : 0;
+        view.tremor = Math.max(0, view.tremor - dt * 0.42);
+        // the three lines run out one after another, then the rule swings round (the 3D film's timing, shortened)
+        const lines = ph === 'lines' || ph === 'lift' || ph === 'done';
+        fv.lk = lines ? (rm ? 1 : Math.min(1, fv.lk + dt / 1.8)) : 0;
+        fv.rk = lines && fv.lk >= 0.6 ? (rm ? 1 : Math.min(1, fv.rk + dt / 1.6)) : 0;
+        // his sand-glass, and how near his next move is
+        view.glassFlip = Math.max(0, view.glassFlip - dt * 1.3);
+        const sk = noClock() ? 0.5 : clamp(S.clock / CLOCK, 0, 1);
+        if (el.glass && !el.glass.hidden) el.glass.style.setProperty('--k', sk.toFixed(3));
+        if (S.lensNext > 0) view.teleRing = S.lensNext;
+        const teleWant = ph === 'rings' && !him.move && !busy() && S.lensNext > 0 ? view.tele : 0;
+        view.teleK = (view.teleK || 0) + (teleWant - (view.teleK || 0)) * kf(teleWant > (view.teleK || 0) ? 3 : 6);
+        const cold = ph === 'rings' && still() && !S.lastDone && !noClock() && !him.move ? clamp(1 - S.clock / 6, 0, 1) : 0;
+        view.cold = (view.cold || 0) + (Math.max(cold, view.teleK) - (view.cold || 0)) * kf(4);
+        if (el.glass) el.glass.classList.toggle('is-low', view.cold > 0.2);
+        drawReadout(t);
+        fDraw(t, dt);
+      }
+      // the hand on the plan: the same gestures as on the 3D terrace
+      function bindFlat() {
+        const c = fv.cv;
+        const near = (e, p, px) => { const s = fClient(p[0], p[1]); return Math.hypot(e.clientX - s[0], e.clientY - s[1]) <= px; };
+        c.addEventListener('pointerdown', (e) => {
+          if (W || busy() || isDone() || view.grab || (e.pointerType === 'mouse' && e.button !== 0)) return;
+          const touch = e.pointerType === 'touch', u = fUnder(e.clientX, e.clientY), d = Math.hypot(u[0], u[1]);
+          if (el.stage) el.stage.focus({ preventScroll: true });
+          if (S.phase === 'lift') {
+            if (d > PLATE_R + 0.2) return;
+            e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (err) {}
+            view.grab = { kind: 'lift', id: e.pointerId, y0: e.clientY }; c.style.cursor = 'grabbing';
+            if (!towerSound('astrolabe_lift', { volume: 0.3, rate: 1.3 })) cue('brassTurn', {});
+            return;
+          }
+          if (S.phase !== 'plumb' && S.phase !== 'rings') return;
+          if (S.pinOut && S.phase === 'rings' && near(e, fPin(), touch ? 40 : 30)) {
+            e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (err) {}
+            if (S.pin) pullPin();
+            view.grab = { kind: 'pin', id: e.pointerId, at: u }; c.style.cursor = 'grabbing';
+            if (!towerSound('piece_lift', { volume: 0.4 })) cue('tick', { f: 1400, v: 0.05 });
+            return;
+          }
+          if (S.plumb === 'swing' && (near(e, fBob(), touch ? 56 : 46) || d < RINGS[0].r0 - 0.02)) { e.preventDefault(); stillBob(); return; }
+          if (S.plumb === 'none' && d < RINGS[0].r0 - 0.02) { e.preventDefault(); askBob(); return; }
+          const i = ringAt(u[0], u[1], touch ? 0.02 : 0.006);
+          if (i < 0) { if (d < RINGS[0].r0) { e.preventDefault(); toggleLoupe(); } return; }
+          e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (err) {}
+          const r = rings[i];
+          view.grab = { kind: 'ring', i, id: e.pointerId, b: bearingOf(u[0], u[1]), moved: 0, vel: 0, t: performance.now(), sx: e.clientX, sy: e.clientY };
+          S.sel = i; if (i > 0 && !pinned(i)) { r.held = true; r.v = 0; if (r.by) { r.by = null; him.move = null; S.clock = CLOCK; } }
+          view.readKey = '';
+          if (!towerSound('ring_turn_loop', { volume: 0.2 })) cue('tick', { f: 1000, v: 0.04 });
+          render();
+        });
+        c.addEventListener('pointermove', (e) => {
+          if (W) return;
+          const g = view.grab;
+          if (!g) {
+            if (e.pointerType === 'mouse' && !busy() && !isDone()) {
+              const u = fUnder(e.clientX, e.clientY), i = S.phase === 'rings' || S.phase === 'plumb' ? ringAt(u[0], u[1], 0.004) : -1;
+              const onPin = S.pinOut && S.phase === 'rings' && near(e, fPin(), 30), d = Math.hypot(u[0], u[1]);
+              view.hover = onPin ? -1 : i;
+              c.style.cursor = onPin || (S.phase === 'lift' && d < PLATE_R + 0.2) ? 'grab' : i >= 0 || (d < RINGS[0].r0 && (S.phase === 'plumb' || S.phase === 'rings')) ? 'pointer' : 'default';
+            }
+            return;
+          }
+          if (e.pointerId !== g.id) return;
+          if (g.kind === 'lift') { const r0 = c.getBoundingClientRect(); S.liftAsk = clamp((g.y0 - e.clientY) / Math.max(90, r0.height * 0.24), 0, 1); return; }
+          const u = fUnder(e.clientX, e.clientY);
+          if (g.kind === 'pin') { g.at = u; return; }
+          if (Math.hypot(u[0], u[1]) < 0.05) return;   // too near the centre to say which way the hand goes
+          const b = bearingOf(u[0], u[1]), d = angDiff(b - g.b), now = performance.now(), dtm = Math.max(1, now - g.t);
+          g.b = b; g.t = now; g.moved += Math.abs(d);
+          g.vel = g.vel * 0.6 + (d / dtm * 1000) * 0.4;
+          turnRing(g.i, d);
+        });
+        const end = (e) => {
+          const g = view.grab;
+          if (!g || e.pointerId !== g.id) return;
+          dropGrab(); c.style.cursor = 'default';
+          if (g.kind === 'pin') {
+            const i = ringAt(g.at[0], g.at[1], 0.02);
+            if (i < 0 || !pinInto(i)) { if (i < 0 && Math.hypot(g.at[0], g.at[1]) < RINGS[0].r0) feedback('The pin wants a ring, not the chart.', ''); }
+            render(); return;
+          }
+          if (g.kind === 'lift') { if (S.liftK < 0.98 && S.liftK > 0.05) feedback('It sinks back onto the stone. It is heavy: draw it up, and keep drawing.', ''); return; }
+          if (g.moved < 1.2 && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < 6) {
+            if (g.i === 1 && !S.dial && S.phase === 'rings') { askDial(); return; }
+            if (g.i === 0) { feedback(still() ? 'The inner ring is level. Nothing moves it now.' : S.plumb === 'none' ? 'The inner ring rocks on its pivots: nothing holds it level.' : 'The inner ring rocks with the bob. Still the bob.', ''); return; }
+            if (pinned(g.i)) { feedback('The pin holds this ring. Pull the pin out if you want to turn it.', ''); return; }
+            if (S.phase === 'plumb') feedback('Set the plumb line first, or every bearing lies.', '');
+            return;
+          }
+          if (g.i > 0) releaseRing(g.i, performance.now() - g.t > 90 ? 0 : g.vel);
+        };
+        c.addEventListener('pointerup', end);
+        c.addEventListener('pointercancel', end);
+        c.addEventListener('pointerleave', () => { if (!view.grab) { view.hover = -1; c.style.cursor = 'default'; } });
+        c.addEventListener('wheel', (e) => {
+          if (W || busy() || isDone() || (S.phase !== 'rings' && S.phase !== 'plumb')) return;
+          e.preventDefault();
+          const i = view.hover > 0 ? view.hover : S.sel;
+          if (i < 1) return;
+          if (S.sel !== i) pick(i, true);
+          stepRing(i, e.deltaY > 0 ? 1 : -1);
+        }, { passive: false });
+      }
+      function flatAt() {
+        if (!fv.cv) return null;
+        const px = (p) => fClient(p[0], p[1]).map(Math.round), gr = el.glass && !el.glass.hidden ? el.glass.getBoundingClientRect() : null;
+        return { flat: true, centre: px([0, 0]), bob: px(fBob()), hook: px([0, 0]), pin: px(fPin()), glass: gr ? [Math.round(gr.left + gr.width / 2), Math.round(gr.top + gr.height / 2)] : px([-0.58, -0.58]), mask: px(fPlan(0, HIM_BEARING, F_HIM)),
+          rings: rings.map((r, i) => ({ id: RINGS[i].id, mark: px(fPlan(i, r.a, RINGS[i].r1 - 0.012)), seat: px(fPlan(i, r.a)), grip: px(fPlan(i, 300)), pinHole: px(fPlan(i, PIN_B)) })) };
       }
 
       // ---- Open / close ----
@@ -1963,6 +2407,11 @@
         const c = v.querySelector('.jpv-close'); if (c) c.focus();
       }
       if (el.pageBtn) el.pageBtn.addEventListener('click', (e) => { e.stopPropagation(); openPage(); });
+      // the button (and its copy in Hermes's bubble, calm-panel.js) carries .journal-ref-pill, whose document-capture handler in
+      // hub-core.js would open the Hub's generic popover instead of this page: the window capture phase runs first, so the page opens here
+      const pageHit = (e) => (e.target && e.target.closest ? e.target.closest('#btn-alignment-page, #modal-alignment .calm-book') : null);
+      window.addEventListener('click', (e) => { if (pageHit(e)) { e.stopPropagation(); e.preventDefault(); openPage(); } }, true);
+      window.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && pageHit(e)) { e.stopPropagation(); e.preventDefault(); openPage(); } }, true);
 
       let returnFocusTo = null, scrollLockY = 0;
       function lockHubScroll(on) {
@@ -2018,6 +2467,7 @@
         loadState();
         if (!W && el.stage3d) { try { W = buildWorld(); } catch (e) { W = null; if (window.console) console.warn('The Alignment: no 3D', e); } }
         if (W) { bindPointer(); buildHud(); }
+        else if (flatSetup()) { buildHud(); fv.lk = fv.rk = 0; }   // no WebGL: the plan of the instrument plays the room
         dropGrab();
         const done = isDone();
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
@@ -2043,9 +2493,10 @@
         fit();
         if (el.fade) el.fade.classList.remove('is-on');
         [el.fbPlumb, el.fbRings, el.fbLift].forEach((b) => { if (b) b.textContent = ''; });
-        if (done) { applyVictory(); say('Only a mask on the stone now. Aurelia looked at it a long time: “It is not the same man.”'); }
+        if (done) { applyVictory(); grantGlyphs(); say('Only a mask on the stone now. Aurelia looked at it a long time: “It is not the same man.”'); }
         else if (S.phase === 'rings') say('We are as we were. He has not let the rings alone.');
         else say('He has it, Silvia. There, on the stone. The plumb line is gone: hang one, and still it.');
+        if (!W && fv.cv && !done) later(900, () => subtitle('This browser has its 3D turned off, so the terrace is drawn as a plan, seen from above. Every step still plays.', 6));
         // a visit that was broken off in the middle of something takes it up again
         if (!done && S.pin && !S.memory) later(1800, () => { if (S.phase === 'rings') startMemory(); });
         if (!done && S.memory && !S.discs) joinDiscs(true);
@@ -2061,7 +2512,7 @@
         };
         lastT = 0;
         cancelAnimationFrame(raf);
-        if (W) raf = requestAnimationFrame(frame);
+        if (W || fv.cv) raf = requestAnimationFrame(frame);
         if (W && cine && !reduced() && !done && S.phase === 'plumb' && get(CINE_INTRO) !== 'seen') {
           set(CINE_INTRO, 'seen');
           view.film = 'open';
@@ -2080,6 +2531,7 @@
         clearTimeout(rewardTimer);
         if (view.standIn) { view.standIn.remove(); view.standIn = null; }
         if (S.phase === 'lines') endOfLines();
+        grantGlyphs();
         hush(false);
         clearTimeout(cardTimer); if (cardEl) { cardEl.hidden = true; cardEl.classList.remove('is-on'); }
         if (reward) reward.hide(true);
@@ -2117,6 +2569,7 @@
         const done = isDone();
         return {
           title: 'The Alignment', sub: 'Station 31 · the roof terrace',
+          thumb: './assets/thumbnails/alignment_preview.webp',
           state: done ? 'won' : canOpen() ? 'open' : 'shut',
           note: done ? 'Three lines met on the terrace, the rule pointed down into the gorge, and the Astrolabe is in your hands. A mask lies on the empty pedestal.'
             : canOpen() ? 'The Astrolabe on its pedestal, three rings to set true at one moment, and a man in a mask who will not let them rest.'
@@ -2134,14 +2587,14 @@
           rings: rings.map((r, i) => ({ id: RINGS[i].id, a: r1(norm(r.a)), want: RINGS[i].want, asked: r1(norm(r.t)), set: isSet(i), lit: isLit(i) && (i === 0 || r.was), held: r.held, pinned: pinned(i), by: !!r.by })) }),
         // client pixels: the centre, the bob, the hook, the pin, the sand-glass, and for each ring its mark, its seat and a point to press it by
         at: () => {
-          if (!W) return null;
+          if (!W) return flatAt();
           const px = (p) => screenOf(p[0], p[1], p[2]).map(Math.round);
           return { centre: px([0, ringY(), 0]), bob: px(bobAt()), hook: px([0, YP + W.TOPY, 0]), pin: px(pinAt()), glass: px([W.GLASS_AT[0], YP + 0.1, W.GLASS_AT[1]]), mask: px(W.v3.set(0, 0, 0.2).applyMatrix4(W.headG.matrixWorld).toArray()),
             rings: rings.map((r, i) => ({ id: RINGS[i].id, mark: px(ringPoint(i, r.a, RINGS[i].r1 - 0.012)), seat: px(seatAt(i)), grip: px(ringPoint(i, 300)), pinHole: px(ringPoint(i, PIN_B)) })) };
         },
         // a point of ring i at a bearing (client pixels), and the bearing under a client point: for dragging a ring along its own arc
-        ringPoint: (i, b) => (W ? screenOf.apply(null, ringPoint(i, b)).map((v) => +v.toFixed(1)) : null),
-        bearingAt: (cx, cy) => { if (!W) return null; const u = planeAt(cx, cy, ringY()); return u ? { bearing: r1(bearingOf(u[0], u[1])), radius: +Math.hypot(u[0], u[1]).toFixed(3), ring: ringAt(u[0], u[1], 0.006) } : null; },
+        ringPoint: (i, b) => (W ? screenOf.apply(null, ringPoint(i, b)).map((v) => +v.toFixed(1)) : fv.cv ? (() => { const p = fPlan(i, b); return fClient(p[0], p[1]).map((v) => +v.toFixed(1)); })() : null),
+        bearingAt: (cx, cy) => { if (!W && !fv.cv) return null; const u = W ? planeAt(cx, cy, ringY()) : fUnder(cx, cy); return u ? { bearing: r1(bearingOf(u[0], u[1])), radius: +Math.hypot(u[0], u[1]).toFixed(3), ring: ringAt(u[0], u[1], 0.006) } : null; },
         hang: (lent) => hangBob(!!lent), still: (force) => stillBob(!!force), seatDial: (lent) => seatDial(!!lent), pick: (i) => pick(i, true),
         turn: (i, deg) => { const ok = turnRing(i, deg); if (ok) restRing(i); return ok; },
         setRing: (i, a) => { const r = rings[i]; if (!r || i === 0 || pinned(i) || S.phase !== 'rings') return false; r.t = r.a = a; r.v = 0; r.by = null; restRing(i); return true; },
@@ -2153,10 +2606,12 @@
         world: () => (W ? { gl: true, post: !!(W.fx && W.fx.post), linesK: r1(view.linesK), ruleK: r1(view.ruleK), maskK: r1(view.maskK), walkK: r1(view.walkK), upK: r1(him.upK), backK: r1(him.backK),
           needle: r1(norm(rings[1].a - STAGE_BEARING)), bob: S.plumb !== 'none', dial: W.dial.visible, twin: W.twin.visible, openings: r1(W.openings[0].material.opacity), pinVisible: W.pin.visible,
           masked: W.mm.visible, maskOnFace: W.mask.visible, maskOnStone: W.maskDown.visible, astro: W.astro.visible, hand: view.ghostOn, held: view.grab ? view.grab.kind : '', tremor: r1(view.tremor),
-          gems: W.ringObjs.map((o) => r1(o.gem.material.opacity)), beams: W.beams.map((b) => r1(b.parts[0].material.opacity)) } : { gl: false }),
+          gems: W.ringObjs.map((o) => r1(o.gem.material.opacity)), beams: W.beams.map((b) => r1(b.parts[0].material.opacity)) }
+          : { gl: false, flat: !!fv.cv, drawn: fv.frames, linesK: r1(fv.lk), ruleK: r1(fv.rk), upK: r1(him.upK), backK: r1(him.backK), bob: S.plumb !== 'none', dial: S.dial, twin: S.discs, tele: r1(view.teleK || 0),
+            masked: !isDone(), maskOnStone: isDone(), astro: !isDone(), held: view.grab ? view.grab.kind : '', tremor: r1(view.tremor) }),
         gestureSeen: () => get(GESTURE_KEY) === 'true',
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
         showReward: () => showReward(), rewardOpen: () => !!(reward && reward.isOpen()),
-        frames: (n, dt) => { for (let i = 0; i < (n || 1); i++) drawFrame(performance.now() + i * 33, dt || 1 / 30); }
+        frames: (n, dt) => { for (let i = 0; i < (n || 1); i++) (W ? drawFrame : flatFrame)(performance.now() + i * 33, dt || 1 / 30); }
       };
     })();

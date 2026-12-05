@@ -129,6 +129,9 @@ circle.camera-lens-groove:not([fill]) { fill: none; }
      announces waits in the panel) */
   #modal-camera-obscura .chasm3d-stage:has(.calm-toast.is-on) > .game-radio { opacity: 0; }
 }
+/* on a low screen (a laptop at 720, a narrow phone) the smallest lens meets the subtitles: the words stay on top and readable,
+   and her hand still reaches the lens through them (they take no pointer) */
+#modal-camera-obscura .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { z-index: 4; }
 @media (prefers-reduced-motion: reduce) {
   #modal-camera-obscura .camera3d-beam, .camera-beam-rest, .camera-beam-over, #modal-camera-obscura .camera3d-lens, #modal-camera-obscura .camera3d-lens svg, .camera-lens-dim { transition: none; }
   #modal-camera-obscura .camera3d-lens.is-grabbed svg { transform: none; }
@@ -143,6 +146,7 @@ circle.camera-lens-groove:not([fill]) { fill: none; }
   color: #eef1f6; font: 600 0.78rem/1.2 Inter, system-ui, sans-serif; letter-spacing: 0.03em; cursor: pointer;
   transition: opacity 0.25s ease, transform 0.25s ease; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
 }
+#modal-camera-obscura .camera3d-unzoom::before { content: ''; position: absolute; inset: -8px -4px; }   /* a finger-sized target (44 px) round the small pill */
 #modal-camera-obscura .camera3d-unzoom.is-on { opacity: 1; transform: none; pointer-events: auto; }
 #modal-camera-obscura .camera3d-unzoom:focus-visible { outline: 2px solid #eef1f6; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { #modal-camera-obscura .camera3d-unzoom { transition: none; } }

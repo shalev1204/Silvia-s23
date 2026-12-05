@@ -32,8 +32,9 @@
     @keyframes ti-clear { to { --ti-clear: 120%; } }
 
     /* the dome call on a reward */
-    .tf-call { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 10px 14px; border-radius: 12px;
-      background: linear-gradient(135deg, rgba(20, 36, 71, 0.85), rgba(10, 16, 32, 0.9)); border: 1px solid rgba(243, 207, 122, 0.4); }
+    .tf-call { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 12px 16px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(22, 40, 78, 0.9), rgba(9, 15, 30, 0.94)); border: 1px solid rgba(243, 207, 122, 0.5);
+      box-shadow: inset 0 1px 0 rgba(255, 236, 179, 0.12), 0 8px 20px rgba(0, 0, 0, 0.35); }
     .tf-gores { position: relative; flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #b08d3c; background: #0b1524; overflow: hidden; }
     .tf-gores i { position: absolute; inset: 0; background: conic-gradient(from calc(var(--a) * 1deg), rgba(243, 207, 122, 0.95) 0 118deg, transparent 118deg); opacity: 0.08; }
     .tf-gores i:nth-child(1) { --a: 1; } .tf-gores i:nth-child(2) { --a: 121; } .tf-gores i:nth-child(3) { --a: 241; }
@@ -58,3 +59,176 @@
   font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1.16em; line-height: 1.5; color: #3a2a14; text-align: center;
 }
 #view-field-wire .chat-bubble-wrap.wire-voice-sealed .chat-bubble-time { color: rgba(58, 42, 20, 0.6); }
+
+/* ================================================================== Tower I (S29-S32): Midnight Lapis, Cold Brass & Starlight */
+.is-peak-frame:not(#_) {
+  --pk-sky-0: #040814; --pk-sky-1: #0b1630; --pk-sky-2: #152852; --pk-sky-3: #223c78;
+  --pk-brass: #c6a14f; --pk-brass-hi: #f8e2a4; --pk-brass-lo: #7c6025;
+  --pk-star: #cfe1ff; --pk-star-dim: #9ab5e8; --pk-ivory: #edf3fc; --pk-ivory-dim: #bfd0eb;
+  --pk-ok: #b9f5d0; --pk-err: #ffb4a6;
+  --brass-bright: #f8e2a4; --brass-base: #c6a14f; --brass-dim: rgba(198, 161, 79, 0.36); --brass-glow: rgba(158, 192, 255, 0.42);
+  --parchment: #edf3fc; --parchment-dim: #bfd0eb; --parchment-muted: #8498bd;
+  background: radial-gradient(ellipse at 50% 24%, rgba(22, 42, 86, 0.96) 0%, rgba(4, 8, 20, 0.99) 78%);
+}
+.is-peak-frame:not(#_) .chasm3d-window,
+.is-peak-frame:not(#_) .chasm-workbench-window {
+  background: var(--pk-sky-0);
+  border: 1.5px solid rgba(198, 161, 79, 0.72);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.95), 0 0 0 4px rgba(4, 8, 20, 0.96), 0 0 0 5px rgba(158, 192, 255, 0.25), 0 0 48px rgba(72, 118, 214, 0.24);
+}
+.is-peak-frame:not(#_) .map-frame-corner { display: none !important; }
+.is-peak-frame:not(#_) .chasm-header-bar {
+  background: linear-gradient(180deg, #132347 0%, #0b1630 60%, #070e20 100%) !important;
+  border-bottom: 1px solid rgba(198, 161, 79, 0.38) !important;
+  box-shadow: inset 0 1px 0 rgba(207, 225, 255, 0.14);
+}
+.is-peak-frame:not(#_) .chasm-header-title { color: var(--pk-brass-hi) !important; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7), 0 0 18px rgba(158, 192, 255, 0.22); }
+.is-peak-frame:not(#_) .chasm-header-subtitle { color: var(--pk-ivory-dim) !important; }
+
+/* Toolbar buttons: sapphire steel & brushed cold brass */
+.is-peak-frame:not(#_) .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn) {
+  border: 1px solid rgba(198, 161, 79, 0.62) !important;
+  background: linear-gradient(155deg, #1c3262 0%, #0e1a38 55%, #070e20 100%) !important;
+  color: var(--pk-brass-hi) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 194, 0.24), inset 0 -1px 0 rgba(0, 0, 0, 0.55), 0 3px 10px rgba(0, 0, 0, 0.45) !important;
+}
+.is-peak-frame:not(#_) .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn):hover {
+  color: #ffffff !important; border-color: var(--pk-brass-hi) !important;
+  background: linear-gradient(155deg, #274484 0%, #152652 55%, #0b1530 100%) !important;
+}
+.is-peak-frame:not(#_) .chasm-header-bar.gt-bar :is(.gr-toggle.is-off, #ambience-toggle[aria-pressed="true"]) {
+  color: var(--parchment-muted) !important; background: linear-gradient(155deg, #101932, #070c1a) !important;
+}
+.is-peak-frame:not(#_) .chasm-header-bar.gt-bar .gf-btn[aria-pressed="true"]:not(.gr-toggle) {
+  background: linear-gradient(155deg, #2b4d90, #162a58) !important; border-color: var(--pk-star) !important;
+}
+
+/* Side panel, calm tabs, Hermes bubble & active step card */
+.is-peak-frame:not(#_) .chasm3d-panel {
+  background: linear-gradient(180deg, rgba(13, 24, 52, 0.94), rgba(6, 11, 26, 0.97)) !important;
+  border-left: 1.5px solid rgba(198, 161, 79, 0.34) !important;
+}
+.is-peak-frame:not(#_) .calm-tabs {
+  background: linear-gradient(rgba(12, 22, 48, 0.98) 80%, rgba(12, 22, 48, 0));
+}
+.is-peak-frame:not(#_) .calm-tab { border-color: rgba(158, 192, 255, 0.24); color: var(--parchment-dim); }
+.is-peak-frame:not(#_) .calm-tab:hover { color: #ffffff; border-color: rgba(158, 192, 255, 0.55); }
+.is-peak-frame:not(#_) .calm-tab.is-on {
+  background: linear-gradient(145deg, rgba(158, 192, 255, 0.16), rgba(34, 60, 120, 0.25));
+  border-color: rgba(248, 226, 164, 0.68); color: var(--pk-brass-hi);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 206, 0.16), 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.is-peak-frame:not(#_) .calm-bubble {
+  background: linear-gradient(155deg, rgba(18, 34, 70, 0.84), rgba(9, 17, 38, 0.9));
+  border-color: rgba(198, 161, 79, 0.36);
+  box-shadow: inset 0 1px 0 rgba(207, 225, 255, 0.1), 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.is-peak-frame:not(#_) .calm-medal,
+.is-peak-frame:not(#_) .calm-book {
+  background: radial-gradient(circle at 35% 30%, #2a4784, #0c1734 75%);
+  border-color: rgba(248, 226, 164, 0.62);
+}
+.is-peak-frame:not(#_) .chasm3d-voice-label { color: var(--pk-brass-hi); }
+.is-peak-frame:not(#_) .chasm3d-voice { color: var(--pk-ivory); }
+.is-peak-frame:not(#_) .calm-more { color: var(--pk-star); }
+.is-peak-frame:not(#_) .calm-chip { border-color: rgba(158, 192, 255, 0.24); color: var(--parchment-muted); }
+.is-peak-frame:not(#_) .calm-chip.is-now { color: var(--pk-brass-hi); border-color: rgba(248, 226, 164, 0.68); background: rgba(248, 226, 164, 0.1); box-shadow: 0 0 16px rgba(158, 192, 255, 0.14); }
+.is-peak-frame:not(#_) .calm-chip.is-done { color: var(--pk-ok); border-color: rgba(185, 245, 208, 0.35); }
+.is-peak-frame:not(#_) .calm-panel .calm-step,
+.is-peak-frame:not(#_) .calm-part.calm-step {
+  background: linear-gradient(160deg, rgba(16, 30, 64, 0.82), rgba(8, 15, 34, 0.9));
+  border-color: rgba(158, 192, 255, 0.34);
+  box-shadow: inset 0 1px 0 rgba(207, 225, 255, 0.1), 0 8px 20px rgba(0, 0, 0, 0.38);
+}
+.is-peak-frame:not(#_) .calm-head-icon { background: rgba(158, 192, 255, 0.12); border-color: rgba(248, 226, 164, 0.45); color: var(--pk-brass-hi); }
+.is-peak-frame:not(#_) .calm-kicker { color: var(--pk-star-dim); }
+.is-peak-frame:not(#_) .calm-head-title { color: var(--pk-brass-hi); }
+.is-peak-frame:not(#_) .calm-head-desc { color: var(--pk-ivory); }
+.is-peak-frame:not(#_) :is(.chasm3d-panel p, .chasm3d-panel li) { color: var(--pk-ivory); }
+.is-peak-frame:not(#_) .chasm3d-panel :is(strong, b):not(.calm-head-title) { color: var(--pk-brass-hi); }
+.is-peak-frame:not(#_) .calm-notes .chasm3d-laws,
+.is-peak-frame:not(#_) .calm-log li { background: rgba(14, 26, 56, 0.62); border-color: rgba(158, 192, 255, 0.22); }
+.is-peak-frame:not(#_) .hint-ladder { border-color: rgba(158, 192, 255, 0.32); border-left-color: var(--pk-brass-hi); background: rgba(14, 26, 56, 0.68); color: var(--pk-ivory); }
+
+/* Elevated Tower I Button Hierarchy */
+.is-peak-frame:not(#_) .chasm3d-btn {
+  border: 1px solid rgba(198, 161, 79, 0.56);
+  background: linear-gradient(155deg, #1b3160 0%, #101e40 55%, #081126 100%);
+  color: var(--pk-ivory);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(207, 225, 255, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+.is-peak-frame:not(#_) .chasm3d-btn:hover:not(:disabled) {
+  border-color: var(--pk-brass-hi);
+  color: #ffffff;
+  background: linear-gradient(155deg, #254280 0%, #162a58 55%, #0c1734 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 194, 0.32), 0 6px 20px rgba(126, 168, 255, 0.22);
+}
+.is-peak-frame:not(#_) .chasm3d-btn.is-way,
+.is-peak-frame:not(#_) .chasm3d-howto-next,
+.is-peak-frame:not(#_) .chasm3d-reward-wire {
+  border: 1px solid #fff3c9 !important;
+  background: linear-gradient(160deg, #fff1c2 0%, #f1ca69 40%, #b88a2e 72%, #e6be60 100%) !important;
+  color: #140d04 !important;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 0 0 1px rgba(4, 8, 20, 0.9), 0 6px 20px rgba(241, 202, 105, 0.34) !important;
+}
+.is-peak-frame:not(#_) .chasm3d-btn.is-way:hover:not(:disabled),
+.is-peak-frame:not(#_) .chasm3d-howto-next:hover:not(:disabled),
+.is-peak-frame:not(#_) .chasm3d-reward-wire:hover {
+  filter: brightness(1.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(4, 8, 20, 0.9), 0 8px 26px rgba(248, 226, 164, 0.5) !important;
+}
+.is-peak-frame:not(#_) .chasm3d-help {
+  background: rgba(12, 22, 46, 0.62);
+  border-style: dashed;
+  border-color: rgba(158, 192, 255, 0.38);
+  color: var(--pk-star);
+}
+.is-peak-frame:not(#_) .chasm3d-help:hover:not(:disabled) {
+  background: rgba(20, 36, 74, 0.85);
+  border-color: rgba(207, 225, 255, 0.75);
+  border-style: solid;
+}
+
+/* Sculpted Tower I Station Controls (picker buttons & cards) */
+#modal-cold-dome .colddome-pick,
+#modal-alignment .alignment-row,
+#modal-fourth-door .fourthdoor-pick {
+  background: linear-gradient(155deg, rgba(22, 38, 76, 0.88), rgba(10, 18, 38, 0.94));
+  border-color: rgba(198, 161, 79, 0.46);
+  box-shadow: inset 0 1px 0 rgba(207, 225, 255, 0.14), 0 4px 10px rgba(0, 0, 0, 0.4);
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+#modal-cold-dome .colddome-pick:hover,
+#modal-alignment .alignment-row:hover,
+#modal-fourth-door .fourthdoor-pick:hover {
+  border-color: var(--pk-brass-hi);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 194, 0.25), 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+#modal-cold-dome .colddome-pick.is-on,
+#modal-fourth-door .fourthdoor-pick[aria-pressed="true"] {
+  background: linear-gradient(160deg, #fff1c2, #f1ca69 48%, #c09133);
+  border-color: #fff3c9;
+  color: #140d04;
+  box-shadow: 0 0 16px rgba(248, 226, 164, 0.42);
+}
+#modal-fourth-door .fourthdoor-pick[aria-pressed="true"] :is(small, b) { color: #140d04; }
+
+/* How-to, Radio & Victory cards under Tower I */
+.is-peak-frame:not(#_) .game-radio { background: rgba(7, 13, 28, 0.94); border-color: rgba(198, 161, 79, 0.6); }
+.is-peak-frame:not(#_) .chasm3d-howto { background: rgba(4, 8, 20, 0.84); }
+.is-peak-frame:not(#_) .chasm3d-howto-card {
+  border: 1.5px solid rgba(198, 161, 79, 0.72);
+  background: linear-gradient(170deg, #132347 0%, #070e20 75%);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.85), 0 0 0 4px rgba(4, 8, 20, 0.9), 0 0 0 5px rgba(158, 192, 255, 0.22);
+  color: var(--pk-ivory);
+}
+.is-peak-frame:not(#_) .chasm3d-howto-card h3 { color: var(--pk-brass-hi); }
+.is-peak-frame:not(#_) .chasm-victory-card {
+  background: linear-gradient(155deg, rgba(18, 34, 70, 0.95), rgba(7, 13, 28, 0.98));
+  border: 1.5px solid var(--pk-brass-hi);
+  box-shadow: 0 0 0 3px rgba(4, 8, 20, 0.9), 0 0 32px rgba(158, 192, 255, 0.24);
+}

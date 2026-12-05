@@ -10,7 +10,7 @@
     window.EclipseAmbience = (function () {
       'use strict';
       var MUTE_KEY = 'order_ambience_muted';
-      var MASTER = 0.16, FADE_S = 1.5, POLL_MS = 600, AHEAD_S = 0.35;
+      var MASTER = 0.22, FADE_S = 1.4, POLL_MS = 600, AHEAD_S = 0.35;
 
       // The modes the music walks (semitones above the root)
       var MODES = {
@@ -49,7 +49,7 @@
       // drips [level, per second], crackle [level, per second], rumble [level, cutoff Hz], music (a MUSIC key)
       var BEDS = {
         // the memory of the Southern Bridge (s31b) plays over whatever room called it, so it sits first
-        'bridge-memory': { name: 'the southern bridge, 1971', track: 'peaks_bridge', trackLevel: 1.8 },
+        'bridge-memory': { name: 'the southern bridge, 1971', track: 'peaks_bridge', trackLevel: 1.25, env: 'amb_bridge_abyss', envLevel: 0.72, room: 'exterior' },
         'modal-cairn-one': { name: 'dry wash at dawn', wind: [0.5, 520, 0.7, 0.07], music: 'dawn' },
         'modal-whispering-chasm': { name: 'canyon', wind: [0.55, 340, 1.0, 0.05, true], drone: [0.14, 55, 82.4], music: 'canyon' },
         'modal-salt-playa': { name: 'salt flat', wind: [0.4, 1800, 0.6, 0.1], crackle: [0.12, 0.5], music: 'salt' },
@@ -66,29 +66,29 @@
         'modal-solstice-arch': { name: 'courtyard of rays', wind: [0.2, 1200, 0.6, 0.05], drone: [0.045, 146.83, 220], music: 'desertAdventureArch' },
         'modal-polybius-stele': { name: 'tower in flames', rumble: [0.22, 280], crackle: [0.2, 2.6], music: 'desertAdventureFire' },
         'modal-oracle-horizon': { name: 'inner chamber', wind: [0.1, 600, 0.8, 0.04], drone: [0.08, 73.42, 146.83, 220], music: 'desertAdventureOracle' },
-        'modal-masks-gate': { name: 'theatre gate', wind: [0.1, 500, 0.9, 0.03], drone: [0.11, 65.4, 98], crackle: [0.07, 0.5], music: 'stage', track: 'masks_gate' },
-        'modal-camera-obscura': { name: 'dark room', wind: [0.05, 380, 1.1, 0.02], drone: [0.1, 55, 82.4], drips: [0.14, 0.35], track: 'camera_obscura' },
-        'modal-whispering-gallery': { name: 'stone gallery', wind: [0.04, 700, 0.9, 0.02], drone: [0.05, 73.4, 110], drips: [0.08, 0.2], music: 'stage', track: 'whispering_gallery' },
-        'modal-automaton-orchestra': { name: 'music room', drone: [0.05, 87.31, 130.81], music: 'stage', track: 'automaton_orchestra' },
-        'modal-fly-tower': { name: 'fly tower', drone: [0.05, 65.4, 98], drips: [0.05, 0.15], music: 'stage', track: 'fly_tower' },
-        'modal-kaleidoscope-lantern': { name: 'the lantern gallery', drone: [0.05, 65.4, 98], drips: [0.04, 0.12], music: 'stage', track: 'kaleidoscope_lantern' },
-        'modal-mirror-stage': { name: 'empty stage', drone: [0.05, 61.7, 92.5], drips: [0.03, 0.1], music: 'stage', track: 'mirror_stage' },
-        'modal-shadow-theatre': { name: 'shadow theatre', drone: [0.04, 55, 82.4], drips: [0.03, 0.1], music: 'stage', track: 'shadow_theatre' },
-        'modal-hall-of-mirrors': { name: 'hall of mirrors', drone: [0.045, 73.4, 110], drips: [0.04, 0.12], music: 'stage', track: 'hall_of_mirrors' },
-        'modal-cold-dome': { name: 'the cold dome', drone: [0.045, 61.7, 92.5], drips: [0.02, 0.08], music: 'night', track: 'peaks_dome' },
-        'modal-burnt-chart': { name: 'chart room at night', drone: [0.045, 73.42, 110], drips: [0.02, 0.08], music: 'night', track: 'peaks_chart' },
-        'modal-alignment': { name: 'terrace at night', drone: [0.035, 55, 82.41], music: 'night', track: 'peaks_alignment' },
-        'modal-fourth-door': { name: 'the vault of the grand eclipse', drone: [0.045, 65.41, 98], drips: [0.015, 0.06], music: 'night', track: 'peaks_vault' },
+        'modal-masks-gate': { name: 'theatre gate', wind: [0.1, 500, 0.9, 0.03], drone: [0.11, 65.4, 98], crackle: [0.07, 0.5], music: 'stage', track: 'masks_gate', trackLevel: 1.25, env: 'amb_brazier_night', envLevel: 0.55, room: 'exterior' },
+        'modal-camera-obscura': { name: 'dark room', wind: [0.05, 380, 1.1, 0.02], drone: [0.1, 55, 82.4], drips: [0.14, 0.35], track: 'camera_obscura', trackLevel: 1.25, env: 'amb_theatre_hall', envLevel: 0.36, room: 'small_room' },
+        'modal-whispering-gallery': { name: 'stone gallery', wind: [0.04, 700, 0.9, 0.02], drone: [0.05, 73.4, 110], drips: [0.08, 0.2], music: 'stage', track: 'whispering_gallery', trackLevel: 1.25, env: 'amb_stone_vault', envLevel: 0.42, room: 'stone_hall' },
+        'modal-automaton-orchestra': { name: 'music room', drone: [0.05, 87.31, 130.81], music: 'stage', track: 'automaton_orchestra', trackLevel: 1.20, env: 'amb_theatre_hall', envLevel: 0.34, room: 'opera_stage' },
+        'modal-fly-tower': { name: 'fly tower', drone: [0.05, 65.4, 98], drips: [0.05, 0.15], music: 'stage', track: 'fly_tower', trackLevel: 1.25, env: 'amb_theatre_hall', envLevel: 0.42, room: 'opera_stage' },
+        'modal-kaleidoscope-lantern': { name: 'the lantern gallery', drone: [0.05, 65.4, 98], drips: [0.04, 0.12], music: 'stage', track: 'kaleidoscope_lantern', trackLevel: 1.25, env: 'amb_stone_vault', envLevel: 0.38, room: 'stone_hall' },
+        'modal-mirror-stage': { name: 'empty stage', drone: [0.05, 61.7, 92.5], drips: [0.03, 0.1], music: 'stage', track: 'mirror_stage', trackLevel: 1.25, env: 'amb_theatre_hall', envLevel: 0.36, room: 'opera_stage' },
+        'modal-shadow-theatre': { name: 'shadow theatre', drone: [0.04, 55, 82.4], drips: [0.03, 0.1], music: 'stage', track: 'shadow_theatre', trackLevel: 1.25, env: 'amb_theatre_hall', envLevel: 0.38, room: 'opera_stage' },
+        'modal-hall-of-mirrors': { name: 'hall of mirrors', drone: [0.045, 73.4, 110], drips: [0.04, 0.12], music: 'stage', track: 'hall_of_mirrors', trackLevel: 1.25, env: 'amb_stone_vault', envLevel: 0.40, room: 'stone_hall' },
+        'modal-cold-dome': { name: 'the cold dome', drone: [0.045, 61.7, 92.5], drips: [0.02, 0.08], music: 'night', track: 'peaks_dome', trackLevel: 1.25, env: 'amb_alpine_wind', envLevel: 0.46, room: 'alpine_dome' },
+        'modal-burnt-chart': { name: 'chart room at night', drone: [0.045, 73.42, 110], drips: [0.02, 0.08], music: 'night', track: 'peaks_chart', trackLevel: 1.25, env: 'amb_stone_vault', envLevel: 0.38, room: 'small_room' },
+        'modal-alignment': { name: 'terrace at night', drone: [0.035, 55, 82.41], music: 'night', track: 'peaks_alignment', trackLevel: 1.25, env: 'amb_alpine_wind', envLevel: 0.52, room: 'alpine_dome' },
+        'modal-fourth-door': { name: 'the vault of the grand eclipse', drone: [0.045, 65.41, 98], drips: [0.015, 0.06], music: 'night', track: 'peaks_vault', trackLevel: 1.25, env: 'amb_stone_vault', envLevel: 0.48, room: 'vault' },
         // Field Wire sits last so any open station modal keeps priority over the chat ambience
         'wire-ambient-probe': { name: 'the wire', wind: [0.13, 520, 0.7, 0.04], drone: [0.045, 73.42, 110], music: 'wireDawn' }
       };
       var GATES_RETURN_BED = { name: 'gates of tower ii', wind: [0.24, 480, 0.8, 0.05], drone: [0.05, 73.42, 110], crackle: [0.08, 1.2], music: 'desertAdventure' };
       // Unified Hub soundtracks outside The Field Wire, switching by active trail path
       var HUB_BEDS = {
-        constellation: { name: 'constellation hub', music: 'hubMondstadt' },
-        desert: { name: 'desert hub', music: 'hubLiyue' },
-        stage: { name: 'stage hub', music: 'hubFontaine', track: 'stage_hub', trackLevel: 2.0 },
-        peaks: { name: 'the pass to tower i', music: 'night', track: 'peaks_pass', trackLevel: 1.8 }
+        constellation: { name: 'constellation hub', music: 'hubMondstadt', track: 'hub_constellation', trackLevel: 1.20, env: 'amb_night_stars', envLevel: 0.36, room: 'exterior' },
+        desert: { name: 'desert hub', music: 'hubLiyue', track: 'hub_desert', trackLevel: 1.20, env: 'amb_night_stars', envLevel: 0.32, room: 'exterior' },
+        stage: { name: 'stage hub', music: 'hubFontaine', track: 'stage_hub', trackLevel: 1.25, env: 'amb_theatre_hall', envLevel: 0.32, room: 'opera_stage' },
+        peaks: { name: 'the pass to tower i', music: 'night', track: 'peaks_pass', trackLevel: 1.25, env: 'amb_alpine_wind', envLevel: 0.44, room: 'exterior' }
       };
       var WIRE_MOOD_BEDS = {
         dawn:  { name: 'the wire', wind: [0.13, 520, 0.7, 0.04], drone: [0.045, 73.42, 110], music: 'wireDawn' },
@@ -106,9 +106,56 @@
         limelight: { name: 'the wire', drone: [0.05, 87.31, 130.81, 174.61], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 }
       };
 
-      var ctx = null, master = null, noise = null, verb = null, fxBus = null, current = null, currentWireMood = null, currentGatesMode = null, bed = null;
-      var muted = false, intensity = 0.5, notes = 0, hushed = false, autoDucked = false;
+      var ctx = null, comp = null, master = null, musicBus = null, envBus = null, noise = null, verb = null, fxBus = null, fxVerbSend = null, roomWetNode = null;
+      var current = null, currentWireMood = null, currentGatesMode = null, bed = null, currentRoom = 'opera_stage', stingPlaying = 0;
+      var muted = false, intensity = 0.5, notes = 0, hushed = false, autoDucked = false, mediaDucked = false;
+      var ROOM_PROFILES = {
+        small_room:  { len: 0.65, decay: 4.5, preDelay: 0.008, lp: 2600, wet: 0.22 },
+        opera_stage: { len: 1.65, decay: 3.4, preDelay: 0.018, lp: 3100, wet: 0.34 },
+        stone_hall:  { len: 2.35, decay: 2.9, preDelay: 0.026, lp: 3800, wet: 0.44 },
+        alpine_dome: { len: 2.80, decay: 2.6, preDelay: 0.032, lp: 4200, wet: 0.48 },
+        vault:       { len: 3.40, decay: 2.3, preDelay: 0.038, lp: 2800, wet: 0.56 },
+        exterior:    { len: 0.95, decay: 4.2, preDelay: 0.012, lp: 2400, wet: 0.18 }
+      };
+      var roomConvs = {};
       try { muted = localStorage.getItem(MUTE_KEY) === 'true'; } catch (e) {}
+
+      function buildRoomConvolver(name) {
+        if (!ctx || roomConvs[name]) return roomConvs[name];
+        var p = ROOM_PROFILES[name] || ROOM_PROFILES.opera_stage;
+        try {
+          var len = Math.floor(ctx.sampleRate * p.len), pre = Math.floor(ctx.sampleRate * p.preDelay);
+          var ir = ctx.createBuffer(2, len, ctx.sampleRate);
+          for (var ch = 0; ch < 2; ch++) {
+            var data = ir.getChannelData(ch);
+            for (var j = pre; j < len; j++) {
+              data[j] = (Math.random() * 2 - 1) * Math.pow(1 - (j - pre) / Math.max(1, len - pre), p.decay);
+            }
+          }
+          var conv = ctx.createConvolver();
+          conv.buffer = ir;
+          var lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass'; lp.frequency.value = p.lp;
+          conv.connect(lp); lp.connect(roomWetNode);
+          roomConvs[name] = conv;
+          return conv;
+        } catch (e) { return null; }
+      }
+      function setRoomProfile(name) {
+        if (onScreen && current != null && onScreen() !== current) sync();
+        if (!ROOM_PROFILES[name]) name = 'opera_stage';
+        if (name === currentRoom && verb) return;
+        currentRoom = name;
+        if (!ctx || !fxVerbSend || !roomWetNode) return;
+        var nextConv = buildRoomConvolver(name);
+        if (!nextConv) return;
+        if (verb && verb !== nextConv) { try { fxVerbSend.disconnect(verb); } catch (e) {} }
+        verb = nextConv;
+        try { fxVerbSend.connect(verb); } catch (e) {}
+        var t = ctx.currentTime, wet = ROOM_PROFILES[name].wet;
+        fxVerbSend.gain.cancelScheduledValues(t);
+        fxVerbSend.gain.setTargetAtTime(wet, t, 0.08);
+      }
 
       function audio() {
         if (ctx) return ctx;
@@ -118,30 +165,27 @@
         master = ctx.createGain();
         master.gain.value = muted ? 0 : MASTER;
         master.connect(ctx.destination);
+        comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 4;
+        comp.attack.value = 0.006; comp.release.value = 0.18;
+        comp.connect(master);
+        musicBus = ctx.createGain(); musicBus.gain.value = 0.85; musicBus.connect(comp);
+        envBus = ctx.createGain(); envBus.gain.value = 0.55; envBus.connect(comp);
         noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
         var d = noise.getChannelData(0);
         for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        // one small hall for the music and the effects: two seconds of falling noise, a little different per ear
-        try {
-          var len = Math.floor(ctx.sampleRate * 2.2), ir = ctx.createBuffer(2, len, ctx.sampleRate);
-          for (var ch = 0; ch < 2; ch++) {
-            var data = ir.getChannelData(ch);
-            for (var j = 0; j < len; j++) data[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / len, 3.2);
-          }
-          verb = ctx.createConvolver();
-          verb.buffer = ir;
-          var verbLp = ctx.createBiquadFilter();
-          verbLp.type = 'lowpass';
-          verbLp.frequency.value = 3200;
-          var wet = ctx.createGain();
-          wet.gain.value = 0.5;
-          verb.connect(verbLp); verbLp.connect(wet); wet.connect(master);
-        } catch (e) { verb = null; }
-        // the games' moments: louder than the bed, under the same mute
         fxBus = ctx.createGain();
-        fxBus.gain.value = 2.6;
-        fxBus.connect(master);
-        if (verb) { var send = ctx.createGain(); send.gain.value = 0.35; fxBus.connect(send); send.connect(verb); }
+        fxBus.gain.value = 1.45;
+        fxBus.connect(comp);
+        try {
+          roomWetNode = ctx.createGain();
+          roomWetNode.gain.value = 0.55;
+          roomWetNode.connect(comp);
+          fxVerbSend = ctx.createGain();
+          fxVerbSend.gain.value = (ROOM_PROFILES[currentRoom] || ROOM_PROFILES.opera_stage).wet;
+          fxBus.connect(fxVerbSend);
+          setRoomProfile(currentRoom);
+        } catch (e) { verb = null; }
         return ctx;
       }
       function noiseSource() {
@@ -276,23 +320,100 @@
         };
       }
 
-      // ---- A recorded bed (assets/audio/stage/music/<name>.mp3, put there by scratch/utils/stage_assets_install.py): the Stage Path
-      // has its own score. It has the shape of a composed song (mix, level, tick, stop), so hush and ducking work the same. It loops
-      // with a crossfade of its own, so the seam of an MP3 is never heard; until the file is in (or if it never comes) the composed
-      // song `fallback` plays instead. Only two decoded tracks are kept: one is some thirty megabytes of memory.
-      var TRACKS = './assets/audio/stage/music/', TRACK_XFADE = 2.6, tracks = {}, trackOrder = [], trackAsked = {};
-      function loadTrack(name, done) {
-        if (tracks[name]) { done(true); return; }
-        if (trackAsked[name]) { trackAsked[name].push(done); return; }
-        trackAsked[name] = [done];
-        var finish = function (ok) { var q = trackAsked[name] || []; delete trackAsked[name]; q.forEach(function (f) { f(ok); }); };
-        fetch(TRACKS + name + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      // ---- Recorded music tracks (assets/audio/stage/music/<name>.mp3) and organic ambience loops (assets/audio/ambience/<name>.mp3)
+      var TRACKS = './assets/audio/stage/music/', AMBS = './assets/audio/ambience/', TRACK_XFADE = 2.6, ENV_XFADE = 3.2;
+      var tracks = {}, trackOrder = [], trackAsked = {};
+      var envBufs = {}, envOrder = [], envAsked = {}, dynamicEnvs = {};
+      function loadAudioFile(baseUrl, name, cache, order, asked, maxKeep, done) {
+        if (cache[name]) { done(true); return; }
+        if (asked[name]) { asked[name].push(done); return; }
+        asked[name] = [done];
+        var finish = function (ok) { var q = asked[name] || []; delete asked[name]; q.forEach(function (f) { f(ok); }); };
+        if (typeof fetch !== 'function' || !ctx) { finish(false); return; }
+        fetch(baseUrl + name + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
           .then(function (b) { return new Promise(function (ok, no) { ctx.decodeAudioData(b, ok, no); }); })
           .then(function (buf) {
-            tracks[name] = buf; trackOrder.push(name);
-            while (trackOrder.length > 2) delete tracks[trackOrder.shift()];
+            cache[name] = buf; order.push(name);
+            while (order.length > maxKeep) delete cache[order.shift()];
             finish(true);
           }).catch(function () { finish(false); });
+      }
+      function loadTrack(name, done) { loadAudioFile(TRACKS, name, tracks, trackOrder, trackAsked, 3, done); }
+      function loadEnv(name, done) { loadAudioFile(AMBS, name, envBufs, envOrder, envAsked, 6, done); }
+
+      function envLoopPlayer(name, out, level) {
+        var mix = ctx.createGain(), live = true, sources = [], next = 0, started = false, targetLvl = level == null ? 0.45 : level;
+        mix.gain.value = 0.0001;
+        mix.connect(out);
+        function startAt(t) {
+          var buf = envBufs[name];
+          if (!buf) return;
+          var src = ctx.createBufferSource(), g = ctx.createGain(), dur = buf.duration, x = Math.min(ENV_XFADE, dur / 4);
+          src.buffer = buf; src.connect(g); g.connect(mix);
+          g.gain.setValueAtTime(started ? 0 : 1, t);
+          if (started) g.gain.linearRampToValueAtTime(1, t + x);
+          g.gain.setValueAtTime(1, t + dur - x);
+          g.gain.linearRampToValueAtTime(0, t + dur);
+          src.start(t); src.stop(t + dur + 0.1);
+          sources.push(src);
+          if (sources.length > 3) sources.shift();
+          next = t + dur - x;
+          started = true;
+        }
+        loadEnv(name, function () {});
+        return {
+          name: name, mix: mix, target: targetLvl,
+          setLevel: function (lvl, fadeS) {
+            targetLvl = Math.max(0, Math.min(1.5, +lvl || 0));
+            if (!ctx) return;
+            var t = ctx.currentTime;
+            mix.gain.cancelScheduledValues(t);
+            mix.gain.setValueAtTime(Math.max(0.0001, mix.gain.value), t);
+            mix.gain.linearRampToValueAtTime(Math.max(0.0001, targetLvl), t + (fadeS || 0.8));
+          },
+          tick: function () {
+            if (!live || !ctx || ctx.state !== 'running' || !envBufs[name]) return;
+            if (!started) {
+              startAt(ctx.currentTime + 0.05);
+              mix.gain.setValueAtTime(0.0001, ctx.currentTime);
+              mix.gain.linearRampToValueAtTime(Math.max(0.0001, targetLvl), ctx.currentTime + 1.2);
+            } else if (ctx.currentTime > next - 1) startAt(Math.max(next, ctx.currentTime + 0.05));
+          },
+          stop: function (fadeS) {
+            live = false;
+            if (ctx) {
+              var t = ctx.currentTime, fs = fadeS == null ? 0.6 : fadeS;
+              mix.gain.cancelScheduledValues(t);
+              mix.gain.setValueAtTime(Math.max(0.0001, mix.gain.value), t);
+              mix.gain.linearRampToValueAtTime(0.0001, t + fs);
+              setTimeout(function () { sources.forEach(function (n) { try { n.stop(); } catch (e) {} }); try { mix.disconnect(); } catch (e) {} }, fs * 1000 + 80);
+            } else {
+              sources.forEach(function (n) { try { n.stop(); } catch (e) {} });
+            }
+          }
+        };
+      }
+      function setEnv(name, level, fadeS) {
+        if (!name || !audio()) return false;
+        if (onScreen && onScreen() !== current) sync();
+        var lvl = Math.max(0, Math.min(1.5, +level || 0));
+        var cur = dynamicEnvs[name];
+        if (lvl <= 0.01) {
+          if (cur) { delete dynamicEnvs[name]; clearInterval(cur.timer); cur.player.stop(fadeS || 0.7); }
+          return true;
+        }
+        if (cur) { cur.player.setLevel(lvl, fadeS); return true; }
+        var p = envLoopPlayer(name, envBus, lvl);
+        p.tick();
+        var timer = setInterval(function () { p.tick(); }, 100);
+        dynamicEnvs[name] = { player: p, timer: timer };
+        return true;
+      }
+      function clearDynamicEnvs(fadeS) {
+        Object.keys(dynamicEnvs).forEach(function (k) {
+          var d = dynamicEnvs[k]; delete dynamicEnvs[k];
+          clearInterval(d.timer); d.player.stop(fadeS || 0.7);
+        });
       }
       function recorded(name, out, level, fallback) {
         var mix = ctx.createGain(), live = true, sources = [], next = 0, started = false, other = null, song;
@@ -334,12 +455,11 @@
         return song;
       }
 
-      // ---- One bed: every part feeds the bed's own gain, which fades in and out
-      // Continuous white-noise layers (wind, rumble, crackle) are intentionally omitted so the music stays crystal clear.
+      // ---- One bed: music feeds musicBus (duckable), organic room ambience feeds envBus
       function build(def) {
         var out = ctx.createGain(), stops = [], timers = [];
         out.gain.value = 0;
-        out.connect(master);
+        out.connect(musicBus || comp || master);
         if (def.drone && !def.track) {   // a recorded bed brings its own harmony: no drone under it
           var dg = ctx.createGain(), dlp = ctx.createBiquadFilter();
           dlp.type = 'lowpass'; dlp.frequency.value = 900;
@@ -356,7 +476,7 @@
           });
           stops.push(lfo(0.06, def.drone[0] * 0.35, dg.gain));
         }
-        if (def.drips) timers.push(every(def.drips[1], function () { drip(out, def.drips[0]); }));
+        if (def.drips && !def.env) timers.push(every(def.drips[1], function () { drip(out, def.drips[0]); }));
         var comp = window.EclipseMusicComposer;
         var composed = function (to) {
           return (def.music && comp && comp.has(def.music))
@@ -369,9 +489,16 @@
             })
             : (def.music && MUSIC[def.music] ? composer(MUSIC[def.music], to) : null);
         };
-        var song = def.track ? recorded(def.track, out, def.trackLevel || 1.8, composed) : composed(out);
+        var song = def.track ? recorded(def.track, out, def.trackLevel || 1.25, composed) : composed(out);
         if (song) { if (hushed || autoDucked) song.mix.gain.value = 0.0001; song.tick(); timers.push(setInterval(song.tick, 100)); }
-        return { out: out, stops: stops, timers: timers, song: song, mood: def.music || null };
+        var envPlayer = null;
+        if (def.env && envBus) {
+          envPlayer = envLoopPlayer(def.env, envBus, def.envLevel == null ? 0.42 : def.envLevel);
+          envPlayer.tick();
+          timers.push(setInterval(envPlayer.tick, 100));
+        }
+        if (def.room) setRoomProfile(def.room);
+        return { out: out, stops: stops, timers: timers, song: song, envPlayer: envPlayer, envName: def.env || null, room: def.room || currentRoom, mood: def.music || null };
       }
       // Random events, on average `perSecond` times a second
       function every(perSecond, fn) {
@@ -389,13 +516,14 @@
       function fadeOut(b) {
         var t = ctx.currentTime;
         b.timers.forEach(clearInterval);
+        if (b.envPlayer) b.envPlayer.stop(FADE_S);
         b.out.gain.cancelScheduledValues(t);
         b.out.gain.setValueAtTime(b.out.gain.value, t);
         b.out.gain.linearRampToValueAtTime(0, t + FADE_S);
         setTimeout(function () {
           if (b.song && typeof b.song.stop === 'function') { try { b.song.stop(); } catch (e) {} }
           b.stops.forEach(function (n) { try { n.stop(); } catch (e) {} });
-          b.out.disconnect();
+          try { b.out.disconnect(); } catch (e) {}
         }, FADE_S * 1000 + 100);
       }
 
@@ -682,6 +810,28 @@
         if (id.indexOf('hub:') === 0) return HUB_BEDS[id.slice(4)] || HUB_BEDS.constellation;
         return BEDS[id] || null;
       }
+      function mediaActive() {
+        if (stingPlaying > 0) return true;
+        try {
+          var els = document.querySelectorAll('audio, video');
+          for (var i = 0; i < els.length; i++) {
+            var m = els[i];
+            if (!m.paused && !m.ended && !m.muted) return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+      function updateBusDuck() {
+        if (!ctx || !musicBus || !envBus) return;
+        var ducked = autoDucked || mediaActive();
+        if (ducked === mediaDucked) return;
+        mediaDucked = ducked;
+        var t = ctx.currentTime, tau = ducked ? 0.16 : 0.45;
+        musicBus.gain.cancelScheduledValues(t);
+        musicBus.gain.setTargetAtTime(ducked ? 0.14 : 0.85, t, tau);
+        envBus.gain.cancelScheduledValues(t);
+        envBus.gain.setTargetAtTime(ducked ? 0.28 : 0.55, t, tau);
+      }
       function updateSongMix(fadeS) {
         if (!ctx || !bed || !bed.song) return;
         var g = bed.song.mix.gain, t = ctx.currentTime;
@@ -692,9 +842,11 @@
       }
       function setAutoDuck(on) {
         on = !!on;
-        if (on === autoDucked) return;
-        autoDucked = on;
-        updateSongMix(on ? 0.5 : 1.5);
+        if (on !== autoDucked) {
+          autoDucked = on;
+          updateSongMix(on ? 0.5 : 1.5);
+        }
+        updateBusDuck();
       }
       function sync() {
         var id = onScreen();
@@ -706,6 +858,7 @@
           return;
         }
         if (bed) { fadeOut(bed); bed = null; }
+        clearDynamicEnvs(0.8);
         current = id;
         currentWireMood = wm;
         currentGatesMode = gm;
@@ -716,9 +869,29 @@
         if (!def || !audio()) return;
         bed = build(def);
         bed.out.gain.linearRampToValueAtTime(1, ctx.currentTime + FADE_S);
+        updateBusDuck();
         if (ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(function () {});
       }
       setInterval(sync, POLL_MS);
+      ['play', 'pause', 'ended'].forEach(function (ev) {
+        document.addEventListener(ev, function () { updateBusDuck(); }, true);
+      });
+
+      // Restrained tactile UI foley for Hub navigation & non-Desert modals
+      var lastUiFoley = 0;
+      document.addEventListener('pointerdown', function (e) {
+        if (muted || !ctx || ctx.state !== 'running') return;
+        var now = performance.now();
+        if (now - lastUiFoley < 70) return;
+        var el = e.target && e.target.closest ? e.target.closest('button, [data-view]') : null;
+        if (!el || el.id === 'ambience-toggle' || el.disabled) return;
+        var inDesert = el.closest && el.closest('#modal-cairn-one,#modal-whispering-chasm,#modal-salt-playa,#modal-desert-lexicon,#modal-oasis-clepsydra,#modal-oasis-visions,#modal-gates-tower-ii,#modal-night-erg,#modal-stones-dream,#modal-bridge-spyglass,#modal-sun-monolith,#modal-sandstone-labyrinth,#modal-cairn-four,#modal-solstice-arch,#modal-polybius-stele,#modal-oracle-horizon');
+        if (inDesert) return;
+        if (el.matches('[data-view], .quest-path-btn, .trail-path-tab, #btn-open-satchel, #btn-open-journal, .modal-close, .rw-close, .chasm3d-close, .chasm3d-reward-btn')) {
+          lastUiFoley = now;
+          sfx('tick', { f: 1650 + Math.random() * 240, v: 0.025 });
+        }
+      }, true);
 
       // Sound may only start after a gesture; the tab going away pauses it
       function wake() {
@@ -760,16 +933,72 @@
       paint();
       document.body.appendChild(btn);
 
+      function playBuffer(buf, opts) {
+        opts = opts || {};
+        if (muted || !buf || !audio()) return false;
+        if (ctx.state !== 'running') { try { if (!document.hidden) ctx.resume(); } catch (e) {} if (ctx.state !== 'running') return false; }
+        try {
+          var t = ctx.currentTime + (opts.delay || 0);
+          var src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = !!opts.loop;
+          var rate = opts.rate == null ? 1 : opts.rate;
+          if (!opts.exact && !opts.loop) rate *= (0.975 + Math.random() * 0.05);
+          src.playbackRate.value = Math.max(0.4, Math.min(2.5, rate));
+          var g = ctx.createGain();
+          var vol = opts.volume == null ? 0.8 : opts.volume;
+          if (!opts.exact && !opts.loop) vol *= (0.94 + Math.random() * 0.12);
+          g.gain.value = Math.max(0, Math.min(1.6, vol));
+          var out = fxBus;
+          if (opts.pan != null && typeof ctx.createStereoPanner === 'function') {
+            var p = ctx.createStereoPanner();
+            p.pan.value = Math.max(-0.85, Math.min(0.85, opts.pan));
+            g.connect(p); p.connect(out);
+          } else {
+            g.connect(out);
+          }
+          if (opts.reverb != null && verb) {
+            var rSend = ctx.createGain();
+            rSend.gain.value = Math.max(0, Math.min(1, opts.reverb));
+            g.connect(rSend); rSend.connect(verb);
+          }
+          src.start(t);
+          if (opts.loop) {
+            return {
+              stop: function (fadeS) {
+                var fs = fadeS == null ? 0.12 : fadeS, now = ctx.currentTime;
+                try {
+                  g.gain.cancelScheduledValues(now);
+                  g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), now);
+                  g.gain.linearRampToValueAtTime(0.0001, now + fs);
+                  src.stop(now + fs + 0.04);
+                } catch (e) {}
+              }
+            };
+          }
+          notes++;
+          return true;
+        } catch (e) { return false; }
+      }
+
       return {
         beds: BEDS,
         setMuted: setMuted,
+        ctx: function () { return audio(); },
+        playBuffer: playBuffer,
+        setEnv: setEnv,
+        setRoomProfile: setRoomProfile,
         // a recorded piece played once over the bed (name of a file in assets/audio/stage/music/): the mirror made whole
         sting: function (name, level) {
           if (muted || !audio()) return false;
           loadTrack(name, function (ok) {
             if (!ok || muted || ctx.state !== 'running') return;
+            stingPlaying++; updateBusDuck();
             var src = ctx.createBufferSource(), g = ctx.createGain();
-            src.buffer = tracks[name]; g.gain.value = level || 2.2; src.connect(g); g.connect(master); src.start();
+            src.buffer = tracks[name]; g.gain.value = level || 1.6;
+            src.connect(g); g.connect(comp || master);
+            src.onended = function () { stingPlaying = Math.max(0, stingPlaying - 1); updateBusDuck(); };
+            src.start();
           });
           return true;
         },
@@ -791,10 +1020,13 @@
             running: !!(ctx && ctx.state === 'running'),
             music: bed && bed.mood || null,
             track: bed && bed.song && bed.song.track || null,
+            env: bed && bed.envName || null,
+            dynamicEnvs: Object.keys(dynamicEnvs),
+            room: currentRoom,
+            ducked: autoDucked || mediaDucked,
             notes: notes,
             intensity: intensity,
-            hushed: hushed,
-            ducked: autoDucked
+            hushed: hushed
           };
         }
       };

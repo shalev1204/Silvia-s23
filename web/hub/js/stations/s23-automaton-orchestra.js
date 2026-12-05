@@ -352,7 +352,10 @@
           playing.marks[m] = ok ? 'ok' : 'bad';
         }
         paintScore(songLabel(mode), playing.letters, playing.marks);
-        if (mode === 'mine' && ok) { playing.released = m + 1; paintBolts(m + 1, true); sceneBolt(m); playTimers.push(setTimeout(() => cue('archLock', { step: m + 1 }) || cue('click'), 260)); }
+        if (mode === 'mine' && ok) {
+          playing.released = m + 1; paintBolts(m + 1, true); sceneBolt(m); playTimers.push(setTimeout(() => cue('archLock', { step: m + 1 }) || cue('click'), 260));
+          if (m === 2) try { window.EclipseRadio && window.EclipseRadio.beat('s23-halfway', { who: 'Aurelia', text: 'Half the brass bolts slipped clear! Keep turning, Silvia — the spring is waking.' }); } catch (e) {}
+        }
         paintGrid();
         statusLine();
         return ok;
@@ -502,6 +505,7 @@
       function askQuill() {
         const ru = RU();
         if (!ru || ru.isOpen() || !quillFits()) return;
+        if (crank.held) return;   // her hand is on the crank again: the tray would fall over it mid-turn (the next stuck song may ask)
         quillAsked = true;
         ru.ask({
           who: 'Hermes asks',
@@ -937,6 +941,7 @@
         scene.fog = new T.Fog(0x07050a, 13, 28);
         const camera = new T.PerspectiveCamera(42, 16 / 10, 0.05, 80);
         const paint = SC.paint();
+        if (SC.env) SC.env(renderer, scene, { mode: 'stage' });
         const glowTex = P.canvasTex(64, 64, (g, w) => {
           const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
           gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -946,7 +951,11 @@
         const glow = (color, op) => new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op == null ? 0 : op, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
         const flame = (color, op) => new T.Sprite(new T.SpriteMaterial({ map: flameMap, color: color || 0xffb070, transparent: true, opacity: op == null ? 0.85 : op, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
         const solid = (geo, mat, x, y, z, parent) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; (parent || scene).add(m); return m; };
-        const rep = (t, rx, ry) => { const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry); return c; };
+        const rep = (t, rx, ry) => {
+          const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry);
+          if (t.userData && t.userData.__pbr) c.userData = { __pbr: t.userData.__pbr };
+          return c;
+        };
         const shell = new T.Group(); scene.add(shell);        // nothing in here ever moves: baked into a few draws at the end
         const dress = new T.Group(); scene.add(dress);
 
@@ -970,22 +979,22 @@
 
         // ---- the hall: flagstones, walls of the tower's cut stone with pilasters and a cornice, a coffered ceiling ----
         const flags0 = SC.tex.masonry(31, 6, 3);
-        const floor = new T.Mesh(new T.PlaneGeometry(12.4, 13), paint({ map: rep(flags0.map, 4, 4), bumpMap: rep(flags0.bump, 4, 4), bumpScale: 0.4, color: 0x5a4a3e }));
+        const floor = new T.Mesh(new T.PlaneGeometry(12.4, 13), paint({ map: rep(flags0.map, 4, 4), bumpMap: rep(flags0.bump, 4, 4), bumpScale: 0.45, color: 0x625246, roughness: 0.68 }));
         floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 0.6); floor.receiveShadow = true; shell.add(floor);
-        const st0 = SC.tex.masonry(23, 9, 4);
-        const wallMat = (rx, ry, c) => paint({ map: rep(st0.map, rx, ry), bumpMap: rep(st0.bump, rx, ry), bumpScale: 0.6, color: c || 0x5c4e50 });
+        const ashlTex = SC.tex.ashlar(23, 6, 4, [132, 114, 118]);
+        const wallMat = (rx, ry, c) => paint({ map: rep(ashlTex, rx, ry), color: c || 0x746266, roughness: 0.84, envMapIntensity: 0.55 });
         // the back wall, with the doorway cut through it (the little room behind shows when the door swings in)
         const backShape = new T.Shape([new T.Vector2(-6.2, 0), new T.Vector2(6.2, 0), new T.Vector2(6.2, 8.2), new T.Vector2(-6.2, 8.2)]);
         const dl = DOOR_X - DOOR_W / 2, dr = DOOR_X + DOOR_W / 2;
         backShape.holes.push(new T.Path([new T.Vector2(dl, DOOR_Y), new T.Vector2(dl, DOOR_Y + DOOR_H), new T.Vector2(dr, DOOR_Y + DOOR_H), new T.Vector2(dr, DOOR_Y)]));
-        const back = new T.Mesh(new T.ShapeGeometry(backShape), paint({ map: rep(st0.map, 0.32, 0.32), bumpMap: rep(st0.bump, 0.32, 0.32), bumpScale: 0.6, color: 0x5c4e50 }));
+        const back = new T.Mesh(new T.ShapeGeometry(backShape), paint({ map: rep(ashlTex, 0.32, 0.32), color: 0x746266, roughness: 0.84, envMapIntensity: 0.55 }));
         back.position.set(0, 0, BACK_Z); back.receiveShadow = true; shell.add(back);
         [-1, 1].forEach((sd) => {
-          const w = new T.Mesh(new T.PlaneGeometry(13, 8.2), wallMat(4.4, 2.6, 0x54484a));
+          const w = new T.Mesh(new T.PlaneGeometry(13, 8.2), wallMat(4.4, 2.6, 0x6c5c60));
           w.rotation.y = -sd * Math.PI / 2; w.position.set(sd * 6.2, 4.1, 0.6); w.receiveShadow = true; shell.add(w);
         });
-        const stoneTrim = paint({ map: SC.tex.strata(23), color: 0x8a7a70 }, 0xffc890, 0.12);
-        const darkTrim = paint({ color: 0x3a3036 });
+        const stoneTrim = paint({ map: rep(SC.tex.marble(0xb09f94, 0x62524c, 23), 1, 1), color: 0x9c8b80, roughness: 0.58, envMapIntensity: 0.65 }, 0xffc890, 0.12);
+        const darkTrim = paint({ map: rep(SC.tex.marble(0x52464e, 0x2c222a, 23), 1, 1), color: 0x483c44, roughness: 0.62 });
         [-1, 1].forEach((sd) => {
           [-3.6, -0.2, 3.2].forEach((z) => {
             solid(new T.BoxGeometry(0.34, 6.6, 0.55), stoneTrim, sd * 6.0, 3.3, z, shell);
@@ -1038,13 +1047,15 @@
         sb.castShadow = true;
         [-1, 1].forEach((sd) => { const scr = solid(new T.TorusGeometry(0.11, 0.035, 8, 18, Math.PI * 1.5), darkWood, sd * 2.1, STAGE_Y - 0.36, STAGE_Z + 0.04, shell); scr.rotation.z = sd > 0 ? 0 : Math.PI / 2; });
         const lip = solid(new T.BoxGeometry(8.7, 0.08, 0.2), darkWood, 0, STAGE_Y, STAGE_Z + 0.02, shell); lip.castShadow = false;
-        // footlights: brass cups with a small flame each
-        const brass = paint({ color: 0x8e6428 }, 0xffd890, 0.16);
-        // the drum's fittings in real metal, so the chandelier gives them a dark gleam rather than a pale toon band
-        const brassStd = new T.MeshStandardMaterial({ color: 0xa87a38, metalness: 0.55, roughness: 0.38, emissive: 0x140a02 });
+        // footlights: turned brass cups with a small flame each
+        const brassKit = SC.tex.metal('brass', 23), bronzeKit = SC.tex.metal('bronze', 23), ironKit = SC.tex.metal('iron', 23);
+        const brass = paint({ map: brassKit.map, color: 0xc29242, metalness: 0.86, roughness: 0.28, emissive: 0x120802, envMapIntensity: 0.95 }, 0xffd890, 0.16);
+        // the drum's fittings in real metal, so the chandelier gives them a rich brushed metallic gleam
+        const brassStd = new T.MeshStandardMaterial({ map: brassKit.map, normalMap: brassKit.normal, roughnessMap: brassKit.rough, color: 0xc29248, metalness: 0.86, roughness: 0.3, emissive: 0x140a02, envMapIntensity: 0.95 });
         const footFlames = [];
+        const footCupGeo = new T.LatheGeometry([[0.001, 0], [0.042, 0], [0.046, 0.015], [0.036, 0.03], [0.062, 0.07], [0.068, 0.08], [0.001, 0.075]].map((q) => new T.Vector2(q[0], q[1])), 16);
         [-3.9, -3.1, -2.6, 2.6, 3.1, 3.9].forEach((x) => {
-          solid(new T.CylinderGeometry(0.06, 0.04, 0.07, 12), brass, x, STAGE_Y + 0.04, STAGE_Z - 0.12, shell).castShadow = false;
+          solid(footCupGeo, brass, x, STAGE_Y + 0.004, STAGE_Z - 0.12, shell).castShadow = false;
           const f = flame(0xffb070, 0.9); f.scale.set(0.09, 0.16, 1); f.position.set(x, STAGE_Y + 0.15, STAGE_Z - 0.12); f.userData.ph = x * 3.1; scene.add(f); footFlames.push(f);
         });
 
@@ -1065,9 +1076,9 @@
         solid(new T.CylinderGeometry(0.42, 0.42, 0.06, 40), brass, 0, 0, 0, medal).rotation.x = Math.PI / 2;
         const half = solid(new T.CylinderGeometry(0.34, 0.34, 0.07, 40, 1, false, 0, Math.PI), paint({ color: 0x1a1214 }), 0, 0, 0.01, medal);
         half.rotation.x = Math.PI / 2; half.rotation.y = Math.PI / 2;
-        // the curtains: deep red velvet in heavy folds, gathered at the sides, a scalloped valance
-        const velvet = SC.tex.cloth(0x6a1420, 0x5a1018, 9, 23);
-        const velvetMat = paint({ map: velvet, color: 0xb05060, side: T.DoubleSide }, 0xff9070, 0.18);
+        // the curtains: deep crimson Venetian velvet in heavy folds, gathered at the sides, a scalloped valance
+        const velvet = rep(SC.tex.velvet(0x741422, 23), 2, 3);
+        const velvetMat = paint({ map: velvet, color: 0xc03248, side: T.DoubleSide, roughness: 0.9 }, 0xff9070, 0.18);
         [-1, 1].forEach((sd) => {
           const geo = new T.PlaneGeometry(1.25, pilH - 0.1, 36, 18), p = geo.attributes.position;
           for (let i = 0; i < p.count; i++) {
@@ -1129,7 +1140,7 @@
         const oak = paint({ map: rep(SC.tex.wood(0x4a2c1a, 31), 1, 1), color: 0x9a7058 });
         const hinge = new T.Group(); hinge.position.set(DOOR_X - DOOR_W / 2, DOOR_Y, BACK_Z + 0.06); scene.add(hinge);
         const leaf = solid(new T.BoxGeometry(DOOR_W, DOOR_H, 0.09), oak, DOOR_W / 2, DOOR_H / 2, 0, hinge);
-        const iron = paint({ color: 0x2a2624, metalness: 0.4, roughness: 0.6 });
+        const iron = paint({ map: ironKit.map, color: 0x2e2a2c, metalness: 0.78, roughness: 0.42, envMapIntensity: 0.8 });
         const studs = new T.InstancedMesh(new T.SphereGeometry(0.025, 8, 6), iron, 24);
         const mtx = new T.Matrix4();
         let si = 0;
@@ -1199,10 +1210,10 @@
           c.strokeStyle = 'rgba(255,220,150,0.08)'; c.lineWidth = 1;
           for (let y = 0; y < h; y += 3) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
         });
-        const bronze = new T.MeshStandardMaterial({ map: bronzeTex, color: 0xd8b080, metalness: 0.62, roughness: 0.36, emissive: 0x1a0e04 });
+        const bronze = new T.MeshStandardMaterial({ map: bronzeTex, normalMap: bronzeKit.normal, roughnessMap: bronzeKit.rough, color: 0xd8b080, metalness: 0.78, roughness: 0.34, emissive: 0x1a0e04, envMapIntensity: 0.9 });
         const body = new T.Mesh(new T.CylinderGeometry(R, R, DL, 72, 1, true), bronze);
         body.rotation.z = Math.PI / 2; body.castShadow = true; body.receiveShadow = true; spin.add(body);
-        const capMat = new T.MeshStandardMaterial({ color: 0x7a5428, metalness: 0.6, roughness: 0.42 });
+        const capMat = new T.MeshStandardMaterial({ map: bronzeKit.map, normalMap: bronzeKit.normal, roughnessMap: bronzeKit.rough, color: 0x9c6e38, metalness: 0.8, roughness: 0.36, envMapIntensity: 0.9 });
         const capR = new T.Mesh(new T.CircleGeometry(R, 48), capMat); capR.rotation.y = Math.PI / 2; capR.position.x = DL / 2; spin.add(capR);
         // the left end opens on a hinge at its top once the song is played: inside, Pope-E's note
         // the left end: a round hatch in its middle springs open on a hinge at its top once the song is played
@@ -1250,7 +1261,7 @@
         ORIGINAL.forEach((r, m) => { e3.set(-rowPhi(r), 0, 0); q.setFromEuler(e3); mtx.compose(radial(m, r, 0.003, v3), q, one); rust.setMatrixAt(m, mtx); });
         spin.add(rust);
         // the six iron pins (one per measure); they slide from hole to hole
-        const pinMat = new T.MeshStandardMaterial({ color: 0x3a3634, metalness: 0.7, roughness: 0.38, emissive: 0x000000 });
+        const pinMat = new T.MeshStandardMaterial({ map: ironKit.map, normalMap: ironKit.normal, roughnessMap: ironKit.rough, color: 0x484448, metalness: 0.84, roughness: 0.32, emissive: 0x000000, envMapIntensity: 0.9 });
         const pinGeo = new T.CylinderGeometry(0.011, 0.014, 0.075, 8), headGeo = new T.SphereGeometry(0.02, 10, 8);
         const pinsW = pins.map((r, m) => {
           const g = new T.Group(); spin.add(g);
@@ -1306,7 +1317,7 @@
         solid(new T.BoxGeometry(0.03, 0.2, 0.03), iron, 0, -0.1, 0.03, striker);
         const sledGlow = glow(0xffe0a0, 0); sledGlow.scale.set(0.35, 0.35, 1); sledGlow.position.set(0, -0.18, 0.06); sled.add(sledGlow);
         // the comb under the front of the drum, as the page draws it
-        const comb = new T.InstancedMesh(new T.BoxGeometry(0.045, 0.01, 0.3), new T.MeshStandardMaterial({ color: 0x7a5626, metalness: 0.5, roughness: 0.45 }), 34);
+        const comb = new T.InstancedMesh(new T.BoxGeometry(0.045, 0.01, 0.3), new T.MeshStandardMaterial({ map: bronzeKit.map, normalMap: bronzeKit.normal, roughnessMap: bronzeKit.rough, color: 0xa47838, metalness: 0.84, roughness: 0.32, envMapIntensity: 0.9 }), 34);
         for (let k = 0; k < 34; k++) { mtx.makeTranslation(-1.24 + k * 0.075, -R - 0.06, R * 0.55); comb.setMatrixAt(k, mtx); }
         drumRoot.add(comb);
         solid(new T.BoxGeometry(2.7, 0.05, 0.12), trestleWood, 0, -R - 0.08, R * 0.55 - 0.18, drumRoot);
@@ -1334,7 +1345,7 @@
           c.beginPath(); c.moveTo(w * 0.46, h * 0.76); c.quadraticCurveTo(w * 0.5, h * 0.735, w * 0.54, h * 0.76); c.quadraticCurveTo(w * 0.5, h * 0.79, w * 0.46, h * 0.76); c.fill();   // the lips, a small calm smile
         });
         const faceMats = { man: paint({ map: faceTex(false), color: 0xffffff }, 0xfff0d8, 0.12), lady: paint({ map: faceTex(true), color: 0xffffff }, 0xfff0d8, 0.12) };
-        const hatMat = paint({ map: velvet, color: 0x8a2a3a }, 0xff9070, 0.12);
+        const hatMat = paint({ map: rep(velvet, 1, 1), color: 0x9e2438, roughness: 0.88 }, 0xff9070, 0.12);
         const hairMat = paint({ color: 0x0e0805 });   // near black: the warm stage light lifts it to a dark chestnut
         const ruffMat = paint({ color: 0xf0e6d2 }, 0xffffff, 0.1);
         const MUS = [

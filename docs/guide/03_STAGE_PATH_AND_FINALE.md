@@ -147,7 +147,7 @@ Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: 
 - **Decidido**
   - Premio: **Fragmento VI + una reliquia (sin nombre ni diseño)**. Ficha SPB:135: **secuencia de escenas: mover figuras y lámparas siguiendo el guion**, vista, dificultad 3, acaba **palabra tecleada** («lo que dicen las sombras»).
   - Trasluz (SPB:154): «Puesta contra una lámpara, la hoja junta sus dos caras: las figuras de 23A y las marcas de 23B (leídas en espejo) forman la escena o la palabra que la sala pide teclear». Reglas SPB:158-162: papel 80–90 g/m²; **la web nunca da el dato** (miniaturas sin esas marcas; la pista nivel 3 explica el gesto «hold Sheet 23 up to a lamp», nunca el resultado); salida de emergencia: pedir a Hermes y Carles abre desde el tester.
-  - **Carta II de Aurelia** (diciembre 1970, «El disco») al ganar S25 (`aurelia-letters.js:44-52`, `room: 5`); cuaderno II = 23B.
+  - **Carta II de Aurelia** (septiembre 1970, «El disco») al ganar S25 (`aurelia-letters.js:44-52`, `room: 5`); cuaderno II = 23B.
   - Sello: **el único (junto a 20A) impreso de verdad**. Código `YCIJNQSR`, hash **`77d1d1fa`** (cálculo mío con el hash de `sheet-seals.js`; SPB:85 y IB lo citan igual) → **falta pegarlo en `SEALS[45]`** (hoy `null`). QR en modo `shadow_theatre` (latón calado, silueta torre+luna), ~407 px.
   - Pausa: `HOURS[45]=null`.
 - **Qué dice el papel**: 23A: tres lámparas venecianas colgadas de un raíl de hierro; **tres siluetas articuladas de latón en el escenario: una luna creciente con rostro, una torre almenada con puerta y dos ventanas, una figura enmascarada con sombrero de pluma y capa**; engranajes y compases al pie; sello QR. Texto: «arrange the brass figures along the beam between the flames. When the shadow of the tower and the crescent align, hold this page against a lantern: the light passing through both faces will bring the secret cipher into focus.» 23B: disco de bronce con **24 radios**, y **tres aberturas** (una arriba al centro y dos abajo izq./der., justo donde caen las tres lámparas de 23A al darle la vuelta), título «The Disc and the Vow», texto «In the autumn of 1970… we cast this disc of bronze… Held up to a candle, the light shining through both faces reveals the secret word of our covenant», «Instructions for the Flame» (1 vela detrás de la hoja; 2 «Hold Sheet 23 upright…»; 3 «Look through the three pierced apertures… revealing the secret letters of our vow»). Firma «A.». **No hay ninguna letra impresa en ninguna cara**: el trasluz solo muestra lámparas y aberturas.
@@ -251,7 +251,7 @@ Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: 
   | Carta | Fecha | Se desbloquea al ganar | Contenido |
   |---|---|---|---|
   | I | The Alpine Observatory · March 1970 | **S22** (✅ alcanzable) | «You fell asleep over your tables…», lapislázuli, «I am happy here, in the cold, beside your lamp.» Dibujo: cúpula |
-  | II | December 1970 | **S25** (⏳) | Los 24 astros de latón; «You said I was always the treasure…»; dibujo: disco |
+  | II | September 1970 | **S25** (⏳) | Los 24 astros de latón; «You said I was always the treasure…»; dibujo: disco |
   | III | August 1971 | **S27** (⏳) | Terraza, «three short, a pause, two long. Answer me.»; dibujo: terraza con estrella |
   Ninguna habla del puente. Las cartas II y III existen en el código pero no se pueden alcanzar hasta construir S25/S27.
 - **Pendiente**: la memoria del puente y su escena (Torre I), qué dice Aurelia en la Bóveda (borrador IB #13), si Aurelia «encuentra» más cartas.
@@ -346,7 +346,7 @@ Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: 
 | Campanas de S22 | 20B impresa: «five bronze bells» (dibujo de 4) | código: 5 campanas, melodía de 6 notas; 21B impresa: 6 campanas C–A | Código para S22; la S23 usa otras 6 campanas |
 | Títulos impresos de las caras de historia | SPB:59-68 («Aurelia's Sketchbook I/II/III») | Impresos: «The Alpine Memories» (21A), «The Disc and the Vow» (23B), «The Terrace Under the Stars» (25B) (SPB:76) | Impresos |
 | Marcas de márgenes para S28 | SPB:156-162, IB #8 (pequeñas marcas en 19–26) | SPB:90: «no se imprimió ninguna marca»; 26A las pide | Papel: no existen; hay que rediseñar |
-| Disco de 23B vs disco de S19 | 23B: bronce «cast», 24 radios, 3 aberturas, «autumn of 1970» | CAN §2.B, S19, carta II: disco grabado a mano por Hermes con 24 avistamientos, «December 1970» | ⚠️ sin resolver; decidir si es el mismo disco o un gemelo |
+| Disco de 23B vs disco de S19 | 23B: bronce «cast», 24 radios, 3 aberturas, «autumn of 1970» | CAN §2.B, S19, carta II: disco grabado a mano por Hermes con 24 avistamientos, «September 1970» (5-12-2026: el Operador fijó septiembre para cuadrar con el otoño de 23B) | ⚠️ fecha resuelta; queda decidir si es el mismo disco o un gemelo |
 | WHEN | CAN §8.B y S19: «18–20 de diciembre, sin hora» | Brief de la guía: «WHEN = 18-dic-2026»; `TIMELINE.md`: «Día final TBD» | CAN/código; precisar en la guía qué día exacto |
 | Nodos de Wire para nuevas salas | HO:44 («pasos del Wire, empezar en 37») | Código: ya hay pasos hasta el 44 | Código; nuevos pasos desde 45 |
 | Pope-E notas 2 y 3 | HO:39 («Estaciones 22/26 aprox.») | SPB:210-211, IB #10 (S23 y S27) | SPB/IB |

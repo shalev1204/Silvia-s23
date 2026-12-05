@@ -40,7 +40,7 @@
         s29: 'In the dark dome of Tower I, Silvia turned the slit to the north until Polaris stood in it, and carried her thread of light from mirror to mirror into the burning-glass of the chart shelf. Inside stood the case Aurelia carried out of the fire in 1971. Up the terrace stair, a lamp is still burning.',
         s30: 'In the chart room of Tower I, Silvia mended the chart Aurelia had carried out of the fire: eight burnt pieces, six stars known by their neighbours, each pin-hole on its stud. In the margin, in Aurelia’s hand, was the bearing of Tower II.',
         s31: 'On the roof terrace of Tower I, Silvia set the three rings of the Astrolabe true at one moment while a man in a mask kept moving them. Three lines of light met, the rule pointed down into the gorge, and he left his mask on the empty pedestal.',
-        s52: 'Under the broken arch of the Southern Bridge, Silvia knocked Aurelia’s call on a bronze door and turned its six rings to her own name. Inside, in the Vault of the Grand Eclipse, she signed the last line of the Book of Seekers, and the Order thanked its Keeper.'
+        s32: 'Under the broken arch of the Southern Bridge, Silvia knocked Aurelia’s call on a bronze door and turned its six rings to her own name. Inside, in the Vault of the Grand Eclipse, she signed the last line of the Book of Seekers, and the Order thanked its Keeper.'
       };
       var DO_WORDS = /^(Open|Keep|Read|Trace|Follow|Help|Guide|Speak|Wake|Answer)\b/;
 

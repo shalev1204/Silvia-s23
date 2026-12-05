@@ -172,17 +172,17 @@ s26: {
         s30: {
           note: 'Tower I, the chart room. Eight burnt pieces of one round chart on the light table, six brass studs under them, and no names left on the vellum. Silvia knew each star by its neighbours.',
           quote: 'II looks to us at 41°. He never checks my sums.',
-          earned: ['The Vow Chart', 'Aurelia’s line in the margin: the bearing of Tower II']
+          earned: ['The Vow Chart', 'Aurelia’s line in the margin: the bearing of Tower II'], sketch: T + 'burnt_chart_preview.webp'
         },
         s31: {
           note: 'Tower I, the roof terrace, in snow. The Astrolabe on my pedestal, and across it a man in a mask who said nothing and moved one ring at a time. Silvia stilled the plumb line, set 354 and 41, and held one ring with Aurelia’s pin.',
           quote: 'Three lines, one point. He drew it for me once on a frosted window.',
-          earned: ['The Astrolabe', 'The Mask of Ash', 'Where the rule points: under the first arch']
+          earned: ['The Astrolabe', 'The Mask of Ash', 'Where the rule points: under the first arch'], sketch: T + 'alignment_preview.webp'
         },
-        s52: {
+        s32: {
           note: 'Tower I, the foot of the gorge, under the first arch of the Southern Bridge. A door of bronze with six rings and no keyhole. Silvia knocked Aurelia’s call, turned the rings to her own name, and signed the last line of the Book of Seekers.',
           quote: 'It does not open to a word, a number or a star. It opens to a name.',
-          earned: ['The Vault of the Grand Eclipse', 'Her line in the Book of Seekers', 'A constellation of her own']
+          earned: ['The Vault of the Grand Eclipse', 'Her line in the Book of Seekers', 'A constellation of her own'], sketch: T + 'fourth_door_preview.webp'
         }
       };
 

@@ -4,30 +4,16 @@
     .constellation-map-frame {
       background: linear-gradient(135deg, rgba(4, 9, 22, 0.99) 0%, rgba(14, 13, 24, 0.98) 45%, rgba(48, 19, 8, 0.99) 100%);
       border: 1.5px solid var(--brass-base);
-      border-radius: 12px;
-      padding: 16px 14px 20px;
-      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.9), 0 0 35px rgba(212, 168, 83, 0.18);
+      border-radius: 16px;
+      padding: 18px 16px 22px;
+      box-shadow: inset 0 1px 0 rgba(255, 236, 179, 0.12), inset 0 0 60px rgba(0, 0, 0, 0.55), 0 18px 50px rgba(0, 0, 0, 0.88), 0 0 36px rgba(212, 168, 83, 0.16);
       position: relative;
       margin-bottom: 24px;
       overflow: hidden;
     }
 
-    /* Renaissance Brass Corner Accents */
-    .map-frame-corner {
-      position: absolute;
-      width: 24px;
-      height: 24px;
-      border: 2px solid var(--brass-bright);
-      pointer-events: none;
-      z-index: 5;
-    }
-
-    .corner-tl { top: 8px; left: 8px; border-right: none; border-bottom: none; }
-    .corner-tr { top: 8px; right: 8px; border-left: none; border-bottom: none; }
-    .corner-bl { bottom: 8px; left: 8px; border-right: none; border-top: none; }
-    .corner-br { bottom: 8px; right: 8px; border-left: none; border-top: none; }
-    /* the game windows keep no corner brackets (the Operator, 2-12) */
-    .chasm-modal-backdrop .map-frame-corner { display: none !important; }
+    /* Corner brackets disabled globally so rounded museum frames stay clean without 90-degree clashes */
+    .map-frame-corner { display: none !important; }
 
     .map-canvas-wrap {
       width: 100%;

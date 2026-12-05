@@ -145,6 +145,7 @@
         if (W) { W.pawlGlow = 1.4; if (W.fx) W.fx.shake.add(0.012); }
         levelFeedback('The bob hangs still on its mark. With a clack the pawl lifts off the drum: the brake is off.', 'ok');
         say('There, Silvia. The pawl jumped off the drum like a cricket. The brake is off, and my hand stays on the wheel. Now the cradle: Aurelia has the sacks and the ingots at her feet, and the plate on the curtain says how much it must hold.');
+        try { window.EclipseRadio && window.EclipseRadio.beat('s24-brake', { who: 'Aurelia', text: 'Pawl free! Weigh the cradle steady before those knives drop any further.' }); } catch (e) {}
         if (!reduced()) subtitle('The brass star glows. Inside the drum the iron teeth let go, one after another.', 4, 'act');
         render();
       }
@@ -179,7 +180,7 @@
         S.rest = Math.max(REST_MIN, Math.min(REST_MAX, S.rest + j));
         S.swingV += j > 0 ? -9 : 9;
         S.judged = false; S.still = 0;
-        if (!snd('rope_cut', { volume: 0.85 })) cue('crack', { v: 0.5 });
+        if (!snd('rope_cut', { volume: 0.85, pan: (((LINES - S.lines) % 5) - 2) * 0.28 })) cue('crack', { v: 0.5 });
         setTimeout(() => cue('thud'), 180);
         if (W) { W.cutAt[LINES - S.lines - 1] = performance.now(); W.dropKick = 1; if (W.fx) W.fx.shake.add(0.03); W.dustBurst = 1; }
         react('flinch'); aureliaDoes('startle');
@@ -239,6 +240,7 @@
           say('I looked up at their chief, Silvia, only looked, and he looked back. Then he lifted a hand, and the knives are slower now. And the way he walks along that gallery... I would know that walk anywhere. I cannot think where from.');
         }
         if (window.EclipseNotebook && typeof window.EclipseNotebook.clue === 'function') { try { window.EclipseNotebook.clue('chief_walk'); } catch (e) {} }
+        try { window.EclipseRadio && window.EclipseRadio.beat('s24-chief', { who: 'Aurelia', text: 'Look at that hand on the iron rail... Even Hermes stopped breathing for a beat.' }); } catch (e) {}
         render();
         return true;
       }
@@ -282,7 +284,7 @@
         if (W) flyWeight(kind, from);
         aureliaDoes('offer');
         const n = sum();
-        if (!snd('counterweight_thud', kind === 's' ? { volume: 0.5, rate: 1.2 } : { volume: 0.8, rate: 0.9 })) cue(kind === 's' ? 'thud' : 'stone', { dur: 0.25 });
+        if (!snd('counterweight_thud', kind === 's' ? { volume: 0.5, rate: 1.2, pan: -0.42 } : { volume: 0.8, rate: 0.9, pan: -0.32 })) cue(kind === 's' ? 'thud' : 'stone', { dur: 0.25 });
         setTimeout(() => cue('scaleChime'), 260);
         if (n === CURTAIN) { setTimeout(completeStation, W && !reduced() ? 650 : 50); render(); return true; }
         if (n > CURTAIN) {
@@ -365,7 +367,7 @@
       })();
       function startHaulSound(rate) {
         if (heldSound.start(rate)) return;
-        if (!snd('rope_creak', { volume: 0.45, rate: (rate || 1) * 1.25 })) cue('brassTurn');
+        if (!snd('rope_creak', { volume: 0.45, rate: (rate || 1) * 1.25, pan: haul.line ? 0.32 : -0.32 })) cue('brassTurn');
       }
       const pawlDrop = (heavy) => { cue('tick', { f: heavy ? 360 : 430, v: 0.1 }); if (W) { W.toothKick = 1; if (heavy && W.fx && !reduced()) W.fx.shake.add(0.004); } };
 
@@ -696,9 +698,11 @@
       }
 
       // ---- the simulation: the arc springs to where the wheel sets it, the bob swings on its line ----
+      // the satchel opened over the stage (its 🎒 button, or its Use for the chief): the knives wait, as they do for the relic tray
+      const satchelOver = () => { const s = document.getElementById('modal-satchel-inventory'); return !!s && s.style.display !== 'none' && s.style.display !== ''; };
       function sim(dt) {
         if (!isOpen()) return;
-        const busy = (cine && cine.active) || (el.howto && !el.howto.hidden) || (reward && reward.isOpen()) || (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen());
+        const busy = (cine && cine.active) || (el.howto && !el.howto.hidden) || (reward && reward.isOpen()) || (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen()) || satchelOver();
         S.t += dt;
         if (!isDone() && !busy) S.played += dt;
         // the arc: a damped spring toward the wheel's setting
@@ -762,6 +766,7 @@
         scene.fog = new T.Fog(0x050407, 16, 36);
         const camera = new T.PerspectiveCamera(45, 16 / 10, 0.05, 120);
         const paint = SC.paint();
+        if (SC.env) SC.env(renderer, scene, { mode: 'stage' });
         const glowTex = P.canvasTex(64, 64, (g, w) => {
           const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
           gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -770,7 +775,11 @@
         const glow = (color, op) => new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op == null ? 0 : op, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
         const solid = (geo, mat, x, y, z, parent) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; (parent || scene).add(m); return m; };
         const statics = new T.Group(); scene.add(statics);
-        const rep = (src, rx, ry) => { const t = src.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); return t; };
+        const rep = (src, rx, ry) => {
+          const t = src.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry);
+          if (src.userData && src.userData.__pbr) t.userData = { __pbr: src.userData.__pbr };
+          return t;
+        };
 
         // ---- light: moonlight from a high window, a work lamp on the beam, the raiders' brazier, the lanterns of the two ----
         scene.add(new T.HemisphereLight(0x4a5480, 0x140c08, 0.2));
@@ -786,16 +795,17 @@
         const cradleLamp = new T.PointLight(0xffc080, 0.8, 4.5, 1.6); cradleLamp.position.set(-3.3, 2.3, 1.9); scene.add(cradleLamp);
 
         // ---- materials ----
-        const stone0 = SC.tex.masonry(31, 9, 5);
-        const wallMat = paint({ map: rep(stone0.map, 3, 3), bumpMap: rep(stone0.bump, 3, 3), bumpScale: 0.6, color: 0x4a403c });
-        const sideMat = paint({ map: rep(stone0.map, 4, 5), bumpMap: rep(stone0.bump, 4, 5), bumpScale: 0.6, color: 0x2e2826 });
+        const ash24 = SC.tex.ashlar(24, 7, 4, [118, 106, 102]);
+        const wallMat = paint({ map: rep(ash24, 3, 3), color: 0x5c504c, roughness: 0.84, envMapIntensity: 0.55 });
+        const sideMat = paint({ map: rep(ash24, 4, 5), color: 0x3a3332, roughness: 0.88, envMapIntensity: 0.45 });
         const oakTex = SC.tex.wood(0x6a4426, 41), boardTex = SC.tex.wood(0x5a3a22, 43);
-        const oak = paint({ map: oakTex, color: 0x9a7048 }, 0xffd8a0, 0.18);
-        const darkWood = paint({ map: oakTex, color: 0x5a3c26 });
-        const brass = paint({ color: 0xb08a3e, metalness: 0.55, roughness: 0.32, emissive: 0x1a0e02 }, 0xffe0a0, 0.4);
-        const gold = paint({ color: 0xd8b060, emissive: 0x2a1804 }, 0xfff0c0, 0.45);
-        const iron = paint({ color: 0x26262c, metalness: 0.6, roughness: 0.55 }, 0xc0c8ff, 0.14);
-        const hemp = paint({ color: 0x8a7450 }, 0xfff0d0, 0.08);
+        const oak = paint({ map: oakTex, color: 0xa47850, roughness: 0.62, envMapIntensity: 0.65 }, 0xffd8a0, 0.18);
+        const darkWood = paint({ map: oakTex, color: 0x5a3c26, roughness: 0.68 });
+        const giltKit = SC.tex.metal('gilt', 24), brassKit = SC.tex.metal('brass', 24), bronzeKit = SC.tex.metal('bronze', 24), ironKit = SC.tex.metal('iron', 24);
+        const brass = paint({ map: brassKit.map, color: 0xc29848, metalness: 0.86, roughness: 0.28, emissive: 0x1a0e02, envMapIntensity: 0.95 }, 0xffe0a0, 0.4);
+        const gold = paint({ map: giltKit.map, color: 0xe2bc6a, metalness: 0.88, roughness: 0.24, emissive: 0x2a1804, envMapIntensity: 1.0 }, 0xfff0c0, 0.45);
+        const iron = paint({ map: ironKit.map, color: 0x32323a, metalness: 0.8, roughness: 0.44, envMapIntensity: 0.85 }, 0xc0c8ff, 0.14);
+        const hemp = paint({ color: 0x8a7450, roughness: 0.9 }, 0xfff0d0, 0.08);
 
         // ---- the stage floor: boards, traps, the apron beyond the proscenium ----
         const boards = new T.Mesh(new T.PlaneGeometry(11.6, 16), paint({ map: rep(boardTex, 6, 9), color: 0x8a6444 }, 0xffe0b0, 0.08));
@@ -879,9 +889,9 @@
         // sandbags tied off on old lines, high up, like birds asleep
         [[-5.3, 7.2, 3.4], [5.2, 8.0, 6.0]].forEach(([x, y, z]) => { const s = SC.props.sack(paint); s.position.set(x, y, z); s.scale.setScalar(0.6); scene.add(s); });
 
-        // ---- the auditorium beyond the curtain: rows of empty seats rising into the dark, two tiers of boxes, a chandelier ----
+        // ---- the auditorium beyond the curtain: crimson Venetian velvet seats, damask box tiers, a gilded chandelier ----
         const hall = new T.Group(); scene.add(hall);
-        const seatMat = paint({ color: 0x4a1018 }, 0xffc0a0, 0.1);
+        const seatMat = paint({ map: rep(SC.tex.velvet(0x66121e, 24), 1, 1), color: 0x9e2436, roughness: 0.9 }, 0xffc0a0, 0.1);
         const seats = new T.InstancedMesh(new T.BoxGeometry(0.46, 0.55, 0.12), seatMat, 14 * 9);
         let si = 0;
         for (let row = 0; row < 9; row++) for (let c = 0; c < 14; c++) {
@@ -890,15 +900,17 @@
         hall.add(seats);
         const rake = new T.Mesh(new T.PlaneGeometry(10, 9.5), paint({ color: 0x241818 }));
         rake.rotation.x = -Math.PI / 2 + Math.atan(0.24 / 0.9); rake.position.set(0, -0.2, -7.3); hall.add(rake);
-        const tierMat = paint({ color: 0x3a1a1a }, 0xffc890, 0.12);
+        const tierMat = paint({ map: rep(SC.tex.damask(0x46121a, 0xc8a050, 24), 4, 1), color: 0x7a3a40, roughness: 0.65 }, 0xffc890, 0.12);
         [-1, 1].forEach((sd) => [2.2, 3.8].forEach((y) => {
           solid(new T.BoxGeometry(0.5, 0.9, 9), tierMat, sd * 5.6, y, -8, hall).castShadow = false;
           solid(new T.BoxGeometry(0.08, 0.08, 9), gold, sd * 5.33, y + 0.45, -8, hall).castShadow = false;
         }));
         solid(new T.BoxGeometry(12, 9, 0.4), paint({ color: 0x1a1214 }), 0, 3.5, -12.6, hall).castShadow = false;
         const chand = new T.Group(); chand.position.set(0, 6.4, -7.5); hall.add(chand);
-        solid(new T.TorusGeometry(0.9, 0.04, 8, 32), gold, 0, 0, 0, chand).rotation.x = Math.PI / 2;
-        solid(new T.CylinderGeometry(0.01, 0.01, 5, 4), iron, 0, 2.5, 0, chand);
+        solid(new T.TorusGeometry(0.9, 0.045, 10, 36), gold, 0, 0, 0, chand).rotation.x = Math.PI / 2;
+        solid(new T.TorusGeometry(0.45, 0.03, 8, 28), gold, 0, 0.35, 0, chand).rotation.x = Math.PI / 2;
+        solid(new T.LatheGeometry([[0.01, -0.45], [0.12, -0.22], [0.06, 0.0], [0.18, 0.25], [0.05, 0.52], [0.001, 0.62]].map((q) => new T.Vector2(q[0], q[1])), 16), gold, 0, 0.1, 0, chand);
+        solid(new T.CylinderGeometry(0.014, 0.014, 5, 6), iron, 0, 2.5, 0, chand);
         const candles = [];
         for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const s = glow(0xffd090, 0); s.scale.set(0.35, 0.35, 1); s.position.set(Math.cos(a) * 0.9, 0.12, Math.sin(a) * 0.9); chand.add(s); candles.push(s); }
         const hallLight = new T.PointLight(0xffc890, 0, 18, 1.4); hallLight.position.set(0, 5.6, -6.5); hall.add(hallLight);
@@ -926,8 +938,8 @@
         });
         
         const curtain = new T.Group(); curtain.position.set(0, BOTTOM0, CURT_Z); scene.add(curtain);
-        const curtMat = paint({ map: ironTex, color: 0xd8d0c8 }, 0xffd8a0, 0.12);
-        const ribMat = paint({ color: 0x2a2826, metalness: 0.5, roughness: 0.6 }, 0xffd8a0, 0.14);
+        const curtMat = paint({ map: ironTex, normalMap: ironKit.normal, roughnessMap: ironKit.rough, color: 0xd8d0c8, metalness: 0.62, roughness: 0.48, envMapIntensity: 0.85 }, 0xffd8a0, 0.12);
+        const ribMat = paint({ map: ironKit.map, color: 0x32302e, metalness: 0.78, roughness: 0.46, envMapIntensity: 0.8 }, 0xffd8a0, 0.14);
         solid(new T.BoxGeometry(OPEN * 2 + 0.3, CURT_H, 0.12), curtMat, 0, CURT_H / 2, 0, curtain);
         const ribs = new T.InstancedMesh(new T.BoxGeometry(OPEN * 2 + 0.34, 0.09, 0.07), ribMat, 3);
         [0.05, 2.92, 5.72].forEach((y, i) => { m4.makeTranslation(0, y, 0.08); ribs.setMatrixAt(i, m4); });
@@ -943,7 +955,7 @@
           c.fillStyle = '#3a240c'; c.fillText('XIV', w / 2, h / 2 + 8);
           c.fillStyle = '#3a240c'; [[40, 40], [w - 40, 40], [40, h - 40], [w - 40, h - 40]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 8, 0, Math.PI * 2); c.fill(); });
         });
-        const plateMat = new T.MeshStandardMaterial({ map: plateTex, metalness: 0.55, roughness: 0.35, emissive: 0xffffff, emissiveMap: plateTex, emissiveIntensity: 0.28 });
+        const plateMat = new T.MeshStandardMaterial({ map: plateTex, normalMap: bronzeKit.normal, roughnessMap: bronzeKit.rough, metalness: 0.8, roughness: 0.3, emissive: 0xffffff, emissiveMap: plateTex, emissiveIntensity: 0.24, envMapIntensity: 0.95 });
         const plate = solid(new T.BoxGeometry(0.96, 0.6, 0.04), [iron, iron, iron, iron, plateMat, iron], 0, 0.78, 0.09, curtain);
         const plateGlow = glow(0xffd890, 0); plateGlow.scale.set(1.25, 0.8, 1); plateGlow.position.set(0, 0.78, 0.2); curtain.add(plateGlow);
         [-1, 1].forEach((sd) => solid(new T.BoxGeometry(0.14, OPEN_H + 0.4, 0.34), iron, sd * (OPEN + 0.2), (OPEN_H + 0.4) / 2, CURT_Z, statics));
@@ -992,17 +1004,21 @@
         // ---- the tie-beam across the stage with its four boxwood pulleys; the work lamp; the drum and its pawl ----
         solid(new T.BoxGeometry(OPEN * 2 + 1.6, 0.34, 0.4), oak, 0, BEAM_Y, BEAM_Z, statics);
         const box = paint({ color: 0x4a3420 }, 0xffe0b0, 0.05);
+        const beamSheaveGeo = new T.LatheGeometry([[0.02, -0.036], [0.145, -0.036], [0.145, -0.018], [0.115, 0], [0.145, 0.018], [0.145, 0.036], [0.02, 0.036]].map((q) => new T.Vector2(q[0], q[1])), 24);
+        beamSheaveGeo.rotateX(Math.PI / 2);
         const sheaves = [-2.4, -0.8, 0.8, 2.4].map((x) => {
-          const s = solid(new T.CylinderGeometry(0.14, 0.14, 0.07, 20), box, x, BEAM_Y + 0.3, BEAM_Z, scene);
-          s.rotation.x = Math.PI / 2;
+          const s = solid(beamSheaveGeo, box, x, BEAM_Y + 0.3, BEAM_Z, scene);
+          solid(new T.CylinderGeometry(0.022, 0.022, 0.1, 10), brass, x, BEAM_Y + 0.3, BEAM_Z, statics).rotation.x = Math.PI / 2;
           [-1, 1].forEach((sd) => solid(new T.BoxGeometry(0.04, 0.4, 0.04), iron, x + sd * 0.12, BEAM_Y + 0.3, BEAM_Z, statics));
           return s;
         });
         [-1, 1].forEach((sd) => solid(new T.BoxGeometry(0.2, 0.2, 2.2), oak, sd * (OPEN + 0.6), BEAM_Y, BEAM_Z - 0.8, statics));
         const lamp = new T.Group(); lamp.position.set(-0.7, 5.75, 1.75); scene.add(lamp);
-        solid(new T.CylinderGeometry(0.004, 0.004, 0.4, 4), iron, 0, 0.32, -0.3, lamp).rotation.x = 0.9;
-        solid(new T.CylinderGeometry(0.09, 0.11, 0.2, 8, 1, true), brass, 0, 0, 0, lamp);
-        solid(new T.ConeGeometry(0.12, 0.1, 8), brass, 0, 0.15, 0, lamp);
+        solid(new T.CylinderGeometry(0.005, 0.005, 0.4, 6), iron, 0, 0.32, -0.3, lamp).rotation.x = 0.9;
+        const lampGlass = new T.Mesh(new T.CylinderGeometry(0.085, 0.098, 0.18, 16, 1, true), new T.MeshPhysicalMaterial({ color: 0xffe8c0, transparent: true, opacity: 0.42, roughness: 0.08, clearcoat: 1, side: T.DoubleSide }));
+        lamp.add(lampGlass);
+        solid(new T.LatheGeometry([[0.001, -0.13], [0.07, -0.13], [0.105, -0.09], [0.1, -0.07], [0.001, -0.07]].map((q) => new T.Vector2(q[0], q[1])), 16), brass, 0, 0, 0, lamp);
+        solid(new T.LatheGeometry([[0.13, 0.08], [0.09, 0.12], [0.035, 0.19], [0.015, 0.22], [0.001, 0.23]].map((q) => new T.Vector2(q[0], q[1])), 16), brass, 0, 0, 0, lamp);
         const lampFlame = glow(0xffc070, 0.85); lampFlame.scale.set(0.35, 0.35, 1); lamp.add(lampFlame);
         const drum = new T.Group(); drum.position.set(DRUM[0], DRUM[1], DRUM[2] + 0.2); scene.add(drum);
         const drumBody = solid(new T.CylinderGeometry(0.2, 0.2, 0.28, 24), iron, 0, 0, 0, drum); drumBody.rotation.x = Math.PI / 2;
@@ -1010,7 +1026,7 @@
         for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; m4.makeRotationZ(a); m4.setPosition(Math.cos(a) * 0.22, Math.sin(a) * 0.22, 0); teeth.setMatrixAt(i, m4); }
         drum.add(teeth);
         const pawlPivot = new T.Group(); pawlPivot.position.set(DRUM[0] + 0.36, DRUM[1] + 0.26, DRUM[2] + 0.2); scene.add(pawlPivot);
-        const pawlMat = paint({ color: 0x5a5a62, metalness: 0.5, emissive: 0x000000 }, 0xc0c8ff, 0.2);
+        const pawlMat = paint({ map: ironKit.map, color: 0x62626c, metalness: 0.78, roughness: 0.38, emissive: 0x000000, envMapIntensity: 0.9 }, 0xc0c8ff, 0.2);
         solid(new T.BoxGeometry(0.34, 0.06, 0.08), pawlMat, -0.15, -0.05, 0, pawlPivot).rotation.z = 0.5;
         solid(new T.SphereGeometry(0.04, 10, 8), brass, 0, 0, 0, pawlPivot);
         const drumGlow = glow(0xffd890, 0); drumGlow.scale.set(0.9, 0.9, 1); drumGlow.position.z = 0.2; drum.add(drumGlow);
@@ -1073,11 +1089,12 @@
         solid(new T.BoxGeometry(0.22, WHEEL[1], 0.22), oak, 0, WHEEL[1] / 2, -0.12, wheelPost);
         solid(new T.BoxGeometry(0.42, 0.08, 0.42), oak, 0, 0.04, -0.12, wheelPost);
         const wheel = new T.Group(); wheel.position.set(0, WHEEL[1], 0.02); wheelPost.add(wheel);
-        const wheelMat = paint({ color: 0x46464e, metalness: 0.55, roughness: 0.5, emissive: 0x000000 }, 0xd0d8ff, 0.24);
-        solid(new T.TorusGeometry(0.42, 0.035, 10, 40), wheelMat, 0, 0, 0, wheel);
+        const wheelMat = paint({ map: ironKit.map, color: 0x464652, metalness: 0.78, roughness: 0.4, emissive: 0x000000, envMapIntensity: 0.85 }, 0xd0d8ff, 0.24);
+        solid(new T.TorusGeometry(0.42, 0.036, 12, 44), wheelMat, 0, 0, 0, wheel);
         for (let i = 0; i < 6; i++) { const s = solid(new T.BoxGeometry(0.03, 0.82, 0.03), wheelMat, 0, 0, 0, wheel); s.rotation.z = i * Math.PI / 6; }
-        solid(new T.CylinderGeometry(0.07, 0.07, 0.12, 14), brass, 0, 0, 0, wheel).rotation.x = Math.PI / 2;
-        for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, g2 = solid(new T.CylinderGeometry(0.025, 0.025, 0.16, 8), brass, Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0.08, wheel); g2.rotation.x = Math.PI / 2; }
+        solid(new T.LatheGeometry([[0.001, -0.07], [0.065, -0.07], [0.085, -0.02], [0.085, 0.02], [0.055, 0.07], [0.001, 0.085]].map((q) => new T.Vector2(q[0], q[1])), 16), brass, 0, 0, 0, wheel).rotation.x = Math.PI / 2;
+        const gripGeo = new T.LatheGeometry([[0.001, -0.08], [0.018, -0.08], [0.028, 0.0], [0.022, 0.07], [0.001, 0.08]].map((q) => new T.Vector2(q[0], q[1])), 12); gripGeo.rotateX(Math.PI / 2);
+        for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; solid(gripGeo, oak, Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0.08, wheel); }
         const wheelHit = new T.Mesh(new T.CircleGeometry(0.5, 20), new T.MeshBasicMaterial({ visible: false }));
         wheelHit.position.z = 0.05; wheel.add(wheelHit);
 
@@ -1189,7 +1206,7 @@
           scene.add(g);
           weights.push({ kind: 's', g, home: [x, 0, z], homeRy: g.rotation.y, slot: -1, fly: null });
         });
-        const ingotMat = paint({ color: 0x303238, metalness: 0.6, roughness: 0.5, emissive: 0x000000 }, 0xd0d8ff, 0.2);
+        const ingotMat = paint({ map: ironKit.map, color: 0x383a42, metalness: 0.78, roughness: 0.42, emissive: 0x000000, envMapIntensity: 0.85 }, 0xd0d8ff, 0.2);
         INGOT_HOME.forEach(([x, y, z], i) => {
           const g = new T.Group();
           const body = new T.Mesh(new T.BoxGeometry(0.38, 0.13, 0.18), ingotMat.clone()); body.position.y = 0.065; body.castShadow = true; body.receiveShadow = true; g.add(body);

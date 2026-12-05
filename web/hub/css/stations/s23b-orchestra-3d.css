@@ -4,6 +4,8 @@
 #modal-automaton-orchestra .chasm3d-fade { background: #030204; }
 #modal-automaton-orchestra .chasm3d-canvas { touch-action: none; }
 #modal-automaton-orchestra .game-radio { background: rgba(26, 7, 20, 0.92); border-color: rgba(201, 154, 59, 0.55); }
+/* on a wide screen Hermes's line goes under the door's bolts and the score (both at the top), not over the last bolts */
+@media (min-width: 761px) { #modal-automaton-orchestra .chasm3d-stage > .game-radio { top: 76px !important; } }
 
 /* the six bolts of the door, top left: each lights as its note rings true */
 #modal-automaton-orchestra .orch3d-bolts {

@@ -438,6 +438,7 @@
           focusFeedback('Here: where the west pin stood. Every word from the east pin arrives at once, from all the walls together.', 'ok');
           sceneFocus();
           say("Silvia, I can hear them as if they were at my shoulder. Two of the Ashes, at the far end of the gallery, and they have no idea that the walls carry every word to me. Listen. And under my feet a bronze plate rings hollow. Against the wall ahead stands a frame of five little bells, and behind them a niche in the wall, shut tight.");
+          try { window.EclipseRadio && window.EclipseRadio.beat('s22-focus', { who: 'Aurelia', text: 'Hold your breath — every whisper slides straight across this vault to where Hermes stands.' }); } catch (e) {}
           render();
           setTimeout(playTune, 1400);
           return;
@@ -569,6 +570,7 @@
       function askPebble() {
         const ru = RU();
         if (!ru || ru.isOpen() || !pebbleMoment() || pebbleUsed() || pebbleAskedVisit || !ru.has('tuning_pebble')) return;
+        if (entered.length) return;   // she is already ringing her next answer: the tray would fall over the bells mid-tune (the next miss may ask)
         pebbleAskedVisit = true; pebbleAsks++; pebbleAsking = true;
         ru.ask({
           who: 'Hermes asks',
@@ -870,6 +872,7 @@
         scene.fog = new T.Fog(0x030305, 14, 30);
         const camera = new T.PerspectiveCamera(45, 16 / 10, 0.05, 100);
         const paint = SC.paint();
+        if (SC.env) SC.env(renderer, scene, { mode: 'stage' });
         const glowTex = P.canvasTex(64, 64, (g, w) => {
           const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
           gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -1007,16 +1010,18 @@
         };
         const ashlar = { map: cutStone(false, 2022, 4, 2, [178, 168, 160]), bumpMap: cutStone(true, 2022, 4, 2) };
         const plinthTex = { map: cutStone(false, 2023, 2, 2, [150, 140, 136]), bumpMap: cutStone(true, 2023, 2, 2) };
-        const wallMat = paint(Object.assign({ bumpScale: 1.0, color: 0x4c4858 }, ashlar), COOL, 0.06);
-        const plinthMat = paint(Object.assign({ bumpScale: 1.0, color: 0x363242 }, plinthTex), COOL, 0.06);
-        const plinthOut = paint(Object.assign({ bumpScale: 1.0, color: 0x3a3646, side: T.BackSide }, plinthTex));
-        const carveTex = P.canvasTex(128, 128, (g, w, h) => {
-          g.fillStyle = '#cfc6c0'; g.fillRect(0, 0, w, h);
-          const r = P.rng(71);
-          for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(' + (r() < 0.5 ? '70,60,80' : '255,250,240') + ',' + (0.04 + r() * 0.08) + ')'; g.fillRect(r() * w, r() * h, 2 + r() * 12, 1 + r() * 3); }
-        }, [1, 1]);
-        const carveMat = paint({ map: carveTex, color: 0x625c70 }, COOL, 0.1);
-        const darkCarve = paint({ map: carveTex, color: 0x403a4e }, COOL, 0.08);
+        const repTex = (t, rx, ry) => {
+          const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.set(rx, ry);
+          if (t.userData && t.userData.__pbr) c.userData = { __pbr: t.userData.__pbr };
+          return c;
+        };
+        const ashTex = SC.tex.ashlar(22, 4, 2, [182, 172, 168]);
+        const marbleBase = SC.tex.marble(0xd6cdc4, 0x867c92, 22);
+        const wallMat = paint({ map: repTex(ashTex, 1, 1), color: 0x625c6e, roughness: 0.84, envMapIntensity: 0.55 }, COOL, 0.06);
+        const plinthMat = paint(Object.assign({ bumpScale: 1.0, color: 0x363242, roughness: 0.82 }, plinthTex), COOL, 0.06);
+        const plinthOut = paint(Object.assign({ bumpScale: 1.0, color: 0x3a3646, side: T.BackSide, roughness: 0.85 }, plinthTex));
+        const carveMat = paint({ map: repTex(marbleBase, 1, 1), color: 0x766e84, roughness: 0.56, envMapIntensity: 0.65 }, COOL, 0.1);
+        const darkCarve = paint({ map: repTex(marbleBase, 1, 1), color: 0x4c455c, roughness: 0.62, envMapIntensity: 0.55 }, COOL, 0.08);
         const fluteTex = P.canvasTex(128, 64, (g, w, h) => {
           g.fillStyle = '#c8bfba'; g.fillRect(0, 0, w, h);
           for (let k = 0; k < 5; k++) {
@@ -1025,9 +1030,10 @@
             g.fillStyle = gr; g.fillRect(x - 10, 0, 20, h);
           }
         });
-        const fluteMat = paint({ map: fluteTex, color: 0x625c70 }, COOL, 0.1);
+        const fluteMat = paint({ map: fluteTex, color: 0x625c70, roughness: 0.65 }, COOL, 0.1);
         const recessMat = paint({ color: 0x241f2c }, COOL, 0.06);
-        const gilt = paint({ color: 0x6a4c1e, emissive: 0x120a02 }, 0xffd890, 0.16);
+        const giltKit = SC.tex.metal('gilt', 22), brassKit = SC.tex.metal('brass', 22), ironKit = SC.tex.metal('iron', 22);
+        const gilt = paint({ map: giltKit.map, color: 0xb08434, metalness: 0.86, roughness: 0.3, emissive: 0x120a02, envMapIntensity: 0.95 }, 0xffd890, 0.16);
 
         // the floor: big slabs laid on the diagonal in two stones, a dark border between the columns and the wall, the brass axes,
         // and in the middle the Order's sign (the middle is no pin)
@@ -1052,14 +1058,14 @@
         const pave = { map: paveTex(false), bump: paveTex(true) };
         pave.bump.encoding = T.LinearEncoding;
         [pave.map, pave.bump].forEach((t) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2 * RA / SLAB, 2 * RB / SLAB); });
-        const floor = new T.Mesh(new T.CircleGeometry(1, 96), paint({ map: pave.map, bumpMap: pave.bump, bumpScale: 0.35, color: 0x5a5662 }, COOL, 0.04));
+        const floor = new T.Mesh(new T.CircleGeometry(1, 96), paint({ map: pave.map, bumpMap: pave.bump, bumpScale: 0.35, color: 0x64606d, roughness: 0.36, metalness: 0.04, envMapIntensity: 0.6 }, COOL, 0.04));
         floor.scale.set(RA, RB, 1); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-        const borderMat = paint(Object.assign({ bumpScale: 0.8, color: 0x3c3646, polygonOffset: true, polygonOffsetFactor: -2 }, plinthTex), COOL, 0.05);
+        const borderMat = paint(Object.assign({ bumpScale: 0.8, color: 0x3c3646, roughness: 0.42, polygonOffset: true, polygonOffsetFactor: -2 }, plinthTex), COOL, 0.05);
         const borderGeo = ledge(RA, RB, -0.02, 0.6, 0.003, 0, TAU, [1.6, 0.6]);
         const border = new T.Mesh(borderGeo, borderMat); border.receiveShadow = true; scene.add(border);
-        const fillet = new T.Mesh(ledge(RA, RB, 0.6, 0.64, 0.005, 0, TAU, [1, 1]), paint({ color: 0x8a6a34, emissive: 0x120a02, polygonOffset: true, polygonOffsetFactor: -3 }, 0xffe0a0, 0.3));
+        const fillet = new T.Mesh(ledge(RA, RB, 0.6, 0.64, 0.005, 0, TAU, [1, 1]), paint({ map: repTex(brassKit.map, 12, 1), color: 0xb68a3e, metalness: 0.85, roughness: 0.28, emissive: 0x120a02, envMapIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: -3 }, 0xffe0a0, 0.3));
         fillet.receiveShadow = true; scene.add(fillet);
-        const brass = paint({ color: 0x8a6a34, metalness: 0.5, roughness: 0.35, emissive: 0x120a02 }, 0xffe0a0, 0.3);
+        const brass = paint({ map: brassKit.map, color: 0xb68a3e, metalness: 0.85, roughness: 0.28, emissive: 0x120a02, envMapIntensity: 0.9 }, 0xffe0a0, 0.3);
         solid(new T.BoxGeometry(RA * 2 - 1.2, 0.006, 0.035), brass, 0, 0.004, 0).castShadow = false;
         solid(new T.BoxGeometry(0.035, 0.006, RB * 2 - 1.2), brass, 0, 0.004, 0).castShadow = false;
         const sign = new T.Mesh(new T.CircleGeometry(0.42, 40), new T.MeshBasicMaterial({ map: SC.tex.eclipse(0xb8924a, 0x2a2434), color: 0x8c8890, transparent: true, polygonOffset: true, polygonOffsetFactor: -6 }));
@@ -1134,9 +1140,10 @@
           if (Math.abs(Math.cos(b.t)) > 0.45 && Math.abs(Math.cos(b.t)) < 0.8) urnBays.push(b.t);
         });
 
-        // two boxes in the north wall, as in a theatre: a tall arch on the dark, a gilt rail, wine curtains tied back
-        const curtainTex = SC.tex.cloth(0x6a1a24, 0x5a1420, 1, 22);
-        const curtainMat = paint({ map: curtainTex, color: 0x9a6a70, side: T.DoubleSide }, 0xffb0a0, 0.18);
+        // two boxes in the north wall, as in a theatre: a tall arch on damask, a gilt rail, wine Venetian velvet curtains tied back
+        const curtainTex = repTex(SC.tex.velvet(0x6e1422, 22), 2, 2);
+        const curtainMat = paint({ map: curtainTex, color: 0xb03044, side: T.DoubleSide, roughness: 0.9 }, 0xffb0a0, 0.18);
+        const boxBackMat = paint({ map: repTex(SC.tex.damask(0x46101c, 0xc8a050, 22), 2, 2), color: 0x62303c, roughness: 0.62 });
         const drape = (w, h, side) => {
           const geo = new T.PlaneGeometry(1, h, 14, 18), p = geo.attributes.position;
           for (let i = 0; i < p.count; i++) {
@@ -1149,10 +1156,12 @@
         };
         const BW2 = 0.56, BH = 2.45, BY = PLINTH + 0.08;
         const boxBack = archShape(BW2 * 2, BH), boxHood = new T.TorusGeometry(BW2 + 0.06, 0.06, 6, 18, Math.PI).scale(1, 1, 1.5), boxJamb = new T.BoxGeometry(0.1, BH - BW2, 0.1);
-        const rail = new T.BoxGeometry(BW2 * 2, 0.06, 0.08), baluster = new T.CylinderGeometry(0.025, 0.035, 0.42, 8), valance = new T.BoxGeometry(BW2 * 2 + 0.1, 0.22, 0.06);
+        const rail = new T.BoxGeometry(BW2 * 2, 0.06, 0.08);
+        const baluster = new T.LatheGeometry([[0.018, -0.21], [0.036, -0.15], [0.02, -0.04], [0.042, 0.04], [0.02, 0.14], [0.035, 0.21]].map((q) => new T.Vector2(q[0], q[1])), 12);
+        const valance = new T.BoxGeometry(BW2 * 2 + 0.1, 0.22, 0.06);
         const dL = drape(BW2, BH - 0.2, -1), dR = drape(BW2, BH - 0.2, 1);
         bays.filter((b) => isBox(b.t)).forEach((b) => {
-          onWall(b.t, boxBack, paint({ color: 0x120c14 }), 0, BY, 0.01);
+          onWall(b.t, boxBack, boxBackMat, 0, BY, 0.01);
           onWall(b.t, boxHood, carveMat, 0, BY + BH - BW2, 0.035);
           [-1, 1].forEach((sd) => onWall(b.t, boxJamb, carveMat, sd * (BW2 + 0.05), BY + (BH - BW2) / 2, 0.05));
           onWall(b.t, rail, gilt, 0, BY + 0.62, 0.1);
@@ -1186,7 +1195,7 @@
         // the lamps of the gallery: an iron bracket and an oil cup on most pilasters, burning low; three of them light the room
         const sconceT = colT.filter((t) => Math.abs(Math.atan2(Math.sin(t - DOOR_T), Math.cos(t - DOOR_T))) > 0.45 && Math.abs(Math.sin(t)) > 0.3);
         const bracket = new T.BoxGeometry(0.05, 0.05, 0.3), cup = new T.LatheGeometry([[0.001, 0], [0.06, 0.01], [0.09, 0.06], [0.08, 0.09], [0.001, 0.08]].map((q) => new T.Vector2(q[0], q[1])), 12);
-        const iron = paint({ color: 0x24202a }, 0xffc890, 0.2);
+        const iron = paint({ map: ironKit.map, color: 0x2c2832, metalness: 0.76, roughness: 0.44, envMapIntensity: 0.75 }, 0xffc890, 0.2);
         const SCONCE_Y = SCONCE_LIFT, flames = [];
         sconceT.forEach((t) => {
           onWall(t, bracket, iron, 0, SCONCE_Y - 0.06, 0.24, 0.35, 0, 0);
@@ -1332,7 +1341,7 @@
         mergeSlices();
 
         // ---- The two shrines: a frame of five bells, a bronze plate on the pin, a niche in the wall with a little door ----
-        const bellMat = paint({ color: 0x9a6a2a, metalness: 0.7, roughness: 0.32, emissive: 0x120802 }, 0xffd890, 0.35);
+        const bellMat = paint({ map: SC.tex.metal('bronze', 22).map, color: 0xb68238, metalness: 0.86, roughness: 0.26, emissive: 0x120802, envMapIntensity: 0.95 }, 0xffd890, 0.35);
         const woodMat = paint({ map: SC.tex.wood(0x3a2418, 22), color: 0x5a3a26 });
         function shrine(S, west) {
           const g = new T.Group(); scene.add(g);
@@ -1358,7 +1367,7 @@
             return { pivot, bell, halo, swing: 0, t: -9 };
           });
           // the bronze plate on the pin
-          const plate = solid(new T.CylinderGeometry(0.34, 0.36, 0.04, 40), paint({ color: 0x8a6a34, metalness: 0.55, roughness: 0.4, emissive: 0x0c0602 }, 0xffe0a0, 0.3), S.focus[0], 0.02, S.focus[1]);
+          const plate = solid(new T.CylinderGeometry(0.34, 0.36, 0.04, 40), paint({ map: SC.tex.metal('bronze', 23).map, color: 0xa67c3e, metalness: 0.82, roughness: 0.32, emissive: 0x0c0602 }, 0xffe0a0, 0.3), S.focus[0], 0.02, S.focus[1]);
           plate.castShadow = false; plate.visible = false;   // under the dust until a boot rings it hollow
           // the niche: a recess in the wall, a little door on a hinge, and (in the west one) Fragment III
           const niche = new T.Group(); niche.position.set(S.niche[0] + S.inward[0] * 0.05, NICHE_Y, S.niche[1] + S.inward[1] * 0.05);
@@ -1426,7 +1435,7 @@
 
         // ---- The raiders: two of the Ashes, grey with ash, by a bowl of embers near the east pin ----
         const ember = new T.Group(); ember.position.set(EAST.focus[0] + 0.55, 0, EAST.focus[1] + 0.15); scene.add(ember);
-        solid(new T.CylinderGeometry(0.2, 0.12, 0.16, 16), paint({ color: 0x2a2220 }), 0, 0.08, 0, ember);
+        solid(new T.LatheGeometry([[0.001, 0], [0.11, 0], [0.14, 0.06], [0.22, 0.14], [0.23, 0.18], [0.19, 0.18], [0.17, 0.12], [0.001, 0.11]].map((p) => new T.Vector2(p[0], p[1])), 20), iron, 0, 0, 0, ember);
         const coals = glow(0xff6a2a, 0.9); coals.scale.set(0.55, 0.4, 1); coals.position.y = 0.2; ember.add(coals);
         const emberLight = new T.PointLight(0xff7a3a, 1.6, 6, 1.7); emberLight.position.set(0, 0.5, 0); ember.add(emberLight);
         const raiders = [[0.35, -0.75, 31], [0.85, 0.7, 37]].map(([dx, dz, seed], n) => {
