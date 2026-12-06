@@ -188,51 +188,51 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
     hermesInitial: (W) => {
       const c = W.choice(35);
       return [
-        "Silvia — wake up. Every candle in the dressing rooms just guttered and died in the exact same heartbeat, without a single breath of wind.",
-        c === 0 ? "I barely slept an hour. Every time I shut my eyes I saw that slanted hand: ‘Let her through.’"
-          : c === 1 ? "I barely slept. Whenever I turned over, the grey gown stood waiting in the far mirror, motionless as an oil portrait."
-          : c === 2 ? "I barely slept. Fragment I sat beside my ear like a pocket watch made of ice."
-          : "I barely slept, which at eighty-two feels less like insomnia and more like stubbornness.",
-        "Then, in the dark glass beside that freshly oiled latch, the Mirror Speaker appeared, drew one clean horizontal stroke — and the hidden door swung inward onto a black stone stair.",
+        "Silvia, wake up. Every candle in the dressing rooms just died at once. No wind. Not a breath.",
+        c === 0 ? "I barely slept. Every time I shut my eyes I saw that slanted hand: ‘Let her through.’"
+          : c === 1 ? "I barely slept. All night the grey gown stood in the far mirror, still as a portrait."
+          : c === 2 ? "I barely slept. Fragment I lay by my ear like a pocket watch made of ice."
+          : "I barely slept, which at eighty-two is less insomnia than stubbornness.",
+        "Then the Mirror Speaker drew one straight line in the glass by the oiled latch. The hidden door swung open onto a black stone stair.",
         { ask: [
           { text: "Is she still watching you?", silviaMsg: "Is the grey gown still in the glass, Hermes?",
-            reply: ["Vanished the instant the latch gave. Nothing left in the silver except my own tousled hair and a staircase dropping out of sight.", "Wait — a whisper of cold air is rising up from below. Smells like rain on rooftops."] },
-          { text: "Hold on — wait for my eyes!", silviaMsg: "Hold your horses, old man! Wait till I pull the page out before you break a hip on dark stairs.",
-            reply: ["My hips thank you, Silvia, even if Aurelia clearly thinks I take too long to admire my boots.", "Hurry and open it — she is already three steps down."] },
-          { text: "Any surprises waiting below?", silviaMsg: "Tell me straight: anything lurking down that staircase?",
-            reply: ["No monsters, unless you count wet stone, thirty-one treacherous steps, and the distinct feeling someone knows we are coming."] }
+            reply: ["Gone the instant the latch gave. Only my own wild hair in the silver now.", "And cold air rising from below. It smells like rain on rooftops."] },
+          { text: "Hold on — wait for my eyes!", silviaMsg: "Wait for me, old man! Page out first, then the stairs. Don’t break a hip.",
+            reply: ["My hips thank you. Aurelia thinks I spend too long admiring my boots.", "Quickly, though. She is already three steps down."] },
+          { text: "Any surprises waiting below?", silviaMsg: "Tell me straight: anything lurking down that stair?",
+            reply: ["No monsters. Wet stone, thirty-one steps, and the feeling that someone knows we are coming."] }
         ] },
-        "Aurelia is already counting her steps into the dark like she grew up in this tower.",
-        "Pull out “The Camera Obscura”, Silvia. Aurelia swears it is no ordinary map — it is the whole city outside Tower III as it stood yesterday, flipped cleanly upside down.",
-        "Keep it right in front of you. Down there, darkness does all the talking unless you read it sharp."
+        "Aurelia is already counting the steps into the dark, as if she grew up in this tower.",
+        "Pull out “The Camera Obscura”, Silvia. Aurelia says it is the city outside Tower III as it stood yesterday. Upside down.",
+        "Keep it in front of you. Down there, the dark does all the talking."
       ];
     },
     choices: [
       {
         text: "“The Camera Obscura” is open. Descend.",
-        silviaMsg: "Page in hand — upside down and ready. Down you go, Hermes. Don’t trip.",
+        silviaMsg: "Page in hand, upside down and ready. Down you go, Hermes. Don’t trip.",
         hermesReply: [
-          "Descending. Thirty-one slick steps, Aurelia whispers, and the air gets sharper with every turn.",
-          "My lantern paints the stairwell brass and ink. Stay right here in my ear, Silvia — I have the lantern, you have the eyes."
+          "Descending. Thirty-one slick steps, Aurelia whispers. The air gets colder with every turn.",
+          "I have the lantern, Silvia. You have the eyes. Stay in my ear."
         ]
       },
       {
-        text: "Wait — why draw an entire city upside down?",
-        silviaMsg: "Hold on — why on earth would the Order draw an entire city upside down on “The Camera Obscura”?",
+        text: "Wait — why draw a whole city upside down?",
+        silviaMsg: "Why would the Order draw a whole city upside down on “The Camera Obscura”?",
         onPick: (W) => W.hint('s21-city', 1),
         hermesReply: [
-          "Aurelia turned the lantern low and gave me that crooked, conspiratorial smile — the one she wears when she already knows the trick.",
-          "She tapped her lips and pointed straight ahead: she refuses to spoil your own moment of recognition.",
-          "Only this whisper, Silvia: your page froze yesterday’s city in ink, while the wall below throws today’s city live in light. Four things changed since yesterday — find the one fire nobody meant to hide. My notes wait in Ask Hermes."
+          "Aurelia gave me her crooked smile, the one that means she knows the trick. She won’t spoil it for you.",
+          "One whisper, though: your page is yesterday’s city in ink. The wall below will show today’s city, live, in light.",
+          "Four things have changed since yesterday. Find the one fire nobody meant to hide. My notes wait in Ask Hermes."
         ]
       },
       {
         text: "Watch your footing — take Aurelia’s hand.",
         silviaMsg: "No heroics in the dark, Hermes. Hold Aurelia’s hand on that broken stair.",
         hermesReply: [
-          "There wasn’t even a rail — she doubled back up three steps, slipped her fingers through mine, and wouldn’t hear of letting go.",
-          "At the fourth step she didn’t even glance down before stepping wide over a hairline split in the marble.",
-          "She walked this hidden stair before I ever knew this tower existed, Silvia. Neither of us broke the silence to say it."
+          "No rail at all. She came back up three steps, took my fingers, and would not let go.",
+          "At the fourth step she stepped wide over a crack in the marble. She never looked down.",
+          "She has walked this stair before, Silvia. Long before I knew this tower existed. Neither of us said it."
         ]
       }
     ]
@@ -242,11 +242,11 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
     hermesFinal: (W) => {
       const c = W.choice(37);
       return clean([
-        "Bottom of the stair. Pitch dark — except for a pinhole in the stone shutter, no wider than a brass button, bleeding faint grey daylight across an empty wall.",
-        c === 1 ? "Aurelia just clamped her warm palm right over my lantern glass, grinning in the dark while she waits for you to catch the trick."
-          : c === 2 ? "She squeezed my fingers once, then snuffed the lantern shutter so my eyes learn the room."
-          : "Aurelia just shut the lantern slide. Everything disappears — except the wall opposite that pinhole.",
-        "Open Path III on your Quest Map now, Silvia. Focus the sky on that wall and tell me which rooftop shouldn’t be smoking."
+        "Bottom of the stair. Pitch dark, except a pinhole in the stone shutter, no wider than a button. Grey daylight bleeds onto an empty wall.",
+        c === 1 ? "Aurelia has clamped her palm over my lantern. She is grinning in the dark, waiting for you to see the trick."
+          : c === 2 ? "She squeezed my fingers once, then shut the lantern so my eyes can learn the room."
+          : "Aurelia just shut the lantern. Everything vanishes, except the wall across from the pinhole.",
+        "Open Path III on your Quest Map, Silvia. Focus the sky on that wall, and find the rooftop that shouldn’t be smoking."
       ]);
     }
   };
@@ -258,52 +258,52 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
     hermesInitial: (W) => {
       const c = W.choice(37);
       return clean([
-        "Got it, Silvia — Fragment II is ours, and my cuffs are pure charcoal black up to the elbows.",
-        "You spotted what neither of us caught at first glance: two chimneys smoked yesterday, three today. Down in that narrow house behind the market, tucked inside an ash-wrapped cloth on the warm hearth, lay the second shard.",
+        "Fragment II is ours, Silvia! It lay on a warm hearth, wrapped in an ashy cloth, and I am soot to the elbows.",
+        "You saw what we missed: two chimneys smoked yesterday, three today. The third was a narrow house behind the market.",
         { ask: [
           { text: "Hold on — soot up to your elbows?", silviaMsg: "Elbows deep in chimney ash? Are you hurt, Hermes?",
-            reply: ["Only my dignity and my best shirt. I plunged straight into the hearth like a terrier after a truffle.", "Aurelia laughed so hard she dropped her charcoal pencil twice."] },
-          { text: "What glimpse is inside Fragment II?", silviaMsg: "Hold Fragment II up to the streetlamp — what picture is trapped in the glass?",
-            reply: ["Warm to the touch, unlike the first. Inside its silvered edge glows a tiny dark windowpane with one solitary candle burning behind it."] },
-          { text: "Honestly, soot suits you.", silviaMsg: "Aurelia is right, old man. Chimney soot suits you better than pompous robes.",
-            reply: ["Wait until you see her sketchbook — she just immortalised me with soot stripes down my nose.", "Surprisingly, I have decided I look rather dashing."] }
+            reply: ["Only my dignity and my best shirt. I went into that hearth like a terrier after a truffle.", "Aurelia laughed so hard she dropped her pencil twice."] },
+          { text: "What picture is inside Fragment II?", silviaMsg: "Hold Fragment II up to the light. What picture is trapped in the glass?",
+            reply: ["Warm, unlike the first. Inside the silver edge: a tiny dark window, and one candle burning behind it."] },
+          { text: "Honestly, soot suits you.", silviaMsg: "Aurelia is right, old man. Soot suits you better than pompous robes.",
+            reply: ["You should see her sketchbook. She has drawn me with soot stripes down my nose.", "I have decided I look rather dashing."] }
         ] },
-        "Every plaster wall inside that narrow house bears the Ashes’ bisected circle, scratched fresh. Yet the floorboards weren’t pried in panic; someone left the kettle embers warm on purpose.",
-        c === 1 ? "Everything snaps into place now: an upside-down watchpost built so someone hidden under the theatre could spy on every street roof above." : null,
-        "Aurelia stood out in the cobbles staring up at that third smoking chimney for a full minute without blinking. ‘Thieves hiding from pursuit douse every spark,’ she murmured. ‘You only stoke a daytime fire when you want a certain pair of eyes to spot it.’",
-        "First the gate held open. Now a beacon chimney lit for you to solve. Tell me I am not imagining this, Silvia."
+        "Every wall inside bears the Ashes’ split circle, freshly scratched. Nothing smashed. The embers left warm, on purpose.",
+        c === 1 ? "Now it makes sense: an upside-down watchpost, so someone hidden under the theatre could spy on every roof above." : null,
+        "Aurelia stared up at that chimney. ‘Thieves on the run put out every spark. A fire by day is lit for someone’s eyes.’",
+        "First the gate held open. Now a chimney lit for you to find. Tell me I’m imagining this, Silvia."
       ]);
     },
     choices: [
       {
-        text: "Wait — what else did they leave inside that house?",
-        silviaMsg: "Search every corner of that narrow house, Hermes. If they staged a clue, what did they carry out?",
+        text: "What else did they leave in that house?",
+        silviaMsg: "Search every corner, Hermes. If they staged a clue, what did they carry out?",
         hermesReply: [
-          "One stool, a burnt broom, and a single loose pine floorboard lifted neatly on one side — zero splintered wood.",
-          "Underneath lay a velvet-lined hollow shaped like an octagonal box, still smelling faintly of cedar oil and alpine brass.",
-          "Burglars smash locks and scatter dirt. Whoever stood in this room dusted the sill behind them and left the kettle warm."
+          "One stool. A burnt broom. And one pine floorboard lifted neatly on one side. Not a splinter.",
+          "Under it, a velvet hollow shaped like an eight-sided box. It still smells of cedar oil and alpine brass.",
+          "Burglars smash and scatter. Whoever stood here dusted the sill behind them and left the kettle warm."
         ]
       },
       {
         text: "Put both shards side by side — see what happens.",
-        silviaMsg: "Put Fragment II right beside Fragment I in your scarf, Hermes. Tell me if anything happens.",
+        silviaMsg: "Put Fragment II beside Fragment I in your scarf, Hermes. Tell me if anything happens.",
         hermesReply: [
-          "Wrapped each in separate wool first, which lasted precisely three seconds before curiosity won.",
-          "The instant their bevelled edges kissed, Silvia, both shards began to hum — one clear, resonant note, like a wet fingertip circling crystal stemware.",
-          "Pull them apart: dead silence. Touch them together: a pure bell note in my pocket. Aurelia swears it’s just old silver tuning to cold air — and didn’t meet my eye when she said it."
+          "I wrapped them apart in wool first. That lasted three seconds.",
+          "The moment their edges touched, both began to hum. One clear note, like a wet finger round a wine glass.",
+          "Apart: silence. Together: a bell in my pocket. Aurelia says it’s old silver and cold air. She didn’t meet my eye."
         ]
       },
       {
         text: "Follow their bootprints — where did they run?",
-        silviaMsg: "Check the cellar dust, Hermes. Where did their tracks lead after they banked that fire?",
+        silviaMsg: "Check the cellar dust, Hermes. Where did their tracks go after they lit that fire?",
         hermesReply: [
-          "Straight back underground, under the theatre walls, toward a narrow descending staircase.",
-          "Press an ear to the lintel and your hair stands up — miles down in the dark, a soft tide of whispers is washing back and forth across curved stone.",
+          "Back underground, under the theatre walls, to a narrow stair going down.",
+          "Put an ear to the lintel and your hair stands up. Far below, a soft tide of whispers washes over curved stone.",
           { ask: [
-            { text: "Go down right now while the scent is hot!", silviaMsg: "Don’t let them get cold, Hermes! Down those stairs right now!",
-              reply: ["Oh, if you had caught me fifty years ago I’d already be halfway down without a lantern.", "Give my eighty-two-year-old knees till first light, Silvia. A gallery that turns whispers into weapons deserves a rested mind."] },
-            { text: "Lock the door and rest first.", silviaMsg: "Bolt the cellar hatch and sleep first, Hermes. Whispers keep until dawn.",
-              reply: ["Music to my knees, Silvia. Aurelia already unrolled her coat by the warm hearth bricks like a cat claiming the best spot.", "Watch the wire while we shut our eyes."] }
+            { text: "Go down now, while it’s hot!", silviaMsg: "Don’t let them get away, Hermes! Down those stairs right now!",
+              reply: ["Fifty years ago I’d be halfway down already, without a lantern.", "Give my eighty-two-year-old knees till first light, Silvia. A room that turns whispers into weapons wants a rested mind."] },
+            { text: "Lock the door and rest first.", silviaMsg: "Bolt the cellar hatch and sleep first, Hermes. Whispers keep till dawn.",
+              reply: ["Music to my knees. Aurelia has already spread her coat by the warm bricks, like a cat claiming the best spot.", "Watch the wire while we sleep."] }
           ] }
         ]
       }
@@ -314,13 +314,13 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
     hermesFinal: (W) => {
       const c = W.choice(39);
       return clean([
-        "We set down in the narrow house’s warm cellar. Aurelia has been sketching the whole upside-down city upside down in her margin — just to prove she can.",
-        c === 0 ? "My mind won’t let go of that dust-free velvet hollow beneath the floorboard. Something heavy rode out of here ahead of us — and left its silhouette behind."
-          : c === 1 ? "Both mirror shards sit humming softly against my ribs. I stopped shushing them ten minutes ago."
-          : c === 2 ? "Every twenty seconds, a faint tide of whispers climbs straight up the stone stairwell under our boots."
+        "We’re down for the night in the warm cellar. Aurelia is sketching the upside-down city upside down. Just to prove she can.",
+        c === 0 ? "I can’t stop thinking of that clean velvet hollow. Something heavy left ahead of us, and left its shape behind."
+          : c === 1 ? "Both shards hum softly against my ribs. I gave up shushing them ten minutes ago."
+          : c === 2 ? "Every twenty seconds, a faint tide of whispers climbs the stair under our boots."
           : null,
-        "Hold on — I just leaned close to the cellar stair to turn the bolt. Down in the black below us, someone is gently testing five bronze bells, one note at a time… Wait. They stopped on the fifth ring, and a voice in the dark murmured: ‘Tomorrow she hears it.’",
-        "Fragment II sits in the broken mirror on Path III — that lit candle window glowing softly. When the cellar hearth burns low, that stair opens."
+        "Fragment II glows in the broken mirror on Path III: a candle in a window. When the hearth burns low, that stair opens.",
+        "Wait. Below us, someone is testing five bronze bells, one note at a time. At the fifth, a voice: ‘Tomorrow she hears it.’"
       ]);
     }
   };
@@ -330,49 +330,49 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
   // =========================================================================================
   S[41] = {
     hermesInitial: (W) => [
-      "Silvia — the hearth embers just popped cold black, and down that stone stair the murmuring never stopped once all night.",
-      "Before I even reached for the lantern, the woman in grey stood framed in the dark cellar pane, drew her straight line right across the latch, and the iron bolt slid free.",
+      "Silvia, the hearth just went cold. And down that stair, the murmuring never stopped all night.",
+      "Then the woman in grey appeared in the cellar pane. One straight line across the latch, and the iron bolt slid free.",
       W.chose(39, 2)
-        ? "Just as you suspected when we tracked their boots: every mark points straight down toward those whispers."
-        : "Fresh boot dust stops right at the top lip of that stair — and two low voices keep murmuring somewhere below.",
+        ? "Just as you guessed from their boots: every track leads down toward those whispers."
+        : "Fresh boot dust stops at the top of the stair. Below, two low voices keep murmuring.",
       { ask: [
-        { text: "Can you catch a single word yet?", silviaMsg: "Press your ear close, Hermes — can you make out what they’re saying?",
-          reply: ["No clear syllables yet — just a warm swell of voices crossing an arched vault, clear one instant and gone the next.", "At least two people over a brazier, Aurelia whispers. Maybe three."] },
-        { text: "How are the famous knees holding up?", silviaMsg: "Be honest, cartographer — how are the knees this morning?",
-          reply: ["Like two dry chestnuts rattling in a velvet pouch. I shall descend with immense dignity and complain at every single step."] },
-        { text: "Promise you’ll pull back if you’re spotted.", silviaMsg: "If anything shifts down there, Hermes, retreat up the stairs at once. Promise me.",
-          reply: ["Scout’s honour — though Aurelia is already unlacing her boots so the stairs can’t tell tales, which makes retreat awkward."] }
+        { text: "Can you catch a single word yet?", silviaMsg: "Press your ear close, Hermes. Can you make out what they’re saying?",
+          reply: ["No words yet. Just voices swelling across an arched vault, clear one moment, gone the next.", "Two people at a brazier, Aurelia whispers. Maybe three."] },
+        { text: "How are the famous knees holding up?", silviaMsg: "Be honest, cartographer. How are the knees this morning?",
+          reply: ["Two dry chestnuts rattling in a velvet pouch. I shall go down with great dignity and complain at every step."] },
+        { text: "Promise you’ll pull back if spotted.", silviaMsg: "If anything moves down there, Hermes, you come straight back up. Promise me.",
+          reply: ["Scout’s honour. Though Aurelia is already unlacing her boots so the stairs can’t tell tales. Retreat may be awkward."] }
       ] },
-      "Aurelia swears this lower chamber was engineered by the Order for hushed confessions — and promptly betrayed anyone clumsy enough to whisper out of place.",
-      "Open “The Whispering Gallery”, Silvia: an egg-shaped stone room, pins pulled from the floor long ago, and one hidden bronze rose built to catch every secret spoken across the dark.",
-      "I will carry no lantern beyond the threshold. Down there, ears beat eyes."
+      "Aurelia says the Order built that chamber for whispered confessions. It betrayed anyone who whispered in the wrong spot.",
+      "Open “The Whispering Gallery”, Silvia. An egg-shaped stone room, its pins pulled long ago, and one hidden bronze rose that hears every secret.",
+      "No lantern past the door. Down there, ears beat eyes."
     ],
     choices: [
       {
         text: "“The Whispering Gallery” is open. Take off your boots.",
         silviaMsg: "Page in front of me. Boots off, both of you, and creep down slow.",
         hermesReply: [
-          "Boots tucked under my arm like a schoolboy sneaking past the headmaster.",
-          "Stone feels like river ice through wool socks. Keep talking soft through the wire, Silvia — I’ll borrow your steadiness until we clear that door."
+          "Boots under my arm, like a schoolboy sneaking past the headmaster.",
+          "The stone is river ice through wool socks. Keep talking soft, Silvia. I’ll borrow your nerve till we’re through that door."
         ]
       },
       {
-        text: "Wait — what is the bronze rose on the floor?",
-        silviaMsg: "Hold on, Hermes — there’s a bronze rose drawn on “The Whispering Gallery”. Where does it sit?",
+        text: "And the bronze rose on the floor?",
+        silviaMsg: "Hold on, Hermes. There’s a bronze rose drawn on “The Whispering Gallery”. Where does it sit?",
         onPick: (W) => W.hint('s22-focus', 1),
         hermesReply: [
-          "Aurelia caught my sleeve: centuries ago the Order inlaid a brass compass rose into the floor at the true western focus — the spot that hears everything.",
-          "In pitch darkness my socks could cross right over inlaid bronze without knowing. You have the scale bar and Kepler’s garden note on your sheet.",
-          "Read the ellipse from your end and walk me step by step straight onto that rose. My field notes wait in Ask Hermes."
+          "Aurelia caught my sleeve. The Order set a brass rose in the floor at the true western focus: the spot that hears everything.",
+          "In the dark, my socks could walk right over it. You have the scale bar and Kepler’s garden note on your page.",
+          "Read the ellipse from your end and walk me onto that rose. My field notes wait in Ask Hermes."
         ]
       },
       {
         text: "Don’t breathe aloud down there.",
-        silviaMsg: "If you can hear them, Hermes, that curved wall can carry your breath straight back to them.",
+        silviaMsg: "If you can hear them, Hermes, that curved wall can carry your breath back to them.",
         hermesReply: [
-          "Only when a speaker stands on the true twin pin, Aurelia promises — everywhere else the stone drinks sound dead.",
-          "Which means whoever is whispering by that brazier right now is standing squarely on the eastern focus… and waiting for someone to step onto the western one.",
-          "I shan’t whisper aloud a single syllable down there. Every word I say stays strictly between you and this wire."
+          "Only from the true twin pin, Aurelia promises. Everywhere else, the stone swallows sound.",
+          "Which means whoever whispers at that brazier is standing on the eastern focus… waiting for someone to step onto the western one.",
+          "Not one syllable aloud from me down there. Every word stays between you and this wire."
         ]
       }
     ]
@@ -382,13 +382,14 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
     hermesFinal: (W) => {
       const c = W.choice(41);
       return clean([
-        "Bottom of the stair. A vast oval vault with not a single square corner in sight — smooth stone columns marching round the dark like blind sentries.",
-        c === 0 ? "Stocking-feet quiet on polished stone. Not even the columns know we crossed the sill yet."
-          : c === 1 ? "Smooth marble worn slick by generations of secret listeners. Somewhere in that blackness waits one small brass rose."
-          : c === 2 ? "Holding my breath beside the archway, whispering only to your screen."
-          : W.ask(41, 'i', 0) === 0 ? "Still two low voices rising across the vault from the eastern dark, circling a red coal glow."
+        "Bottom of the stair. A huge oval vault, not one square corner. Smooth columns stand round the dark like blind sentries.",
+        c === 0 ? "Socks silent on polished stone. Not even the columns know we’re here."
+          : c === 1 ? "The marble is worn slick by centuries of listeners. Somewhere in this dark waits one small brass rose."
+          : c === 2 ? "Holding my breath by the archway. Whispering only to your screen."
+          : W.ask(41, 'i', 0) === 0 ? "Two low voices still drift across the vault from the eastern dark, round a red glow of coals."
           : null,
-        "A brazier glows pale orange across the far curve of the ellipse, and two hooded figures are bending over five small bronze bells. Open Path III on your Quest Map, Silvia — guide my footsteps through the dark."
+        "Across the far curve, a brazier glows. Two hooded figures bend over five small bronze bells.",
+        "Open Path III on your Quest Map, Silvia. Guide my feet through the dark."
       ]);
     }
   };
@@ -398,49 +399,49 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
   // =========================================================================================
   S[43] = {
     hermesInitial: (W) => [
-      "Three shards humming together in my wool scarf now, Silvia — and listen to this: the instant Fragment III touched the first two, they sang the niche’s mirrored chord out loud.",
+      "Three shards in my scarf now, Silvia. The moment Fragment III touched the others, all three sang the niche’s mirrored chord.",
       W.chose(41, 1)
-        ? "You pinned that bronze rose dead-centre in the pitch black. The moment my heel touched inlaid brass, every secret from fifty paces away poured straight into my ear like water down a funnel."
-        : "Your voice walked me barefoot straight onto the true focus. One step more and I’d have heard their pulses.",
-      "Across the vault, the Ashes knelt round their embers and struck those five bronze bells note for note in order — and the sealed niche refused to budge an inch.",
+        ? "You found that bronze rose in pitch black. My heel touched brass, and every secret across the vault poured into my ear."
+        : "Your voice walked me barefoot onto the true focus. One step more and I’d have heard their pulses.",
+      "Across the vault, the Ashes struck the five bells in order, note for note. The niche did not move an inch.",
       { ask: [
-        { text: "Did you catch who was holding the mallet?", silviaMsg: "Look across the brazier, Hermes — who stood with them?",
-          reply: ["Two hooded figures hunched over glowing coals — and one taller silhouette leaning back silently against a column, arms folded.", "Before either spoke a word, he tilted his head once toward the bells — and the taller man never touched a mallet himself."] },
+        { text: "Did you see who held the mallet?", silviaMsg: "Look across the brazier, Hermes. Who stood with them?",
+          reply: ["Two hooded men over the coals. And a taller one, leaning on a column, arms folded.", "He tilted his head once toward the bells. That was all. He never touched a mallet himself."] },
         { text: "Did they spot you on the western pin?", silviaMsg: "Tell me they didn’t see you standing there in the dark!",
-          reply: ["An ellipse trades sound cleanly, never light. Still, my heart pounded loud enough I wondered if the focus would echo my ribs back across the room."] },
+          reply: ["An ellipse carries sound, never light. Still, my heart pounded so hard I feared the focus would echo it back."] },
         { text: "Were they at least in tune?", silviaMsg: "At least tell me the raiders played the bells halfway decently?",
-          reply: ["Clinically exact and utterly soulless. Like watching someone read a love poem off an invoice. Aurelia wrinkled her nose twice."] }
+          reply: ["Exact and soulless. Like reading a love poem off an invoice. Aurelia wrinkled her nose twice."] }
       ] },
-      "Wait until you hear what the tall one said before they snuffed their embers and vanished up the service door: ‘Leave it. She will come.’ Not they. Not he. You.",
-      "Then you reversed every bell from last touch to first — non sonus, sed reflexio — and a seam clicked right out of bare marble.",
-      "Inside sat Fragment III beside a ragged inscription scratched straight into plaster in Aurelia’s own hand from years ago: ‘Listen, and answer.’ Talk fast, Silvia — my head is spinning."
+      "As they slipped out the service door, the tall one spoke: ‘Leave it. She will come.’ Not they. Not he. You.",
+      "Then you played the bells backwards, last to first. Non sonus, sed reflexio. A seam clicked open in bare marble.",
+      "Inside: Fragment III, and words scratched in the plaster in Aurelia’s own hand, years ago. ‘Listen, and answer.’ My head is spinning, Silvia."
     ],
     choices: [
       {
         text: "Why does their leader keep saying ‘she’?",
-        silviaMsg: "Hold everything, Hermes: first ‘Let her through’, now ‘Leave it. She will come.’ Why does he talk like he’s building this entire trail for me?",
+        silviaMsg: "First ‘Let her through’, now ‘She will come.’ Why is he building this whole trail for me?",
         hermesReply: [
-          "Trust me, I have been staring at the ceiling asking that exact question.",
-          "First he holds the masks open. Then he lights a rooftop chimney so only your page spots the smoke. Tonight he stops his own men from forcing a lock because he wants you to hear the reflection first.",
-          "Men who rob towers burn bridges behind them, Silvia. This man sweeps the dust off every step ahead of your shoes — and knows every rule of an Order you only joined in September."
+          "He held the masks open, then lit a chimney only your page would catch. Tonight he stopped his men forcing the lock.",
+          "He wants you to hear the reflection first. Robbers burn bridges behind them; this one sweeps the steps ahead of you.",
+          "And he knows every rule of an Order you only joined in September."
         ]
       },
       {
         text: "What does ‘Listen, and answer’ mean to Aurelia?",
-        silviaMsg: "Ask Aurelia about those words scratched inside the niche: ‘Listen, and answer.’",
+        silviaMsg: "Ask Aurelia about the words scratched in the niche: ‘Listen, and answer.’",
         hermesReply: [
-          "She traced her own old scratches gently with her thumb and said the Order never built an echo as a trick — only as a conversation waiting for the right person to answer backwards.",
-          "The raiders struck every pitch forward and stood before a shut wall. You listened first, held it whole in your head, and sent it back mirrored.",
-          "Half the secret of this sanctuary isn’t sharpness at all, Silvia. It’s simply paying attention long enough to hear what came before."
+          "She touched her old scratches. ‘An echo here was never a trick. It’s a conversation, waiting for someone to answer backwards.’",
+          "The raiders played every note forward and faced a shut wall. You listened, held it whole, and sent it back mirrored.",
+          "Half the secret of this place isn’t cleverness, Silvia. It’s listening long enough to hear what came before."
         ]
       },
       {
         text: "Wait — what did Aurelia whisper across the dark?",
-        silviaMsg: "Don’t change the subject, Hermes — before we played the bells, Aurelia whispered toward the eastern wall. What did she say?",
+        silviaMsg: "Don’t change the subject, Hermes. Before the bells, Aurelia whispered toward the east wall. What did she say?",
         hermesReply: [
-          "She shook her head and kept it strictly to herself. Three quiet syllables that travelled clean across fifty feet of dark marble and came back small and bright.",
-          "For a wild heartbeat I wondered if it was my real name — the one I dropped in 1971. Yet look how smoothly her fingers knew every column base in the dark.",
-          "Wait… she is writing something down in Chronicles right now, sealed in red wax. She left Tower I in 1971 — why does she know Tower III inside out?"
+          "She won’t say. Three soft syllables crossed the dark. For a heartbeat I hoped it was the name I dropped in 1971.",
+          "But her fingers knew every column in the dark. She left Tower I in 1971. Why does she know Tower III by heart?",
+          "Wait. She is writing something for your Chronicles right now, and sealing it in red wax."
         ]
       }
     ]
@@ -450,14 +451,14 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
     hermesFinal: (W) => {
       const c = W.choice(43);
       return clean([
-        "We rolled our coats beside the west pin where the gallery finally falls still — nothing left down here except condensation dripping in slow cadence off dark columns.",
-        c === 0 ? "‘Leave it. She will come.’ His voice was calm, low, almost amused. Whoever leads them has been watching our road since the gate."
-          : c === 1 ? "‘Listen, and answer.’ Aurelia fell asleep repeating those three words like a lullaby, one hand tucked under her cheek."
-          : c === 2 ? "Her first sealed letter just surfaced in your Chronicles — written in March 1970, back when my desk lamp was still burning. Open it when you dare."
-          : W.ask(43, 'i', 0) === 2 ? "Every now and then I still smile remembering Aurelia wincing at how stiffly those masked men struck bronze bells."
+        "We’ve rolled our coats by the west pin. The gallery is still at last, only water dripping slowly off dark columns.",
+        c === 0 ? "‘Leave it. She will come.’ Calm, low, almost amused. Whoever leads them has watched our road since the gate."
+          : c === 1 ? "‘Listen, and answer.’ Aurelia fell asleep repeating it like a lullaby, one hand under her cheek."
+          : c === 2 ? "Her first sealed letter just reached your Chronicles. March 1970, when my desk lamp still burned. Open it when you dare."
+          : W.ask(43, 'i', 0) === 2 ? "I still smile at Aurelia wincing as those masked men struck the bells so stiffly."
           : null,
-        "Wait — hush! Behind the unlocked niche, a narrow hidden latch just sprang upward on its own… and somewhere directly overhead above our ceiling, a dozen unseen brass clocks all woke up and began ticking out of time at once!",
-        "Fragment III shines in Path III on your mirror map: a stone arch and the edge of a balcony. When the next silence clears, those clocks will be waiting for us upstairs."
+        "Fragment III shines in Path III on your mirror map: a stone arch, the edge of a balcony.",
+        "Hush! A hidden latch behind the niche sprang open by itself. And overhead, a dozen brass clocks woke at once, ticking out of time."
       ]);
     }
   };

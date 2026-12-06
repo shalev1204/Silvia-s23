@@ -3724,7 +3724,7 @@ def test_whispering_gallery(browser):
 
     # the debrief on the wire, and the next door
     open_wire()
-    check(get("order_field_wire_step") == "43" and "Three shards humming together in my wool scarf" in wire_text(), "the chat reaches the Station 22 debrief")
+    check(get("order_field_wire_step") == "43" and "Three shards in my scarf now, Silvia" in wire_text(), "the chat reaches the Station 22 debrief")
     js("document.querySelector('#wire-choices-grid button').click()"); page.wait_for_timeout(9000)
     check(get("order_field_wire_step") == "44" and "FRAGMENT III SET" in wire_text() and "Fragment III Is Set" in bar(), "the debrief ends at step 44 with Fragment III set", bar())
     check("Automaton Orchestra" in bar_desc(), "the bar names the next room", bar_desc())
