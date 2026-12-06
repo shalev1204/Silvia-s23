@@ -1993,7 +1993,7 @@
       function openingShots() {
         const dz = BW + 0.33;
         return [
-          { from: { p: [0.45, 2.2, dz - 0.2], l: [0, 1.6, -3] }, to: { p: [0.2, 2.25, dz - 2.5], l: [0, 1.5, -3] }, dur: 5.5, kicker: 'STATION 22', title: 'THE WHISPERING GALLERY', line: 'The second stair ends in a hall with no corners: a long oval of columns, cold as a church.' },
+          { from: { p: [-0.32, 2.48, dz - 0.25], l: [0, 1.65, -3] }, to: { p: [-0.15, 2.4, dz - 2.6], l: [0, 1.5, -3] }, dur: 5.5, kicker: 'STATION 22', title: 'THE WHISPERING GALLERY', line: 'The second stair ends in a hall with no corners: a long oval of columns, cold as a church.' },
           { from: { p: [0.8, 1.3, 1.4], l: [EAST.focus[0] + 0.6, 1.2, 0] }, to: { p: [1.8, 1.25, 0.9], l: [EAST.focus[0] + 0.6, 1.1, 0] }, dur: 5.5, line: 'At the far end, two of the Ashes whisper over a bowl of embers. From the door, not one word can be heard.' },
           { from: { p: [0, 13, 2.5], l: [0, 0, 0.2] }, to: { p: [0, 10, 7.5], l: [0, 0, 0.5] }, dur: 6, line: 'The Order laid this hall out with two pins and a string. A whisper at one pin is heard at the other, and nowhere else.' }
         ];
@@ -2315,6 +2315,7 @@
           }
           // the horn's ring on the floor (her hold on it), the gleam of its mouth, and the mote her hand leads it by
           const hall = !focus && !(cine && cine.active);
+          W.horn.visible = !(cine && cine.active);
           const hp = W.hornPose, hk = hp.k < 0 || rm ? (focus ? 1 : 0) : hp.k + ((focus ? 1 : 0) - hp.k) * Math.min(1, dt * 3.5);
           if (hk !== hp.k) { hp.k = hk; const e = ease(hk); W.horn.position.lerpVectors(hp.up.p, hp.down.p, e); W.horn.quaternion.slerpQuaternions(hp.up.q, hp.down.q, e); }
           W.hornFlash = Math.max(0, W.hornFlash - dt * 2.6);

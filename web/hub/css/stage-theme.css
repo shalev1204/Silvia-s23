@@ -889,6 +889,15 @@
   width: 100%; min-height: 42px; margin: 0;
 }
 
+/* Station 22 · Action button parity & above-fold Victory card fit */
+#modal-whispering-gallery.is-stage-frame:not(#_) .gallery-actions { margin: 0; gap: 10px; }
+#modal-whispering-gallery.is-stage-frame:not(#_) #gallery-bells-actions .chasm3d-btn { flex: 1 1 0; }
+#modal-whispering-gallery.is-stage-frame:not(#_) .chasm-victory-card { padding: 14px 16px; gap: 8px; }
+#modal-whispering-gallery.is-stage-frame:not(#_) .chasm-victory-text { font-size: 0.84rem; line-height: 1.4; }
+#modal-whispering-gallery.is-stage-frame:not(#_) .masks-fragment-row { grid-template-columns: 74px minmax(0, 1fr); gap: 10px; }
+#modal-whispering-gallery.is-stage-frame:not(#_) .masks-fragment { width: 74px; height: 74px; }
+#modal-whispering-gallery.is-stage-frame:not(#_) .gallery-letter-note { margin: 2px 0 4px; font-size: 0.8rem; line-height: 1.38; }
+
 /* A1 Mirror Speaker Frosted Mercury-Glass Wafer at bottom */
 .is-stage-frame:not(#_) .sf-mirror-cue {
   display: flex; width: 100%; justify-content: space-between; align-items: center;
