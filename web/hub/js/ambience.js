@@ -948,7 +948,8 @@
           var g = ctx.createGain();
           var vol = opts.volume == null ? 0.8 : opts.volume;
           if (!opts.exact && !opts.loop) vol *= (0.94 + Math.random() * 0.12);
-          g.gain.value = Math.max(0, Math.min(1.6, vol));
+          g.gain.value = Math.max(0, Math.min(3.2, vol * 2));   // (×2: through the shared master the rooms' sounds sat ~10 dB lower against the music than before 5-12)
+          src.connect(g);   // (the source was never wired: every recorded room sound played into nothing)
           var out = fxBus;
           if (opts.pan != null && typeof ctx.createStereoPanner === 'function') {
             var p = ctx.createStereoPanner();
