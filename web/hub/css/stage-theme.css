@@ -652,6 +652,13 @@
     width: 44px !important; height: 44px !important; min-height: 44px !important; max-height: 44px !important;
   }
 }
+/* a finger on a tablet or a touch screen: every control of the bar and the tabs is a full 44 px target (the Mac keeps its 36 px) */
+@media (pointer: coarse) {
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gr-toggle, #ambience-toggle, .gf-fold, .gf-full, .chasm-close-btn) {
+    width: 44px !important; height: 44px !important; min-height: 44px !important; max-height: 44px !important;
+  }
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.sf-tool-chip, .gf-satchel) { height: 44px !important; min-height: 44px !important; max-height: 44px !important; }
+}
 
 /* ================================================================== 4 · the side panel: A1 tabs + A3 open velvet programme + numbered discoveries + A1 mirror wafer */
 .is-stage-frame:not(#_) .chasm3d-panel {
@@ -1347,3 +1354,10 @@
 @keyframes stWcerPulse { 0%, 100% { box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.35), 0 0 14px rgba(255, 231, 176, 0.2); } 50% { box-shadow: 0 0 0 1px rgba(26, 6, 9, 0.9), 0 0 0 3px rgba(255, 231, 176, 0.7), 0 0 28px rgba(255, 231, 176, 0.5); } }
 
 @media (prefers-reduced-motion: reduce) { .is-stage-frame:not(#_) .chasm3d-window::after, #view-field-wire .messenger-app-window.is-stage-wire .btn-wire-ceremony { animation: none; } }
+
+/* a finger on a touch screen: the panel's tabs and step chips are full 44 px targets too (after their own rules, so this wins) */
+@media (pointer: coarse) {
+  .is-stage-frame:not(#_) .calm-tab,
+  .is-stage-frame:not(#_) .calm-more,
+  .is-stage-frame:not(#_) .calm-track.sf-stepper .calm-chip { min-height: 44px; }
+}

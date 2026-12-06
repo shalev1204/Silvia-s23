@@ -9,9 +9,10 @@
       'use strict';
       var HOURS = { 41: 3, 42: 6, 43: 3, 44: 4, 45: 5, 46: 4, 47: 6, 48: 8 };   // 43–48: the Operator's choice of 22 Nov 2026 (D-21)
 
-      // A room held back by the Operator while it is rebuilt (6-12-2026: S21, the Camera Obscura). For Silvia its door stays
-      // shut "for a little while" after its own pause; Carles is never held, and automation only with window.__eclipseHoldOn.
-      var HELD = { 41: true };
+      // Rooms held back by the Operator while they are rebuilt longer and harder (6-12-2026: S21; 7-12-2026: S22–S28, one by
+      // one; Tower I follows S28, so it waits with it). For Silvia the door stays shut "for a little while" after its own pause;
+      // Carles is never held, and automation only with window.__eclipseHoldOn. A room leaves this list only with the Operator's OK.
+      var HELD = { 41: true, 42: true, 43: true, 44: true, 45: true, 46: true, 47: true, 48: true };
       function held(node) {
         if (!HELD[node] || get('order_stage_pause_skipped_' + node) === 'true') return false;
         if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return false;

@@ -114,6 +114,7 @@
     .camera-band-soft { opacity: 0.9; }
     .camera-dim { fill: #000; opacity: 0; pointer-events: none; transition: opacity 0.6s ease; }
     .camera-band, .camera-dim, .camera-life, .camera-clouds, .camera-lamp, .camera-embers { pointer-events: none; }
+    .camera-smoke-col, .camera-smoke, .camera-spark, .camera-mark { pointer-events: none; }   /* (drifting smoke and rings must not catch the click meant for a fire: the wall reads where she points) */
     /* Act III: the three fires on the wall, each a ring of light to choose */
     .camera-hearth { display: none; }
     .camera-city.is-case:not(.is-won) .camera-hearth { display: inline; cursor: pointer; }

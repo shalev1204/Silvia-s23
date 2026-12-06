@@ -94,7 +94,8 @@
           mark: [681, 222, 28]
         },
         bell: { sub: true, fill: [], line: [], mark: [428, 272, 24] },
-        mill: { sub: true, fill: [], line: [], mark: [314, 288, 38] },
+        // (the cold chimney answers on the chimney itself and where its smoke curled on the page: one ring round both)
+        mill: { sub: true, fill: [], line: [], mark: [304, 300, 52], hits: [[318, 278, 46], [285, 352, 30]] },
         steam: {
           fill: [puffPath(1096, 326, 8, 1), puffPath(1103, 306, 10.5, 2), puffPath(1113, 282, 13, 3), puffPath(1126, 258, 11, 4)],
           line: [puffPath(1096, 326, 8, 1), puffPath(1103, 306, 10.5, 2), puffPath(1113, 282, 13, 3), puffPath(1126, 258, 11, 4),
@@ -847,6 +848,7 @@
         }
         if (b.sw !== sw || b.sh !== sh || b.side !== side || Math.abs(D - b.D) > 8 || Math.abs(cy - b.cy) > 8) {
           b.sw = sw; b.sh = sh; b.D = D; b.cx = cx; b.cy = cy; b.side = side;
+          if (el.stage) el.stage.classList.toggle('is-lens-side', side);   // (then the notice runs along the foot of the stage)
           Object.assign(gs.el.style, { left: cx + 'px', top: cy + 'px', width: D + 'px', height: D + 'px' });
           if (el.stage) [['--lens-x', cx], ['--lens-y', cy], ['--lens-d', D]].forEach(([k, v]) => el.stage.style.setProperty(k, v + 'px'));   // (the notice stands beside it)
           gs.beam.setAttribute('viewBox', '0 0 ' + sw + ' ' + sh);
@@ -1354,9 +1356,12 @@
           let best = null, bestD = 1e9;
           CHANGE_ORDER.forEach((c) => {
             const m = changeAt(c, t);
-            if (!m || !inBand(m[1]) || (list.indexOf(c) < 0) !== fresh) return;
-            const d = Math.hypot(ex - m[0], ey - m[1]);
-            if (d <= hitR(m) && d < bestD) { best = c; bestD = d; }
+            if (!m || (list.indexOf(c) < 0) !== fresh) return;
+            (CHANGE_ART[c].hits || [m]).forEach((h) => {
+              if (!inBand(h[1])) return;
+              const d = Math.hypot(ex - h[0], ey - h[1]);
+              if (d <= hitR(h) && d < bestD) { best = c; bestD = d; }
+            });
           });
           return best;
         };

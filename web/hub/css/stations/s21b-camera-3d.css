@@ -251,3 +251,8 @@ circle.camera-lens-groove:not([fill]) { fill: none; }
   #modal-camera-obscura .chasm3d-stage { height: 100%; min-height: 0; }
   #modal-camera-obscura .chasm3d-body > .chasm3d-panel { max-height: 100%; border-top: 0; border-left: 1.5px solid rgba(201, 154, 59, 0.3); }
 }
+/* the lens in the left margin (a phone held sideways): the notice cannot stand left of it, so it runs along the foot of the stage */
+#modal-camera-obscura .chasm3d-stage.is-lens-side.has-lens .calm-toast {
+  top: auto; bottom: 6px; left: 14%; right: 14%; width: auto; max-width: none; text-align: center; transform: translate(0, 8px); pointer-events: none;
+}
+#modal-camera-obscura .chasm3d-stage.is-lens-side.has-lens .calm-toast.is-on { transform: none; }

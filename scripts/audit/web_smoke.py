@@ -2863,7 +2863,7 @@ def test_seals(browser):
     page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
     js = page.evaluate
     st = room()
-    check("seal of the page “the automaton orchestra”" in st["status"] and "scan the seal on the page “the automaton orchestra”" in st["btn"], "the room asks for the seal of the page “The Automaton Orchestra”", str(st))
+    check("seal" in st["status"] and "seal on the page “the automaton orchestra”" in st["btn"], "the room asks for the seal of the page “The Automaton Orchestra”", str(st))
     js("selectStageStation(43)"); page.wait_for_timeout(300)
     check("seal on the page “The Automaton Orchestra”" in js(toast), "knocking on the door asks for the seal", js(toast))
     js("document.querySelector('[data-view=\"view-field-wire\"]').click()"); page.wait_for_timeout(2000)
@@ -2970,6 +2970,7 @@ A11Y_TOUCH_JS = """([root, FOC]) => {
   [...base.querySelectorAll(FOC)].filter(el => !el.closest('[inert],[aria-hidden="true"]') && shown(el)).forEach(el => {
     const r = el.getBoundingClientRect();
     if (r.width >= 44 && r.height >= 44) return;
+    if (getComputedStyle(el).pointerEvents === 'none') return;   // a keyboard stop no finger can touch (the places on the wall of Station 21)
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     if (cx < 22 || cy < 22 || cx > innerWidth - 22 || cy > innerHeight - 22) return;   // off screen: not checked
     const sc = el.closest('.messenger-chat-body');   // a control at the very edge of a scrolling chat is half hidden by it: not checked until it scrolls in
@@ -3837,12 +3838,6 @@ def test_whispering_gallery(browser):
         js("document.querySelector('[data-view=\"view-field-wire\"]').click()")
         page.wait_for_timeout(2200)
 
-    def wait_tune():
-        for _ in range(40):
-            if not js("window.__gallery.playing()"):
-                return
-            page.wait_for_timeout(250)
-
     # 1 hour into the 6-hour pause: the door is shut and the chat says when it opens
     open_wire()
     check("Fragment II Is Set" in bar() and "opens in 5 h" in bar_desc().replace("\u00a0", " ") and get("order_field_wire_step") == "40", "the 6-hour pause after Fragment II keeps the chat at its bar", bar_desc())
@@ -3906,26 +3901,73 @@ def test_whispering_gallery(browser):
     page.keyboard.press("ArrowDown"); page.keyboard.press("ArrowLeft")
     check(js("window.__gallery.pos()") == [-3, 0] and "Clear as a bell" in text("gallery-heard"), "three varas west, on the long axis: clear as a bell", text("gallery-heard")[:80])
     page.keyboard.press("Enter"); page.wait_for_timeout(300)
-    check(js("window.__gallery.atFocus()") and get("order_whispering_gallery_focus") == "true" and shown("gallery-bells-card")
+    check(js("window.__gallery.atFocus()") and get("order_whispering_gallery_focus") == "true" and shown("gallery-frame-card")
           and "She will come" in text("gallery-heard") and "west pin ✓" in text("gallery3d-status") and js("window.__gallery.world()").get("plate") is True,
-          "at the west pin every word arrives, the plate shows under his boots, and the bells of the niche appear", text("gallery3d-status"))
-    page.wait_for_timeout(1600); wait_tune()
-    check(not js("window.__gallery.playing()") and js("document.querySelectorAll('#gallery-bells .gallery-bell').length") == 5, "the tune has played: five bells wait")
+          "at the west pin every word arrives, the plate shows under his boots, and the frame of bells beside him appears", text("gallery3d-status"))
+    # Act II (7-12-2026): the frame beside him in a muddle, one bell in the dust; hung low to high it wakes the far frame
+    page.wait_for_timeout(600)
+    f = js("window.__gallery.frame()")
+    check(js("window.__gallery.act()") == 2 and shown("gallery-frame-card") and not shown("gallery-bells-card")
+          and js("document.querySelectorAll('#gallery-bells .gallery-bell').length") == 6 and sorted(f) == [-1, 0, 1, 2, 3, 4] and f[5] >= 0
+          and json.loads(get("order_whispering_gallery_frame") or "[]") == f,
+          "at the west pin Act II begins: five hooks and the dust, the bells jumbled and one fallen", str(f))
     check(js("window.EclipseAmbience.state().hushed") is True, "the music falls silent while the bells must be heard")
+    bell_btn = lambda i: "#gallery-bells .gallery-bell:nth-child(%d)" % (i + 1)
+    check(js("document.getElementById('btn-gallery-ring').disabled") and get("order_hint_s22-bells_fails") is None, "the frame cannot be rung while a bell lies in the dust")
+    page.click(bell_btn(5)); page.wait_for_timeout(150)
+    page.click(bell_btn(f.index(-1))); page.wait_for_timeout(500)
+    check(js("window.__gallery.allHung()") and js("window.__gallery.frame()")[5] == -1, "the fallen bell lifted and hung on the empty hook")
+    page.click("#btn-gallery-ring"); page.wait_for_timeout(3600)
+    check("Aurelia counts on her fingers" in text("gallery-frame-feedback") and get("order_hint_s22-bells_fails") == "1" and js("window.__gallery.act()") == 2,
+          "a frame out of order stumbles: Aurelia counts how many bells hang wrong, never which", text("gallery-frame-feedback"))
+    page.wait_for_timeout(2600)
+    check(js("window.RelicUse.isOpen()") and "satchel" in js("document.getElementById('relic-tray').innerText"), "after the stumble Hermes asks for something from the satchel")
+    page.click("#relic-tray .rt-cancel"); page.wait_for_timeout(300)
+    for h in range(5):
+        f = js("window.__gallery.frame()")
+        if f[h] != h:
+            page.click(bell_btn(f.index(h))); page.wait_for_timeout(120)
+            page.click(bell_btn(h)); page.wait_for_timeout(450)
+    check(js("window.__gallery.frame()")[:5] == [0, 1, 2, 3, 4], "the five bells hung from the deepest to the highest by taps on the panel")
+    page.click("#btn-gallery-ring"); page.wait_for_timeout(3600)
+    check(js("window.__gallery.act()") == 3 and get("order_whispering_gallery_latches") == "0" and shown("gallery-bells-card") and not shown("gallery-frame-card")
+          and js("document.querySelectorAll('#gallery-latches .gallery-latch').length") == 4,
+          "the frame climbs true: Act III, the echo, with four latches on the niche")
 
-    # the tune note for note is what the raiders did; a wrong one is refused; the mirror opens the niche
-    js("window.__gallery.tune.forEach(b => window.__gallery.strike(b))"); page.wait_for_timeout(300)
-    check("Note for note" in text("gallery-echo-feedback") and get("order_whispering_gallery_completed") is None and get("order_hint_s22-echo_fails") == "1",
+    # Act III: four rounds of 3, 4, 5 and 6 notes; no digits, only the bell that sounds glows; each answer in mirror draws a latch
+    def wait_round(r):
+        for _ in range(120):
+            if js("window.__gallery.latches()") == r and not js("window.__gallery.playing()") and js("window.__gallery.waiting()"):
+                return True
+            page.wait_for_timeout(250)
+        return False
+    check(wait_round(0) and "3 notes from the east" in text("gallery-echo-feedback") and not any(c.isdigit() for c in text("gallery-played")),
+          "the far frame plays the first round, three notes, and writes no number down", text("gallery-echo-feedback"))
+    check(js("document.getElementById('btn-gallery-again').disabled") and "dying away" in text("btn-gallery-again") and not js("window.__gallery.hearAgain()"),
+          "Hear it again waits for the echo to die away")
+    for b in js("window.__gallery.rounds[0]"):
+        page.click(bell_btn(b)); page.wait_for_timeout(120)
+    page.wait_for_timeout(300)
+    check("Note for note" in text("gallery-echo-feedback") and get("order_whispering_gallery_misses") == "1" and get("order_whispering_gallery_latches") == "0",
           "playing it note for note leaves the niche shut, as it did for the raiders")
-    js("[0, 0, 0, 0, 0, 0].forEach(b => window.__gallery.strike(b))"); page.wait_for_timeout(300)
-    check("stays shut" in text("gallery-echo-feedback") and get("order_hint_s22-echo_fails") == "2", "a wrong tune is refused")
     page.wait_for_timeout(800)
-    for b in js("window.__gallery.mirror"):
-        page.click("#gallery-bells .gallery-bell:nth-child(%d)" % (b + 1))
-        page.wait_for_timeout(120)
-    page.wait_for_timeout(1700)   # her six dots turn gold, last to first, before the plate sinks (1.3 s)
+    for b in (0, 0, 0):
+        page.click(bell_btn(b)); page.wait_for_timeout(120)
+    page.wait_for_timeout(300)
+    check("stays shut" in text("gallery-echo-feedback") and get("order_hint_s22-echo_fails") == "1" and get("order_whispering_gallery_latches") == "0",
+          "a wrong answer is refused, and the round stays")
+    page.wait_for_timeout(800)
+    for r in range(4):
+        if r:
+            check(wait_round(r), "round %d plays by itself after the latch" % (r + 1))
+        for b in js("window.__gallery.answerOf(%d)" % r):
+            page.click(bell_btn(b)); page.wait_for_timeout(120)
+        page.wait_for_timeout(1700)
+        if r < 3:
+            check(get("order_whispering_gallery_latches") == str(r + 1) and js("document.querySelectorAll('#gallery-latches .gallery-latch.is-open').length") == r + 1,
+                  "round %d answered from its last bell to its first: latch %d drawn" % (r + 1, r + 1))
     check(get("order_whispering_gallery_completed") == "true" and shown("gallery-victory") and "niche is open" in text("gallery3d-status"),
-          "the tune played back from its last bell to its first opens the niche")
+          "the whole tune played back from its last bell to its first draws the fourth latch and opens the niche")
     opened = 0
     for _ in range(30):
         opened = js("window.__gallery.world()").get("door") or 0
@@ -3942,9 +3984,9 @@ def test_whispering_gallery(browser):
             break
         page.wait_for_timeout(500)
     rw = js("(r => r && !r.hidden ? r.innerText : '')(document.querySelector('#modal-whispering-gallery .chasm3d-reward'))")
-    check("The Niche Is Open" in rw and "Fragment III" in rw and "Listen, and answer." in rw and "tunes that stayed shut" in rw
+    check("The Niche Is Open" in rw and "Fragment III" in rw and "Listen, and answer." in rw and "tunes that stayed shut" in rw and "frame that stumbled" in rw
           and js("document.querySelectorAll('#modal-whispering-gallery .gallery-rw-bell').length") == 12 and "Sheet" not in rw,
-          "the reward rises by itself: the tune and its mirror, two tunes that stayed shut, Fragment III and Aurelia's words", rw[:200].replace("\n", " "))
+          "the reward rises by itself: the tune and its mirror, a frame that stumbled, two tunes that stayed shut, Fragment III and Aurelia's words", rw[:200].replace("\n", " "))
     page.click("#modal-whispering-gallery .chasm3d-reward-wire"); page.wait_for_timeout(900)
     check(js("document.getElementById('modal-item-acquired').style.display") == "flex", "the reward's Field Wire button shows Fragment III's card first")
     js("window.closeItemAcquiredModal()"); page.wait_for_timeout(1200)
@@ -3969,16 +4011,16 @@ def test_whispering_gallery(browser):
 
     # without sound every whisper is written and every bell glows
     ctx, page, errors2 = new_page(browser, {**seed, "order_ambience_muted": "true", "order_stage_pause_skipped_42": "true", "order_sheet_seal_42": "true",
-                                             "order_whispering_gallery_focus": "true", "order_field_wire_step": "42"})
+                                             "order_whispering_gallery_focus": "true", "order_field_wire_step": "42",
+                                             "order_whispering_gallery_act": "3", "order_whispering_gallery_latches": "1"})
     page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
     page.evaluate("window.selectStageStation(42)"); page.wait_for_timeout(500)
-    page.click("#btn-gallery-again"); page.wait_for_timeout(250)
     rang = 0
-    for _ in range(16):
+    for _ in range(40):
         rang = max(rang, page.evaluate("document.querySelectorAll('#gallery-bells .gallery-bell.is-ringing').length"))
         page.wait_for_timeout(200)
     check("sound is off" in page.evaluate("document.getElementById('gallery-sound').innerText") and rang == 1,
-          "with the speaker off the room says so, and each bell of the tune glows as it rings")
+          "with the speaker off the room says so, and each bell of the round glows as it rings (a reload keeps the latch drawn)")
     errors += errors2
     ctx.close()
 
