@@ -1,0 +1,47 @@
+/* 🛠 Tester console (Carles only; hub/js/tester-console.js links this file, Silvia's browser never does) */
+#tester-console-btn {
+  position: fixed; left: 14px; bottom: 62px; z-index: 2147482000;
+  width: 40px; height: 40px; padding: 0; border-radius: 50%; opacity: 0.8;
+  border: 1px solid rgba(253, 230, 138, 0.7); background: rgba(24, 14, 6, 0.92); color: #fde68a;
+  font-size: 1.05rem; line-height: 1; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+#tester-console-btn:hover, #tester-console-btn:focus-visible { opacity: 1; background: rgba(70, 44, 14, 0.96); outline: 2px solid #fde68a; outline-offset: 2px; }
+#tester-console-btn[aria-expanded="true"] { opacity: 1; background: rgba(212, 168, 83, 0.9); color: #1a0f05; }
+
+#tester-console {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 2147482002;
+  width: min(380px, 100vw); overflow-y: auto; overscroll-behavior: contain;
+  padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+  background: rgba(14, 9, 4, 0.97); border-left: 1px solid rgba(253, 230, 138, 0.45);
+  box-shadow: -14px 0 40px rgba(0, 0, 0, 0.6); color: #eadcb8; font: 0.95rem/1.4 "EB Garamond", Georgia, serif;
+}
+#tester-console[hidden] { display: none; }
+#tester-console .tc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#tester-console h2 { margin: 0; font: 600 0.95rem "Cinzel", Georgia, serif; letter-spacing: 0.1em; text-transform: uppercase; color: #fde68a; }
+#tester-console h3 { margin: 14px 0 6px; font: 600 0.75rem "Cinzel", Georgia, serif; letter-spacing: 0.1em; text-transform: uppercase; color: #a8894f; }
+#tester-console .tc-x { width: 40px; height: 40px; border: 0; background: none; color: #d4a853; font-size: 1.15rem; cursor: pointer; }
+#tester-console .tc-status { margin: 4px 0 8px; padding: 6px 10px; border-radius: 8px; background: rgba(212, 168, 83, 0.1); font: 600 0.8rem "Space Mono", ui-monospace, monospace; color: #fde68a; }
+#tester-console .tc-busy { margin: 0 0 8px; font-style: italic; color: #cbb98f; }
+#tester-console .tc-warn { margin: 0 0 8px; color: #e7a58f; }
+#tester-console .tc-actions { display: grid; gap: 8px; }
+#tester-console .tc-act, #tester-console .tc-go {
+  min-height: 36px; padding: 0 12px; border-radius: 10px; cursor: pointer;
+  border: 1px solid rgba(212, 168, 83, 0.45); background: rgba(212, 168, 83, 0.08); color: #f3e3bd;
+  font: 600 0.78rem "Cinzel", Georgia, serif; letter-spacing: 0.04em; text-align: left;
+}
+#tester-console .tc-act:hover, #tester-console .tc-go:hover, #tester-console .tc-act:focus-visible, #tester-console .tc-go:focus-visible { background: rgba(212, 168, 83, 0.24); outline: 2px solid #fde68a; outline-offset: 1px; }
+#tester-console .tc-mirror { border-color: rgba(253, 230, 138, 0.75); color: #fde68a; }
+#tester-console .tc-toggle { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; font-size: 0.92rem; }
+#tester-console .tc-toggle input { width: 18px; height: 18px; accent-color: #d4a853; }
+#tester-console .tc-line { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+#tester-console .tc-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; }
+#tester-console .tc-row:nth-child(odd) { background: rgba(255, 255, 255, 0.03); }
+#tester-console .tc-row.is-won .tc-name::before { content: '✓ '; color: #9fd49a; }
+#tester-console .tc-name { font-size: 0.9rem; color: #eadcb8; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tester-console .tc-go { min-height: 32px; padding: 0 9px; font-size: 0.68rem; text-align: center; white-space: nowrap; }
+#tester-console .tc-row:first-child { grid-template-columns: 1fr auto; }
+#tester-console .tc-note { margin: 12px 0 0; font-size: 0.85rem; color: #bda97c; }
+@media (max-width: 760px) {
+  /* phone: a slim tab on the left edge, mid-height, clear of the room's Wire strip and buttons */
+  #tester-console-btn { left: 0; bottom: auto; top: 46%; width: 26px; height: 44px; border-left: 0; border-radius: 0 10px 10px 0; font-size: 0.85rem; opacity: 0.7; }
+}

@@ -22,7 +22,7 @@ SW = os.path.join(WEB, "sw.js")
 FOLDERS = ["hub", "assets", "shared"]
 FILES = ["favicon.ico", "favicon.svg"]
 SKIP = (".md", ".txt")
-SKIP_FILES = ("tester-answers-data.js",)   # the Operator's answers: fetched only for Carles, never put in Silvia's offline copy
+SKIP_FILES = ("tester-answers-data.js", "tester-ledger.js", "tester-console.css")   # the Operator's answers: fetched only for Carles, never put in Silvia's offline copy
 SKIP_DIRS = ("assets/cinematics/",)   # the films stream when pressed: they weigh more than the whole Hub (only manifest.json stays)
 # pictures of the constellation games that the Hub itself shows (its cards, posters and plates)
 HUB_REFS = re.compile(r"constellation/[\w./-]+\.(?:jpg|png|webp|svg)")

@@ -7,7 +7,7 @@
 // - The cloud save (Supabase) and anything else outside the site are never touched.
 'use strict';
 // <offline-list> written by scripts/web/offline_list.py; do not edit by hand
-var VERSION = 'b4413e438071';  // 458 files, 87.9 MB
+var VERSION = 'b2d7cc3f123a';  // 458 files, 87.9 MB
 var PRECACHE = [
   "./",
   "./assets/audio/ambience/amb_alpine_wind.mp3",
@@ -454,7 +454,7 @@ var PRECACHE = [
   "./hub/js/stations/s32-fourth-door.js",
   "./hub/js/story-point.js",
   "./hub/js/tester-answers.js",
-  "./hub/js/tester-panel.js",
+  "./hub/js/tester-console.js",
   "./hub/js/tower-frame.js",
   "./hub/js/wire-ceremony.js",
   "./hub/js/wire-script-bridge.js",

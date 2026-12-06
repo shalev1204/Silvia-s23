@@ -1089,6 +1089,10 @@
         ).toLowerCase();
         return u === 'carles';
       };
+      // The tester console's "Skip waits" (hub/js/tester-console.js): Carles only, a device setting that never syncs
+      window.testerSkipsWaits = function () {
+        try { return window.isAdminTester() && localStorage.getItem('eclipse_cloud_tester_skip_waits') === '1'; } catch (e) { return false; }
+      };
 
       // =====================================================================
       // TESTER CONTROLS (Carles only): the Desert Path as one ordered story line.
@@ -1355,6 +1359,14 @@
         return {
           games: GAMES,
           isDone,
+          // for the tester console (hub/js/tester-console.js): the Wire's own rewind rule and shape, and the Ledger's lines
+          wire: {
+            forgetFrom: (step) => wireForgetFrom(step),
+            hasChoices: (step) => !!(EXPEDITION_THREAD[step] && EXPEDITION_THREAD[step].choices && EXPEDITION_THREAD[step].choices.length),
+            last: () => WIRE_LAST_STEP,
+            chapters: () => Object.keys(WIRE_CHAPTERS).map(Number)
+          },
+          equations: () => CLUE_EQUATIONS.map((eq) => Object.assign({}, eq)),
           completeUpTo(id) {
             const idx = indexOf(id);
             for (let i = 0; i <= idx; i++) if (GAMES[i].built && !isDone(GAMES[i].id)) GAMES[i].complete();
@@ -11321,6 +11333,7 @@
           try { localStorage.setItem('order_chasm_march_start', String(start)); } catch (e) {}
         }
         if (!start) return 0.0;
+        if (window.testerSkipsWaits()) return 1.0;   // tester console: a walk under way is over at once
         return Math.max(0, Math.min(1.0, (Date.now() - start) / CHASM_MARCH_MS));
       }
 
@@ -11368,6 +11381,7 @@
           if (localStorage.getItem(keys.done) === 'true') return 1.0;
           const start = parseInt(localStorage.getItem(keys.start) || '0', 10);
           if (!start) return 0.0;
+          if (window.testerSkipsWaits()) return 1.0;   // tester console: a walk under way is over at once
           return Math.max(0, Math.min(1.0, (Date.now() - start) / ms));
         };
         const started = () => !!localStorage.getItem(keys.start) || progress() >= 1.0;

@@ -262,22 +262,6 @@
       </div>
     </div>
 
-    <!-- Dedicated Dev Sandbox Controls (Exclusively for Carles / dev mode) -->
-    <div class="storm-dev-controls" id="storm-dev-controls" style="display: none;">
-      <span class="dev-tag">⚡ DEV:</span>
-      <button type="button" class="btn-dev-storm" id="btn-dev-toggle-storm">
-        Bypass Storm
-      </button>
-      <button type="button" class="btn-dev-storm" id="btn-dev-toggle-wire">
-        ⚡ 24h Wire Alert
-      </button>
-      <button type="button" class="btn-dev-storm" id="btn-dev-reset-storm-timer">
-        ↺ Reset 48h
-      </button>
-      <button type="button" class="btn-dev-storm" id="btn-dev-expire-storm-timer">
-        ⏩ Expire Timer
-      </button>
-    </div>
   </div>
 
   <!-- Path-themed backdrops for the map view: night sky (Constellation) and golden-hour dunes (Desert) -->
@@ -414,24 +398,6 @@
          MAIN VIEWPORT
          ===================================================================== -->
     <main class="hub-main-viewport">
-
-      <!-- Tester controls: above the viewport header (Carles / Desert Path only) -->
-      <details class="tester-panel" id="tester-panel" style="display: none;">
-        <summary>
-          <span class="tester-panel-title">🛠 Tester controls</span>
-          <span class="tester-panel-hint">Every station · only visible to Carles</span>
-        </summary>
-        <div class="tester-panel-body">
-          <div class="tester-status" id="tester-status" role="status"></div>
-          <div class="tester-rows" id="tester-rows"></div>
-          <div class="tester-actions">
-            <button type="button" class="tester-btn" id="tester-skip-walks">⏭ Skip every walk</button>
-            <button type="button" class="tester-btn" id="tester-complete-all">⏩ Complete every built game</button>
-            <button type="button" class="tester-btn" id="tester-previously">🎬 Show «Previously on…»</button>
-            <button type="button" class="tester-btn tester-btn-warn" id="tester-replay-all">↺ Replay the whole desert</button>
-          </div>
-        </div>
-      </details>
 
       <!-- Viewport Header Bar (In Natural Flow, not fixed to screen) -->
       <header class="hub-viewport-header">
@@ -6696,7 +6662,7 @@
   <script src="./hub/js/engine/eclipse-fx.js"></script>
   <script src="./hub/js/engine/story-chat.js"></script>
   <script src="./hub/js/satchel-and-cairn-one.js"></script>
-  <script src="./hub/js/tester-panel.js"></script>
+  <script src="./hub/js/tester-console.js"></script>
   <script src="./hub/js/dawn-map-layer.js"></script>
   <script src="./hub/js/hide-solve-shortcuts.js"></script>
   <script src="./hub/js/tester-answers.js"></script>

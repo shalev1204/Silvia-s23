@@ -1826,7 +1826,7 @@ def test_profiles(browser):
 def test_story_point(browser):
     print("\n11b. The story point (2 Dec): both profiles stand at the door of the Stage Path")
     HER_DEVICE = "1795694854867"   # the stamp of the march to Station 20, which only her own device ever wrote
-    # Carles, on an empty browser: her journey, his Tester controls open and ready for the Stage Path
+    # Carles, on an empty browser: her journey, and his tester console ready for the Stage Path
     ctx, page, errors = new_page(browser, {"the_eclipse_active_seeker": "Carles", "__nostory": True}, cine_seen=False)
     page.goto(f"{BASE}/index.html", wait_until="load")
     page.wait_for_timeout(3500)
@@ -1836,9 +1836,9 @@ def test_story_point(browser):
           "Carles stands where Silvia does: the Desert Path done, the Field Wire at step 34, Station 20 never opened")
     check('"J":8' in (get("seeker_carles_cipher_ledger") or "") and get("seeker_carles_equations_resolved") == get("seeker_silvia_equations_resolved"),
           "his Ledger and equations mirror hers")
-    state = page.evaluate("(() => { const p = document.getElementById('tester-panel'); return { shown: getComputedStyle(p).display !== 'none', open: p.open, rows: document.querySelectorAll('#tester-rows .tester-row').length, status: (document.getElementById('tester-status') || {}).textContent || '' }; })()")
-    check(state["shown"] and state["open"] and state["rows"] >= 25 and "step 34" in state["status"] and "next: Station 20" in state["status"],
-          "his Tester controls are open, list every station and say Station 20 is next", str(state)[:200])
+    state = page.evaluate("(() => { const b = document.getElementById('tester-console-btn'); TesterConsole.toggle(true); const d = document.getElementById('tester-console'); return { shown: !!b && getComputedStyle(b).display !== 'none', open: !d.hidden, rows: d.querySelectorAll('.tc-row').length, want: 1 + TesterDesert.games.length, status: d.querySelector('.tc-status').textContent }; })()")
+    check(state["shown"] and state["open"] and state["rows"] == state["want"] and state["want"] >= 26 and "Wire 34" in state["status"] and "Station 20 · at the door" in state["status"],
+          "his tester console opens, lists every station and says he is at the door of Station 20", str(state)[:200])
     check(not errors, "no JS errors on his story point", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
     # Silvia's profile with an old journey (a browser that restored a stale save): brought to the same point
@@ -1848,7 +1848,7 @@ def test_story_point(browser):
     get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
     check(get("order_story_stage_v4") == "done" and get("order_field_wire_step") == "34" and get("order_dawn_step") == "3" and get("order_masks_march_start") == HER_DEVICE,
           "Silvia's profile with a stale journey is brought to her real point")
-    check(page.evaluate("getComputedStyle(document.getElementById('tester-panel')).display") == "none", "and she never sees Tester controls")
+    check(page.evaluate("!document.getElementById('tester-console-btn') && !window.TesterConsole"), "and she never sees the tester console")
     ctx.close()
     # her own device (it holds the stamp, and is further on): nothing is touched
     ctx, page, errors = new_page(browser, dict(SILVIA, **{k: "done" for k in ("order_silvia_inquiries_reset_v1", "order_silvia_oa_ledger_v1", "order_silvia_waypoint_v2", "order_silvia_wire_resume_v1", "order_silvia_wire_resume_v2")}, __nostory=True, order_masks_march_start=HER_DEVICE,
@@ -1880,10 +1880,67 @@ def test_story_point(browser):
     ctx.close()
 
 
-PLAY_JS = """gid => {
-    const i = TesterDesert.games.findIndex(g => g.id === gid);
-    document.querySelectorAll('#tester-rows .tester-row')[i].querySelector('.tester-btn-play').click();
-}"""
+# The tester console's jumps start from Silvia's latest save, read through the public RPC: the smoke fakes it (no network) with the
+# read-only fixture of scratch/verifications/tester_console (fetch_silvia.py), or with the story point (story-point.js) if it is missing
+def silvia_fixture():
+    path = os.path.join(ROOT, "scratch", "verifications", "tester_console", "silvia_fixture.json")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    src = open(os.path.join(WEB, "hub", "js", "story-point.js"), encoding="utf-8").read()
+    a = src.index("var SAVE = {") + len("var SAVE = "); b = src.index("\n        };", a) + len("\n        }")
+    return {"saved_at": "2026-11-30T12:33:00Z", "progress": json.loads(src[a:b])}
+
+
+# Keys a Mirror may differ in after the reload: boot stamps, the story-point markers the Mirror sets on purpose, and the Hub's own
+# catch-up at boot (a save taken at a door whose walk was over gets the walk's due messages and their unread badge)
+BOOT_CATCHUP = ("order_last_seen_at", "order_wire_times", "order_story_stage_v4", "order_story_stage_v5", "order_messenger_unread_count", "order_wire_marchev")
+
+
+def console_page(browser, seed, query="", viewport=None, fixture=None, rpc_down=False):
+    """The Hub as `seed` with cloud-config.js pointed at a fake Supabase: the RPC answers Silvia's save for 'silvia', nothing for others."""
+    fixture = fixture or silvia_fixture()
+    ctx, page, errors = new_page(browser, dict(seed, __nostory=1), cine_seen=False)
+    if viewport:
+        page.set_viewport_size(viewport)
+    calls = []
+
+    def fake_cloud(route):
+        path = route.request.url.split("/rest/v1/", 1)[-1]
+        body = json.loads(route.request.post_data or "null")
+        calls.append({"path": path, "body": body})
+        if path == "rpc/eclipse_latest_save" and rpc_down:
+            return route.fulfill(status=503, body="")
+        if path == "rpc/eclipse_latest_save":
+            hers = isinstance(body, dict) and body.get("p_seeker") == "silvia"
+            return route.fulfill(status=200, content_type="application/json", body=json.dumps(fixture if hers else None))
+        route.fulfill(status=201, body="")
+
+    page.route("**/hub/js/cloud-config.js", lambda r: r.fulfill(status=200, content_type="text/javascript", body=CLOUD_JS))
+    page.route("**/__cloud/rest/v1/**", fake_cloud)
+    page.on("dialog", lambda d: d.accept())
+    page.goto(f"{BASE}/index.html{query}", wait_until="load")
+    page.wait_for_timeout(3000)
+    return ctx, page, errors, calls
+
+
+def as_carles(progress):
+    """Silvia's journey as the Mirror writes it for Carles (hub/js/tester-console.js asCarles)."""
+    dev = lambda k: k in ("the_eclipse_active_seeker", "the_eclipse_gate_ok_at", "hub_sidebar_collapsed") or k.startswith("eclipse_profile_vault_") or k.startswith("eclipse_cloud_")
+    out = {k: str(v) for k, v in progress.items() if not dev(k)}
+    out.update({"seeker_carles_" + k[14:]: str(v) for k, v in progress.items() if k.startswith("seeker_silvia_")})
+    return out
+
+
+def console_jump(page, gid, at):
+    """Clicks a jump in the drawer (the page reloads into it)."""
+    page.evaluate("TesterConsole.toggle(true)")
+    page.click(f"#tester-console .tc-go[data-id='{gid}'][data-at='{at}']")
+    page.wait_for_timeout(1500)
+    page.wait_for_load_state("load")
+    page.wait_for_timeout(3000)
+
+
 WORLD_JS = """() => ({
     seals: [1, 2, 3, 4, 5].filter(i => localStorage.getItem('order_seal_cairn_' + i) === 'true').length,
     relics: window.getOwnedRelicIds(),
@@ -1892,27 +1949,19 @@ WORLD_JS = """() => ({
 
 
 def test_tester_play(browser):
-    print("\n12. Carles's tester: Play any game, forward and back")
-    modals = {"cairn1": "modal-cairn-one", "gates": "modal-gates-tower-ii", "s14": "modal-sun-monolith", "s15": "modal-sandstone-labyrinth",
-              "s16": "modal-cairn-four", "s17": "modal-solstice-arch", "s18": "modal-polybius-stele", "s19": "modal-oracle-horizon",
-              "s20": "modal-masks-gate", "s21": "modal-camera-obscura", "s22": "modal-whispering-gallery"}
+    print("\n12. Carles's tester console: jump to the door of any game, forward and back")
     seals_before = {"cairn1": 0, "chasm": 1, "playa": 1, "lexicon": 1, "clepsydra": 1, "gates": 1, "s14": 1, "s15": 2, "s16": 3, "s17": 4, "s18": 5, "s19": 5, "s20": 5, "s21": 5, "s22": 5}
-    ctx, page, errors = new_page(browser, {"the_eclipse_active_seeker": "Carles"})
-    page.goto(f"{BASE}/index.html", wait_until="load")
-    page.wait_for_timeout(2500)
+    ctx, page, errors, calls = console_page(browser, {"the_eclipse_active_seeker": "Carles"})
     for gid in ["s22", "s21", "s20", "s19", "s18", "s17", "s15", "s14", "gates", "cairn1", "s16", "clepsydra"]:
-        page.evaluate("document.getElementById('tester-panel').open = true")
-        page.evaluate(PLAY_JS, gid)
-        page.wait_for_timeout(600)
-        page.wait_for_load_state("load")
-        page.wait_for_timeout(3200)
+        console_jump(page, gid, "door")
         st = page.evaluate(WORLD_JS)
-        # Station 14 opens on the night on the Erg and Station 19 on the bronze doors: the game follows when they end
-        prelude = {"s14": "modal-night-erg", "s16": "modal-bridge-spyglass", "s19": "modal-gates-tower-ii"}.get(gid)
-        opened = (modals[gid] in st["open"] or prelude in st["open"]) if gid in modals else bool(st["open"])
+        node = page.evaluate("id => TesterDesert.arrival(id).node", gid)
+        card = page.evaluate("n => { window.selectMapNode(n, false); const b = document.getElementById('insp-btn-primary'); return { text: document.getElementById('star-inspector').innerText, off: !b || b.disabled }; }", node)
+        done = page.evaluate("id => TesterDesert.games.slice(0, TesterDesert.games.findIndex(g => g.id === id)).every(g => TesterDesert.isDone(g.id)) && !TesterDesert.isDone(id)", gid)
         clean = (gid in ("s20", "s21", "s22") or "gilded_star" not in st["relics"]) and (gid in ("s19", "s20", "s21", "s22") or "servant_key" not in st["relics"]) and (gid in ("s17", "s18", "s19", "s20", "s21", "s22") or ("tuning_pebble" not in st["relics"] and "signal_mirror" not in st["relics"]))
-        check(st["seals"] == seals_before[gid] and opened and clean, f"Play {gid}: the world is at its arrival and the game opens",
-              f"seals {st['seals']}, open {st['open']}, relics {st['relics']}")
+        check(st["seals"] == seals_before[gid] and done and clean and not card["off"] and "[ SEALED ]" not in card["text"].upper(),
+              f"At the door of {gid}: everything before it won, it unplayed, the satchel of that moment, and its card offers it",
+              f"seals {st['seals']}, done {done}, button off {card['off']}, relics {st['relics']}")
     check(not errors, "no JS errors while jumping between games", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
 
@@ -1939,8 +1988,9 @@ def test_tester_world(browser):
         step = int(js("localStorage.getItem('order_field_wire_step') || '0'"))
         card = js("n => { window.selectMapNode(n, false); return document.getElementById('star-inspector').innerText; }", node) if node else ""
         sealed = "[ SEALED ]" in card.upper() and "HERMES IS CALLING" in card.upper()
-        status = js("(document.getElementById('tester-status') || {}).textContent || ''")
-        if not (done_ok and after_ok and step >= 4 and not sealed and "Field Wire step" in status):
+        status = js("(TesterConsole.toggle(true), document.querySelector('#tester-console .tc-status').textContent)")
+        js("TesterConsole.toggle(false)")
+        if not (done_ok and after_ok and step >= 4 and not sealed and ("Wire " + str(step)) in status):
             seen.append(f"{gid}: done {done_ok} after {after_ok} step {step} sealed {sealed} status {status[:60]}")
     check(not seen, "Complete up to each game: it and everything before it done, nothing after, no sealed card, the status line says where we are", "; ".join(seen[:3]))
     bad = []
@@ -3267,6 +3317,23 @@ def test_cloud_sync(browser):
           f"read={get('order_wire_read2')} ups={len(up)} rpc={len([c for c in calls if c['path'] == 'rpc/eclipse_latest_save'])}")
     check(not errors, "no JS errors while undoing the slip", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
+    # The tester console's Mirror Silvia with the cloud on: it reads her save through the RPC, holds Carles's sync while it swaps,
+    # and after the reload Carles's own sync uploads the copy as carles; nothing is ever written as silvia
+    fx = silvia_fixture()
+    ctx, page, errors, calls = console_page(browser, {**DESERT_BASE, **ONE_SHOTS, **SYNC_FLAGS, "the_eclipse_active_seeker": "Carles", "eclipse_cloud_ready_carles": "1",
+                                                      "eclipse_cloud_sync_carles": "0:0"}, query="?cloud=1")
+    page.evaluate("TesterConsole.toggle(true)"); page.click("#tester-console .tc-mirror")
+    page.wait_for_timeout(1500); page.wait_for_load_state("load"); page.wait_for_timeout(6000)
+    ups = [c["body"] for c in calls if c["path"] == "eclipse_saves"]
+    evs = [e for c in calls if c["path"] == "eclipse_events" for e in (c["body"] or [])]
+    last = ups[-1]["progress"] if ups else {}
+    hers = as_carles(fx["progress"])
+    off = sorted(k for k in hers if last.get(k) != hers[k] and k not in BOOT_CATCHUP)
+    check(ups and ups[-1]["seeker"] == "carles" and not off and not [u for u in ups if u["seeker"] != "carles"] and not [e for e in evs if e.get("seeker") != "carles"],
+          "Mirror Silvia with the cloud on: the copy goes up as carles after the reload, and nothing is ever sent as silvia",
+          f"ups {[u['seeker'] for u in ups]} off {off[:4]}")
+    check(not errors, "no JS errors while mirroring with the cloud on", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
 
 
 def test_tester_answers(browser):
@@ -3275,9 +3342,13 @@ def test_tester_answers(browser):
     page.goto(f"{BASE}/index.html", wait_until="load")
     page.wait_for_timeout(3500)
     check(page.evaluate("!document.getElementById('btn-dev-storm-toggle-header')"), "the Toggle Storm button is gone")
-    page.evaluate("TesterDesert.jumpTo('s20'); sessionStorage.setItem('eclipse_tester_open_node', '40')")
+    page.evaluate("TesterDesert.jumpTo('s20')")
     page.reload()
-    page.wait_for_timeout(5000)
+    page.wait_for_timeout(3500)
+    # the old panel opened the room after its reload; the console only shows the card, so the smoke opens the room itself
+    page.evaluate("(() => { if (window.switchMapPath) switchMapPath('stage', false); setTimeout(() => selectStageStation(40), 900); })()")
+    try: page.wait_for_selector("#tester-answers-btn", state="visible", timeout=15000)
+    except Exception: pass
     shown = lambda: page.evaluate("(() => { const b = document.getElementById('tester-answers-btn'); return !!b && getComputedStyle(b).display !== 'none'; })()")
     check(shown(), "inside a game Carles sees the Answers button")
     page.click("#tester-answers-btn")
@@ -3286,6 +3357,8 @@ def test_tester_answers(browser):
     check("station 20" in txt.lower() and "SILVER" in txt and page.evaluate("document.getElementById('tester-answers-btn').getAttribute('aria-expanded')") == "true", "it opens the answers of that game", txt[:80].replace("\n", " "))
     page.evaluate("window.STAGE_OPENERS && 0")
     check(page.evaluate("Object.keys(window.TESTER_ANSWERS || {}).length") >= 26, "every game has its answers", str(page.evaluate("Object.keys(window.TESTER_ANSWERS || {}).length")))
+    check(page.evaluate(RECTS_APART_JS, ["#tester-console-btn", "#tester-answers-btn"]), "the 🛠 of the tester console never covers the Answers button")
+    check(page.evaluate("!document.getElementById('storm-dev-controls') && !document.getElementById('tester-panel')"), "the old Tester controls and the storm DEV buttons are gone")
     check(not errors, "no JS errors with the Answers button", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
     ctx, page, errors = new_page(browser, {"the_eclipse_active_seeker": "Silvia", "__nostory": True})
@@ -3293,6 +3366,117 @@ def test_tester_answers(browser):
     page.wait_for_timeout(3500)
     check(page.evaluate("!window.TesterAnswers && !window.TESTER_ANSWERS && !document.querySelector('script[src*=\"tester-answers-data\"]') && !document.getElementById('tester-answers-btn')"),
           "Silvia never loads the answers, and has no button")
+    ctx.close()
+
+
+# Two elements on screen do not overlap (true when either is hidden)
+RECTS_APART_JS = """sels => { const r = sels.map(s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') return null; return e.getBoundingClientRect(); });
+  if (!r[0] || !r[1]) return true; const [a, b] = r; return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top; }"""
+
+
+def test_tester_console(browser):
+    print("\n11d. The tester console (Carles only): Mirror Silvia, jumps at the door or just won, Skip waits, and nothing for Silvia")
+    fx = silvia_fixture()
+    hers = as_carles(fx["progress"])
+    STATE = """() => ({ step: +(localStorage.getItem('order_field_wire_step') || 0), unread: localStorage.getItem('order_messenger_unread_count'), owned: getOwnedRelicIds(), spent: RelicUse.spent(),
+      lastRead: localStorage.getItem('order_messenger_last_read_step'), walk: (JSON.parse(localStorage.getItem('order_wire_marchev') || '{}')[localStorage.getItem('order_field_wire_step')] || []).length,
+      badge: (b => b && getComputedStyle(b).display !== 'none' ? b.textContent : null)(document.getElementById('messenger-counter-badge')),
+      glyphs: Object.keys(localStorage).filter(k => /^order_glyph_[a-z]$/.test(k)).sort().map(k => k + '=' + localStorage.getItem(k)), won: TesterDesert.games.filter(g => TesterDesert.isDone(g.id)).map(g => g.id),
+      seen: Object.keys(localStorage).filter(k => /(_cine_intro|_cine_outro|_howto|_gesture_seen)$/.test(k)) })"""
+    # where it sits: never over the Answers button, the Wire's composer, a map card or the satchel, on a Mac and a phone
+    for vp in ({"width": 1440, "height": 900}, {"width": 1280, "height": 720}, {"width": 390, "height": 844}):
+        ctx, page, errors, calls = console_page(browser, dict(as_carles(fx["progress"]), the_eclipse_active_seeker="Carles"), viewport=vp)
+        clash = []
+        page.evaluate("activateHubView('view-trail'); window.selectMapNode && window.selectMapNode(41, false)"); page.wait_for_timeout(600)
+        for sel in ("#star-inspector", "#btn-open-inventory", "#satchel-wrap"):
+            if not page.evaluate(RECTS_APART_JS, ["#tester-console-btn", sel]): clash.append(sel)
+        page.evaluate("activateHubView('view-field-wire')"); page.wait_for_timeout(1500)
+        for sel in ("#wire-prompt-box", "#wire-completed-bar"):
+            if not page.evaluate(RECTS_APART_JS, ["#tester-console-btn", sel]): clash.append(sel)
+        page.evaluate("TesterConsole.toggle(true)"); page.wait_for_timeout(300)
+        d = page.evaluate("(() => { const d = document.getElementById('tester-console').getBoundingClientRect(); return { w: d.width, h: d.height, x: d.right, rows: document.querySelectorAll('#tester-console .tc-row').length, want: 1 + TesterDesert.games.length }; })()")
+        check(not clash and d["rows"] == d["want"] and d["want"] >= 26 and d["x"] <= vp["width"] + 1 and d["h"] >= vp["height"] - 2,
+              f"{vp['width']}×{vp['height']}: the 🛠 covers nothing it must not, and the drawer fits the screen with every station", f"clash {clash} drawer {d}")
+        ctx.close()
+    ctx, page, errors, calls = console_page(browser, dict(as_carles(fx["progress"]), the_eclipse_active_seeker="Carles"))
+    status = page.evaluate("(TesterConsole.toggle(true), document.querySelector('#tester-console .tc-status').textContent)")
+    check("Wire " + fx["progress"]["order_field_wire_step"] in status and "Satchel" in status, "the drawer's status line says where the story stands", status)
+    # a rewind: S29 at the door, then S22 at the door, is the same world as S22 straight away
+    console_jump(page, "s29", "door"); s29 = page.evaluate(STATE)
+    console_jump(page, "s22", "door"); via = page.evaluate(STATE)
+    ctx.close()
+    ctx, page, errors2, calls2 = console_page(browser, dict(as_carles(fx["progress"]), the_eclipse_active_seeker="Carles"))
+    console_jump(page, "s22", "door"); direct = page.evaluate(STATE)
+    left = page.evaluate("Object.keys(localStorage).filter(k => /^order_(whispering_gallery|automaton_orchestra|orchestra|fly_tower|shadow_theatre|hall_of_mirrors|kaleidoscope_lantern|mirror_stage|cold_dome|burnt_chart|alignment|fourth_door|vault)_/.test(k))")
+    check(s29["step"] == 72 and "s28" in s29["won"] and "s29" not in s29["won"], "S29 at the door: Tower III won, the Wire at its arrival", str(s29["step"]))
+    check(all(via[k] == direct[k] for k in ("owned", "spent", "glyphs", "step", "won")) and not left and not via["seen"],
+          "back from S29 to the door of S22: no key of a later room, and the satchel, spent list, glyphs and Wire of a direct jump; nothing seen",
+          f"left {left} diff {[k for k in ('owned', 'spent', 'glyphs', 'step', 'won') if via[k] != direct[k]]}")
+    # at the door Hermes waits as he would for Silvia: the Wire read up to the arrival, each message of the walk unread, the badge on
+    n = str(max(1, direct["walk"]))
+    check(direct["lastRead"] == str(direct["step"]) and direct["unread"] == n and direct["badge"] == n,
+          "at the door of S22 the Wire is read up to the arrival and the walk's messages wait unread, with the badge", f"read {direct['lastRead']} unread {direct['unread']} badge {direct['badge']} walk {direct['walk']}")
+    # forward past her point: S22 to S30, by canon
+    console_jump(page, "s30", "door"); f = page.evaluate(STATE)
+    check(all(x in f["won"] for x in ("s22", "s23", "s24", "s25", "s26", "s27", "s28", "s29")) and "s30" not in f["won"] and f["step"] == 76
+          and "chart_case" in f["owned"] and "lutenist_key" in f["spent"] and "mirror_fragment_9" in f["owned"] and len(f["owned"]) == len(set(f["owned"])),
+          "forward from S22 to the door of S30: every room between won by canon, the satchel of that moment, the Wire at the S30 arrival", str(f)[:300])
+    # just won: the reward once, its glyph once, the Wire waiting unread at the door; opening it plays the debrief
+    console_jump(page, "s22", "won"); w = page.evaluate(STATE)
+    page.evaluate("activateHubView('view-field-wire')"); page.wait_for_timeout(4500)
+    after = page.evaluate(STATE)
+    check(w["owned"].count("mirror_fragment_3") == 1 and [g for g in w["glyphs"] if g.endswith("=s22")] == ["order_glyph_s=s22"] and w["unread"] == "1" and after["step"] >= 43,
+          "S22 just won: Fragment III once, glyph S once, the Wire unread at its door; opening it plays the debrief (43)", f"{w['step']}→{after['step']} unread {w['unread']}")
+    # Skip waits: off, the 3 h interval to S23 runs as for Silvia; on, the door opens at once
+    off = page.evaluate("EclipseStagePause.remaining(43)")
+    page.evaluate("TesterConsole.toggle(true)"); page.click("#tester-skip-waits")
+    on = page.evaluate("EclipseStagePause.remaining(43)")
+    page.click("#tester-skip-waits")
+    check(off > 2.9 * 3600e3 and on == 0 and page.evaluate("localStorage.getItem('eclipse_cloud_tester_skip_waits')") is None, "Skip waits: off the interval runs, on the next room opens at once", f"{off} {on}")
+    check(all(c["path"] == "rpc/eclipse_latest_save" and c["body"] == {"p_seeker": "silvia"} for c in calls + calls2), "only Silvia's save is read, through the read-only RPC; nothing is written to the cloud")
+    check(not errors and not errors2, "no JS errors, 404s or CSP violations in the console", "; ".join(sorted(set(errors + errors2))[:3]))
+    ctx.close()
+    # Mirror Silvia: Carles becomes an exact copy of her, her vault is not touched, and the swap keeps both
+    lived = {"order_story_stage_v4": "done", "order_story_stage_v5": "done"}   # the story point already lived, so story-point.js leaves the journeys alone
+    vault = json.dumps(dict(fx["progress"], order_smoke_marker="hers", **lived))
+    ctx, page, errors, calls = console_page(browser, dict(DESERT_BASE, the_eclipse_active_seeker="Carles", eclipse_profile_vault_silvia=vault))
+    page.evaluate("TesterConsole.toggle(true)"); page.click("#tester-console .tc-mirror")
+    page.wait_for_timeout(1500); page.wait_for_load_state("load"); page.wait_for_timeout(3000)
+    mine = page.evaluate("(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!/^(the_eclipse_|hub_sidebar|eclipse_profile_vault_|eclipse_cloud_)/.test(k)) o[k] = localStorage.getItem(k); } return o; })()")
+    diff = sorted(k for k in set(mine) | set(hers) if mine.get(k) != hers.get(k) and k not in BOOT_CATCHUP)
+    check(not diff and page.evaluate("localStorage.getItem('eclipse_profile_vault_silvia')") == vault and page.evaluate("localStorage.getItem('the_eclipse_active_seeker')") == "Carles",
+          "Mirror Silvia: every journey key is hers (seeker keys mapped), he stays Carles, and her vault is untouched", str(diff[:5]))
+    page.evaluate("EclipseProfiles.swap('Carles', 'Silvia'); localStorage.setItem('the_eclipse_active_seeker', 'Silvia')"); page.reload(wait_until="load"); page.wait_for_timeout(2500)
+    sv = page.evaluate("localStorage.getItem('order_smoke_marker')")
+    nothing = page.evaluate("!document.getElementById('tester-console-btn') && !window.TesterConsole && !window.TesterLedger && !testerSkipsWaits()")
+    page.evaluate("EclipseProfiles.swap('Silvia', 'Carles'); localStorage.setItem('the_eclipse_active_seeker', 'Carles')"); page.reload(wait_until="load"); page.wait_for_timeout(3000)
+    back = page.evaluate("localStorage.getItem('order_field_wire_step')")
+    check(sv == "hers" and nothing and back == fx["progress"]["order_field_wire_step"] and json.loads(page.evaluate("localStorage.getItem('eclipse_profile_vault_silvia')")).get("order_smoke_marker") == "hers",
+          "Carles ⇄ Silvia after a Mirror: both journeys intact, and Silvia has no console", f"{sv} {nothing} {back}")
+    ctx.close()
+    # No network: the RPC fails, so a jump starts from the cached copy of her save; with no copy, from his own progress
+    done_up_to = "id => TesterDesert.games.slice(0, TesterDesert.games.findIndex(g => g.id === id)).every(g => TesterDesert.isDone(g.id)) && !TesterDesert.isDone(id)"
+    cache = json.dumps({"saved_at": fx.get("saved_at", ""), "progress": {**fx["progress"], "order_smoke_marker": "cached"}})
+    ctx, page, errors, calls = console_page(browser, dict(DESERT_BASE, the_eclipse_active_seeker="Carles", eclipse_cloud_tester_silvia=cache), rpc_down=True)
+    console_jump(page, "s21", "door")
+    check(page.evaluate(done_up_to, "s21") and page.evaluate("localStorage.getItem('order_smoke_marker')") == "cached",
+          "no network: the jump to the door of S21 starts from the cached copy of her save", page.evaluate("localStorage.getItem('order_field_wire_step')"))
+    ctx.close()
+    ctx, page, errors, calls = console_page(browser, dict(DESERT_BASE, the_eclipse_active_seeker="Carles", order_smoke_marker="mine", **lived), rpc_down=True)
+    console_jump(page, "s17", "door"); a = page.evaluate(done_up_to, "s17")
+    console_jump(page, "s21", "won"); b = page.evaluate("TesterDesert.isDone('s21') && !TesterDesert.isDone('s22')")
+    errors = [e for e in errors if "eclipse_latest_save" not in e and "503" not in e]   # the outage itself is staged
+    check(a and b and page.evaluate("localStorage.getItem('order_smoke_marker')") == "mine" and not errors,
+          "no network and no copy: jumps back (S17) and forward (S21 just won) start from his own progress", f"{a} {b} {errors[:2]}")
+    ctx.close()
+    # Silvia: the console, the ledger and the toggle never load or act
+    ctx, page, errors, calls = console_page(browser, dict(DESERT_BASE, eclipse_cloud_tester_skip_waits="1"))
+    req = []
+    page.on("request", lambda r: req.append(r.url))
+    page.reload(wait_until="load"); page.wait_for_timeout(2500)
+    check(page.evaluate("!document.getElementById('tester-console-btn') && !window.TesterConsole && !window.TesterLedger && !testerSkipsWaits()")
+          and not [u for u in req if "tester-ledger" in u or "tester-console.css" in u] and not calls,
+          "Silvia: no 🛠, no ledger, no Skip waits, no request for them, no call to the cloud", str([u for u in req if "tester" in u]))
     ctx.close()
 
 
@@ -8776,7 +8960,7 @@ CHROMIUM_ARGS = os.environ.get("SMOKE_CHROMIUM_ARGS", "--use-angle=metal --enabl
 SECTIONS = {
     "pages": test_pages, "views": test_hub_views, "wire": test_wire_gating, "ledger": test_ledger_gating,
     "s14": test_sun_monolith, "s15": test_sandstone_labyrinth, "s16": test_cairn_four, "s17": test_solstice_arch,
-    "s18": test_polybius_stele, "s19": test_oracle_horizon, "profiles": test_profiles, "storypoint": test_story_point, "answers": test_tester_answers, "cloudsync": test_cloud_sync, "tester": test_tester_play,
+    "s18": test_polybius_stele, "s19": test_oracle_horizon, "profiles": test_profiles, "storypoint": test_story_point, "answers": test_tester_answers, "testerconsole": test_tester_console, "cloudsync": test_cloud_sync, "tester": test_tester_play,
     "mirror": test_stage_mirror, "s20": test_masks_gate, "cloud": test_cloud_save,
     "hints": test_hint_ladder, "early": test_early_hints, "previously": test_previously,
     "notebook": test_notebook, "sheets": test_sheet_pages, "pause": test_stage_pause, "ashes": test_ashes,
