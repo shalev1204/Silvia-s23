@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="The Scout’s Brass Spyglass">
+  <defs>
+    <radialGradient id="sg-bg" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#3b1220"/>
+      <stop offset="68%" stop-color="#1b060e"/>
+      <stop offset="100%" stop-color="#0b0206"/>
+    </radialGradient>
+    <radialGradient id="sg-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f7d889" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#d89b44" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#d89b44" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sg-brass-hi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0c0"/>
+      <stop offset="28%" stop-color="#e4be6c"/>
+      <stop offset="65%" stop-color="#a8792c"/>
+      <stop offset="100%" stop-color="#5e3e12"/>
+    </linearGradient>
+    <linearGradient id="sg-brass-tube" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fbe7ae"/>
+      <stop offset="26%" stop-color="#d9ad54"/>
+      <stop offset="56%" stop-color="#8a5e1c"/>
+      <stop offset="84%" stop-color="#c4943e"/>
+      <stop offset="100%" stop-color="#4e310c"/>
+    </linearGradient>
+    <linearGradient id="sg-wrap" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4e1a28"/>
+      <stop offset="48%" stop-color="#2c0b14"/>
+      <stop offset="100%" stop-color="#170409"/>
+    </linearGradient>
+    <radialGradient id="sg-lens" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#eef7ff"/>
+      <stop offset="35%" stop-color="#89b4d8"/>
+      <stop offset="78%" stop-color="#223e5c"/>
+      <stop offset="100%" stop-color="#0c1724"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Outer medallion and velvet dial -->
+  <circle cx="120" cy="120" r="110" fill="url(#sg-bg)"/>
+  <circle cx="120" cy="120" r="100" fill="url(#sg-glow)"/>
+  <circle cx="120" cy="120" r="106" fill="none" stroke="url(#sg-brass-hi)" stroke-width="2.4"/>
+  <circle cx="120" cy="120" r="97" fill="none" stroke="#d8b46a" stroke-opacity="0.4" stroke-width="1" stroke-dasharray="2.5 5.5"/>
+  <circle cx="120" cy="120" r="88" fill="none" stroke="#d8b46a" stroke-opacity="0.22" stroke-width="0.9"/>
+
+  <!-- Cardinal compass ticks -->
+  <g stroke="#e8c87d" stroke-opacity="0.65" stroke-width="1.3" stroke-linecap="round">
+    <line x1="120" y1="17" x2="120" y2="27"/>
+    <line x1="120" y1="213" x2="120" y2="223"/>
+    <line x1="17" y1="120" x2="27" y2="120"/>
+    <line x1="213" y1="120" x2="223" y2="120"/>
+    <line x1="47" y1="47" x2="54" y2="54"/>
+    <line x1="186" y1="186" x2="193" y2="193"/>
+    <line x1="193" y1="47" x2="186" y2="54"/>
+    <line x1="54" y1="186" x2="47" y2="193"/>
+  </g>
+
+  <!-- Etched rooftop & ember silhouette subtlety in backdrop -->
+  <path d="M40 164 L64 142 L86 154 L108 134 L132 148 L156 128 L182 146 L200 164" fill="none" stroke="#d8b46a" stroke-opacity="0.14" stroke-width="1.2"/>
+  <g fill="#ffba5a" opacity="0.72">
+    <circle cx="56" cy="86" r="1.7"/>
+    <circle cx="182" cy="74" r="1.4"/>
+    <circle cx="72" cy="176" r="1.5"/>
+    <circle cx="174" cy="166" r="1.8"/>
+  </g>
+
+  <!-- Telescoping brass spyglass rotated -36deg around center -->
+  <g transform="translate(120 120) rotate(-36) translate(-120 -120)">
+    <!-- Soft shadow -->
+    <ellipse cx="122" cy="134" rx="74" ry="12" fill="#000" opacity="0.45"/>
+
+    <!-- Eyepiece cap (left/west end) -->
+    <rect x="44" y="112" width="11" height="16" rx="2" fill="url(#sg-brass-tube)" stroke="#4c300c" stroke-width="1"/>
+    <rect x="39" y="114" width="6" height="12" rx="1.5" fill="url(#sg-brass-hi)" stroke="#4c300c" stroke-width="0.9"/>
+
+    <!-- First draw tube (slender) -->
+    <rect x="55" y="111.5" width="32" height="17" fill="url(#sg-brass-tube)" stroke="#4e310c" stroke-width="1"/>
+    <rect x="55" y="114" width="32" height="2.4" fill="#fff3c9" opacity="0.5"/>
+    <!-- Focus collar -->
+    <rect x="85" y="109" width="7" height="22" rx="1.5" fill="url(#sg-brass-hi)" stroke="#4c300c" stroke-width="1"/>
+
+    <!-- Second draw tube (mid) -->
+    <rect x="92" y="108" width="34" height="24" fill="url(#sg-brass-tube)" stroke="#4e310c" stroke-width="1"/>
+    <rect x="92" y="111" width="34" height="2.8" fill="#fff3c9" opacity="0.45"/>
+    <!-- Collar ring -->
+    <rect x="124" y="105.5" width="8" height="29" rx="1.5" fill="url(#sg-brass-hi)" stroke="#4c300c" stroke-width="1"/>
+
+    <!-- Main barrel with crimson-cordovan leather grip + etched eclipse -->
+    <rect x="132" y="104.5" width="52" height="31" fill="url(#sg-wrap)" stroke="#d9ae57" stroke-width="1.1"/>
+    <!-- Cross-stitch & brass bands on barrel -->
+    <line x1="138" y1="106" x2="138" y2="134" stroke="#d8b46a" stroke-opacity="0.35" stroke-width="0.9"/>
+    <line x1="176" y1="106" x2="176" y2="134" stroke="#d8b46a" stroke-opacity="0.35" stroke-width="0.9"/>
+    <!-- Etched Order half-eclipse on barrel -->
+    <circle cx="157" cy="120" r="7.5" fill="#17060d" stroke="#e9c87a" stroke-width="1.1"/>
+    <path d="M157 112.5 A7.5 7.5 0 0 0 157 127.5 Z" fill="#f2d68a"/>
+
+    <!-- Objective hood + glass bezel (right/east end) -->
+    <rect x="182" y="102" width="12" height="36" rx="2" fill="url(#sg-brass-hi)" stroke="#4c300c" stroke-width="1.1"/>
+    <ellipse cx="194" cy="120" rx="5.2" ry="16.5" fill="url(#sg-brass-tube)" stroke="#4c300c" stroke-width="1"/>
+    <ellipse cx="194.5" cy="120" rx="3.4" ry="13.5" fill="url(#sg-lens)" stroke="#fbe6ad" stroke-width="0.9"/>
+    <!-- Lens glint -->
+    <path d="M193.2 110 C195.5 113 195.5 118 193.5 121" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.85"/>
+  </g>
+</svg>

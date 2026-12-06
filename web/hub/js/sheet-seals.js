@@ -8,7 +8,9 @@
     window.EclipseSheetSeals = (function () {
       'use strict';
       // 49: the seal printed on “The Cold Dome”, the first room of Tower I (journal/tower_seals.json)
-      var SEALS = { 41: '9682e2b4', 42: null, 43: null, 44: null, 45: '77d1d1fa', 46: null, 47: null, 48: null, 49: '99a901a7' };   // 45: the seal printed on “The Shadow Theatre” (A-11)
+      var SEALS = { 41: null, 42: null, 43: null, 44: null, 45: '77d1d1fa', 46: null, 47: null, 48: null, 49: '99a901a7' };   // 41 opens The Rooftop Pursuit directly; 45: Shadow Theatre; 49: Cold Dome
+      var BONUS_SEALS = { '9682e2b4': { id: 's21_pursuit', node: 41, title: 'The Rooftop Pursuit', script: './hub/js/stations/s21-rooftop-pursuit.js' } };
+      var BONUS_PENDING_KEY = 'eclipse_pending_bonus_seal';
       var FACE = { 41: '20A', 42: '20B', 43: '21B', 44: '22A', 45: '23A', 46: '24A', 47: '25A', 48: '26A', 49: '27A' };
       // The printed title of each face: the player never sees sheet numbers, only titles
       var TITLE = { 41: 'The Camera Obscura', 42: 'The Whispering Gallery', 43: 'The Automaton Orchestra', 44: 'The Fly Tower', 45: 'The Shadow Theatre',
@@ -54,10 +56,49 @@
         return node;
       }
 
+      function norm(code) { return String(code || '').toUpperCase().replace(/[^A-Z]/g, ''); }
+      function isBonus(code) { var c = norm(code); return c ? (BONUS_SEALS[hash(c)] || null) : null; }
+      function loadBonus(bonus, cb) {
+        if (bonus.id === 's21_pursuit' && window.EclipseS21Pursuit) { cb(); return; }
+        var sc = document.createElement('script');
+        sc.src = bonus.script;
+        sc.onload = function () { cb(); };
+        (document.body || document.head).appendChild(sc);
+      }
+
+      // Preserve a scanned bonus QR code immediately before cloud-save recovery can trigger a reload
+      (function stashPendingBonus() {
+        try {
+          var p = new URLSearchParams(window.location.search);
+          var raw = p.get('seal');
+          if (raw && isBonus(raw)) sessionStorage.setItem(BONUS_PENDING_KEY, norm(raw));
+        } catch (e) {}
+      })();
+
       // Opening the Hub from a seal: turn the key, take the code out of the address, and go to the room
       function fromAddress() {
-        var params, code;
-        try { params = new URLSearchParams(window.location.search); code = params.get('seal'); } catch (e) { return; }
+        var params, code = null, pendingBonus = null;
+        try {
+          params = new URLSearchParams(window.location.search);
+          code = params.get('seal');
+          pendingBonus = sessionStorage.getItem(BONUS_PENDING_KEY);
+        } catch (e) {}
+        var bonus = (code !== null && isBonus(code)) || (pendingBonus && isBonus(pendingBonus));
+        if (bonus) {
+          var restoring = !!(window.EclipseCloud && window.EclipseCloud.state && window.EclipseCloud.state.restoring);
+          if (restoring) return;   // wait for the post-recovery reload; BONUS_PENDING_KEY preserves it
+          if (code !== null && params) {
+            params.delete('seal');
+            try {
+              var q0 = params.toString();
+              window.history.replaceState(null, '', window.location.pathname + (q0 ? '?' + q0 : '') + window.location.hash);
+            } catch (e) {}
+          }
+          loadBonus(bonus, function () {
+            if (bonus.id === 's21_pursuit' && window.EclipseS21Pursuit) window.EclipseS21Pursuit.open({ fromQR: true });
+          });
+          return;
+        }
         if (code === null) return;
         params.delete('seal');
         try {
@@ -83,5 +124,5 @@
       }
       window.addEventListener('load', fromAddress);
 
-      return { SEALS: SEALS, hash: hash, missing: missing, accept: accept, skip: turn, page: page, face: function (node) { return FACE[node] || ''; } };
+      return { SEALS: SEALS, hash: hash, missing: missing, accept: accept, isBonus: isBonus, skip: turn, page: page, face: function (node) { return FACE[node] || ''; } };
     })();

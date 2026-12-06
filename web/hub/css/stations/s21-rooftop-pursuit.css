@@ -1,0 +1,456 @@
+/* Station 21 · The Rooftop Pursuit (bonus mobile-first chase unlocked by Sheet 20A QR) */
+#s21-pursuit-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482500;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 20%, #240c15 0%, #0d0408 75%);
+  color: #f6ead4;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+#s21-pursuit-overlay[hidden] { display: none; }
+
+.rp-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Top translucent HUD */
+.rp-hud {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, rgba(16, 4, 9, 0.88) 0%, rgba(16, 4, 9, 0.35) 100%);
+  border-bottom: 1px solid rgba(216, 180, 106, 0.24);
+  pointer-events: auto;
+}
+.rp-hearts {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 1rem;
+  flex: 0 0 auto;
+}
+.rp-heart {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(216, 180, 106, 0.14);
+  border: 1px solid rgba(242, 210, 138, 0.55);
+  color: #f6c96c;
+  font-size: 0.78rem;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.rp-heart.is-lost {
+  opacity: 0.26;
+  color: #7c676c;
+  border-color: rgba(160, 140, 145, 0.25);
+  transform: scale(0.88);
+}
+
+.rp-track-wrap {
+  flex: 1 1 auto;
+  min-width: 90px;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rp-track-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  color: #e6d1aa;
+  text-transform: uppercase;
+}
+.rp-track {
+  position: relative;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 240, 210, 0.12);
+  border: 1px solid rgba(216, 180, 106, 0.35);
+  overflow: hidden;
+}
+.rp-track-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #b87e2c 0%, #f5d27b 100%);
+  box-shadow: 0 0 10px rgba(245, 210, 123, 0.55);
+}
+
+.rp-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.rp-sparks {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rp-spark-pip {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(245, 210, 123, 0.55);
+  background: rgba(255, 232, 178, 0.08);
+}
+.rp-spark-pip.is-on {
+  background: #ffe08a;
+  box-shadow: 0 0 8px rgba(255, 224, 138, 0.9);
+}
+.rp-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(216, 180, 106, 0.38);
+  background: rgba(34, 9, 18, 0.86);
+  color: #f4e6cc;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.rp-icon-btn:hover { border-color: #f3d285; background: rgba(54, 14, 28, 0.95); }
+
+/* Lens Flip optical banner */
+.rp-flip-banner {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  transform: translate(-50%, -8px);
+  z-index: 4;
+  padding: 6px 16px;
+  border-radius: 99px;
+  border: 1px solid rgba(247, 214, 138, 0.78);
+  background: rgba(24, 6, 12, 0.88);
+  color: #ffe7a8;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  box-shadow: 0 0 22px rgba(245, 200, 100, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.rp-flip-banner.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Mobile-friendly bottom touch pills */
+.rp-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(16px, env(safe-area-inset-bottom, 16px));
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 18px;
+  pointer-events: none;
+}
+.rp-controls[hidden] { display: none; }
+.rp-slide-btn {
+  pointer-events: auto;
+  min-width: 112px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(240, 204, 130, 0.62);
+  background: rgba(24, 6, 13, 0.78);
+  color: #f6e7c9;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.76rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.rp-slide-btn:active, .rp-slide-btn.is-active {
+  background: rgba(216, 180, 106, 0.28);
+  border-color: #ffe29a;
+  transform: scale(0.96);
+}
+.rp-jump-hint {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(216, 180, 106, 0.26);
+  background: rgba(16, 4, 9, 0.62);
+  color: #dac59e;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.66rem;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  transition: opacity 0.4s ease;
+}
+.rp-jump-hint.is-dim { opacity: 0.42; }
+
+/* Start / Checkpoint / Victory Modal Card */
+.rp-card-wrap {
+  position: relative;
+  z-index: 5;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: radial-gradient(circle at 50% 45%, rgba(16, 4, 9, 0.65), rgba(8, 2, 5, 0.88));
+}
+.rp-card-wrap[hidden] { display: none; }
+.rp-card {
+  width: min(440px, 100%);
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  padding: 22px 20px 20px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(235, 198, 122, 0.52);
+  background: linear-gradient(160deg, rgba(46, 12, 23, 0.96) 0%, rgba(20, 5, 10, 0.98) 100%);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 232, 180, 0.14);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+}
+.rp-kicker {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #d8b46a;
+}
+.rp-title {
+  margin: 0;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: clamp(1.3rem, 4.5vw, 1.68rem);
+  letter-spacing: 0.06em;
+  color: #fff3db;
+  line-height: 1.15;
+}
+.rp-desc {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.42;
+  color: #e4d4b7;
+}
+.rp-gestures {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 2px;
+}
+.rp-g-chip {
+  padding: 9px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(216, 180, 106, 0.28);
+  background: rgba(15, 4, 8, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rp-g-chip b {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.66rem;
+  letter-spacing: 0.09em;
+  color: #f6d58c;
+  text-transform: uppercase;
+}
+.rp-g-chip span {
+  font-size: 0.85rem;
+  color: #d4c2a2;
+}
+
+.rp-relic-art {
+  width: 116px;
+  height: 116px;
+  filter: drop-shadow(0 6px 20px rgba(246, 210, 128, 0.35));
+}
+.rp-relic-name {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  color: #ffe29e;
+}
+.rp-stats {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.rp-stat {
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(216, 180, 106, 0.25);
+  background: rgba(16, 4, 9, 0.6);
+}
+.rp-stat b {
+  display: block;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.96rem;
+  color: #fff0d0;
+}
+.rp-stat span {
+  font-size: 0.78rem;
+  color: #cdb998;
+}
+
+.rp-btn-primary {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  border: 1px solid #ffe4a1;
+  background: linear-gradient(135deg, #d4a449 0%, #f5d888 52%, #b9832c 100%);
+  color: #1c080b;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.rp-btn-primary:hover { filter: brightness(1.06); }
+.rp-btn-secondary {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(216, 180, 106, 0.36);
+  background: rgba(255, 240, 210, 0.06);
+  color: #ead8b8;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.rp-btn-secondary:hover { border-color: rgba(245, 210, 128, 0.75); color: #fff3dc; }
+.rp-sync-status {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: #9ee4b8;
+  padding: 8px 12px;
+  border-radius: 99px;
+  border: 1px solid rgba(118, 214, 152, 0.4);
+  background: rgba(18, 52, 30, 0.55);
+}
+
+/* Laptop Bridge Card inside #modal-camera-obscura .chasm3d-body */
+#s21-pursuit-bridge {
+  position: absolute;
+  inset: 0;
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 45%, rgba(16, 4, 9, 0.72), rgba(8, 2, 5, 0.9));
+  backdrop-filter: blur(4px);
+}
+#s21-pursuit-bridge[hidden] { display: none; }
+.rp-bridge-card {
+  width: min(490px, 100%);
+  padding: 24px 24px 20px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(235, 198, 122, 0.55);
+  background: linear-gradient(155deg, rgba(46, 12, 23, 0.97) 0%, rgba(18, 4, 9, 0.98) 100%);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 234, 186, 0.16);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.rp-bridge-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 206, 130, 0.45);
+  background: rgba(216, 180, 106, 0.12);
+  color: #f6dc9b;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+.rp-bridge-badge.is-done {
+  border-color: rgba(124, 224, 158, 0.65);
+  background: rgba(24, 70, 42, 0.5);
+  color: #a9f0c0;
+}
+.rp-bridge-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f5cc72;
+  animation: rp-pulse 1.5s ease-in-out infinite;
+}
+.rp-bridge-badge.is-done .rp-bridge-dot { background: #6ee298; animation: none; }
+@keyframes rp-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+.rp-bridge-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Victory sidebar secondary button (replay / launch bonus chase) + compact fit above 900px fold */
+#modal-camera-obscura.is-stage-frame .chasm-victory-card {
+  padding: 14px 16px;
+  gap: 7px;
+}
+#modal-camera-obscura.is-stage-frame .chasm-victory-text {
+  font-size: 0.85rem;
+  line-height: 1.38;
+}
+#modal-camera-obscura .camera-pursuit-btn {
+  width: 100%;
+  min-height: 30px;
+  margin-top: 4px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(216, 180, 106, 0.36);
+  background: rgba(28, 7, 13, 0.72);
+  color: #ecd6ad;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.63rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#modal-camera-obscura .camera-pursuit-btn:hover {
+  border-color: rgba(244, 214, 140, 0.78);
+  color: #fff3da;
+}

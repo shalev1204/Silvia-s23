@@ -7,7 +7,7 @@
 // - The cloud save (Supabase) and anything else outside the site are never touched.
 'use strict';
 // <offline-list> written by scripts/web/offline_list.py; do not edit by hand
-var VERSION = 'd8c360ba65b4';  // 460 files, 90.3 MB
+var VERSION = '5f113738cc09';  // 463 files, 90.6 MB
 var PRECACHE = [
   "./",
   "./assets/audio/ambience/amb_alpine_wind.mp3",
@@ -175,6 +175,7 @@ var PRECACHE = [
   "./assets/items/item_raiders_survey.png",
   "./assets/items/item_raiders_survey.svg",
   "./assets/items/item_red_cord.png",
+  "./assets/items/item_scout_spyglass.svg",
   "./assets/items/item_seal_cairn_1.png",
   "./assets/items/item_seal_cairn_2.png",
   "./assets/items/item_seal_cairn_2.svg",
@@ -352,6 +353,7 @@ var PRECACHE = [
   "./hub/css/stations/s20-masks-gate.css",
   "./hub/css/stations/s20b-masks-3d.css",
   "./hub/css/stations/s21-camera-obscura.css",
+  "./hub/css/stations/s21-rooftop-pursuit.css",
   "./hub/css/stations/s21b-camera-3d.css",
   "./hub/css/stations/s22-whispering-gallery.css",
   "./hub/css/stations/s22b-gallery-3d.css",
@@ -442,6 +444,7 @@ var PRECACHE = [
   "./hub/js/stations/s19-oracle-horizon.js",
   "./hub/js/stations/s20-masks-gate.js",
   "./hub/js/stations/s21-camera-obscura.js",
+  "./hub/js/stations/s21-rooftop-pursuit.js",
   "./hub/js/stations/s22-whispering-gallery.js",
   "./hub/js/stations/s23-automaton-orchestra.js",
   "./hub/js/stations/s24-fly-tower.js",

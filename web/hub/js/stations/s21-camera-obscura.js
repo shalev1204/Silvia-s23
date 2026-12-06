@@ -1669,11 +1669,34 @@
         return e ? pointAt(e[0], e[1]) : 'none';
       }
 
+      function ensurePursuit(cb) {
+        if (window.EclipseS21Pursuit) { if (typeof cb === 'function') cb(); return; }
+        const sc = document.createElement('script');
+        sc.src = './hub/js/stations/s21-rooftop-pursuit.js';
+        sc.onload = () => { if (typeof cb === 'function') cb(); };
+        (document.body || document.head).appendChild(sc);
+      }
+
+      function showPursuitBridge() {
+        ensurePursuit(() => {
+          if (window.EclipseS21Pursuit) {
+            window.EclipseS21Pursuit.showBridge({
+              modal,
+              onSkip: () => showReward(),
+              onDone: () => { applyVictory(); showReward(); }
+            });
+          } else {
+            showReward();
+          }
+        });
+      }
+
       function completeStation() {
         stopCoast();
         CHANGE_ORDER.forEach(remember);
         set(KEYS.act, '3');
         set(KEYS.done, 'true');
+        if (window.EclipseCloud && typeof window.EclipseCloud.flush === 'function') window.EclipseCloud.flush();
         finale();
         sparkAt('smoke'); drawMarks('smoke');
         talk({ who: 'Aurelia', text: 'The narrow house. Dark smoke, my sign on its door, a lamp in its window. I am already at the wall.' });
@@ -1687,9 +1710,12 @@
         if (modal.style.display !== 'none') {
           justSet = true;   // the mirror is refreshed once the modal closes, so its flash is seen
           if (el.done) setTimeout(() => el.done.focus({ preventScroll: true }), 60);
-          // once Aurelia's hand and the Mirror Speaker's line have been seen, the reward rises by itself
+          // after the finale, invite Silvia to scan the Sheet 20A QR for The Rooftop Pursuit bonus chase (or skip straight to Fragment II)
           clearTimeout(rewardTimer);
-          rewardTimer = setTimeout(showReward, G && !reduced() ? 15500 + FINALE_MS : 900);
+          rewardTimer = setTimeout(() => {
+            if (localStorage.getItem('order_s21_pursuit_completed') === 'true') showReward();
+            else showPursuitBridge();
+          }, G && !reduced() ? 15500 + FINALE_MS : 900);
         } else {
           showMirror();
         }
@@ -1730,6 +1756,25 @@
         if (window.EclipseGlyphCard) window.EclipseGlyphCard.grant('N', 's21');
         // Hermes's radio line and the last notice step aside: the reward covers the stage, and they would lie over it
         modal.querySelectorAll('.game-radio.is-on, .calm-toast.is-on').forEach((n) => n.classList.remove('is-on'));
+        const pursuitDone = localStorage.getItem('order_s21_pursuit_completed') === 'true';
+        let pursuitStats = null;
+        try { pursuitStats = JSON.parse(localStorage.getItem('order_s21_pursuit_stats') || 'null'); } catch (e) {}
+        const relics = [{ id: 'mirror_fragment_2', img: './assets/items/item_mirror_fragment_2.png', name: 'Fragment II', desc: 'Two ninths of the mirror of Tower III', isNew: justWon }];
+        if (pursuitDone) {
+          relics.push({ id: 'scout_spyglass', img: './assets/items/item_scout_spyglass.svg', name: 'The Scout’s Brass Spyglass', desc: 'Bonus relic · won in The Rooftop Pursuit', isNew: justWon });
+        }
+        const blocks = [
+          { label: 'The case', lines: ['Three fires burned: the market lodge (as on the page), the house with the shutters (white smoke: a washing day), and the narrow house by the market (dark smoke, spitting sparks).',
+            'The split circle on its narrow door, the hooded figure who slipped in there, the lamp signalling from its window, the cart of firewood at its side.'] },
+          { label: 'Under the narrow house', lines: ['A fire still warm in the cellar, and on the hearth, wrapped in a sooty cloth, a piece of mirror the size of a hand.', 'In it, a window with a candle, and no window in this city has a candle like it.'] },
+          { label: 'In the dark glass', lines: ['A woman in a grey gown tilts her head, and draws her straight line in the air.'] }
+        ];
+        if (sunlit()) blocks.push({ label: 'The satchel lent', lines: ['The signal mirror of the Desert, tilted at the shutters: more sun through the lens. It went back into the satchel.'] });
+        if (pursuitDone) {
+          const pTime = pursuitStats && pursuitStats.timeSec ? pursuitStats.timeSec + ' s' : 'fast time';
+          const pFlawless = pursuitStats && pursuitStats.hits === 0 ? ' — without taking a single hit.' : '.';
+          blocks.push({ label: 'The Rooftop Pursuit', lines: ['You chased the hooded scout across the smoking roofs in ' + pTime + ' and snatched a notched brass spyglass' + pFlawless] });
+        }
         reward.show({
           kicker: 'Station 21 · The Camera Obscura', title: 'The Hideout Is Found',
           sub: 'The city hung upright and sharp on the wall, eleven changes were found, and the case pointed to one narrow door.',
@@ -1737,13 +1782,8 @@
           stats: [[seen, 'change seen on the wall', 'changes seen on the wall'], [misses, 'wrong guess', 'wrong guesses'], [notes, 'note from Hermes', 'notes from Hermes']],
           flawless: misses === 0 && notes === 0 ? '✦ Not one wrong guess, not one note ✦' : '',
           glyph: 'N',
-          relics: [{ id: 'mirror_fragment_2', img: './assets/items/item_mirror_fragment_2.png', name: 'Fragment II', desc: 'Two ninths of the mirror of Tower III', isNew: justWon }],
-          blocks: [
-            { label: 'The case', lines: ['Three fires burned: the market lodge (as on the page), the house with the shutters (white smoke: a washing day), and the narrow house by the market (dark smoke, spitting sparks).',
-              'The split circle on its narrow door, the hooded figure who slipped in there, the lamp signalling from its window, the cart of firewood at its side.'] },
-            { label: 'Under the narrow house', lines: ['A fire still warm in the cellar, and on the hearth, wrapped in a sooty cloth, a piece of mirror the size of a hand.', 'In it, a window with a candle, and no window in this city has a candle like it.'] },
-            { label: 'In the dark glass', lines: ['A woman in a grey gown tilts her head, and draws her straight line in the air.'] }
-          ].concat(sunlit() ? [{ label: 'The satchel lent', lines: ['The signal mirror of the Desert, tilted at the shutters: more sun through the lens. It went back into the satchel.'] }] : []),
+          relics,
+          blocks,
           next: 'Next · Hermes on the Field Wire', stay: 'Stay in the dark room'
         });
       }
@@ -1785,6 +1825,24 @@
           el.victoryText.textContent = 'Silvia set up the camera, turned the lens until the city stood upright, brought the sky, the roofs and the street into focus, and found all eleven changes against the page “The Camera Obscura”. Of the three fires she named the right one: above the narrow house by the market, a third chimney breathing fire, with the sign of the Ashes on its narrow door. Where the raiders had lit their hearth, the second piece of the mirror of Tower III was waiting in the ashes.';
         }
         drawFragment();
+        if (el.done && el.done.parentNode) {
+          let pBtn = el.done.parentNode.querySelector('.camera-pursuit-btn');
+          if (!pBtn) {
+            pBtn = document.createElement('button');
+            pBtn.type = 'button';
+            pBtn.className = 'camera-pursuit-btn';
+            pBtn.addEventListener('click', () => {
+              ensurePursuit(() => {
+                if (window.EclipseS21Pursuit) {
+                  window.EclipseS21Pursuit.open({ fromQR: false, onDone: () => { applyVictory(); showReward(); } });
+                }
+              });
+            });
+            el.done.parentNode.insertBefore(pBtn, el.done.nextSibling);
+          }
+          const pDone = localStorage.getItem('order_s21_pursuit_completed') === 'true';
+          pBtn.textContent = pDone ? '🏃 Replay The Rooftop Pursuit' : '🏃 Play Bonus Chase (Rooftop Pursuit)';
+        }
       }
 
       // ---- The Desert signal mirror (a use of the satchel approved on 4 Dec): Hermes reaches it out between the barred
@@ -2731,6 +2789,7 @@
           return;
         }
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        ensurePursuit();
         drawCity();
         unzoom(true); drawMarks();
         modal.style.display = 'flex';
@@ -2811,6 +2870,7 @@
         if (el.svg) el.svg.classList.remove('is-finale');
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         clearTimeout(rewardTimer);
+        if (window.EclipseS21Pursuit) { window.EclipseS21Pursuit.hideBridge(); window.EclipseS21Pursuit.close(); }
         if (reward) reward.hide(true);
         if (el.fade) el.fade.classList.remove('is-on');
         modal.classList.add('closing');
@@ -2907,6 +2967,8 @@
         camShots: () => ({ open: openingShots(), close: [], phases: { wall: shotFor('wall'), end: shotFor('end') } }),
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
         showReward: () => showReward(), rewardOpen: () => !!(reward && reward.isOpen()),
+        pursuitBridgeOpen: () => !!(window.EclipseS21Pursuit && window.EclipseS21Pursuit.bridgeOpen && window.EclipseS21Pursuit.bridgeOpen()),
+        skipPursuitBridge: () => { if (window.EclipseS21Pursuit) window.EclipseS21Pursuit.hideBridge(); showReward(); },
         world: () => {
           if (!G) return { gl: false };
           const r = el.picture ? el.picture.getBoundingClientRect() : null;
