@@ -237,7 +237,7 @@
           text: 'A hooded figure in grey hurries along the street and slips in at a narrow door by the market. Nobody walks on the page.',
           react: { who: 'Aurelia', text: 'Grey hood, quick feet, no wasted steps. That one knew exactly which door.' } }
       };
-      const CHANGE_ORDER = ['flag', 'pigeons', 'bell', 'mill', 'steam', 'smoke', 'lamp', 'shutter', 'cart', 'chalk', 'hooded'];
+      const CHANGE_ORDER = ['flag', 'pigeons', 'bell', 'mill', 'steam', 'smoke', 'shutter', 'cart', 'chalk', 'hooded', 'lamp'];
       const TOTAL = CHANGE_ORDER.length;
       // The three fires of Act III: [place, chimney (engraving units), what Silvia calls it]
       const HEARTHS = {
@@ -294,14 +294,15 @@
       const zoneToWork = () => {
         if (act() === 1) { const done = zonesSet(); const z = ZONE_ORDER.find((k) => done.indexOf(k) < 0); if (z) return z; }
         const list = found();
+        const hoodDone = list.indexOf('hooded') >= 0;
         let best = 'roofs', most = -1;
-        ZONE_ORDER.forEach((z) => { const n = CHANGE_ORDER.filter((c) => CHANGES[c].zone === z && list.indexOf(c) < 0).length; if (n > most) { most = n; best = z; } });
+        ZONE_ORDER.forEach((z) => { const n = CHANGE_ORDER.filter((c) => CHANGES[c].zone === z && list.indexOf(c) < 0 && (hoodDone || c !== 'lamp')).length; if (n > most) { most = n; best = z; } });
         return best;
       };
       const cityTexts = [
         'The page hangs upside down, and so does the wall. Turn the lens first. Then each part of the city wants its own focus: far things one way, near things the other.',
         '',
-        'Not everything stays still on that wall, Silvia. Watch one part of the city for a whole minute: people come and go, windows wake. And the small things only show in full sun.'
+        'Watch the street and the roofs closely: people come and go, windows wake. And the small things only show in full sun.'
       ];
       const zoneText = () => (act() === 1
         ? 'Aim the hole at ' + ZONES[zoneToWork()].name + ' and turn the draw tube slowly, all the way through, until that part of the wall snaps sharp.'
@@ -552,31 +553,43 @@
       const clear = () => sharp() && inFocus();
       // ---- The city clock: clouds, the lamp that blinks, the hooded walker, the townsfolk. Its own time, in seconds since the
       // room opened (frozen by the tests); never tied to the 3D frame, so it runs without WebGL too ----
-      const city = { t0: 0, frozen: null, raf: 0, lastDraw: 0, b: -1, cloudSeen: false, dimSeen: false, hoodT0: Infinity };
+      const city = { t0: 0, frozen: null, raf: 0, lastDraw: 0, b: -1, cloudSeen: false, dimSeen: false, hoodT0: Infinity, hoodEnter: null, lampT0: Infinity };
       const lowPower = () => (navigator.hardwareConcurrency || 4) <= 4;
       const cityTime = () => (city.frozen != null ? city.frozen : (performance.now() - city.t0) / 1000 + 3);
       // the sun: 33 s bright, 4 s fading, 14 s under a cloud, 4 s back (a loop of 55 s)
       const sunAt = (t) => { const p = ((t % 55) + 55) % 55; return p < 33 ? 1 : p < 37 ? 1 - 0.5 * (p - 33) / 4 : p < 51 ? 0.5 : 0.5 + 0.5 * (p - 51) / 4; };
       const brightness = (t) => sunAt(t == null ? cityTime() : t) * APERTURE[ap].light * (sunlit() ? 1.3 : 1);
-      // The raiders' comings and goings, once the square has gone quiet: the hooded figure walks along the street from the
-      // fountain to the narrow door (about 12 s), waits a breath at the door and is gone; it comes back every minute. The first
-      // walk is three minutes into Act II (or 45 s into a visit that opens in Act II): city.hoodT0, in city time.
-      // Inside, someone answers from the high window: the lamp blinks three times (3 s), three times in the next half minute.
-      const HOOD = { from: 470, to: 817, y: 517, every: 60, firstAct2: 210, firstVisit: 45, speed: 30 };
-      const HOOD_WALK = (HOOD.to - HOOD.from) / HOOD.speed;
+      // Once Act II begins, the hooded figure patrols along the street until Silvia spots her. Clicking her sends her slipping
+      // through the narrow door, and only then does the signal lamp in the high window wake and blink every few seconds.
+      const HOOD = { from: 460, to: 817, y: 517, patrolSpeed: 26, pauseEnd: 1.4, enterSpeed: 48, doorWait: 0.9, fadeDur: 0.9, firstAct2: 2, firstVisit: 1 };
+      const HOOD_LEG = (HOOD.to - HOOD.from) / HOOD.patrolSpeed;
+      const HOOD_HALF = HOOD_LEG + HOOD.pauseEnd;
+      const HOOD_PER = HOOD_HALF * 2;
       const hoodedAt = (t) => {
-        if (!(t >= city.hoodT0)) return null;
-        const u = (t - city.hoodT0) % HOOD.every;
-        if (u < HOOD_WALK) return { x: HOOD.from + u * HOOD.speed, y: HOOD.y, op: Math.min(1, u / 0.8), walking: true };
-        if (u < HOOD_WALK + 3.5) return { x: HOOD.to, y: HOOD.y, op: u < HOOD_WALK + 2 ? 1 : Math.max(0, 1 - (u - HOOD_WALK - 2) / 1.5), walking: false };
-        return null;
+        if (city.hoodEnter) {
+          const e = city.hoodEnter, u = t - e.t0;
+          if (u < 0) return { x: e.fromX, y: HOOD.y, op: 1, walking: false, dir: 1 };
+          if (u < e.walkDur) return { x: e.fromX + (HOOD.to - e.fromX) * (u / e.walkDur), y: HOOD.y, op: 1, walking: true, dir: HOOD.to >= e.fromX ? 1 : -1 };
+          const w = u - e.walkDur;
+          if (w < HOOD.doorWait) return { x: HOOD.to, y: HOOD.y, op: 1, walking: false, dir: 1 };
+          const f = w - HOOD.doorWait;
+          if (f < HOOD.fadeDur) return { x: HOOD.to, y: HOOD.y, op: Math.max(0, 1 - f / HOOD.fadeDur), walking: false, dir: 1 };
+          return null;
+        }
+        if (found().indexOf('hooded') >= 0 || !(t >= city.hoodT0)) return null;
+        const elapsed = t - city.hoodT0;
+        const u = ((elapsed % HOOD_PER) + HOOD_PER) % HOOD_PER;
+        const op = Math.min(1, elapsed / 0.8);
+        if (u < HOOD_LEG) return { x: HOOD.from + u * HOOD.patrolSpeed, y: HOOD.y, op, walking: true, dir: 1 };
+        if (u < HOOD_HALF) return { x: HOOD.to, y: HOOD.y, op, walking: false, dir: 1 };
+        if (u < HOOD_HALF + HOOD_LEG) return { x: HOOD.to - (u - HOOD_HALF) * HOOD.patrolSpeed, y: HOOD.y, op, walking: true, dir: -1 };
+        return { x: HOOD.from, y: HOOD.y, op, walking: false, dir: -1 };
       };
-      const LAMP_AT = [4, 16, 28];   // seconds after the figure is in at the door
+      const LAMP_CYCLE = 8, LAMP_WIN = 4.0;   // once the hooded figure slips inside, blinks 3 times every 8 s
       const lampPhase = (t) => {
-        if (!(t >= city.hoodT0 + HOOD_WALK)) return -1;
-        const q = (t - city.hoodT0 - HOOD_WALK) % HOOD.every;
-        const k = LAMP_AT.find((a) => q >= a && q < a + 3.6);
-        return k == null ? -1 : q - k;
+        if (!Number.isFinite(city.lampT0) || t < city.lampT0) return -1;
+        const q = (t - city.lampT0) % LAMP_CYCLE;
+        return q < LAMP_WIN ? q : -1;
       };
       const lampWindow = (t) => lampPhase(t) >= 0;
       const lampLit = (t) => { const p = lampPhase(t); return p >= 0 && p < 3 && Math.floor(p * 2) % 2 === 0; };
@@ -1421,7 +1434,16 @@
       }
       // a change seen: a spark and a ring on the wall, a tick in the panel, and a word from the two of them
       function discover(c, at) {
+        const hBefore = c === 'hooded' ? hoodedAt(cityTime()) : null;
         remember(c);
+        if (c === 'hooded') {
+          const tNow = cityTime();
+          const fromX = hBefore ? hBefore.x : HOOD.from;
+          const walkDur = Math.abs(HOOD.to - fromX) / HOOD.enterSpeed;
+          city.hoodEnter = { t0: tNow, fromX, walkDur };
+          city.lampT0 = tNow + walkDur + HOOD.doorWait + HOOD.fadeDur;
+          drawCityLife();
+        }
         const n = found().length;
         if (!cue('bell', { f: 523.25 * Math.pow(2, (2 * n) / 12), v: 0.07, len: 1.8 }) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         if (navigator.vibrate && zoomy()) { try { navigator.vibrate([10, 40, 10]); } catch (e) {} }
@@ -1442,7 +1464,9 @@
         set(KEYS.act, String(n));
         clearTimeout(zoneT); zoneT = 0;
         if (n === 2) {
+          city.hoodEnter = null;
           city.hoodT0 = cityTime() + HOOD.firstAct2;
+          city.lampT0 = Infinity;
           if (!cue('shimmer', { deg: 12 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
           talk({ who: 'Hermes', text: 'The camera is ready. Page beside the wall now, Silvia. Every difference, however small.' }, 's21-act2');
           feedback('The camera is set. Now hold the page “The Camera Obscura” beside the wall and find every change.', 'ok');
@@ -1592,7 +1616,7 @@
           live.hooded.style.display = h ? '' : 'none';
           if (h) {
             const bob = h.walking && !rm ? -Math.abs(Math.sin(t * 7)) * 1.4 : 0;
-            live.hooded.setAttribute('transform', 'translate(' + h.x.toFixed(1) + ' ' + (h.y + bob).toFixed(1) + ')');
+            live.hooded.setAttribute('transform', 'translate(' + h.x.toFixed(1) + ' ' + (h.y + bob).toFixed(1) + ') scale(' + (h.dir < 0 ? -1 : 1) + ' 1)');
             live.hooded.style.opacity = h.op.toFixed(2);
           }
         }
@@ -2742,7 +2766,10 @@
         revealed = a0 >= 2 || isDone() || zonesSet().length > 0;
         viewKey = ''; bandY = null; clearTimeout(zoneT); zoneT = 0;
         startCity();
-        city.hoodT0 = a0 === 2 ? cityTime() + HOOD.firstVisit : a0 >= 3 ? cityTime() : Infinity;
+        const hasHood = found().indexOf('hooded') >= 0;
+        city.hoodEnter = null;
+        city.hoodT0 = a0 === 2 && !hasHood ? cityTime() + HOOD.firstVisit : Infinity;
+        city.lampT0 = a0 === 2 && hasHood ? cityTime() + 0.5 : Infinity;
         if (isDone()) { applyVictory(); setAngle(0); say("We rest tonight in the cellar of the narrow house, Silvia, by the hearth where the raiders left Fragment II. Nobody can say the dark room let us down: it showed us the smoke, and the smoke told the truth."); }
         else if (a0 === 3) {
           setAngle(0);
@@ -2865,7 +2892,7 @@
         // the city clock: freeze it at t seconds (null lets it run again); the windows of the lamp and of the hooded figure
         freeze: (t) => { city.frozen = t == null ? null : +t; city.b = -1; drawCityLife(); return cityTime(); },
         sunnyAt: (t) => { for (let k = 0; k < 400; k++) { const u = (t || 0) + k * 0.25; if (sunAt(u) >= 1) return u; } return 0; },
-        lampAt: () => city.hoodT0 + HOOD_WALK + LAMP_AT[0] + 0.5, hoodedAt: () => city.hoodT0 + 2, hoodT0: () => city.hoodT0,
+        lampAt: () => Number.isFinite(city.lampT0) ? city.lampT0 + 0.5 : cityTime() + 1, hoodedAt: () => city.hoodT0 + 2, hoodT0: () => city.hoodT0, lampT0: () => city.lampT0,
         // where a change is (engraving units), its zone and kind; point there (engraving units) or find it on the screen
         changes: () => CHANGE_ORDER.map((c) => ({ id: c, zone: CHANGES[c].zone, kind: CHANGES[c].kind, mark: CHANGE_ART[c].mark.slice(), at: changeAt(c, cityTime()) })),
         zoneOf: (c) => CHANGES[c].zone,
