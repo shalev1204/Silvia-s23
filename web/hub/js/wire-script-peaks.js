@@ -188,7 +188,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
       "The chart case. Tin and brass, with its leather strap. Fifty-five years on that shelf, and dry.",
       "On the edge of the shelf, a blue thumbprint. Lapis lazuli. Aurelia pressed her own thumb on it. It fitted.",
       { from: 'aurelia', say: [
-        'I shut this shelf with blue paint on my hand. I was in a hurry. I do not remember why.'
+        'I opened this shelf with blue paint on my hand. I was in a hurry. I do not remember why.'
       ] },
       "The terrace stair is unbolted now. Up there, the lamp hasn’t moved.",
       "Under the glyph on the lid, a letter of the Order’s alphabet: A. Into your Ledger, if it’s new to you.",
@@ -396,7 +396,8 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
       "Then she laid her disc over mine on the outer ring. The three windows met over forty-one. And he lifted his hands away.",
       "The three lines crossed. The rule swung down by itself and pointed into the gorge: under the first arch of the bridge.",
       "And you lifted the Astrolabe off the pedestal. It’s yours, Silvia. Two more letters come with it: O and T.",
-      "I caught the case and lost her. I’ve carried that case for fifty-five years. Until tonight I didn’t know she threw it to me."
+      "I caught the case and lost her. I locked it in the cedar shelf and never opened it again.",
+      "Fifty-five years. Until tonight I didn’t know she threw it to me."
     ]),
     choices: [
       {

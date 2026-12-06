@@ -44,6 +44,9 @@ tres respuestas era una entrada; eran el camino hasta la puerta.
    Astrolabio. La escalera de la terraza está cerrada por dentro del anaquel de las cartas, y el anaquel solo se abre con luz.
    Silvia gira la cúpula hasta que la Estrella Polar entra por la rendija y lleva su hilo de luz, espejo a espejo, hasta el
    cristal del anaquel. Dentro: el estuche de las cartas, intacto desde 1971.
+   (Decisión del Operador, 6-12-2026: Aurelia SACÓ el estuche del anaquel el día del fuego, con pintura de lapislázuli en la mano
+   —de ahí la huella—; Hermes lo atrapó en el puente, lo cerró él mismo en el anaquel y no volvió a abrirlo. La pluma dorada gemela
+   de S26 pasa del diario de Hermes al zurrón de Aurelia en el paso 68, «for signing something important».)
 4. **La carta quemada (S30).** En el estuche está la carta que Aurelia sacó del fuego: el cielo del 23 de septiembre de 1970,
    la noche en que Hermes le dio el disco. Rota en ocho. Silvia la recompone sobre la mesa de luz con las seis estrellas que el
    Astrolabio mide por sí mismo. Entera, la carta enseña en el margen, con letra de Aurelia, el rumbo que falta: la Torre II

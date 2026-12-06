@@ -844,7 +844,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         l === 'a' ? "You listened for Aurelia’s broken threads instead of forcing the lock, Silvia. And she brought nearly all of herself back."
           : l === 'h' ? "At every dark stair my knees and my pride wanted to stop. You kept me walking. I’ll take that nerve onto the pass."
           : "You called every shot in Tower III before I finished hesitating. Aurelia swears the founders would have handed you the key on day one.",
-        c === 0 ? "Aurelia repacked twice: twin disc, iron pin, golden feather, all in her own satchel. I stand guard."
+        c === 0 ? "Aurelia repacked twice: twin disc, iron pin, and the golden feather from my journal. ‘For signing something important.’ I stand guard."
           : c === 1 ? "Every door I nearly left bolted stands wide open behind us."
           : c === 2 ? "‘Waiting for me at the top.’ She said it without a tremor. I waited fifty-five years for the truth. I can wait one pass."
           : null,

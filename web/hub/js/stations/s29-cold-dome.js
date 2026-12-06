@@ -520,7 +520,7 @@
       // ---- What the Ashes and the years left behind (optional; each is one line, and is kept) ----
       const FINDS = {
         walnut: { name: 'A cracked walnut', label: 'Look by the east brazier', who: 'Hermes', line: 'A walnut, cracked cleanly in two, the halves side by side. Someone was eating here, not burning.' },
-        lapis: { name: 'A blue thumbprint', label: 'Look at the edge of the shelf', who: 'Aurelia', line: 'That is my thumb. Lapis lazuli. I shut this shelf with wet paint on my hand, the day of the fire.' }
+        lapis: { name: 'A blue thumbprint', label: 'Look at the edge of the shelf', who: 'Aurelia', line: 'That is my thumb. Lapis lazuli. I opened this shelf with wet paint on my hand, the day of the fire.' }
       };
       function find(id) {
         const f = FINDS[id];
