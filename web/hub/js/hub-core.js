@@ -1261,8 +1261,8 @@
           },
           {
             id: 's21', tag: 'Station 21', label: 'The Camera Obscura · Tower III', flag: 'order_camera_obscura_completed', built: true,
-            complete() { set('order_camera_obscura_found', JSON.stringify(['flag', 'cart', 'shutter', 'smoke'])); set('order_camera_obscura_completed', 'true'); },
-            reset() { dels(['order_camera_gesture_seen', 'order_camera_obscura_completed', 'order_camera_obscura_fails', 'order_camera_obscura_found', 'order_camera_obscura_signal_mirror', 'order_stage_pause_skipped_42', 'order_speaker_line_42']); }
+            complete() { set('order_camera_obscura_found', JSON.stringify(['flag', 'cart', 'shutter', 'smoke'])); set('order_camera_zones', JSON.stringify(['sky', 'roofs', 'street'])); set('order_camera_finds', JSON.stringify(['flag', 'pigeons', 'bell', 'mill', 'steam', 'smoke', 'lamp', 'shutter', 'cart', 'chalk', 'hooded'])); set('order_camera_act', '3'); set('order_camera_obscura_completed', 'true'); },
+            reset() { dels(['order_camera_gesture_seen', 'order_camera_obscura_completed', 'order_camera_obscura_fails', 'order_camera_obscura_found', 'order_camera_obscura_signal_mirror', 'order_camera_act', 'order_camera_finds', 'order_camera_zones', 'order_stage_pause_skipped_42', 'order_speaker_line_42']); }
           },
           {
             id: 's22', tag: 'Station 22', label: 'The Whispering Gallery · Tower III', flag: 'order_whispering_gallery_completed', built: true,
@@ -1632,17 +1632,18 @@
         return {
           badge: 'STATION ' + o.station + ' // DESERT PATH',
           status: started ? (named ? 'ON THE ROAD ⏳' : 'HERMES ON HIS WAY ⏳') : 'HERMES IS CALLING 📻',
-          statusClass: 'status-live-badge',
+          statusClass: 'status-veiled-badge',
+          phase: 'locked',
           title: named ? o.place : ('Station ' + o.station + ' · [ Sealed ]'),
           thumb: o.thumb,
           veiled: true,
-          lore: started ? (named ? (o.walking || 'Hermes is on the road.') : o.walking) : (o.waiting || 'Hermes is waiting for your answer on the Field Wire before he sets out on the next stretch of the road.'),
-          rewards: named ? [] : [{ icon: '🔒', label: 'Sealed until Hermes arrives', desc: 'The name of the place, its page and what it keeps' }],
+          lore: started ? (named ? (o.walking || 'Hermes is on the road.') : o.walking) : (o.waiting || 'Hermes is waiting for your answer on the Field Wire before setting out.'),
+          rewards: [],
           countdown: at ? {
             title: named ? 'TIME LEFT' : (o.etaLabel || 'HERMES ARRIVES IN'),
             ref: named ? String(o.place).toUpperCase() : ('STATION ' + o.station + ' · [ SEALED ]'),
             arrivesAt: at,
-            footer: named ? '' : '✦ The name of the place, its page in your journal and what it keeps open the moment Hermes arrives. ✦',
+            footer: named ? '' : '✦ The name and what waits ahead open the moment Hermes arrives. ✦',
             skip: tester ? march.skip : null
           } : null,
           cinematic: o.cinematic || null,
@@ -1656,17 +1657,15 @@
       const nodesData = {
         1: {
           badge: 'STATION 01 // ORIGIN DISPATCH',
-          status: 'COMPLETED',
+          status: 'COMPLETED ✓',
           statusClass: 'status-done-badge',
-          title: 'The Threshold (Dispatch 22:22)',
-          sector: 'Origin · Night Horizon',
-          journal: 'Prologue Letter',
-          freq: 'Personal Seal',
+          phase: 'done',
+          title: 'The Threshold',
           thumb: './assets/emails/email-01-parchment.webp',
-          lore: 'The initiation summons received at 22:22 on 1 September. Silvia chose The Constellation Path among the three ancient routes.',
+          lore: 'At 22:22 on 1 September, Silvia opened the Order’s summons and chose The Constellation Path among the three ancient routes.',
+          rewardsTitle: 'REWARDS EARNED',
           rewards: [
-            { icon: '📜', label: 'The Initiation Summon', desc: '1 Sep 22:22 exact dispatch' },
-            { icon: '🧭', label: 'The Constellation Path', desc: 'Silvia\'s chosen destiny' },
+            { icon: '📜', label: 'The Initiation Summon', desc: 'Dispatch received at 22:22' },
             { icon: '✨', label: 'Order Cipher Ledger', desc: 'Unsealed parchment codex' }
           ],
           btnText: 'Inspect In Archives ➔',
@@ -1677,18 +1676,16 @@
         },
         2: {
           badge: 'STATION 02 // CARTOGRAPHER ARRIVAL',
-          status: 'COMPLETED',
+          status: 'COMPLETED ✓',
           statusClass: 'status-done-badge',
-          title: 'DISPATCH 02 // CARTOGRAPHER ARRIVAL',
-          sector: 'Mountain Threshold',
-          journal: 'Fragment 1',
-          freq: 'Personal Seal',
+          phase: 'done',
+          title: 'The Cartographer’s Summons',
           thumb: './assets/emails/email-02-fragment-1.webp',
-          lore: 'The Cartographer introduced himself, announcing the handwritten journal, the sacred Astrolabe, and the path to the stars.',
+          lore: 'The Cartographer revealed himself by letter, introducing the handwritten journal and setting Silvia’s expedition in motion.',
+          rewardsTitle: 'REWARDS EARNED',
           rewards: [
-            { icon: '✉️', label: 'Cartographer Fragment 1', desc: 'The Cartographer of Distant Light' },
-            { icon: '🌌', label: 'Sacred Astrolabe Lore', desc: 'The 22-star instrument described' },
-            { icon: '📖', label: 'Handwritten Journal Summons', desc: '56-day chronological expedition' }
+            { icon: '✉️', label: 'Cartographer Fragment', desc: 'Letter of Distant Light' },
+            { icon: '📖', label: 'Handwritten Journal', desc: 'Physical guide dispatched' }
           ],
           btnText: 'Inspect In Archives ➔',
           action: () => {
@@ -1700,14 +1697,14 @@
           badge: 'STATION 03 // CELESTIAL PROLOGUE',
           status: 'HARMONIZED ✓',
           statusClass: 'status-done-badge',
+          phase: 'done',
           title: 'The Celestial Flower',
           thumb: './assets/thumbnails/celestial_flower_preview.webp',
-          lore: 'The 22-star mechanical dial at the gateway of the sanctuary. Harmonized and aligned by Silvia before the raid on the Observatory.',
+          lore: 'Silvia harmonized the twenty-two stars of the sanctuary dial, opening the inner star archives before the assault.',
+          rewardsTitle: 'REWARDS EARNED',
           rewards: [
-            { icon: '🌸', label: '22 Anchor Stars Aligned', desc: 'Harmonic circuit complete' },
-            { icon: '🔤', label: 'Letter D Decoded (Deneb)', desc: 'Apex star cipher key' },
-            { icon: '🔤', label: 'Letter C Decoded (Cygnus)', desc: 'Constellation wing key' },
-            { icon: '🏛️', label: 'Sanctuary Archive Access', desc: 'Parchment chamber unsealed' }
+            { icon: '🌸', label: '22 Anchor Stars', desc: 'Harmonic circuit aligned' },
+            { icon: '🔤', label: 'Glyphs C & D', desc: 'First Cygnus & Deneb keys' }
           ],
           btnText: 'Inspect Decoded Letters & Flower ➔',
           url: './constellation/celestial-flower/index.html',
@@ -1718,13 +1715,14 @@
           badge: 'STATION 04 // THE FALL & TRANSMISSION 1',
           status: 'RAID ARCHIVED ✓',
           statusClass: 'status-done-badge',
+          phase: 'done',
           title: 'The Observatory Raid',
           thumb: './assets/thumbnails/severed_sky.webp',
-          lore: 'Masked assailants breach the sanctuary and tear the sacred Astrolabe from its cradle. Transmission 1 broadcasts the urgent distress call (22.22 MHz) as the stars shatter into gravitational ripples.',
+          lore: 'Assailants breached the Alpine Observatory and stole the Astrolabe while Transmission 1 carried the distress signal across the mountains.',
+          rewardsTitle: 'REWARDS EARNED',
           rewards: [
-            { icon: '⚔️', label: 'Observatory Breach Recorded', desc: 'Sacred Astrolabe stolen by raiders' },
-            { icon: '📻', label: 'Transmission 1 (22.22 MHz)', desc: 'Observatory Under Attack distress call' },
-            { icon: '🌌', label: 'The Severed Sky Record', desc: 'Gravitational ripple anomalies documented' }
+            { icon: '📻', label: 'Transmission 1', desc: '22.22 MHz distress log' },
+            { icon: '🌌', label: 'Severed Sky Record', desc: 'Breach ripple anomalies saved' }
           ],
           btnText: 'Inspect Observatory Raid & Breach ➔',
           url: './constellation/celestial-flower-2/index.html',
@@ -1735,13 +1733,14 @@
           badge: 'STATION 05 // SHORTWAVE RELAY',
           status: 'RECEIVED ✓',
           statusClass: 'status-done-badge',
+          phase: 'done',
           title: 'Emergency Radio Relay',
           thumb: './assets/thumbnails/radio_cover.webp',
-          lore: 'Fleeing south through the mountain passes and aqueducts, the Cartographer beamed distress Transmission 2 at 19.84 MHz, confirming proof of life and urging Silvia to decipher the Planisphere in her journal.',
+          lore: 'Fleeing south by the aqueducts, the Cartographer beamed Transmission 2 across shortwave, confirming he had survived the raid.',
+          rewardsTitle: 'REWARDS EARNED',
           rewards: [
-            { icon: '📡', label: 'Survivor Beacon Locked', desc: '19.84 MHz shortwave carrier' },
-            { icon: '📻', label: 'Transmission 2 Intercepted', desc: 'Proof of life from southern dunes' },
-            { icon: '🧭', label: 'Planisphere Alert', desc: 'Guidance to unlock the page “The Planisphere”' }
+            { icon: '📡', label: 'Survivor Beacon', desc: '19.84 MHz shortwave lock' },
+            { icon: '📻', label: 'Transmission 2', desc: 'Proof of life from the south' }
           ],
           btnText: 'Open Radio Transmission ➔',
           url: './constellation/radio-transmission/index.html#transmission-2'
@@ -1750,13 +1749,14 @@
           badge: 'STATION 06 // OBSERVATORY RESONANCE',
           status: 'CALIBRATED ✓',
           statusClass: 'status-done-badge',
+          phase: 'done',
           title: 'The Celestial Matrix',
           thumb: './assets/thumbnails/planisphere_preview.webp',
-          lore: 'At the Observatory, Silvia aligned the sixteen celestial guides and harmonic mechanics from the page “The Planisphere”. Transmission 3 (142.85 MHz) confirmed signal stabilization, locking Vector I coordinates and projecting the southern harmonic beam into the dunes.',
+          lore: 'Silvia aligned the sixteen celestial guides of the Planisphere, locking Vector I and projecting the southern beacon into the dunes.',
+          rewardsTitle: 'REWARDS EARNED',
           rewards: [
-            { icon: '🔤', label: 'Secret Letter P Decoded', desc: 'Primary Cardinal Guide key' },
-            { icon: '📐', label: 'Ancient Vector I Locked', desc: 'Lat: [K]+[G]=48°, [A]+[O]=30\' · Lon: [B]+[P]=38°, [E]+[V]=14\', [F]+[T]=22″' },
-            { icon: '🎙️', label: 'Transmission 3 (142.85 MHz)', desc: 'Cartographer relief confirmation' }
+            { icon: '🔤', label: 'Secret Key P', desc: 'Primary cardinal guide decoded' },
+            { icon: '📐', label: 'Ancient Vector I', desc: 'Southern harmonic coordinates locked' }
           ],
           btnText: 'Inspect Calibrated Matrix ➔',
           url: './constellation/celestial-matrix/index.html',
@@ -1767,13 +1767,14 @@
           badge: 'STATION 07 // OUTPOST CACHE SECURED',
           status: 'CACHE SECURED ✓',
           statusClass: 'status-done-badge',
+          phase: 'done',
           title: 'The Zodiacal Engine',
           thumb: './assets/thumbnails/zodiac_journal_preview.webp',
-          lore: 'Calibrating the seven dials on the page “The Zodiacal Engine”, Silvia locked the emergency frequency and breached the desert outskirts outpost. Navigating the ancient subterranean chambers, she attuned the celestial obelisks and recovered the iron cipher chest discarded by the fleeing raiders.',
+          lore: 'Silvia calibrated the seven dials to breach the outpost chambers, recovering the iron cipher chest abandoned by the raiders.',
+          rewardsTitle: 'REWARDS EARNED',
           rewards: [
-            { icon: '🔤', label: 'Secret Letter K Decoded', desc: 'Secondary Cardinal Guide key' },
-            { icon: '📐', label: 'Zodiacal Differential', desc: 'Meridian resonance: [O] − [A] = 16' },
-            { icon: '📜', label: 'Intercepted Orders', desc: 'Astrolabe triangulates the Fourth Chamber' }
+            { icon: '🔤', label: 'Secret Key K', desc: 'Secondary guide & [O]−[A]=16' },
+            { icon: '📜', label: 'Raider Dispatches', desc: 'Recovered iron chest records' }
           ],
           btnText: 'Inspect Secured Cache ➔',
           url: './constellation/zodiac-engine/index.html#victory',
@@ -1782,18 +1783,21 @@
         },
         8: () => {
           const isMidnightDone = getSeekerMidnightCompleted();
+          const tester = typeof window.isAdminTester === 'function' && window.isAdminTester();
+          const isUnlocked = isStation8Unlocked() || isMidnightDone || tester;
           if (isMidnightDone) {
             return {
               badge: 'STATION 08 // TRANSIT SECURED',
               status: 'SECURED ✓',
               statusClass: 'status-done-badge',
+              phase: 'done',
               title: 'The Midnight Calibration',
               thumb: './assets/thumbnails/midnight_calibration_preview.webp',
-              lore: 'At true astronomical midnight, Silvia calibrated the astrolabe rig against Vega (97°), survived the electrostatic surge of The Shifting Tempest, and relayed the 2090 ly polar transit chords to the Cartographer before the radio blackout.',
+              lore: 'At true astronomical midnight, Silvia calibrated the reserve astrolabe, endured the Shifting Tempest, and relayed the polar transit chords before blackout.',
+              rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '★', label: 'Vega Meridian Resonance', desc: 'Optical collimation locked at 97°' },
-                { icon: '📐', label: 'Hexagon Transit Constant', desc: 'Total chord distance: 2090 light-years' },
-                { icon: '🧭', label: 'Bipolar Stellar Anchors', desc: 'Achernar & Polaris bridge the shifted skies' }
+                { icon: '★', label: 'Vega Meridian', desc: 'Optical alignment locked' },
+                { icon: '🧭', label: 'Polar Transit Chords', desc: 'Achernar–Polaris bridge relayed' }
               ],
               btnText: 'Inspect Secured Transit ➔',
               url: './constellation/midnight-calibration/transit.html#victory',
@@ -1801,14 +1805,30 @@
               replayText: '↺ Replay from the Start'
             };
           }
-
+          if (!isUnlocked) {
+            return {
+              badge: 'STATION 08 // CONSTELLATION PATH',
+              status: 'ASTRONOMICAL ALIGNMENT ⏳',
+              statusClass: 'status-veiled-badge',
+              phase: 'locked',
+              veiled: true,
+              title: 'The Midnight Calibration',
+              thumb: './assets/thumbnails/midnight_calibration_preview.webp',
+              lore: 'The cliffside observatory remains veiled until true astronomical midnight aligns the northern sky.',
+              rewards: [],
+              btnText: '🔒 Awaiting Astronomical Midnight',
+              btnDisabled: true,
+              action: () => null
+            };
+          }
           return {
             badge: 'STATION 08 // ALIGNMENT OPEN',
             status: 'CALIBRATION READY ✦',
             statusClass: 'status-live-badge',
+            phase: 'open',
             title: 'The Midnight Calibration',
             thumb: './assets/thumbnails/midnight_calibration_preview.webp',
-            lore: 'The celestial meridian has aligned at astronomical midnight. The instruments of the Order and the reserve astrolabe rig are now calibrated and ready for observation against the guide stars.',
+            lore: 'At astronomical midnight, the cliffside observatory terrace opens beneath the winter sky. Step out to calibrate the reserve instruments.',
             rewards: [],
             btnText: '✦ ENTER MERIDIAN ALIGNMENT ➔',
             url: './constellation/midnight-calibration/index.html'
@@ -1816,19 +1836,22 @@
         },
         9: () => {
           const isCipherDone = getSeekerCipherCompleted();
+          const isMidnightDone = getSeekerMidnightCompleted();
+          const tester = typeof window.isAdminTester === 'function' && window.isAdminTester();
 
           if (isCipherDone) {
             return {
               badge: 'STATION 09 // PROPHETIC MERIDIAN SECURED',
               status: 'DECRYPTED ✓',
               statusClass: 'status-done-badge',
+              phase: 'done',
               title: 'The Celestial Cipher',
               thumb: './assets/thumbnails/desert_frontier_preview.webp',
-              lore: 'Reading the folio of Deserti Limen, Silvia uncovered the Cartographer\'s true name—Hermes—and transmitted his sacred vow: \'You were always the treasure\'. As the signal cleared, the southern sandstorm broke, sealing the Constellation Path behind her, for now.',
+              lore: 'Reading the folio of Deserti Limen, Silvia uncovered the Cartographer’s true name and sacred vow as the storm parted onto the dunes.',
+              rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '📜', label: "Hermes's Celestial Vow", desc: '"YOU WERE ALWAYS THE TREASURE"' },
-                { icon: '★', label: "The True Name Revealed", desc: 'Hermes · The Cartographer of Distant Light' },
-                { icon: '🏜️', label: 'Threshold to Desert Path', desc: 'Gateway to the Great Dunes & Desert Oracle' }
+                { icon: '📜', label: 'Hermes’s Celestial Vow', desc: '“You were always the treasure”' },
+                { icon: '🏜️', label: 'Desert Threshold', desc: 'Road to Tower II unlocked' }
               ],
               btnText: 'Read "The Man Behind the Maps" ➔',
               url: './constellation/celestial-cipher/index.html',
@@ -1836,19 +1859,31 @@
               replayText: '↺ Re-read Chapter'
             };
           }
-
+          if (!isMidnightDone && !tester) {
+            return {
+              badge: 'STATION 09 // CONSTELLATION PATH',
+              status: 'LOCKED · AFTER STATION 08',
+              statusClass: 'status-veiled-badge',
+              phase: 'locked',
+              veiled: true,
+              title: 'The Celestial Cipher',
+              thumb: './assets/thumbnails/desert_frontier_preview.webp',
+              lore: 'At the southern cliff where alpine stone meets the desert sands, a sealed brass threshold waits beyond Station 08.',
+              rewards: [],
+              btnText: '🔒 Complete Station 08 first',
+              btnDisabled: true,
+              action: () => null
+            };
+          }
           return {
             badge: 'STATION 09 // ACTIVE OBJECTIVE',
-            status: 'AWAITING DECRYPTION ✦',
+            status: 'THRESHOLD OPEN ✦',
             statusClass: 'status-live-badge',
+            phase: 'open',
             title: 'The Celestial Cipher',
             thumb: './assets/thumbnails/desert_frontier_preview.webp',
-            lore: 'At the southern cliff where the alpine rocks meet the burning sands, Silvia reaches the threshold of Deserti Limen. Here lies the sacred record of the Cartographer: the confession he carved into brass for Aurelia before the world broke. Beyond this threshold, the stars give way to the shifting sands of the Desert Path and the search for the Desert Oracle.',
-            rewards: [
-              { icon: '📜', label: "Hermes's Celestial Vow", desc: '"YOU WERE ALWAYS THE TREASURE"' },
-              { icon: '★', label: "The Secret Behind the Maps", desc: 'The real name and lost love of the Cartographer' },
-              { icon: '🏜️', label: 'Threshold to Desert Path', desc: 'Gateway to the Great Dunes and the Second Tower' }
-            ],
+            lore: 'Where the alpine cliff meets the burning sands lies the brass threshold of Deserti Limen. Step forward to decipher the record left behind.',
+            rewards: [],
             btnText: '✦ ENTER CELESTIAL CIPHER ➔',
             url: './constellation/celestial-cipher/index.html'
           };
@@ -1860,20 +1895,16 @@
           const isChasmUnlocked = isCairnDone || isCairnBypassed || isDawnDone;
           const isChasmDone = localStorage.getItem('order_whispering_chasm_completed') === 'true';
 
-          // The storm is over. Dawn has broken at Outer Watchtower VI; awaiting first canyon descent:
           if (!isChasmUnlocked) {
             return {
               badge: 'STATION 10 // EXPEDITION BASECAMP',
-              status: 'WAYPOINT SECURED · DAWN AT WATCHTOWER VI ✦',
+              status: 'DAWN AT WATCHTOWER VI ✦',
               statusClass: 'status-live-badge',
+              phase: 'open',
               title: 'Outer Watchtower VI · The Canyon Mouth',
               thumb: './assets/thumbnails/whispering_chasm_preview.webp',
-              lore: 'The red sandstorm has subsided into the great dawn silence. Hermes is sheltered inside Outer Watchtower VI by the hearth fire with the 1998 brass surveyor\'s compass. To review his morning dispatch and survey the entrance to the Whispering Chasm, open the field wire relay.',
-              rewards: [
-                { icon: '🧭', label: "1998 Surveyor's Compass", desc: 'Recovered beside the trail-head benchmark below the tower' },
-                { icon: '📻', label: 'Field Wire Relay Active', desc: 'Direct communications line with Hermes' },
-                { icon: '🏜️', label: 'Wadi al-Hajar Frontier', desc: 'The dry wash and the road to the Whispering Chasm' }
-              ],
+              lore: 'The red sandstorm has settled into dawn silence. Hermes is sheltered at Outer Watchtower VI and waiting on the Field Wire.',
+              rewards: [],
               btnText: '✦ OPEN CLIFFSIDE WORKSHOP WIRE ➔',
               action: () => {
                 if (typeof activateHubView === 'function') activateHubView('view-field-wire');
@@ -1886,14 +1917,14 @@
               badge: 'STATION 10 // CANYON CLEARED',
               status: 'GORGE CLEARED · MIRAGE SOLVED ✓',
               statusClass: 'status-done-badge',
+              phase: 'done',
               title: 'The Whispering Chasm',
               thumb: './assets/thumbnails/whispering_chasm_preview.webp',
-              lore: 'Fork by fork, with the page “The Whispering Chasm” of her journal open in front of her, Silvia walked Hermes through the red maze of the Whispering Chasm. He turned the six relics in his hands until each one showed its rune, M, I, R, A, G and E, and came out at the Oasis Gate with water in his skins. Above the gate waited a line for the Cipher Ledger, with a letter she had never had: [X] + [E] = 17.',
+              lore: 'Silvia guided Hermes through the red canyon maze fork by fork until the six stone relics aligned and opened the Oasis Gate.',
+              rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '🏜️', label: 'The Canyon Walked', desc: 'Six relic cairns, found in order' },
-                { icon: '🗝️', label: 'Passphrase: MIRAGE', desc: 'The word the old walkers left in the stones' },
-                { icon: '📐', label: 'The Line of the Gate: [X] + [E] = 17', desc: 'A new letter for the Cipher Ledger' },
-                { icon: '🏜️', label: 'Out of the Gorge', desc: 'Beyond the Oasis Gate lies the Salt Playa' }
+                { icon: '🗝️', label: 'Passphrase: MIRAGE', desc: 'Collected across six canyon relics' },
+                { icon: '📐', label: 'Ledger: [X] + [E] = 17', desc: 'Gate equation & Oasis road opened' }
               ],
               btnText: 'Walk the Canyon Again ➔',
               action: () => (window.openWhisperingChasmModal ? window.openWhisperingChasmModal() : null)
@@ -1905,15 +1936,13 @@
             return {
               badge: 'STATION 10 // DESERT PATH',
               status: 'CAMP BY THE NORTH PORTAL ⛺',
-              statusClass: 'status-live-badge',
+              statusClass: 'status-veiled-badge',
+              phase: 'locked',
+              veiled: true,
               title: 'Camp Below the North Portal',
               thumb: './assets/thumbnails/whispering_chasm_preview.webp',
-              lore: 'Hermes has reached the great red wall and made camp in sight of the North Portal. He is resting his legs and filling his skins before the descent, and he will call you on the Field Wire when he is ready to go in. Meanwhile, study the page “The Whispering Chasm” of your journal.',
-              rewards: [
-                { icon: '⛺', label: 'Camp at the Canyon Mouth', desc: 'Hermes rests before the descent' },
-                { icon: '🧭', label: 'Journal page “The Whispering Chasm”', desc: 'The canyon maze, seen from above' },
-                { icon: '📻', label: 'Field Wire on Standby', desc: 'He will call you when he is ready' }
-              ],
+              lore: 'Hermes has made camp beneath the crimson cliff and rests before entering the canyon. He will call on the Field Wire when ready.',
+              rewards: [],
               btnText: '⛺ HERMES IS RESTING AT HIS CAMP',
               btnDisabled: true
             };
@@ -1921,24 +1950,20 @@
           if (!isMarchOver) {
             const isBypassed = localStorage.getItem('order_cairn1_bypassed') === 'true';
             return {
-              badge: 'STATION 10 // 26-HOUR TREK IN PROGRESS',
-              status: 'TREK TO NORTH PORTAL · IN PROGRESS ⏳',
-              statusClass: 'status-live-badge',
+              badge: 'STATION 10 // TREK IN PROGRESS',
+              status: 'ON THE ROAD TO THE CANYON ⏳',
+              statusClass: 'status-veiled-badge',
+              phase: 'locked',
+              veiled: true,
               title: isBypassed ? 'Western Shelf Trek · Heading to North Portal' : 'Dry Wash Trek · Heading to North Portal',
               thumb: './assets/thumbnails/whispering_chasm_preview.webp',
-              lore: isBypassed
-                ? 'Hermes left the river stones as they were and is crossing the hard rock shelf straight toward the canyon. You can follow his light along the western ridge on the Grand Desert Map, or open the Field Wire to see how long he still has to walk.'
-                : 'The Wash River seal is safe in Hermes\'s satchel. Now he is walking up the dry riverbed and over the loose stone slopes toward the Whispering Chasm. Open the Field Wire to see how far he has come.',
-              rewards: [
-                { icon: '🎒', label: isBypassed ? 'River Stones Left Alone' : 'Wash River Seal in the Satchel', desc: 'On the road to the canyon' },
-                { icon: '⏱️', label: 'A 26-Hour Walk', desc: 'Hermes will call you when he reaches the gate' },
-                { icon: '📻', label: 'Field Wire on Standby', desc: 'His beacon is still sending' }
-              ],
+              lore: 'Hermes is crossing toward the canyon mouth and will signal on the Field Wire upon arrival.',
+              rewards: [],
               countdown: window.getChasmMarchArrivesAt() ? {
                 title: 'ARRIVAL AT THE NORTH PORTAL IN',
                 ref: 'STATION 10 · ON THE ROAD',
                 arrivesAt: window.getChasmMarchArrivesAt(),
-                footer: '✦ Hermes will call you on the Field Wire the moment he reaches the canyon mouth. ✦',
+                footer: '✦ Hermes will call on the Field Wire the moment he reaches the canyon mouth. ✦',
                 skip: typeof window.isAdminTester === 'function' && window.isAdminTester() ? window.skipChasmMarch : null
               } : null,
               btnText: '✦ OPEN FIELD WIRE & CHECK TREK ETA ➔',
@@ -1948,22 +1973,18 @@
             };
           }
 
-          // Hermes speaks first at the North Portal: until Silvia has answered him, the button takes her to the wire
           const briefHeard = typeof window.isChasmBriefHeard === 'function' ? window.isChasmBriefHeard() : true;
           return {
             badge: 'STATION 10 // DESERT PATH',
-            status: briefHeard ? 'NORTH PORTAL REACHED · CANYON DESCENT READY ✦' : 'NORTH PORTAL REACHED · HERMES IS CALLING 📻',
+            status: briefHeard ? 'NORTH PORTAL REACHED · READY ✦' : 'NORTH PORTAL REACHED · HERMES IS CALLING 📻',
             statusClass: 'status-live-badge',
+            phase: 'open',
             title: 'The Whispering Chasm',
             thumb: './assets/thumbnails/whispering_chasm_preview.webp',
             lore: briefHeard
-              ? 'Hermes is standing at the North Portal, the narrow gate where the Whispering Chasm begins. Inside, the red walls twist into a maze. You will walk it with him, fork by fork. Keep the page “The Whispering Chasm” of your journal open: it shows the whole maze from above, and he will only ever see the next turn.'
-              : 'Hermes is standing at the North Portal, the narrow gate where the Whispering Chasm begins, and he wants a word with you before he takes a single step inside. Open the Field Wire and answer him.',
-            rewards: [
-              { icon: '🧭', label: 'Journal page “The Whispering Chasm”', desc: 'The canyon maze, seen from above' },
-              { icon: '🗺️', label: 'Grand Desert Map · South-West', desc: 'Where the canyon lies on the map' },
-              { icon: '🔒', label: 'What the Canyon Keeps', desc: 'Revealed when Hermes walks out' }
-            ],
+              ? 'Hermes stands at the narrow North Portal where towering sandstone walls twist into an ancient maze. Step inside and guide him out.'
+              : 'Hermes has reached the narrow North Portal and wants a word on the Field Wire before stepping inside the canyon.',
+            rewards: [],
             btnText: briefHeard ? '✦ ENTER THE CANYON WITH HERMES ➔' : '📻 HERMES IS CALLING · OPEN THE FIELD WIRE ➔',
             action: briefHeard
               ? () => (window.openWhisperingChasmModal ? window.openWhisperingChasmModal() : null)
@@ -1978,15 +1999,14 @@
               badge: 'STATION 12 // AL-QIBLA BEARING LOCKED',
               status: 'TOWER II LIES 14° NNE ✓',
               statusClass: 'status-done-badge',
+              phase: 'done',
               title: 'The Desert Lexicon & Al-Qibla',
               thumb: './assets/thumbnails/desert_lexicon_preview.webp',
-              lore: 'By moonlight at Camp VII, under the torch of the raiders\' rearguard, Silvia read the ten words of the steles from the page “The Desert Lexicon & Al-Qibla” while Hermes brushed them clean. The circled letters gave the PHOENIX Sigil, and the Al-Qibla sun compass locked at 194° SSW, the way the raiders rode, its tail at 14° NNE toward Tower II. Its chime woke the camp: Hermes escaped through the walls of the old camp by the letters of the sigil, and on the cold hearth he read the raiders\' name, the BC Ashes.',
+              lore: 'By moonlight at Camp VII, Silvia decoded the carved steles and locked the Al-Qibla compass toward Tower II, uncovering the raiders’ name: the BC Ashes.',
+              rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '🦅', label: 'The Desert Sigil: PHOENIX', desc: 'Master key of 7 circled letters' },
-                { icon: '🧭', label: 'Al-Qibla: 194° SSW · 14° NNE', desc: 'The raiders\' heading, and its reverse to Tower II' },
-                { icon: '📐', label: 'Stargazer Equation: [R] × 2 = [F]', desc: 'Cipher Ledger: work out F and T' },
-                { icon: '🔣', label: 'A new glyph: Z', desc: 'The Line of the Dial, in your Cipher Ledger' },
-                { icon: '🔥', label: 'Their name: the BC Ashes', desc: 'Scratched on the hearth, under the sign of the phoenix' }
+                { icon: '🦅', label: 'Sigil: PHOENIX', desc: 'Key from the nomad steles' },
+                { icon: '🧭', label: 'Al-Qibla · 14° NNE', desc: 'Bearing to Tower II & glyph Z' }
               ],
               cinematic: 'night_of_steles',
               btnText: 'Return to the steles of Camp VII ➔',
@@ -1994,11 +2014,8 @@
             };
           }
 
-          // The road from the south shore: three hours through the dunes, then Hermes calls from the ruins at dusk.
-          // (A save that never heard him on the North Edge of the salt goes straight to the steles.)
           let ruinsWire = {};
           try { ruinsWire = JSON.parse(localStorage.getItem('order_chasm_wire') || '{}') || {}; } catch (e) { ruinsWire = {}; }
-          // Before Hermes has even stepped onto the salt, the ruins are not on his road yet: nothing of them is told
           if (ruinsWire.reply2 === undefined && localStorage.getItem('order_salt_playa_completed') !== 'true') {
             return veiledStation({
               station: 12, march: 'lexicon', thumb: './assets/thumbnails/desert_lexicon_preview.webp', etaLabel: 'HERMES REACHES THE RUINS IN',
@@ -2010,9 +2027,9 @@
             if (!marchOver('lexicon')) {
               return veiledStation({
                 station: 12, march: 'lexicon', cinematic: 'road_of_salt', thumb: './assets/thumbnails/desert_lexicon_preview.webp', etaLabel: 'HERMES REACHES THE RUINS IN',
-                walking: 'Hermes has left the marker on the south shore of the salt and is walking south through the dunes, keeping to the hollows, toward the ruins of an old nomad camp. The riders from the rim went the same way. Weigh your Cipher Ledger with the Surveyor\'s Balance while he walks.',
+                walking: 'Hermes is walking south through the dunes toward an ancient nomad ruin while darkness falls.',
                 waiting: localStorage.getItem('order_salt_playa_completed') === 'true'
-                  ? 'Hermes is resting on the south shore of the salt, in the shadow of the Order\'s marker. Answer him on the Field Wire before he walks on.'
+                  ? 'Hermes rests on the south shore of the salt. Answer him on the Field Wire before he walks on.'
                   : 'The road beyond the Salt Playa is still unknown. Guide Hermes across the salt first.'
               });
             }
@@ -2021,13 +2038,11 @@
                 badge: 'STATION 12 // DESERT PATH',
                 status: 'THE NOMAD RUINS AT DUSK · HERMES IS CALLING 📻',
                 statusClass: 'status-live-badge',
+                phase: 'open',
                 title: 'The Desert Lexicon & Al-Qibla',
                 thumb: './assets/thumbnails/desert_lexicon_preview.webp',
-                lore: 'Hermes has reached the ruins of Camp VII, an old nomad camp in the dunes south of the salt, at sunset. He is calling you in a whisper: he is not alone there. Open the Field Wire and answer him.',
-                rewards: [
-                  { icon: '📻', label: 'Hermes is calling', desc: 'From behind a broken wall' },
-                  { icon: '🔒', label: 'What the Ruins Keep', desc: 'Revealed when you answer him' }
-                ],
+                lore: 'Hermes has reached the ruins of Camp VII at sunset and whispers across the Field Wire that riders are nearby.',
+                rewards: [],
                 btnText: '📻 HERMES IS CALLING · OPEN THE FIELD WIRE ➔',
                 action: () => { if (typeof window.activateHubView === 'function') window.activateHubView('view-field-wire'); }
               };
@@ -2038,15 +2053,12 @@
             badge: 'STATION 12 // DESERT PATH',
             status: 'NOMAD RUINS AT MOONRISE ✦',
             statusClass: 'status-live-badge',
+            phase: 'open',
             title: 'The Desert Lexicon & Al-Qibla',
             thumb: './assets/thumbnails/desert_lexicon_preview.webp',
-            lore: 'In the ruins of Camp VII, in the dunes south of the Salt Playa (South-East Quadrant, on the map page “Grand Desert Map · South-East”), Hermes hid behind a broken wall while a band of riders watered their camels at dusk. The band rode off south with its wagon, but two men stayed behind to watch the trail: one asleep by the fire, one walking a round with a torch past three sandstone stelae. In the moonlight they hold ten nomad words crossing like a net, and a bronze sun compass, Al-Qibla, whose needle will not move. Open the page “The Desert Lexicon & Al-Qibla” in your journal, solve the crossword and set the sun compass. Hermes has three hearts tonight: three mistakes and the night is lost.',
-            rewards: [
-              { icon: '📜', label: 'Journal page “The Desert Lexicon & Al-Qibla”', desc: '10 words of the nomad pilgrims' },
-              { icon: '🦅', label: 'The Desert Sigil', desc: '7 circled letters' },
-              { icon: '🧭', label: 'Al-Qibla Sun Compass', desc: 'Straight heading to Tower II' }
-            ],
-            btnText: '✦ TRANSCRIBE THE STELAE & SET THE COMPASS ➔',
+            lore: 'Among the moonlit ruins of Camp VII stand weathered sandstone stelae and an immovable bronze sun compass. Step quietly into the camp.',
+            rewards: [],
+            btnText: '✦ ENTER THE NOMAD RUINS ➔',
             action: () => (window.openDesertLexiconModal ? window.openDesertLexiconModal() : null)
           };
         },
@@ -2056,16 +2068,16 @@
           if (isClepsydraDone) {
             return {
               badge: 'STATION 13 // EXPEDITION COMPLETE',
-              status: 'MIRAGE DISPELLED · REAL SPRING FOUND ✓',
+              status: 'MIRAGE DISPELLED · SPRING FOUND ✓',
               statusClass: 'status-done-badge',
+              phase: 'done',
               title: 'The Oasis Clepsydra (4 Wells)',
               thumb: './assets/thumbnails/oasis_clepsydra_preview.webp',
-              lore: 'The four seekers have been matched with their arrival hours and relics on the page “The Oasis Clepsydra” (Key XXX, 30 Hours). The four wells were a fever mirage, but the logic kept Hermes lucid: he found a real spring beneath a carved falcon and filled the four water skins.',
+              lore: 'Silvia broke the desert fever mirage, kept Hermes lucid through the four wells, and uncovered a living spring beneath a carved falcon.',
+              rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '⏳', label: 'The Mirage of the 4 Wells', desc: 'Falcon, Jackal, Scarab, Serpent' },
-                { icon: '💧', label: 'The Four Water Skins', desc: 'Full, in the satchel' },
-                { icon: '🦅', label: 'The Falcon Weight', desc: 'Brass, from the cache' },
-                { icon: '📐', label: 'Ledger: [P] − [A] = 14 and [Q] + [Z] = 19', desc: 'Two checks, scratched beside the falcon' }
+                { icon: '🦅', label: 'The Falcon Weight', desc: 'Brass weight & full water skins' },
+                { icon: '📐', label: 'Ledger: [P]−[A]=14 · [Q]+[Z]=19', desc: 'Engraved beside the spring' }
               ],
               btnText: 'Review the Balanced Clepsydra ➔',
               action: () => (window.openOasisClepsydraModal ? window.openOasisClepsydraModal() : null)
@@ -2076,15 +2088,13 @@
             return {
               badge: 'STATION 13 // DESERT PATH',
               status: 'HERMES IS RESTING AT CAMP VII ⛺',
-              statusClass: 'status-live-badge',
+              statusClass: 'status-veiled-badge',
+              phase: 'locked',
               title: 'Station 13 · [ Sealed ]',
               thumb: './assets/thumbnails/oasis_clepsydra_preview.webp',
               veiled: true,
-              lore: 'Hermes has read the steles of Camp VII and learned the name of the raiders. He is resting by the cold hearth, the needle of Al-Qibla pointing the way they rode. The next stretch of the road, across the Great Erg, is not open yet. He will call you on the Field Wire the moment it is.',
-              rewards: [
-                { icon: '⛺', label: 'Camp VII', desc: 'Hermes rests by the cold hearth' },
-                { icon: '🔒', label: 'What the Next Stretch Keeps', desc: 'Revealed when the road opens' }
-              ],
+              lore: 'Hermes is resting at Camp VII before crossing the Great Erg. The next stretch opens once he sets out.',
+              rewards: [],
               btnText: '⛺ HERMES IS RESTING AT CAMP VII',
               btnDisabled: true
             };
@@ -2102,17 +2112,14 @@
           if (act1) {
             return {
               badge: 'STATION 13 // DESERT PATH',
-              status: 'FOUR VISIONS HELD · THE KEY IS NEXT',
+              status: 'AT THE CLEPSYDRA ✦',
               statusClass: 'status-live-badge',
+              phase: 'open',
               title: 'The Oasis Clepsydra',
               thumb: thumb13,
-              lore: 'Four Registry lines hold at the four wells. The bowls are still dry. The plate wants the sum of the hours, and that lock is not cut yet.',
-              rewards: [
-                { icon: '📖', label: 'Journal page “The Oasis Clepsydra”', desc: 'Five testimonies, still the judge' },
-                { icon: '☀️', label: 'Four weights, set', desc: 'One Registry line at each well' },
-                { icon: '🔒', label: 'The Clepsydra Key', desc: 'Not cut yet' }
-              ],
-              btnText: 'Engrave the clepsydra key ➔',
+              lore: 'The four wells have answered across the stone ring, and the dry brass vessel awaits its final measure.',
+              rewards: [],
+              btnText: '✦ RETURN TO THE CLEPSYDRA ➔',
               action: openVisions
             };
           }
@@ -2120,29 +2127,31 @@
             return {
               badge: 'STATION 13 // DESERT PATH',
               status: 'FIRST LIGHT AT CAMP VII ✦',
-              statusClass: 'status-live-badge',
+              statusClass: 'status-veiled-badge',
+              phase: 'locked',
+              veiled: localStorage.getItem('order_desert_lexicon_completed') !== 'true',
               title: 'The Oasis Clepsydra',
               thumb: thumb13,
-              lore: 'The night at the steles is over. At first light Hermes walks the tail of the needle toward Camp VIII, and he will call you from there at noon. Open the Field Wire.',
-              rewards: [
-                { icon: '📖', label: 'Journal page “The Oasis Clepsydra”', desc: 'Read it while he walks' }
-              ],
-              btnText: 'Open the Field Wire ➔',
-              action: openWire
+              lore: localStorage.getItem('order_desert_lexicon_completed') === 'true'
+                ? 'At dawn Hermes leaves Camp VII along the compass bearing toward the oasis. Open the Field Wire.'
+                : 'Deep across the Great Erg lies a quiet desert oasis. Complete Station 12 first.',
+              rewards: [],
+              btnText: localStorage.getItem('order_desert_lexicon_completed') === 'true' ? 'Open the Field Wire ➔' : '🔒 Complete Station 12 first',
+              btnDisabled: localStorage.getItem('order_desert_lexicon_completed') !== 'true',
+              action: localStorage.getItem('order_desert_lexicon_completed') === 'true' ? openWire : () => null
             };
           }
           if (!tester && !arrived) {
             return {
               badge: 'STATION 13 // DESERT PATH',
-              status: 'CROSSING THE GREAT ERG ✦',
-              statusClass: 'status-live-badge',
+              status: 'CROSSING THE GREAT ERG ⏳',
+              statusClass: 'status-veiled-badge',
+              phase: 'locked',
               title: 'Station 13 · [ Sealed ]',
               thumb: thumb13,
               veiled: true,
-              lore: 'Hermes is walking north-northeast across the Great Erg, toward Camp VIII. He arrives in ' + (eta || 'a few hours') + '. What he finds there stays sealed until noon.',
-              rewards: [
-                { icon: '⏱️', label: 'On the way', desc: eta ? ('Arrives in ' + eta) : 'Walking' }
-              ],
+              lore: 'Hermes is crossing the Great Erg beneath the rising sun. Arrival in ' + (eta || 'a few hours') + '.',
+              rewards: [],
               btnText: 'HERMES IS CROSSING THE ERG',
               btnDisabled: true
             };
@@ -2152,12 +2161,11 @@
               badge: 'STATION 13 // DESERT PATH',
               status: 'NOON AT CAMP VIII · HERMES IS CALLING',
               statusClass: 'status-live-badge',
+              phase: 'open',
               title: 'The Oasis Clepsydra',
               thumb: thumb13,
-              lore: 'Hermes has reached a ring of stone at Camp VIII, and he does not trust what the heat is showing him. Answer him on the Field Wire before you stand at the wells. Keep the page “The Oasis Clepsydra” open.',
-              rewards: [
-                { icon: '📻', label: 'The Field Wire', desc: 'He is calling from the shade' }
-              ],
+              lore: 'At high noon Hermes has reached a ring of ancient wells at Camp VIII and calls on the Field Wire through the shimmering heat.',
+              rewards: [],
               btnText: 'Answer Hermes on the Field Wire ➔',
               action: openWire
             };
@@ -2166,14 +2174,11 @@
             badge: 'STATION 13 // DESERT PATH',
             status: 'THE HEAT IS SPEAKING ✦',
             statusClass: 'status-live-badge',
+            phase: 'open',
             title: 'The Oasis Clepsydra',
             thumb: thumb13,
-            lore: 'Four wells stand in a ring of stone at Camp VIII: Jackal, Scarab, Falcon and Serpent — the WELLS of the page “The Oasis Clepsydra”. Hermes walks that ring at noon; the heat lies. Transmit each line of The Oasis Registry — seeker, relic and hour in the page’s own words. A true line walks him to the next well. Four true lines break the mirage. Hermes has three hearts of lucidity.',
-            rewards: [
-              { icon: '📖', label: 'Journal page “The Oasis Clepsydra”', desc: 'The Oasis Registry' },
-              { icon: '☀️', label: 'One line a well', desc: 'Seeker, relic and hour, as the page wrote them' },
-              { icon: '♥', label: 'Three hearts', desc: 'Then the fever wins' }
-            ],
+            lore: 'Beside an ancient sandstone water clock at Camp VIII, four stone wells shimmer in the midday glare. Step into the ring and keep Hermes clear of the mirage.',
+            rewards: [],
             btnText: '✦ STAND AT THE FOUR WELLS ➔',
             action: openVisions
           };
@@ -2186,44 +2191,46 @@
           if (gatesDone) {
             return {
               badge: 'TOWER II // THE THRESHOLD',
-              status: 'THE FIVE SEALS DEMANDED 🏛️',
-              statusClass: 'status-live-badge',
+              status: 'THE FIVE SEALS DEMANDED ✓',
+              statusClass: 'status-done-badge',
+              phase: 'done',
               title: 'At the Gates of Tower II',
               thumb,
-              lore: 'Standing on the sandstone steps of Tower II, Hermes presented the carved stone seal of Cairn I to the Sanctuary Servant. The elder placed the first seal into the arch and pointed north-north-east across the Great Erg: four seals still sleep in stone. Complete the great meridian survey or the gates remain closed forever.',
+              lore: 'Hermes set the first stone seal into the sandstone arch before the Sanctuary Servant, beginning the survey across the four remaining cairns.',
+              rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '🏛️', label: 'Threshold of Tower II', desc: 'The Bronze Gates await the five seals' },
-                { icon: '🪨', label: 'Seal of Cairn I Fitted', desc: 'First socket in the arch is illuminated' },
-                { icon: '🧭', label: 'Course 14° NNE Decreed', desc: 'Heading toward the Sun Monolith' }
+                { icon: '🪨', label: 'Seal of Cairn I Fitted', desc: 'First socket lit in the arch' },
+                { icon: '🧭', label: 'Bearing 14° NNE', desc: 'Survey opened across the Erg' }
               ],
-              btnText: '✦ Revisit the Gates of Tower II ➔',
+              btnText: 'Revisit the Gates of Tower II ➔',
               action: open
             };
           }
           const clepDone = localStorage.getItem('order_oasis_clepsydra_completed') === 'true';
-          if (clepDone && !(window.isAdminTester && window.isAdminTester())) {
+          const tester = typeof window.isAdminTester === 'function' && window.isAdminTester();
+          if (clepDone && !tester) {
             if (window.ensureGatesMarch) window.ensureGatesMarch();
             if (!marchOver('gates')) {
               return veiledStation({ station: '13B', march: 'gates', thumb, place: 'The Gates of Tower II',
-                walking: 'Hermes left Camp VIII with the four skins full and is walking north-north-east, off the camel tracks, toward the red cliff of Tower II. He will stand on the steps at last light.' });
+                walking: 'Hermes left Camp VIII with full skins and walks north-north-east toward the red cliff of Tower II.' });
             }
           }
+          const isOpen = clepDone || tester;
           return {
             badge: 'TOWER II // AT THE GATES',
-            status: clepDone ? 'HERMES AT THE GATES ✦' : 'SANCTUARY VEILED ✦',
-            statusClass: 'status-live-badge',
+            status: isOpen ? 'HERMES AT THE GATES ✦' : 'LOCKED · AFTER STATION 13',
+            statusClass: isOpen ? 'status-live-badge' : 'status-veiled-badge',
+            phase: isOpen ? 'open' : 'locked',
+            veiled: !isOpen,
             title: 'At the Gates of Tower II',
             thumb,
-            lore: clepDone
-              ? 'Hermes has reached the monumental ramparts of Tower II at last light. An old man in a cowl, leaning on an iron staff crowned with a star-sight, is waiting under the portico. Stand with Hermes on the steps.'
-              : 'The colossal ramparts of Tower II rise at the western margin of the salt playa. Cross the sands of Camp VIII first.',
-            rewards: [
-              { icon: '🏛️', label: 'The Sandstone Sanctuary', desc: 'Tower II of the three ancient towers' },
-              { icon: '📜', label: 'The Demand of the Five Seals', desc: 'The page “At the Gates of Tower II” in your journal' }
-            ],
-            btnText: clepDone ? '✦ STAND AT THE GATES OF TOWER II ➔' : 'The gates are sealed',
-            btnDisabled: !clepDone,
-            action: clepDone ? open : null
+            lore: isOpen
+              ? 'At last light Hermes stands before the monumental bronze gates carved into the sandstone cliff, where a robed watcher waits beside the portico.'
+              : 'The monumental cliff gates of the Sandstone Sanctuary rise far to the north-north-east beyond Station 13.',
+            rewards: [],
+            btnText: isOpen ? '✦ STAND AT THE GATES ➔' : '🔒 Complete Station 13 first',
+            btnDisabled: !isOpen,
+            action: isOpen ? open : () => null
           };
         },
         // Station 14 · The Sun Monolith & Cairn II (node id 23: 15–17 are aliases)
@@ -2235,13 +2242,14 @@
               badge: 'STATION 14 // CAIRN II AWAKE',
               status: 'SEAL OF CAIRN II SECURED ✓',
               statusClass: 'status-done-badge',
+              phase: 'done',
               title: 'The Sun Monolith & Cairn II',
               thumb,
-              lore: 'Silvia spoke the sigil from the page “The Sun Monolith & Cairn II” and walked the sun across the sky until the Monolith\'s shadow touched the four marks of the founders. The niche of Cairn II opened: its seal was waiting inside, though iron bars had scarred the rim.',
+              lore: 'Silvia turned the sundial shadow across the founders’ marks until Cairn II opened, revealing its sandstone seal and cipher clue.',
+              rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '🪨', label: 'The Seal of Cairn II', desc: 'Second seal of the five' },
-                { icon: '📐', label: 'Ledger: [D] + [F] = 24 · [C] − [T] = 8', desc: 'Carved inside the lid of the niche' },
-                { icon: '📜', label: 'The Founders\' Inscription', desc: 'Four lines under Cairn II' }
+                { icon: '🪨', label: 'The Seal of Cairn II', desc: 'Second of the five seals' },
+                { icon: '📐', label: 'Ledger: [D]+[F]=24 · [C]−[T]=8', desc: 'Carved inside the niche lid' }
               ],
               btnText: 'Review the Sun Monolith ➔',
               action: open
@@ -2249,29 +2257,27 @@
           }
           if (!marchOver('monolith')) {
             return veiledStation({ station: 14, march: 'monolith', thumb, place: 'The Sun Monolith',
-              walking: 'Hermes is on the road.' });
+              walking: 'Hermes is crossing the Great Erg toward the high north-eastern ridge.' });
           }
           const eta = typeof window.getMonolithMarchEta === 'function' ? window.getMonolithMarchEta() : '';
           const arrived = (typeof window.isMonolithMarchOver === 'function' && window.isMonolithMarchOver()) || (typeof window.isAdminTester === 'function' && window.isAdminTester());
           return {
             badge: 'STATION 14 // DESERT PATH',
-            status: arrived ? 'THE RIDGE OF THE SUN REACHED ✦' : (eta ? 'HERMES CROSSING THE GREAT ERG ✦' : 'NORTH-NORTH-EAST OF TOWER II ✦'),
-            statusClass: 'status-live-badge',
+            status: arrived ? 'THE RIDGE OF THE SUN REACHED ✦' : (eta ? 'CROSSING THE GREAT ERG ⏳' : 'NORTH-NORTH-EAST OF TOWER II ✦'),
+            statusClass: arrived ? 'status-live-badge' : 'status-veiled-badge',
+            phase: arrived ? 'open' : 'locked',
+            veiled: !arrived,
             title: 'The Sun Monolith & Cairn II',
             thumb,
             lore: arrived
-              ? 'On the high north-eastern ridge stands the Sun Monolith, and Cairn II sits at its feet like a sundial waiting for its hour. Solve the page “The Sun Monolith & Cairn II” in your journal, speak its sigil and wake the Monolith.'
+              ? 'High on the north-eastern ridge stands a slender sandstone obelisk casting its long shadow across an inlaid desert sundial. Approach the monolith.'
               : (eta
-                ? 'Hermes is walking north-north-east across the Great Erg, from the gates of Tower II to the Sun Monolith. Arrival in ' + eta + '. Keep the page “The Sun Monolith & Cairn II” close.'
-                : 'The road north-north-east from the gates of Tower II leads to the Sun Monolith. Hermes will set out once you answer him on the wire.'),
-            rewards: [
-              { icon: '📖', label: 'Journal page “The Sun Monolith & Cairn II”', desc: 'The seven noons of the Monolith' },
-              { icon: '☀️', label: 'The Walking Sun', desc: 'A second trial, only on the Ridge' },
-              { icon: '🪨', label: 'The Seal of Cairn II', desc: 'Second seal of the five' }
-            ],
-            btnText: arrived ? '✦ WAKE THE SUN MONOLITH ➔' : 'Hermes is on his way',
+                ? 'Hermes is crossing the Great Erg from the gates of Tower II toward the Sun Monolith. Arrival in ' + eta + '.'
+                : 'The road north-north-east from the gates of Tower II leads toward the Sun Monolith once Hermes sets out on the wire.'),
+            rewards: [],
+            btnText: arrived ? '✦ WAKE THE SUN MONOLITH ➔' : '🔒 Hermes is on his way',
             btnDisabled: !arrived,
-            action: open
+            action: arrived ? open : () => null
           };
         },
         // Station 15 · The Sandstone Labyrinth & Cairn III (node id 24)
@@ -2283,13 +2289,14 @@
               badge: 'STATION 15 // CAIRN III OPEN',
               status: 'SEAL OF CAIRN III SECURED ✓',
               statusClass: 'status-done-badge',
+              phase: 'done',
               title: 'The Sandstone Labyrinth & Cairn III',
               thumb,
-              lore: 'Silvia read the eight arches of the true road on the page “The Sandstone Labyrinth & Cairn III” and the copper plate of Cairn III turned. Then she guided Hermes through the dark, between the torches of the BC Ashes, and out through the Western Cleft.',
+              lore: 'Silvia turned the copper plate of Cairn III and guided Hermes safely through the shadowed arches past the BC Ashes.',
+              rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '🪨', label: 'The Seal of Cairn III', desc: 'Third seal of the five' },
-                { icon: '📐', label: 'Ledger: [W] + [A] = 26 · [N] − [E] = 9', desc: 'Carved under the copper plate' },
-                { icon: '✶', label: 'A Star of Gold Leaf', desc: 'Painted on a wall of the labyrinth' }
+                { icon: '🪨', label: 'The Seal of Cairn III', desc: 'Third of the five seals' },
+                { icon: '📐', label: 'Ledger: [W]+[A]=26 · [N]−[E]=9', desc: 'Carved under the copper plate' }
               ],
               btnText: 'Review the Sandstone Labyrinth ➔',
               action: open
@@ -2297,33 +2304,27 @@
           }
           if (!marchOver('labyrinth')) {
             return veiledStation({ station: 15, march: 'labyrinth', thumb,
-              walking: 'Hermes is walking down from the ridge on the stone shelves, away from the raiders\' ruts. Where he is going stays sealed until he gets there.' });
+              walking: 'Hermes is walking south along the stone shelves away from the riders’ trail.' });
           }
           const eta = typeof window.getLabyrinthMarchEta === 'function' ? window.getLabyrinthMarchEta() : '';
           const arrived = (typeof window.isLabyrinthMarchOver === 'function' && window.isLabyrinthMarchOver()) || (typeof window.isAdminTester === 'function' && window.isAdminTester());
-          // The bearing is Hermes's to explain at first light (wire step 13): before that, no direction
-          const heardAtDawn = (parseInt(localStorage.getItem('order_field_wire_step') || '0', 10) || 0) >= 13;
           return {
             badge: 'STATION 15 // DESERT PATH',
-            status: arrived ? 'CAIRN III REACHED ✦' : (eta ? 'HERMES WALKING DOWN FROM THE MONOLITH ✦' : (heardAtDawn ? 'SOUTH-SOUTH-EAST OF THE SUN MONOLITH ✦' : 'BEYOND THE ARCHES OF THE WEST WIND ✦')),
-            statusClass: 'status-live-badge',
+            status: arrived ? 'CAIRN III REACHED ✦' : (eta ? 'HERMES ON THE ROAD ⏳' : 'BEYOND THE ARCHES ✦'),
+            statusClass: arrived ? 'status-live-badge' : 'status-veiled-badge',
+            phase: arrived ? 'open' : 'locked',
+            veiled: !arrived,
             title: 'The Sandstone Labyrinth & Cairn III',
             thumb,
             lore: arrived
-              ? 'Below the Arches of the West Wind, a maze of pillars and fissures hides Cairn III and its copper plate. Solve the page “The Sandstone Labyrinth & Cairn III” in your journal, speak the sigil, and get Hermes out alive: the BC Ashes are inside.'
+              ? 'Carved beneath the canyon wind arches lies a deep sandstone maze where the raiders’ torches flicker through the corridors. Step inside carefully.'
               : (eta
-                ? 'Hermes is walking down from the Sun Monolith to the Sandstone Labyrinth, on the bearing of 168°. Arrival in ' + eta + '. Keep the page “The Sandstone Labyrinth & Cairn III” close.'
-                : (heardAtDawn
-                  ? 'The Sandstone Labyrinth lies south-south-east of the Sun Monolith, under the Arches of the West Wind. Hermes will set out once you answer him on the wire.'
-                  : 'Somewhere beyond the Arches of the West Wind lies the Sandstone Labyrinth. Hermes is resting under the Sun Monolith and will wire you at first light.')),
-            rewards: [
-              { icon: '📖', label: 'Journal page “The Sandstone Labyrinth & Cairn III”', desc: 'The eight arches of the true road' },
-              { icon: '🔥', label: 'Escape from the BC Ashes', desc: 'A second trial, only in the labyrinth' },
-              { icon: '🪨', label: 'The Seal of Cairn III', desc: 'Third seal of the five' }
-            ],
-            btnText: arrived ? '✦ ENTER THE LABYRINTH ➔' : 'Hermes is on his way',
+                ? 'Hermes is walking down from the ridge toward the Sandstone Labyrinth. Arrival in ' + eta + '.'
+                : 'Hermes rests beneath the Sun Monolith and will signal on the Field Wire at first light.'),
+            rewards: [],
+            btnText: arrived ? '✦ ENTER THE LABYRINTH ➔' : '🔒 Hermes is on his way',
             btnDisabled: !arrived,
-            action: open
+            action: arrived ? open : () => null
           };
         },
         // Station 16 · Cairn IV, Sentry of the Canyon (node id 25)
@@ -2335,13 +2336,14 @@
               badge: 'STATION 16 // THE PILLARS SANG',
               status: 'SEAL OF CAIRN IV SECURED ✓',
               statusClass: 'status-done-badge',
+              phase: 'done',
               title: 'Cairn IV · Sentry of the Canyon',
               thumb,
-              lore: 'Silvia spoke the sigil of the seven echoes and then sang the canyon\'s three verses back to it: SUN, ECHO, STONE. The founders\' chamber opened. In the throat of the Left pillar, Hermes found a pebble that the river never put there.',
+              lore: 'Silvia answered the singing canyon pillars at the Sentinel Mesa, opening the founders’ chamber to claim the fourth seal and Tuning Pebble.',
+              rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '🪨', label: 'The Seal of Cairn IV', desc: 'Fourth seal of the five' },
-                { icon: '📐', label: 'Ledger: [U] + [Z] = 9 · [S] + [U] = 17', desc: 'Engraved on the bronze reed' },
-                { icon: '✶', label: 'The Tuning Pebble', desc: 'In Hermes\'s satchel' }
+                { icon: '🪨', label: 'The Seal of Cairn IV', desc: 'Fourth seal & Tuning Pebble' },
+                { icon: '📐', label: 'Ledger: [U]+[Z]=9 · [S]+[U]=17', desc: 'Engraved on the bronze reed' }
               ],
               btnText: 'Review the Song of the Pillars ➔',
               action: open
@@ -2349,29 +2351,27 @@
           }
           if (!marchOver('cairnFour')) {
             return veiledStation({ station: 16, march: 'cairnFour', thumb, place: 'Cairn IV · Sentry of the Canyon',
-              walking: 'Hermes walks the hardpan by night and sleeps in the rocks by day.' });
+              walking: 'Hermes walks the desert hardpan by night beneath the mesas.' });
           }
           const eta = typeof window.getCairnFourMarchEta === 'function' ? window.getCairnFourMarchEta() : '';
           const arrived = (typeof window.isCairnFourMarchOver === 'function' && window.isCairnFourMarchOver()) || (typeof window.isAdminTester === 'function' && window.isAdminTester());
           return {
             badge: 'STATION 16 // DESERT PATH',
-            status: arrived ? 'CAIRN IV REACHED ✦' : (eta ? 'HERMES CROSSING THE HARDPAN ✦' : 'THE SOUTHERN MOUTH OF THE GORGE ✦'),
-            statusClass: 'status-live-badge',
+            status: arrived ? 'CAIRN IV REACHED ✦' : (eta ? 'CROSSING THE HARDPAN ⏳' : 'THE SOUTHERN MOUTH OF THE GORGE ✦'),
+            statusClass: arrived ? 'status-live-badge' : 'status-veiled-badge',
+            phase: arrived ? 'open' : 'locked',
+            veiled: !arrived,
             title: 'Cairn IV · Sentry of the Canyon',
             thumb,
             lore: arrived
-              ? 'Two hollow pillars guard the southern mouth of the gorge, under the Sentinel Mesa, and the wind sings inside them. ' + (typeof window.needsBridgeSpyglass === 'function' && window.needsBridgeSpyglass() ? 'First, look back at dawn on the Natural Bridge through Hermes\'s spyglass. Then solve' : 'Solve') + ' the page “Cairn IV: Sentry of the Canyon” in your journal, speak the sigil, and learn the song of the pillars.'
+              ? 'At the southern mouth of the gorge beneath Sentinel Mesa, wind echoes through two tall canyon pillars beside a stone watch-cairn. Approach the sentry.'
               : (eta
-                ? 'Hermes is crossing the hardpan by night and the Natural Bridge of the Sentinel Mesa, toward the singing pillars. Arrival in ' + eta + '. Keep the page “Cairn IV: Sentry of the Canyon” close.'
-                : 'Far to the south-west, where the canyon narrows under the Sentinel Mesa, Cairn IV has stood since the founders\' time. Hermes will set out once you answer him on the wire.'),
-            rewards: [
-              { icon: '📖', label: 'Journal page “Cairn IV: Sentry of the Canyon”', desc: 'The seven echoes of the survey log' },
-              { icon: '🎶', label: 'The Song of the Pillars', desc: 'A second trial, by ear' },
-              { icon: '🪨', label: 'The Seal of Cairn IV', desc: 'Fourth seal of the five' }
-            ],
-            btnText: arrived ? '✦ WAKE THE SENTRY ➔' : 'Hermes is on his way',
+                ? 'Hermes is crossing the hardpan toward the Sentinel Mesa. Arrival in ' + eta + '.'
+                : 'Far to the south-west stands Cairn IV beneath Sentinel Mesa. Hermes awaits your word on the wire.'),
+            rewards: [],
+            btnText: arrived ? '✦ WAKE THE SENTRY ➔' : '🔒 Hermes is on his way',
             btnDisabled: !arrived,
-            action: open
+            action: arrived ? open : () => null
           };
         },
         // Station 17 · The Arch of the Solstice & Cairn V (node id 26)
@@ -2383,13 +2383,14 @@
               badge: 'STATION 17 // THE LAST SEAL',
               status: 'SEAL OF CAIRN V SECURED ✓',
               statusClass: 'status-done-badge',
+              phase: 'done',
               title: 'The Arch of the Solstice & Cairn V',
               thumb,
-              lore: 'Silvia turned the founders\' mirrors for a November dawn and the brass ring of the Solar Altar closed its four locks. That night a light on Tower II answered Hermes\'s mirror, spelled two lines in the old light-code of the Order, and went out. At dawn, smoke rose over the Sanctuary.',
+              lore: 'Silvia aligned the mirrors of the Solar Altar and exchanged a distant night signal with Tower II just before smoke rose over the Sanctuary.',
+              rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '🪨', label: 'The Seal of Cairn V', desc: 'The fifth and last seal' },
-                { icon: '📐', label: 'Ledger: [Y] − [O] = 2 · [L] + [G] = 23', desc: 'Spelled in light from Tower II' },
-                { icon: '🪞', label: 'The Signal Mirror', desc: 'In Hermes\'s satchel' }
+                { icon: '🪨', label: 'The Seal of Cairn V', desc: 'Fifth seal & Signal Mirror' },
+                { icon: '📐', label: 'Ledger: [Y]−[O]=2 · [L]+[G]=23', desc: 'Spelled in light from Tower II' }
               ],
               btnText: 'Review the Arch of the Solstice ➔',
               action: open
@@ -2397,29 +2398,27 @@
           }
           if (!marchOver('solstice')) {
             return veiledStation({ station: 17, march: 'solstice', thumb,
-              walking: 'Hermes is walking east without sleep, back over the Natural Bridge. Where he is going stays sealed until he gets there.' });
+              walking: 'Hermes is walking east through the night dunes without rest.' });
           }
           const eta = typeof window.getSolsticeMarchEta === 'function' ? window.getSolsticeMarchEta() : '';
           const arrived = (typeof window.isSolsticeMarchOver === 'function' && window.isSolsticeMarchOver()) || (typeof window.isAdminTester === 'function' && window.isAdminTester());
           return {
             badge: 'STATION 17 // DESERT PATH',
-            status: arrived ? 'THE ARCH REACHED ✦' : (eta ? 'HERMES WALKING EAST WITHOUT SLEEP ✦' : 'BY THE SANCTUARY, UNDER THE ARCH ✦'),
-            statusClass: 'status-live-badge',
+            status: arrived ? 'THE ARCH REACHED ✦' : (eta ? 'WALKING EAST ⏳' : 'UNDER THE ARCH ✦'),
+            statusClass: arrived ? 'status-live-badge' : 'status-veiled-badge',
+            phase: arrived ? 'open' : 'locked',
+            veiled: !arrived,
             title: 'The Arch of the Solstice & Cairn V',
             thumb,
             lore: arrived
-              ? 'Behind the Arch of the Solstice lies the Courtyard of Rays, its bronze mirrors and the Solar Altar, with Cairn V watching from the dunes. Solve the page “Arch of the Solstice & The Solar Altar” in your journal, speak the sigil, and bring the light to the altar.'
+              ? 'Beyond a soaring red-sandstone canyon arch lies a quiet solar courtyard watched over by the fifth cairn. Step under the arch.'
               : (eta
-                ? 'Hermes is walking east without sleep, back over the Natural Bridge and across the dunes of Cairn V. Arrival in ' + eta + '. Keep the page “Arch of the Solstice & The Solar Altar” close.'
-                : 'Near the Sanctuary of Tower II stands the Arch of the Solstice, and behind it the last cairn. Hermes will set out once you answer him on the wire.'),
-            rewards: [
-              { icon: '📖', label: 'Journal page “Arch of the Solstice & The Solar Altar”', desc: 'The midsummer ray and its sun-stones' },
-              { icon: '☀', label: 'The Autumn Dawn', desc: 'A second trial, against the climbing sun' },
-              { icon: '🪞', label: 'The Night Signal', desc: 'A third trial, in light' }
-            ],
-            btnText: arrived ? '✦ ENTER THE COURTYARD ➔' : 'Hermes is on his way',
+                ? 'Hermes is walking east across the dunes toward Cairn V. Arrival in ' + eta + '.'
+                : 'Near the Sanctuary stands the Arch of the Solstice. Hermes awaits your word on the Field Wire.'),
+            rewards: [],
+            btnText: arrived ? '✦ ENTER THE COURTYARD ➔' : '🔒 Hermes is on his way',
             btnDisabled: !arrived,
-            action: open
+            action: arrived ? open : () => null
           };
         },
         // Station 18 · The Polybius Stele · Tower II in Flames (node id 13)
@@ -2430,13 +2429,14 @@
               badge: 'STATION 18 // THE SERVANT LIVES',
               status: 'THE WELL OPENED ✓',
               statusClass: 'status-done-badge',
+              phase: 'done',
               title: 'The Polybius Stele · Tower II',
               thumb: './assets/thumbnails/polybius_stele_preview.webp',
-              lore: 'Silvia read the proverb on the page “The Polybius Stele” and the stele turned. Under the floor the Servant answered in the founders\' grid, and she answered him back. Then she guided Hermes across the burning atrium, on the ash, to the hatch of the well.',
+              lore: 'Silvia answered the trapped Servant through the stele and guided Hermes safely across the burning atrium to open the inner hatch.',
+              rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '🗝️', label: "The Servant's Key", desc: 'The bronze key of the inner stair' },
-                { icon: '🧭', label: 'Bearing 348° NNW', desc: 'On the back of the stele, as on Cairn III' },
-                { icon: '🧮', label: '2 New Equations', desc: '[H] − [U] = 16 · [M] + [T] = 25' }
+                { icon: '🗝️', label: "The Servant's Key", desc: 'Bronze key & 348° NNW bearing' },
+                { icon: '🧮', label: 'Ledger: [H]−[U]=16 · [M]+[T]=25', desc: 'Two new sanctuary equations' }
               ],
               btnText: 'Revisit the Atrium ➔',
               action: open
@@ -2444,44 +2444,42 @@
           }
           if (!marchOver('stele')) {
             return veiledStation({ station: 18, march: 'stele', thumb: './assets/thumbnails/polybius_stele_preview.webp',
-              walking: 'Hermes is following a dry bed under the dunes toward a column of smoke, and will arrive after dark. Where he is going stays sealed until he gets there.' });
+              walking: 'Hermes follows a dry bed through the dunes toward rising smoke on the horizon.' });
           }
           const eta = typeof window.getSteleMarchEta === 'function' ? window.getSteleMarchEta() : '';
           const arrived = (typeof window.isSteleMarchOver === 'function' && window.isSteleMarchOver()) || (typeof window.isAdminTester === 'function' && window.isAdminTester());
           return {
             badge: 'STATION 18 // DESERT PATH',
-            status: arrived ? 'TOWER II IS BURNING ✦' : (eta ? 'HERMES WALKING TOWARD THE SMOKE ✦' : 'UNDER THE ARCH, WATCHING THE SMOKE ✦'),
-            statusClass: 'status-live-badge',
-            title: 'The Polybius Stele · Tower II in Flames',
+            status: arrived ? 'TOWER II IS BURNING ✦' : (eta ? 'WALKING TOWARD THE SMOKE ⏳' : 'WATCHING THE SMOKE ✦'),
+            statusClass: arrived ? 'status-live-badge' : 'status-veiled-badge',
+            phase: arrived ? 'open' : 'locked',
+            veiled: !arrived,
+            title: 'The Polybius Stele · Tower II',
             thumb: './assets/thumbnails/polybius_stele_preview.webp',
             lore: arrived
-              ? 'The raiders have set fire to the library of Tower II and the Servant is missing. In the smoke of the atrium the stele stands untouched. Solve the page “The Polybius Stele” in your journal and speak its proverb: someone under the floor is listening.'
+              ? 'Smoke fills the Sandstone Sanctuary while someone knocks faintly beneath the atrium floor. Step into the smoke beside the ancient stele.'
               : (eta
-                ? 'Hermes is following the dry bed under the dunes toward the smoke over the Sanctuary. Arrival in ' + eta + ', after dark. Keep the page “The Polybius Stele” close.'
-                : 'Smoke is rising over Tower II. Hermes will set out from the Arch once you answer him on the wire: six hours to the Sanctuary.'),
-            rewards: [
-              { icon: '📜', label: 'The Proverb of the Stele', desc: 'The page “The Polybius Stele” · six stanzas' },
-              { icon: '🪨', label: 'The Knocks in the Stone', desc: 'A second trial, in the grid of the stele' },
-              { icon: '🔥', label: 'The Burning Atrium', desc: 'A third trial, against the fire' }
-            ],
-            btnText: arrived ? '✦ ENTER THE ATRIUM ➔' : 'Hermes is on his way',
+                ? 'Hermes is following the dry wash toward the smoke over the Sanctuary. Arrival in ' + eta + '.'
+                : 'Smoke rises over Tower II. Answer Hermes on the Field Wire before he sets out.'),
+            rewards: [],
+            btnText: arrived ? '✦ ENTER THE ATRIUM ➔' : '🔒 Hermes is on his way',
             btnDisabled: !arrived,
-            action: open
+            action: arrived ? open : () => null
           };
         },
         // Stage Path · the nine rooms of Tower III (nodes 40–48). A built room replaces its card in STAGE_CARDS.
         ...(() => {
           const cards = {};
           const rooms = [
-            [40, 20, 'The Gate of a Thousand Masks', '19B', 'A thousand faces guard the theatre of the Order, and six of them lie.'],
-            [41, 21, 'The Camera Obscura', '20A', 'A dark room where the whole city appears upside down on the wall.'],
-            [42, 22, 'The Whispering Gallery', '20B', 'A gallery where a whisper at one end is heard at the other.'],
-            [43, 23, 'The Automaton Orchestra', '21B', 'A brass orchestra that plays only what its cylinder remembers.'],
-            [44, 24, 'The Fly Tower', '22A', 'High above the stage, ropes, pulleys and counterweights hold the scenery.'],
-            [45, 25, 'The Shadow Theatre', '23A', 'A silk screen, a row of lamps, and figures that live only as shadows.'],
-            [46, 26, 'The Hall of Mirrors', '24A', 'A maze where you see everyone, and nobody is where you see them.'],
-            [47, 27, 'The Kaleidoscope Lantern', '25A', 'The great lantern of the theatre, its glass waiting to be set.'],
-            [48, 28, 'The Stage of the Mirror Speaker', '26A', 'The last room: the stage where the mirror of Tower III hangs.']
+            [40, 20, 'The Gate of a Thousand Masks', '19B', 'A threshold of carved faces guards the entrance to Tower III.'],
+            [41, 21, 'The Camera Obscura', '20A', 'A darkened optical chamber high inside the theatre walls.'],
+            [42, 22, 'The Whispering Gallery', '20B', 'A curved stone rotunda where faint voices carry across the dark.'],
+            [43, 23, 'The Automaton Orchestra', '21B', 'A gilded alcove where three silent clockwork musicians wait.'],
+            [44, 24, 'The Fly Tower', '22A', 'The high timber rigging loft suspended above the opera stage.'],
+            [45, 25, 'The Shadow Theatre', '23A', 'An intimate candlelit playhouse built for light and silhouette.'],
+            [46, 26, 'The Hall of Mirrors', '24A', 'A silvered Venetian corridor where reflections stretch without end.'],
+            [47, 27, 'The Kaleidoscope Lantern', '25A', 'A high circular gallery crowned by a suspended prism lantern.'],
+            [48, 28, 'The Stage of the Mirror Speaker', '26A', 'The grand upper stage of Tower III, where the great mirror waits.']
           ];
           rooms.forEach(([node, station, room, sheet, teaser], i) => {
             cards[node] = () => {
@@ -2491,10 +2489,13 @@
               if (first) {
                 const testerNow = typeof window.isAdminTester === 'function' && window.isAdminTester();
                 return Object.assign({}, card, {
-                  status: 'AFTER STATION ' + first.station + ' ✦',
-                  statusClass: 'status-live-badge',
-                  lore: teaser + ' Its door stays shut until Station ' + first.station + ', ' + first.room + ', is won: the rooms of Tower III open one after the other.',
-                  btnText: testerNow ? '⏩ Tester: open it now' : '🔒 First: Station ' + first.station + ', ' + first.room,
+                  status: 'LOCKED · AFTER STATION ' + first.station,
+                  statusClass: 'status-veiled-badge',
+                  phase: 'locked',
+                  veiled: true,
+                  rewards: [],
+                  lore: teaser + ' Unlocks once Station ' + first.station + ', ' + first.room + ', is complete.',
+                  btnText: testerNow ? '⏩ Tester: open it now' : '🔒 Complete Station ' + first.station + ' first',
                   btnDisabled: !testerNow,
                   action: testerNow && card.action ? card.action : () => null
                 });
@@ -2507,9 +2508,13 @@
               if (face) {
                 const sealPage = window.EclipseSheetSeals && window.EclipseSheetSeals.page ? window.EclipseSheetSeals.page(node) : 'its page in your journal';
                 return Object.assign({}, card, {
-                  status: 'THE SEAL OF ' + sealPage.toUpperCase() + ' ✦',
-                  lore: teaser + ' The door of this room opens with the seal printed on ' + sealPage + '. Scan it with your camera.',
-                  btnText: tester ? '⏩ Tester: open it now' : '🔒 Scan the seal on ' + sealPage,
+                  status: 'SEAL REQUIRED ✦',
+                  statusClass: 'status-live-badge',
+                  phase: 'open',
+                  veiled: false,
+                  rewards: [],
+                  lore: teaser + ' Scan the seal printed on ' + sealPage + ' to open the door.',
+                  btnText: tester ? '⏩ Tester: open it now' : '🔒 Scan seal on ' + sealPage,
                   btnDisabled: !tester,
                   action: tester ? () => { window.EclipseSheetSeals.skip(node); return card.action ? card.action() : null; } : () => null
                 });
@@ -2517,7 +2522,11 @@
               if (!wait) return card;
               return Object.assign({}, card, {
                 status: 'INTERVAL · OPENS IN ' + wait.toUpperCase() + ' ✦',
-                lore: teaser + ' It is the interval: the candles of Tower III are burning down, and the door of this room opens in ' + wait + '.',
+                statusClass: 'status-veiled-badge',
+                phase: 'locked',
+                veiled: true,
+                rewards: [],
+                lore: teaser + ' The candles of Tower III are burning down; the door opens in ' + wait + '.',
                 btnText: tester ? '⏩ Tester: open it now' : '🔒 Opens in ' + wait,
                 btnDisabled: !tester,
                 action: tester ? () => { window.EclipseStagePause.skip(node); return card.action ? card.action() : null; } : () => null
@@ -2538,14 +2547,15 @@
               if (entry && localStorage.getItem(entry.flag) === 'true') {
                 return {
                   badge: 'STATION ' + station + ' // STAGE PATH',
-                  status: 'FRAGMENT ' + roman + ' · RECOVERED ✦',
-                  statusClass: 'status-live-badge',
+                  status: 'COMPLETED ✓',
+                  statusClass: 'status-done-badge',
+                  phase: 'done',
                   title: room,
                   thumb: './assets/thumbnails/stage_mirror_preview.webp',
-                  lore: teaser + ' Won: its fragment is in the mirror of Tower III.',
+                  lore: teaser + ' Completed: Fragment ' + roman + ' has been restored to the mirror.',
+                  rewardsTitle: 'REWARDS EARNED',
                   rewards: [
-                    { icon: '📖', label: 'Journal page “' + room + '”', desc: 'The game of this room' },
-                    { icon: '🪞', label: 'Fragment ' + roman, desc: 'One ninth of the mirror of Tower III' }
+                    { icon: '🪞', label: 'Fragment ' + roman, desc: 'Piece ' + roman + ' of the mirror of Tower III' }
                   ],
                   btnText: 'The room is still being set…',
                   btnDisabled: true,
@@ -2554,16 +2564,15 @@
               }
               return {
                 badge: 'STATION ' + station + ' // STAGE PATH',
-                status: 'FRAGMENT ' + roman + ' · NOT YET ✦',
-                statusClass: 'status-live-badge',
+                status: 'LOCKED · NOT YET OPEN',
+                statusClass: 'status-veiled-badge',
+                phase: 'locked',
+                veiled: true,
                 title: room,
                 thumb: './assets/thumbnails/stage_mirror_preview.webp',
-                lore: teaser + ' The Mirror Speaker has not opened this room yet.',
-                rewards: [
-                  { icon: '📖', label: 'Journal page “' + room + '”', desc: 'The game of this room' },
-                  { icon: '🪞', label: 'Fragment ' + roman, desc: 'One ninth of the mirror of Tower III' }
-                ],
-                btnText: 'The door is still closed',
+                lore: teaser + ' Still closed.',
+                rewards: [],
+                btnText: '🔒 The door is still closed',
                 btnDisabled: true,
                 action: () => null
               };
@@ -2586,10 +2595,10 @@
         ...(() => {
           const cards = {};
           const teasers = {
-            49: ['27A', 'The Cold Dome', 'Hermes’s own observatory, dark and cold. The mirrors are turned to the wall, but the slit still opens to the north.', [{ icon: '📖', label: 'Journal page “The Cold Dome”', desc: 'The plan of the room' }], './assets/thumbnails/cold_dome_preview.webp'],
-            50: ['28A', 'The Burnt Chart', 'A chart Aurelia carried out of the fire, broken in eight, and a table of light to mend it on.', [{ icon: '📖', label: 'Journal page “The Burnt Chart”', desc: 'Six stars and their neighbours' }], './assets/thumbnails/burnt_chart_preview.webp'],
-            51: ['28A', 'The Burnt Chart', 'Three rings, one for each tower. Someone is waiting on the terrace beside them.', [{ icon: '📖', label: 'Journal page “The Burnt Chart”', desc: 'The three rings' }], './assets/thumbnails/alignment_preview.webp'],
-            52: ['28B', 'The Fourth Door', 'A door with six rings and no keyhole.', [{ icon: '📖', label: 'Journal page “The Fourth Door”', desc: 'The last page of the journal' }], './assets/thumbnails/fourth_door_preview.webp']
+            49: ['27A', 'The Cold Dome', 'Hermes’s frosted alpine observatory dome, dark and silent since 1971.', './assets/thumbnails/cold_dome_preview.webp'],
+            50: ['28A', 'The Burnt Chart', 'The timber chart room beneath the dome, waiting in quiet lamplight.', './assets/thumbnails/burnt_chart_preview.webp'],
+            51: ['28A', 'The Alignment', 'The snow-dusted roof terrace of Tower I beneath the alpine stars.', './assets/thumbnails/alignment_preview.webp'],
+            52: ['28B', 'The Fourth Door', 'A hidden threshold waiting somewhere in the snowy alpine gorge.', './assets/thumbnails/fourth_door_preview.webp']
           };
           (window.TowerDome ? window.TowerDome.rooms : []).forEach((room) => {
             const node = room.node;
@@ -2598,24 +2607,31 @@
               const tester = typeof window.isAdminTester === 'function' && window.isAdminTester();
               const built = window.PEAK_CARDS && typeof window.PEAK_CARDS[node] === 'function' ? (window.PEAK_CARDS[node]() || {}) : {};
               const open = () => (typeof (window.PEAK_OPENERS || {})[node] === 'function' ? window.PEAK_OPENERS[node]() : (window.showDesertToast && window.showDesertToast(room.room + ': Hermes has not reached it yet.')));
+              const isWon = s === 'won';
+              const isOpen = s === 'open';
+              const isVeiled = s === 'shut' || s === 'climb' || s === 'watch';
               const card = {
                 badge: (room.station ? 'STATION ' + room.station : 'THE LAST DOOR') + ' // THE RETURN',
-                status: s === 'won' ? (built.status || 'WON ✓') : D.line(room).toUpperCase() + ' ✦',
-                statusClass: s === 'won' ? 'status-done-badge' : 'status-live-badge',
+                status: isWon ? (built.status || 'COMPLETED ✓') : D.line(room).toUpperCase() + (s === 'shut' ? '' : ' ✦'),
+                statusClass: isWon ? 'status-done-badge' : (isOpen || s === 'seal' ? 'status-live-badge' : 'status-veiled-badge'),
+                phase: isWon ? 'done' : (isOpen || s === 'seal' ? 'open' : 'locked'),
+                veiled: isVeiled,
                 title: built.title || room.room,
-                thumb: built.thumb || t[4] || './assets/thumbnails/chronicle_station8_locked.webp',
-                lore: (s === 'won' && built.note) || built.sub || t[2],
-                rewards: built.rewards || t[3],
-                btnText: s === 'won' ? 'Go back in ➔' : s === 'open' ? '✦ ENTER ➔' : '🔒 ' + D.line(room),
-                btnDisabled: !(s === 'won' || s === 'open'),
-                action: s === 'won' || s === 'open' ? open : () => null
+                thumb: built.thumb || t[3] || './assets/thumbnails/chronicle_station8_locked.webp',
+                lore: isWon ? (built.note || t[2]) : isOpen ? (built.preview || t[2]) : (built.lockedLore || t[2]),
+                rewardsTitle: isWon ? (built.rewardsTitle || 'REWARDS EARNED') : '',
+                rewards: isWon ? (built.rewards || []) : [],
+                btnText: isWon ? 'Revisit ➔' : isOpen ? '✦ ENTER ➔' : '🔒 ' + D.line(room),
+                btnDisabled: !(isWon || isOpen),
+                action: isWon || isOpen ? open : () => null
               };
               if (tester && card.btnDisabled) {
                 card.btnText = '⏩ Tester: open it now'; card.btnDisabled = false;
                 card.action = () => { if (window.EclipsePeakWatch) window.EclipsePeakWatch.skip(node); if (window.EclipseSheetSeals && window.EclipseSheetSeals.skip) window.EclipseSheetSeals.skip(node); return open(); };
               }
-              if (s === 'seal') card.lore = t[2] + ' Its door opens with the seal printed on “' + t[1] + '”. Scan it with your camera.';
-              if (s === 'watch') card.lore = t[2] + (node === 49 ? ' Hermes and Aurelia are still climbing the Chasm Pass: they arrive in ' : ' Hermes and Aurelia are keeping watch in the cold: the watch ends in ') + (window.EclipsePeakWatch ? window.EclipsePeakWatch.opensIn(node) : '') + '.';
+              if (s === 'seal') card.lore = (built.preview || t[2]) + ' Scan the seal printed on “' + t[1] + '” to enter.';
+              if (s === 'watch') card.lore = (built.lockedLore || t[2]) + (node === 49 ? ' Hermes and Aurelia are climbing the Chasm Pass: arrival in ' : ' Watch ends in ') + (window.EclipsePeakWatch ? window.EclipsePeakWatch.opensIn(node) : '') + '.';
+              if (s === 'climb' && built.note) card.lore = built.note;
               return card;
             };
           });
@@ -2629,14 +2645,14 @@
               badge: 'STATION 19 // THE FIRST TRUTH',
               status: 'THE ORACLE REMEMBERS ✓',
               statusClass: 'status-done-badge',
-              title: "The Oracle's Horizon · Tower II",
+              phase: 'done',
+              title: "The Oracle's Horizon",
               thumb: './assets/thumbnails/oracle_horizon_preview.webp',
-              lore: 'Silvia sealed the horizon on the page “The Oracle\'s Horizon”, set the brass disc of 24 sightings to the sky and weighed three words on the Oracle’s balance: FEAR, LUX and ERA gave the first truth, the WHEN. Then she gave the vow back to the Oracle, and the Oracle lifted her veil. She was Aurelia.',
+              lore: 'Silvia sealed the horizon and weighed three words on the Oracle’s balance, uncovering the first truth—the WHEN—as Aurelia lifted her veil.',
+              rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '📅', label: 'The WHEN', desc: '18 – 20 December, at the setting of the sun' },
-                { icon: '⭐', label: 'The Gilded Star', desc: 'Painted for the navigator' },
-                { icon: '🧮', label: '2 New Equations', desc: '[I] + [E] = 12 · [I] + [J] = 18' },
-                { icon: '🔣', label: '2 New Glyphs', desc: 'I and J, for the Order’s alphabet' }
+                { icon: '📅', label: 'The WHEN', desc: '18 – 20 December, at sunset' },
+                { icon: '🧮', label: 'Ledger: I, J · [I]+[E]=12', desc: 'Two glyphs & gilded star earned' }
               ],
               btnText: 'Revisit the Inner Chamber ➔',
               action: open
@@ -2644,31 +2660,43 @@
           }
           const seals = [1, 2, 3, 4, 5].filter((i) => localStorage.getItem('order_seal_cairn_' + i) === 'true').length;
           const tester = typeof window.isAdminTester === 'function' && window.isAdminTester();
-          const ready = localStorage.getItem('order_polybius_stele_completed') === 'true' && seals === 5 && typeof window.isOracleStairOver === 'function' && window.isOracleStairOver();
-          const arrived = ready || tester;
           const steleDone = localStorage.getItem('order_polybius_stele_completed') === 'true';
+          if (!steleDone && !tester) {
+            return {
+              badge: 'STATION 19 // TOWER II · THE ORACLE',
+              status: 'LOCKED · AFTER STATION 18',
+              statusClass: 'status-veiled-badge',
+              phase: 'locked',
+              veiled: true,
+              title: "The Oracle's Horizon",
+              thumb: './assets/thumbnails/oracle_horizon_preview.webp',
+              lore: 'Deep within the Sandstone Sanctuary waits the inner stair of the Oracle. Unlocks after Station 18.',
+              rewards: [],
+              btnText: '🔒 Complete Station 18 first',
+              btnDisabled: true,
+              action: () => null
+            };
+          }
+          const ready = steleDone && seals === 5 && typeof window.isOracleStairOver === 'function' && window.isOracleStairOver();
+          const arrived = ready || tester;
           const fourSeals = steleDone && seals < 5 && !tester;
           return {
             badge: 'STATION 19 // TOWER II · THE ORACLE',
-            status: arrived ? 'THE INNER STAIR ✦' : (fourSeals ? 'FOUR SEALS OF FIVE ✦' : 'THE ORACLE WAITS ✦'),
-            statusClass: 'status-live-badge',
+            status: arrived ? 'THE INNER STAIR ✦' : (fourSeals ? 'FOUR SEALS OF FIVE ✦' : 'HERMES WAITS AT DAWN ⏳'),
+            statusClass: arrived || fourSeals ? 'status-live-badge' : 'status-veiled-badge',
+            phase: arrived || fourSeals ? 'open' : 'locked',
+            veiled: !arrived && !fourSeals,
             title: "The Oracle's Horizon",
             thumb: './assets/thumbnails/oracle_horizon_preview.webp',
             lore: arrived
-              ? 'At the bottom of the inner stair of Tower II, a door carved with the horizon. Solve the page “The Oracle\'s Horizon” in your journal, speak the sigil of the Oracle, and stand before her.'
+              ? 'At the foot of Tower II’s inner stair stands a bronze door carved with the desert horizon. Descend into the stillness before the Oracle.'
               : (fourSeals
-                ? "'She receives no one until the five seals are home.' The first seal still sleeps by the dry wash, at Cairn I: the Servant will show you the way back."
-                : (steleDone
-                  ? 'Hermes is waiting for dawn by the inner stair. Open the Cliffside Workshop: he will wire you before he goes down.'
-                  : 'Deep in Tower II the Oracle keeps the first truth. Save the Servant of the atrium, and wait for Hermes on the wire.')),
-            rewards: [
-              { icon: '📖', label: 'Journal page “The Oracle\'s Horizon”', desc: 'The three mirrors of the horizon' },
-              { icon: '🪙', label: 'The Disc of 24 Sightings', desc: 'A second trial, set by the sky' },
-              { icon: '💬', label: 'The Vow', desc: 'A third trial, in words' }
-            ],
-            btnText: arrived ? '✦ DESCEND THE INNER STAIR ➔' : (fourSeals ? 'Speak with the Servant ➔' : 'The door is still closed'),
+                ? "'She receives no one until the five seals are home.' One seal still sleeps beside Wadi al-Hajar; the Servant will show you back."
+                : 'Hermes waits for dawn at the head of the inner stair and will call you on the Field Wire before descending.'),
+            rewards: [],
+            btnText: arrived ? '✦ DESCEND THE INNER STAIR ➔' : (fourSeals ? 'Speak with the Servant ➔' : '🔒 The door is still closed'),
             btnDisabled: !arrived && !fourSeals,
-            action: open
+            action: (arrived || fourSeals) ? open : () => null
           };
         },
         21: () => {
@@ -2678,17 +2706,14 @@
               badge: 'STATION 11 // BASIN CROSSED',
               status: 'SALT CRUST CROSSED ✓',
               statusClass: 'status-done-badge',
+              phase: 'done',
               title: 'The Salt Playa (Dry Basin)',
               thumb: './assets/thumbnails/salt_playa_preview.webp',
-              lore: 'Guiding Hermes with the Law of the Basin and the page “The Salt Playa (Dry Basin)” of her journal, Silvia found the one safe crossing of seven slabs, dodging the brine sinkholes. The letters along the path, copied from her page, spelled CRYSTAL, and the Console on the Order\'s post opened the way into the Great Salt Sump. At noon she read its plates with the page “Study on the Dry Salt Playa” and brought Hermes to the south shore, where a marker of the Order kept a line to check and a little brass balance.',
+              lore: 'Silvia guided Hermes safely across seven crystalline slabs to the south shore, unlocking the Salt Sump plates and recovering glyph Q.',
+              rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '🧂', label: 'Basin Crossed', desc: '7 safe slabs, north to south' },
-                { icon: '🗝️', label: 'Passage Keyword Verified: CRYSTAL', desc: 'Transmitted to the Console of the Order' },
-                { icon: '☀️', label: 'The Sump at Noon', desc: '6 sound plates, read with the Study' },
-                { icon: '🔣', label: 'A new glyph: Q', desc: 'The Line of the Shore, in your Cipher Ledger' },
-                ...(localStorage.getItem('order_chasm_wire') && (JSON.parse(localStorage.getItem('order_chasm_wire') || '{}') || {}).reply2 !== undefined
-                  ? [{ icon: '⚖️', label: 'The Surveyor\'s Balance', desc: 'In your Cipher Ledger, with the Line of the Salt' }] : []),
-                { icon: '🏜️', label: 'Nomad Ruins in Sight', desc: 'Station 12 unlocked' }
+                { icon: '🗝️', label: 'Keyword: CRYSTAL', desc: 'Safe crossing across the basin' },
+                { icon: '🔣', label: 'New Glyph: Q', desc: 'Line of the Shore & Nomad road' }
               ],
               cinematic: 'road_of_salt',
               btnText: 'Review the Crossing ➔',
@@ -2700,16 +2725,13 @@
             return {
               badge: 'STATION 11 // DESERT PATH',
               status: 'CAMP AT THE EDGE OF THE SALT ⛺',
-              statusClass: 'status-live-badge',
+              statusClass: 'status-veiled-badge',
+              phase: 'locked',
               title: 'Camp at the Edge of the Salt',
               thumb: './assets/thumbnails/salt_playa_preview.webp',
               veiled: true,
-              lore: 'First light has come. Hermes has walked out of the Oasis Gate to the edge of the white salt and made camp beside an old surveyor\'s tripod. He is testing the crust with his staff, slab by slab, and will call you on the Field Wire when he is ready to step onto it. Meanwhile, keep the page “The Salt Playa (Dry Basin)” of your journal close.',
-              rewards: [
-                { icon: '⛺', label: 'Camp at the Edge of the Salt', desc: 'Hermes tests the crust before he trusts it' },
-                { icon: '🧭', label: 'Journal page “The Salt Playa (Dry Basin)”', desc: 'The crossing, seen from above' },
-                { icon: '📻', label: 'Field Wire on Standby', desc: 'He will call you when he is ready' }
-              ],
+              lore: 'Hermes has made camp at first light beside the white salt flats and is testing the crust before stepping out.',
+              rewards: [],
               btnText: '⛺ HERMES IS TESTING THE CRUST',
               btnDisabled: true
             };
@@ -2717,29 +2739,25 @@
           if (!marchOver('playa')) {
             return veiledStation({
               station: 11, march: 'playa', thumb: './assets/thumbnails/salt_playa_preview.webp', etaLabel: 'FIRST LIGHT IN',
-              walking: 'Hermes is asleep by the rocks of the Oasis Gate, outside the canyon, his satchel under his head. At first light he sets out on the next stretch of the road, and only then does this station open. Keep the page he gave you tonight close.',
+              walking: 'Hermes rests outside the canyon gate until first light, when the next stretch opens.',
               waiting: localStorage.getItem('order_whispering_chasm_completed') === 'true'
-                ? 'Hermes is out of the canyon and calling you from the Oasis Gate. Open the Field Wire to hear him.'
+                ? 'Hermes is calling from the Oasis Gate. Open the Field Wire to hear him.'
                 : 'The road beyond the Whispering Chasm is still unknown. Guide Hermes through the canyon first.'
             });
           }
-          // Hermes speaks first on the North Edge: until Silvia has answered him, the button takes her to the wire
           let edgeHeard = false;
           try { edgeHeard = (JSON.parse(localStorage.getItem('order_chasm_wire') || '{}') || {}).reply2 !== undefined; } catch (e) { edgeHeard = false; }
           return {
             badge: 'STATION 11 // DESERT PATH',
             status: edgeHeard ? 'FIRST LIGHT ON THE SALT ✦' : 'FIRST LIGHT ON THE SALT · HERMES IS CALLING 📻',
             statusClass: 'status-live-badge',
+            phase: 'open',
             title: 'The Salt Playa (Dry Basin)',
             thumb: './assets/thumbnails/salt_playa_preview.webp',
             lore: edgeHeard
-              ? 'South of the Oasis Gate the ground opens into a blinding white salt basin, and every slab of its crust looks the same. Brine sinkholes hide under it. Cross it with Hermes step by step, with the page “The Salt Playa (Dry Basin)” of your journal as your map: only the page shows the facets, the letters and the sinkholes. Beyond the stones waits the Great Salt Sump, and the page “Study on the Dry Salt Playa”. Hermes has three hearts for the whole crossing: three false steps and he walks back to the North Edge.'
-              : 'Hermes is standing on the North Edge of the salt, by an old surveyor\'s tripod of the Order, and he wants a word with you before he steps onto the crust. Open the Field Wire and answer him.',
-            rewards: [
-              { icon: '🧂', label: 'Journal page “The Salt Playa (Dry Basin)”', desc: '7×7 slab grid with brine sinkholes' },
-              { icon: '⚖️', label: 'Measured Footsteps', desc: 'Every step is tested before he trusts it' },
-              { icon: '🔒', label: 'What the South Shore Keeps', desc: 'Revealed when Hermes reaches it' }
-            ],
+              ? 'South of the Oasis Gate stretches a blinding white salt flat broken by mirrored brine pools. Guide Hermes safely across to the southern shore.'
+              : 'Hermes waits at the northern edge of the salt beside an old surveyor’s tripod and calls on the Field Wire before stepping onto the crust.',
+            rewards: [],
             btnText: edgeHeard ? '✦ STEP ONTO THE SALT WITH HERMES ➔' : '📻 HERMES IS CALLING · OPEN THE FIELD WIRE ➔',
             action: edgeHeard
               ? () => (window.openSaltPlayaModal ? window.openSaltPlayaModal() : null)
@@ -2757,12 +2775,14 @@
               badge: 'CAIRN I // THE WASH RIVER MARKER',
               status: 'SEAL SECURED ✓',
               statusClass: 'status-done-badge',
+              phase: 'done',
               title: 'Cairn I · The Wash River Marker',
               thumb: './assets/chat/sketch_cairn_one.webp',
-              lore: 'Guided by Silvia, Hermes lifted four river stones from the first foundation to the third, one at a time and never a big stone on a small one. A hollow opened in the base and gave up the Seal of Cairn I: a flat disc of sandstone with a sun above a wavy line. It now rests in his satchel.',
+              lore: 'Silvia shifted the four river stones across the ancient slab foundations, uncovering the sandstone Seal of Cairn I hidden in its base.',
+              rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '🎒', label: 'Seal of Cairn I', desc: 'Safe in Hermes\'s satchel' },
-                { icon: '🚪', label: 'North Portal of the Whispering Chasm', desc: 'Station 10 is within reach' }
+                { icon: '🪨', label: 'Seal of Cairn I', desc: 'Safe in Hermes’s satchel' },
+                { icon: '🚪', label: 'Canyon Way Open', desc: 'Road toward the North Portal' }
               ],
               btnText: 'Review the River Stones ➔',
               action: () => (window.openCairnOneModal ? window.openCairnOneModal() : null)
@@ -2772,14 +2792,16 @@
             return {
               badge: 'WADI AL-HAJAR // DRY RIVER',
               status: isLockedTemp ? 'PATH BARRED · ?' : 'LEFT UNDISTURBED · ?',
-              statusClass: 'status-locked-badge',
+              statusClass: 'status-veiled-badge',
+              phase: isLockedTemp ? 'locked' : 'open',
+              veiled: isLockedTemp,
               title: 'Wadi al-Hajar · The Dry River',
               thumb: './assets/chat/sketch_dry_wash.webp',
               lore: isLockedTemp
-                ? 'The silent bend of Wadi al-Hajar. The Servant of Tower II has temporarily barred access until you have gathered at least two to three other sacred cairn seals across the desert pilgrimage.'
-                : 'A quiet bend in the dry riverbed of Wadi al-Hajar. When Hermes surveyed the canyon at dawn, you chose to keep strictly to the surveyor\'s route toward the gorge, leaving whatever lay buried in the silt undisturbed.',
+                ? 'The Servant has temporarily barred the bend of Wadi al-Hajar until further desert cairn seals are recovered.'
+                : 'A quiet bend in the dry river left untouched when you guided Hermes straight toward the canyon.',
               rewards: [],
-              btnText: isLockedTemp ? 'Locked by the Servant of Tower II' : '💬 Review Notes in Workshop ➔',
+              btnText: isLockedTemp ? '🔒 Locked by the Servant of Tower II' : '💬 Review Notes in Workshop ➔',
               btnDisabled: isLockedTemp,
               action: isLockedTemp ? () => { if (typeof window.showDesertToast === 'function') window.showDesertToast('The path to Cairn I is temporarily closed until you hold 2–3 other cairn seals.'); } : openChat
             };
@@ -2789,13 +2811,11 @@
               badge: 'WADI AL-HAJAR // THE RIVER STONES',
               status: 'RIVER STONES FOUND ✦',
               statusClass: 'status-live-badge',
+              phase: 'open',
               title: 'The River Stones · Wadi al-Hajar',
               thumb: './assets/chat/sketch_cairn_one.webp',
-              lore: 'Half buried in the silt of the dry river, Hermes found a heap of round stones, stacked by an old hand. At its foot lies a slab with three foundations and four stones. Guide him: one stone at a time, and never a big stone on a small one.',
-              rewards: [
-                { icon: '🪨', label: 'Four river stones', desc: 'Three foundations, one stone at a time' },
-                { icon: '❓', label: 'Concealed Hollow', desc: 'Waiting under the third foundation' }
-              ],
+              lore: 'Half-buried in the silt of the dry river rests an ancient stone marker slab bearing four heavy river stones. Step down to inspect the slab.',
+              rewards: [],
               btnText: '✦ GUIDE HERMES AT THE STONES ➔',
               action: () => (window.openCairnOneModal ? window.openCairnOneModal() : null)
             };
@@ -2804,9 +2824,10 @@
             badge: 'WADI AL-HAJAR // THE DRY RIVER',
             status: 'HERMES FOLLOWS A HUNCH ✦',
             statusClass: 'status-live-badge',
+            phase: 'open',
             title: 'The Dry River · Wadi al-Hajar',
             thumb: './assets/chat/sketch_dry_wash.webp',
-            lore: 'Hermes has left the watchtower and walks south along Wadi al-Hajar, the dry river, on nothing more than a hunch. Keep the wire open and see what he finds.',
+            lore: 'Hermes walks south along the dry riverbed on a quiet hunch. Keep the Field Wire open to see what awaits.',
             rewards: [],
             btnText: '💬 Back to the Cliffside Workshop ➔',
             action: openChat
@@ -2866,14 +2887,25 @@
           thumbFrame.onkeydown = canLaunch ? (e) => { if (e.key === 'Enter' || e.key === ' ') thumbFrame.onclick(e); } : null;
         }
 
+        const inspectorEl = document.getElementById('star-inspector');
+        const inspRelicsTitle = document.getElementById('insp-relics-title');
+        if (inspectorEl) {
+          inspectorEl.dataset.cardPhase = data.phase || (data.veiled ? 'locked' : (data.statusClass === 'status-done-badge' ? 'done' : 'open'));
+        }
+        if (inspRelicsTitle) {
+          inspRelicsTitle.innerText = data.rewardsTitle || 'RECOVERED RELICS & DECODED DISPATCHES';
+        }
+
         // Render Unlocked Relics & Canonical Rewards
         if (inspRelicsChips && data.rewards && data.rewards.length > 0) {
           if (inspRelicsBox) inspRelicsBox.style.display = 'flex';
           inspRelicsChips.innerHTML = data.rewards.map(r => `
             <div class="relic-chip" title="${r.desc || ''}">
               <span class="relic-chip-icon">${r.icon}</span>
-              <span class="relic-chip-text">${r.label}</span>
-              ${r.desc ? `<span class="relic-chip-desc">· ${r.desc}</span>` : ''}
+              <span class="relic-chip-body">
+                <span class="relic-chip-text">${r.label}</span>
+                ${r.desc ? `<span class="relic-chip-desc">${r.desc}</span>` : ''}
+              </span>
             </div>
           `).join('');
         } else if (inspRelicsBox) {
@@ -2990,7 +3022,6 @@
           }
         }
 
-        const inspectorEl = document.getElementById('star-inspector');
         if (inspectorEl) {
           inspectorEl.classList.remove('inspector-pulse-update');
           void inspectorEl.offsetWidth; // trigger reflow

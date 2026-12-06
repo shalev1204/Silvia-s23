@@ -196,6 +196,207 @@
         }, 2350);
       }
 
+      // ---- Stage Path HUD (approved Final Mix: A3 36px toolbar, A1 tabs, A3 order & open programme, numbered discoveries, A1 mirror wafer)
+      var SVG_BOOK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h7M9 11h5"/></svg>';
+      var SVG_BAG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8V6.5a4 4 0 0 1 8 0V8"/><path d="M5.5 8h13l1 12h-15z"/><path d="M9 13h6"/></svg>';
+      var SVG_GUIDE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.7 2.7 0 0 1 5.1.8c0 1.8-2.6 2.2-2.6 3.8"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/></svg>';
+
+      function dressMirrorButton(btn) {
+        if (!btn) return;
+        var pill = btn.querySelector('.sf-mirror-pill');
+        if (!pill) {
+          var cue = document.createElement('span');
+          cue.className = 'sf-mirror-cue';
+          cue.innerHTML = '<span>THE MIRROR SPEAKER</span><span class="sf-mirror-pill">↻ Flip glass</span>';
+          btn.insertBefore(cue, btn.firstChild);
+          pill = cue.querySelector('.sf-mirror-pill');
+        }
+        var want = btn.classList.contains('is-read') ? '↻ Turn back' : '↻ Flip glass';
+        if (pill && pill.textContent !== want) pill.textContent = want;
+      }
+
+      function enhanceStageHud(modal, idx) {
+        var head = modal.querySelector('.chasm-header-bar');
+        var panel = modal.querySelector('.chasm3d-panel');
+        if (!head || !panel) return;
+
+        // 1) Act emblem replacing emoji icon
+        var headIcon = head.querySelector('.chasm-header-icon');
+        if (headIcon && !headIcon.dataset.sfActDone) {
+          headIcon.dataset.sfActDone = '1';
+          headIcon.classList.add('sf-act-emblem');
+          headIcon.innerHTML = '<span class="sf-act-num">ACT ' + ROMAN[idx] + '</span><span class="sf-act-sub">TOWER III</span>';
+        }
+
+        // 2) Top toolbar chips + hairline separators inside native .gf-tools
+        var tools = head.querySelector('.gf-tools');
+        var bubble = panel.querySelector('.calm-bubble');
+        var bookOrig = bubble && bubble.querySelector('.calm-book');
+        var howtoOrig = panel.querySelector('.chasm3d-help');
+        if (tools && !tools.dataset.sfToolbarDone) {
+          tools.dataset.sfToolbarDone = '1';
+          var bag = tools.querySelector('.gf-satchel');
+          if (bag) bag.innerHTML = SVG_BAG + '<span>Satchel</span>';
+
+          var pageBtn = document.createElement('button');
+          pageBtn.type = 'button';
+          pageBtn.className = 'sf-tool-chip sf-page-btn';
+          pageBtn.innerHTML = SVG_BOOK + '<span>Page</span>';
+          pageBtn.title = (bookOrig && bookOrig.title) || 'See printed journal page';
+          pageBtn.setAttribute('aria-label', (bookOrig && bookOrig.getAttribute('aria-label')) || 'See printed journal page');
+          if (!bookOrig) pageBtn.hidden = true;
+          pageBtn.addEventListener('click', function () {
+            var b = panel.querySelector('.calm-book');
+            if (b) b.click();
+          });
+
+          var guideBtn = document.createElement('button');
+          guideBtn.type = 'button';
+          guideBtn.className = 'sf-tool-chip sf-guide-btn';
+          guideBtn.innerHTML = SVG_GUIDE + '<span>Guide</span>';
+          guideBtn.title = 'How to play';
+          guideBtn.setAttribute('aria-label', 'How to play: what everything on the screen means');
+          if (!howtoOrig) guideBtn.hidden = true;
+          guideBtn.addEventListener('click', function () {
+            var h = panel.querySelector('.chasm3d-help');
+            if (h) h.click();
+          });
+
+          tools.appendChild(pageBtn);
+          tools.appendChild(guideBtn);
+          ['sf-sep-1', 'sf-sep-2', 'sf-sep-3'].forEach(function (cls) {
+            var sep = document.createElement('span');
+            sep.className = 'sf-tb-sep ' + cls;
+            sep.setAttribute('aria-hidden', 'true');
+            tools.appendChild(sep);
+          });
+        }
+
+        // 3) Side panel structure & observers (idempotent once CalmPanel has initialized)
+        if (!panel.classList.contains('calm-panel') || panel.dataset.sfHudDone) return;
+        panel.dataset.sfHudDone = '1';
+
+        // Tabs: SCENE / NOTES <count>
+        var tabs = panel.querySelector('.calm-tabs');
+        var tNow = tabs && tabs.children[0], tNotes = tabs && tabs.children[1];
+        if (tNow) tNow.textContent = 'SCENE';
+        var notesBadge = null;
+        if (tNotes) {
+          tNotes.innerHTML = 'NOTES <span class="sf-notes-badge" hidden>0</span>';
+          notesBadge = tNotes.querySelector('.sf-notes-badge');
+        }
+        var logList = panel.querySelector('.calm-log');
+        function syncNotesBadge() {
+          if (!notesBadge || !logList) return;
+          var n = logList.children.length;
+          notesBadge.textContent = String(n);
+          notesBadge.hidden = n === 0;
+        }
+        syncNotesBadge();
+        if (logList) {
+          try { new MutationObserver(syncNotesBadge).observe(logList, { childList: true }); } catch (e) {}
+        }
+
+        // Voice label
+        var voiceLabel = bubble && bubble.querySelector('.chasm3d-voice-label');
+        if (voiceLabel) voiceLabel.innerHTML = '<span class="sf-wire-dot" aria-hidden="true"></span>HERMES · FIELD WIRE';
+
+        // Clean modern emoji in S21 head icon
+        Array.prototype.forEach.call(panel.querySelectorAll('.calm-head-icon'), function (ico) {
+          if (/📷/.test(ico.textContent || '')) ico.textContent = '◎';
+        });
+
+        // Stepper vs hidden single chip
+        var nowPane = panel.querySelector('.calm-now');
+        var track = nowPane && nowPane.querySelector('.calm-track');
+        if (track) {
+          var chips = Array.prototype.slice.call(track.querySelectorAll('.calm-chip'));
+          if (chips.length <= 1) {
+            track.classList.add('sf-track-single');
+          } else {
+            track.classList.add('sf-stepper');
+            var rails = [];
+            chips.forEach(function (ch, cIdx) {
+              if (cIdx > 0) {
+                var rail = document.createElement('span');
+                rail.className = 'sf-step-rail';
+                rail.setAttribute('aria-hidden', 'true');
+                track.insertBefore(rail, ch);
+                rails.push({ prev: chips[cIdx - 1], rail: rail });
+              }
+            });
+            var syncRails = function () {
+              rails.forEach(function (r) {
+                var lit = r.prev.classList.contains('is-done');
+                if (r.rail.classList.contains('is-lit') !== lit) r.rail.classList.toggle('is-lit', lit);
+              });
+            };
+            syncRails();
+            try { new MutationObserver(syncRails).observe(track, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+          }
+        }
+
+        // Ornamental rules & A3 hierarchy: Hermes -> ✦ -> (Stepper) + Task -> (Discoveries) -> ✦ -> Mirror Speaker
+        if (nowPane && bubble) {
+          var ornTop = document.createElement('div');
+          ornTop.className = 'sf-orn-rule sf-orn-top';
+          ornTop.setAttribute('aria-hidden', 'true');
+          ornTop.innerHTML = '<span>✦</span>';
+          if (bubble.nextSibling) nowPane.insertBefore(ornTop, bubble.nextSibling);
+          else nowPane.appendChild(ornTop);
+        }
+
+        // Numbered Discoveries header for S21 (#camera-changes)
+        var changes = nowPane && nowPane.querySelector('#camera-changes');
+        if (changes && !nowPane.querySelector('.sf-disc-head')) {
+          var discHead = document.createElement('div');
+          discHead.className = 'sf-disc-head';
+          discHead.innerHTML = '<span>DISCOVERIES</span><b>0 / 4 FOUND</b>';
+          nowPane.insertBefore(discHead, changes);
+          var syncDisc = function () {
+            var items = Array.prototype.slice.call(changes.children);
+            var done = 0;
+            items.forEach(function (li, k) {
+              li.setAttribute('data-slot-num', (k < 9 ? '0' : '') + (k + 1));
+              if (li.classList.contains('is-found')) done++;
+            });
+            var b = discHead.querySelector('b');
+            if (b) b.textContent = done + ' / ' + items.length + ' FOUND';
+          };
+          syncDisc();
+          try { new MutationObserver(syncDisc).observe(changes, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+        }
+
+        // Move Mirror Speaker to bottom of .calm-now + frosted wafer dressing
+        var speakerWrap = nowPane && nowPane.querySelector('[id$="-speaker"]');
+        if (nowPane && speakerWrap) {
+          var ornMirror = document.createElement('div');
+          ornMirror.className = 'sf-orn-rule sf-orn-mirror';
+          ornMirror.setAttribute('aria-hidden', 'true');
+          ornMirror.innerHTML = '<span>✦</span>';
+          nowPane.appendChild(ornMirror);
+          nowPane.appendChild(speakerWrap);
+
+          var syncingMirror = false;
+          var syncMirror = function () {
+            if (syncingMirror) return;
+            syncingMirror = true;
+            try {
+              var btn = speakerWrap.querySelector('.mirror-speaker-line');
+              dressMirrorButton(btn);
+              var hideRule = speakerWrap.hidden || !btn || speakerWrap.style.display === 'none';
+              if (ornMirror.hidden !== hideRule) ornMirror.hidden = hideRule;
+            } finally {
+              syncingMirror = false;
+            }
+          };
+          syncMirror();
+          try {
+            new MutationObserver(syncMirror).observe(speakerWrap, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
+          } catch (e) {}
+        }
+      }
+
       // ---- watching the nine rooms
       function watch(modal, idx) {
         var open = modal.style.display && modal.style.display !== 'none';
@@ -208,6 +409,7 @@
           if (now !== open) inRoom();
           open = now;
           if (!now) return;
+          enhanceStageHud(modal, idx);
           var box = modal.querySelector('.chasm3d-reward');
           if (box && !box.hidden && !box.querySelector('.sf-mirror')) mirrorCall(box, idx);
         };
@@ -237,6 +439,9 @@
       }
       function start() {
         ROOMS.forEach(function (id, i) { var m = document.getElementById(id); if (m) { m.classList.add('is-stage-frame'); watch(m, i); } });
+        setTimeout(function () {
+          ROOMS.forEach(function (id, i) { var m = document.getElementById(id); if (m) enhanceStageHud(m, i); });
+        }, 0);
         watchMap();
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

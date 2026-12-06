@@ -2080,10 +2080,11 @@
       // ---- Open / close ----
       const pause = () => (window.EclipseStagePause ? window.EclipseStagePause.remaining(NODE) : 0);
       const sealFace = () => (window.EclipseSheetSeals ? window.EclipseSheetSeals.missing(NODE) : '');
+      const stageBefore = () => (window.EclipseStagePause && window.EclipseStagePause.before ? window.EclipseStagePause.before(NODE) : null);
       function canOpen() {
         if (isDone()) return true;
         if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return true;
-        return get('order_shadow_theatre_completed') === 'true' && !pause() && !sealFace();
+        return get('order_shadow_theatre_completed') === 'true' && !stageBefore() && !pause() && !sealFace();
       }
       // ---- How to play ----
       function showHowto(page) {
@@ -2301,25 +2302,22 @@
         const thumb = './assets/thumbnails/hall_of_mirrors_preview.webp';
         if (isDone()) {
           return {
-            badge: 'STATION 26 // FRAGMENT VII', status: 'THE CHAMBER IS OPEN ✓', statusClass: 'status-done-badge',
-            title: 'The Hall of Mirrors · Tower III', thumb,
-            lore: 'Silvia walked Hermes through a hall of stone and silvered glass, twenty Venetian paces from the West gate to the inner chamber. A feather of gold lay across the threshold, and in the chamber, Fragment VII: a roof of green copper under snow.',
+            badge: 'STATION 26 // FRAGMENT VII', status: 'THE CHAMBER IS OPEN ✓', statusClass: 'status-done-badge', phase: 'done',
+            title: 'The Hall of Mirrors', thumb,
+            lore: 'Silvia guided Hermes past every false reflection to the far threshold of the silvered corridor, claiming the seventh shard.',
+            rewardsTitle: 'REWARDS EARNED',
             rewards: [
-              { icon: '🪞', label: 'Fragment VII', desc: 'Set in the mirror of Tower III' },
-              { icon: '🪶', label: 'The feather’s twin', desc: 'Left across the threshold by the man in the glass' }
+              { icon: '🪞', label: 'Fragment VII', desc: 'Seventh piece of the mirror' },
+              { icon: '🪶', label: 'Golden Feather', desc: 'Found across the threshold' }
             ],
             btnText: 'Revisit the hall ➔', action: openMirrorsModal, hideReturnBtn: true
           };
         }
         return {
-          badge: 'STATION 26 // STAGE PATH', status: 'THE HALL IS OPEN ✦', statusClass: 'status-live-badge',
-          title: 'The Hall of Mirrors · Tower III', thumb,
-          lore: 'A hall of stone and silvered glass, counted in Venetian paces: twenty from the West gate to the inner chamber, and not one more. The journal page of the same name holds its plan and its rules.',
-          rewards: [
-            { icon: '🕯', label: 'The West Half', desc: 'Glass, lanterns, and his shadow' },
-            { icon: '🪞', label: 'The East Half', desc: 'Where the raiders took the light' },
-            { icon: '✦', label: 'Fragment VII', desc: 'One ninth of the mirror of Tower III' }
-          ],
+          badge: 'STATION 26 // STAGE PATH', status: 'THE HALL IS OPEN ✦', statusClass: 'status-live-badge', phase: 'open',
+          title: 'The Hall of Mirrors', thumb,
+          lore: 'Tall gilt-framed mirrors multiply every lantern flame down a silent, winding corridor of glass and shadow. Step inside and find the true passage to the inner chamber.',
+          rewards: [],
           btnText: '✦ ENTER THE HALL ➔', action: openMirrorsModal, hideReturnBtn: true
         };
       };

@@ -2195,15 +2195,25 @@
       // title, sub (what the room is), state ('open' | 'won' | 'shut'), note (how it ended, or why it is shut); thumb, status and
       // rewards are there for the card the Hub draws with them
       window.PEAK_CARDS[NODE] = function () {
-        const base = { title: 'The Cold Dome', thumb: './assets/thumbnails/cold_dome_preview.webp',
-          sub: 'The dome is dark, the mirrors are turned to the wall, and the braziers of the Ashes still smoke. Turn the dome to the north and carry the light of one star to the chart shelf. Your page: “The Cold Dome”.' };
-        if (isDone()) return Object.assign(base, { state: 'won', status: 'THE SHELF IS OPEN ✓',
-          note: 'Polaris stood in the slit, and her thread crossed the room from glass to glass. The chart shelf is open: the case Aurelia carried out of the fire is in her hands again.',
-          rewards: [{ icon: '🗞', label: 'The Chart Case', desc: 'Tin and brass, shut since 1971' }, { icon: '🪔', label: 'A lamp up the terrace stair', desc: 'Someone is waiting there' }] });
-        const rewards = [{ icon: '📖', label: 'Journal page “The Cold Dome”', desc: 'The plan of the room' }, { icon: '🔭', label: 'The slit of the dome', desc: 'Push it round to the north' }, { icon: '✦', label: 'Seven mirrors', desc: 'Carry one thread of light to the shelf' }];
-        if (canOpen()) return Object.assign(base, { state: 'open', note: '', rewards });
+        const base = {
+          title: 'The Cold Dome',
+          thumb: './assets/thumbnails/cold_dome_preview.webp',
+          preview: 'Inside the frosted stone dome of Tower I, iron braziers smoke beneath an icy vault closed to the night sky. Step inside and awaken the observatory.',
+          lockedLore: 'Hermes’s frosted alpine observatory dome, dark and silent since 1971.'
+        };
+        if (isDone()) return Object.assign(base, {
+          state: 'won', status: 'THE SHELF IS OPEN ✓',
+          note: 'Silvia opened the dome to Polaris and guided a thread of starlight across the mirrors, unsealing the chart shelf locked since 1971.',
+          rewardsTitle: 'REWARDS EARNED',
+          rewards: [{ icon: '🗞', label: 'The Chart Case', desc: 'Tin and brass, sealed since 1971' }, { icon: '🪔', label: 'Terrace Lamp', desc: 'Lit high up the observatory stair' }]
+        });
+        if (canOpen()) return Object.assign(base, { state: 'open', note: '', rewards: [] });
         const wait = window.EclipsePeakWatch && window.EclipsePeakWatch.opensIn ? window.EclipsePeakWatch.opensIn(NODE) : '';
-        return Object.assign(base, { state: 'shut', rewards, note: get('order_mirror_stage_completed') !== 'true' ? 'The way to the northern tower opens once the mirror of Tower III is whole.' : notSetOut() ? 'Hermes and Aurelia are still at Tower III. Answer him on the Field Wire, and they set out up the Chasm Pass.' : watch() ? 'Hermes is climbing the Chasm Pass. He arrives ' + (wait ? 'in ' + wait : 'soon') + '.' : 'The door opens with the seal printed on the page “The Cold Dome”.' });
+        return Object.assign(base, {
+          state: 'shut',
+          rewards: [],
+          note: get('order_mirror_stage_completed') !== 'true' ? 'The way to the northern tower opens once the mirror of Tower III is whole.' : notSetOut() ? 'Hermes and Aurelia are still at Tower III. Answer him on the Field Wire, and they set out up the Chasm Pass.' : watch() ? 'Hermes is climbing the Chasm Pass. He arrives ' + (wait ? 'in ' + wait : 'soon') + '.' : 'The door opens with the seal printed on the page “The Cold Dome”.'
+        });
       };
 
       // ---- For the smoke tests and the probes ----

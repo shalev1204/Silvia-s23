@@ -2171,10 +2171,11 @@
       // ---- Open / close ----
       const pause = () => (window.EclipseStagePause ? window.EclipseStagePause.remaining(NODE) : 0);
       const sealFace = () => (window.EclipseSheetSeals ? window.EclipseSheetSeals.missing(NODE) : '');
+      const stageBefore = () => (window.EclipseStagePause && window.EclipseStagePause.before ? window.EclipseStagePause.before(NODE) : null);
       function canOpen() {
         if (isDone()) return true;
         if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return true;
-        return get('order_camera_obscura_completed') === 'true' && !pause() && !sealFace();
+        return get('order_camera_obscura_completed') === 'true' && !stageBefore() && !pause() && !sealFace();
       }
       // ---- How to play ----
       function showHowto(page) {
@@ -2338,12 +2339,14 @@
             badge: 'STATION 22 // FRAGMENT III',
             status: 'THE NICHE IS OPEN ✓',
             statusClass: 'status-done-badge',
-            title: 'The Whispering Gallery · Tower III',
+            phase: 'done',
+            title: 'The Whispering Gallery',
             thumb,
-            lore: 'Silvia found where the pins of the gallery had stood and heard every word the raiders whispered at the far end. They had played the niche its tune note for note; she played it back the way a mirror would, and the third piece of the mirror of Tower III was hers.',
+            lore: 'Silvia tracked the voices curving through the gallery and answered the bronze niche, unlocking the third shard of the mirror.',
+            rewardsTitle: 'REWARDS EARNED',
             rewards: [
-              { icon: '🪞', label: 'Fragment III', desc: 'Set in the mirror of Tower III' },
-              { icon: '✉', label: 'Aurelia’s three words', desc: '“Listen, and answer.” · scratched inside the niche door' }
+              { icon: '🪞', label: 'Fragment III', desc: 'Third piece of the mirror' },
+              { icon: '🔔', label: 'Aurelia’s Whisper', desc: 'Carved inside the bronze niche' }
             ],
             btnText: 'Revisit the gallery ➔',
             action: openGalleryModal,
@@ -2354,14 +2357,11 @@
           badge: 'STATION 22 // STAGE PATH',
           status: 'THE GALLERY IS OPEN ✦',
           statusClass: 'status-live-badge',
-          title: 'The Whispering Gallery · Tower III',
+          phase: 'open',
+          title: 'The Whispering Gallery',
           thumb,
-          lore: 'A hall with no corners, laid out with two pins and a string. A whisper at one pin is heard at the other, and the raiders are whispering. The journal page of the same name shows where the string ran: find where the pins stood, and listen.',
-          rewards: [
-            { icon: '👂', label: 'The Two Pins', desc: 'Your journal · measure, move, listen' },
-            { icon: '🔔', label: 'The Tune of the Niche', desc: 'Answer it the way a mirror would' },
-            { icon: '🪞', label: 'Fragment III', desc: 'One ninth of the mirror of Tower III' }
-          ],
+          lore: 'Beneath the curved marble arches of the rotunda, quiet echoes drift from the shadows across the hall. Enter softly and listen to what the stone carries.',
+          rewards: [],
           btnText: '✦ ENTER THE GALLERY ➔',
           action: openGalleryModal,
           hideReturnBtn: true

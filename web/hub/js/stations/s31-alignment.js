@@ -2568,11 +2568,19 @@
       window.PEAK_CARDS[NODE] = function () {
         const done = isDone();
         return {
-          title: 'The Alignment', sub: 'Station 31 · the roof terrace',
+          title: 'The Alignment',
           thumb: './assets/thumbnails/alignment_preview.webp',
           state: done ? 'won' : canOpen() ? 'open' : 'shut',
-          note: done ? 'Three lines met on the terrace, the rule pointed down into the gorge, and the Astrolabe is in your hands. A mask lies on the empty pedestal.'
-            : canOpen() ? 'The Astrolabe on its pedestal, three rings to set true at one moment, and a man in a mask who will not let them rest.'
+          status: done ? 'THE ALIGNMENT HELD ✓' : undefined,
+          preview: 'High on the snowy roof terrace overlooking the alpine peaks, the instruments of the Order await their final alignment beneath the winter stars. Step out into the night air.',
+          lockedLore: 'The snow-dusted roof terrace of Tower I beneath the alpine stars.',
+          rewardsTitle: done ? 'REWARDS EARNED' : '',
+          rewards: done ? [
+            { icon: '✨', label: 'The Astrolabe', desc: 'Reclaimed on the roof terrace' },
+            { icon: '🎭', label: 'The Mask of Ash', desc: 'Left behind on the stone pedestal' }
+          ] : [],
+          note: done ? 'Silvia aligned the three rings on the snowy terrace, reclaimed the stolen Astrolabe, and traced where the final bearing points.'
+            : canOpen() ? ''
             : get(PREV) !== 'true' ? 'A lamp burns on the roof terrace. The stair to it is still shut.' : 'The watch is not over yet.'
         };
       };

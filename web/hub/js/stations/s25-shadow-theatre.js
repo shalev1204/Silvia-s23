@@ -2231,10 +2231,11 @@
       // ---- Open / close ----
       const pause = () => (window.EclipseStagePause ? window.EclipseStagePause.remaining(NODE) : 0);
       const sealFace = () => (window.EclipseSheetSeals ? window.EclipseSheetSeals.missing(NODE) : '');
+      const stageBefore = () => (window.EclipseStagePause && window.EclipseStagePause.before ? window.EclipseStagePause.before(NODE) : null);
       function canOpen() {
         if (isDone()) return true;
         if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return true;
-        return get(PREV) === 'true' && !pause() && !sealFace();
+        return get(PREV) === 'true' && !stageBefore() && !pause() && !sealFace();
       }
       function showHowto(page) {
         if (!el.howto) return;
@@ -2404,25 +2405,22 @@
         const thumb = './assets/thumbnails/shadow_theatre_preview.webp';
         if (isDone()) {
           return {
-            badge: 'STATION 25 // FRAGMENT VI', status: 'THE VOW IS SPOKEN ✓', statusClass: 'status-done-badge',
-            title: 'The Shadow Theatre · Tower III', thumb,
-            lore: 'Silvia set the stage as the engraving drew it and played “The Vow” scene by scene until the shadows of the tower and the crescent aligned. They spelled one word, ALWAYS, and the disc in the prompter’s lid turned.',
+            badge: 'STATION 25 // FRAGMENT VI', status: 'THE VOW IS SPOKEN ✓', statusClass: 'status-done-badge', phase: 'done',
+            title: 'The Shadow Theatre', thumb,
+            lore: 'Silvia staged the shadow play across the glowing linen until light and silhouette aligned, revealing a hidden keepsake from 1970.',
+            rewardsTitle: 'REWARDS EARNED',
             rewards: [
-              { icon: '🪞', label: 'Fragment VI', desc: 'Set in the mirror of Tower III' },
-              { icon: '◎', label: 'The Twin Disc', desc: '“A. · Autumn 1970” · scratched on its back' }
+              { icon: '🪞', label: 'Fragment VI', desc: 'Sixth piece of the mirror' },
+              { icon: '◎', label: 'The Twin Disc', desc: 'Engraved “A. · Autumn 1970”' }
             ],
             btnText: 'Revisit the theatre ➔', action: openShadowModal, hideReturnBtn: true
           };
         }
         return {
-          badge: 'STATION 25 // STAGE PATH', status: 'THE THEATRE IS OPEN ✦', statusClass: 'status-live-badge',
-          title: 'The Shadow Theatre · Tower III', thumb,
-          lore: 'A little theatre of light and shade: three oil lamps on an iron rail, a linen screen, and brass figures the raiders left lying on the boards. The journal page of the same name shows how the stage was set.',
-          rewards: [
-            { icon: '🪔', label: 'The Stage', desc: 'Your journal · lamps and figures' },
-            { icon: '🎭', label: 'The Play', desc: 'Three scenes, and the shadows align' },
-            { icon: '🪞', label: 'Fragment VI', desc: 'One ninth of the mirror of Tower III' }
-          ],
+          badge: 'STATION 25 // STAGE PATH', status: 'THE THEATRE IS OPEN ✦', statusClass: 'status-live-badge', phase: 'open',
+          title: 'The Shadow Theatre', thumb,
+          lore: 'A stretched linen screen, warm oil lamps, and small brass figures wait on a quiet miniature stage. Step into the playhouse and bring the shadow play to life.',
+          rewards: [],
           btnText: '✦ ENTER THE THEATRE ➔', action: openShadowModal, hideReturnBtn: true
         };
       };

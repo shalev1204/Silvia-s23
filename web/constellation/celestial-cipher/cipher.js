@@ -7,9 +7,20 @@
 (function () {
   'use strict';
 
-  // Seeker access control: Station 09 is available for both Silvia and Carles
-  const currentSeeker = (localStorage.getItem('the_eclipse_active_seeker') || 'Silvia').toLowerCase();
+  // Seeker access control: Silvia must complete Station 08 before opening Station 09
+  const currentSeeker = (localStorage.getItem('the_eclipse_active_seeker') || localStorage.getItem('order_active_seeker') || 'Silvia').toLowerCase();
   const urlParams = new URLSearchParams(window.location.search);
+  const isTesterOverride = urlParams.get('admin') === '1' || urlParams.get('carles') === '1' || urlParams.get('tester') === '1';
+  if (currentSeeker !== 'carles' && !isTesterOverride) {
+    const s08Done = localStorage.getItem('order_midnight_completed') === 'true'
+      || localStorage.getItem('seeker_silvia_midnight_completed') === 'true'
+      || localStorage.getItem('order_cipher_completed') === 'true'
+      || localStorage.getItem('order_cipher_unlocked') === 'true';
+    if (!s08Done) {
+      window.location.replace('../../index.html#view-trail');
+      return;
+    }
+  }
   const isDevBypass = urlParams.get('preview') === '1' || urlParams.get('auth') === '1' || urlParams.get('dev') === '1' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 
   // ── 1. Minimal Audio FX (Only for final transmission click & resolution) ──

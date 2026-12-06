@@ -89,3 +89,63 @@
     @media (prefers-reduced-motion: reduce) { .camera-rw-ring { animation: none; stroke-dashoffset: 0; } }
     .camera-rw-changes { font-style: normal; text-align: left; }
     .camera-rw-changes .is-missed { color: #a8987f; }
+    /* ---- The three acts (6 Dec 2026): the city alive, the light that comes and goes, the band of the aimed hole ---- */
+    .camera-spot { pointer-events: none; }   /* (her finger points anywhere on the wall; the places are for the keyboard) */
+    .camera-city.is-case .camera-spots, .camera-city.is-won .camera-spots { display: none; }
+    .camera-change-art.is-sub { opacity: var(--sub, 1); transition: opacity 0.9s ease; }
+    .camera-change-art.is-chalk .camera-pencil { stroke-width: 1.5; stroke-dasharray: 3.2 1.1; opacity: 0.9; }
+    .camera-pencil.is-hatch { stroke-width: 1.1; opacity: 0.85; }
+    .camera-pencil-fill.is-soot { fill: rgba(255, 241, 204, 0.2); }
+    .camera-pencil-fill.is-steam { fill: rgba(255, 249, 232, 0.3); }
+    .camera-smoke.is-steam { stroke-width: 2.2; fill: rgba(255, 249, 232, 0.14); animation-duration: 5.2s; }
+    .camera-smoke.is-soot { stroke-width: 2.4; stroke-dasharray: 2 2.4; animation-duration: 3.2s; }
+    .camera-ember { fill: #ffd98a; transform-box: fill-box; transform-origin: center; animation: camera-ember 1.85s linear infinite; }
+    @keyframes camera-ember { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(9px, -46px); } }
+    .camera-lamp { opacity: 0; transition: opacity 0.12s linear; }
+    .camera-lamp.is-lit { opacity: 1; }
+    .camera-lamp-pane { fill: #fff4c8; }
+    .camera-pencil.is-figure { stroke-width: 1.8; }
+    .camera-walker .camera-pencil-fill { fill: rgba(255, 241, 204, 0.22); }
+    .camera-walker.is-hooded .camera-pencil-fill { fill: rgba(255, 241, 204, 0.3); }
+    .camera-cloud { transition: opacity 1.2s ease; }
+    .camera-pencil.is-cloud { stroke-width: 1.5; opacity: 0.7; }
+    .camera-pencil-fill.is-cloud { fill: rgba(255, 241, 204, 0.08); }
+    .camera-band-shade { fill: #000; opacity: 0.9; }
+    .camera-band-soft { opacity: 0.9; }
+    .camera-dim { fill: #000; opacity: 0; pointer-events: none; transition: opacity 0.6s ease; }
+    .camera-band, .camera-dim, .camera-life, .camera-clouds, .camera-lamp, .camera-embers { pointer-events: none; }
+    /* Act III: the three fires on the wall, each a ring of light to choose */
+    .camera-hearth { display: none; }
+    .camera-city.is-case:not(.is-won) .camera-hearth { display: inline; cursor: pointer; }
+    .camera-hearth-hit { fill: transparent; }
+    .camera-hearth-ring { fill: none; stroke: #ffd9a0; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 100; animation: camera-hearth 2.4s ease-in-out infinite; }
+    .camera-hearth:hover .camera-hearth-ring, .camera-hearth:focus-visible .camera-hearth-ring { stroke: #fff1cc; stroke-width: 3.6; }
+    .camera-hearth.is-on .camera-hearth-ring { stroke: #ffb27a; stroke-width: 4.4; animation: none; opacity: 1; }
+    .camera-hearth:focus { outline: none; }
+    @keyframes camera-hearth { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+    /* the panel: the three parts of the city in focus, the fires and the clues of the case */
+    .camera-setup { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+    .camera-setup-item { padding: 4px 10px; border-radius: 999px; border: 1px dashed rgba(201, 154, 59, 0.45); font-size: 0.78rem; color: #b8a07a; }
+    .camera-setup-item.is-aimed { border-style: solid; color: #e7dcc8; }
+    .camera-setup-item.is-set { border-style: solid; border-color: #f7dc8c; color: #f7dc8c; background: rgba(247, 220, 140, 0.08); }
+    .camera-change.is-fresh { animation: camera-chip-in 0.9s ease-out both; }
+    @keyframes camera-chip-in { 0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(247, 220, 140, 0.7); } 60% { transform: scale(1.04); box-shadow: 0 0 0 8px rgba(247, 220, 140, 0); } 100% { transform: none; } }
+    .camera-hearths { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+    .camera-hearth-btn, .camera-clue { min-height: 44px; padding: 6px 14px; border-radius: 12px; border: 1px solid rgba(201, 154, 59, 0.5); background: rgba(20, 10, 8, 0.6);
+      color: #e7dcc8; font: 600 0.82rem/1.25 Inter, system-ui, sans-serif; text-align: left; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; }
+    .camera-hearth-btn:hover, .camera-clue:hover { border-color: #f7dc8c; }
+    .camera-hearth-btn:active, .camera-clue:active { transform: scale(0.97); }
+    .camera-hearth-btn.is-on { border-color: #ffb27a; background: rgba(255, 178, 122, 0.16); color: #ffe3c8; }
+    .camera-hearth-dot { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: #ffb27a; box-shadow: 0 0 8px #ffb27a; vertical-align: 1px; }
+    .camera-clues { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+    .camera-clue.is-on { border-color: #f7dc8c; background: rgba(247, 220, 140, 0.16); color: #fff1cc; }
+    .camera-clue.is-on::before { content: '✓ '; }
+    .camera-hearth-btn:disabled, .camera-clue:disabled { cursor: default; opacity: 0.75; }
+    .camera-case-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .camera-case-note { font-size: 0.78rem; color: #b8a07a; }
+    .camera-accuse { min-height: 44px; }
+    .camera-accuse:disabled { opacity: 0.5; cursor: default; }
+    @media (prefers-reduced-motion: reduce) {
+      .camera-ember, .camera-hearth-ring, .camera-change.is-fresh { animation: none; }
+      .camera-change-art.is-sub, .camera-cloud, .camera-dim, .camera-lamp { transition: none; }
+    }

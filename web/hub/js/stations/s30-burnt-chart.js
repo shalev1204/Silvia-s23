@@ -1917,12 +1917,20 @@
       window.PEAK_CARDS[NODE] = function () {
         const done = isDone();
         return {
-          title: 'The Burnt Chart', sub: 'Station 30 · the chart room under the dome',
+          title: 'The Burnt Chart',
           thumb: './assets/thumbnails/burnt_chart_preview.webp',
           state: done ? 'won' : canOpen() ? 'open' : 'shut',
-          note: done ? 'The chart Aurelia carried out of the fire lies whole on the light table, with her line in its margin.'
-            : canOpen() ? 'Eight burnt pieces of one round star chart, six brass studs, and a page that tells you how to know a star by its neighbours.'
-            : get(PREV) !== 'true' ? 'The chart case is still on its shelf, behind the burning-glass.' : 'The watch is not over yet.'
+          status: done ? 'THE CHART IS WHOLE ✓' : undefined,
+          preview: 'On a warm illuminated glass table beneath the dome lie charred vellum fragments of an old sky chart rescued from the fire. Enter the chart room and piece the sky back together.',
+          lockedLore: 'The timber chart room beneath the dome, waiting in quiet lamplight.',
+          rewardsTitle: done ? 'REWARDS EARNED' : '',
+          rewards: done ? [
+            { icon: '📜', label: 'The Vow Chart', desc: 'Mended whole on the light table' },
+            { icon: '🧭', label: 'Aurelia’s Bearing', desc: 'Margin line toward Tower II' }
+          ] : [],
+          note: done ? 'Silvia reconstructed Aurelia’s burnt star chart on the light table, recovering the lost margin bearing of Tower II.'
+            : canOpen() ? ''
+            : get(PREV) !== 'true' ? 'The chart case is still on its shelf inside the Cold Dome.' : 'The watch is not over yet.'
         };
       };
 

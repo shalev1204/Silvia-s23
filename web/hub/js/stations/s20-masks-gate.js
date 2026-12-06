@@ -2462,12 +2462,14 @@
             badge: 'STATION 20 // FRAGMENT I',
             status: 'THE GATE OPENED ✓',
             statusClass: 'status-done-badge',
-            title: 'The Gate of a Thousand Masks · Tower III',
+            phase: 'done',
+            title: 'The Gate of a Thousand Masks',
             thumb,
-            lore: 'Silvia found the six masks that tell the truth and spoke their word, and the wall of masks opened like a curtain. She gave three half-carved masks their missing halves, the way a mirror would, and the first piece of the mirror of Tower III was hers.',
+            lore: 'Silvia passed the wall of carved faces and restored the missing halves inside the threshold, opening the way into Tower III.',
+            rewardsTitle: 'REWARDS EARNED',
             rewards: [
-              { icon: '🪞', label: 'Fragment I', desc: 'Set in the mirror of Tower III' },
-              { icon: '✉️', label: 'A Note Sealed in Ash', desc: 'Pinned on the last mask' }
+              { icon: '🪞', label: 'Fragment I', desc: 'First piece of the mirror' },
+              { icon: '✉️', label: 'Ash-Sealed Note', desc: 'Found pinned inside the gate' }
             ],
             btnText: 'Revisit the Gate ➔',
             action: openMasksModal,
@@ -2478,21 +2480,19 @@
         const arrived = marchOver() || (typeof window.isAdminTester === 'function' && window.isAdminTester());
         return {
           badge: 'STATION 20 // STAGE PATH',
-          status: arrived ? 'AT THE GATE OF TOWER III ✦' : (eta ? 'CROSSING THE PLATEAU ✦' : 'AT TOWER II, READY TO LEAVE ✦'),
-          statusClass: 'status-live-badge',
-          title: 'The Gate of a Thousand Masks · Tower III',
+          status: arrived ? 'AT THE GATE OF TOWER III ✦' : (eta ? 'CROSSING THE PLATEAU ✦' : 'AT TOWER II · READY ✦'),
+          statusClass: arrived ? 'status-live-badge' : 'status-veiled-badge',
+          phase: arrived ? 'open' : 'locked',
+          veiled: !arrived,
+          title: 'The Gate of a Thousand Masks',
           thumb,
           lore: arrived
-            ? 'The gate of Tower III is a wall of masks, and six of them lie. Solve the page of the same name in your journal and speak the word of the gate. Inside, three masks wait to be made whole.'
+            ? 'Before the velvet curtain of Tower III stands a towering archway lined with carved Venetian masks. Step up to the threshold and find a way inside.'
             : (eta
-              ? 'Hermes and Aurelia are walking east across the plateau, after the raiders\' ruts. Arrival at the third tower in ' + eta + '. Keep its page in your journal close.'
-              : 'Hermes and Aurelia will leave Tower II once you answer him on the wire: eighteen hours east to the third tower. Begin with the page “The Unsent Letter”.'),
-          rewards: [
-            { icon: '🎭', label: 'The Word of the Gate', desc: 'Your journal · twelve masks, six that lie' },
-            { icon: '✍️', label: 'The Missing Halves', desc: 'A second trial, at the mirror' },
-            { icon: '🪞', label: 'Fragment I', desc: 'One ninth of the mirror of Tower III' }
-          ],
-          btnText: arrived ? '✦ SPEAK AT THE GATE ➔' : 'Hermes is on his way',
+              ? 'Hermes and Aurelia are crossing the eastern plateau toward Tower III. Arrival in ' + eta + '.'
+              : 'Hermes and Aurelia are waiting at Tower II. Answer Hermes on the Field Wire to begin the journey east.'),
+          rewards: [],
+          btnText: arrived ? '✦ ENTER THE GATE ➔' : '🔒 Hermes is on his way',
           btnDisabled: !arrived,
           action: openMasksModal,
           hideReturnBtn: true

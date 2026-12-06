@@ -644,20 +644,27 @@
   "title": "Station 21 · The Camera Obscura",
   "parts": [
    {
-    "part": "I · Turn the lens until the city is upright and sharp",
-    "answer": "Angle 0 degrees (anything within 7 degrees counts as sharp). The wall starts at 180, upside down.",
-    "how": "Drag the brass lens or the small ring. Or click the ring and press Home (instantly upright); arrows turn 5 degrees, Shift+arrow 1."
+    "part": "I · Set up the camera: upright, then Sky, Roofs and Street in focus",
+    "answer": "Lens at 0 degrees (within 7, or 12 with the signal mirror). Then aim and focus each zone: Sky = focus 84, Roofs = 52, Street = 22 (draw tube 0 near to 100 far). Tolerance: wide aperture ±3, middle ±5 (the default), narrow ±8. Each zone must stay sharp half a second; all three end Act I.",
+    "how": "Drag the brass lens, or the panel ring + Home. Deck right of the lens (phone: left/right of it): Aim buttons, the draw tube (drag, or arrows 2 / Shift 0.5 / PageUp 10), the iris (click cycles wide, middle, narrow)."
    },
    {
-    "part": "II · Point at the raiders' hideout",
-    "answer": "The narrow house by the market: the tall thin house just to the left of the market stalls, with the new smoking chimney (third smoke, a fire where the page had none).",
-    "how": "With the picture sharp, click that house on the wall (on touch screens, first touch zooms, second touch points). Pointing while blurred does nothing."
+    "part": "II · Find the 11 changes against the page",
+    "answer": "Sky: flag on the clock tower spire; 4 pigeons on the ring under the dome lantern (small); the bell missing from the belfry (small). Roofs: the chimney by the windmill is cold (small); white smoke over the house with the shutters; dark smoke with sparks over the narrow house by the market; a lamp blinking in the narrow house's high window (3.6 s, three times in the half minute after the hooded figure goes in); the shutters closed on the house with the shutters. Street: a cart of firewood by the market stalls; the split circle chalked on the narrow door (small); a hooded figure walking from the fountain to the narrow door (about 15 s; first 3½ minutes into Act II, or 45 s into a visit that opens in Act II, then every minute).",
+    "how": "Aim at the zone, focus, click the change. Small changes need light 0.6 or more: wide or middle aperture in sun (the signal mirror helps). Under a cloud (14 s of every 55) or a narrow aperture, clicks are 'too dim', never misses. A click where nothing changed is a miss. The count shows 'x / 11'."
+   },
+   {
+    "part": "III · Name the hideout",
+    "answer": "The narrow house by the market (house_d), with any two of: the lamp, the cart of firewood, the sign on the narrow door, the hooded figure.",
+    "how": "Choose the fire (button or the glowing ring on the wall), tick two clues, press 'Name the hideout'. The market lodge, the house with the shutters (white smoke, shutters: the red herring) or a weak clue (flag, pigeons, bell, shutters) is a miss with a reply, not a reset."
    }
   ],
   "extras": [
-   "Wrong spots give a gentle no and count as misses (hints at 3, 6, 9 misses).",
-   "Three other changes can be pointed at, only for flavour: the flag on the clock tower, the cart in the market street, the closed shutters on the house with the shutters. None hide anyone.",
-   "Reward: Fragment II of the Tower III mirror."
+   "The page prints 'four things changed'; the game has eleven (Act II note: 'the page is an optimist').",
+   "Hints: s21-city (Acts I-II) climbs every second miss (so 6, 12, 18 misses) or 10/20/35 active minutes; s21-case (Act III) every wrong case. The Field Wire step 37 gift opens s21-city note 1.",
+   "Signal mirror relic: Hermes offers it after a blurred or too-dim click; it brightens the wall (light x1.3) and widens the sharp angle to 12 degrees. Lent, not spent.",
+   "Console: __camera.solveSetup() ends Act I; __camera.findAll() jumps to Act III; __camera.freeze(t) stops the city clock; __camera.hoodedAt() and __camera.lampAt() give a time when each can be seen.",
+   "Reward: Fragment II of the Tower III mirror, glyph N."
   ],
   "unsure": []
  },

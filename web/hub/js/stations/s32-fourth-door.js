@@ -1742,11 +1742,19 @@
       window.PEAK_CARDS[NODE] = function () {
         const done = isDone();
         return {
-          title: 'The Fourth Door', sub: 'Station 32 · Tower I · under the first arch of the Southern Bridge',
+          title: 'The Fourth Door',
           thumb: './assets/thumbnails/fourth_door_preview.webp',
           state: done ? 'won' : canOpen() ? 'open' : 'shut',
-          note: done ? (isSigned() ? 'The Vault of the Grand Eclipse stands open, and the last line of the Book of Seekers is yours.' : 'The Vault of the Grand Eclipse stands open. The Book of Seekers is waiting for its last line.')
-            : canOpen() ? 'At the foot of the gorge, a door of bronze with six rings and no keyhole. A lamp hangs beside it.'
+          status: done ? 'THE VAULT IS OPEN ✓' : undefined,
+          preview: 'Deep in the snowy gorge stands an ancient bronze vault door lit by a solitary iron lantern, waiting for the seeker who has crossed all three towers. Approach the final door.',
+          lockedLore: 'A hidden threshold waiting somewhere in the snowy alpine gorge.',
+          rewardsTitle: done ? 'REWARDS EARNED' : '',
+          rewards: done ? [
+            { icon: '🏛️', label: 'The Grand Vault', desc: 'Vault of the Grand Eclipse opened' },
+            { icon: '📖', label: 'Book of Seekers', desc: isSigned() ? 'Silvia’s final line inscribed' : 'Awaiting Silvia’s signature' }
+          ] : [],
+          note: done ? (isSigned() ? 'Silvia unlocked the bronze vault door, opened the Vault of the Grand Eclipse, and signed the closing line of the Book of Seekers.' : 'Silvia unlocked the bronze vault door and opened the Vault of the Grand Eclipse. The Book of Seekers waits inside for her signature.')
+            : canOpen() ? ''
             : get(PREV) !== 'true' ? 'Somewhere below the bridge, in the dark of the gorge. Not yet.' : 'The watch is not over yet.'
         };
       };

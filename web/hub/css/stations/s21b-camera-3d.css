@@ -169,3 +169,85 @@ circle.camera-lens-groove:not([fill]) { fill: none; }
 @media (prefers-reduced-motion: reduce) {
   #modal-camera-obscura .camera-sunglint { display: none; }
 }
+
+/* ---- The deck beside the lens (s21-camera-obscura.js, buildControls): Aim, the draw tube (focus), the aperture iris.
+   Wide stage: both rows to the right of the lens. Phone: aim and iris left of the lens, the tube standing right of it ---- */
+#modal-camera-obscura .camera3d-deck {
+  position: absolute; z-index: 4; display: flex; align-items: center; gap: 8px; pointer-events: auto;
+  transition: opacity 0.5s ease, transform 0.5s ease; transform: translateY(-100%);
+}
+#modal-camera-obscura .camera3d-deck-r { transform: none; }
+#modal-camera-obscura .camera3d-deck.is-away { opacity: 0; pointer-events: none; transform: translateY(calc(-100% + 8px)); }
+#modal-camera-obscura .camera3d-deck-r.is-away { transform: translateY(8px); }
+#modal-camera-obscura .camera3d-aim { display: flex; gap: 4px; }
+#modal-camera-obscura .camera3d-aim-btn, #modal-camera-obscura .camera3d-aim-cycle {
+  min-height: 44px; min-width: 64px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(212, 168, 83, 0.5);
+  background: rgba(14, 8, 4, 0.84); color: #e7dcc8; cursor: pointer; white-space: nowrap;
+  font: 700 0.72rem/1 'Cinzel', serif; letter-spacing: 0.08em; text-transform: uppercase;
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.12s ease;
+}
+#modal-camera-obscura .camera3d-aim-btn:hover, #modal-camera-obscura .camera3d-aim-cycle:hover { border-color: #fde68a; }
+#modal-camera-obscura .camera3d-aim-btn:active, #modal-camera-obscura .camera3d-aim-cycle:active { transform: scale(0.96); }
+#modal-camera-obscura .camera3d-aim-btn.is-on { background: linear-gradient(180deg, #f3d990, #c99a3b 55%, #8a6424); color: #1a1108; border-color: #fde68a; }
+#modal-camera-obscura .camera3d-aim-mark { display: inline-block; width: 0; }
+#modal-camera-obscura .camera3d-aim-btn.is-set .camera3d-aim-mark { width: auto; margin-right: 5px; }
+#modal-camera-obscura .camera3d-aim-btn.is-set .camera3d-aim-mark::before { content: '✓'; }
+#modal-camera-obscura .camera3d-aim-cycle { display: none; }
+#modal-camera-obscura .camera3d-aim-k { color: #b8a07a; margin-right: 2px; }
+#modal-camera-obscura .camera3d-iris { position: relative; flex: 0 0 auto; width: 52px; height: 52px; padding: 0; border: none; border-radius: 50%; background: none; cursor: pointer; }
+#modal-camera-obscura .camera3d-iris svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6)); }
+#modal-camera-obscura .camera3d-iris:focus-visible, #modal-camera-obscura .camera3d-focus:focus-visible { outline: 2px solid #fde68a; outline-offset: 3px; }
+.camera3d-iris-rim { fill: #1a1108; stroke: #7a5a22; stroke-width: 2; }
+.camera3d-iris-blades path { fill: none; stroke: #c99a3b; stroke-width: 1.4; stroke-linecap: round; opacity: 0.8; }
+.camera3d-iris-blades, .camera3d-iris-hole { transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.camera3d-iris-light { fill: #ffe8b8; filter: drop-shadow(0 0 4px #ffe8b8); }
+.camera3d-iris-edge { fill: none; stroke: #f3d990; stroke-width: 1.2; opacity: 0.7; }
+#modal-camera-obscura .camera3d-iris-name {
+  position: absolute; left: 50%; top: 100%; transform: translate(-50%, 2px); white-space: nowrap; pointer-events: none;
+  font: 700 0.6rem/1 'Cinzel', serif; letter-spacing: 0.1em; text-transform: uppercase; color: #d6c3a0; text-shadow: 0 1px 2px #000;
+}
+#modal-camera-obscura .camera3d-focus {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; box-sizing: border-box;
+  border-radius: 999px; border: 1px solid rgba(212, 168, 83, 0.5); background: rgba(14, 8, 4, 0.84);
+  touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+#modal-camera-obscura .camera3d-focus.is-held { cursor: grabbing; }
+#modal-camera-obscura .camera3d-focus-end { font: 700 0.6rem/1 'Cinzel', serif; letter-spacing: 0.1em; text-transform: uppercase; color: #b8a07a; transition: color 0.3s ease; }
+#modal-camera-obscura .camera3d-tube { position: relative; flex: 1; height: 18px; border-radius: 9px; background: linear-gradient(180deg, #2c1c08, #140c04); box-shadow: inset 0 1px 3px #000; overflow: hidden; }
+#modal-camera-obscura .camera3d-tube-in {
+  position: absolute; left: 0; top: 3px; bottom: 3px; width: calc(14% + var(--u, 0.5) * 78%); border-radius: 0 6px 6px 0;
+  background: repeating-linear-gradient(90deg, rgba(40, 24, 6, 0.55) 0 1px, transparent 1px 7px), linear-gradient(180deg, #f3d990, #c99a3b 45%, #8a6424);
+}
+#modal-camera-obscura .camera3d-tube-needle { position: absolute; top: 0; bottom: 0; left: calc(14% + var(--u, 0.5) * 78% - 1.5px); width: 3px; background: #fff3c4; box-shadow: 0 0 6px #fff3c4; }
+#modal-camera-obscura .camera3d-focus.is-in { border-color: #fde68a; box-shadow: 0 0 14px rgba(253, 230, 138, 0.45); }
+#modal-camera-obscura .camera3d-focus.is-in .camera3d-focus-end { color: #fde68a; }
+#modal-camera-obscura .camera3d-focus.is-click { animation: camera3d-focus-click 0.6s ease-out; }
+@keyframes camera3d-focus-click { 0% { box-shadow: 0 0 0 0 rgba(253, 230, 138, 0.9); } 100% { box-shadow: 0 0 0 14px rgba(253, 230, 138, 0); } }
+/* on a phone: the aim cycles with one button, and the tube stands upright (up: farther) */
+#modal-camera-obscura .camera3d-deck.is-narrow { transform: translateY(-50%); flex-direction: column; align-items: stretch; gap: 6px; }
+#modal-camera-obscura .camera3d-deck.is-narrow.is-away { transform: translateY(calc(-50% + 8px)); }
+#modal-camera-obscura .camera3d-deck-l.is-narrow { align-items: flex-end; }
+#modal-camera-obscura .camera3d-deck.is-narrow .camera3d-aim { display: none; }
+#modal-camera-obscura .camera3d-deck.is-narrow .camera3d-aim-cycle { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-width: 0; padding: 0 8px; font-size: 0.66rem; }
+#modal-camera-obscura .camera3d-deck.is-narrow .camera3d-iris { width: 44px; height: 44px; margin-bottom: 10px; }
+#modal-camera-obscura .camera3d-deck.is-narrow .camera3d-iris-name { left: auto; right: 100%; top: 50%; transform: translate(-4px, -50%); }
+#modal-camera-obscura .camera3d-deck-r.is-narrow .camera3d-focus { flex-direction: column-reverse; width: 44px; height: 100%; padding: 8px 0; border-radius: 22px; cursor: ns-resize; }
+#modal-camera-obscura .camera3d-deck-r.is-narrow .camera3d-focus-end { font-size: 0.5rem; letter-spacing: 0.04em; }
+#modal-camera-obscura .camera3d-deck-r.is-narrow .camera3d-tube { flex: 1; width: 16px; height: auto; }
+#modal-camera-obscura .camera3d-deck-r.is-narrow .camera3d-tube-in { left: 3px; right: 3px; top: auto; bottom: 0; width: auto; height: calc(14% + var(--u, 0.5) * 78%); border-radius: 6px 6px 0 0;
+  background: repeating-linear-gradient(0deg, rgba(40, 24, 6, 0.55) 0 1px, transparent 1px 7px), linear-gradient(90deg, #f3d990, #c99a3b 45%, #8a6424); }
+#modal-camera-obscura .camera3d-deck-r.is-narrow .camera3d-tube-needle { left: 0; right: 0; top: auto; width: auto; height: 3px; bottom: calc(14% + var(--u, 0.5) * 78% - 1.5px); }
+@media (max-width: 600px) {
+  #modal-camera-obscura .calm-toast { pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-camera-obscura .camera3d-deck, .camera3d-iris-blades, .camera3d-iris-hole, #modal-camera-obscura .camera3d-focus { transition: none; }
+  #modal-camera-obscura .camera3d-focus.is-click { animation: none; }
+}
+/* a phone held sideways: stacked, the lens and the deck fall under the fold, so the panel stands beside the scene again, as in the
+   Lantern and the Mirror Stage, and scrolls on its own */
+@media (max-width: 980px) and (max-height: 500px) and (orientation: landscape) {
+  #modal-camera-obscura .chasm3d-body { grid-template-columns: minmax(0, 1fr) minmax(250px, 34%); }
+  #modal-camera-obscura .chasm3d-stage { height: 100%; min-height: 0; }
+  #modal-camera-obscura .chasm3d-body > .chasm3d-panel { max-height: 100%; border-top: 0; border-left: 1.5px solid rgba(201, 154, 59, 0.3); }
+}

@@ -437,6 +437,20 @@
           if (typeof window.showDesertToast === 'function') window.showDesertToast('⛺ CAMP VII ⛺ Hermes is resting by the cold hearth. The next stretch of the road is not open yet: he will call you on the Field Wire.');
           return;
         }
+        if (!isClepsydraAlreadyDone && !(window.isAdminTester && window.isAdminTester())) {
+          if (typeof window.isClepsydraMarchOver === 'function' && !window.isClepsydraMarchOver()) {
+            const eta = typeof window.getClepsydraMarchEta === 'function' ? window.getClepsydraMarchEta() : '';
+            if (typeof window.showDesertToast === 'function') window.showDesertToast('✦ CROSSING THE GREAT ERG ✦ Hermes reaches Camp VIII' + (eta ? ' in ' + eta : ' at noon') + '.');
+            return;
+          }
+          let wire5 = {};
+          try { wire5 = JSON.parse(localStorage.getItem('order_chasm_wire') || '{}') || {}; } catch (e) { wire5 = {}; }
+          if (wire5.reply5 === undefined && localStorage.getItem('order_clepsydra_act1') !== 'true') {
+            if (typeof window.showDesertToast === 'function') window.showDesertToast('📻 NOON AT CAMP VIII ✦ Answer Hermes on the Field Wire before stepping into the four wells.');
+            if (typeof window.activateHubView === 'function') window.activateHubView('view-field-wire');
+            return;
+          }
+        }
         if ((isLexiconDone || isClepsydraAlreadyDone) && typeof window.openOasisVisions === 'function') {
           window.openOasisVisions();
           return;

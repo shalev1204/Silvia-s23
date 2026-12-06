@@ -1858,9 +1858,15 @@
   // openGatesModal({ mode: 'return', onDone }) is the welcome at the bronze doors (Station 19); with no options it is the first meeting
   function openGatesModal(opts) {
     var ret = !!(opts && opts.mode === 'return'), fare = !!(opts && opts.mode === 'farewell');
-    if (!ret && !fare && typeof window.isGatesMarchOver === 'function' && !window.isGatesMarchOver() && !(window.isAdminTester && window.isAdminTester()) && localStorage.getItem('order_gates_scene_completed') !== 'true') {
-      if (typeof window.showDesertToast === 'function') window.showDesertToast('✦ ON THE ROAD ✦ Hermes is still walking to the gates of Tower II. He will call you from the steps at last light.');
-      return;
+    if (!ret && !fare && !(window.isAdminTester && window.isAdminTester()) && localStorage.getItem('order_gates_scene_completed') !== 'true') {
+      if (localStorage.getItem('order_oasis_clepsydra_completed') !== 'true') {
+        if (typeof window.showDesertToast === 'function') window.showDesertToast('✦ TERRA INCOGNITA ✦ Complete Station 13 (The Oasis Clepsydra) before approaching the Gates of Tower II.');
+        return;
+      }
+      if (typeof window.isGatesMarchOver === 'function' && !window.isGatesMarchOver()) {
+        if (typeof window.showDesertToast === 'function') window.showDesertToast('✦ ON THE ROAD ✦ Hermes is still walking to the gates of Tower II. He will call you from the steps at last light.');
+        return;
+      }
     }
     returnFocusTo = document.activeElement;
     modal.dataset.gatesMode = ret ? 'return' : (fare ? 'farewell' : 'first');

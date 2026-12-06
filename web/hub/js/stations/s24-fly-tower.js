@@ -1965,10 +1965,11 @@
       // ---- Open / close ----
       const pause = () => (window.EclipseStagePause ? window.EclipseStagePause.remaining(NODE) : 0);
       const sealFace = () => (window.EclipseSheetSeals ? window.EclipseSheetSeals.missing(NODE) : '');
+      const stageBefore = () => (window.EclipseStagePause && window.EclipseStagePause.before ? window.EclipseStagePause.before(NODE) : null);
       function canOpen() {
         if (isDone()) return true;
         if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return true;
-        return get(PREV) === 'true' && !pause() && !sealFace();
+        return get(PREV) === 'true' && !stageBefore() && !pause() && !sealFace();
       }
       function showHowto(page) {
         if (!el.howto) return;
@@ -2139,27 +2140,23 @@
         const thumb = './assets/thumbnails/fly_tower_preview.webp';
         if (isDone()) {
           return {
-            badge: 'STATION 24 // FRAGMENT V', status: 'THE CURTAIN IS UP ✓', statusClass: 'status-done-badge',
-            title: 'The Fly Tower · Tower III', thumb,
-            lore: 'Silvia settled the plumb-bob of the clinometer on its mark while the Ashes cut the lines above, and loaded the west cradle with the weight of the iron curtain. It rose into the tower, and the fifth piece of the mirror of Tower III was hers.',
+            badge: 'STATION 24 // FRAGMENT V', status: 'THE CURTAIN IS UP ✓', statusClass: 'status-done-badge', phase: 'done',
+            title: 'The Fly Tower', thumb,
+            lore: 'Silvia balanced the rigging above the stage and raised the iron curtain clear of the boards, securing the fifth mirror shard.',
+            rewardsTitle: 'REWARDS EARNED',
             rewards: [
-              { icon: '🪞', label: 'Fragment V', desc: 'Set in the mirror of Tower III' },
-              { icon: '⚖', label: 'The Brass Plumb-Bob', desc: 'A true vertical, kept for later' },
-              { icon: '✎', label: 'Aurelia’s tally', desc: 'Chalked on the cradle · 1970' }
+              { icon: '🪞', label: 'Fragment V', desc: 'Fifth piece of the mirror' },
+              { icon: '⚖', label: 'Brass Plumb-Bob', desc: 'Kept from the rigging loft' }
             ],
             btnText: 'Revisit the stage ➔', action: openFlyTowerModal, hideReturnBtn: true
           };
         }
         return {
-          badge: 'STATION 24 // STAGE PATH', status: 'THE STAGE IS OPEN ✦', statusClass: 'status-live-badge',
-          title: 'The Fly Tower · Tower III', thumb,
-          lore: 'High above the stage, ropes, pulleys and counterweights hold the scenery, and the raiders are cutting the lines of the iron curtain. The journal page of the same name holds the double lock: the balance first, then the weight.',
-          rewards: [
-            { icon: '📐', label: 'The Clinometer', desc: 'Your journal · settle the plumb-bob' },
-            { icon: '⚖', label: 'The West Cradle', desc: 'Weigh it against the curtain' },
-            { icon: '🪞', label: 'Fragment V', desc: 'One ninth of the mirror of Tower III' }
-          ],
-          btnText: '✦ STEP ONTO THE STAGE ➔', action: openFlyTowerModal, hideReturnBtn: true
+          badge: 'STATION 24 // STAGE PATH', status: 'THE STAGE IS OPEN ✦', statusClass: 'status-live-badge', phase: 'open',
+          title: 'The Fly Tower', thumb,
+          lore: 'High above the wooden boards, hempen rigging lines and heavy counterweights hold the great iron curtain over the stage. Step up to the loft before the curtain falls.',
+          rewards: [],
+          btnText: '✦ ENTER THE FLY TOWER ➔', action: openFlyTowerModal, hideReturnBtn: true
         };
       };
 

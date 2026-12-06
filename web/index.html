@@ -4466,7 +4466,7 @@
           <div class="chasm3d-flat" aria-hidden="true"><img src="./assets/thumbnails/camera_obscura_preview.webp" alt=""></div>
           <div class="chasm3d-hud">
             <div class="camera3d-picture" id="camera3d-picture">
-              <svg class="camera-city" id="camera-city" viewBox="-40 0 1280 640" role="group" aria-label="The city of the third tower, projected on the wall of the dark room. Eleven places can be pointed at."></svg>
+              <svg class="camera-city" id="camera-city" viewBox="-40 0 1280 640" role="group" aria-label="The city of the third tower, projected on the wall of the dark room. Point wherever it differs from the page; Tab moves between its eleven places."></svg>
             </div>
             <div class="chasm3d-status">
               <div class="chasm3d-clock" id="camera3d-status">Upside down · blurred</div>
@@ -4481,10 +4481,10 @@
           <div class="chasm3d-voice" id="camera-dispatch-text" role="status" aria-live="polite"></div>
           <div class="camera-speaker" id="camera-speaker"></div>
 
-          <div class="calm-part" data-calm-step data-calm-title="The city on the wall">
+          <div class="calm-part" data-calm-step data-calm-title="Set up the camera">
           <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="20A" data-open="page" aria-haspopup="dialog" title="See the printed page The Camera Obscura"><span class="pill-icon">📖</span> The Camera Obscura</span></div>
-          <div class="chasm3d-where">I · The city on the wall: turn the lens, find the four changes, and point at where the raiders hide</div>
-          <p class="camera-lead">Hold the page “The Camera Obscura” beside the picture. Four things have changed since it was drawn. Turn the lens until the city stands upright and sharp, then look for them.</p>
+          <div class="chasm3d-where">I · Set up the camera: turn the lens, then bring the sky, the roofs and the street into focus</div>
+          <p class="camera-lead">Turn the brass lens until the city stands upright. Then aim the hole at each part of the city and turn the draw tube until it comes sharp.</p>
           <div class="camera-controls">
             <div class="camera-ring" id="camera-ring" role="slider" tabindex="0" aria-label="Lens ring: turn the picture" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="359" aria-valuenow="180" aria-valuetext="upside down and blurred" aria-describedby="camera-ring-help">
               <svg viewBox="0 0 112 112" aria-hidden="true">
@@ -4499,9 +4499,24 @@
               <div class="camera-ring-keys">Drag the ring, or use the arrow keys (Home: upright).</div>
             </div>
           </div>
-          <div class="monolith-feedback" id="camera-feedback" role="status" aria-live="polite"></div>
+          <ul class="camera-setup" id="camera-setup" aria-label="The three parts of the city, in focus"></ul>
           </div>
-          <ul class="camera-changes" id="camera-changes" aria-label="The four changes"></ul>
+          <div class="calm-part" id="camera-part2" data-calm-step data-calm-title="Find the changes" style="display: none;">
+          <div class="chasm3d-where">II · Find every change: hold the page “The Camera Obscura” beside the wall</div>
+          <p class="camera-lead">Click wherever the city differs from the page. Some changes are small and need full sun; some come and go. Where nothing changed, it counts as a wrong guess.</p>
+          </div>
+          <div class="calm-part" id="camera-part3" data-calm-step data-calm-title="Name the hideout" style="display: none;">
+          <div class="chasm3d-where">III · Name the hideout: one fire, and two things you saw that point to it</div>
+          <p class="camera-lead">Three chimneys smoke today. Choose the fire the raiders lit, then two changes that point to that house alone.</p>
+          <div class="camera-hearths" id="camera-hearths" role="radiogroup" aria-label="The three fires"></div>
+          <div class="camera-clues" id="camera-clues" role="group" aria-label="Two things you saw"></div>
+          <div class="camera-case-row">
+            <span class="camera-case-note" id="camera-case-note" aria-live="polite"></span>
+            <button type="button" class="chasm3d-btn camera-accuse" id="btn-camera-accuse" disabled>Name the hideout</button>
+          </div>
+          </div>
+          <div class="monolith-feedback" id="camera-feedback" role="status" aria-live="polite"></div>
+          <ul class="camera-changes" id="camera-changes" aria-label="The changes found so far"></ul>
           <div class="laby-hint" id="camera-hint" style="display: none;"></div>
 
           <div class="chasm-victory-card" id="camera-victory" style="display: none;">
@@ -4522,8 +4537,10 @@
             <summary>The Dark Room</summary>
             <ul class="laby-rules">
               <li>A camera obscura is a dark room with a small hole in its wall. The light of the outside draws the whole city on the opposite wall, upside down.</li>
-              <li>The page “The Camera Obscura” shows the city as it stood the day before, drawn upside down the way this wall shows it. Compare them: four things are different.</li>
-              <li>The picture can be pointed at only when it is upright and sharp.</li>
+              <li>The page “The Camera Obscura” shows the city as it stood the day before, drawn upside down the way this wall shows it. Compare them.</li>
+              <li>The hole lights one part of the city at a time: the sky, the roofs or the street. Far things and near things want different focus.</li>
+              <li>A wide aperture lets in more light, but the focus is harder to hit. A narrow one is easy to focus, but dim. Clouds dim everything.</li>
+              <li>The picture can be pointed at only when it is upright, in focus and lit.</li>
               <li>The raiders carry their fire wherever they go.</li>
             </ul>
           </details>
@@ -4532,29 +4549,34 @@
 
       <div class="chasm3d-howto" id="camera3d-howto" hidden role="region" aria-label="How to play">
         <div class="chasm3d-howto-card">
-          <div class="chasm3d-howto-count" id="camera3d-howto-count">1 of 4</div>
-          <div class="chasm3d-howto-dots" id="camera3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <div class="chasm3d-howto-count" id="camera3d-howto-count">1 of 5</div>
+          <div class="chasm3d-howto-dots" id="camera3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i><i></i></div>
           <section class="chasm3d-howto-page" data-page="0">
             <h3>What you are doing</h3>
-            <p>Hermes and Aurelia are in a <strong>camera obscura</strong>: a black room with one tiny hole. The light of the city outside falls through it and paints the whole city on the far wall, upside down.</p>
-            <p>The raiders are hiding somewhere in that city. The picture will tell you where.</p>
+            <p>Hermes and Aurelia are in a <strong>camera obscura</strong>: a black room with one tiny hole. The city outside falls through it onto the far wall, upside down.</p>
+            <p>Three acts: <strong>set up the camera</strong>, <strong>find every change</strong> against your page, and <strong>name the hideout</strong>.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="1" hidden>
-            <h3>Turn the lens</h3>
-            <p>Drag the brass <strong>lens ring</strong> in the panel (or use the arrow keys, Home stands it upright). The picture turns with it. It is blurred until the city stands upright; then it snaps sharp.</p>
+            <h3>I · Turn the lens</h3>
+            <p>Take hold of the <strong>brass lens</strong> under the picture and turn it round, with the mouse or one finger. The city turns with your hand.</p>
+            <p>The small ring in the panel turns it too, and so do the arrow keys (Home: upright). The picture is blurred until the city stands upright.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>Compare with your journal</h3>
+            <h3>I · Aim, focus, aperture</h3>
             <ol class="chasm3d-howto-steps">
-              <li>Open the page <strong>“The Camera Obscura”</strong>: the city as it stood yesterday, drawn upside down.</li>
-              <li>Four things have changed since: something in the sky, something in the street, a shutter, and something on a roof.</li>
-              <li>The page tells you to watch where smoke rises. Read “The Three Hearths” on it before you point.</li>
+              <li><strong>Aim</strong>: the hole lights the Sky, the Roofs or the Street, one at a time.</li>
+              <li><strong>Focus</strong>: slide the draw tube (drag or arrow keys) until that part snaps sharp. Bring all three into focus.</li>
+              <li><strong>Aperture</strong>: wide lets in light but focuses harder; narrow is dim but easy. Clouds come and go.</li>
             </ol>
           </section>
           <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>Point</h3>
-            <p>When the picture is sharp, click a place in it (or move to it with Tab and press Enter). On a phone or tablet, the first touch brings that part of the city closer and the second points; <em>The whole city</em> steps back.</p>
-            <p>A change you find is ringed on the wall and ticked in the panel; the hideout ends the search.</p>
+            <h3>II · Find the changes</h3>
+            <p>Open the page <strong>“The Camera Obscura”</strong>: the city as it stood yesterday. Click wherever the wall differs. A click where nothing changed is a wrong guess.</p>
+            <p>Some changes are small and need full sun. Some come and go: watch a while. On a phone, the first touch brings that part closer.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="4" hidden>
+            <h3>III · Name the hideout</h3>
+            <p>Three chimneys smoke. Choose the fire the raiders lit, and two changes that point to that house alone. Read “The Three Hearths” on your page.</p>
             <p>Hints wait under <em>Ask Hermes</em>.</p>
           </section>
           <div class="chasm3d-howto-nav">

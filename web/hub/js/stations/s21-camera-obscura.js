@@ -1,20 +1,25 @@
 
     // =========================================================================
-    // STATION 21 · THE CAMERA OBSCURA (Tower III, Stage Path · node 41)
+    // STATION 21 · THE CAMERA OBSCURA (Tower III, Stage Path · node 41) · rebuilt 6 Dec 2026 in three acts
     // A dark room with a hole in one wall: the city of the third tower falls on the opposite wall, upside down.
-    // Sheet 20A shows the city as it stood the day before, drawn upside down. Four things have changed since
-    // (a flag, a cart, a shutter, a chimney that smokes). Silvia turns the lens ring until the picture stands
-    // upright and sharp, then points at the place where the raiders hide: the house whose chimney was cold on the
-    // sheet and smokes now. Only a sharp picture can be pointed at.
-    // The wall shows the very engraving printed on the page, upright (web/assets/stage/camera_city_light.webp, made by
-    // scratch/utils/camera_engraving_assets.py from journal/page20/assets/city_upright_alpha.png), with the four changes
-    // drawn over it in the same pencil (CHANGE_ART). Reward: Fragment II of the mirror of Tower III.
+    // The page "The Camera Obscura" shows the city as it stood the day before, drawn upside down.
+    //   I   Set up the camera: turn the lens until the city stands upright, then aim the hole at the sky, the roofs and the
+    //       street (the wall lights one band at a time) and bring each into focus with the draw tube. The aperture trades
+    //       light for depth of focus; clouds come and go.
+    //   II  Find every change between the wall and the page (CHANGES: eleven, some small, some that come and go).
+    //   III Name the hideout: three fires burn; she chooses one and two things she saw that point to it. The answer is the
+    //       narrow house by the market (house_d): dark smoke "breathing fire", the Ashes' sign on its narrow door, the hooded
+    //       figure who slips in there, the lamp that signals from its window, the cart of firewood at its side.
+    // The wall shows the very engraving printed on the page, upright (web/assets/stage/camera_city_light_v2.webp, made by
+    // scratch/verifications/s21_redesign/camera_assets_v2.py from journal/page20/assets/city_upright_alpha.png, with the smoke
+    // of the chimney by the mill and the bell wiped out), with the new things drawn over it in the same pencil (CHANGE_ART)
+    // and the living city (people, birds, clouds) drawn by the city clock (cityTick). Reward: Fragment II.
     // =========================================================================
     (function initCameraObscura() {
       const modal = document.getElementById('modal-camera-obscura');
       // ENGRAVING units are the engraving's own pixels (1376 wide, the band of rows crop[0]..crop[1] kept); they sit in
       // the city's 1200 × 640 viewBox through EK and EY. Each place's box is drawn round what the engraving shows.
-      const ENGRAVING = { light: './assets/stage/camera_city_light.webp', ink: './assets/stage/camera_city_ink.webp', w: 1376, crop: [66, 560] };
+      const ENGRAVING = { light: './assets/stage/camera_city_light_v2.webp', ink: './assets/stage/camera_city_ink_v2.webp', w: 1376, crop: [66, 560] };
       const EK = 0.95, EX = (1280 - 1376 * 0.95) / 2 - 40, EY = 12;
       const CITY = {
         width: 1200, height: 640, target: 'house_d',
@@ -27,16 +32,54 @@
           ['house_d', 'the narrow house by the market', 'smoke', [790, 256, 868, 518]],
           ['market', 'the market', 'cart', [846, 440, 1002, 528]],
           ['house_b', 'the market lodge', null, [900, 236, 1002, 440]],
-          ['house_c', 'the house with the shutters', 'shutter', [1002, 330, 1118, 518]],
+          ['house_c', 'the house with the shutters', 'shutter', [1002, 250, 1118, 518]],
           ['bridge', 'the stone bridge', null, [1100, 452, 1250, 548]],
           ['gate', 'the city gate', null, [1245, 318, 1358, 518]]
         ].map(([id, name, change, b]) => ({ id, name, change, box: [b[0] * EK + EX, b[1] * EK + EY, b[2] * EK + EX, b[3] * EK + EY] })),
-        // the three chimneys that smoke on the wall (the third is the new one), in city units
-        smoke: [[285, 322], [929, 310], [849, 330]].map(([x, y]) => ({ x: x * EK + EX, y: y * EK + EY }))
+        // the three chimneys that smoke on the wall today, in city units: the market lodge (as on the page), the house with the
+        // shutters (new, white) and the narrow house (new, dark). The chimney by the mill, smoking on the page, is cold.
+        smoke: [[929, 318], [1094, 330], [849, 330]].map(([x, y]) => ({ x: x * EK + EX, y: y * EK + EY }))
       };
-      // The four changes, in the engraving's pencil: its lines and its light wash; mark is the ring drawn round it once Silvia
-      // has seen it [x, y, r]. What the cart and the closed shutters cover (the stalls' foot, the two open leaves) is already
-      // wiped out of the engraving files by scratch/utils/camera_engraving_assets.py (WIPES), so nothing dark is painted here
+      // ---- small drawings for the new things, in engraving units ----
+      // a puff of smoke: a ring of bumps round (x, y); dark smoke is hatched across both ways, like soot in an engraving
+      const puffPath = (x, y, r, seed) => {
+        const n = 9, pts = [];
+        for (let i = 0; i <= n; i++) {
+          const a = i / n * Math.PI * 2, k = 1 + 0.18 * Math.sin(a * 3 + seed) + 0.08 * Math.cos(a * 5 + seed * 2);
+          pts.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k * 0.86]);
+        }
+        let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+        for (let i = 1; i < pts.length; i++) {
+          const p0 = pts[i - 1], p1 = pts[i], mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2, ox = (mx - x) * 0.28, oy = (my - y) * 0.28;
+          d += 'Q' + (mx + ox).toFixed(1) + ' ' + (my + oy).toFixed(1) + ' ' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1);
+        }
+        return d + 'Z';
+      };
+      const hatch = (x, y, r, gap, both) => {
+        let d = '';
+        [1, both ? -1 : 0].forEach((dir) => {
+          if (!dir) return;
+          for (let c = -r + gap / 2; c < r; c += gap) {
+            const h = Math.sqrt(Math.max(0, r * r - c * c)) * 0.82;   // a chord of the puff, at 45 degrees
+            const cx = x + c * Math.SQRT1_2, cy = y + dir * c * Math.SQRT1_2;
+            d += 'M' + (cx - h * Math.SQRT1_2 * dir).toFixed(1) + ' ' + (cy + h * Math.SQRT1_2).toFixed(1) + 'L' + (cx + h * Math.SQRT1_2 * dir).toFixed(1) + ' ' + (cy - h * Math.SQRT1_2).toFixed(1);
+          }
+        });
+        return d;
+      };
+      // a pigeon sitting on a ledge at (x, y) (its feet), facing right (f = 1) or left (f = -1)
+      const pigeon = (x, y, f) => {
+        const X = (dx) => (x + dx * f).toFixed(1), Y = (dy) => (y + dy).toFixed(1);
+        return 'M' + X(-5) + ' ' + Y(-3) + 'C' + X(-4) + ' ' + Y(-8) + ' ' + X(2) + ' ' + Y(-9) + ' ' + X(4) + ' ' + Y(-6.5)
+          + 'C' + X(4.5) + ' ' + Y(-9.5) + ' ' + X(7.5) + ' ' + Y(-9.5) + ' ' + X(7.5) + ' ' + Y(-7) + 'L' + X(9) + ' ' + Y(-6.6) + 'L' + X(7) + ' ' + Y(-5.8)
+          + 'C' + X(6.5) + ' ' + Y(-3) + ' ' + X(4) + ' ' + Y(-1) + ' ' + X(0) + ' ' + Y(-1) + 'L' + X(-8) + ' ' + Y(-1.5) + 'Z'
+          + 'M' + X(-1) + ' ' + Y(-1) + 'L' + X(-1) + ' ' + Y(0) + 'M' + X(1.5) + ' ' + Y(-1) + 'L' + X(1.5) + ' ' + Y(0);
+      };
+      // The new things on the wall, in the engraving's pencil: its lines and its light wash; mark is the ring drawn round it once
+      // Silvia has seen it [x, y, r]. What the cart and the closed shutters cover (the stalls' foot, the two open leaves), the
+      // smoke of the chimney by the mill and the bell are already wiped out of the engraving files (camera_assets_v2.py WIPES),
+      // so nothing dark is painted here. sub: drawn faint, seen only in good light. The lamp and the hooded figure come and go
+      // (cityTick); the mill and the bell are changes by what is missing.
       const CHANGE_ART = {
         flag: {
           fill: ['M429 104C441 99 452 109 467 104C462 112 463 119 469 125C455 130 442 120 429 126Z'],
@@ -44,15 +87,29 @@
             'M435 107L437 121M442 107L444 122M449 108L451 123M456 107L458 124M462 107L463 120'],
           mark: [449, 116, 34]
         },
-        cart: {
-          fill: ['M880 480L954 480L949 500L885 500Z', 'M888 480C889 468 905 465 909 480ZM911 480C913 469 929 467 933 480Z'],
-          line: ['M880 480L954 480L949 500L885 500Z', 'M883 487L952 487M884 494L950 494', 'M899 480V500M916 480V500M933 480V500',
-            'M888 480C889 468 905 465 909 480M911 480C913 469 929 467 933 480M922 471L925 476',
-            'M907 505A11 11 0 1 1 885 505A11 11 0 1 1 907 505ZM896 494V516M885 505H907M888 497L904 513M904 497L888 513',
-            'M947 505A11 11 0 1 1 925 505A11 11 0 1 1 947 505ZM936 494V516M925 505H947M928 497L944 513M944 497L928 513',
-            'M884 492L850 510M884 497L852 513', 'M880 517H960'],
-          mark: [905, 492, 52]
+        pigeons: {
+          sub: true,
+          fill: [pigeon(663, 228, 1) + pigeon(675, 228, 1) + pigeon(688, 228, -1) + pigeon(699, 228, 1)],
+          line: [pigeon(663, 228, 1), pigeon(675, 228, 1), pigeon(688, 228, -1), pigeon(699, 228, 1)],
+          mark: [681, 222, 28]
         },
+        bell: { sub: true, fill: [], line: [], mark: [428, 272, 24] },
+        mill: { sub: true, fill: [], line: [], mark: [314, 288, 38] },
+        steam: {
+          fill: [puffPath(1096, 326, 8, 1), puffPath(1103, 306, 10.5, 2), puffPath(1113, 282, 13, 3), puffPath(1126, 258, 11, 4)],
+          line: [puffPath(1096, 326, 8, 1), puffPath(1103, 306, 10.5, 2), puffPath(1113, 282, 13, 3), puffPath(1126, 258, 11, 4),
+            'M1098 316C1101 312 1106 313 1108 316M1110 292C1114 288 1120 289 1121 293M1121 268C1126 264 1132 265 1134 269'],
+          mark: [1108, 300, 40]
+        },
+        smoke: {
+          fill: [puffPath(850, 324, 8, 5), puffPath(855, 302, 10, 6), puffPath(864, 278, 12, 7), puffPath(872, 254, 10, 8)],
+          line: ['M849 338C842 327 856 319 850 307C844 295 860 289 856 277C852 266 866 259 870 249',
+            puffPath(850, 324, 8, 5), puffPath(855, 302, 10, 6), puffPath(864, 278, 12, 7), puffPath(872, 254, 10, 8),
+            hatch(850, 324, 7, 2.6, true) + hatch(855, 302, 9, 2.6, true) + hatch(864, 278, 11, 2.6, true) + hatch(872, 254, 9, 2.8, false)],
+          hatchLast: true,   // (the last line is the soot hatching: drawn thinner)
+          mark: [858, 292, 48]
+        },
+        lamp: { fill: [], line: [], mark: [826, 381, 20] },
         shutter: {
           fill: ['M1044 382H1080V430H1044Z'],
           line: ['M1043 381H1081V431H1043Z', 'M1062 381V431',
@@ -62,22 +119,34 @@
             'M1029 392H1040M1031 405H1041M1028 418H1039M1084 394H1094M1086 407H1095M1083 420H1093'],
           mark: [1062, 406, 40]
         },
-        smoke: {
+        cart: {
+          fill: ['M880 480L954 480L949 500L885 500Z', 'M884 478H950V462H884Z'],
+          line: ['M880 480L954 480L949 500L885 500Z', 'M883 487L952 487M884 494L950 494', 'M899 480V500M916 480V500M933 480V500',
+            // the firewood: split logs stacked on the bed, their cut ends towards the narrow house
+            'M888 474A4.5 4 0 1 1 888.1 474ZM897 474A4.5 4 0 1 1 897.1 474ZM906 474A4.5 4 0 1 1 906.1 474ZM892.5 466A4.5 4 0 1 1 892.6 466ZM901.5 466A4.5 4 0 1 1 901.6 466Z',
+            'M888 470H946M897 470H948M906 470H947M893 462H944M902 462H946M888 478H946',
+            'M886 474L889 472M895 475L898 473M904 474L907 472M891 466L894 464',
+            'M907 505A11 11 0 1 1 885 505A11 11 0 1 1 907 505ZM896 494V516M885 505H907M888 497L904 513M904 497L888 513',
+            'M947 505A11 11 0 1 1 925 505A11 11 0 1 1 947 505ZM936 494V516M925 505H947M928 497L944 513M944 497L928 513',
+            'M884 492L850 510M884 497L852 513', 'M880 517H960'],
+          mark: [905, 490, 54]
+        },
+        chalk: {
+          sub: true, chalk: true,
           fill: [],
-          line: ['M849 338C842 327 856 319 850 307C844 295 860 289 856 277C852 266 866 259 870 249',
-            'M845 322C838 319 839 309 847 309C848 302 858 302 860 308C867 307 869 316 862 319',
-            'M851 294C844 290 846 281 854 282C857 275 867 277 867 284C874 285 874 294 867 295',
-            'M859 266C854 261 858 254 865 256C869 250 878 253 877 260C883 262 882 270 875 270',
-            'M868 246C866 240 872 236 877 239C881 235 889 239 886 245'],
-          mark: [856, 296, 48]
-        }
+          line: ['M823 486.5A5.6 5.6 0 1 1 823 486.4', 'M810.5 490.5L823.8 482.6', 'M812 495L815 494.6M818 496L821 495.4'],
+          mark: [817, 489, 20]
+        },
+        hooded: { fill: [], line: [], mark: [817, 494, 24] }
       };
-      // the changes as SVG markup, in engraving units (the wall and the reward's small city share it)
-      const changesMarkup = () => Object.keys(CHANGE_ART).map((c) => {
-        const a = CHANGE_ART[c];
-        return '<g class="camera-change-art" data-change="' + c + '">'
-          + a.fill.map((d) => '<path class="camera-pencil-fill" d="' + d + '"/>').join('')
-          + a.line.map((d) => '<path class="camera-pencil" d="' + d + '"/>').join('') + '</g>';
+      // the changes as SVG markup, in engraving units (the wall and the reward's small city share it); `lit` draws the lamp as
+      // it shines (the reward), the wall's own lamp is drawn by cityTick
+      const changesMarkup = (lit) => Object.keys(CHANGE_ART).map((c) => {
+        const a = CHANGE_ART[c], n = a.line.length;
+        return '<g class="camera-change-art' + (a.sub ? ' is-sub' : '') + (a.chalk ? ' is-chalk' : '') + '" data-change="' + c + '">'
+          + a.fill.map((d) => '<path class="camera-pencil-fill' + (c === 'smoke' ? ' is-soot' : c === 'steam' ? ' is-steam' : '') + '" d="' + d + '"/>').join('')
+          + a.line.map((d, i) => '<path class="camera-pencil' + (a.hatchLast && i === n - 1 ? ' is-hatch' : '') + '" d="' + d + '"/>').join('')
+          + (c === 'lamp' && lit ? '<rect class="camera-lamp-pane" x="822" y="372" width="9" height="17"/>' : '') + '</g>';
       }).join('');
       // a ring drawn by hand round a change: a little out of round, and its end runs past its start
       const handRing = (x, y, r) => {
@@ -99,8 +168,11 @@
       const KEYS = {
         done: 'order_camera_obscura_completed',
         fails: 'order_camera_obscura_fails',
-        found: 'order_camera_obscura_found',
-        sun: 'order_camera_obscura_signal_mirror'   // the Desert signal mirror at the window: 'used' (or 'not_now', 'not_now_2' after a "Not now")
+        found: 'order_camera_obscura_found',     // (the first game's four changes: read once, to carry an old save over)
+        sun: 'order_camera_obscura_signal_mirror',   // the Desert signal mirror at the window: 'used' (or 'not_now', 'not_now_2' after a "Not now")
+        act: 'order_camera_act',                 // '2' once the camera is set up, '3' once every change is found
+        finds: 'order_camera_finds',             // the changes she has seen, as a JSON list of CHANGE ids
+        zones: 'order_camera_zones'              // the zones she has brought into focus in Act I, as a JSON list
       };
       const NODE = 41;
       const NS = 'http://www.w3.org/2000/svg';
@@ -109,21 +181,75 @@
       const SUN_SHARP_DEG = 12;     // ...and with more sun through the lens (the signal mirror at the window)
       const sunlit = () => get(KEYS.sun) === 'used';
       const sharpDeg = () => (sunlit() ? SUN_SHARP_DEG : SHARP_DEG);
-      const START_DEG = 180;        // the wall shows the city upside down, like Sheet 20A
+      const START_DEG = 180;        // the wall shows the city upside down, like the page
 
-      // What each change is, as Silvia meets it when she points at it
-      const CHANGES = {
-        flag: { chip: 'A flag', text: 'A new flag flies from the clock tower: it was not on the page. That is one of the four changes, but nobody hides there.',
-          radio: 'A flag on the clock tower! Someone climbed all the way up there since the page was drawn.' },
-        cart: { chip: 'A cart', text: 'A cart stands in the street that was not on the page: another change. But nobody hides there.',
-          radio: 'A cart in the street. New, yes, but carts come and go. Keep looking.' },
-        shutter: { chip: 'A shutter', text: 'The shutters of that window stood open on the page and are closed now: another change. But nobody hides there.',
-          radio: 'Shutters closed that stood open. Someone wanted that window dark, but not to hide in.' },
-        smoke: { chip: 'A fire', text: '' }
+      // ---- The three zones the hole can be aimed at (bands of the wall, in city units) and the focus each wants (0 near, 100 far)
+      const ZONES = {
+        sky: { label: 'Sky', name: 'the sky', y: [69, 297], focus: 84 },
+        roofs: { label: 'Roofs', name: 'the roofs', y: [229, 430], focus: 52 },
+        street: { label: 'Street', name: 'the street', y: [420, 544], focus: 22 }
       };
-      const CHANGE_ORDER = ['flag', 'cart', 'shutter', 'smoke'];
+      const ZONE_ORDER = ['sky', 'roofs', 'street'];
+      // The aperture: a wide hole lets in light but keeps a thin slice of the city sharp; a narrow one the other way round
+      const APERTURE = [
+        { name: 'wide', light: 1, tol: 3 },
+        { name: 'middle', light: 0.78, tol: 5 },
+        { name: 'narrow', light: 0.56, tol: 8 }
+      ];
+      const SUB_LIGHT = 0.6, ANY_LIGHT = 0.35;   // the light the small changes need, and anything at all
+
+      // ---- What changed since the page was drawn, as Silvia meets each one. zone: where it is counted (hints); kind: plain,
+      // sub (small: needs good light) or brief (comes and goes); to: the hearth it points at ('d' the narrow house, 'c' the house
+      // with the shutters); react: a short line from Hermes or Aurelia on the radio when she finds it
+      const CHANGES = {
+        flag: { zone: 'sky', kind: 'plain', chip: 'A flag on the clock tower',
+          text: 'A flag flies from the top of the clock tower. On the page the spire is bare.',
+          react: { who: 'Hermes', text: 'A flag on the clock tower. Somebody climbed a long way for that.' } },
+        pigeons: { zone: 'sky', kind: 'sub', chip: 'Pigeons on the dome',
+          text: 'Four pigeons sit on the ring under the little lantern of the dome. The page has not one bird.',
+          react: { who: 'Aurelia', text: 'Pigeons on my dome. I never drew a single bird in that city.' } },
+        bell: { zone: 'sky', kind: 'sub', chip: 'The bell is gone',
+          text: 'The belfry of the clock tower stands empty. On the page a bell hangs there.',
+          react: { who: 'Hermes', text: 'No bell in the belfry. Who steals a bell? And who carries it home?' } },
+        mill: { zone: 'roofs', kind: 'sub', fire: true, chip: 'A cold chimney by the mill',
+          text: 'The chimney of the house by the mill is cold. On the page its smoke curls up into the sky.',
+          react: { who: 'Aurelia', text: 'The hearth by the mill is cold. Yesterday it smoked. I drew every curl.' } },
+        steam: { zone: 'roofs', kind: 'plain', fire: true, to: 'c', chip: 'White smoke over the shutters house',
+          text: 'A new fire: thick white smoke over the house with the shutters. On the page that chimney is cold.',
+          react: { who: 'Hermes', text: 'A new fire on the house with the shutters. White smoke, soft as washing day.' } },
+        smoke: { zone: 'roofs', kind: 'plain', fire: true, to: 'd', chip: 'Dark smoke by the market',
+          text: 'A new fire: dark smoke, spitting sparks, over a narrow house by the market. On the page that chimney is cold.',
+          react: { who: 'Aurelia', text: 'Another new fire by the market. That smoke is dark, and it spits.' } },
+        lamp: { zone: 'roofs', kind: 'brief', to: 'd', chip: 'A lamp blinking by day',
+          text: 'A lamp blinks three times in a high window by the market, in broad daylight. On the page that window is dark.',
+          react: { who: 'Hermes', text: 'A lamp, blinking, at midday. Nobody needs a lamp at midday. Unless it is a signal.' } },
+        shutter: { zone: 'roofs', kind: 'plain', to: 'c', chip: 'Shutters closed by day',
+          text: 'The shutters of that window are closed. On the page they stand wide open.',
+          react: { who: 'Aurelia', text: 'Shutters shut that I drew open. Somebody wants that room dark.' } },
+        cart: { zone: 'street', kind: 'plain', to: 'd', chip: 'A cart of firewood',
+          text: 'A cart piled with firewood stands by the market stalls, its shafts towards the narrow house. The page has no cart.',
+          react: { who: 'Hermes', text: 'A whole cart of firewood. Somebody plans a long, warm stay.' } },
+        chalk: { zone: 'street', kind: 'sub', to: 'd', chip: 'A sign on a narrow door',
+          text: 'A circle with a line across it, chalked on a narrow door by the market: the sign of the Ashes. On the page the door is plain.',
+          react: { who: 'Hermes', text: 'The split circle. The Ashes’ sign, Silvia, the same as on the gate of masks.' } },
+        hooded: { zone: 'street', kind: 'brief', to: 'd', chip: 'A hooded figure',
+          text: 'A hooded figure in grey hurries along the street and slips in at a narrow door by the market. Nobody walks on the page.',
+          react: { who: 'Aurelia', text: 'Grey hood, quick feet, no wasted steps. That one knew exactly which door.' } }
+      };
+      const CHANGE_ORDER = ['flag', 'pigeons', 'bell', 'mill', 'steam', 'smoke', 'lamp', 'shutter', 'cart', 'chalk', 'hooded'];
+      const TOTAL = CHANGE_ORDER.length;
+      // The three fires of Act III: [place, chimney (engraving units), what Silvia calls it]
+      const HEARTHS = {
+        house_b: { name: 'the market lodge', at: [929, 330] },
+        house_c: { name: 'the house with the shutters', at: [1094, 338] },
+        house_d: { name: 'the narrow house by the market', at: [849, 342] }
+      };
+      const HEARTH_ORDER = ['house_b', 'house_c', 'house_d'];
       const placeById = {};
       CITY.places.forEach((p) => { placeById[p.id] = p; });
+      // engraving units <-> city units
+      const toCity = (x, y) => [x * EK + EX, y * EK + EY];
+      const toEng = (x, y) => [(x - EX) / EK, (y - EY) / EK];
 
       const el = {
         close: $('btn-close-camera'), speaker: $('camera-speaker'), svg: $('camera-city'), ring: $('camera-ring'), knob: $('camera-ring-knob'),
@@ -131,32 +257,70 @@
         victory: $('camera-victory'), victoryText: $('camera-victory-text'), fragment: $('camera-fragment-svg'),
         done: $('btn-camera-reward'), dispatch: $('camera-dispatch-text'),
         stage: $('camera3d-stage'), stage3d: $('camera3d-canvas'), subtitle: $('camera3d-subtitle'), fade: $('camera3d-fade'),
-        status: $('camera3d-status'), howto: $('camera3d-howto'), help: $('btn-camera-howto'), picture: $('camera3d-picture')
+        status: $('camera3d-status'), howto: $('camera3d-howto'), help: $('btn-camera-howto'), picture: $('camera3d-picture'),
+        part2: $('camera-part2'), part3: $('camera-part3'), setup: $('camera-setup'), hearths: $('camera-hearths'), clues: $('camera-clues'),
+        accuse: $('btn-camera-accuse'), caseNote: $('camera-case-note')
       };
 
       const isDone = () => get(KEYS.done) === 'true';
+      const readList = (k) => { try { const v = JSON.parse(get(k) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+      // the changes she has seen. An old save (the first game: flag, cart, shutter) is carried over once; a won save has them all
       const found = () => {
-        let list = [];
-        try { list = JSON.parse(get(KEYS.found) || '[]'); } catch (e) { list = []; }
-        list = (Array.isArray(list) ? list : []).filter((c) => CHANGE_ORDER.indexOf(c) >= 0);
-        if (isDone() && list.indexOf('smoke') < 0) list.push('smoke');
-        return list;
+        if (isDone()) return CHANGE_ORDER.slice();
+        if (get(KEYS.finds) == null) {
+          const old = readList(KEYS.found).filter((c) => ['flag', 'cart', 'shutter'].indexOf(c) >= 0);
+          if (old.length) set(KEYS.finds, JSON.stringify(old));
+        }
+        return readList(KEYS.finds).filter((c, i, l) => CHANGE_ORDER.indexOf(c) >= 0 && l.indexOf(c) === i);
       };
       const remember = (change) => {
         const list = found();
-        if (list.indexOf(change) < 0) { list.push(change); set(KEYS.found, JSON.stringify(list)); }
+        if (list.indexOf(change) < 0) { list.push(change); set(KEYS.finds, JSON.stringify(list)); }
+      };
+      const zonesSet = () => readList(KEYS.zones).filter((z) => ZONES[z]);
+      // the act she is in: 1 set up the camera, 2 find the changes, 3 name the hideout (and 3 once won)
+      const act = () => {
+        if (isDone()) return 3;
+        const a = parseInt(get(KEYS.act) || '1', 10) || 1;
+        if (a < 3 && found().length >= TOTAL) return 3;
+        return Math.max(1, Math.min(3, a));
       };
       const fails = () => parseInt(get(KEYS.fails) || '0', 10) || 0;
 
-      // Hints climb three levels (hub/js/hint-ladder.js)
+      // Hints climb three levels (hub/js/hint-ladder.js). Two ladders: the city (Acts I and II; note 1 is the one the Field
+      // Wire gives at step 37, so it is only a nudge about setting up) and the case (Act III). The second note of the city
+      // points at a zone, chosen when it is written; no note names the house or lists the changes.
+      const zoneToWork = () => {
+        if (act() === 1) { const done = zonesSet(); const z = ZONE_ORDER.find((k) => done.indexOf(k) < 0); if (z) return z; }
+        const list = found();
+        let best = 'roofs', most = -1;
+        ZONE_ORDER.forEach((z) => { const n = CHANGE_ORDER.filter((c) => CHANGES[c].zone === z && list.indexOf(c) < 0).length; if (n > most) { most = n; best = z; } });
+        return best;
+      };
+      const cityTexts = [
+        'The page hangs upside down, and so does the wall. Turn the lens first. Then each part of the city wants its own focus: far things one way, near things the other.',
+        '',
+        'Not everything stays still on that wall, Silvia. Watch one part of the city for a whole minute: people come and go, windows wake. And the small things only show in full sun.'
+      ];
+      const zoneText = () => (act() === 1
+        ? 'Aim the hole at ' + ZONES[zoneToWork()].name + ' and turn the draw tube slowly, all the way through, until that part of the wall snaps sharp.'
+        : 'Aim the hole at ' + ZONES[zoneToWork()].name + ' again, Silvia, and give it time and sun. That part of the wall is not finished with you yet.');
+      cityTexts[1] = zoneText();
+      // (the case's notes are defined first, so the city's stand right under the notice: the anchor takes each new box next to it)
+      const caseHints = window.EclipseHints.define({
+        id: 's21-case', station: 'Station 21', title: 'the three fires', group: 'stage',
+        anchor: el.feedback, solved: isDone, active: () => act() === 3,
+        texts: [
+          'Three fires, Silvia. Read your page again: it tells you what kind of fire to look for, and where to look beneath it.',
+          'One fire burned yesterday too. Of the two new ones, look at the colour of the smoke, and at what happened at the doors below.',
+          'Make your case with what you saw at a door and at a window, not on a roof or in the sky.'
+        ]
+      });
       const cityHints = window.EclipseHints.define({
         id: 's21-city', station: 'Station 21', title: 'the city on the wall', group: 'stage',
-        anchor: el.feedback, solved: isDone,
-        texts: [
-          'Four things changed since the page “The Camera Obscura” was drawn, Silvia: something in the sky, something in the street, a shutter, and something on a roof. Which of the four is a fire?',
-          'On the page “The Camera Obscura” two chimneys smoke. Turn the lens until the wall stands upright and count the smoking chimneys there: there are three. One of them is new.',
-          'Let us look together. Find the market stalls under their awnings. Just to their left stands a narrow house, tall and thin, with one chimney. Now find that house on the page, upside down (there it stands just to the right of the stalls): is its chimney smoking there?'
-        ]
+        anchor: el.feedback, solved: isDone, active: () => act() < 3,
+        texts: cityTexts,
+        onLevel: (n) => { if (n === 2) cityTexts[1] = zoneText(); }
       });
 
       // ---- the city on the wall ----
@@ -169,39 +333,101 @@
         return n;
       };
       const pathOf = (pts, closed) => pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ') + (closed ? ' Z' : '');
+      // ---- The people of the city, drawn in the engraving's pencil, standing on (0, 0) (their feet); 36 units is a grown person
+      const FIGURES = {
+        hooded: { line: ['M-7.5 0C-8.5 -9 -8 -19 -6 -25C-6.5 -31 -3.5 -36 0 -36C3.5 -36 6.5 -31 6 -25C8 -19 8.5 -9 7.5 0Z',
+          'M-2.8 -29C-2.8 -33 2.8 -33 2.8 -29C2.8 -26.5 -2.8 -26.5 -2.8 -29Z', 'M-3 -22L-4.5 -2M1 -22L1 -1M4 -20L5 -3',
+          hatch(0, -29.5, 2.8, 1.1, true), 'M3 -18L7 -12M3.5 -12L7.5 -6M4 -6L7.5 -1'], fill: 'M-7.5 0C-8.5 -9 -8 -19 -6 -25C-6.5 -31 -3.5 -36 0 -36C3.5 -36 6.5 -31 6 -25C8 -19 8.5 -9 7.5 0Z' },
+        woman: { line: ['M3 -31A3 3 0 1 1 3 -31.1', 'M-3 -27L-7 0H7L3 -27Z', 'M3 -22L8 -15', 'M5 -15H12L11 -10H6Z', 'M-4 -18L-5 -6M0 -20V-3'],
+          fill: 'M-3 -27L-7 0H7L3 -27Z' },
+        man: { line: ['M3 -31A3 3 0 1 1 3 -31.1', 'M-4 -27.5L-5 -12L-4 0M4 -27.5L5 -12L4 0M-4 -27.5H4M-5 -12H5', 'M-4.5 -34H4.5M-2.5 -34V-37.5H2.5V-34',
+          'M-4 -24L-8 -14M4 -24L8 -14'], fill: 'M-4 -27.5L-5 -12L-4 0H4L5 -12L4 -27.5Z' },
+        lamplighter: { line: ['M3 -31A3 3 0 1 1 3 -31.1', 'M-4 -27.5L-5 -12L-4 0M4 -27.5L5 -12L4 0M-4 -27.5H4M-5 -12H5', 'M-4.5 -34H4.5M-2.5 -34V-37.5H2.5V-34',
+          'M4 -24L9 -19', 'M6 -15L16 -62M14 -62H19V-58'], fill: 'M-4 -27.5L-5 -12L-4 0H4L5 -12L4 -27.5Z' }
+      };
+      const figureMarkup = (kind) => {
+        const f = FIGURES[kind];
+        return '<path class="camera-pencil-fill" d="' + f.fill + '"/>' + f.line.map((d) => '<path class="camera-pencil is-figure" d="' + d + '"/>').join('')
+          + '<path class="camera-pencil is-figure camera-feet" d="M-2 0L-3 3M2 0L3 3"/>';
+      };
+      // a cloud as the engraver draws one: a row of puffs with a few strokes of shade under it
+      const cloudMarkup = (seed) => {
+        const puffs = [[-40, 6, 16], [-14, -6, 24], [18, -2, 21], [44, 8, 15]];
+        return puffs.map(([x, y, r], i) => '<path class="camera-pencil-fill is-cloud" d="' + puffPath(x, y, r, seed + i) + '"/>').join('')
+          + puffs.map(([x, y, r], i) => '<path class="camera-pencil is-cloud" d="' + puffPath(x, y, r, seed + i) + '"/>').join('')
+          + '<path class="camera-pencil is-cloud is-hatch" d="M-48 22H58M-40 27H46M-26 32H30"/>';
+      };
+      const live = { hooded: null, folk: [], birds: null, clouds: [], lamp: null, band: null, dim: null, embers: null, hearths: null };
       function drawCity() {
         if (drawn || !el.svg) return;
         drawn = true;
+        el.svg.innerHTML = '<defs><radialGradient id="camera-lamp-glow"><stop offset="0" stop-color="#fff4c8" stop-opacity="0.95"/><stop offset="0.45" stop-color="#ffd98a" stop-opacity="0.45"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>'
+          + '<linearGradient id="camera-band-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="1"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>'
+          + '<linearGradient id="camera-band-bot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="1"/></linearGradient></defs>';
         mk('rect', { x: -40, y: 0, width: W + 80, height: H, class: 'camera-wall-bg' }, el.svg);   // the wall is a little wider than the picture
         const turn = mk('g', { id: 'camera-turn' }, el.svg);
         const scene = mk('g', { class: 'camera-scene' }, turn);
         mk('rect', { x: 0, y: 0, width: W, height: H, class: 'camera-sky' }, scene);
-        // the engraving of the page, upright, and the four changes in the same pencil
+        // the engraving of the page, upright, the new things in the same pencil, and the life of the city over it
         const eng = mk('g', { class: 'camera-engraving', transform: 'translate(' + EX.toFixed(2) + ' ' + EY + ') scale(' + EK + ')' }, scene);
-        eng.innerHTML = '<image class="camera-engraving-img" href="' + ENGRAVING.light + '" x="0" y="' + ENGRAVING.crop[0] + '" width="' + ENGRAVING.w
+        eng.innerHTML = '<g class="camera-clouds" aria-hidden="true">' + [0, 1].map((i) => '<g class="camera-cloud" data-i="' + i + '">' + cloudMarkup(11 + i * 7) + '</g>').join('') + '</g>'
+          + '<image class="camera-engraving-img" href="' + ENGRAVING.light + '" x="0" y="' + ENGRAVING.crop[0] + '" width="' + ENGRAVING.w
           + '" height="' + (ENGRAVING.crop[1] - ENGRAVING.crop[0]) + '" preserveAspectRatio="none"/>' + changesMarkup()
-          + '<g class="camera-marks"></g><g class="camera-sparks"></g>';
+          + '<g class="camera-lamp" aria-hidden="true"><circle cx="826.5" cy="380.5" r="17" fill="url(#camera-lamp-glow)"/><rect class="camera-lamp-pane" x="822" y="372" width="9" height="17"/></g>'
+          + '<g class="camera-embers" aria-hidden="true">' + [0, 1, 2, 3, 4].map((k) => '<circle class="camera-ember" cx="' + (847 + (k % 3) * 3) + '" cy="' + (334 - k * 2) + '" r="1.3" style="animation-delay:' + (-k * 0.37).toFixed(2) + 's"/>').join('') + '</g>'
+          + '<g class="camera-life" aria-hidden="true">'
+          + '<g class="camera-birds">' + [0, 1, 2].map((k) => '<path class="camera-pencil is-figure" d="M' + (k * 16) + ' ' + (k % 2 * 7) + 'q4 -4 7 0q3 -4 7 0"/>').join('') + '</g>'
+          + ['woman', 'man', 'lamplighter'].map((k) => '<g class="camera-walker" data-kind="' + k + '"><g class="camera-walker-body">' + figureMarkup(k) + '</g></g>').join('')
+          + '<g class="camera-walker is-hooded" data-kind="hooded"><g class="camera-walker-body">' + figureMarkup('hooded') + '</g></g></g>'
+          + '<g class="camera-marks"></g><g class="camera-sparks"></g><g class="camera-hearth-marks"></g>';
+        live.clouds = Array.prototype.slice.call(eng.querySelectorAll('.camera-cloud'));
+        live.lamp = eng.querySelector('.camera-lamp');
+        live.embers = eng.querySelector('.camera-embers');
+        live.birds = eng.querySelector('.camera-birds');
+        live.folk = Array.prototype.slice.call(eng.querySelectorAll('.camera-walker:not(.is-hooded)'));
+        live.hooded = eng.querySelector('.camera-walker.is-hooded');
         CITY.smoke.forEach((s, i) => {
           for (let k = 0; k < 3; k++) {
-            const puff = mk('circle', { cx: s.x + (k % 2 ? 6 : -4), cy: s.y - 8 - k * 15, r: 5 + k * 2.4, class: 'camera-smoke' + (i === 2 ? ' is-new' : '') }, scene);
+            const puff = mk('circle', { cx: s.x + (k % 2 ? 6 : -4), cy: s.y - 8 - k * 15, r: 5 + k * 2.4, class: 'camera-smoke' + (i === 1 ? ' is-steam' : i === 2 ? ' is-new is-soot' : '') }, scene);
             puff.style.animationDelay = (-(i * 1.3 + k * 1.1)) + 's';
           }
         });
+        // the band of the wall the hole is aimed at: the rest of the city sinks into the dark (two shades, soft at their edges)
+        const band = mk('g', { class: 'camera-band', 'aria-hidden': 'true' }, scene);
+        live.band = {
+          topSolid: mk('rect', { x: -900, width: W + 1800, class: 'camera-band-shade' }, band),
+          topSoft: mk('rect', { x: -900, width: W + 1800, height: 44, fill: 'url(#camera-band-top)', class: 'camera-band-soft' }, band),
+          botSoft: mk('rect', { x: -900, width: W + 1800, height: 44, fill: 'url(#camera-band-bot)', class: 'camera-band-soft' }, band),
+          botSolid: mk('rect', { x: -900, width: W + 1800, class: 'camera-band-shade' }, band),
+          y: ZONES.sky.y.slice()
+        };
+        // the cloud's shadow: the whole picture dims
+        live.dim = mk('rect', { x: -900, y: -900, width: W + 1800, height: H + 1800, class: 'camera-dim', 'aria-hidden': 'true' }, scene);
+        // Act III: the three fires, each a button
+        live.hearths = eng.querySelector('.camera-hearth-marks');
+        HEARTH_ORDER.forEach((id) => {
+          const h = HEARTHS[id], g = mk('g', { class: 'camera-hearth', 'data-hearth': id, tabindex: '-1', role: 'button', 'aria-label': 'The fire over ' + h.name }, live.hearths);
+          mk('circle', { cx: h.at[0], cy: h.at[1] - 26, r: 34, class: 'camera-hearth-hit' }, g);
+          mk('path', { d: handRing(h.at[0], h.at[1] - 26, 30), class: 'camera-hearth-ring', pathLength: '100' }, g);
+          g.addEventListener('click', (e) => { e.stopPropagation(); chooseHearth(id); });
+          g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseHearth(id); } });
+        });
+        // the places, for the keyboard: Tab to one and Enter looks closely there (her mouse or finger points anywhere)
         const spots = mk('g', { class: 'camera-spots' }, scene);
         const area = (p) => (p.box[2] - p.box[0]) * (p.box[3] - p.box[1]);
         CITY.places.slice().sort((a, b) => area(b) - area(a)).forEach((p) => {   // the small places go on top
           const b = p.box;
           const spot = mk('rect', { x: b[0], y: b[1], width: b[2] - b[0], height: b[3] - b[1], class: 'camera-spot', 'data-place': p.id,
-            tabindex: '0', role: 'button', 'aria-label': 'Point at ' + p.name }, spots);
-          spot.addEventListener('click', (e) => tapSpot(p.id, e));
+            tabindex: '0', role: 'button', 'aria-label': 'Look closely at ' + p.name }, spots);
           spot.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(p.id); } });
         });
         mk('path', { d: pathOf([[-32, 8], [W + 32, 8], [W + 32, H - 8], [-32, H - 8]], true), class: 'camera-wall-edge' }, el.svg);
-        // a touch on the wall outside every place: closer if it is far, the whole city again if it is close
+        // her mouse or finger on the wall: on a small screen the first touch brings that part closer; then it points there
         el.svg.addEventListener('click', (e) => {
-          if (e.target.closest && e.target.closest('.camera-spot')) return;
-          if (zoom.on) unzoom();
-          else if (zoomy() && sharp() && !isDone()) zoomAt(e);
+          if (e.target.closest && e.target.closest('.camera-hearth')) return;
+          if (isDone() || act() === 3) { if (zoom.on) unzoom(); return; }
+          if (e.detail !== 0 && !zoom.on && zoomy() && sharp()) { zoomAt(e); return; }
+          pointAtScreen(e.clientX, e.clientY);
         });
         drawMarks();
         if (!engImg.src) engImg.src = ENGRAVING.light;   // for the 3D room's own copy of the picture
@@ -310,32 +536,64 @@
         const w = VB0[2] / 2.1, h = VB0[3] / 2.1;
         viewTo([clamp(c.x - w / 2, VB0[0], VB0[0] + VB0[2] - w), clamp(c.y - h * 0.38, 0, VB0[3] - h), w, h], false, FINALE_MS - 300);
       }
-      const sharpHelp = () => (zoomy() ? 'Sharp. Touch the picture to bring that part closer, then point.' : 'Sharp. Point at a place in the picture.');
-      function tapSpot(id, e) {
-        // a click from the keyboard (detail 0) always points; so does a touch on a picture already close
-        if (e && e.detail !== 0 && !zoom.on && zoomy() && sharp() && !isDone()) { zoomAt(e); return; }
-        pick(id);
-      }
+      const sharpHelp = () => (act() >= 3 ? 'Upright and sharp. Choose a fire, then two things you saw.'
+        : !inFocus() ? 'Upright. Now turn the draw tube until ' + ZONES[aim].name + ' ' + (aim === 'roofs' ? 'come' : 'comes') + ' sharp.'
+          : zoomy() ? 'Sharp. Touch the picture to bring that part closer, then point.' : 'Sharp. Point at whatever changed since the page was drawn.');
       // The picture turns about the middle of the wall and shrinks just enough to stay whole
       const deviation = () => Math.min(angle, 360 - angle);
       const sharp = () => deviation() <= sharpDeg();
+
+      // ---- The camera's other two hands: the hole is aimed at one band of the city (aim), the draw tube brings it into
+      // focus (0 near … 100 far), and the aperture (ap, an index into APERTURE) trades light for an easier focus ----
+      let aim = 'sky', focus = 50, ap = 1, revealed = false;
+      const focusErr = () => Math.abs(focus - ZONES[aim].focus);
+      const inFocus = () => act() >= 3 || focusErr() <= APERTURE[ap].tol;
+      const clear = () => sharp() && inFocus();
+      // ---- The city clock: clouds, the lamp that blinks, the hooded walker, the townsfolk. Its own time, in seconds since the
+      // room opened (frozen by the tests); never tied to the 3D frame, so it runs without WebGL too ----
+      const city = { t0: 0, frozen: null, raf: 0, lastDraw: 0, b: -1, cloudSeen: false, dimSeen: false, hoodT0: Infinity };
+      const lowPower = () => (navigator.hardwareConcurrency || 4) <= 4;
+      const cityTime = () => (city.frozen != null ? city.frozen : (performance.now() - city.t0) / 1000 + 3);
+      // the sun: 33 s bright, 4 s fading, 14 s under a cloud, 4 s back (a loop of 55 s)
+      const sunAt = (t) => { const p = ((t % 55) + 55) % 55; return p < 33 ? 1 : p < 37 ? 1 - 0.5 * (p - 33) / 4 : p < 51 ? 0.5 : 0.5 + 0.5 * (p - 51) / 4; };
+      const brightness = (t) => sunAt(t == null ? cityTime() : t) * APERTURE[ap].light * (sunlit() ? 1.3 : 1);
+      // The raiders' comings and goings, once the square has gone quiet: the hooded figure walks along the street from the
+      // fountain to the narrow door (about 12 s), waits a breath at the door and is gone; it comes back every minute. The first
+      // walk is three minutes into Act II (or 45 s into a visit that opens in Act II): city.hoodT0, in city time.
+      // Inside, someone answers from the high window: the lamp blinks three times (3 s), three times in the next half minute.
+      const HOOD = { from: 470, to: 817, y: 517, every: 60, firstAct2: 210, firstVisit: 45, speed: 30 };
+      const HOOD_WALK = (HOOD.to - HOOD.from) / HOOD.speed;
+      const hoodedAt = (t) => {
+        if (!(t >= city.hoodT0)) return null;
+        const u = (t - city.hoodT0) % HOOD.every;
+        if (u < HOOD_WALK) return { x: HOOD.from + u * HOOD.speed, y: HOOD.y, op: Math.min(1, u / 0.8), walking: true };
+        if (u < HOOD_WALK + 3.5) return { x: HOOD.to, y: HOOD.y, op: u < HOOD_WALK + 2 ? 1 : Math.max(0, 1 - (u - HOOD_WALK - 2) / 1.5), walking: false };
+        return null;
+      };
+      const LAMP_AT = [4, 16, 28];   // seconds after the figure is in at the door
+      const lampPhase = (t) => {
+        if (!(t >= city.hoodT0 + HOOD_WALK)) return -1;
+        const q = (t - city.hoodT0 - HOOD_WALK) % HOOD.every;
+        const k = LAMP_AT.find((a) => q >= a && q < a + 3.6);
+        return k == null ? -1 : q - k;
+      };
+      const lampWindow = (t) => lampPhase(t) >= 0;
+      const lampLit = (t) => { const p = lampPhase(t); return p >= 0 && p < 3 && Math.floor(p * 2) % 2 === 0; };
+      // the townsfolk walk the street to and fro (engraving units): [kind, from, to, speed, phase]
+      const FOLK = [['woman', 300, 1240, 21, 0], ['man', 1230, 280, 26, 14], ['lamplighter', 1200, 360, 15, 31]];
+      const folkAt = (i, t) => {
+        const f = FOLK[i], len = Math.abs(f[2] - f[1]), per = len / f[3] + 6, p = ((t + f[4]) % per + per) % per;
+        if (p >= len / f[3]) return null;   // (a few seconds off the street between two walks)
+        const dir = Math.sign(f[2] - f[1]);
+        return { x: f[1] + dir * p * f[3], y: HOOD.y + (i === 1 ? 4 : i === 2 ? -2 : 1), dir };
+      };
+
       function applyAngle() {
         const turn = $('camera-turn');
         const a = angle * Math.PI / 180, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a));
         const k = Math.min(1, W / (W * ca + H * sa), H / (W * sa + H * ca));
         if (turn) turn.setAttribute('transform', 'translate(' + W / 2 + ' ' + H / 2 + ') rotate(' + angle + ') scale(' + k.toFixed(4) + ') translate(' + (-W / 2) + ' ' + (-H / 2) + ')');
-        if (el.svg) {
-          const dev = deviation(), sd = sharpDeg(), sun = sunlit();
-          // (with the signal mirror at the window the light is brighter, and the blur a little less)
-          const fl = (sun ? 'brightness(1.18) contrast(1.06)' : '') + (dev <= sd ? '' : ' blur(' + ((0.6 + 2.6 * Math.pow(dev / 180, 0.8)) * (sun ? 0.7 : 1)).toFixed(2) + 'px)');
-          el.svg.style.filter = fl.trim() || 'none';
-          el.svg.classList.toggle('is-sharp', dev <= sd);
-          el.svg.classList.toggle('is-sunlit', sun);
-          // the last stretch before upright: the picture quivers, more the closer it comes, then holds still when sharp
-          const near = dev > sd && dev < 34 ? 1 - (dev - sd) / (34 - sd) : 0;
-          el.svg.style.setProperty('--near', near.toFixed(3));
-          el.svg.classList.toggle('is-near', near > 0);
-        }
+        applyView();
         if (!sharp()) unzoom(true);
         if (el.knob) {
           const r = 46, c = 56;
@@ -350,6 +608,80 @@
         lensTurned();
         statusLine();
       }
+      // What the wall shows now: blurred by the turn of the lens and by the focus, dark outside the band the hole is aimed at,
+      // dimmer under a cloud or with a narrow aperture (the small changes fade first)
+      let viewKey = '', bandY = null, zoneT = 0;
+      function applyView() {
+        if (!el.svg) return;
+        const dev = deviation(), sd = sharpDeg(), sun = sunlit(), a3 = act() >= 3 || isDone();
+        const b = a3 ? 1 : brightness(), err = a3 ? 0 : focusErr(), tol = APERTURE[ap].tol;
+        // (with the signal mirror at the window the light is brighter, and the blur a little less)
+        const rotBlur = dev <= sd ? 0 : (0.6 + 2.6 * Math.pow(dev / 180, 0.8)) * (sun ? 0.7 : 1);
+        const focBlur = err <= tol ? 0 : Math.min(3.6, 0.45 + (err - tol) * 0.11);
+        const blur = rotBlur + focBlur;
+        const fl = (sun ? 'brightness(1.18) contrast(1.06)' : '') + (blur ? ' blur(' + blur.toFixed(2) + 'px)' : '');
+        const key = fl + '|' + b.toFixed(2) + '|' + aim + '|' + a3;
+        el.svg.classList.toggle('is-sharp', dev <= sd);
+        el.svg.classList.toggle('is-focused', dev <= sd && err <= tol);
+        el.svg.classList.toggle('is-sunlit', sun);
+        el.svg.classList.toggle('is-case', a3);
+        // the last stretch before upright: the picture quivers, more the closer it comes, then holds still when sharp
+        const near = dev > sd && dev < 34 ? 1 - (dev - sd) / (34 - sd) : 0;
+        el.svg.style.setProperty('--near', near.toFixed(3));
+        el.svg.classList.toggle('is-near', near > 0);
+        if (key !== viewKey) {
+          viewKey = key;
+          el.svg.style.filter = fl.trim() || 'none';
+          // the small changes need good light: they fade before anything else does
+          el.svg.style.setProperty('--sub', clamp((b - 0.38) / (SUB_LIGHT - 0.38), 0.08, 1).toFixed(2));
+          if (live.dim) live.dim.style.opacity = clamp((1 - b) * 0.8, 0, 0.62).toFixed(3);
+        }
+        bandTo(a3 ? null : ZONES[aim].y, false);
+        if (focusUi.el) focusUi.sync();
+        zoneCheck();
+      }
+      // the band of light the hole throws: it glides to the zone she aims at (the rest of the wall sinks into the dark)
+      let bandRaf = 0;
+      function bandTo(y, instant) {
+        if (!live.band) return;
+        const want = y ? y.slice() : [-60, H + 60];
+        if (!bandY || instant || reduced()) { bandY = want; drawBand(); return; }
+        if (bandRaf || (Math.abs(bandY[0] - want[0]) < 0.5 && Math.abs(bandY[1] - want[1]) < 0.5)) { live.band.want = want; return; }
+        live.band.want = want;
+        const step = () => {
+          const w = live.band.want;
+          bandY = bandY.map((v, i) => v + (w[i] - v) * 0.2);
+          if (Math.abs(bandY[0] - w[0]) < 0.5 && Math.abs(bandY[1] - w[1]) < 0.5) { bandY = w.slice(); bandRaf = 0; drawBand(); return; }
+          drawBand();
+          bandRaf = requestAnimationFrame(step);
+        };
+        bandRaf = requestAnimationFrame(step);
+      }
+      function drawBand() {
+        const B = live.band, y0 = bandY[0], y1 = bandY[1];
+        B.topSolid.setAttribute('y', -900); B.topSolid.setAttribute('height', Math.max(0, y0 - 44 + 900));
+        B.topSoft.setAttribute('y', (y0 - 44).toFixed(1));
+        B.botSoft.setAttribute('y', y1.toFixed(1));
+        B.botSolid.setAttribute('y', (y1 + 44).toFixed(1)); B.botSolid.setAttribute('height', Math.max(0, H + 900 - y1));
+      }
+      // Act I: a zone is set once it has stood upright and in focus for half a second
+      function zoneCheck() {
+        if (isDone() || act() !== 1 || !clear() || zonesSet().indexOf(aim) >= 0 || modal.style.display === 'none') { clearTimeout(zoneT); zoneT = 0; return; }
+        if (zoneT) return;
+        const z = aim;
+        zoneT = setTimeout(() => {
+          zoneT = 0;
+          if (aim !== z || !clear() || act() !== 1 || zonesSet().indexOf(z) >= 0) return;
+          const list = zonesSet().concat([z]);
+          set(KEYS.zones, JSON.stringify(list));
+          cue('bell', { f: 523.25 * Math.pow(2, 4 * list.length / 12), v: 0.06, len: 1.4 });
+          if (focusUi.el) { focusUi.el.classList.remove('is-click'); void focusUi.el.offsetWidth; focusUi.el.classList.add('is-click'); }
+          if (list.length >= 3) { enterAct(2); return; }
+          talk(ZONE_REACT[z], 's21-zone-' + z);
+          feedback(ZONES[z].label + ' is sharp. ' + (3 - list.length) + ' more ' + (list.length === 2 ? 'part' : 'parts') + ' of the city to bring into focus.', 'ok');
+          render();
+        }, 450);
+      }
       function setAngle(deg) {
         const before = sharp();
         angle = ((deg % 360) + 360) % 360;
@@ -363,6 +695,7 @@
           const toast = el.stage && el.stage.querySelector('.calm-toast');
           if (toast) toast.classList.remove('is-on');
         }
+        if (sharp() && !before && !revealed && modal.style.display !== 'none') revealControls(true);
       }
       // Silvia's hand on the ring: a tick for every 15-degree notch it passes (higher as the picture nears upright), at most one every 80 ms
       let lastNotch = Math.floor(START_DEG / 15), lastTick = 0;
@@ -503,25 +836,34 @@
         const b = gs.box || (gs.box = {});
         b.x = x; b.y = y; b.w = pw; b.h = ph;
         const wide = sw > 600, reserve = wide ? 142 : 126, gap = wide ? 24 : 14, bottom = y + ph, free = sh - reserve - bottom;   // (the foot of the stage keeps the subtitles)
-        const D = Math.round(clamp(free - gap - 2, 88, 180)), cx = Math.round(sw / 2);
-        const g = Math.max(4, Math.min(gap, free - D - 2)), cy = Math.round(bottom + g + D / 2);   // (on a low screen the smallest lens closes up under the picture, off the subtitles)
-        if (b.sw !== sw || b.sh !== sh || Math.abs(D - b.D) > 8 || Math.abs(cy - b.cy) > 8) {
-          b.sw = sw; b.sh = sh; b.D = D; b.cx = cx; b.cy = cy;
+        let D = Math.round(clamp(free - gap - 2, 88, 180)), cx = Math.round(sw / 2);
+        const g = Math.max(4, Math.min(gap, free - D - 2));
+        let cy = Math.round(bottom + g + D / 2);   // (on a low screen the smallest lens closes up under the picture, off the subtitles)
+        // a phone held sideways: no room under the picture at all, so the lens stands in the margin left of it, the deck right of it
+        const side = bottom + 4 + 88 > sh - 6 && x >= 96;
+        if (side) {
+          D = Math.round(clamp(Math.min(x - 16, ph + 24), 72, 110)); cx = Math.round(x / 2);
+          cy = Math.round(clamp(y + ph / 2, D / 2 + 4, sh - D / 2 - 4));
+        }
+        if (b.sw !== sw || b.sh !== sh || b.side !== side || Math.abs(D - b.D) > 8 || Math.abs(cy - b.cy) > 8) {
+          b.sw = sw; b.sh = sh; b.D = D; b.cx = cx; b.cy = cy; b.side = side;
           Object.assign(gs.el.style, { left: cx + 'px', top: cy + 'px', width: D + 'px', height: D + 'px' });
           if (el.stage) [['--lens-x', cx], ['--lens-y', cy], ['--lens-d', D]].forEach(([k, v]) => el.stage.style.setProperty(k, v + 'px'));   // (the notice stands beside it)
           gs.beam.setAttribute('viewBox', '0 0 ' + sw + ' ' + sh);
           if (gs.tip) Object.assign(gs.tip.style, { left: (cx + D / 2 + 6) + 'px', top: cy + 'px' });
           gs.beamKey = '';
+          placeDeck();
         }
         drawBeam();
       }
       function lensShow(show) {
-        show = !!show && !isDone() && !!gs.box;
-        if (!gs.el || show === gs.shown) return;
+        show = !!show && !isDone() && act() < 3 && !!gs.box;
+        if (!gs.el || show === gs.shown) { deckShow(); return; }
         gs.shown = show;
         [gs.el, gs.beam, gs.tip].forEach((n) => { if (n) n.classList.toggle('is-away', !show); });
         if (el.stage) el.stage.classList.toggle('has-lens', show);
-        if (show) { gs.beamKey = ''; drawBeam(); }
+        if (show) { gs.beamKey = ''; drawBeam(); placeDeck(); }
+        deckShow();
       }
       // without WebGL the picture keeps its own place on the stage: the lens takes its measure from the page
       function flatLens() {
@@ -700,16 +1042,208 @@
         lens.addEventListener('lostpointercapture', release);
         gs.release = release;
         lens.addEventListener('contextmenu', (e) => e.preventDefault());
-        // one line in the How to play (its second page is about the lens)
-        const old = el.howto && el.howto.querySelector('.chasm3d-howto-page[data-page="1"] p');
-        if (old) {
-          const line = document.createElement('p');
-          line.innerHTML = 'Take hold of the <strong>brass lens</strong> under the picture and turn it round, with the mouse or one finger. The city turns with your hand.';
-          old.parentNode.insertBefore(line, old);
-          old.textContent = 'The small ring in the panel turns it too, and so do the arrow keys (Home stands the picture upright). The picture is blurred until the city stands upright; then it snaps sharp.';
-        }
       }
       buildLens();
+
+      // ---- The deck beside the lens: where the hole is aimed (Sky, Roofs, Street), the draw tube that focuses it, and the
+      // iris of the aperture. It comes out the first time the city stands upright. On a wide stage it stands to the right of
+      // the lens (the notice keeps its left); on a phone the aim and the iris go left of the lens and the tube right of it ----
+      const deck = { left: null, right: null, aimBtns: {}, cycle: null, iris: null, hole: null, blades: null, wide: true };
+      const focusUi = { el: null, inner: null, needle: null, drag: null, sync: () => {} };
+      const button = (cls, html, label) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = cls; b.innerHTML = html;
+        if (label) b.setAttribute('aria-label', label);
+        return b;
+      };
+      const nextZone = (z, d) => ZONE_ORDER[(ZONE_ORDER.indexOf(z) + d + 3) % 3];
+      function buildControls() {
+        const hud = el.picture && el.picture.parentNode;
+        if (deck.left || !hud) return;
+        const L = document.createElement('div'), R = document.createElement('div');
+        L.className = 'camera3d-deck camera3d-deck-l is-away'; R.className = 'camera3d-deck camera3d-deck-r is-away';
+        // where the hole looks
+        const aimG = document.createElement('div');
+        aimG.className = 'camera3d-aim';
+        aimG.setAttribute('role', 'radiogroup');
+        aimG.setAttribute('aria-label', 'Aim the hole at');
+        ZONE_ORDER.forEach((z) => {
+          const b = button('camera3d-aim-btn', '<span class="camera3d-aim-mark" aria-hidden="true"></span>' + ZONES[z].label);
+          b.setAttribute('role', 'radio');
+          b.dataset.zone = z;
+          b.addEventListener('click', () => setAim(z, true));
+          aimG.appendChild(b);
+          deck.aimBtns[z] = b;
+        });
+        aimG.addEventListener('keydown', (e) => {
+          const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+          if (!d) return;
+          e.preventDefault();
+          const z = nextZone(aim, d);
+          setAim(z, true);
+          deck.aimBtns[z].focus();
+        });
+        deck.cycle = button('camera3d-aim-cycle', '');
+        deck.cycle.addEventListener('click', () => setAim(nextZone(aim, 1), true));
+        // the aperture: an iris of brass blades; each touch closes it a step, and from the narrowest it opens wide again
+        deck.iris = button('camera3d-iris', '<svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="22" class="camera3d-iris-rim"/>'
+          + '<g class="camera3d-iris-blades">' + [0, 60, 120, 180, 240, 300].map((a) => '<path transform="rotate(' + a + ')" d="M0 -20.5Q11 -14 9 -2"/>').join('') + '</g>'
+          + '<g class="camera3d-iris-hole"><circle r="14" class="camera3d-iris-light"/></g>'
+          + '<circle r="20.5" class="camera3d-iris-edge"/></svg><span class="camera3d-iris-name"></span>');
+        deck.iris.addEventListener('click', () => setAperture(ap + 1, true));
+        deck.iris.addEventListener('keydown', (e) => {
+          const d = { ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1 }[e.key];
+          if (d) { e.preventDefault(); setAperture(clamp(ap + d, 0, 2), true); }
+        });
+        deck.hole = deck.iris.querySelector('.camera3d-iris-hole');
+        deck.blades = deck.iris.querySelector('.camera3d-iris-blades');
+        // the draw tube: the brass tube that slides in and out of the lens; dragged along, or with the arrow keys
+        const f = document.createElement('div');
+        f.className = 'camera3d-focus';
+        f.tabIndex = 0;
+        f.setAttribute('role', 'slider');
+        f.setAttribute('aria-label', 'Focus: the draw tube, from near to far');
+        f.setAttribute('aria-valuemin', '0'); f.setAttribute('aria-valuemax', '100');
+        f.innerHTML = '<span class="camera3d-focus-end is-near" aria-hidden="true">near</span><span class="camera3d-tube" aria-hidden="true"><i class="camera3d-tube-in"></i><i class="camera3d-tube-needle"></i></span>'
+          + '<span class="camera3d-focus-end is-far" aria-hidden="true">far</span>';
+        focusUi.el = f;
+        focusUi.inner = f.querySelector('.camera3d-tube-in');
+        focusUi.needle = f.querySelector('.camera3d-tube-needle');
+        focusUi.sync = () => {
+          const u = focus / 100, wide = deck.wide;
+          f.classList.toggle('is-in', inFocus() && sharp());
+          f.setAttribute('aria-orientation', wide ? 'horizontal' : 'vertical');
+          f.setAttribute('aria-valuenow', String(Math.round(focus)));
+          f.setAttribute('aria-valuetext', (inFocus() ? 'sharp on ' : 'blurred on ') + ZONES[aim].name + ', focus ' + Math.round(focus) + ' of 100');
+          focusUi.needle.style.setProperty('--u', u.toFixed(3));
+          focusUi.inner.style.setProperty('--u', u.toFixed(3));
+        };
+        const track = () => { const r = f.querySelector('.camera3d-tube').getBoundingClientRect(); return deck.wide ? r.width : r.height; };
+        f.addEventListener('pointerdown', (e) => {
+          if (isDone() || act() >= 3 || (e.button != null && e.button > 0)) return;
+          e.preventDefault();
+          focusUi.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, v: focus, len: Math.max(60, track()) };
+          try { f.setPointerCapture(e.pointerId); } catch (err) {}
+          f.classList.add('is-held');
+          try { f.focus({ preventScroll: true }); } catch (err) {}
+        });
+        f.addEventListener('pointermove', (e) => {
+          const d = focusUi.drag;
+          if (!d || d.id !== e.pointerId) return;
+          if (e.pointerType === 'mouse' && !(e.buttons & 1)) { endFocus(e); return; }
+          const px = deck.wide ? e.clientX - d.x : d.y - e.clientY;   // (right, or up: farther)
+          setFocus(d.v + px / d.len * 100);
+        });
+        const endFocus = (e) => { if (focusUi.drag && focusUi.drag.id === e.pointerId) { focusUi.drag = null; f.classList.remove('is-held'); } };
+        f.addEventListener('pointerup', endFocus);
+        f.addEventListener('pointercancel', endFocus);
+        f.addEventListener('lostpointercapture', endFocus);
+        f.addEventListener('keydown', (e) => {
+          if (isDone() || act() >= 3) return;
+          const st = e.shiftKey ? 0.5 : 2;
+          const moves = { ArrowRight: st, ArrowUp: st, ArrowLeft: -st, ArrowDown: -st, PageUp: 10, PageDown: -10 };
+          if (moves[e.key] !== undefined) { e.preventDefault(); setFocus(focus + moves[e.key]); }
+          else if (e.key === 'Home') { e.preventDefault(); setFocus(0); }
+          else if (e.key === 'End') { e.preventDefault(); setFocus(100); }
+        });
+        L.appendChild(aimG); L.appendChild(deck.cycle); L.appendChild(deck.iris);
+        R.appendChild(f);
+        hud.appendChild(L); hud.appendChild(R);
+        deck.left = L; deck.right = R;
+        syncDeck();
+      }
+      function syncDeck() {
+        if (!deck.left) return;
+        ZONE_ORDER.forEach((z) => {
+          const b = deck.aimBtns[z], on = z === aim, set_ = zonesSet().indexOf(z) >= 0;
+          b.setAttribute('aria-checked', on ? 'true' : 'false');
+          b.tabIndex = on ? 0 : -1;
+          b.classList.toggle('is-on', on);
+          b.classList.toggle('is-set', set_ && act() === 1);
+        });
+        deck.cycle.innerHTML = '<span class="camera3d-aim-k">Aim</span> ' + ZONES[aim].label + ' <span aria-hidden="true">▸</span>';
+        deck.cycle.setAttribute('aria-label', 'Aim the hole: now at ' + ZONES[aim].name + '. Touch to aim at ' + ZONES[nextZone(aim, 1)].name + '.');
+        const A = APERTURE[ap];
+        deck.iris.setAttribute('aria-label', 'Aperture: ' + A.name + '. ' + (ap === 0 ? 'Most light, focus hardest.' : ap === 2 ? 'Least light, focus easiest.' : 'Some light, focus easier.') + ' Touch to change.');
+        deck.iris.querySelector('.camera3d-iris-name').textContent = A.name;
+        deck.hole.style.transform = 'scale(' + [1, 0.68, 0.4][ap] + ')';
+        deck.blades.style.transform = 'rotate(' + [0, 22, 44][ap] + 'deg)';
+        deck.iris.dataset.ap = String(ap);
+        focusUi.sync();
+      }
+      // where the deck stands (placeLens calls it with the lens's own measure)
+      function placeDeck() {
+        const b = gs.box;
+        if (!deck.left || !b || b.D == null) return;
+        const wide = b.sw > 600 && !b.side;
+        deck.wide = wide;
+        [deck.left, deck.right].forEach((n) => n.classList.toggle('is-narrow', !wide));
+        if (b.side) {   // (the lens in the left margin: Aim and the iris, then the upright draw tube, in the right margin)
+          const x0 = b.x + b.w + 8, wl = clamp(b.sw - x0 - 64, 80, 130), mid = Math.round(b.y + b.h / 2);
+          Object.assign(deck.left.style, { left: 'auto', right: '60px', top: mid + 'px', width: wl + 'px', maxWidth: 'none', height: 'auto' });
+          Object.assign(deck.right.style, { left: (b.sw - 52) + 'px', right: 'auto', top: mid + 'px', width: 'auto', height: Math.round(clamp(b.h + 16, 96, b.sh - 12)) + 'px' });
+        } else if (wide) {
+          const x = b.cx + b.D / 2 + 22, room = Math.max(200, b.sw - x - 14);
+          Object.assign(deck.left.style, { left: x + 'px', top: (b.cy - 4) + 'px', right: 'auto', width: 'auto', maxWidth: room + 'px', height: 'auto' });
+          Object.assign(deck.right.style, { left: x + 'px', top: (b.cy + 4) + 'px', right: 'auto', width: Math.min(room, 300) + 'px', height: 'auto' });
+        } else {
+          const gap = 8, wl = Math.max(96, b.cx - b.D / 2 - gap - 8);
+          Object.assign(deck.left.style, { left: 'auto', right: (b.sw - (b.cx - b.D / 2 - gap)) + 'px', top: b.cy + 'px', width: Math.min(wl, 150) + 'px', maxWidth: 'none', height: 'auto' });
+          Object.assign(deck.right.style, { left: (b.cx + b.D / 2 + gap) + 'px', right: 'auto', top: b.cy + 'px', width: 'auto', height: Math.max(96, b.D) + 'px' });
+        }
+        syncDeck();
+      }
+      function deckShow() {
+        const show = revealed && gs.shown && !isDone() && act() < 3 && modal.style.display !== 'none';
+        [deck.left, deck.right].forEach((n) => {
+          if (!n) return;
+          n.classList.toggle('is-away', !show);
+          n.inert = !show;   // (out of the Tab order and out of reach while it is put away)
+        });
+        if (show) syncDeck();
+      }
+      function revealControls(speak) {
+        if (revealed) return;
+        revealed = true;
+        if (gs.tip) gs.tip.classList.remove('is-on');
+        deckShow();
+        if (speak && act() === 1 && !isDone()) {
+          talk({ who: 'Hermes', text: 'There it stands, the right way up. Now aim the hole, and bring each part of the city sharp.' }, 's21-upright');
+          feedback('Upright. Now aim the hole at the sky, the roofs or the street, and turn the draw tube until that part comes sharp.', '');
+        }
+      }
+      function setAim(z, user) {
+        if (!ZONES[z] || act() >= 3 || isDone()) return;
+        if (z === aim) { syncDeck(); return; }
+        aim = z;
+        if (zoom.on) unzoom();
+        if (user) { cue('tick', { f: 1500, v: 0.05 }); if (sfx && sfx.playMechanicalClick && !cue('tick')) sfx.playMechanicalClick(); }
+        syncDeck();
+        applyView();
+        render();
+        if (el.ringHelp && !zoom.on) el.ringHelp.textContent = sharp() ? sharpHelp() : 'Blurred. Turn the lens until the city stands upright.';
+      }
+      function setFocus(v) {
+        if (act() >= 3 || isDone()) return;
+        const was = inFocus();
+        focus = clamp(Math.round(v * 10) / 10, 0, 100);
+        applyView();
+        if (!was && inFocus() && sharp()) {
+          cue('tick', { f: 2600, v: 0.06 });
+          if (navigator.vibrate && zoomy()) { try { navigator.vibrate(10); } catch (e) {} }
+        }
+        statusLine();
+        if (el.ringHelp && !zoom.on && sharp()) el.ringHelp.textContent = sharpHelp();
+      }
+      function setAperture(i, user) {
+        if (act() >= 3 || isDone()) return;
+        ap = ((i % 3) + 3) % 3;
+        if (user && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        syncDeck();
+        applyView();
+        statusLine();
+      }
+      buildControls();
 
       function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
       function subtitle(text, secs, kind) {
@@ -721,13 +1255,16 @@
         subtitle.t = setTimeout(() => el.subtitle.classList.remove('is-on'), (secs || 4.5) * 1000);
       }
       function statusLine() {
-        if (el.status) el.status.textContent = isDone() ? '✦ The hideout is found · Fragment II' : (sharp() ? 'Upright and sharp' : 'Upside down · blurred') + ' · ' + found().length + ' of 4 changes';
-      }
-      // a short line from Hermes on the radio (hub/js/game-radio.js), also left in his note in the panel for a small screen
-      function radio(text) {
-        if (!text) return;
-        if (window.GameRadio && window.GameRadio.say) window.GameRadio.say(text);
-        say(text);
+        if (!el.status) return;
+        const a = act(), n = found().length + ' of ' + TOTAL + ' changes';
+        if (isDone()) el.status.textContent = '✦ The hideout is found · Fragment II';
+        else if (a >= 3) el.status.textContent = 'Three fires · name the hideout';
+        else if (!sharp()) el.status.textContent = 'Upside down · blurred · ' + n;
+        else {
+          const b = brightness(), light = b >= SUB_LIGHT ? 'bright' : b >= ANY_LIGHT ? 'dim' : 'too dark';
+          el.status.textContent = ZONES[aim].label + ' · ' + (inFocus() ? 'sharp' : 'soft') + ' · ' + light
+            + ' · ' + (a === 1 ? zonesSet().length + '/3 set · ' : '') + found().length + '/' + TOTAL + ' changes';
+        }
       }
       function feedback(text, kind) {
         if (!el.feedback) return;
@@ -736,57 +1273,383 @@
         el.feedback.classList.toggle('is-ok', kind === 'ok');
       }
 
-      // ---- pointing ----
-      function pick(id) {
-        if (isDone()) return;
-        const place = placeById[id];
-        if (!place) return;
-        if (!sharp()) {
-          cue('wrong');
-          scenePick(id, 'blur');
-          feedback('The picture is still blurred. Turn the lens until the city stands upright and sharp, then point.', 'error');
-          maybeAskSun();
-          return;
-        }
-        if (id === CITY.target) { completeStation(); return; }
-        // a change not seen before rings softly, a step higher with each one; anything else is a gentle no
-        const fresh = place.change && place.change !== 'smoke' && found().indexOf(place.change) < 0;
-        if (!(fresh ? cue('bell', { f: 659.25 * Math.pow(2, 2 * found().length / 12), v: 0.07, len: 1.8 }) : cue('wrong')) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
-        scenePick(id, place.change && place.change !== 'smoke' ? 'change' : 'same');
-        if (place.change && place.change !== 'smoke') {
-          remember(place.change);
-          if (fresh) {
-            sparkAt(place.change); drawMarks(place.change);
-            const nChanged = found().filter((c) => c !== 'smoke').length;
-            if (nChanged === 2) {
-              say(CHANGES[place.change].radio);
-              try { window.EclipseRadio && window.EclipseRadio.beat('s21-two', { who: 'Aurelia', text: 'Two things changed since yesterday, and nobody in the square to change them. Keep sweeping the roofs.' }); } catch (e) {}
-            } else {
-              // Hermes, on the radio, hears each new change as she finds it (and, after the third, that one is left)
-              radio(nChanged >= 3 ? 'Three changes, and nobody behind any of them. One left, Silvia.' : CHANGES[place.change].radio);
-            }
+      // ---- Live words from the two of them on the radio (game-radio.js): a key makes a line once a visit ----
+      function talk(entry, key) {
+        if (!entry || modal.style.display === 'none') return;
+        try {
+          if (key && window.EclipseRadio && window.EclipseRadio.beat) window.EclipseRadio.beat(key, entry, { force: true });
+          else if (window.GameRadio && window.GameRadio.say) window.GameRadio.say(entry);
+        } catch (e) {}
+      }
+      const ZONE_REACT = {
+        sky: { who: 'Aurelia', text: 'The sky is sharp. Spires, dome, the clock tower. Every one where I left it. Or nearly.' },
+        roofs: { who: 'Hermes', text: 'The roofs are sharp. Chimneys, tiles, shutters. A city that thinks nobody is watching.' },
+        street: { who: 'Aurelia', text: 'The street is sharp. Feet on the cobbles, little bird. Real people, today.' }
+      };
+      const MISS_REACT = {
+        1: { who: 'Hermes', text: 'Same as the page, Silvia. Aurelia drew that stone by stone. Hold the page up to it again.' },
+        4: { who: 'Aurelia', text: 'My pencil never lied about that corner. Look for what moved, not what stands.' },
+        8: { who: 'Hermes', text: 'Slowly. One part of the wall at a time, the page beside it, a finger on every roof.' },
+        13: { who: 'Aurelia', text: 'Breathe, little bird. The city is patient. Some of it only shows itself to the patient.' }
+      };
+      // what is under her finger: a change (still to find), a passer-by, or nothing new
+      const FOLK_WORDS = {
+        woman: 'Only a woman with her basket, on her way to the market. People walk; that is no change to the city.',
+        man: 'Only a man in a tall hat, minding his own business. People walk; that is no change to the city.',
+        lamplighter: 'Only the lamplighter with his long pole, early for his rounds. People walk; that is no change to the city.'
+      };
+      const near = (p, q, r) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= r;
+      // where a change can be seen at time t (engraving units), or null while it is away
+      function changeAt(c, t) {
+        if (c === 'lamp') return lampWindow(t) ? CHANGE_ART.lamp.mark : null;
+        if (c === 'hooded') { const h = hoodedAt(t); return h && h.op > 0.3 ? [h.x, h.y - 18, 26] : null; }
+        return CHANGE_ART[c].mark;
+      }
+      const hitR = (m) => Math.max(22, m[2]) * 1.05;
+      // city units of a point in engraving units, and the band check
+      const inBand = (ey) => { const y = ey * EK + EY, z = ZONES[aim].y; return y >= z[0] - 6 && y <= z[1] + 6; };
+      const placeOf = (ex, ey) => {
+        const c = toCity(ex, ey);
+        const hits = CITY.places.filter((p) => c[0] >= p.box[0] && c[0] <= p.box[2] && c[1] >= p.box[1] && c[1] <= p.box[3]);
+        hits.sort((a, b) => (a.box[2] - a.box[0]) * (a.box[3] - a.box[1]) - (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]));
+        return hits[0] || null;
+      };
+      // the gate every look passes first: upright, in the light of the band, in focus, light enough. null: she may look
+      function gate(ey) {
+        if (!sharp()) return 'blur';
+        if (ey != null && !inBand(ey)) return 'dark';
+        if (!inFocus()) return 'soft';
+        const b = brightness();
+        if (b < ANY_LIGHT) return 'dim';
+        return null;
+      }
+      const GATE_WORDS = {
+        blur: 'The picture is still blurred. Turn the lens until the city stands upright and sharp, then point.',
+        dark: 'That part of the wall is in the dark. Aim the hole at it first: Sky, Roofs or Street.',
+        soft: 'Too soft to be sure of anything. Turn the draw tube until that part of the wall comes sharp.',
+        dim: 'Too dim to be sure. Wait for the sun to come back, or open the aperture wider.',
+        poor: 'The light is too poor to be sure of small things. Wait for the sun, or open the aperture wider.'
+      };
+      function gated(why, at) {
+        cue('tick', { f: 900, v: 0.05 });
+        if (why === 'blur') scenePick(at, 'blur');
+        feedback(GATE_WORDS[why], 'error');
+        if (why === 'blur' || why === 'dim' || why === 'poor') {
+          if ((why === 'dim' || why === 'poor') && !city.dimSeen) {
+            city.dimSeen = true;
+            talk({ who: 'Aurelia', text: 'Too dark to judge, little bird. A wider hole lets in more light, but the focus grows fussy.' }, 's21-dim');
           }
-          feedback(CHANGES[place.change].text, 'error');
-        } else {
-          feedback('Look at ' + place.name + ' on the page “The Camera Obscura”, upside down: it is exactly as it was. The raiders are not there.', 'error');
+          maybeAskSun();
         }
-        set(KEYS.fails, String(fails() + 1));
-        cityHints.fail();
+        return why;
+      }
+      // Her finger on the wall, in engraving units. Returns what happened ('found:<id>', 'miss', 'seen', 'folk', or a gate)
+      function pointAt(ex, ey) {
+        if (isDone() || act() >= 3) return 'done';
+        const g = gate(ey), at = toCity(ex, ey);
+        if (g) return gated(g, at);
+        const t = cityTime(), b = brightness(), list = found(), p = [ex, ey];
+        // a change still to find, under her finger (the nearest)
+        const nearest = (fresh) => {
+          let best = null, bestD = 1e9;
+          CHANGE_ORDER.forEach((c) => {
+            const m = changeAt(c, t);
+            if (!m || !inBand(m[1]) || (list.indexOf(c) < 0) !== fresh) return;
+            const d = Math.hypot(ex - m[0], ey - m[1]);
+            if (d <= hitR(m) && d < bestD) { best = c; bestD = d; }
+          });
+          return best;
+        };
+        let best = nearest(true) || nearest(false);
+        if (best && list.indexOf(best) < 0) {
+          if (CHANGES[best].kind === 'sub' && b < SUB_LIGHT) return gated('poor', at);
+          return discover(best, at);
+        }
+        if (best) {
+          cue('tick', { f: 1800, v: 0.05 });
+          feedback('Already ringed on the wall: ' + CHANGES[best].chip.toLowerCase() + '. Keep looking.', '');
+          return 'seen';
+        }
+        // a passer-by: only people walking
+        for (let i = 0; i < FOLK.length; i++) {
+          const f = folkAt(i, t);
+          if (f && near(p, [f.x, f.y - 18], 22)) { cue('tick', { f: 1300, v: 0.05 }); feedback(FOLK_WORDS[FOLK[i][0]], ''); return 'folk'; }
+        }
+        // poor light: nothing can be called the same as the page either, so it is no miss
+        if (b < SUB_LIGHT) return gated('poor', at);
+        return miss(placeOf(ex, ey), at);
+      }
+      // the keyboard: Enter on a place looks closely at all of it
+      function pick(id) {
+        if (isDone() || act() >= 3) return 'done';
+        const place = placeById[id];
+        if (!place) return 'none';
+        const box = place.box, at = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+        if (!sharp()) return gated('blur', at);
+        const t = cityTime(), list = found(), e0 = toEng(box[0], box[1]), e1 = toEng(box[2], box[3]);
+        const inside = (m) => m[0] >= e0[0] && m[0] <= e1[0] && m[1] >= e0[1] && m[1] <= e1[1];
+        const lit = CHANGE_ORDER.filter((c) => { const m = changeAt(c, t); return m && inside(m) && inBand(m[1]); });
+        // nothing of this place is in the light of the band
+        const topY = Math.max(e0[1], (ZONES[aim].y[0] - EY) / EK), botY = Math.min(e1[1], (ZONES[aim].y[1] - EY) / EK);
+        if (botY <= topY) return gated('dark', at);
+        if (!inFocus()) return gated('soft', at);
+        const b = brightness();
+        if (b < ANY_LIGHT) return gated('dim', at);
+        const fresh = lit.filter((c) => list.indexOf(c) < 0);
+        const ok = fresh.filter((c) => CHANGES[c].kind !== 'sub' || b >= SUB_LIGHT);
+        if (ok.length) return discover(ok[0], at);
+        if (fresh.length || b < SUB_LIGHT) return gated('poor', at);
+        if (lit.length) { feedback('Already ringed on the wall: ' + CHANGES[lit[0]].chip.toLowerCase() + '. Keep looking.', ''); return 'seen'; }
+        return miss(place, at);
+      }
+      function miss(place, at) {
+        const n = fails() + 1;
+        set(KEYS.fails, String(n));
+        if (!cue('wrong') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        scenePick(at, 'same');
+        feedback((place ? 'Look at ' + place.name : 'Look at that patch of the wall') + ' on the page “The Camera Obscura”: it is exactly as it was.', 'error');
+        if (n % 2 === 0) cityHints.fail();   // (the city's notes climb at half the pace of the other rooms: a miss here is cheap)
+        if (MISS_REACT[n]) talk(MISS_REACT[n]);
         render();
-        if (!fresh) maybeAskSun();   // (a miss, not a new change found: Hermes offers more light once)
+        if (n >= 2) maybeAskSun();
+        return 'miss';
+      }
+      // a change seen: a spark and a ring on the wall, a tick in the panel, and a word from the two of them
+      function discover(c, at) {
+        remember(c);
+        const n = found().length;
+        if (!cue('bell', { f: 523.25 * Math.pow(2, (2 * n) / 12), v: 0.07, len: 1.8 }) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        if (navigator.vibrate && zoomy()) { try { navigator.vibrate([10, 40, 10]); } catch (e) {} }
+        scenePick(at, 'change');
+        sparkAt(c); drawMarks(c);
+        if (el.feedback) el.feedback.dataset.calmQuiet = '1';   // (the radio says it now; the words wait in the Notes)
+        feedback('✓ ' + CHANGES[c].text, 'ok');
+        if (n >= TOTAL) { enterAct(3); return 'found:' + c; }
+        talk(n === Math.ceil(TOTAL / 2) ? { who: CHANGES[c].react.who, text: CHANGES[c].react.text + ' Half of them, Silvia.' } : CHANGES[c].react);
+        render();
+        return 'found:' + c;
+      }
+      // ---- The acts ----
+      function enterAct(n) {
+        if (isDone()) return;
+        const was = act();
+        if (n <= was && !(n === 3 && get(KEYS.act) !== '3')) return;
+        set(KEYS.act, String(n));
+        clearTimeout(zoneT); zoneT = 0;
+        if (n === 2) {
+          city.hoodT0 = cityTime() + HOOD.firstAct2;
+          if (!cue('shimmer', { deg: 12 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
+          talk({ who: 'Hermes', text: 'The camera is ready. Page beside the wall now, Silvia. Every difference, however small.' }, 's21-act2');
+          feedback('The camera is set. Now hold the page “The Camera Obscura” beside the wall and find every change.', 'ok');
+          say('The page says four changes, Silvia. Aurelia says the page is an optimist. Aim, focus, compare: the sky, the roofs, the street. Some things are small and want full sun; some come and go, so give each part of the wall time.');
+        }
+        if (n === 3) {
+          if (!cue('shimmer', { deg: 18 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
+          unzoom(true);
+          lensShow(false);
+          applyView();
+          setTimeout(() => talk({ who: 'Hermes', text: 'Every change found. Three fires burn in that city, and only one hides our raiders. Make the case.' }, 's21-act3'), 400);
+          feedback('Every change is found. Now name the hideout: choose one of the three fires, and two things you saw that point to it.', 'ok');
+          say('Three chimneys smoke today, Silvia: the market lodge, the house with the shutters, and the narrow house by the market. Read “The Three Hearths” on your page again. Then choose the fire, and give me two things you saw that point to it alone.');
+          caseHints.refresh();
+        }
+        render();
+      }
+
+      // ---- Act III: the case. One fire, two things seen ----
+      const caseSel = { hearth: null, clues: [] };
+      const CLUE_ORDER = CHANGE_ORDER.filter((c) => !CHANGES[c].fire);
+      const STRONG = CLUE_ORDER.filter((c) => CHANGES[c].to === 'd');
+      function chooseHearth(id) {
+        if (isDone() || act() < 3 || !HEARTHS[id]) return;
+        caseSel.hearth = id;
+        cue('tick', { f: 1700, v: 0.06 });
+        renderCase();
+      }
+      function chooseClue(c) {
+        if (isDone() || act() < 3 || CLUE_ORDER.indexOf(c) < 0) return;
+        const i = caseSel.clues.indexOf(c);
+        if (i >= 0) caseSel.clues.splice(i, 1);
+        else { caseSel.clues.push(c); if (caseSel.clues.length > 2) caseSel.clues.shift(); }
+        cue('tick', { f: 2100, v: 0.05 });
+        renderCase();
+      }
+      // the in-character answers to a weak case (a miss: the case stays as she left it)
+      function caseReply(h, clues) {
+        if (h === 'house_b') return { who: 'Aurelia', text: 'The lodge smoked on my page too, Silvia. A fire that burned yesterday tells us nothing new.' };
+        if (h === 'house_c') return clues.indexOf('shutter') >= 0
+          ? { who: 'Aurelia', text: 'Shutters closed and white smoke. I smell soap from here: a washing day. Secret, maybe. Not ours.' }
+          : { who: 'Hermes', text: 'White smoke, soft as steam off a copper. And your two clues point at another door entirely.' };
+        const weak = clues.filter((c) => STRONG.indexOf(c) < 0);
+        if (weak.indexOf('shutter') >= 0) return { who: 'Hermes', text: 'The right smoke, perhaps. But those shutters belong to another house. Give me two things that point here.' };
+        return { who: 'Hermes', text: 'The right smoke, perhaps. But that happened high over the whole city. Give me two things that point at this house alone.' };
+      }
+      function accuse() {
+        if (isDone() || act() < 3) return 'done';
+        const h = caseSel.hearth, clues = caseSel.clues.slice();
+        if (!h || clues.length < 2) { feedback('Choose one fire, and two things you saw that point to it.', 'error'); return 'incomplete'; }
+        if (h === CITY.target && clues.every((c) => STRONG.indexOf(c) >= 0)) { completeStation(); return 'win'; }
+        set(KEYS.fails, String(fails() + 1));
+        if (!cue('wrong') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        const r = caseReply(h, clues);
+        scenePick(h, 'same');
+        if (el.feedback) el.feedback.dataset.calmQuiet = '1';
+        feedback(r.who + ': “' + r.text + '”', 'error');
+        talk(r);
+        caseHints.fail();
+        render();
+        return 'wrong';
+      }
+      function renderCase() {
+        const a3 = act() >= 3, done = isDone();
+        if (el.hearths) {
+          if (!el.hearths.childNodes.length) {
+            HEARTH_ORDER.forEach((id) => {
+              const b = button('camera-hearth-btn', '<span class="camera-hearth-dot" aria-hidden="true"></span>' + HEARTHS[id].name.replace(/^the /, ''));
+              b.dataset.hearth = id;
+              b.setAttribute('role', 'radio');
+              b.addEventListener('click', () => chooseHearth(id));
+              el.hearths.appendChild(b);
+            });
+          }
+          el.hearths.querySelectorAll('.camera-hearth-btn').forEach((b) => {
+            const on = (done ? CITY.target : caseSel.hearth) === b.dataset.hearth;
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-checked', on ? 'true' : 'false');
+            b.disabled = done;
+          });
+        }
+        if (el.clues) {
+          if (!el.clues.childNodes.length) {
+            CLUE_ORDER.forEach((c) => {
+              const b = button('camera-clue', CHANGES[c].chip);
+              b.dataset.clue = c;
+              b.setAttribute('aria-pressed', 'false');
+              b.addEventListener('click', () => chooseClue(c));
+              el.clues.appendChild(b);
+            });
+          }
+          el.clues.querySelectorAll('.camera-clue').forEach((b) => {
+            const on = caseSel.clues.indexOf(b.dataset.clue) >= 0;
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            b.disabled = done;
+          });
+        }
+        if (el.accuse) {
+          el.accuse.disabled = done || !caseSel.hearth || caseSel.clues.length < 2;
+          el.accuse.style.display = done ? 'none' : '';
+        }
+        if (el.caseNote) {
+          el.caseNote.textContent = done ? '' : (caseSel.hearth ? 'The fire over ' + HEARTHS[caseSel.hearth].name : 'No fire chosen yet') + ' · ' + caseSel.clues.length + ' of 2 clues';
+        }
+        // the three fires on the wall glow while she chooses; the one she has chosen burns brighter
+        if (live.hearths) live.hearths.querySelectorAll('.camera-hearth').forEach((g) => {
+          const id = g.getAttribute('data-hearth');
+          g.classList.toggle('is-on', (done ? CITY.target : caseSel.hearth) === id);
+          g.setAttribute('tabindex', a3 && !done ? '0' : '-1');
+        });
+      }
+      if (el.accuse) el.accuse.addEventListener('click', accuse);
+
+      // ---- The city clock (requestAnimationFrame while the room is open; about 30 drawings a second) ----
+      function cityTick(now) {
+        city.raf = 0;
+        if (modal.style.display === 'none') return;
+        city.raf = requestAnimationFrame(cityTick);
+        if (now - city.lastDraw < 33) return;
+        city.lastDraw = now;
+        drawCityLife();
+      }
+      function drawCityLife() {
+        if (!drawn) return;
+        const t = cityTime(), rm = reduced(), lp = lowPower(), a3 = act() >= 3 || isDone();
+        // clouds drift over the sky, thicker as the sun goes in
+        const sun = a3 ? 1 : sunAt(t);
+        live.clouds.forEach((c, i) => {
+          const x = rm ? 260 + i * 620 : ((t * 7 + i * 760) % 1800) - 220, y = 120 + i * 46;
+          c.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y + ') scale(' + (1.1 + 0.25 * i) + ')');
+          c.style.opacity = (0.22 + 0.7 * (1 - sun) * 2).toFixed(2);
+        });
+        // birds now and then across the sky (not on a slow machine, nor when motion is reduced)
+        if (live.birds) {
+          const on = !rm && !lp, x = ((t * 46) % 2400) - 300;
+          live.birds.style.display = on && x < 1500 ? '' : 'none';
+          if (on) live.birds.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + (150 + 18 * Math.sin(t / 3)).toFixed(1) + ')');
+        }
+        // the lamp
+        if (live.lamp) live.lamp.classList.toggle('is-lit', !a3 && lampLit(t));
+        // the hooded figure
+        if (live.hooded) {
+          const h = a3 ? null : hoodedAt(t);
+          live.hooded.style.display = h ? '' : 'none';
+          if (h) {
+            const bob = h.walking && !rm ? -Math.abs(Math.sin(t * 7)) * 1.4 : 0;
+            live.hooded.setAttribute('transform', 'translate(' + h.x.toFixed(1) + ' ' + (h.y + bob).toFixed(1) + ')');
+            live.hooded.style.opacity = h.op.toFixed(2);
+          }
+        }
+        // the townsfolk (standing at their places when motion is reduced)
+        live.folk.forEach((g, i) => {
+          const f = rm ? { x: [560, 1010, 1180][i], y: HOOD.y, dir: 1 } : folkAt(i, t);
+          g.style.display = f ? '' : 'none';
+          if (!f) return;
+          const bob = rm ? 0 : -Math.abs(Math.sin(t * 6 + i)) * 1.2;
+          g.setAttribute('transform', 'translate(' + f.x.toFixed(1) + ' ' + (f.y + bob).toFixed(1) + ') scale(' + (f.dir < 0 ? -1 : 1) + ' 1)');
+        });
+        // the light: the wall follows the sun (a word the first time a cloud covers it)
+        const b = a3 ? 1 : brightness(t);
+        if (Math.abs(b - city.b) > 0.008) {
+          city.b = b;
+          applyView();
+          statusLine();
+        }
+        if (!a3 && sun < 0.75 && !city.cloudSeen && revealed) {
+          city.cloudSeen = true;
+          talk({ who: 'Hermes', text: 'A cloud over the sun. The wall goes grey, and small things hide in grey. It will pass.' }, 's21-cloud');
+        }
+      }
+      function startCity() {
+        if (!city.t0) city.t0 = performance.now();
+        cancelAnimationFrame(city.raf);
+        city.b = -1;
+        drawCityLife();
+        city.raf = requestAnimationFrame(cityTick);
+      }
+      function stopCity() { cancelAnimationFrame(city.raf); city.raf = 0; }
+
+      // a point of the screen to the engraving under it (through the turn of the picture and the zoom), and back again
+      function screenToEng(cx, cy) {
+        const turn = $('camera-turn');
+        const m = turn && turn.getScreenCTM && turn.getScreenCTM();
+        if (!m) return null;
+        const q = new DOMPoint(cx, cy).matrixTransform(m.inverse());
+        return toEng(q.x, q.y);
+      }
+      function engToScreen(ex, ey) {
+        const turn = $('camera-turn');
+        const m = turn && turn.getScreenCTM && turn.getScreenCTM();
+        if (!m) return null;
+        const c = toCity(ex, ey), q = new DOMPoint(c[0], c[1]).matrixTransform(m);
+        return [q.x, q.y];
+      }
+      function pointAtScreen(cx, cy) {
+        const e = screenToEng(cx, cy);
+        return e ? pointAt(e[0], e[1]) : 'none';
       }
 
       function completeStation() {
         stopCoast();
-        remember('smoke');
+        CHANGE_ORDER.forEach(remember);
+        set(KEYS.act, '3');
         set(KEYS.done, 'true');
         finale();
         sparkAt('smoke'); drawMarks('smoke');
-        radio('There! Smoke where there was none. Aurelia is already at the wall.');
+        talk({ who: 'Aurelia', text: 'The narrow house. Dark smoke, my sign on its door, a lamp in its window. I am already at the wall.' });
         sceneFound();
         cue('flame', { dur: 1.4 });   // the raiders' fire, still warm
         if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
-        feedback('The chimney of the narrow house was cold on the page, and it smokes now. The raiders hide there.', 'ok');
+        feedback('The narrow house by the market: cold on the page, breathing dark fire today, and everything you named points to its door. The raiders hide there.', 'ok');
         applyVictory();
         render();
         if (typeof window.updatePathTabsUI === 'function') window.updatePathTabsUI();
@@ -804,7 +1667,7 @@
       }
       let justSet = false;
 
-      // ---- The reward (hub/js/reward-screen.js): the four changes on the wall, Fragment II, what lay under the house ----
+      // ---- The reward (hub/js/reward-screen.js): the eleven changes on the wall, the case, Fragment II, what lay under the house ----
       let justWon = false, rewardTimer = 0;
       const reward = window.EclipseReward ? window.EclipseReward.create({
         modal, label: 'Your reward for the Camera Obscura', className: 'camera-reward',
@@ -815,35 +1678,38 @@
       function showReward() {
         clearTimeout(rewardTimer);
         if (!reward || !isDone() || modal.style.display === 'none') return;
-        const list = found(), seen = list.length, notes = cityHints.level(), misses = fails();
+        const list = found(), seen = list.length, notes = cityHints.level() + caseHints.level(), misses = fails();
         let t = 1.4;
-        // the city of the page, upright and in ink, with the four changes drawn in and ringed: the fire last, in red
+        // the city of the page, upright and in ink, with the eleven changes drawn in (the lamp lit) and ringed: the fire in red
         const [cy0, cy1] = ENGRAVING.crop;
-        const city = '<svg class="camera-rw-city" viewBox="0 ' + cy0 + ' ' + ENGRAVING.w + ' ' + (cy1 - cy0) + '" role="img" aria-label="The city on the wall, upright, with the four changes ringed">'
+        const city = '<svg class="camera-rw-city" viewBox="0 ' + cy0 + ' ' + ENGRAVING.w + ' ' + (cy1 - cy0) + '" role="img" aria-label="The city on the wall, upright, with the eleven changes ringed">'
           + '<rect class="camera-rw-paper" x="0" y="' + cy0 + '" width="' + ENGRAVING.w + '" height="' + (cy1 - cy0) + '"/>'
           + '<image href="' + ENGRAVING.ink + '" x="0" y="' + cy0 + '" width="' + ENGRAVING.w + '" height="' + (cy1 - cy0) + '" preserveAspectRatio="none"/>'
-          + changesMarkup()
+          + changesMarkup(true)
+          + '<g class="camera-rw-hooded" transform="translate(' + HOOD.to + ' ' + HOOD.y + ')">' + figureMarkup('hooded') + '</g>'
           + CHANGE_ORDER.map((c, i) => {
             const m = CHANGE_ART[c].mark, has = list.indexOf(c) >= 0;
-            return '<path class="camera-rw-ring' + (c === 'smoke' ? ' is-fire' : '') + (has ? '' : ' is-missed') + '" pathLength="100" style="--t:' + (1.2 + i * 0.35).toFixed(2) + 's" d="' + handRing(m[0], m[1], m[2] * 1.05) + '"/>';
+            return '<path class="camera-rw-ring' + (c === 'smoke' ? ' is-fire' : '') + (has ? '' : ' is-missed') + '" pathLength="100" style="--t:' + (1.2 + i * 0.22).toFixed(2) + 's" d="' + handRing(m[0], m[1], m[2] * 1.05) + '"/>';
           }).join('') + '</svg>';
         const map = city + '<ul class="drw-lines camera-rw-changes">' + CHANGE_ORDER.map((c) => {
-          const has = list.indexOf(c) >= 0, v = (t += 0.3).toFixed(2);
-          return '<li class="' + (has ? 'is-found' : 'is-missed') + '" style="--t:' + v + 's">' + (has ? '✓ ' : '· ') + CHANGES[c].chip
-            + (c === 'smoke' ? ', above the narrow house by the market' : has ? '' : ': not seen') + '</li>';
+          const has = list.indexOf(c) >= 0, v = (t += 0.16).toFixed(2);
+          return '<li class="' + (has ? 'is-found' : 'is-missed') + (c === 'smoke' ? ' is-fire' : '') + '" style="--t:' + v + 's">' + (has ? '✓ ' : '· ') + CHANGES[c].chip
+            + (has ? '' : ': not seen') + '</li>';
         }).join('') + '</ul>';
         if (window.EclipseGlyphCard) window.EclipseGlyphCard.grant('N', 's21');
         // Hermes's radio line and the last notice step aside: the reward covers the stage, and they would lie over it
         modal.querySelectorAll('.game-radio.is-on, .calm-toast.is-on').forEach((n) => n.classList.remove('is-on'));
         reward.show({
           kicker: 'Station 21 · The Camera Obscura', title: 'The Hideout Is Found',
-          sub: 'The city hung upright on the wall, and a third chimney breathed fire where none should burn.',
+          sub: 'The city hung upright and sharp on the wall, eleven changes were found, and the case pointed to one narrow door.',
           mapLabel: 'The city on the wall', map,
-          stats: [[seen, 'change seen on the wall', 'changes seen on the wall'], [misses, 'place that hid nobody', 'places that hid nobody'], [notes, 'note from Hermes', 'notes from Hermes']],
-          flawless: misses === 0 && notes === 0 ? '✦ Straight to the smoke, not one wrong place ✦' : '',
+          stats: [[seen, 'change seen on the wall', 'changes seen on the wall'], [misses, 'wrong guess', 'wrong guesses'], [notes, 'note from Hermes', 'notes from Hermes']],
+          flawless: misses === 0 && notes === 0 ? '✦ Not one wrong guess, not one note ✦' : '',
           glyph: 'N',
           relics: [{ id: 'mirror_fragment_2', img: './assets/items/item_mirror_fragment_2.png', name: 'Fragment II', desc: 'Two ninths of the mirror of Tower III', isNew: justWon }],
           blocks: [
+            { label: 'The case', lines: ['Three fires burned: the market lodge (as on the page), the house with the shutters (white smoke: a washing day), and the narrow house by the market (dark smoke, spitting sparks).',
+              'The split circle on its narrow door, the hooded figure who slipped in there, the lamp signalling from its window, the cart of firewood at its side.'] },
             { label: 'Under the narrow house', lines: ['A fire still warm in the cellar, and on the hearth, wrapped in a sooty cloth, a piece of mirror the size of a hand.', 'In it, a window with a candle, and no window in this city has a candle like it.'] },
             { label: 'In the dark glass', lines: ['A woman in a grey gown tilts her head, and draws her straight line in the air.'] }
           ].concat(sunlit() ? [{ label: 'The satchel lent', lines: ['The signal mirror of the Desert, tilted at the shutters: more sun through the lens. It went back into the satchel.'] }] : []),
@@ -885,9 +1751,7 @@
       }
       function applyVictory() {
         if (el.victoryText) {
-          const seen = found().filter((c) => c !== 'smoke').map((c) => ({ flag: 'a flag', cart: 'a cart', shutter: 'a shutter' })[c]);
-          const also = seen.length ? 'saw what had changed: ' + seen.join(', ') + (seen.length > 1 ? ',' : '') + ' and, above the narrow house by the market, a third chimney breathing fire' : 'went straight to what mattered: above the narrow house by the market, a third chimney breathing fire';
-          el.victoryText.textContent = 'Silvia held the page “The Camera Obscura” against the city on the wall, turned the lens until the picture stood upright, and ' + also + '. Where the raiders had lit their hearth, the second piece of the mirror of Tower III was waiting in the ashes.';
+          el.victoryText.textContent = 'Silvia set up the camera, turned the lens until the city stood upright, brought the sky, the roofs and the street into focus, and found all eleven changes against the page “The Camera Obscura”. Of the three fires she named the right one: above the narrow house by the market, a third chimney breathing fire, with the sign of the Ashes on its narrow door. Where the raiders had lit their hearth, the second piece of the mirror of Tower III was waiting in the ashes.';
         }
         drawFragment();
       }
@@ -965,34 +1829,52 @@
       }
 
       function render() {
-        const done = isDone(), list = found();
+        const done = isDone(), list = found(), a = act(), zs = zonesSet();
+        cityTexts[1] = zoneText();
         cityHints.refresh();
+        caseHints.refresh();
+        // the eleven changes: a slot each, ticked as they are found (only the count shows what is left, never where)
         if (el.changes) {
-          el.changes.textContent = '';
-          CHANGE_ORDER.forEach((c) => {
-            const chip = document.createElement('li');
-            const has = list.indexOf(c) >= 0;
-            chip.className = 'camera-change' + (has ? ' is-found' : '');
+          if (el.changes.children.length !== TOTAL) {
+            el.changes.textContent = '';
+            CHANGE_ORDER.forEach(() => el.changes.appendChild(document.createElement('li')));
+          }
+          CHANGE_ORDER.forEach((c, i) => {
+            const chip = el.changes.children[i], has = list.indexOf(c) >= 0, was = chip.classList.contains('is-found');
+            chip.className = 'camera-change' + (has ? ' is-found' : '') + (has && !was && chip.dataset.drawn ? ' is-fresh' : '');
             chip.textContent = has ? '✓ ' + CHANGES[c].chip : '? A change not yet seen';
-            el.changes.appendChild(chip);
+            chip.dataset.drawn = '1';
+          });
+          // (the found ones first, in the order of the city; the rest wait at the end)
+          const items = Array.prototype.slice.call(el.changes.children);
+          items.sort((x, y) => (y.classList.contains('is-found') ? 1 : 0) - (x.classList.contains('is-found') ? 1 : 0)).forEach((li) => el.changes.appendChild(li));
+        }
+        if (el.setup) {
+          if (!el.setup.children.length) ZONE_ORDER.forEach((z) => { const li = document.createElement('li'); li.dataset.zone = z; el.setup.appendChild(li); });
+          Array.prototype.forEach.call(el.setup.children, (li) => {
+            const z = li.dataset.zone, ok = a >= 2 || zs.indexOf(z) >= 0;
+            li.className = 'camera-setup-item' + (ok ? ' is-set' : '') + (z === aim && !ok ? ' is-aimed' : '');
+            li.textContent = (ok ? '✓ ' : '○ ') + ZONES[z].label + (ok ? ': sharp' : z === aim ? ': aimed, not yet sharp' : '');
           });
         }
         statusLine();
-        if (el.hint) {
-          const hint = !done && cityHints.level() >= 2 ? '✦ Aurelia: hold the page so that it matches the wall. What was cold, and is warm now?' : '';
-          el.hint.style.display = hint ? '' : 'none';
-          el.hint.textContent = hint;
-        }
+        if (el.hint) el.hint.style.display = 'none';   // (the notes of Ask Hermes stand under the notice, hint-ladder.js)
+        if (el.part2) el.part2.style.display = a >= 2 || done ? '' : 'none';
+        if (el.part3) el.part3.style.display = a >= 3 || done ? '' : 'none';
+        renderCase();
         if (el.victory) el.victory.style.display = done ? '' : 'none';
         if (el.ring) el.ring.setAttribute('aria-disabled', done ? 'true' : 'false');
         const controls = el.ring && el.ring.closest('.camera-controls');
         if (controls) controls.style.display = done ? 'none' : '';
         modal.querySelectorAll('.chasm3d-where, .camera-lead').forEach((n) => { n.style.display = done ? 'none' : ''; });
-        if (done && angle !== 0) setAngle(0);
+        if ((done || a >= 3) && angle !== 0) setAngle(0);
+        if (el.svg) el.svg.classList.toggle('is-won', done);
+        syncDeck();
+        deckShow();
         syncWorld();
         // the dark room has no music, but its bed follows the hunt like the others
         const amb = window.EclipseAmbience;
-        if (amb && amb.intensity) amb.intensity(done ? 0.6 : 0.3 + 0.07 * list.length);
+        if (amb && amb.intensity) amb.intensity(done ? 0.6 : 0.3 + 0.03 * list.length + (a >= 3 ? 0.08 : 0));
       }
 
       // ---- The dark room in 3D. The picture falls on the far wall (z = WALL_Z); the hole is in the wall behind the viewer ----
@@ -1617,7 +2499,9 @@
         // the signal mirror at the shutters: more sun through the hole for good, and a flare as it is first tilted
         G.sunK += ((sunlit() ? 1 : 0) - G.sunK) * Math.min(1, dt * 1.5);
         const sunFlash = view.sunT && !rm ? Math.max(0, 1 - (now - view.sunT) / 1600) : 0;
-        G.beam.intensity = 0.3 + 0.45 * G.sharpK + 0.5 * flash + 0.3 * G.sunK + 0.6 * sunFlash;
+        // a cloud over the sun, or a narrow aperture, and the whole room dims with the wall
+        G.lightK = (G.lightK == null ? 1 : G.lightK) + ((done || act() >= 3 ? 1 : Math.min(1, brightness())) - (G.lightK == null ? 1 : G.lightK)) * Math.min(1, dt * 2);
+        G.beam.intensity = (0.3 + 0.45 * G.sharpK + 0.5 * flash + 0.3 * G.sunK + 0.6 * sunFlash) * (0.55 + 0.45 * G.lightK);
         G.wallGlow.material.opacity = 0.08 + 0.16 * G.sharpK + 0.18 * flash + 0.07 * G.sunK + 0.2 * sunFlash;
         G.holeGlow.material.opacity = 0.9 + (rm ? 0 : 0.1 * Math.sin(t * 3));
         const holeK = 0.5 * (1 + 0.3 * G.sunK + 0.7 * sunFlash);
@@ -1713,7 +2597,7 @@
       function scenePick(id, kind) {
         if (!G) return;
         view.pickT = performance.now();
-        const at = placeAt(id);
+        const at = Array.isArray(id) ? wallPoint(id[0], id[1]) : placeAt(id);
         if (kind === 'blur') { react('worry'); return; }
         if (kind === 'change') {
           aureliaDoes('nod');
@@ -1750,10 +2634,11 @@
       // ---- Open / close ----
       const pause = () => (window.EclipseStagePause ? window.EclipseStagePause.remaining(NODE) : 0);
       const sealFace = () => (window.EclipseSheetSeals ? window.EclipseSheetSeals.missing(NODE) : '');
+      const stageBefore = () => (window.EclipseStagePause && window.EclipseStagePause.before ? window.EclipseStagePause.before(NODE) : null);
       function canOpen() {
         if (isDone()) return true;
         if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return true;
-        return get('order_masks_gate_completed') === 'true' && !pause() && !sealFace();
+        return get('order_masks_gate_completed') === 'true' && !stageBefore() && !pause() && !sealFace();
       }
       // ---- How to play ----
       function showHowto(page) {
@@ -1762,11 +2647,12 @@
         howtoPage = page || 0;
         el.howto.hidden = false;
         el.howto.querySelectorAll('.chasm3d-howto-page').forEach((p) => { p.hidden = Number(p.getAttribute('data-page')) !== howtoPage; });
-        const count = $('camera3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of 4';
+        const count = $('camera3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of ' + HOWTO_PAGES;
         const dots = $('camera3d-howto-dots'); if (dots) dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('is-on', n === howtoPage));
-        const next = $('btn-camera-howto-next'); if (next) next.textContent = howtoPage === 3 ? 'Begin' : 'Next →';
+        const next = $('btn-camera-howto-next'); if (next) next.textContent = howtoPage === HOWTO_PAGES - 1 ? 'Begin' : 'Next →';
       }
-      const focusTarget = () => (isDone() ? el.done : el.ring);
+      const HOWTO_PAGES = el.howto ? el.howto.querySelectorAll('.chasm3d-howto-page').length : 5;
+      const focusTarget = () => (isDone() ? el.done : act() >= 3 ? (el.hearths && el.hearths.querySelector('button')) : act() === 2 ? (deck.aimBtns[aim] || focusUi.el) : el.ring);
       function hideHowto() {
         if (el.howto) el.howto.hidden = true;
         set(HOWTO_KEY, 'seen');
@@ -1777,7 +2663,7 @@
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
       const hb = $('btn-camera-howto-back'), hn = $('btn-camera-howto-next'), hs = $('btn-camera-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
-      if (hn) hn.addEventListener('click', () => { if (howtoPage >= 3) hideHowto(); else showHowto(howtoPage + 1); });
+      if (hn) hn.addEventListener('click', () => { if (howtoPage >= HOWTO_PAGES - 1) hideHowto(); else showHowto(howtoPage + 1); });
       if (hs) hs.addEventListener('click', hideHowto);
 
       let returnFocusTo = null, scrollLockY = 0;
@@ -1841,8 +2727,22 @@
         if (el.picture) el.picture.classList.remove('is-tremble');
         if (el.fade) el.fade.classList.remove('is-on');
         if (el.speaker && window.EclipseMirrorSpeaker) window.EclipseMirrorSpeaker.render(NODE, el.speaker);
+        // the camera as she left it: the act, the zones set (the aim, the focus and the aperture start afresh each visit)
+        const a0 = act();
+        aim = 'sky'; ap = 1; caseSel.hearth = null; caseSel.clues = [];
+        focus = a0 >= 2 ? ZONES[aim].focus : 50;
+        revealed = a0 >= 2 || isDone() || zonesSet().length > 0;
+        viewKey = ''; bandY = null; clearTimeout(zoneT); zoneT = 0;
+        startCity();
+        city.hoodT0 = a0 === 2 ? cityTime() + HOOD.firstVisit : a0 >= 3 ? cityTime() : Infinity;
         if (isDone()) { applyVictory(); setAngle(0); say("We rest tonight in the cellar of the narrow house, Silvia, by the hearth where the raiders left Fragment II. Nobody can say the dark room let us down: it showed us the smoke, and the smoke told the truth."); }
-        else {
+        else if (a0 === 3) {
+          setAngle(0);
+          say('Three chimneys smoke today, Silvia: the market lodge, the house with the shutters, and the narrow house by the market. Read “The Three Hearths” on your page again. Then choose the fire, and give me two things you saw that point to it alone.');
+        } else if (a0 === 2) {
+          setAngle(0);
+          say('The camera is still set, Silvia, upright on the wall. Aim, focus, compare with the page “The Camera Obscura”: ' + found().length + ' of ' + TOTAL + ' changes found so far. Some are small and want full sun; some come and go.');
+        } else {
           setAngle(START_DEG);
           say("Silvia, the Mirror Speaker's reflection led us down a stair and into a room with no windows. It is as black as the inside of a cupboard, and in one wall there is a hole no bigger than a coin. On the opposite wall, hanging in the dark, is the whole city of the third tower, upside down: roofs where the ground should be, smoke falling toward the sky. Aurelia says this is a camera obscura. Open the page “The Camera Obscura”, please. She says it shows the city as it was yesterday.");
         }
@@ -1869,6 +2769,7 @@
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         if (cine && cine.active) cine.skip();
         stopCoast(); clearTimeout(gs.ghostT);
+        stopCity(); clearTimeout(zoneT); zoneT = 0; focusUi.drag = null;
         clearTimeout(sunAskT);
         if (sunTray && window.RelicUse && window.RelicUse.isOpen()) window.RelicUse.close();
         unzoom(true);
@@ -1917,12 +2818,14 @@
             badge: 'STATION 21 // FRAGMENT II',
             status: 'THE HIDEOUT FOUND ✓',
             statusClass: 'status-done-badge',
-            title: 'The Camera Obscura · Tower III',
+            phase: 'done',
+            title: 'The Camera Obscura',
             thumb,
-            lore: 'Silvia held the page “The Camera Obscura” against the city on the wall and watched where the smoke rose. A third chimney breathed fire where none should burn: the raiders had hidden in the narrow house by the market, and the second piece of the mirror of Tower III lay in their ashes.',
+            lore: 'Silvia studied the inverted skyline in the dark room and traced the raiders’ hideout among the rooftops, recovering the second glass shard.',
+            rewardsTitle: 'REWARDS EARNED',
             rewards: [
-              { icon: '🪞', label: 'Fragment II', desc: 'Set in the mirror of Tower III' },
-              { icon: '🏠', label: 'The Narrow House', desc: 'Where the raiders hid' }
+              { icon: '🪞', label: 'Fragment II', desc: 'Second piece of the mirror' },
+              { icon: '🏠', label: 'The Narrow House', desc: 'Raiders’ hideout located' }
             ],
             btnText: 'Revisit the dark room ➔',
             action: openCameraModal,
@@ -1933,22 +2836,36 @@
           badge: 'STATION 21 // STAGE PATH',
           status: 'THE DARK ROOM IS OPEN ✦',
           statusClass: 'status-live-badge',
-          title: 'The Camera Obscura · Tower III',
+          phase: 'open',
+          title: 'The Camera Obscura',
           thumb,
-          lore: 'A hole in a wall, and the whole city of the third tower hanging in the dark, upside down. Hold the journal page of the same name against the wall: four things have changed since it was drawn, and the raiders hide where one of them is.',
-          rewards: [
-            { icon: '🕳️', label: 'The City on the Wall', desc: 'Your journal · turn the lens, compare, point' },
-            { icon: '🪞', label: 'Fragment II', desc: 'One ninth of the mirror of Tower III' }
-          ],
+          lore: 'Inside a lightless wooden chamber, a narrow brass aperture projects the twilight rooftops of the city across the wall. Step inside and look closely at the dark.',
+          rewards: [],
           btnText: '✦ ENTER THE DARK ROOM ➔',
           action: openCameraModal,
           hideReturnBtn: true
         };
       };
 
-      // For the smoke tests: the picture's angle, the places, and a way to point without the mouse
+      // For the smoke tests: the picture's angle, the places, and a way to point without the mouse; and the three acts
       window.__camera = {
         angle: () => angle, sharp, setAngle, pick, found, fails, target: CITY.target,
+        act, total: TOTAL, order: CHANGE_ORDER.slice(), zones: zonesSet, clear, inFocus,
+        aim: () => aim, setAim: (z) => setAim(z, true), focus: () => focus, setFocus, focusFor: (z) => ZONES[z || aim].focus,
+        aperture: () => APERTURE[ap].name, setAperture: (i) => setAperture(i, true),
+        light: () => ({ t: +cityTime().toFixed(2), sun: sunAt(cityTime()), b: +brightness().toFixed(3), lamp: lampWindow(cityTime()), hooded: hoodedAt(cityTime()) }),
+        // the city clock: freeze it at t seconds (null lets it run again); the windows of the lamp and of the hooded figure
+        freeze: (t) => { city.frozen = t == null ? null : +t; city.b = -1; drawCityLife(); return cityTime(); },
+        sunnyAt: (t) => { for (let k = 0; k < 400; k++) { const u = (t || 0) + k * 0.25; if (sunAt(u) >= 1) return u; } return 0; },
+        lampAt: () => city.hoodT0 + HOOD_WALK + LAMP_AT[0] + 0.5, hoodedAt: () => city.hoodT0 + 2, hoodT0: () => city.hoodT0,
+        // where a change is (engraving units), its zone and kind; point there (engraving units) or find it on the screen
+        changes: () => CHANGE_ORDER.map((c) => ({ id: c, zone: CHANGES[c].zone, kind: CHANGES[c].kind, mark: CHANGE_ART[c].mark.slice(), at: changeAt(c, cityTime()) })),
+        zoneOf: (c) => CHANGES[c].zone,
+        point: (x, y) => pointAt(x, y), screenAt: (x, y) => engToScreen(x, y), engAt: (x, y) => screenToEng(x, y),
+        solveSetup: () => { setAngle(0); revealControls(false); ZONE_ORDER.forEach((z) => { if (zonesSet().indexOf(z) < 0) set(KEYS.zones, JSON.stringify(zonesSet().concat([z]))); }); enterAct(2); return act(); },
+        findAll: () => { CHANGE_ORDER.forEach(remember); enterAct(3); return act(); },
+        hearth: chooseHearth, clue: chooseClue, accuse, caseState: () => ({ hearth: caseSel.hearth, clues: caseSel.clues.slice() }),
+        hints: () => ({ city: cityHints.level(), case: caseHints.level() }),
         sun: () => ({ key: get(KEYS.sun), sunlit: sunlit(), sharpDeg: sharpDeg(), sunK: G ? +G.sunK.toFixed(2) : null, beam: G ? +G.beam.intensity.toFixed(2) : null, filter: el.svg ? el.svg.style.filter : '' }),
         places: () => CITY.places.map((p) => ({ id: p.id, change: p.change, box: p.box })),
         gfx: () => G,

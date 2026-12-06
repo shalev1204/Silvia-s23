@@ -2100,10 +2100,11 @@
       // ---- Open / close ----
       const pause = () => (window.EclipseStagePause ? window.EclipseStagePause.remaining(NODE) : 0);
       const sealFace = () => (window.EclipseSheetSeals ? window.EclipseSheetSeals.missing(NODE) : '');
+      const stageBefore = () => (window.EclipseStagePause && window.EclipseStagePause.before ? window.EclipseStagePause.before(NODE) : null);
       function canOpen() {
         if (isDone()) return true;
         if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return true;
-        return get('order_whispering_gallery_completed') === 'true' && !pause() && !sealFace();
+        return get('order_whispering_gallery_completed') === 'true' && !stageBefore() && !pause() && !sealFace();
       }
       // ---- How to play ----
       function showHowto(page) {
@@ -2273,13 +2274,14 @@
             badge: 'STATION 23 // FRAGMENT IV',
             status: 'THE ORCHESTRA PLAYS ✓',
             statusClass: 'status-done-badge',
-            title: 'The Automaton Orchestra · Tower III',
+            phase: 'done',
+            title: 'The Automaton Orchestra',
             thumb,
-            lore: 'Silvia read the old song of the drum from its opposite rim, from the last measure to the first, and moved its pins until the clockwork orchestra played the reflection. The door opened, and a drawer in the drum gave up the fourth piece of the mirror of Tower III.',
+            lore: 'Silvia restored the hidden melody of the bronze drum until the clockwork musicians played in concert, releasing the fourth shard.',
+            rewardsTitle: 'REWARDS EARNED',
             rewards: [
-              { icon: '🪞', label: 'Fragment IV', desc: 'Set in the mirror of Tower III' },
-              { icon: '🗝', label: 'The Lutenist’s Key', desc: 'The winding key of the clockwork players' },
-              { icon: '✉', label: 'A note inside the drum', desc: '“You were never only the seeker.”' }
+              { icon: '🪞', label: 'Fragment IV', desc: 'Fourth piece of the mirror' },
+              { icon: '🗝', label: 'The Lutenist’s Key', desc: 'Winding key of the orchestra' }
             ],
             btnText: 'Revisit the music room ➔',
             action: openModal,
@@ -2290,14 +2292,11 @@
           badge: 'STATION 23 // STAGE PATH',
           status: 'THE MUSIC ROOM IS OPEN ✦',
           statusClass: 'status-live-badge',
-          title: 'The Automaton Orchestra · Tower III',
+          phase: 'open',
+          title: 'The Automaton Orchestra',
           thumb,
-          lore: 'Three clockwork musicians wait on a little stage. The raiders pulled the pins out of the bronze drum that plays them, but rust rings remember the old song. The journal page of the same name says which song opens the door: read the drum, and move its pins.',
-          rewards: [
-            { icon: '🎼', label: 'The Old Song', desc: 'Let the drum play as it is' },
-            { icon: '📍', label: 'The Reflection', desc: 'Move one pin in each measure' },
-            { icon: '🪞', label: 'Fragment IV', desc: 'One ninth of the mirror of Tower III' }
-          ],
+          lore: 'Three antique pearwood-and-brass musicians sit frozen in a velvet alcove beside a silent bronze music drum. Enter the music room and wake the orchestra.',
+          rewards: [],
           btnText: '✦ ENTER THE MUSIC ROOM ➔',
           action: openModal,
           hideReturnBtn: true

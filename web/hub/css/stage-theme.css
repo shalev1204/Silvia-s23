@@ -539,9 +539,10 @@
    the Operator, 2-12) */
 .is-stage-frame:not(#_) .chasm-header-bar {
   position: relative;
-  background: linear-gradient(180deg, #52121f 0%, #3b0d16 55%, #2a0810 100%);
-  border-bottom: 0 !important;
-  box-shadow: inset 0 1px 0 rgba(238, 241, 246, 0.12);
+  background: linear-gradient(180deg, #320912 0%, #1b050a 100%);
+  border-bottom: 1px solid rgba(216, 180, 106, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(238, 241, 246, 0.1);
+  padding: 10px 16px;
 }
 .is-stage-frame:not(#_) .chasm-header-bar::before { content: none !important; }
 .is-stage-frame:not(#_) .chasm-header-title {
@@ -549,6 +550,15 @@
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7), 0 0 18px rgba(238, 241, 246, 0.16);
 }
 .is-stage-frame:not(#_) .chasm-header-subtitle { color: var(--st-ivory-dim); }
+.is-stage-frame:not(#_) .chasm-header-icon.sf-act-emblem {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 50px; height: 36px; padding: 0 8px; border-radius: 7px; flex: 0 0 auto;
+  background: linear-gradient(160deg, rgba(216, 180, 106, 0.16), rgba(30, 8, 13, 0.85));
+  border: 1px solid rgba(216, 180, 106, 0.52); color: #f4d68c; font-style: normal;
+}
+.is-stage-frame:not(#_) .sf-act-num { font-family: 'Cinzel', serif; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; line-height: 1; }
+.is-stage-frame:not(#_) .sf-act-sub { font-family: 'Cinzel', serif; font-size: 0.46rem; letter-spacing: 0.14em; opacity: 0.78; margin-top: 3px; text-transform: uppercase; }
+
 /* the footlights: a row of dim lamps along the foot of the frame, breathing slowly */
 .is-stage-frame:not(#_) .chasm3d-window::after {
   content: ''; position: absolute; left: 3%; right: 3%; bottom: 0; height: 18px; pointer-events: none; z-index: 5;
@@ -557,48 +567,158 @@
 }
 @keyframes stFoot { 0%, 100% { opacity: 0.42; } 45% { opacity: 0.62; } 70% { opacity: 0.38; } }
 
-/* ================================================================== 3 · the toolbar: bevelled mirror tiles */
-.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn) {
-  border: 1px solid rgba(201, 206, 216, 0.62) !important;
-  background: linear-gradient(145deg, #62202f 0%, #3b0d16 50%, #24070e 100%) !important;
-  color: var(--st-silver-hi) !important;
-  box-shadow: inset 1px 1px 0 rgba(238, 241, 246, 0.3), inset -1px -1px 0 rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+/* ================================================================== 3 · the toolbar: A3 uniform 36px ghost chips + engraved squares */
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar .gf-tools {
+  display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; flex-wrap: nowrap;
 }
-.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn):hover {
-  color: #ffffff !important; border-color: var(--st-silver-hi) !important;
-  background: linear-gradient(145deg, #7a2a3b 0%, #4c1220 50%, #2c0911 100%) !important;
+.is-stage-frame:not(#_) .sf-page-btn { order: 1; }
+.is-stage-frame:not(#_) .gf-satchel { order: 2; }
+.is-stage-frame:not(#_) .sf-guide-btn { order: 3; }
+.is-stage-frame:not(#_) .sf-sep-1 { order: 4; }
+.is-stage-frame:not(#_) .gr-toggle { order: 5; }
+.is-stage-frame:not(#_) #ambience-toggle { order: 6; }
+.is-stage-frame:not(#_) .sf-sep-2 { order: 7; }
+.is-stage-frame:not(#_) .gf-fold { order: 8; }
+.is-stage-frame:not(#_) .gf-full { order: 9; }
+.is-stage-frame:not(#_) .sf-sep-3 { order: 10; }
+.is-stage-frame:not(#_) .sf-tb-sep {
+  width: 1px; height: 18px; background: rgba(201, 206, 216, 0.22); margin: 0 5px; flex: 0 0 1px;
 }
-.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gf-btn, #ambience-toggle, .chasm-close-btn):focus-visible { outline: 3px solid var(--st-silver-hi) !important; }
-.is-stage-frame:not(#_) .chasm-header-bar.gt-bar .chasm-close-btn:hover { color: #ffd3cb !important; border-color: rgba(255, 154, 138, 0.85) !important; background: linear-gradient(145deg, #7e1a26, #3f0a12) !important; }
-.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gr-toggle.is-off, #ambience-toggle[aria-pressed="true"]) { color: var(--st-muted) !important; background: linear-gradient(145deg, #2e0b13, #1a0609) !important; }
-.is-stage-frame:not(#_) .chasm-header-bar.gt-bar .gf-btn[aria-pressed="true"]:not(.gr-toggle) { background: linear-gradient(145deg, #86324a, #521526) !important; }
-.is-stage-frame:not(#_) .chasm-close-btn { border-color: rgba(201, 206, 216, 0.6); background: linear-gradient(145deg, #62202f, #24070e); color: var(--st-silver-hi); }
 
-/* ================================================================== 4 · the side panel */
-.is-stage-frame:not(#_) .chasm3d-panel { background: linear-gradient(180deg, rgba(46, 10, 18, 0.9), rgba(26, 6, 9, 0.94)); border-color: var(--st-line); }
-.is-stage-frame:not(#_) .calm-tabs { background: linear-gradient(rgba(38, 8, 14, 0.97) 80%, rgba(38, 8, 14, 0)); }
-.is-stage-frame:not(#_) .calm-tab { border-color: rgba(201, 206, 216, 0.24); color: #b9afb3; }
-.is-stage-frame:not(#_) .calm-tab:hover { color: var(--st-ivory); border-color: rgba(201, 206, 216, 0.5); }
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.sf-tool-chip, .gf-satchel) {
+  box-sizing: border-box !important; position: relative !important; inset: auto !important; flex: 0 0 auto;
+  width: auto !important; height: 36px !important; min-height: 36px !important; max-height: 36px !important;
+  padding: 0 11px !important; margin: 0 !important; gap: 6px; border-radius: 7px !important;
+  display: inline-flex !important; align-items: center; justify-content: center; cursor: pointer;
+  background: transparent !important; border: 1px solid transparent !important; box-shadow: none !important;
+  color: #e2d4bf !important; font-family: 'Cinzel', serif !important; font-size: 0.67rem !important;
+  font-weight: 600 !important; line-height: 1 !important; letter-spacing: 0.09em !important; text-transform: uppercase;
+  white-space: nowrap; transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar .gf-satchel::before { content: none !important; display: none !important; }
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar .gf-satchel[hidden],
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar .sf-tool-chip[hidden] { display: none !important; }
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.sf-tool-chip, .gf-satchel):hover {
+  background: rgba(216, 180, 106, 0.12) !important; border-color: rgba(216, 180, 106, 0.32) !important; color: #ffffff !important;
+}
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.sf-tool-chip, .gf-satchel):focus-visible {
+  outline: 2px solid var(--st-silver-hi) !important; outline-offset: 2px;
+}
+
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gr-toggle, #ambience-toggle, .gf-fold, .gf-full) {
+  box-sizing: border-box !important; width: 36px !important; height: 36px !important; min-height: 36px !important; max-height: 36px !important;
+  border-radius: 7px !important; background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(201, 206, 216, 0.22) !important; color: #dce2ec !important; box-shadow: none !important;
+}
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gr-toggle, #ambience-toggle, .gf-fold, .gf-full)::before {
+  width: 17px !important; height: 17px !important;
+}
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gr-toggle, #ambience-toggle, .gf-fold, .gf-full):hover {
+  color: #ffffff !important; border-color: rgba(216, 180, 106, 0.45) !important;
+  background: rgba(216, 180, 106, 0.12) !important; transform: none;
+}
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gr-toggle, #ambience-toggle)::after {
+  content: ''; position: absolute; bottom: 4px; right: 5px; width: 4px; height: 4px; border-radius: 50%;
+  background: rgba(201, 206, 216, 0.3); pointer-events: none;
+}
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar .gr-toggle:not(.is-off)::after,
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar #ambience-toggle:not([aria-pressed="true"])::after {
+  background: #f4be5e; box-shadow: 0 0 6px rgba(244, 190, 94, 0.9);
+}
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gr-toggle.is-off, #ambience-toggle[aria-pressed="true"]) {
+  color: var(--st-muted) !important; background: rgba(20, 5, 9, 0.65) !important;
+}
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar .gf-btn[aria-pressed="true"]:not(.gr-toggle) {
+  background: rgba(216, 180, 106, 0.16) !important; border-color: rgba(216, 180, 106, 0.5) !important;
+}
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar .chasm-close-btn {
+  box-sizing: border-box !important; width: 36px !important; height: 36px !important; min-height: 36px !important; max-height: 36px !important;
+  border-radius: 7px !important; border: 1px solid rgba(242, 130, 118, 0.46) !important;
+  background: rgba(110, 22, 34, 0.55) !important; color: #ffd4ce !important; box-shadow: none !important;
+}
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar .chasm-close-btn::before { width: 16px !important; height: 16px !important; }
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar .chasm-close-btn:hover {
+  color: #ffffff !important; border-color: rgba(255, 154, 138, 0.85) !important; background: linear-gradient(145deg, #7e1a26, #3f0a12) !important;
+}
+.is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.gr-toggle, #ambience-toggle, .gf-fold, .gf-full, .chasm-close-btn):focus-visible {
+  outline: 2px solid var(--st-silver-hi) !important; outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.sf-tool-chip, .gf-satchel) { width: 36px !important; padding: 0 !important; }
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.sf-tool-chip, .gf-satchel) span { display: none; }
+}
+@media (max-width: 520px) {
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.sf-tool-chip, .gf-satchel, .gr-toggle, #ambience-toggle, .gf-fold, .gf-full, .chasm-close-btn) {
+    width: 44px !important; height: 44px !important; min-height: 44px !important; max-height: 44px !important;
+  }
+}
+
+/* ================================================================== 4 · the side panel: A1 tabs + A3 open velvet programme + numbered discoveries + A1 mirror wafer */
+.is-stage-frame:not(#_) .chasm3d-panel {
+  background: linear-gradient(180deg, #1b060c 0%, #100306 100%);
+  border-color: rgba(216, 180, 106, 0.26);
+}
+.is-stage-frame:not(#_) .calm-panel .calm-now,
+.is-stage-frame:not(#_) .calm-panel .calm-notes { gap: 11px; padding: 12px 16px 16px; }
+.is-stage-frame:not(#_) .calm-tabs {
+  display: flex; gap: 22px; padding: 8px 18px 0;
+  background: rgba(22, 5, 10, 0.98); border-bottom: 1px solid rgba(216, 180, 106, 0.2);
+}
+.is-stage-frame:not(#_) .calm-tab {
+  flex: 0 0 auto; min-height: 34px; padding: 0 2px 7px; border: 0; border-bottom: 2px solid transparent;
+  border-radius: 0; background: none; box-shadow: none; font-size: 0.74rem; letter-spacing: 0.16em;
+  color: #9c8c91; display: inline-flex; align-items: center; gap: 6px;
+}
+.is-stage-frame:not(#_) .calm-tab:hover { color: var(--st-ivory); border-bottom-color: rgba(216, 180, 106, 0.4); }
 .is-stage-frame:not(#_) .calm-tab.is-on {
-  background: linear-gradient(145deg, rgba(238, 241, 246, 0.17), rgba(201, 206, 216, 0.05));
-  border-color: rgba(238, 241, 246, 0.72); color: var(--st-silver-hi); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.12);
+  background: none; border-bottom-color: #d8b46a; color: #f6e1ad; box-shadow: none;
 }
 .is-stage-frame:not(#_) .calm-tab:focus-visible { outline-color: var(--st-silver-hi); }
-.is-stage-frame:not(#_) .calm-bubble { background: rgba(59, 13, 22, 0.66); border-color: rgba(201, 206, 216, 0.3); }
-.is-stage-frame:not(#_) .calm-bubble.is-new { animation-name: stBubble; }
-@keyframes stBubble { 0% { border-color: rgba(238, 241, 246, 0.95); box-shadow: 0 0 0 3px rgba(238, 241, 246, 0.12); } 100% { border-color: rgba(201, 206, 216, 0.3); box-shadow: none; } }
-.is-stage-frame:not(#_) .calm-medal { background: radial-gradient(circle at 35% 30%, #6f2435, #2a0810 70%); border-color: rgba(201, 206, 216, 0.62); }
-.is-stage-frame:not(#_) .chasm3d-voice-label { color: var(--st-silver); }
-.is-stage-frame:not(#_) .chasm3d-voice-label::after {
-  background: linear-gradient(var(--st-silver), var(--st-silver)) 0 100% / 3px 40% no-repeat, linear-gradient(var(--st-silver), var(--st-silver)) 5px 100% / 3px 80% no-repeat,
-    linear-gradient(var(--st-silver), var(--st-silver)) 10px 100% / 3px 55% no-repeat;
+.is-stage-frame:not(#_) .sf-notes-badge {
+  font-size: 0.58rem; padding: 1px 6px; border-radius: 99px;
+  background: rgba(216, 180, 106, 0.16); color: #e8c987; font-family: 'Cinzel', serif;
 }
-.is-stage-frame:not(#_) .chasm3d-voice { color: var(--st-ivory); }
-.is-stage-frame:not(#_) .calm-more { color: var(--st-silver); }
-.is-stage-frame:not(#_) .calm-more:hover, .is-stage-frame:not(#_) .calm-more:focus-visible { color: var(--st-silver-hi); }
-.is-stage-frame:not(#_) .journal-ref-pill { background: rgba(201, 206, 216, 0.1); border-bottom-color: var(--st-silver); color: var(--st-ivory); }
-.is-stage-frame:not(#_) .journal-ref-pill:hover { background: rgba(201, 206, 216, 0.2); border-bottom-color: var(--st-silver-hi); box-shadow: 0 0 10px rgba(238, 241, 246, 0.18); }
-.is-stage-frame:not(#_) .calm-book { background: radial-gradient(circle at 35% 30%, #6f2435, #2a0810 75%); border: 1px solid rgba(201, 206, 216, 0.55); }
+
+/* Hermes Field Wire: borderless editorial quotation */
+.is-stage-frame:not(#_) .calm-bubble {
+  grid-template-columns: 1fr; padding: 2px 4px; background: none; border: 0; border-radius: 0; box-shadow: none;
+}
+.is-stage-frame:not(#_) .calm-bubble.is-new { animation-name: stBubble; }
+@keyframes stBubble { 0% { opacity: 0.45; } 100% { opacity: 1; } }
+.is-stage-frame:not(#_) .calm-medal,
+.is-stage-frame:not(#_) .calm-book { display: none !important; }
+.is-stage-frame:not(#_) .chasm3d-voice-label {
+  color: #d8b46a; font-size: 0.62rem; letter-spacing: 0.16em;
+}
+.is-stage-frame:not(#_) .sf-wire-dot {
+  display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: middle;
+  background: #f5b95b; box-shadow: 0 0 8px rgba(245, 185, 91, 0.9);
+}
+.is-stage-frame:not(#_) .chasm3d-voice-label::after { content: none; }
+.is-stage-frame:not(#_) .chasm3d-voice {
+  color: #efe3cf; font-size: 0.95rem; line-height: 1.42; font-style: italic;
+}
+.is-stage-frame:not(#_) .calm-more { color: #d8b46a; min-height: 28px; margin: -2px 0 -4px; font-size: 0.78rem; }
+.is-stage-frame:not(#_) .calm-more:hover,
+.is-stage-frame:not(#_) .calm-more:focus-visible { color: #fde68a; }
+
+/* Ornamental gold dividers */
+.is-stage-frame:not(#_) .sf-orn-rule {
+  display: flex; align-items: center; gap: 10px; color: rgba(216, 180, 106, 0.58); font-size: 0.62rem; margin: -2px 0;
+}
+.is-stage-frame:not(#_) .sf-orn-rule[hidden] { display: none !important; }
+.is-stage-frame:not(#_) .sf-orn-rule::before,
+.is-stage-frame:not(#_) .sf-orn-rule::after {
+  content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(216, 180, 106, 0.36), transparent);
+}
+
+/* Connected stepper on multi-step rooms; hidden on 1-part rooms */
+.is-stage-frame:not(#_) .calm-track.sf-track-single { display: none !important; }
+.is-stage-frame:not(#_) .calm-track.sf-stepper { display: flex; align-items: center; flex-wrap: nowrap; gap: 0; padding: 2px 0; }
+.is-stage-frame:not(#_) .calm-track.sf-stepper .calm-chip { min-height: 32px; padding: 0 11px; font-size: 0.82rem; flex: 0 0 auto; }
+.is-stage-frame:not(#_) .calm-track.sf-stepper .calm-chip.is-now { flex: 1 1 auto; }
+.is-stage-frame:not(#_) .sf-step-rail { flex: 0 0 14px; height: 1.5px; background: rgba(201, 206, 216, 0.25); }
+.is-stage-frame:not(#_) .sf-step-rail.is-lit { background: rgba(216, 180, 106, 0.8); }
 .is-stage-frame:not(#_) .calm-chip { border-color: rgba(201, 206, 216, 0.24); color: #a1959a; }
 .is-stage-frame:not(#_) .calm-chip.is-now { color: var(--st-lime); border-color: rgba(255, 231, 176, 0.62); background: rgba(255, 231, 176, 0.08); box-shadow: 0 0 16px rgba(255, 231, 176, 0.12); }
 .is-stage-frame:not(#_) .calm-chip.is-now :is(.calm-chip-num, .calm-chip-name) { color: var(--st-lime); }
@@ -607,16 +727,150 @@
 .is-stage-frame:not(#_) .calm-chip:focus-visible { outline-color: var(--st-silver-hi); }
 .is-stage-frame:not(#_) .calm-peek { background: rgba(201, 242, 214, 0.06); border-color: rgba(201, 242, 214, 0.25); color: #e3f3e8; }
 .is-stage-frame:not(#_) .calm-peek b { color: var(--st-ok); }
-.is-stage-frame:not(#_) .calm-panel .calm-step, .is-stage-frame:not(#_) .calm-part.calm-step, .is-stage-frame:not(#_) .laby3d-game, .is-stage-frame:not(#_) .laby3d-sigil { background: rgba(46, 10, 18, 0.66); border-color: rgba(201, 206, 216, 0.3); }
-.is-stage-frame:not(#_) .calm-panel .chasm3d-where.calm-head { color: var(--st-ivory-dim); }
-.is-stage-frame:not(#_) .calm-head-icon { background: rgba(201, 206, 216, 0.1); border-color: rgba(201, 206, 216, 0.42); color: var(--st-silver-hi); }
-.is-stage-frame:not(#_) .calm-kicker { color: #b6a8ad; }
-.is-stage-frame:not(#_) .calm-head-title { color: var(--st-silver-hi); }
-.is-stage-frame:not(#_) .calm-head-desc { color: var(--st-ivory); }
-.is-stage-frame:not(#_) .calm-notes .chasm3d-laws { background: rgba(46, 10, 18, 0.52); }
-.is-stage-frame:not(#_) .calm-notes-title { color: var(--st-silver); }
+
+/* Active task directly on velvet (no heavy nested container), Guide button moved to top bar */
+.is-stage-frame:not(#_) .calm-panel :is(.calm-step, .calm-part.calm-step, .laby3d-game.calm-step, .laby3d-sigil.calm-step):not(.calm-off) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 4px 2px 6px;
+}
+.is-stage-frame:not(#_) .calm-step .monolith-game-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.is-stage-frame:not(#_) .calm-step .chasm3d-where:not(.calm-head) {
+  margin: 0;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid rgba(216, 180, 106, 0.48);
+  line-height: 1.48;
+  color: var(--st-ivory);
+}
+.is-stage-frame:not(#_) .calm-panel .chasm3d-where.calm-head {
+  padding: 0;
+  margin: 0;
+  color: var(--st-ivory-dim);
+}
+.is-stage-frame:not(#_) .calm-step > p,
+.is-stage-frame:not(#_) .calm-step .monolith-game-inner > p,
+.is-stage-frame:not(#_) .calm-step .camera-lead {
+  margin: 0;
+  line-height: 1.48;
+}
+.is-stage-frame:not(#_) .calm-step > .chasm3d-btn,
+.is-stage-frame:not(#_) .calm-step .monolith-game-inner > .chasm3d-btn {
+  flex: 0 0 auto;
+  width: 100%;
+  margin: 0;
+  min-height: 44px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+}
+.is-stage-frame:not(#_) .calm-step :is(.pillars-row, .orchestra-play-row, .fly-row, .mirrors-actions, .lantern-rock-row, .lantern-turn-row, .chasm3d-controls, .shadow-pad, .fly-reading, .fly-load, .shadow-hands, .shadow-book, .shadow-strip, .mstage-next, .mstage-lead, .camera-controls, .camera-ring) {
+  margin: 0;
+}
+.is-stage-frame:not(#_) .calm-step :is(.pillars-row, .orchestra-play-row, .fly-row, .mirrors-actions, .lantern-rock-row, .lantern-turn-row, .chasm3d-controls) {
+  gap: 10px;
+}
+.is-stage-frame:not(#_) .calm-step .monolith-feedback:empty {
+  display: none;
+}
+/* S24 Fly Tower: stack clock toggle cleanly below text inside its card */
+#modal-fly-tower.is-stage-frame:not(#_) .fly-clock-card {
+  gap: 10px;
+  padding: 12px;
+}
+#modal-fly-tower.is-stage-frame:not(#_) .fly-clock-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+#modal-fly-tower.is-stage-frame:not(#_) .fly-calm-btn {
+  width: 100%;
+  margin: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+}
+/* S25 Shadow Theatre: open internal breathing room inside .shadow-hands */
+#modal-shadow-theatre.is-stage-frame:not(#_) .shadow-hands {
+  gap: 12px;
+  padding: 12px;
+}
+#modal-shadow-theatre.is-stage-frame:not(#_) .shadow-chips {
+  gap: 8px;
+}
+#modal-shadow-theatre.is-stage-frame:not(#_) .shadow-pad {
+  gap: 8px;
+}
+.is-stage-frame:not(#_) .calm-head-icon {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(216, 180, 106, 0.1); border-color: rgba(216, 180, 106, 0.45); color: #f4d68c; font-size: 1rem;
+}
+.is-stage-frame:not(#_) .calm-kicker { color: #d8b46a; font-size: 0.6rem; }
+.is-stage-frame:not(#_) .calm-head-title { color: #f9f2e6; font-size: 0.98rem; }
+.is-stage-frame:not(#_) .calm-head-desc { color: #d5c7b8; font-size: 0.86rem; }
+.is-stage-frame:not(#_) .calm-panel .chasm3d-help { display: none !important; }
+.is-stage-frame:not(#_) .camera-ring { width: 82px; height: 82px; }
+.is-stage-frame:not(#_) .camera-lead { font-size: 0.88rem; }
+.is-stage-frame:not(#_) .fly-calm-bar { margin: 0; padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; }
+
+/* Numbered Discoveries (#camera-changes) */
+.is-stage-frame:not(#_) .sf-disc-head {
+  display: flex; justify-content: space-between; align-items: center;
+  font-family: 'Cinzel', serif; font-size: 0.62rem; letter-spacing: 0.14em; color: #b7a68a;
+  margin: 0 0 -6px; padding: 0 2px;
+}
+.is-stage-frame:not(#_) .sf-disc-head b { color: #d8b46a; font-weight: 700; }
+.is-stage-frame:not(#_) .camera-changes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 0; }
+.is-stage-frame:not(#_) .camera-changes li {
+  display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 6px;
+  border: 1px solid rgba(216, 180, 106, 0.24); background: rgba(16, 4, 8, 0.82);
+  font-size: 0.77rem; color: #a7999c; border-style: solid;
+}
+.is-stage-frame:not(#_) .camera-changes li::before {
+  content: attr(data-slot-num); font-family: 'Cinzel', serif; font-size: 0.6rem; font-weight: 700; color: rgba(216, 180, 106, 0.55);
+}
+.is-stage-frame:not(#_) .camera-changes li.is-found {
+  border-color: rgba(167, 215, 160, 0.55); background: rgba(26, 50, 32, 0.48); color: #dbf5d7;
+}
+.is-stage-frame:not(#_) .camera-changes li.is-found::before { color: #a7d7a0; }
+
+/* A1 Mirror Speaker Frosted Mercury-Glass Wafer at bottom */
+.is-stage-frame:not(#_) .sf-mirror-cue {
+  display: flex; width: 100%; justify-content: space-between; align-items: center;
+  font-family: 'Cinzel', serif; font-size: 0.58rem; font-style: normal; letter-spacing: 0.14em;
+  text-transform: uppercase; margin-bottom: 3px; color: #b7c3d3;
+}
+.is-stage-frame:not(#_) .sf-mirror-pill {
+  padding: 2px 7px; border-radius: 99px; font-size: 0.54rem; letter-spacing: 0.08em;
+  border: 1px solid rgba(216, 226, 238, 0.35); background: rgba(216, 226, 238, 0.08); color: #dce6f4;
+}
+.is-stage-frame:not(#_) .mirror-speaker-line {
+  width: 100%; max-width: none; text-align: center;
+  background: linear-gradient(132deg, rgba(226, 234, 245, 0.16) 0%, rgba(120, 134, 152, 0.08) 42%, rgba(235, 242, 250, 0.19) 52%, rgba(36, 44, 58, 0.25) 100%);
+  border: 1px solid rgba(216, 226, 238, 0.48); border-radius: 8px; padding: 9px 13px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.is-stage-frame:not(#_) .mirror-speaker-words { font-size: 0.95rem; color: #eef3fa; }
+.is-stage-frame:not(#_) .mirror-speaker-sign { border-top-color: rgba(216, 226, 238, 0.65); margin-top: 2px; }
+
+/* Coherent NOTES Tab + Toasts */
+.is-stage-frame:not(#_) .journal-ref-pill { background: rgba(201, 206, 216, 0.1); border-bottom-color: var(--st-silver); color: var(--st-ivory); }
+.is-stage-frame:not(#_) .journal-ref-pill:hover { background: rgba(201, 206, 216, 0.2); border-bottom-color: var(--st-silver-hi); box-shadow: 0 0 10px rgba(238, 241, 246, 0.18); }
+.is-stage-frame:not(#_) .calm-notes .chasm3d-laws {
+  background: rgba(28, 7, 13, 0.65); border: 1px solid rgba(216, 180, 106, 0.2); border-radius: 8px; padding: 8px 12px;
+}
+.is-stage-frame:not(#_) .calm-notes-title { color: #d8b46a; font-size: 0.64rem; letter-spacing: 0.14em; }
 .is-stage-frame:not(#_) .calm-log-empty { color: var(--st-muted); }
-.is-stage-frame:not(#_) .calm-log li { color: var(--st-ivory-dim); background: rgba(46, 10, 18, 0.48); }
+.is-stage-frame:not(#_) .calm-log li {
+  background: rgba(28, 7, 13, 0.55); border-left: 2px solid rgba(216, 180, 106, 0.42);
+  border-radius: 0 7px 7px 0; color: #e8dac2; font-size: 0.86rem;
+}
 .is-stage-frame:not(#_) .calm-log .calm-log-hermes { color: var(--st-ivory); }
 .is-stage-frame:not(#_) .calm-log .calm-log-ok { color: var(--st-ok); }
 .is-stage-frame:not(#_) .calm-log .calm-log-error { color: var(--st-err); }
@@ -706,8 +960,16 @@
 
 /* ================================================================== 8 · the end of a room: the victory card and the reward */
 .is-stage-frame:not(#_) .chasm-victory-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   background: linear-gradient(150deg, rgba(59, 13, 22, 0.95), rgba(26, 6, 9, 0.98));
   border: 1.5px solid var(--st-silver); box-shadow: 0 0 0 3px rgba(26, 6, 9, 0.9), 0 0 30px rgba(255, 231, 176, 0.18);
+}
+.is-stage-frame:not(#_) .chasm-victory-card > .chasm3d-btn {
+  flex: 0 0 auto;
+  width: 100%;
+  margin: 0;
 }
 .is-stage-frame:not(#_) .chasm-victory-title { color: var(--st-silver-hi); text-shadow: 0 0 16px rgba(255, 231, 176, 0.3); }
 .is-stage-frame:not(#_) .chasm-victory-text { color: var(--st-ivory); }

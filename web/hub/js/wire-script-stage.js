@@ -223,7 +223,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         hermesReply: [
           "Aurelia gave me her crooked smile, the one that means she knows the trick. She won’t spoil it for you.",
           "One whisper, though: your page is yesterday’s city in ink. The wall below will show today’s city, live, in light.",
-          "Four things have changed since yesterday. Find the one fire nobody meant to hide. My notes wait in Ask Hermes."
+          "More has changed since yesterday than your page admits. Find it all, then the one fire nobody meant to hide. Notes in Ask Hermes."
         ]
       },
       {
@@ -259,7 +259,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
       const c = W.choice(37);
       return clean([
         "Fragment II is ours, Silvia! It lay on a warm hearth, wrapped in an ashy cloth, and I am soot to the elbows.",
-        "You saw what we missed: two chimneys smoked yesterday, three today. The third was a narrow house behind the market.",
+        "You saw what we missed: two chimneys smoked yesterday, three today, and one door bore the Ashes’ sign. The narrow house behind the market.",
         { ask: [
           { text: "Hold on — soot up to your elbows?", silviaMsg: "Elbows deep in chimney ash? Are you hurt, Hermes?",
             reply: ["Only my dignity and my best shirt. I went into that hearth like a terrier after a truffle.", "Aurelia laughed so hard she dropped her pencil twice."] },

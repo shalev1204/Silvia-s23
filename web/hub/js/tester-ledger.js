@@ -93,6 +93,7 @@ window.TesterLedger = (function () {
       relics: function (D) { return { play: D('order_masks_feather') === 'spent' ? [['spend', 'gilded_feather']] : [] }; },
       roadKeys: ['order_stage_pause_skipped_41', 'order_speaker_line_41'] },
     s21: { label: 'S21 · The Camera Obscura', node: 41, floor: 39, glyphs: ['n'], fragment: 2, seal: 41, pause: 41,
+      playKeys: ['order_camera_act', 'order_camera_finds', 'order_camera_zones'],
       roadKeys: ['order_stage_pause_skipped_42', 'order_speaker_line_42'] },
     s22: { label: 'S22 · The Whispering Gallery', node: 42, floor: 43, glyphs: ['s'], fragment: 3, pause: 42, letter: 'I',
       roadKeys: ['order_stage_pause_skipped_43', 'order_speaker_line_43'] },

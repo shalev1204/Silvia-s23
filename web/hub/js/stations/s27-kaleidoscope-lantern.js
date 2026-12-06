@@ -2517,10 +2517,11 @@
       // ---- Open / close ----
       const pause = () => (window.EclipseStagePause ? window.EclipseStagePause.remaining(NODE) : 0);
       const sealFace = () => (window.EclipseSheetSeals ? window.EclipseSheetSeals.missing(NODE) : '');
+      const stageBefore = () => (window.EclipseStagePause && window.EclipseStagePause.before ? window.EclipseStagePause.before(NODE) : null);
       function canOpen() {
         if (isDone()) return true;
         if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return true;
-        return get(PREV) === 'true' && !pause() && !sealFace();
+        return get(PREV) === 'true' && !stageBefore() && !pause() && !sealFace();
       }
       function showHowto(page) {
         if (!el.howto) return;
@@ -2689,27 +2690,22 @@
         const thumb = './assets/thumbnails/kaleidoscope_lantern_preview.webp';
         if (isDone()) {
           return {
-            badge: 'STATION 27 // FRAGMENT VIII', status: 'THE TERRACE IS OPEN ✓', statusClass: 'status-done-badge',
-            title: 'The Kaleidoscope Lantern · Tower III', thumb,
-            lore: 'Silvia freed Aurelia’s old pin from the gears, turned the lantern to the northern angle and read the word of the light on the passage dial. The door to the northern terrace opened, and the eighth piece of the mirror of Tower III was hers.',
+            badge: 'STATION 27 // FRAGMENT VIII', status: 'THE TERRACE IS OPEN ✓', statusClass: 'status-done-badge', phase: 'done',
+            title: 'The Kaleidoscope Lantern', thumb,
+            lore: 'Silvia freed the jammed lantern ring and aligned its stained-glass prisms, opening the way to the high northern terrace.',
+            rewardsTitle: 'REWARDS EARNED',
             rewards: [
-              { icon: '🪞', label: 'Fragment VIII', desc: 'Set in the mirror of Tower III' },
-              { icon: '📍', label: 'Aurelia’s Iron Pin', desc: 'Kept in the teeth of the lantern since 1970' },
-              { icon: '✉', label: 'A note on the terrace', desc: '“The last door does not need me. Walk.”' }
+              { icon: '🪞', label: 'Fragment VIII', desc: 'Eighth piece of the mirror' },
+              { icon: '📍', label: 'Aurelia’s Iron Pin', desc: 'Recovered from the lantern gears' }
             ],
             btnText: 'Revisit the lantern ➔', action: openLanternModal, hideReturnBtn: true
           };
         }
         return {
-          badge: 'STATION 27 // STAGE PATH', status: 'THE GALLERY IS OPEN ✦', statusClass: 'status-live-badge',
-          title: 'The Kaleidoscope Lantern · Tower III', thumb,
-          lore: 'A round gallery under a dome, and a lantern of eight glass sides over the void. In 1970 Aurelia turned it to the northern angle and locked it with an iron pin. The journal page of the same name tells what she did: do it again.',
-          rewards: [
-            { icon: '🔩', label: 'The Iron Pin', desc: 'Free the brass ring' },
-            { icon: '🧭', label: 'The Northern Angle', desc: 'Send the amber light to the right arch' },
-            { icon: '🌈', label: 'The Word of the Light', desc: 'Five prisms, one word on the dial' },
-            { icon: '🪞', label: 'Fragment VIII', desc: 'One ninth of the mirror of Tower III' }
-          ],
+          badge: 'STATION 27 // STAGE PATH', status: 'THE GALLERY IS OPEN ✦', statusClass: 'status-live-badge', phase: 'open',
+          title: 'The Kaleidoscope Lantern', thumb,
+          lore: 'Suspended thirty paces above the auditorium hangs a great brass lantern of cut crystal and coloured glass. Climb to the gallery and wake its prism light.',
+          rewards: [],
           btnText: '✦ CLIMB TO THE LANTERN ➔', action: openLanternModal, hideReturnBtn: true
         };
       };

@@ -153,6 +153,151 @@
         loot.insertBefore(wrap, loot.firstChild);
       }
 
+      // ---- Tower I HUD (matches approved Stage Path layout in Midnight Lapis & Cold Brass)
+      var SVG_BOOK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h7M9 11h5"/></svg>';
+      var SVG_BAG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8V6.5a4 4 0 0 1 8 0V8"/><path d="M5.5 8h13l1 12h-15z"/><path d="M9 13h6"/></svg>';
+      var SVG_GUIDE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.7 2.7 0 0 1 5.1.8c0 1.8-2.6 2.2-2.6 3.8"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/></svg>';
+      var BADGE = { 49: 'ST. 29', 50: 'ST. 30', 51: 'ST. 31', 52: 'VAULT' };
+
+      function enhanceTowerHud(modal, node) {
+        var head = modal.querySelector('.chasm-header-bar');
+        var panel = modal.querySelector('.chasm3d-panel');
+        if (!head || !panel) return;
+
+        // 1) Observatory badge replacing emoji icon
+        var headIcon = head.querySelector('.chasm-header-icon');
+        if (headIcon && !headIcon.dataset.tfActDone && BADGE[node]) {
+          headIcon.dataset.tfActDone = '1';
+          headIcon.classList.add('tf-act-emblem');
+          headIcon.innerHTML = '<span class="tf-act-num">' + BADGE[node] + '</span><span class="tf-act-sub">TOWER I</span>';
+        }
+
+        // 2) Uniform 36px A3 top toolbar inside .gf-tools
+        var tools = head.querySelector('.gf-tools');
+        var bubble = panel.querySelector('.calm-bubble');
+        var bookOrig = (bubble && bubble.querySelector('.calm-book')) || panel.querySelector('#btn-colddome-page, .colddome-page-btn, .journal-ref-pill');
+        var howtoOrig = panel.querySelector('.chasm3d-help');
+        if (tools && !tools.dataset.tfToolbarDone) {
+          tools.dataset.tfToolbarDone = '1';
+          var bag = tools.querySelector('.gf-satchel');
+          if (bag) bag.innerHTML = SVG_BAG + '<span>Satchel</span>';
+
+          var pageBtn = document.createElement('button');
+          pageBtn.type = 'button';
+          pageBtn.className = 'tf-tool-chip tf-page-btn';
+          pageBtn.innerHTML = SVG_BOOK + '<span>Page</span>';
+          pageBtn.title = (bookOrig && bookOrig.title) || 'See printed journal page';
+          pageBtn.setAttribute('aria-label', (bookOrig && bookOrig.getAttribute('aria-label')) || 'See printed journal page');
+          if (!bookOrig) pageBtn.hidden = true;
+          pageBtn.addEventListener('click', function () {
+            var b = panel.querySelector('.calm-book') || panel.querySelector('#btn-colddome-page, .colddome-page-btn, .journal-ref-pill');
+            if (b) b.click();
+          });
+
+          var guideBtn = document.createElement('button');
+          guideBtn.type = 'button';
+          guideBtn.className = 'tf-tool-chip tf-guide-btn';
+          guideBtn.innerHTML = SVG_GUIDE + '<span>Guide</span>';
+          guideBtn.title = 'How to play';
+          guideBtn.setAttribute('aria-label', 'How to play: what everything on the screen means');
+          if (!howtoOrig) guideBtn.hidden = true;
+          guideBtn.addEventListener('click', function () {
+            var h = panel.querySelector('.chasm3d-help');
+            if (h) h.click();
+          });
+
+          tools.appendChild(pageBtn);
+          tools.appendChild(guideBtn);
+          ['tf-sep-1', 'tf-sep-2', 'tf-sep-3'].forEach(function (cls) {
+            var sep = document.createElement('span');
+            sep.className = 'tf-tb-sep ' + cls;
+            sep.setAttribute('aria-hidden', 'true');
+            tools.appendChild(sep);
+          });
+        }
+
+        // 3) Side panel structure & observers (idempotent once CalmPanel has initialized)
+        if (!panel.classList.contains('calm-panel') || panel.dataset.tfHudDone) return;
+        panel.dataset.tfHudDone = '1';
+
+        // Tabs: SCENE / NOTES <count>
+        var tabs = panel.querySelector('.calm-tabs');
+        var tNow = tabs && tabs.children[0], tNotes = tabs && tabs.children[1];
+        if (tNow) tNow.textContent = 'SCENE';
+        var notesBadge = null;
+        if (tNotes) {
+          tNotes.innerHTML = 'NOTES <span class="tf-notes-badge" hidden>0</span>';
+          notesBadge = tNotes.querySelector('.tf-notes-badge');
+        }
+        var logList = panel.querySelector('.calm-log');
+        function syncNotesBadge() {
+          if (!notesBadge || !logList) return;
+          var n = logList.children.length;
+          var want = String(n);
+          if (notesBadge.textContent !== want) notesBadge.textContent = want;
+          notesBadge.hidden = n === 0;
+        }
+        syncNotesBadge();
+        if (logList) {
+          try { new MutationObserver(syncNotesBadge).observe(logList, { childList: true }); } catch (e) {}
+        }
+
+        // Borderless Hermes whisper label
+        var voiceLabel = bubble && bubble.querySelector('.chasm3d-voice-label');
+        if (voiceLabel) voiceLabel.innerHTML = '<span class="tf-wire-dot" aria-hidden="true"></span>HERMES · FIELD WIRE';
+
+        // Replace emojis inside step head icons
+        Array.prototype.forEach.call(panel.querySelectorAll('.calm-head-icon'), function (ico) {
+          var t = ico.textContent || '';
+          if (/🔭/.test(t)) ico.textContent = '◎';
+          else if (/✊/.test(t)) ico.textContent = '◈';
+        });
+
+        // Keep S29's custom page-row in NOTES tab alongside other stations
+        var cdPageRow = panel.querySelector('#colddome-page-row');
+        var notesHead = panel.querySelector('.calm-notes-head');
+        if (cdPageRow && notesHead) notesHead.appendChild(cdPageRow);
+
+        // Ornamental divider & connected stepper (hidden on single-part rooms)
+        var nowPane = panel.querySelector('.calm-now');
+        if (nowPane && bubble) {
+          var ornTop = document.createElement('div');
+          ornTop.className = 'tf-orn-rule tf-orn-top';
+          ornTop.setAttribute('aria-hidden', 'true');
+          ornTop.innerHTML = '<span>✦</span>';
+          if (bubble.nextSibling) nowPane.insertBefore(ornTop, bubble.nextSibling);
+          else nowPane.appendChild(ornTop);
+        }
+
+        var track = nowPane && nowPane.querySelector('.calm-track');
+        if (track) {
+          var chips = Array.prototype.slice.call(track.querySelectorAll('.calm-chip'));
+          if (chips.length <= 1) {
+            track.classList.add('tf-track-single');
+          } else {
+            track.classList.add('tf-stepper');
+            var rails = [];
+            chips.forEach(function (ch, cIdx) {
+              if (cIdx > 0) {
+                var rail = document.createElement('span');
+                rail.className = 'tf-step-rail';
+                rail.setAttribute('aria-hidden', 'true');
+                track.insertBefore(rail, ch);
+                rails.push({ prev: chips[cIdx - 1], rail: rail });
+              }
+            });
+            var syncRails = function () {
+              rails.forEach(function (r) {
+                var lit = r.prev.classList.contains('is-done');
+                if (r.rail.classList.contains('is-lit') !== lit) r.rail.classList.toggle('is-lit', lit);
+              });
+            };
+            syncRails();
+            try { new MutationObserver(syncRails).observe(track, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+          }
+        }
+      }
+
       // ---- watching the rooms of the chapter
       function watch(modal) {
         var node = parseInt(modal.getAttribute('data-peak-node') || '0', 10);
@@ -164,7 +309,9 @@
             else iris(modal);
           }
           open = now;
-          if (!now || !node || node > 51) return;
+          if (!now) return;
+          enhanceTowerHud(modal, node);
+          if (!node || node > 51) return;
           var box = modal.querySelector('.chasm3d-reward');
           if (box && !box.hidden && !box.querySelector('.tf-call')) domeCall(box, node);
         };
@@ -187,6 +334,11 @@
       }
       function start() {
         Array.prototype.forEach.call(document.querySelectorAll('.is-peak-room'), function (m) { m.classList.add('is-peak-frame'); watch(m); });
+        setTimeout(function () {
+          Array.prototype.forEach.call(document.querySelectorAll('.is-peak-room'), function (m) {
+            enhanceTowerHud(m, parseInt(m.getAttribute('data-peak-node') || '0', 10));
+          });
+        }, 0);
         watchMap();
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

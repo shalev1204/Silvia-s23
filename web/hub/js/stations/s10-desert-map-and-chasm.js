@@ -95,12 +95,29 @@
       }
       window.updateFooterLoreCrest = updateFooterLoreCrest;
 
+      function canSwitchToPath(path) {
+        if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return true;
+        if (path === 'desert') {
+          return localStorage.getItem('order_cipher_completed') === 'true'
+            || localStorage.getItem('order_desert_completed') === 'true'
+            || localStorage.getItem('order_whispering_chasm_completed') === 'true';
+        }
+        if (path === 'stage') {
+          return localStorage.getItem('order_oracle_horizon_completed') === 'true'
+            && !(window.DesertFarewell && window.DesertFarewell.pending());
+        }
+        if (path === 'peaks') {
+          return localStorage.getItem('order_mirror_stage_completed') === 'true';
+        }
+        return true;
+      }
+
       let currentMapPath = 'constellation';
       try {
         const savedPath = localStorage.getItem('order_active_map_path');
-        if (savedPath === 'desert') currentMapPath = 'desert';
-        else if (savedPath === 'stage' && localStorage.getItem('order_oracle_horizon_completed') === 'true') currentMapPath = 'stage';
-        else if (savedPath === 'peaks' && localStorage.getItem('order_mirror_stage_completed') === 'true') currentMapPath = 'peaks';
+        if (savedPath === 'desert' && canSwitchToPath('desert')) currentMapPath = 'desert';
+        else if (savedPath === 'stage' && canSwitchToPath('stage')) currentMapPath = 'stage';
+        else if (savedPath === 'peaks' && canSwitchToPath('peaks')) currentMapPath = 'peaks';
       } catch (e) {}
 
       // Tower I, the return (map nodes 49–52: Stations 29–31 and the last door): open once the mirror is whole
@@ -185,6 +202,15 @@
       window.showDesertMap = showDesertMap;
 
       function switchMapPath(path, autoSelectNode = true) {
+        if (!canSwitchToPath(path)) {
+          const msg = path === 'desert'
+            ? '✦ LOCKED PATH ✦ Complete Station 09 (The Celestial Cipher) to cross into the Desert Path.'
+            : path === 'stage'
+              ? '✦ LOCKED PATH ✦ Complete Station 19 (The Oracle’s Horizon) to open the Stage Path.'
+              : '✦ LOCKED PATH ✦ Complete Station 28 (The Stage of the Mirror Speaker) to return to Tower I.';
+          if (typeof showDesertToast === 'function') showDesertToast(msg);
+          return;
+        }
         currentMapPath = path;
         try { localStorage.setItem('order_active_map_path', path); } catch (e) {}
         document.documentElement.setAttribute('data-map-path', path === 'desert' || path === 'stage' || path === 'peaks' ? path : 'constellation');
@@ -342,7 +368,9 @@
           }
         } else if (targetId === 12) {
           window.selectMapNode(12, true);
-          if (window.openOasisClepsydraModal) {
+          if (localStorage.getItem('order_oasis_clepsydra_completed') !== 'true' && typeof window.openOasisVisions === 'function') {
+            window.openOasisVisions();
+          } else if (window.openOasisClepsydraModal) {
             window.openOasisClepsydraModal();
           } else {
             showDesertToast('Station 13: The Oasis Clepsydra · Open its page in your journal.');
@@ -431,7 +459,7 @@
           e.stopPropagation();
           const targetPath = star.getAttribute('data-path');
           if (targetPath) {
-            if (targetPath === 'stage' && localStorage.getItem('order_oracle_horizon_completed') !== 'true') return;
+            if (!canSwitchToPath(targetPath)) return;
             if (!cue('paper') && sfx) sfx.playMechanicalClick();
             switchMapPath(targetPath, true);
           }

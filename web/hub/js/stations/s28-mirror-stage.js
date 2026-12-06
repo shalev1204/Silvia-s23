@@ -2265,10 +2265,11 @@
       // ---- Open / close ----
       const pause = () => (window.EclipseStagePause ? window.EclipseStagePause.remaining(NODE) : 0);
       const sealFace = () => (window.EclipseSheetSeals ? window.EclipseSheetSeals.missing(NODE) : '');
+      const stageBefore = () => (window.EclipseStagePause && window.EclipseStagePause.before ? window.EclipseStagePause.before(NODE) : null);
       function canOpen() {
         if (isDone()) return true;
         if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return true;
-        return get('order_kaleidoscope_lantern_completed') === 'true' && !pause() && !sealFace();
+        return get('order_kaleidoscope_lantern_completed') === 'true' && !stageBefore() && !pause() && !sealFace();
       }
       function showHowto(page) {
         if (!el.howto) return;
@@ -2432,25 +2433,22 @@
         const thumb = './assets/thumbnails/mirror_stage_preview.webp';
         if (isDone()) {
           return {
-            badge: 'STATION 28 // FRAGMENT IX', status: 'THE MIRROR IS WHOLE ✓', statusClass: 'status-done-badge',
-            title: 'The Stage of the Mirror Speaker · Tower III', thumb,
-            lore: 'Silvia laid the nine pieces back in the great frame, in the order the rooms gave them. The whole glass showed a house in the snow, and when she had counted the five arches of its loggia, it spoke its name.',
+            badge: 'STATION 28 // FRAGMENT IX', status: 'THE MIRROR IS WHOLE ✓', statusClass: 'status-done-badge', phase: 'done',
+            title: 'The Stage of the Mirror Speaker', thumb,
+            lore: 'Silvia mended the great gilt mirror of Tower III, uncovering the destination hidden in its reflection and claiming the Meridian Dial.',
+            rewardsTitle: 'REWARDS EARNED',
             rewards: [
-              { icon: '🪞', label: 'Fragment IX', desc: 'The mirror of Tower III is whole' },
-              { icon: '🧭', label: 'The Meridian Dial', desc: 'From the crest of the frame · 354°' }
+              { icon: '🪞', label: 'Fragment IX', desc: 'The mirror of Tower III, whole' },
+              { icon: '🧭', label: 'The Meridian Dial', desc: 'Set at 354° from the crest' }
             ],
             btnText: 'Return to the stage ➔', action: openModal, hideReturnBtn: true
           };
         }
         return {
-          badge: 'STATION 28 // STAGE PATH', status: 'THE STAGE IS OPEN ✦', statusClass: 'status-live-badge',
-          title: 'The Stage of the Mirror Speaker · Tower III', thumb,
-          lore: 'At the top of Tower III, a stage, and on it the mirror of the tower in a great gilt frame, broken into nine. The pieces you won are waiting on its velvet ledge.',
-          rewards: [
-            { icon: '🪞', label: 'The Nine Pieces', desc: 'Lay them back in the order you won them' },
-            { icon: '🏛', label: 'The Whole Glass', desc: 'Your page says what to count in it' },
-            { icon: '✦', label: 'Fragment IX', desc: 'The last ninth of the mirror' }
-          ],
+          badge: 'STATION 28 // STAGE PATH', status: 'THE STAGE IS OPEN ✦', statusClass: 'status-live-badge', phase: 'open',
+          title: 'The Stage of the Mirror Speaker', thumb,
+          lore: 'At the summit of Tower III, crimson curtains frame an empty stage and a monumental gilt frame awaiting its shattered glass. Step into the footlights for the final act.',
+          rewards: [],
           btnText: '✦ STEP ONTO THE STAGE ➔', action: openModal, hideReturnBtn: true
         };
       };

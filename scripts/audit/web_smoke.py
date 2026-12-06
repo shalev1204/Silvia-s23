@@ -3643,7 +3643,8 @@ def test_camera_obscura(browser):
     open_wire()
     check("seal printed on the page “The Camera Obscura”" in bar_desc() and get("order_field_wire_step") == "36", "after the pause the chat asks for the seal of the page “The Camera Obscura”", bar_desc())
     js("window.selectStageStation(41)"); page.wait_for_timeout(500)
-    check(not modal_open() and "SEAL OF THE PAGE “THE CAMERA OBSCURA”" in card(), "the card asks for the seal and the room stays shut")
+    check(not modal_open() and ("SEAL OF THE PAGE “THE CAMERA OBSCURA”" in card() or "seal printed on the page “the camera obscura”" in card().lower()),
+          "the card asks for the seal and the room stays shut", card()[:300].replace("\n", " "))
     check(js("EclipseSheetSeals.accept('nobody')") is None and js("EclipseSheetSeals.accept(%s)" % json.dumps(printed_code)) == 41,
           "only the code printed on the sheet turns the key")
 
@@ -3689,22 +3690,70 @@ def test_camera_obscura(browser):
     page.mouse.move(cx + 40, cy); page.mouse.down(); page.mouse.move(cx + 30, cy - 30, steps=4); page.mouse.move(cx, cy - 46, steps=4); page.mouse.up()
     check(js("window.__camera.sharp()") and js("document.getElementById('camera-city').classList.contains('is-sharp')"), "dragging the ring up to its mark brings the city upright and sharp", str(js("window.__camera.angle()")))
 
-    # wrong places, then the right one
+    # Act I: the deck comes out beside the lens; each part of the city must be aimed at and brought into focus
+    check(js("!document.querySelector('#modal-camera-obscura .camera3d-deck-l').classList.contains('is-away')") and js("window.__camera.act()") == 1,
+          "upright: the deck (aim, draw tube, aperture) comes out beside the lens")
+    js("window.__camera.freeze(window.__camera.sunnyAt(1))")
+    js("window.__camera.setAim('roofs'); window.__camera.setFocus(0)")
+    check(js("window.__camera.point(1062, 406)") == "soft" and js("window.__camera.fails()") == 0 and "Too soft" in js("document.getElementById('camera-feedback').innerText"),
+          "out of focus nothing can be judged, and it costs no miss")
+    check(js("window.__camera.point(449, 116)") == "dark" and js("window.__camera.fails()") == 0, "the sky is dark while the hole looks at the roofs")
+    page.focus("#modal-camera-obscura .camera3d-focus")
+    for _ in range(26):   # the arrow keys slide the draw tube, two steps a press
+        page.keyboard.press("ArrowRight")
+    check(abs(js("window.__camera.focus()") - 52) <= 0.01 and js("window.__camera.inFocus()"), "the arrow keys slide the draw tube until the roofs come sharp", str(js("window.__camera.focus()")))
+    page.wait_for_timeout(700)
+    check(js("window.__camera.zones()") == ["roofs"], "half a second sharp: the roofs are set")
+    for z in ("sky", "street"):
+        js("window.__camera.setAim('%s'); window.__camera.setFocus(window.__camera.focusFor('%s'))" % (z, z)); page.wait_for_timeout(700)
+    check(js("window.__camera.act()") == 2 and get("order_camera_act") == "2" and js("document.getElementById('camera-part2').style.display") != "none",
+          "all three parts sharp: Act II begins, and the panel shows it")
+
+    # Act II: changes, misses, poor light; the hints climb at half the pace
+    js("window.__camera.setAperture(1); window.__camera.setAim('roofs'); window.__camera.setFocus(52)")
     js("window.__camera.pick('windmill')"); page.wait_for_timeout(100)
-    check("exactly as it was" in js("document.getElementById('camera-feedback').innerText") and js("window.__camera.fails()") == 1, "a place that did not change is refused")
+    check("exactly as it was" in js("document.getElementById('camera-feedback').innerText") and js("window.__camera.fails()") == 1, "a place that did not change is a miss")
+    js("window.__camera.setAim('sky'); window.__camera.setFocus(84)")
     js("window.__camera.pick('tower')"); page.wait_for_timeout(100)
-    check("new flag" in js("document.getElementById('camera-feedback').innerText") and js("window.__camera.found()") == ["flag"],
-          "a place that changed but hides nobody is named as one of the four changes")
-    js("window.__camera.pick('market')"); page.wait_for_timeout(300)
-    check(js("document.querySelectorAll('#camera-changes .is-found').length") == 2 and notes() == 1 and get("order_camera_obscura_completed") is None,
-          "three misses: two changes seen and Hermes's first note appears under the wall")
-    js("window.__camera.pick('house_c'); window.__camera.pick('gate'); window.__camera.pick('bridge')"); page.wait_for_timeout(300)
-    check(notes() == 2 and js("window.__camera.fails()") == 6, "six misses: the second note")
-    page.focus("#camera-city .camera-spot[data-place='house_d']")
-    page.keyboard.press("Enter"); page.wait_for_timeout(500)
-    check(get("order_camera_obscura_completed") == "true" and js("document.querySelectorAll('#camera-changes .is-found').length") == 4
+    check(js("window.__camera.found()") == ["flag"] and "flag flies" in js("document.getElementById('camera-feedback').innerText") and js("window.__camera.fails()") == 1,
+          "the clock tower: the new flag is found")
+    js("window.__camera.setAperture(2)")
+    check(js("window.__camera.pick('theatre')") == "poor" and js("window.__camera.fails()") == 1, "with a narrow aperture the small changes are too dim to judge: no miss")
+    js("window.__camera.setAperture(0)")
+    check(js("window.__camera.pick('theatre')") == "found:pigeons" and js("document.querySelectorAll('#camera-changes .is-found').length") == 2,
+          "wide open in full sun: the pigeons on the dome")
+    js("window.__camera.setAim('street'); window.__camera.setFocus(22)")
+    for place in ("bridge", "fountain", "gate", "windmill", "bridge"):
+        js("window.__camera.pick('%s')" % place)
+    page.wait_for_timeout(300)
+    check(js("window.__camera.fails()") == 6 and notes() == 1, "six misses: Hermes's first note (the city's notes climb every second miss)", str((js("window.__camera.fails()"), notes())))
+    # a reload in the middle of Act II keeps the act and the changes
+    page.reload(wait_until="load"); page.wait_for_timeout(2500)
+    js("window.selectStageStation(41)"); page.wait_for_timeout(800)
+    check(modal_open() and js("window.__camera.act()") == 2 and js("window.__camera.angle()") == 0 and js("window.__camera.found()") == ["flag", "pigeons"],
+          "after a reload Act II goes on: upright, the two changes kept")
+    js("window.__camera.freeze(window.__camera.sunnyAt(1)); window.__camera.setAperture(0)")
+    for c in js("window.__camera.changes()"):
+        if c["id"] in ("flag", "pigeons"):
+            continue
+        t = js("window.__camera.lampAt()") if c["id"] == "lamp" else (js("window.__camera.hoodedAt()") if c["id"] == "hooded" else js("window.__camera.sunnyAt(1)"))
+        js("window.__camera.freeze(%s); window.__camera.setAim('%s'); window.__camera.setFocus(window.__camera.focusFor('%s'))" % (t, c["zone"], c["zone"]))
+        at = js("window.__camera.changes().find(x => x.id === '%s').at" % c["id"])
+        js("window.__camera.point(%s, %s)" % (at[0], at[1]))
+    page.wait_for_timeout(500)
+    check(js("window.__camera.act()") == 3 and len(js("window.__camera.found()")) == 11 and js("document.getElementById('camera-part3').style.display") != "none",
+          "all eleven changes: Act III, the case")
+
+    # Act III: a wrong case is a miss with a reply, then the narrow house and two clues
+    page.click("#camera-hearths [data-hearth='house_c']"); page.click(".camera-clue[data-clue='shutter']"); page.click(".camera-clue[data-clue='cart']")
+    page.click("#btn-camera-accuse"); page.wait_for_timeout(200)
+    check(js("window.__camera.fails()") == 7 and get("order_camera_obscura_completed") is None and js("window.__camera.act()") == 3,
+          "the house with the shutters: a wrong case costs a miss, never the game")
+    page.click("#camera-hearths [data-hearth='house_d']"); page.click(".camera-clue[data-clue='shutter']"); page.click(".camera-clue[data-clue='chalk']")
+    page.focus("#btn-camera-accuse"); page.keyboard.press("Enter"); page.wait_for_timeout(500)
+    check(get("order_camera_obscura_completed") == "true" and js("document.querySelectorAll('#camera-changes .is-found').length") == 11
           and js("document.getElementById('camera-victory').style.display") != "none" and js("window.__camera.angle()") == 0,
-          "the keyboard points at the narrow house: the hideout is found, four changes seen")
+          "the narrow house, the cart and the sign on its door: the hideout is found")
     check(js("document.getElementById('camera-fragment-svg').childNodes.length") > 3 and "Fragment II" in js("document.getElementById('camera-victory').innerText"),
           "Fragment II is drawn in the victory card")
     for _ in range(28):
@@ -3722,7 +3771,7 @@ def test_camera_obscura(browser):
     check("The Hideout Is Found" in rw and "Fragment II" in rw and "sooty cloth" in rw and "A flag" in rw and "Sheet" not in rw
           and js("document.activeElement && document.activeElement.classList.contains('chasm3d-reward-wire')")
           and not js("document.getElementById('btn-camera-finish-station')"),
-          "the reward rises by itself: the four changes, the numbers of her game, Fragment II and what lay under the house", rw[:200].replace("\n", " "))
+          "the reward rises by itself: the eleven changes, the case, the numbers of her game, Fragment II and what lay under the house", rw[:200].replace("\n", " "))
     page.keyboard.press("Escape")
     for _ in range(20):   # the focus comes back to See your reward once the reward has gone
         page.wait_for_timeout(150)
@@ -8948,9 +8997,16 @@ def test_camera_gesture(browser):
     page.mouse.move(px + 40, py); page.mouse.down(); page.mouse.move(px + 30, py - 30, steps=4); page.mouse.move(px, py - 46, steps=4); page.mouse.up()
     check(js("window.__camera.sharp()"), "the small ring of the panel still brings the city upright", angle())
 
-    # the room is still won by pointing, and the lens is put away with it
-    page.focus("#camera-city .camera-spot[data-place='house_d']"); page.keyboard.press("Enter"); page.wait_for_timeout(600)
-    check(get("order_camera_obscura_completed") == "true" and angle() == 0 and not lens()["shown"], "pointing at the narrow house wins the room, and the lens is put away")
+    # upright, the deck comes out beside the lens, clear of the picture; once the case begins, the lens and the deck are put away
+    pic = js("window.__camera.world().rect")
+    deck = js("[...document.querySelectorAll('#modal-camera-obscura .camera3d-deck')].map(d => { const r = d.getBoundingClientRect(); return [r.left, r.top, r.width, r.height, d.classList.contains('is-away')]; })")
+    check(all(not d[4] and d[1] >= pic[1] + pic[3] - 1 and d[3] >= 44 for d in deck), "the deck (aim, draw tube, aperture) stands beside the lens, under the picture, 44 px high or more", (deck, pic))
+    js("window.__camera.solveSetup(); window.__camera.findAll()"); page.wait_for_timeout(600)
+    check(js("window.__camera.act()") == 3 and not lens()["shown"] and js("document.querySelector('#modal-camera-obscura .camera3d-deck-l').classList.contains('is-away')"),
+          "Act III: the lens and the deck are put away, the three fires glow on the wall")
+    page.click("#camera-hearths [data-hearth='house_d']"); page.click(".camera-clue[data-clue='lamp']"); page.click(".camera-clue[data-clue='hooded']")
+    page.click("#btn-camera-accuse"); page.wait_for_timeout(600)
+    check(get("order_camera_obscura_completed") == "true" and angle() == 0 and not lens()["shown"], "the narrow house, the lamp and the hooded figure win the room")
     check(not errors, "no JS errors with the lens", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
 
