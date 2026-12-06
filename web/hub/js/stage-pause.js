@@ -9,6 +9,18 @@
       'use strict';
       var HOURS = { 41: 3, 42: 6, 43: 3, 44: 4, 45: 5, 46: 4, 47: 6, 48: 8 };   // 43–48: the Operator's choice of 22 Nov 2026 (D-21)
 
+      // A room held back by the Operator while it is rebuilt (6-12-2026: S21, the Camera Obscura). For Silvia its door stays
+      // shut "for a little while" after its own pause; Carles is never held, and automation only with window.__eclipseHoldOn.
+      var HELD = { 41: true };
+      function held(node) {
+        if (!HELD[node] || get('order_stage_pause_skipped_' + node) === 'true') return false;
+        if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return false;
+        if (navigator.webdriver && !window.__eclipseHoldOn) return false;
+        var list = rooms(), i;
+        for (i = 1; i < list.length; i++) if (list[i].node === node) return get(list[i - 1].flag) === 'true' && get(list[i].flag) !== 'true';
+        return false;
+      }
+
       function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
       function rooms() { return window.StageMirror ? window.StageMirror.stations : []; }
 
@@ -23,6 +35,7 @@
       // Milliseconds until the room at `node` opens (0: open, or not waiting for its fragment yet)
       function remaining(node) {
         var hours = HOURS[node], list = rooms(), i;
+        if (held(node)) return 3600 * 1000;
         if (!hours || get('order_stage_pause_skipped_' + node) === 'true') return 0;
         for (i = 1; i < list.length; i++) if (list[i].node === node) break;
         if (i >= list.length || get(list[i - 1].flag) !== 'true' || get(list[i].flag) === 'true') return 0;
@@ -33,6 +46,7 @@
       function opensIn(node) {
         var ms = remaining(node);
         if (!ms) return '';
+        if (held(node)) return 'a little while';
         var min = Math.ceil(ms / 60000), h = Math.floor(min / 60);
         return (h ? h + ' h ' : '') + String(min % 60).padStart(h ? 2 : 1, '0') + ' min';
       }
@@ -48,5 +62,5 @@
         return null;
       }
 
-      return { HOURS: HOURS, remaining: remaining, opensIn: opensIn, skip: skip, before: before };
+      return { HOURS: HOURS, remaining: remaining, opensIn: opensIn, skip: skip, before: before, held: held };
     })();
