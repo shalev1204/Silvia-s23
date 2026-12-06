@@ -827,6 +827,7 @@
 .is-stage-frame:not(#_) .fly-calm-bar { margin: 0; padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; }
 
 /* Numbered Discoveries (#camera-changes) */
+.is-stage-frame:not(#_) .sf-disc-hidden { display: none !important; }
 .is-stage-frame:not(#_) .sf-disc-head {
   display: flex; justify-content: space-between; align-items: center;
   font-family: 'Cinzel', serif; font-size: 0.62rem; letter-spacing: 0.14em; color: #b7a68a;
@@ -846,6 +847,47 @@
   border-color: rgba(167, 215, 160, 0.55); background: rgba(26, 50, 32, 0.48); color: #dbf5d7;
 }
 .is-stage-frame:not(#_) .camera-changes li.is-found::before { color: #a7d7a0; }
+
+/* Station 21 · Act I & Act III Stage Path harmony & above-fold ergonomics */
+#modal-camera-obscura.is-stage-frame:not(#_) .camera-setup { margin: 0; gap: 8px; }
+#modal-camera-obscura.is-stage-frame:not(#_) #camera-part3.calm-step { gap: 11px; }
+#modal-camera-obscura.is-stage-frame:not(#_) .camera-hearths { margin: 0; gap: 8px; }
+#modal-camera-obscura.is-stage-frame:not(#_) .camera-hearth-btn {
+  min-height: 38px; padding: 6px 12px; border-radius: 8px;
+  border-color: rgba(216, 180, 106, 0.36); background: rgba(22, 6, 11, 0.84);
+  color: var(--st-ivory); font-size: 0.8rem;
+}
+#modal-camera-obscura.is-stage-frame:not(#_) .camera-hearth-btn:hover {
+  border-color: #f4d68c; background: rgba(44, 12, 22, 0.9);
+}
+#modal-camera-obscura.is-stage-frame:not(#_) .camera-hearth-btn.is-on {
+  border-color: #ffb27a; background: rgba(255, 178, 122, 0.16);
+  color: #ffe6cf; box-shadow: 0 0 12px rgba(255, 178, 122, 0.18);
+}
+#modal-camera-obscura.is-stage-frame:not(#_) .camera-clues {
+  margin: 0; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+#modal-camera-obscura.is-stage-frame:not(#_) .camera-clue {
+  min-height: 38px; padding: 6px 10px; border-radius: 8px;
+  border-color: rgba(216, 180, 106, 0.28); background: rgba(18, 5, 10, 0.84);
+  color: var(--st-ivory-dim); font-size: 0.77rem; line-height: 1.24;
+}
+#modal-camera-obscura.is-stage-frame:not(#_) .camera-clue:hover {
+  border-color: rgba(244, 214, 140, 0.7); color: var(--st-ivory);
+}
+#modal-camera-obscura.is-stage-frame:not(#_) .camera-clue.is-on {
+  border-color: rgba(244, 214, 140, 0.82); background: rgba(216, 180, 106, 0.16);
+  color: #fff3d2;
+}
+#modal-camera-obscura.is-stage-frame:not(#_) .camera-case-row {
+  margin: 0; flex-direction: column; align-items: stretch; gap: 8px;
+}
+#modal-camera-obscura.is-stage-frame:not(#_) .camera-case-note {
+  color: var(--st-ivory-dim); font-size: 0.78rem;
+}
+#modal-camera-obscura.is-stage-frame:not(#_) .camera-accuse {
+  width: 100%; min-height: 42px; margin: 0;
+}
 
 /* A1 Mirror Speaker Frosted Mercury-Glass Wafer at bottom */
 .is-stage-frame:not(#_) .sf-mirror-cue {

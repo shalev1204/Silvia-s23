@@ -366,17 +366,47 @@
       transition: transform 0.35s ease;
     }
 
-    .star-inspector-panel:hover .inspector-thumb-frame img {
-      transform: scale(1.05);
+    .inspector-thumb-frame.is-zoomable:hover img {
+      transform: scale(1.04);
     }
 
-    .inspector-thumb-frame.is-launchable {
-      cursor: pointer;
+    .inspector-thumb-frame.is-zoomable {
+      cursor: zoom-in;
       transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
-    .inspector-thumb-frame.is-launchable:hover {
+    .inspector-thumb-frame.is-zoomable:hover,
+    .inspector-thumb-frame.is-zoomable:focus-visible {
       border-color: var(--brass-bright);
       box-shadow: inset 0 1px 0 rgba(255, 246, 222, 0.3), 0 0 20px var(--brass-glow);
+    }
+    .inspector-thumb-frame.is-zoomable:focus-visible {
+      outline: 2px solid var(--brass-bright);
+      outline-offset: 2px;
+    }
+    .inspector-thumb-frame.is-zoomable:not(.is-veiled)::after {
+      content: '⤢';
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      z-index: 3;
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 7px;
+      background: rgba(6, 10, 20, 0.78);
+      border: 1px solid rgba(255, 244, 214, 0.34);
+      color: #f6e7c4;
+      font-size: 0.85rem;
+      line-height: 1;
+      opacity: 0;
+      transform: scale(0.92);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+    .inspector-thumb-frame.is-zoomable:not(.is-veiled):is(:hover, :focus-visible)::after {
+      opacity: 1;
+      transform: scale(1);
     }
 
     /* A station Hermes has not reached: its picture stays in the fog */
@@ -692,6 +722,145 @@
       font-size: 0.88rem;
       line-height: 1.2;
       margin-left: 0;
+    }
+
+    /* Centered framed lightbox for mission card thumbnails (all 4 paths) */
+    .thumb-lightbox-overlay[hidden] {
+      display: none !important;
+    }
+    .thumb-lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100050;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(24px, 6vh, 64px) clamp(20px, 6vw, 64px);
+      background: rgba(4, 6, 12, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .thumb-lightbox-frame {
+      position: relative;
+      width: min(820px, 84vw);
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px 14px 16px;
+      border-radius: 14px;
+      box-sizing: border-box;
+      background: linear-gradient(175deg, rgba(16, 24, 42, 0.98) 0%, rgba(7, 11, 22, 0.99) 100%);
+      border: 1.5px solid rgba(212, 168, 83, 0.68);
+      box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.24), 0 0 0 4px rgba(4, 6, 14, 0.92), 0 0 0 5px rgba(212, 168, 83, 0.24), 0 28px 80px rgba(0, 0, 0, 0.88);
+      animation: thumbLightboxIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes thumbLightboxIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .thumb-lightbox-mat {
+      position: relative;
+      border-radius: 9px;
+      overflow: hidden;
+      background: #04060c;
+      border: 1px solid rgba(255, 244, 214, 0.24);
+      box-shadow: inset 0 0 0 3px rgba(6, 8, 16, 0.85), inset 0 0 18px rgba(0, 0, 0, 0.5);
+    }
+    .thumb-lightbox-mat img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: calc(82vh - 110px);
+      object-fit: contain;
+    }
+    .thumb-lightbox-close {
+      position: absolute;
+      top: 22px;
+      right: 22px;
+      z-index: 3;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 244, 214, 0.4);
+      background: rgba(6, 10, 20, 0.78);
+      color: #f6e7c4;
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .thumb-lightbox-close:hover {
+      background: rgba(24, 34, 58, 0.94);
+      border-color: rgba(255, 244, 214, 0.85);
+      color: #ffffff;
+    }
+    .thumb-lightbox-close:focus-visible {
+      outline: 2px solid #ffe4a8;
+      outline-offset: 2px;
+    }
+    .thumb-lightbox-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 2px 4px 0;
+    }
+    .thumb-lightbox-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #7ee8d4;
+    }
+    .thumb-lightbox-badge[hidden] {
+      display: none;
+    }
+    .thumb-lightbox-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #fde6aa;
+    }
+    html[data-map-path="desert"] .thumb-lightbox-frame {
+      background: linear-gradient(175deg, rgba(42, 22, 10, 0.98) 0%, rgba(19, 9, 4, 0.99) 100%);
+      border-color: rgba(232, 163, 90, 0.72);
+      box-shadow: inset 0 1px 0 rgba(255, 228, 184, 0.22), 0 0 0 4px rgba(16, 8, 3, 0.92), 0 0 0 5px rgba(232, 163, 90, 0.24), 0 28px 80px rgba(0, 0, 0, 0.88);
+    }
+    html[data-map-path="desert"] .thumb-lightbox-badge { color: #f2a65a; }
+    html[data-map-path="desert"] .thumb-lightbox-title { color: #ffd592; }
+    html[data-map-path="stage"] .thumb-lightbox-frame {
+      background: linear-gradient(175deg, rgba(39, 7, 16, 0.98) 0%, rgba(17, 3, 7, 0.99) 100%);
+      border-color: rgba(216, 180, 106, 0.65);
+      box-shadow: inset 0 1px 0 rgba(238, 241, 246, 0.2), 0 0 0 4px rgba(14, 2, 6, 0.92), 0 0 0 5px rgba(216, 180, 106, 0.24), 0 28px 80px rgba(0, 0, 0, 0.9);
+    }
+    html[data-map-path="stage"] .thumb-lightbox-badge { color: #d8b46a; }
+    html[data-map-path="stage"] .thumb-lightbox-title { color: #eef1f6; }
+    html[data-map-path="peaks"] .thumb-lightbox-frame {
+      background: linear-gradient(175deg, rgba(14, 27, 58, 0.98) 0%, rgba(6, 12, 30, 0.99) 100%);
+      border-color: rgba(229, 194, 107, 0.72);
+      box-shadow: inset 0 1px 0 rgba(207, 225, 255, 0.22), 0 0 0 4px rgba(4, 8, 20, 0.92), 0 0 0 5px rgba(158, 192, 255, 0.24), 0 28px 80px rgba(0, 0, 0, 0.9);
+    }
+    html[data-map-path="peaks"] .thumb-lightbox-badge { color: #9ab5e8; }
+    html[data-map-path="peaks"] .thumb-lightbox-title { color: #f8e2a4; }
+    @media (max-width: 720px) {
+      .thumb-lightbox-frame {
+        width: 92vw;
+        padding: 10px 10px 12px;
+      }
+      .thumb-lightbox-close {
+        top: 16px;
+        right: 16px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .thumb-lightbox-frame { animation: none; }
     }
 
 

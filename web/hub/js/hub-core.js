@@ -1114,8 +1114,9 @@
 
         // Stations 23 to 28 for the tester: the flag, what "complete" also sets, and the keys a reset forgets (each room's own state)
         const STAGE_TESTER_ROOMS = [
-          { id: 's23', station: 23, node: 43, label: 'The Automaton Orchestra', flag: 'order_automaton_orchestra_completed', complete: [['order_orchestra_heard', 'true'], ['order_orchestra_pins', '[2,1,5,0,5,3]']],
-            keys: ['order_orchestra_heard', 'order_orchestra_pins', 'order_orchestra_howto', 'order_orchestra_cine_intro', 'order_glyph_u', 'order_orchestra_gesture_seen', 'order_orchestra_feather'] },
+          { id: 's23', station: 23, node: 43, label: 'The Automaton Orchestra', flag: 'order_automaton_orchestra_completed', complete: [['order_orchestra_heard', 'true'], ['order_orchestra_act', '2'], ['order_orchestra_mime', '[0,1,2,3,4,5]'], ['order_orchestra_pins', '[2,1,5,0,5,3]'], ['order_orchestra_verse', '3']],
+            keys: ['order_orchestra_heard', 'order_orchestra_pins', 'order_orchestra_howto', 'order_orchestra_cine_intro', 'order_glyph_u', 'order_orchestra_gesture_seen', 'order_orchestra_feather',
+              'order_orchestra_act', 'order_orchestra_mime', 'order_orchestra_verse', 'order_orchestra_notempo', 'order_orchestra_misses', 'order_hint_s23-mime_fails', 'order_hint_s23-score_fails'] },
           { id: 's24', station: 24, node: 44, label: 'The Fly Tower', flag: 'order_fly_tower_completed', complete: [],
             keys: ['order_fly_tower_calm', 'order_fly_tower_chief', 'order_fly_tower_falls', 'order_fly_tower_time', 'order_fly_tower_howto', 'order_fly_tower_cine_intro', 'order_glyph_y', 'order_fly_tower_gesture_seen', 'order_hint_s24-level_fails', 'order_hint_s24-weigh_fails'] },
           { id: 's25', station: 25, node: 45, label: 'The Shadow Theatre', flag: 'order_shadow_theatre_completed', complete: [['order_shadow_theatre_set', 'true'], ['order_shadow_theatre_scenes', '3']],
@@ -2849,6 +2850,75 @@
       const inspRelicsBox = document.getElementById('insp-relics-box');
       const inspRelicsChips = document.getElementById('insp-relics-chips');
 
+      let thumbLightboxEls = null;
+      let thumbLightboxReturnFocus = null;
+
+      function closeThumbLightbox(quiet = false) {
+        if (!thumbLightboxEls || thumbLightboxEls.overlay.hidden) return;
+        if (!quiet && sfx && typeof sfx.playMechanicalClick === 'function') sfx.playMechanicalClick();
+        thumbLightboxEls.overlay.hidden = true;
+        thumbLightboxEls.overlay.classList.remove('is-open');
+        if (thumbLightboxReturnFocus && typeof thumbLightboxReturnFocus.focus === 'function') {
+          thumbLightboxReturnFocus.focus();
+        }
+        thumbLightboxReturnFocus = null;
+      }
+
+      function ensureThumbLightbox() {
+        if (thumbLightboxEls) return thumbLightboxEls;
+        const overlay = document.createElement('div');
+        overlay.className = 'thumb-lightbox-overlay';
+        overlay.id = 'thumb-lightbox-overlay';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-labelledby', 'thumb-lightbox-title');
+        overlay.hidden = true;
+        overlay.innerHTML = `
+          <div class="thumb-lightbox-frame">
+            <button type="button" class="thumb-lightbox-close" id="btn-close-thumb-lightbox" aria-label="Close preview" title="Close (Esc)">✕</button>
+            <div class="thumb-lightbox-mat">
+              <img id="thumb-lightbox-img" alt="">
+            </div>
+            <div class="thumb-lightbox-caption">
+              <span class="thumb-lightbox-badge" id="thumb-lightbox-badge"></span>
+              <strong class="thumb-lightbox-title" id="thumb-lightbox-title"></strong>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+        const img = overlay.querySelector('#thumb-lightbox-img');
+        const badge = overlay.querySelector('#thumb-lightbox-badge');
+        const title = overlay.querySelector('#thumb-lightbox-title');
+        const closeBtn = overlay.querySelector('#btn-close-thumb-lightbox');
+        closeBtn.addEventListener('click', () => closeThumbLightbox());
+        overlay.addEventListener('click', (e) => {
+          if (e.target === overlay) closeThumbLightbox();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && thumbLightboxEls && !thumbLightboxEls.overlay.hidden) {
+            e.preventDefault();
+            closeThumbLightbox();
+          }
+        });
+        thumbLightboxEls = { overlay, img, badge, title, closeBtn };
+        return thumbLightboxEls;
+      }
+
+      function openThumbLightbox(opts) {
+        if (!opts || !opts.src) return;
+        const els = ensureThumbLightbox();
+        if (sfx && typeof sfx.playMechanicalClick === 'function') sfx.playMechanicalClick();
+        thumbLightboxReturnFocus = document.activeElement;
+        els.img.src = opts.src;
+        els.img.alt = opts.title || 'Station illustration';
+        els.badge.textContent = opts.badge || '';
+        els.badge.hidden = !opts.badge;
+        els.title.textContent = opts.title || '';
+        els.overlay.hidden = false;
+        requestAnimationFrame(() => els.overlay.classList.add('is-open'));
+        els.closeBtn.focus();
+      }
+
       window.selectMapNode = function (id, shouldScroll = false, quiet = false) {
         if (!quiet) sfx.playMechanicalClick();
         const data = (typeof nodesData[id] === 'function') ? nodesData[id]() : nodesData[id];
@@ -2873,18 +2943,33 @@
         const thumbFrame = inspThumb ? inspThumb.parentElement : null;
         if (thumbFrame) {
           thumbFrame.classList.toggle('is-veiled', !!data.veiled);
-          const canLaunch = !data.btnDisabled && (typeof data.action === 'function' || !!data.url);
-          thumbFrame.classList.toggle('is-launchable', canLaunch);
-          thumbFrame.title = canLaunch ? (data.btnText || 'Enter station') : '';
-          thumbFrame.onclick = canLaunch ? (e) => {
-            e.preventDefault();
-            if (typeof data.action === 'function') data.action();
-            else if (data.url) window.location.href = data.url;
-          } : null;
-          // what the mouse can click, the keyboard reaches too: the picture is a button while it can launch
-          if (canLaunch) { thumbFrame.tabIndex = 0; thumbFrame.setAttribute('role', 'button'); thumbFrame.setAttribute('aria-label', data.btnText || 'Enter station'); }
-          else { thumbFrame.removeAttribute('tabindex'); thumbFrame.removeAttribute('role'); thumbFrame.removeAttribute('aria-label'); }
-          thumbFrame.onkeydown = canLaunch ? (e) => { if (e.key === 'Enter' || e.key === ' ') thumbFrame.onclick(e); } : null;
+          thumbFrame.classList.remove('is-launchable');
+          const canZoom = !data.veiled && !!data.thumb;
+          thumbFrame.classList.toggle('is-zoomable', canZoom);
+          if (canZoom) {
+            thumbFrame.title = 'View illustration';
+            thumbFrame.tabIndex = 0;
+            thumbFrame.setAttribute('role', 'button');
+            thumbFrame.setAttribute('aria-label', 'View illustration: ' + (data.title || 'Station preview'));
+            thumbFrame.onclick = (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              openThumbLightbox({ src: data.thumb, badge: data.badge || '', title: data.title || '' });
+            };
+            thumbFrame.onkeydown = (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                thumbFrame.onclick(e);
+              }
+            };
+          } else {
+            thumbFrame.title = '';
+            thumbFrame.onclick = null;
+            thumbFrame.onkeydown = null;
+            thumbFrame.removeAttribute('tabindex');
+            thumbFrame.removeAttribute('role');
+            thumbFrame.removeAttribute('aria-label');
+          }
         }
 
         const inspectorEl = document.getElementById('star-inspector');

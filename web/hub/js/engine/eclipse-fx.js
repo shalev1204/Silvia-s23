@@ -156,7 +156,7 @@
         try { hdr = !!renderer.extensions.has('EXT_color_buffer_float'); } catch (e) { hdr = false; }
         // half-float keeps what shines above white for the bloom; otherwise an sRGB target keeps the colour exact
         var type = hdr ? T.HalfFloatType : T.UnsignedByteType;
-        var sceneRT = new T.WebGLRenderTarget(2, 2, { type: type, encoding: hdr ? T.LinearEncoding : T.sRGBEncoding, samples: 4, depthBuffer: true, minFilter: T.LinearFilter, magFilter: T.LinearFilter });
+        var sceneRT = new T.WebGLRenderTarget(2, 2, { type: type, encoding: hdr ? T.LinearEncoding : T.sRGBEncoding, samples: 4, depthBuffer: true, stencilBuffer: true, minFilter: T.LinearFilter, magFilter: T.LinearFilter });
         var LEVELS = lowPower ? 4 : 5;
         var levels = [];
         for (var i = 0; i < LEVELS; i++) levels.push(new T.WebGLRenderTarget(2, 2, { type: type, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }));

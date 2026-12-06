@@ -1186,8 +1186,8 @@
           Object.assign(deck.right.style, { left: (b.sw - 52) + 'px', right: 'auto', top: mid + 'px', width: 'auto', height: Math.round(clamp(b.h + 16, 96, b.sh - 12)) + 'px' });
         } else if (wide) {
           const x = b.cx + b.D / 2 + 22, room = Math.max(200, b.sw - x - 14);
-          Object.assign(deck.left.style, { left: x + 'px', top: (b.cy - 4) + 'px', right: 'auto', width: 'auto', maxWidth: room + 'px', height: 'auto' });
-          Object.assign(deck.right.style, { left: x + 'px', top: (b.cy + 4) + 'px', right: 'auto', width: Math.min(room, 300) + 'px', height: 'auto' });
+          Object.assign(deck.left.style, { left: x + 'px', top: (b.cy - 10) + 'px', right: 'auto', width: 'auto', maxWidth: room + 'px', height: 'auto' });
+          Object.assign(deck.right.style, { left: x + 'px', top: (b.cy + 10) + 'px', right: 'auto', width: Math.min(room, 300) + 'px', height: 'auto' });
         } else {
           const gap = 8, wl = Math.max(96, b.cx - b.D / 2 - gap - 8);
           Object.assign(deck.left.style, { left: 'auto', right: (b.sw - (b.cx - b.D / 2 - gap)) + 'px', top: b.cy + 'px', width: Math.min(wl, 150) + 'px', maxWidth: 'none', height: 'auto' });
@@ -1510,7 +1510,9 @@
         if (el.hearths) {
           if (!el.hearths.childNodes.length) {
             HEARTH_ORDER.forEach((id) => {
-              const b = button('camera-hearth-btn', '<span class="camera-hearth-dot" aria-hidden="true"></span>' + HEARTHS[id].name.replace(/^the /, ''));
+              const lbl = HEARTHS[id].name.replace(/^the /, '');
+              const label = lbl.charAt(0).toUpperCase() + lbl.slice(1);
+              const b = button('camera-hearth-btn', '<span class="camera-hearth-dot" aria-hidden="true"></span>' + label);
               b.dataset.hearth = id;
               b.setAttribute('role', 'radio');
               b.addEventListener('click', () => chooseHearth(id));
@@ -2246,7 +2248,8 @@
         });
         [[3.15, 2.15, 1.3], [3.25, 2.25, 1.5], [3.35, 2.35, 1.2]].forEach(([z, hgt, wid], i) => {
           const fl = new T.Mesh(new T.BoxGeometry(0.06, hgt + 0.6, wid), paint({ map: flatBack(300 + i, i % 2), color: 0x8a8278 }, 0xffe0b0, 0.06));
-          fl.position.set(HALF - 0.24 - i * 0.12, (hgt + 0.6) / 2 * Math.cos(0.12), z - i * 0.35); fl.rotation.z = -(0.12 - i * 0.02);   // (the tops lean on the wall) fl.castShadow = true; fl.receiveShadow = true; scene.add(fl);
+          fl.position.set(HALF - 0.24 - i * 0.12, (hgt + 0.6) / 2 * Math.cos(0.12), z - i * 0.35); fl.rotation.z = -(0.12 - i * 0.02);   // (the tops lean on the wall)
+          fl.castShadow = true; fl.receiveShadow = true; scene.add(fl);
         });
         const trunk = new T.Group(); trunk.position.set(-HALF + 0.5, 0, 1.0); trunk.rotation.y = Math.PI / 2 + 0.06; scene.add(trunk);
         const leather = paint({ map: rep(SC.tex.leather(0x4a1c18, 21), 2, 1), color: 0x8a5248, roughness: 0.62, envMapIntensity: 0.55 }, 0xffc0a0, 0.1);

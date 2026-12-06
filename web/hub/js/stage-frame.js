@@ -349,9 +349,11 @@
         // Numbered Discoveries header for S21 (#camera-changes)
         var changes = nowPane && nowPane.querySelector('#camera-changes');
         if (changes && !nowPane.querySelector('.sf-disc-head')) {
+          var part2 = nowPane.querySelector('#camera-part2');
+          var part3 = nowPane.querySelector('#camera-part3');
           var discHead = document.createElement('div');
           discHead.className = 'sf-disc-head';
-          discHead.innerHTML = '<span>DISCOVERIES</span><b>0 / 4 FOUND</b>';
+          discHead.innerHTML = '<span>DISCOVERIES</span><b>0 / 11 FOUND</b>';
           nowPane.insertBefore(discHead, changes);
           var syncDisc = function () {
             var items = Array.prototype.slice.call(changes.children);
@@ -362,9 +364,21 @@
             });
             var b = discHead.querySelector('b');
             if (b) b.textContent = done + ' / ' + items.length + ' FOUND';
+            var showDisc = !panel.classList.contains('calm-won') &&
+              ((part2 && part2.classList.contains('calm-step')) ||
+               (done > 0 && !(part3 && part3.classList.contains('calm-step'))));
+            discHead.classList.toggle('sf-disc-hidden', !showDisc);
+            changes.classList.toggle('sf-disc-hidden', !showDisc);
+            discHead.hidden = !showDisc;
           };
           syncDisc();
-          try { new MutationObserver(syncDisc).observe(changes, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+          try {
+            var discObs = new MutationObserver(syncDisc);
+            discObs.observe(changes, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+            if (part2) discObs.observe(part2, { attributes: true, attributeFilter: ['class', 'style'] });
+            if (part3) discObs.observe(part3, { attributes: true, attributeFilter: ['class', 'style'] });
+            discObs.observe(panel, { attributes: true, attributeFilter: ['class'] });
+          } catch (e) {}
         }
 
         // Move Mirror Speaker to bottom of .calm-now + frosted wafer dressing
