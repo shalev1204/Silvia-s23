@@ -7,6 +7,10 @@
     // it comes from only once the hints say so), so the page, not the hall, finds the pin; at the focus the words are clear,
     // and the tune the niche played for them comes across the hall. They played it back note for note and it stayed
     // shut: the gallery is a mirror for sound, so Silvia plays it from its last note to its first.
+    // Rebuilt longer (7-12-2026, scratch/verifications/longer_games/s22/DESIGN.md), in three acts: I the rose (as before);
+    // II the bells of the west frame, left on the wrong hooks by the Ashes and one in the dust, hung again from low to high by ear;
+    // III the echo in four growing rounds (3, 4, 5, then the six notes of the tune), each answered in mirror drawing one of the
+    // four latches of the niche. No digits are written while the niche plays: only the bell glows as it sounds.
     // Without sound every whisper is written and every bell glows as it rings.
     // The plan comes from web/assets/js/whisper-gallery-data.js (scripts/journal/whisper_gallery.py), the same
     // geometry as the sheet. Reward: Fragment III of the mirror of Tower III (no Ledger line: the Stage Path gives no equations).
@@ -31,7 +35,11 @@
       const KEYS = {
         done: 'order_whispering_gallery_completed',
         focus: 'order_whispering_gallery_focus',
-        pebble: 'order_whispering_gallery_pebble'   // 'used': Aurelia's tuning pebble has rung its note here (lent, not spent)
+        pebble: 'order_whispering_gallery_pebble',   // 'used': Aurelia's tuning pebble has rung its note here (lent, not spent)
+        act: 'order_whispering_gallery_act',         // '2' hanging the bells, '3' the echo (act I is "not yet on the pin")
+        frame: 'order_whispering_gallery_frame',     // JSON: the bell on each of the five hooks and on the floor (-1: none)
+        latches: 'order_whispering_gallery_latches', // '0'..'4': rounds of the echo answered, latches of the niche drawn
+        misses: 'order_whispering_gallery_misses'    // wrong answers to the echo (for the reward: the hints count every second)
       };
       const NODE = 42;
       const NS = 'http://www.w3.org/2000/svg';
@@ -48,7 +56,14 @@
       const BELL_NAMES = ['the biggest bell', 'the second bell', 'the middle bell', 'the fourth bell', 'the smallest bell'];
       const TUNE = [0, 2, 4, 3, 1, 2];
       const MIRROR = TUNE.slice().reverse();
-      const NOTE_S = 0.62;
+      // The echo of Act III: four rounds the far frame plays, growing; the last is the tune itself
+      const ROUNDS = [[2, 4, 1], [3, 0, 4, 1], [4, 1, 3, 0, 2], TUNE];
+      const mirrorOf = (r) => ROUNDS[r].slice().reverse();
+      const NOTE_S = 0.72;                          // a note of the echo (slower than a scale, so an ear can hold it)
+      const SCALE_S = 0.5;                          // a bell of the frame rung left to right (Act II)
+      const ECHO_WAIT = 10;                         // seconds before the niche can be asked to play again: the echo must die away
+      const NEXT_ROUND = 5.2;                       // seconds from a latch drawn to the next round played
+      const FLOOR = 5;                              // the sixth place of the frame: the dust under it
       const WHISPER = 'It played its tune for us again. We played it back to it, note for note, and the niche stayed shut. Then it is not a tune. It is a reflection. Leave it. She will come.';
 
       const el = {
@@ -59,12 +74,41 @@
         victory: $('gallery-victory'), victoryText: $('gallery-victory-text'), fragment: $('gallery-fragment-svg'),
         done: $('btn-gallery-reward'), dispatch: $('gallery-dispatch-text'),
         stage: $('gallery3d-stage'), stage3d: $('gallery3d-canvas'), subtitle: $('gallery3d-subtitle'), fade: $('gallery3d-fade'),
-        status: $('gallery3d-status'), howto: $('gallery3d-howto'), help: $('btn-gallery-howto')
+        status: $('gallery3d-status'), howto: $('gallery3d-howto'), help: $('btn-gallery-howto'),
+        ring: $('btn-gallery-ring'), latches: $('gallery-latches'), bellsLead: $('gallery-bells-lead'), bellsActions: $('gallery-bells-actions'),
+        frameCard: $('gallery-frame-card'), frameLead: $('gallery-frame-lead'), frameFeedback: $('gallery-frame-feedback')
       };
 
       const isDone = () => get(KEYS.done) === 'true';
       const atFocus = () => isDone() || get(KEYS.focus) === 'true';
       const soundOn = () => !(window.EclipseAmbience && window.EclipseAmbience.state().muted);
+      // the act she is in: 1 the rose, 2 the bells of the frame, 3 the echo (and 3 once won). An old save on the pin (the first
+      // game had no frame to hang) begins Act II with a fresh muddle of bells.
+      const act = () => {
+        if (isDone()) return 3;
+        if (!atFocus()) return 1;
+        return get(KEYS.act) === '3' ? 3 : 2;
+      };
+      const latches = () => (isDone() ? 4 : Math.max(0, Math.min(3, parseInt(get(KEYS.latches) || '0', 10) || 0)));
+      const ORDERED = [0, 1, 2, 3, 4, -1];
+      // the bells as the Ashes left them: on the wrong hooks, none in its place, and one fallen into the dust (chosen once, then kept)
+      function muddle() {
+        let p;
+        do { p = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5); } while (p.some((b, h) => b === h));
+        const fallen = Math.floor(Math.random() * 5);
+        const f = p.concat([p[fallen]]); f[fallen] = -1;
+        return f;
+      }
+      function frameOf() {
+        if (act() === 3) return ORDERED.slice();
+        let f = null;
+        try { f = JSON.parse(get(KEYS.frame) || 'null'); } catch (e) { f = null; }
+        const ok = Array.isArray(f) && f.length === 6 && [0, 1, 2, 3, 4].every((b) => f.filter((x) => x === b).length === 1) && f.filter((x) => x === -1).length === 1;
+        if (!ok) { f = muddle(); set(KEYS.frame, JSON.stringify(f)); }
+        return f;
+      }
+      const hungRight = (f) => [0, 1, 2, 3, 4].every((h) => f[h] === h);
+      const allHung = (f) => f[FLOOR] === -1;
 
       // Hints climb three levels (hub/js/hint-ladder.js), one ladder for each half of the room
       const focusHints = window.EclipseHints.define({
@@ -78,11 +122,20 @@
       });
       const echoHints = window.EclipseHints.define({
         id: 's22-echo', station: 'Station 22', title: 'the tune of the niche', group: 'stage',
-        anchor: el.echoFeedback, solved: isDone, active: atFocus,
+        anchor: el.echoFeedback, solved: isDone, active: () => act() === 3,
         texts: [
-          'The raiders played the tune back note for note, and the niche stayed shut. They said it themselves: it is not a tune, it is a reflection.',
-          'In a mirror the last thing comes first. Play its six notes on the bells, from the last note you heard to the first.',
-          'Listen once more and write the bells down as they ring, the biggest bell as 1 and the smallest as 5. Then play your list from its end: the last bell you wrote is the first you play.'
+          'The raiders answered the niche note for note, and it stayed shut. Your page “The Whispering Gallery” says how this vault wants to be answered.',
+          'In a mirror the last thing comes first. Whatever the niche plays, begin with its last note.',
+          'Hear it once more and write the bells down on paper as they ring, counting from the left. Then play your list from its end.'
+        ]
+      });
+      const bellsHints = window.EclipseHints.define({
+        id: 's22-bells', station: 'Station 22', title: 'the bells of the frame', group: 'stage',
+        anchor: el.frameFeedback, solved: () => act() === 3, active: () => act() === 2,
+        texts: [
+          'The Order hung these bells as a scale, from the deepest voice to the highest. Strike each one and listen before you hang it.',
+          'Strike two bells one after the other: the lower voice goes further left. Without sound, the bigger, duller bell is the lower one.',
+          'Find the deepest bell and hang it on the left hook; then the deepest of the rest, and so on. The one in the dust belongs on the frame too.'
         ]
       });
 
@@ -409,7 +462,8 @@
       function statusLine() {
         if (!el.status) return;
         el.status.textContent = isDone() ? '✦ The niche is open · Fragment III'
-          : atFocus() ? 'On the west pin ✓ · ' + (playing ? 'the tune is playing' : entered.length + ' of 6 notes played')
+          : act() === 2 ? 'On the west pin ✓ · ' + (playing ? 'the frame is ringing' : 'hang the five bells, low to high')
+          : atFocus() ? 'The echo · round ' + (latches() + 1) + ' of 4 · ' + (playing ? 'the niche is playing' : latches() === 1 ? '1 latch drawn' : latches() + ' latches drawn')
           : 'Searching for the west pin · ' + Math.abs(pos[0]) + (pos[0] < 0 ? ' W' : pos[0] > 0 ? ' E' : '') + ', ' + Math.abs(pos[1]) + (pos[1] < 0 ? ' S' : pos[1] > 0 ? ' N' : '');
       }
       function feedbackTo(node, text, kind, quiet) {
@@ -421,7 +475,8 @@
         node.classList.toggle('is-ok', kind === 'ok');
       }
       const focusFeedback = (t, k) => feedbackTo(el.focusFeedback, t, k);
-      const echoFeedback = (t, k, quiet) => feedbackTo(el.echoFeedback, t, k, quiet);
+      // (Act II speaks in its own card, Act III in the echo's)
+      const echoFeedback = (t, k, quiet) => feedbackTo(act() === 2 && el.frameFeedback ? el.frameFeedback : el.echoFeedback, t, k, quiet);
 
       // ---- the first half: stand where a pin stood ----
       function listenHere() {
@@ -437,10 +492,12 @@
           if (!stageSound('whisper_pass', { volume: 0.7 }) && !cue('whoosh', { dur: 0.9 }) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
           focusFeedback('Here: where the west pin stood. Every word from the east pin arrives at once, from all the walls together.', 'ok');
           sceneFocus();
-          say("Silvia, I can hear them as if they were at my shoulder. Two of the Ashes, at the far end of the gallery, and they have no idea that the walls carry every word to me. Listen. And under my feet a bronze plate rings hollow. Against the wall ahead stands a frame of five little bells, and behind them a niche in the wall, shut tight.");
+          say("Silvia, I can hear them as if they were at my shoulder. Two of the Ashes, at the far end of the gallery, and they have no idea that the walls carry every word to me. Listen. And under my feet a bronze plate rings hollow. Against the wall ahead stands a frame of bells, all in a muddle: bells on the wrong hooks, and one lying in the dust. Behind them a niche in the wall, shut with four latches.");
           try { window.EclipseRadio && window.EclipseRadio.beat('s22-focus', { who: 'Aurelia', text: 'Hold your breath — every whisper slides straight across this vault to where Hermes stands.' }); } catch (e) {}
+          frameOf();
           render();
-          setTimeout(playTune, 1400);
+          clearTimeout(actT);
+          actT = setTimeout(startFrame, reduced() ? 600 : 5200);
           return;
         }
         if (!cue('wrong') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
@@ -451,80 +508,274 @@
         render();
       }
 
-      // ---- the second half: play the tune back as a mirror does ----
-      let playing = false, entered = [];
-      var heardN = 0;   // how many notes of the tune are written down (var: the row is built further on)
-      function playTune() {
-        if (playing || isDone() || !atFocus()) return;
+      // ---- Live words from the two of them on the radio (game-radio.js): a key makes a line once a visit ----
+      function talk(entry, key) {
+        if (!entry || modal.style.display === 'none') return;
+        try {
+          if (key && window.EclipseRadio && window.EclipseRadio.beat) window.EclipseRadio.beat(key, entry, { force: true });
+          else if (window.GameRadio && window.GameRadio.say) window.GameRadio.say(entry);
+        } catch (e) {}
+      }
+      const FRAME_MISS_REACT = {
+        1: { who: 'Hermes', text: 'Not yet. The scale trips over itself, like me on a stair in the dark.' },
+        2: { who: 'Aurelia', text: 'Strike two side by side, little bird. The lower voice belongs further left.' },
+        4: { who: 'Hermes', text: 'Slowly. One pair at a time. My ears are old, Silvia; yours are not.' }
+      };
+      const ROUND_WORDS = [
+        'From across the hall, the far frame plays three notes, and falls silent.',
+        'Four notes this time, from the far frame.',
+        'Five notes now. The niche is testing how well you listen.',
+        'Six notes: the whole tune of the niche, the one the raiders could not answer.'
+      ];
+      const ROUND_REACT = [
+        { who: 'Hermes', text: 'Three notes from the far end. Short, like a knock at a door.' },
+        { who: 'Aurelia', text: 'Four now. It is testing whether we really listen.' },
+        { who: 'Hermes', text: 'Five. It grows each time, Silvia, like a story told again.' },
+        { who: 'Aurelia', text: 'Six. This is the whole tune, the one the raiders could not answer.' }
+      ];
+      const LATCH_REACT = [
+        { who: 'Hermes', text: 'A click inside the niche! One latch drawn back, I would swear to it.' },
+        { who: 'Aurelia', text: 'The second latch. The bronze still remembers how to listen.' },
+        { who: 'Hermes', text: 'Three latches open. One more, Silvia, and the little door is ours.' }
+      ];
+      const ECHO_MISS_REACT = {
+        1: { who: 'Aurelia', text: 'Close, but the gallery heard another story. Hear it again once the echo has died.' },
+        3: { who: 'Hermes', text: 'Hum it to yourself first, Silvia. Then turn it round, like a glove.' },
+        6: { who: 'Aurelia', text: 'Pencil and paper, little bird. Even I wrote my songs down.' }
+      };
+      const num = (k) => parseInt(get(k) || '0', 10) || 0;
+
+      // ---- the second half: the bells of the frame, then the echo ----
+      let playing = false, entered = [], lifted = -1, actT = 0, roundT = 0, waitT = 0, playEnd = 0, playTimers = [];
+      let saidThisVisit = {};
+      const later = (fn, ms) => { playTimers.push(setTimeout(fn, ms)); };
+      const busyScreen = () => !!((el.howto && !el.howto.hidden) || (cine && cine.active) || (reward && reward.isOpen()));
+      function stopPlaying() {
+        playTimers.forEach(clearTimeout); playTimers = [];
+        clearTimeout(actT); clearTimeout(roundT); clearTimeout(waitT);
+        playing = false; lifted = -1;
+        if (el.again) el.again.classList.remove('is-waiting');
+      }
+      // Act II begins: the frame beside him, in a muddle
+      function startFrame() {
+        if (modal.style.display === 'none' || act() !== 2 || isDone()) return;
+        if (busyScreen() || playing) { clearTimeout(actT); actT = setTimeout(startFrame, 1200); return; }
+        if (get(KEYS.act) == null) set(KEYS.act, '2');
+        const begun = lifted >= 0 || saidThisVisit.first || saidThisVisit.floor;   // she did not wait for him: no instructions over her play
+        frameOf();
+        if (!cue('shimmer', { deg: 9 }) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        talk({ who: 'Hermes', text: 'The frame beside me is a mess, Silvia. Bells on the wrong hooks, one in the dust. The Ashes have been at it.' }, 's22-act2');
+        later(() => talk({ who: 'Aurelia', text: 'The Order hung them low to high, the deep voice on the left. Strike each one, little bird, and listen.' }, 's22-act2b'), 4200);
+        if (!begun) echoFeedback('Tap a bell to strike it and lift it, then tap a hook to hang it there. Deep voices on the left, high ones on the right.', '', !!W);
+        subtitle('Beside Hermes the frame of bells hangs crooked: bells on the wrong hooks, and one fallen into the dust beneath.', 5, 'act');
+        render();
+      }
+      // a bell of the frame struck where it hangs (or lies): it rings, swings and glows
+      function ringBell(b, slot, vol) {
+        bell(b, 0, slot === FLOOR ? -0.1 : -0.5 + slot * 0.25, vol || 1);
+        glow(slot);
+        if (W && W.west.bells[b]) W.west.bells[b].t = performance.now();
+      }
+      // Act II: she taps a place of the frame (a hook, 0..4, or the dust under it, FLOOR). A first tap strikes the bell there and
+      // lifts it; a second tap hangs it where she taps (the bell already there changes places with it); a tap on the lifted bell
+      // strikes it again and sets it back
+      function tapSlot(s) {
+        if (act() !== 2 || playing || !atFocus() || isDone() || s < 0 || s > FLOOR) return false;
+        const f = frameOf();
+        if (lifted < 0) {
+          if (f[s] < 0) {
+            cue('tick', { f: 700, v: 0.04 });
+            echoFeedback(s === FLOOR ? 'Nothing lies in the dust now.' : 'An empty hook. Lift a bell first, then tap here to hang it.', '');
+            return false;
+          }
+          lifted = s;
+          ringBell(f[s], s);
+          if (s === FLOOR && !saidThisVisit.floor) { saidThisVisit.floor = true; talk({ who: 'Aurelia', text: 'That one fell. Gently now. A bell that hits the stone sings flat forever.' }); }
+          else if (!saidThisVisit.first) { saidThisVisit.first = true; talk({ who: 'Hermes', text: 'Listen to that. Each one has its own voice, like the singers of a choir.' }); }
+          echoFeedback(s === FLOOR ? 'Hermes lifts the fallen bell out of the dust. Tap a hook to hang it.' : 'Hermes lifts the bell off its hook. Tap another hook to hang it there, or tap it again to set it back.', '');
+          paintFrame(); syncBells();
+          return true;
+        }
+        if (lifted === s) {
+          ringBell(f[s], s);
+          lifted = -1;
+          echoFeedback('Back where it was.', '');
+          paintFrame(); syncBells();
+          return true;
+        }
+        const from = lifted, b = f[from], o = f[s];
+        f[s] = b; f[from] = o;
+        lifted = -1;
+        set(KEYS.frame, JSON.stringify(f));
+        if (!stageSound('pin_click', { volume: 0.25 })) cue('tick', { f: 1200, v: 0.05 });
+        later(() => { if (act() === 2) ringBell(b, s, 0.55); }, reduced() ? 0 : 380);
+        echoFeedback(s === FLOOR ? 'Hermes sets the bell down in the dust.'
+          : o >= 0 ? (from === FLOOR ? 'Hung there, and the bell that hung there goes down into the dust.' : 'The two bells change hooks.')
+          : 'Hung on the hook.', '');
+        if (allHung(f) && !saidThisVisit.full) { saidThisVisit.full = true; talk({ who: 'Hermes', text: 'All five hang. Ring the frame, Silvia, and let us hear it climb.' }); }
+        paintFrame(); syncBells(); render();
+        return true;
+      }
+      // Act II: the whole frame rung from left to right; true from low to high, it wakes the far frame
+      function ringFrame() {
+        if (act() !== 2 || playing || !atFocus() || isDone()) return false;
+        const f = frameOf();
+        if (!allHung(f)) { cue('tick', { f: 700, v: 0.04 }); echoFeedback('One bell still lies in the dust. Hang all five before you ring the frame.', 'error'); return false; }
+        lifted = -1; paintFrame(); syncBells();
+        playing = true;
+        render();
+        const a = ensureAudio(), t0 = a ? a.ctx.currentTime + 0.1 : 0;
+        echoFeedback('Hermes runs the little mallet along the frame, from the left to the right.', '', !!W);
+        for (let h = 0; h < 5; h++) {
+          if (a) bell(f[h], t0 + h * SCALE_S, -0.5 + h * 0.25);
+          later(() => { glow(h); if (W && W.west.bells[f[h]]) W.west.bells[f[h]].t = performance.now(); }, 100 + h * SCALE_S * 1000);
+        }
+        later(() => judgeFrame(f), 400 + 5 * SCALE_S * 1000);
+        return true;
+      }
+      function judgeFrame(f) {
+        playing = false;
+        if (hungRight(f)) { enterEcho(); return; }
+        const out = [0, 1, 2, 3, 4].filter((h) => f[h] !== h).length;
+        cue('wrong');
+        bellsHints.fail();
+        sceneMiss();
+        echoFeedback('The scale stumbles. Aurelia counts on her fingers: ' + (out === 5 ? 'not one bell hangs in its place.' : ['', 'one bell hangs', 'two bells hang', 'three bells hang', 'four bells hang'][out] + ' out of place.'), 'error');
+        const n = num('order_hint_s22-bells_fails');
+        if (FRAME_MISS_REACT[n]) talk(FRAME_MISS_REACT[n]);
+        render();
+        askPebbleSoon();
+      }
+      // Act III begins: the frame climbs true, and the far frame wakes
+      function enterEcho() {
+        set(KEYS.act, '3'); set(KEYS.latches, '0'); set(KEYS.frame, JSON.stringify(ORDERED));
+        lifted = -1; entered = [];
+        if (!cue('shimmer', { deg: 14 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
+        echoFeedback('The frame climbs true, from the deepest bell to the highest. Across the hall, the far frame begins to answer.', 'ok');
+        talk({ who: 'Aurelia', text: 'There. Low to high, the way the Order hung them. Now the far niche will speak.' }, 's22-act3');
+        say('The bells hang true now, Silvia, and the whole frame hums. Across the hall the other frame is waking: the niche will play to us, a little at a time. Answer it the way your page says, from the last chime to the first. Four latches; four answers.');
+        sceneFrameTrue();
+        paintFrame(); paintLatches(); syncBells(); render();
+        clearTimeout(roundT); roundT = setTimeout(playRound, reduced() ? 1500 : 4200);
+      }
+      // Act III: the far frame plays the round she is on; no digits, only each bell glowing as it sounds
+      function playRound() {
+        if (playing || isDone() || act() !== 3 || modal.style.display === 'none') return false;
+        clearTimeout(roundT);
+        if (busyScreen()) { roundT = setTimeout(playRound, 1200); return false; }   // the How to play, the film: the niche waits
+        const r = latches(), notes = ROUNDS[r];
         playing = true;
         entered = [];
-        heardN = 0;
-        if (typeof paintHeard === 'function') paintHeard();
         paintEntered();
         render();
         const a = ensureAudio();
         const t0 = a ? a.ctx.currentTime + 0.1 : 0;
-        echoFeedback('From the east end of the gallery, the niche plays its tune for the raiders: six notes on its five bells.', '', !!W);
-        sceneTune();
-        TUNE.forEach((b, k) => {
+        echoFeedback(ROUND_WORDS[r], '', !!W);
+        if (!saidThisVisit['round' + r]) { saidThisVisit['round' + r] = true; talk(ROUND_REACT[r]); }
+        sceneTune(r);
+        notes.forEach((b, k) => {
           if (a) bell(b, t0 + k * NOTE_S, 0.55);
-          setTimeout(() => { glow(b); sceneBell(b, true); heardN = Math.max(heardN, k + 1); paintHeard(k); }, 100 + k * NOTE_S * 1000);
+          later(() => { glow(b); sceneBell(b, true); }, 100 + k * NOTE_S * 1000);
         });
-        setTimeout(() => { playing = false; echoFeedback('Six notes, from the east. Now answer from here, on the bells beside Hermes.', ''); render(); }, 200 + TUNE.length * NOTE_S * 1000);
+        later(() => {
+          playing = false;
+          playEnd = performance.now();
+          echoWait();
+          echoFeedback(notes.length + ' notes from the east. Answer from here, on the bells beside Hermes.', '');
+          render();
+        }, 200 + notes.length * NOTE_S * 1000);
+        return true;
+      }
+      // After the niche has played, its echo must die away in the stones before it will play again
+      const waiting = () => playEnd > 0 && performance.now() - playEnd < ECHO_WAIT * 1000;
+      function echoWait() {
+        if (!el.again) return;
+        clearTimeout(waitT);
+        el.again.style.setProperty('--wait', ECHO_WAIT + 's');
+        el.again.classList.remove('is-waiting'); void el.again.offsetWidth;
+        if (!reduced()) el.again.classList.add('is-waiting');
+        waitT = setTimeout(() => { if (el.again) el.again.classList.remove('is-waiting'); render(); }, ECHO_WAIT * 1000 + 30);
+      }
+      function hearAgain() {
+        if (playing || act() !== 3 || isDone()) return false;
+        if (waiting()) { echoFeedback('The echo is still dying away in the stones. Wait for the silence.', ''); return false; }
+        return playRound();
       }
       function glow(b) {
         const btn = el.bells && el.bells.children[b];
         if (!btn) return;
         Array.prototype.forEach.call(el.bells.children, (o) => o.classList.remove('is-ringing'));   // one bell glows at a time, however late the timers run
         btn.classList.add('is-ringing');
-        setTimeout(() => btn.classList.remove('is-ringing'), NOTE_S * 1000 - 80);
+        clearTimeout(btn.__ringT);
+        btn.__ringT = setTimeout(() => btn.classList.remove('is-ringing'), Math.min(NOTE_S, SCALE_S + 0.1) * 1000 - 80);
       }
+      // a bell struck by her: in Act II a place of the frame; in Act III the bell on that hook (they hang in order by then)
       function strike(b) {
-        if (playing || isDone() || !atFocus()) return;
+        if (act() === 2) return tapSlot(b);
+        if (playing || isDone() || act() !== 3 || !(b >= 0 && b < 5)) return false;
         bell(b, 0, 0);
         glow(b);
         sceneBell(b, false);
+        const r = latches(), want = mirrorOf(r);
         entered.push(b);
         paintEntered();
         statusLine();
-        if (entered.length < TUNE.length) return;
+        if (entered.length < want.length) return true;
         const got = entered.join(',');
         entered = [];
-        if (got === MIRROR.join(',')) {
-          // her six dots turn gold from the last to the first, the way the mirror reads them, and then the plate sinks
-          playing = true;
-          const quick = reduced();
-          if (el.played && !quick) {
-            Array.prototype.forEach.call(el.played.children, (d, k) => d.style.setProperty('--d', ((TUNE.length - 1 - k) * 0.12).toFixed(2) + 's'));
-            el.played.classList.add('is-win');
-          }
-          setTimeout(completeStation, quick ? 500 : 1300);
-          return;
-        }
-        // a wrong answer: the six dots shake and empty
+        if (got === want.join(',')) { answered(r); return true; }
+        // a wrong answer: the dots shake and empty; the round stays, and the latches drawn stay drawn
         if (el.played && !reduced()) { el.played.classList.remove('is-miss'); void el.played.offsetWidth; el.played.classList.add('is-miss'); }
-        setTimeout(() => { if (el.played) el.played.classList.remove('is-miss'); paintEntered(); }, 700);
-        setTimeout(() => cue('wrong'), 400);   // after the sixth bell has spoken
-        const straight = got === TUNE.join(',');
-        echoFeedback(straight ? 'Note for note, exactly as the raiders played it. The niche stays shut, as theirs did for them.' : 'The bells answer, but the niche stays shut.', 'error');
+        later(() => { if (el.played) el.played.classList.remove('is-miss'); paintEntered(); }, 700);
+        later(() => cue('wrong'), 400);   // after her last bell has spoken
+        const straight = got === ROUNDS[r].join(',');
+        const n = num(KEYS.misses) + 1;
+        set(KEYS.misses, String(n));
+        if (n % 2 === 0) echoHints.fail();   // (the echo's notes climb at half the pace: a miss here is cheap, and she has four rounds)
+        echoFeedback(straight ? 'Note for note, exactly as the niche played it. The niche stays shut, as it did for the raiders.'
+          : 'The bells answer, but the niche stays shut. The latches already drawn stay drawn.', 'error');
         sceneMiss();
-        echoHints.fail();
-        // after the ladder's own word on a miss: Hermes tells the two kinds apart
-        radio(straight ? 'They tried exactly that, Silvia. The niche wants an answer, not an echo.'
-          : 'Not that order. I can ask the niche to play its tune again, if you want to hear it once more.');
+        talk(straight ? { who: 'Hermes', text: 'They tried exactly that, Silvia. The niche wants an answer, not an echo.' } : ECHO_MISS_REACT[n] || null);
         render();
         askPebbleSoon();
+        return true;
+      }
+      // a round answered in mirror: her dots turn gold from the last to the first, and a latch of the niche slides back
+      function answered(r) {
+        playing = true;
+        const quick = reduced();
+        if (el.played && !quick) {
+          const len = ROUNDS[r].length;
+          Array.prototype.forEach.call(el.played.children, (d, k) => d.style.setProperty('--d', ((len - 1 - k) * 0.12).toFixed(2) + 's'));
+          el.played.classList.add('is-win');
+        }
+        // (the answer counts at once: closing the room during the gold does not lose it)
+        if (r >= ROUNDS.length - 1) { set(KEYS.latches, '4'); setTimeout(completeStation, quick ? 500 : 1300); return; }
+        set(KEYS.latches, String(r + 1));
+        later(() => {
+          playing = false;
+          if (el.played) el.played.classList.remove('is-win');
+          if (!stageSound('pin_click', { volume: 0.5 })) cue('stone', { dur: 0.5 });
+          cue('bell', { f: 523.25 * Math.pow(2, (4 + 3 * r) / 12), v: 0.06, len: 1.4 });
+          sceneLatch(r);
+          talk(LATCH_REACT[r]);
+          echoFeedback('A latch of the niche slides back. ' + ['Three', 'Two', 'One'][r] + (r === 2 ? ' still holds' : ' still hold') + ' it shut. Listen: the far frame draws breath.', 'ok');
+          paintLatches(true); paintEntered(); render();
+          playEnd = 0;
+          clearTimeout(roundT); roundT = setTimeout(playRound, (quick ? 2.5 : NEXT_ROUND) * 1000);
+        }, quick ? 400 : 1100);
       }
 
       // ---- the satchel: Aurelia's tuning pebble (approved 4 Dec 2026; the relic is lent, not spent) ----
       // Struck on the bronze plate it rings one true note, the one her song begins on, and the bell of that note hums back:
-      // the first bell of the answer, and nothing more. Optional: Hermes asks once after her first wrong answer (once a
+      // the first bell of the answer to the whole tune, and nothing more (7-12: while the frame is in a muddle, Act II, the bell of
+      // that note hums back wherever it hangs, the middle voice of the five). Optional: Hermes asks once after her first wrong frame or answer (once a
       // visit, twice at most), or she offers it with Use. If she gave it back to the Oracle in the Desert, it is not in the
       // satchel (RelicUse.has) and nothing appears.
       const RU = () => window.RelicUse;
       const PEBBLE_BELL = MIRROR[0];
       const pebbleUsed = () => get(KEYS.pebble) === 'used';
-      const pebbleMoment = () => modal.style.display !== 'none' && atFocus() && !isDone() && !playing
+      const pebbleMoment = () => modal.style.display !== 'none' && atFocus() && !isDone() && !playing && lifted < 0
         && !(cine && cine.active) && !(reward && reward.isOpen());
       let pebbleAsks = 0, pebbleAskedVisit = false, pebbleAsking = false, pebbleAskT = 0, pebbleT = 0;
       function strikePebble() {
@@ -539,27 +790,40 @@
         clearTimeout(pebbleT);
         pebbleT = setTimeout(() => {
           if (modal.style.display === 'none' || isDone()) return;
-          glow(PEBBLE_BELL);
-          sceneBell(PEBBLE_BELL, false);
+          const slot = pebbleSlot();
+          if (slot >= 0) glow(slot);
+          if (W && W.west.bells[PEBBLE_BELL]) W.west.bells[PEBBLE_BELL].t = performance.now();
           paintPebble(true);
         }, reduced() ? 0 : 1100);
         const name = BELL_NAMES[PEBBLE_BELL];
-        subtitle('Aurelia taps her painted pebble on the bronze plate. It rings one clear, true note, and in the frame beside Hermes ' + name + ' hums back.', 5.5, 'act');
-        echoFeedback('Aurelia’s pebble rang one true note, and bell ' + (PEBBLE_BELL + 1) + ', ' + name + ', answered it: the first note of the answer.', '', !!W);
-        say(again ? 'Once more, Silvia: the pebble’s note, and ' + name + ' answering it. That is where the answer begins. The rest is yours.'
-          : 'Aurelia struck her pebble on the plate, Silvia, the one she wedged in the pillar of Cairn IV, and it sang one true note. ' + name.charAt(0).toUpperCase() + name.slice(1) + ' answered it. Her song begins on that note, she says, and so does our answer. The other five are yours.');
+        if (act() === 2) {
+          // in the muddle of the frame: one bell hums back wherever it hangs, the middle voice of the five, and keeps her star
+          subtitle('Aurelia taps her painted pebble on the bronze plate. It rings one clear, true note, and somewhere in the frame one bell hums back.', 5.5, 'act');
+          echoFeedback('Aurelia’s pebble rang one true note, and the bell that hummed back now wears her star: the middle voice of the five.', '', !!W);
+          say(again ? 'Once more, Silvia: the pebble’s note, and the bell with her star humming back. The middle voice of the five. The rest is yours.'
+            : 'Aurelia struck her pebble on the plate, Silvia, the one she wedged in the pillar of Cairn IV, and it sang one true note. One bell of the frame hummed back. That is the middle voice of the five, she says. The other four are yours.');
+        } else {
+          subtitle('Aurelia taps her painted pebble on the bronze plate. It rings one clear, true note, and in the frame beside Hermes ' + name + ' hums back.', 5.5, 'act');
+          echoFeedback('Aurelia’s pebble rang one true note, and bell ' + (PEBBLE_BELL + 1) + ', ' + name + ', answered it: the first note of the answer to the whole tune.', '', !!W);
+          say(again ? 'Once more, Silvia: the pebble’s note, and ' + name + ' answering it. That is where the answer to the whole tune begins. The rest is yours.'
+            : 'Aurelia struck her pebble on the plate, Silvia, the one she wedged in the pillar of Cairn IV, and it sang one true note. ' + name.charAt(0).toUpperCase() + name.slice(1) + ' answered it. Her song begins on that note, she says, and so does our answer to the whole tune. The other five notes are yours.');
+        }
         render();
         return true;
       }
+      // where the bell of the pebble's note is: in the muddle of Act II wherever it hangs (or lies); in Act III on its own hook
+      const pebbleSlot = () => (act() === 2 ? frameOf().indexOf(PEBBLE_BELL) : PEBBLE_BELL);
       // the bell of the pebble's note keeps a little lapis star while the niche is shut (and after a reload)
       function paintPebble(fresh) {
-        const b = el.bells && el.bells.children[PEBBLE_BELL];
-        if (!b) return;
-        const on = pebbleUsed() && !isDone();
-        b.classList.toggle('is-pebble', on);
-        if (!on) b.classList.remove('is-pebble-new');
-        if (fresh && on && !reduced()) { b.classList.remove('is-pebble-new'); void b.offsetWidth; b.classList.add('is-pebble-new'); }
-        b.setAttribute('aria-label', 'Bell ' + (PEBBLE_BELL + 1) + ', ' + BELL_NAMES[PEBBLE_BELL] + (on ? ', the note of Aurelia’s pebble' : ''));
+        if (!el.bells) return;
+        const on = pebbleUsed() && !isDone() && act() >= 2, slot = on ? pebbleSlot() : -1;
+        Array.prototype.forEach.call(el.bells.children, (b, i) => {
+          const me = i === slot;
+          b.classList.toggle('is-pebble', me);
+          if (!me) b.classList.remove('is-pebble-new');
+          else if (fresh && !reduced()) { b.classList.remove('is-pebble-new'); void b.offsetWidth; b.classList.add('is-pebble-new'); }
+        });
+        labelBells();
       }
       function askPebbleSoon() {
         const ru = RU();
@@ -591,7 +855,9 @@
       function paintEntered() {
         if (!el.played) return;
         el.played.textContent = '';
-        for (let k = 0; k < TUNE.length; k++) {
+        const len = act() === 3 && !isDone() ? ROUNDS[latches()].length : 0;
+        el.played.hidden = !len;
+        for (let k = 0; k < len; k++) {
           const dot = document.createElement('span');
           dot.className = 'gallery-played-dot' + (k < entered.length ? ' is-on' : '');
           el.played.appendChild(dot);
@@ -604,7 +870,9 @@
       function completeStation() {
         playing = false;
         if (el.played) el.played.classList.remove('is-win');
+        set(KEYS.latches, '4');
         set(KEYS.done, 'true');
+        sceneLatch(3);
         cue('stone', { dur: 1.6 });   // the bronze plate sinks and the niche swings open
         if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
         echoFeedback('The tune, mirrored. The bronze plate sinks a finger’s width and the niche in the wall swings open.', 'ok', !!W);
@@ -670,15 +938,16 @@
       function showReward() {
         clearTimeout(rewardTimer);
         if (!reward || !isDone() || modal.style.display === 'none') return;
-        const num = (k) => parseInt(get(k) || '0', 10) || 0;
-        const pins = num('order_hint_s22-focus_fails'), tunes = num('order_hint_s22-echo_fails'), notes = focusHints.level() + echoHints.level();
+        // (an old won save counted its wrong tunes on the echo's ladder; the new echo counts them on its own key)
+        const pins = num('order_hint_s22-focus_fails'), frames = num('order_hint_s22-bells_fails'), tunes = num(KEYS.misses) || num('order_hint_s22-echo_fails'),
+          notes = focusHints.level() + bellsHints.level() + echoHints.level();
         if (window.EclipseGlyphCard) window.EclipseGlyphCard.grant('S', 's22');
         reward.show({
           kicker: 'Station 22 · The Whispering Gallery', title: 'The Niche Is Open',
-          sub: 'Silvia found where the pins had stood, heard every word the Ashes whispered, and played their tune back the way a mirror would.',
+          sub: 'Silvia found where the pins had stood, heard every word the Ashes whispered, hung the bells again by ear, and answered the niche four times the way a mirror would.',
           mapLabel: 'The tune of the niche', map: rewardTune(),
-          stats: [[pins, 'time he listened off the pin', 'times he listened off the pin'], [tunes, 'tune that stayed shut', 'tunes that stayed shut'], [notes, 'note from Hermes', 'notes from Hermes']],
-          flawless: pins === 0 && tunes === 0 && notes === 0 ? '✦ The pin found and the tune turned at the first try ✦' : '',
+          stats: [[pins, 'time he listened off the pin', 'times he listened off the pin'], [frames, 'frame that stumbled', 'frames that stumbled'], [tunes, 'tune that stayed shut', 'tunes that stayed shut'], [notes, 'note from Hermes', 'notes from Hermes']],
+          flawless: pins === 0 && frames === 0 && tunes === 0 && notes === 0 ? '✦ The pin found, the bells hung and every echo turned at the first try ✦' : '',
           glyph: 'S',
           relics: [{ id: 'mirror_fragment_3', img: './assets/items/item_mirror_fragment_3.png', name: 'Fragment III', desc: 'Three ninths of the mirror of Tower III', isNew: justWon }],
           blocks: [
@@ -724,27 +993,40 @@
       }
       function applyVictory() {
         if (el.victoryText) {
-          el.victoryText.textContent = 'Silvia found on the page “The Whispering Gallery” where the pins of the gallery had stood, sent Hermes to the west one, and heard every word the raiders whispered at the east one. They had played the niche its own tune and it stayed shut; Silvia played it back the way a mirror would, from the last bell to the first, and the third piece of the mirror of Tower III was hers.';
+          el.victoryText.textContent = 'Silvia found on the page “The Whispering Gallery” where the pins of the gallery had stood, sent Hermes to the west one, and heard every word the raiders whispered at the east one. They had left the bells of the frame in a muddle; Silvia hung them again from the deepest to the highest. The niche played to her four times, each time longer, and four times she answered the way a mirror would, from the last bell to the first: four latches, and the third piece of the mirror of Tower III was hers.';
         }
         drawFragment();
         if (window.EclipseAureliaLetters && typeof window.EclipseAureliaLetters.render === 'function') { try { window.EclipseAureliaLetters.render(); } catch (e) {} }
       }
 
       function render() {
-        const done = isDone(), focus = atFocus();
+        const done = isDone(), focus = atFocus(), a = act();
         focusHints.refresh();
         echoHints.refresh();
+        bellsHints.refresh();
         if (el.listen) { el.listen.disabled = focus; el.listen.style.display = focus ? 'none' : ''; }
         if (el.plan) el.plan.setAttribute('aria-disabled', focus ? 'true' : 'false');
-        if (el.bellsCard) el.bellsCard.style.display = focus && !done ? '' : 'none';
+        // (the frame's card stays "shown" in Act III: the calm panel folds a part behind her into its ✓ chip only while the
+        // part after it shows, so hiding it would lock the echo's card too)
+        if (el.frameCard) el.frameCard.style.display = a >= 2 && !done ? '' : 'none';
+        if (el.bellsCard) el.bellsCard.style.display = a === 3 && !done ? '' : 'none';
+        paintFrame();
         if (el.bells) Array.prototype.forEach.call(el.bells.children, (b) => { b.disabled = playing || done; });
         paintPebble();
-        if (el.again) el.again.disabled = playing;
-        if (el.restart) el.restart.disabled = playing || !entered.length;
-        if (el.sound) el.sound.textContent = soundOn() ? '🔊 Use headphones if you can: the whisper moves from one ear to the other as the horn moves.' : '🔇 The sound is off (speaker button): watch the rings of light round the horn. Every whisper is written below, and each bell glows as it rings.';
+        paintLatches();
+        if (el.ring) { el.ring.hidden = a !== 2; el.ring.disabled = playing || a !== 2 || !allHung(frameOf()); }
+        if (el.again) {
+          const wait = a === 3 && waiting();
+          el.again.hidden = a !== 3;
+          el.again.disabled = playing || wait;
+          el.again.textContent = wait ? '🔔 The echo is dying away…' : '🔔 Hear it again';
+        }
+        if (el.restart) { el.restart.hidden = a !== 3; el.restart.disabled = playing || !entered.length; }
+        if (el.played) el.played.hidden = a !== 3 || done;
+        if (el.sound) el.sound.textContent = soundOn() ? '🔊 Use headphones if you can: the whisper moves from one ear to the other as the horn moves.' : '🔇 The sound is off (speaker button): watch the rings of light round the horn. Every whisper is written below, and each bell glows as it rings; the deeper bells are a little bigger and duller.';
         if (el.hint) {
           const hint = done ? '' : !focus && focusHints.level() >= 2 ? '✦ Aurelia: the string never stretched. From the top of the short axis to a pin is half of it.'
-            : focus && echoHints.level() >= 2 ? '✦ Aurelia: a mirror gives everything back, but the last thing first.' : '';
+            : a === 3 && echoHints.level() >= 2 ? '✦ Aurelia: a mirror gives everything back, but the last thing first.' : '';
           el.hint.style.display = hint ? '' : 'none';
           el.hint.textContent = hint;
         }
@@ -754,25 +1036,60 @@
         [el.sound, el.focusFeedback].forEach((n) => { if (n) n.style.display = done ? 'none' : ''; });
         hearing();
         syncWorld();
+        syncBells();
         if (typeof bellDockSync === 'function') bellDockSync();
       }
 
-      // ---- the bells ----
+      // ---- the bells: five places on the frame (hooks, left to right) and, while the frame is in a muddle, the dust under it ----
+      // A bell is drawn at its own size (the deepest the biggest) and shine (the highest the brightest): the way without sound.
+      const BELL_SVG = '<svg viewBox="0 0 60 70" aria-hidden="true"><path d="M30 6 C18 6 14 18 14 32 C14 44 10 50 6 56 H54 C50 50 46 44 46 32 C46 18 42 6 30 6 Z"/><circle cx="30" cy="62" r="5"/></svg>';
+      const bellSize = (b) => 1 - b * 0.065;
       if (el.bells) {
-        BELLS.forEach((hz, i) => {
+        for (let i = 0; i <= FLOOR; i++) {
           const b = document.createElement('button');
           b.type = 'button';
-          b.className = 'gallery-bell';
-          b.style.setProperty('--size', String(1 - i * 0.13));
-          b.setAttribute('aria-label', 'Bell ' + (i + 1) + ', ' + BELL_NAMES[i]);
-          b.innerHTML = '<svg viewBox="0 0 60 70" aria-hidden="true"><path d="M30 6 C18 6 14 18 14 32 C14 44 10 50 6 56 H54 C50 50 46 44 46 32 C46 18 42 6 30 6 Z"/><circle cx="30" cy="62" r="5"/></svg><span>' + (i + 1) + '</span>';
+          b.className = 'gallery-bell' + (i === FLOOR ? ' is-floor' : '');
+          b.innerHTML = BELL_SVG + '<span>' + (i === FLOOR ? 'dust' : i + 1) + '</span>';
           b.addEventListener('click', () => strike(i));
           el.bells.appendChild(b);
+        }
+      }
+      // what each place holds now; the numbers are the hooks, counted from the left (they never name a bell's voice)
+      function paintFrame() {
+        if (!el.bells) return;
+        const a = act(), f = a === 2 ? frameOf() : ORDERED;
+        Array.prototype.forEach.call(el.bells.children, (btn, i) => {
+          const b = f[i];
+          btn.hidden = i === FLOOR && (a !== 2 || isDone());
+          btn.classList.toggle('is-empty', b < 0);
+          btn.classList.toggle('is-lifted', a === 2 && lifted === i);
+          if (b >= 0) { btn.style.setProperty('--size', String(bellSize(b))); btn.style.setProperty('--shine', (0.14 + b * 0.11).toFixed(2)); }
+        });
+        labelBells();
+      }
+      function labelBells() {
+        if (!el.bells) return;
+        const a = act(), f = a === 2 ? frameOf() : ORDERED, star = pebbleUsed() && !isDone() && a >= 2 ? pebbleSlot() : -1;
+        Array.prototype.forEach.call(el.bells.children, (btn, i) => {
+          const place = i === FLOOR ? 'The dust under the frame' : 'Hook ' + (i + 1);
+          const what = f[i] < 0 ? (i === FLOOR ? ', empty' : ', empty') : a === 2 ? (lifted === i ? ', its bell lifted' : ', a bell') : ', ' + BELL_NAMES[i];
+          btn.setAttribute('aria-label', (a === 3 ? 'Bell ' + (i + 1) + what : place + what) + (star === i ? ', the note of Aurelia’s pebble' : ''));
         });
       }
-      // On a narrow screen, while he stands on the pin, the five bells and the six dots of her answer stand in a bar at the foot of
-      // the window (the same elements, moved), so she can watch the bells of the hall and ring them at once; they go back into the
-      // card when the screen widens or the niche opens
+      // the four latches of the niche, drawn one by one
+      function paintLatches(fresh) {
+        if (!el.latches) return;
+        const n = latches();
+        if (!el.latches.children.length) for (let k = 0; k < 4; k++) { const s = document.createElement('span'); s.className = 'gallery-latch'; el.latches.appendChild(s); }
+        Array.prototype.forEach.call(el.latches.children, (s, k) => {
+          s.classList.toggle('is-open', k < n);
+          s.classList.toggle('is-new', !!fresh && k === n - 1 && !reduced());
+        });
+        el.latches.setAttribute('aria-label', n === 1 ? '1 of the 4 latches drawn' : n + ' of the 4 latches drawn');
+      }
+      // On a narrow screen, while he stands on the pin, the bells, the dots of her answer and the buttons stand in a bar at the foot
+      // of the window (the same elements, moved), so she can watch the bells of the hall and ring them at once; they go back into
+      // the card when the screen widens or the niche opens
       var bellDock = (() => {   // (var: render() may run before this line, and finds it simply not there yet)
         const win = modal.querySelector('.chasm3d-window');
         if (!win || !el.bells || !el.played) return null;
@@ -785,43 +1102,24 @@
         return d;
       })();
       var bellMq = window.matchMedia ? window.matchMedia('(max-width: 980px)') : null;
-      var bellHome = el.bells ? el.bells.previousElementSibling : null;   // the lead of the card
-      // the tune written down as the niche plays it, one bell number to a note, so that her memory is free for the answer
-      var heardRow = (() => {
-        if (!el.bells) return null;
-        const r = document.createElement('div');
-        r.className = 'gallery-heard-tune';
-        r.setAttribute('role', 'img');
-        r.innerHTML = '<span class="gallery-heard-label">The niche played</span><span class="gallery-heard-notes"></span>';
-        el.bells.before(r);
-        return r;
-      })();
-      function paintHeard(fresh) {
-        if (!heardRow) return;
-        const box = heardRow.querySelector('.gallery-heard-notes');
-        box.textContent = '';
-        TUNE.forEach((b, k) => {
-          const n = document.createElement('span');
-          n.className = 'gallery-heard-note' + (k < heardN ? ' is-on' : '') + (k === fresh ? ' is-new' : '');
-          n.textContent = k < heardN ? String(b + 1) : '·';
-          box.appendChild(n);
-        });
-        heardRow.setAttribute('aria-label', heardN ? 'The niche played: ' + TUNE.slice(0, heardN).map((b) => 'bell ' + (b + 1)).join(', ') : 'The tune has not been played yet');
-      }
-      paintHeard();
+      // the bells, the dots and the buttons live in the card of the act she is in (II the frame, III the echo), or in the dock
+      const bellHome = () => (act() === 2 ? el.frameLead : el.latches || el.bellsLead) || null;
       function bellDockSync() {
-        if (!bellDock || !bellHome) return;
+        const home = bellHome();
+        if (!bellDock || !home || !el.bells) return;
         const on = !!(bellMq && bellMq.matches) && atFocus() && !isDone() && modal.style.display !== 'none';
         bellDock.hidden = !on;
-        if (on === (el.bells.parentNode === bellDock)) return;
+        const where = on ? bellDock : home.parentNode;
+        if (el.bells.parentNode === where && (on || el.bells.previousElementSibling === home)) return;
         const had = el.bells.contains(document.activeElement) ? Array.prototype.indexOf.call(el.bells.children, document.activeElement) : -1;
-        const moved = [heardRow, el.bells, el.played].filter(Boolean);
-        if (on) bellDock.append(...moved); else bellHome.after(...moved);
+        const moved = [el.bells, el.played, el.bellsActions].filter(Boolean);
+        if (on) bellDock.append(...moved); else home.after(...moved);
         if (had >= 0 && el.bells.children[had]) el.bells.children[had].focus({ preventScroll: true });
       }
       if (bellMq) { if (bellMq.addEventListener) bellMq.addEventListener('change', bellDockSync); else if (bellMq.addListener) bellMq.addListener(bellDockSync); }
       if (el.listen) el.listen.addEventListener('click', listenHere);
-      if (el.again) el.again.addEventListener('click', playTune);
+      if (el.again) el.again.addEventListener('click', hearAgain);
+      if (el.ring) el.ring.addEventListener('click', ringFrame);
       if (el.restart) el.restart.addEventListener('click', () => { entered = []; cue('tick', { f: 1800, v: 0.06 }); paintEntered(); echoFeedback('Start again from the first bell of your answer.', ''); render(); });
 
       // ---- The gallery in 3D. One vara is U metres; the plan's x (east) is the world's x, the plan's y (north) is -z ----
@@ -834,13 +1132,15 @@
       const faceYaw = (dx, dz) => Math.atan2(-dx, -dz);
       // the two little shrines of bells: each a frame of five bells against the wall before a niche, one at each end, mirrored
       // (they stand by the wall on purpose: nothing in the hall points at the pins, which only the page can find)
+      const HOOK_X = [-0.64, -0.32, 0, 0.32, 0.64];          // the five hooks of a frame, left to right as you face the niche
+      const DUST = [0.96, 0, 0.06];                           // where the fallen bell lies, at the foot of the frame, past the high end
       const NICHE_T = Math.PI;                               // the niches sit at the two ends of the long axis, between two columns
       function shrineAt(side) {
         const f = side < 0 ? listenAt : raidersAt;
         const p = [side * Math.abs(G.a * Math.cos(NICHE_T)), G.b * Math.sin(NICHE_T)];   // the niche, on the wall (varas)
         const n = [p[0] / (G.a * G.a), p[1] / (G.b * G.b)], nl = Math.hypot(n[0], n[1]);     // the wall's normal there
         const inward = [-n[0] / nl, n[1] / nl], niche = [wx(p[0]), wz(p[1])];
-        const frame = [niche[0] + inward[0] * 0.85, niche[1] + inward[1] * 0.85];              // the frame of bells, before it
+        const frame = [niche[0] + inward[0] * 1.10, niche[1] + inward[1] * 1.10];              // the frame of bells, clear of flanking columns
         const focus = [wx(f[0]), wz(f[1])], tl = Math.hypot(frame[0] - focus[0], frame[1] - focus[1]);
         return { niche, inward, frame, focus, toFrame: [(frame[0] - focus[0]) / tl, (frame[1] - focus[1]) / tl] };
       }
@@ -870,7 +1170,7 @@
         const scene = new T.Scene();
         scene.background = new T.Color(0x030305);
         scene.fog = new T.Fog(0x030305, 14, 30);
-        const camera = new T.PerspectiveCamera(45, 16 / 10, 0.05, 100);
+        const camera = new T.PerspectiveCamera(45, 16 / 10, 0.18, 60);
         const paint = SC.paint();
         if (SC.env) SC.env(renderer, scene, { mode: 'stage' });
         const glowTex = P.canvasTex(64, 64, (g, w) => {
@@ -1060,16 +1360,18 @@
         [pave.map, pave.bump].forEach((t) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2 * RA / SLAB, 2 * RB / SLAB); });
         const floor = new T.Mesh(new T.CircleGeometry(1, 96), paint({ map: pave.map, bumpMap: pave.bump, bumpScale: 0.35, color: 0x64606d, roughness: 0.36, metalness: 0.04, envMapIntensity: 0.6 }, COOL, 0.04));
         floor.scale.set(RA, RB, 1); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-        const borderMat = paint(Object.assign({ bumpScale: 0.8, color: 0x3c3646, roughness: 0.42, polygonOffset: true, polygonOffsetFactor: -2 }, plinthTex), COOL, 0.05);
+        const borderMat = paint(Object.assign({ bumpScale: 0.8, color: 0x3c3646, roughness: 0.42, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, plinthTex), COOL, 0.05);
         const borderGeo = ledge(RA, RB, -0.02, 0.6, 0.003, 0, TAU, [1.6, 0.6]);
         const border = new T.Mesh(borderGeo, borderMat); border.receiveShadow = true; scene.add(border);
-        const fillet = new T.Mesh(ledge(RA, RB, 0.6, 0.64, 0.005, 0, TAU, [1, 1]), paint({ map: repTex(brassKit.map, 12, 1), color: 0xb68a3e, metalness: 0.85, roughness: 0.28, emissive: 0x120a02, envMapIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: -3 }, 0xffe0a0, 0.3));
+        const fillet = new T.Mesh(ledge(RA, RB, 0.6, 0.64, 0.005, 0, TAU, [1, 1]), paint({ map: repTex(brassKit.map, 12, 1), color: 0xb68a3e, metalness: 0.85, roughness: 0.28, emissive: 0x120a02, envMapIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 }, 0xffe0a0, 0.3));
         fillet.receiveShadow = true; scene.add(fillet);
         const brass = paint({ map: brassKit.map, color: 0xb68a3e, metalness: 0.85, roughness: 0.28, emissive: 0x120a02, envMapIntensity: 0.9 }, 0xffe0a0, 0.3);
-        solid(new T.BoxGeometry(RA * 2 - 1.2, 0.006, 0.035), brass, 0, 0.004, 0).castShadow = false;
-        solid(new T.BoxGeometry(0.035, 0.006, RB * 2 - 1.2), brass, 0, 0.004, 0).castShadow = false;
-        const sign = new T.Mesh(new T.CircleGeometry(0.42, 40), new T.MeshBasicMaterial({ map: SC.tex.eclipse(0xb8924a, 0x2a2434), color: 0x8c8890, transparent: true, polygonOffset: true, polygonOffsetFactor: -6 }));
-        sign.rotation.x = -Math.PI / 2; sign.position.y = 0.009; scene.add(sign);
+        const axisBrass = brass.clone();
+        axisBrass.polygonOffset = true; axisBrass.polygonOffsetFactor = -2; axisBrass.polygonOffsetUnits = -5;
+        solid(new T.BoxGeometry(RA * 2 - 1.2, 0.006, 0.035), axisBrass, 0, 0.004, 0).castShadow = false;
+        solid(new T.BoxGeometry(0.035, 0.006, RB * 2 - 1.2), axisBrass, 0, 0.0046, 0).castShadow = false;
+        const sign = new T.Mesh(new T.CircleGeometry(0.42, 40), new T.MeshBasicMaterial({ map: SC.tex.eclipse(0xb8924a, 0x2a2434), color: 0x8c8890, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }));
+        sign.rotation.x = -Math.PI / 2; sign.position.y = 0.014; sign.renderOrder = 2; scene.add(sign);
         // outside the oval, the landing of the tower in the dark (seen past the cut-away wall)
         const outer = new T.Mesh(new T.CircleGeometry(30, 32), paint({ color: 0x14121a }));
         outer.rotation.x = -Math.PI / 2; outer.position.y = -0.4;   // well below the floor: the depth behind the post look is coarse
@@ -1341,31 +1643,60 @@
         mergeSlices();
 
         // ---- The two shrines: a frame of five bells, a bronze plate on the pin, a niche in the wall with a little door ----
-        const bellMat = paint({ map: SC.tex.metal('bronze', 22).map, color: 0xb68238, metalness: 0.86, roughness: 0.26, emissive: 0x120802, envMapIntensity: 0.95 }, 0xffd890, 0.35);
+        const bellMat = paint({ map: SC.tex.metal('bronze', 22).map, color: 0xc28e40, metalness: 0.85, roughness: 0.28, emissive: 0x140902, envMapIntensity: 1.0 }, 0xffd890, 0.38);
         const woodMat = paint({ map: SC.tex.wood(0x3a2418, 22), color: 0x5a3a26 });
         function shrine(S, west) {
           const g = new T.Group(); scene.add(g);
           // the frame stands across the line from the pin to the niche, its biggest bell on the left as you face the niche
           const fwd = [-S.inward[0], -S.inward[1]], right = [-fwd[1], fwd[0]];
           const frame = new T.Group(); frame.position.set(S.frame[0], 0, S.frame[1]); frame.rotation.y = faceYaw(fwd[0], fwd[1]); g.add(frame);
-          [-1, 1].forEach((sd) => solid(new T.BoxGeometry(0.07, 1.7, 0.07), woodMat, sd * 0.78, 0.85, 0, frame));
-          solid(new T.BoxGeometry(1.7, 0.08, 0.09), woodMat, 0, 1.68, 0, frame);
-          [-1, 1].forEach((sd) => {   // feet, a brass finial on each post, a carved bracket under the beam
-            solid(new T.BoxGeometry(0.12, 0.07, 0.46), woodMat, sd * 0.78, 0.035, 0, frame);
-            solid(new T.SphereGeometry(0.045, 10, 8), brass, sd * 0.78, 1.76, 0, frame).castShadow = false;
-            solid(new T.BoxGeometry(0.16, 0.05, 0.06), woodMat, sd * 0.7, 1.6, 0, frame).rotation.z = sd * 0.6;
+          [-1, 1].forEach((sd) => solid(new T.BoxGeometry(0.07, 1.72, 0.07), woodMat, sd * 0.86, 0.86, 0, frame));
+          solid(new T.BoxGeometry(1.86, 0.08, 0.09), woodMat, 0, 1.70, 0, frame);
+          [-1, 1].forEach((sd) => {   // feet, a brass finial on each post, a tight corner brace clear of the outer bells
+            solid(new T.BoxGeometry(0.12, 0.07, 0.46), woodMat, sd * 0.86, 0.035, 0, frame);
+            solid(new T.SphereGeometry(0.045, 10, 8), brass, sd * 0.86, 1.78, 0, frame).castShadow = false;
+            solid(new T.BoxGeometry(0.11, 0.045, 0.055), woodMat, sd * 0.79, 1.62, 0, frame).rotation.z = sd * 0.65;
+          });
+          // five hooks, evenly spaced (7-12: a bell may hang on any hook while she sorts them); each bell keeps its own size and
+          // shine, the deepest the biggest and dullest, so that the frame can be sorted by eye as well as by ear
+          const bellXs = HOOK_X;
+          bellXs.forEach((x) => {   // a little brass hook under the beam at each place, seen when it is empty
+            const hk = solid(new T.TorusGeometry(0.022, 0.006, 6, 14, Math.PI * 1.5), brass, x, 1.63, 0, frame); hk.castShadow = false; hk.rotation.z = Math.PI * 0.25;
           });
           const bells = [0, 1, 2, 3, 4].map((i) => {
-            const s = 1 - i * 0.13, pivot = new T.Group();
-            pivot.position.set(-0.6 + i * 0.3, 1.62, 0); frame.add(pivot);
-            const shape = [[0, 0], [0.05, 0], [0.09, -0.04], [0.11, -0.14], [0.14, -0.22], [0.15, -0.25], [0, -0.25]].map(([x, y]) => new T.Vector2(x * s * 1.25, y * s * 1.25));
-            const bell = solid(new T.LatheGeometry(shape, 20), bellMat, 0, -0.04, 0, pivot);
-            solid(new T.CylinderGeometry(0.006, 0.006, 0.06, 4), woodMat, 0, -0.01, 0, pivot).castShadow = false;
-            const tongue = solid(new T.SphereGeometry(0.025 * s + 0.01, 8, 6), bellMat, 0, -0.27 * s * 1.25, 0, pivot); tongue.castShadow = false;
+            const s = 1 - i * 0.065, k = s * 1.04, pivot = new T.Group();
+            pivot.position.set(bellXs[i], 1.66, 0); frame.add(pivot);
+            const mat = west ? bellMat.clone() : bellMat;
+            if (west) { mat.color.multiplyScalar(0.8 + i * 0.07); mat.roughness = 0.36 - i * 0.04; }
+            // Hollow cast-bronze bell profile ordered inner cavity -> lip -> ascending outer wall (correct outward normals)
+            const shape = [
+              [0.001, -0.195],
+              [0.088, -0.205],
+              [0.128, -0.248],
+              [0.150, -0.255],
+              [0.144, -0.222],
+              [0.114, -0.150],
+              [0.094, -0.064],
+              [0.062, -0.016],
+              [0.022,  0.000],
+              [0.001,  0.000]
+            ].map(([x, y]) => new T.Vector2(x * k, y * k));
+            const bell = solid(new T.LatheGeometry(shape, 28), mat, 0, -0.045, 0, pivot);
+            solid(new T.CylinderGeometry(0.009, 0.009, 0.06, 8), brass, 0, -0.02, 0, pivot).castShadow = false;
+            solid(new T.CylinderGeometry(0.004, 0.004, 0.11 * k, 6), woodMat, 0, -0.045 - 0.21 * k, 0, pivot).castShadow = false;
+            const tongue = solid(new T.SphereGeometry(0.024 * s + 0.009, 10, 8), brass, 0, -0.045 - 0.258 * k, 0, pivot); tongue.castShadow = false;
             const halo = glow(0xffd890); halo.scale.set(0.5 * s + 0.2, 0.5 * s + 0.2, 1); halo.position.y = -0.18 * s; pivot.add(halo);
             bell.userData.bell = west ? i : -1;
-            return { pivot, bell, halo, swing: 0, t: -9 };
+            return { pivot, bell, halo, swing: 0, t: -9, hum: -9, numT: -1e9, at: null };
           });
+          // where a press takes hold of the frame (west only): a box round the body of the bell on each hook, and round the one in the
+          // dust, so that a click lands on the bell itself and not on the air beside it (invisible; only the pointer meets them)
+          const hits = [];
+          if (west) {
+            const hitMat = new T.MeshBasicMaterial({ visible: false });
+            HOOK_X.forEach((x, h) => { const m = new T.Mesh(new T.BoxGeometry(0.3, 0.42, 0.34), hitMat); m.position.set(x, 1.66 - 0.18, 0); m.userData.slot = h; frame.add(m); hits.push(m); });
+            const m = new T.Mesh(new T.BoxGeometry(0.46, 0.3, 0.42), hitMat); m.position.set(DUST[0], 0.15, DUST[2]); m.userData.slot = 5; frame.add(m); hits.push(m);
+          }
           // the bronze plate on the pin
           const plate = solid(new T.CylinderGeometry(0.34, 0.36, 0.04, 40), paint({ map: SC.tex.metal('bronze', 23).map, color: 0xa67c3e, metalness: 0.82, roughness: 0.32, emissive: 0x0c0602 }, 0xffe0a0, 0.3), S.focus[0], 0.02, S.focus[1]);
           plate.castShadow = false; plate.visible = false;   // under the dust until a boot rings it hollow
@@ -1403,6 +1734,17 @@
           });
           const outMat = paint({ map: outTex, color: 0xffffff }), inMat = paint({ map: inTex, color: 0xffffff });
           const door = solid(new T.BoxGeometry(0.6, 0.76, 0.04), [outMat, outMat, outMat, outMat, outMat, inMat], 0.3, 0, 0, hinge);
+          // the four latches of the niche (west): iron bolts across the edge of the little door, drawn back one by one by the echo
+          const latchBolts = [];
+          if (west) {
+            const boltMat = () => paint({ color: 0x8a6a32, metalness: 0.8, roughness: 0.3, emissive: 0x000000 }, 0xffe0a0, 0.3);
+            [-0.27, -0.09, 0.09, 0.27].forEach((y) => {
+              const staple = solid(new T.BoxGeometry(0.05, 0.05, 0.05), gilt, 0.36, y, 0.06, niche); staple.castShadow = false;
+              const bolt = solid(new T.CylinderGeometry(0.017, 0.017, 0.2, 10), boltMat(), 0.26, y, 0.045, door); bolt.rotation.z = Math.PI / 2; bolt.castShadow = false;
+              const knob = solid(new T.SphereGeometry(0.026, 10, 8), brass, 0, 0.1, 0, bolt); knob.castShadow = false;
+              latchBolts.push({ bolt, k: 0, flash: 0 });
+            });
+          }
           let shard = null;
           if (west) {
             const D = window.STAGE_MIRROR;
@@ -1429,7 +1771,7 @@
           }
           const nicheGlow = glow(0xf7dc8c); nicheGlow.scale.set(0.9, 0.9, 1); nicheGlow.position.set(0, 0, -0.2); niche.add(nicheGlow);
           const nicheLight = new T.PointLight(0xffe0a0, 0, 3, 1.8); nicheLight.position.set(0, 0, 0.6); niche.add(nicheLight);
-          return { g, frame, bells, plate, niche, hinge, door, shard, nicheGlow, nicheLight, fwd, right };
+          return { g, frame, bells, hits, latches: latchBolts, plate, niche, hinge, door, shard, nicheGlow, nicheLight, fwd, right };
         }
         const west = shrine(WEST, true), east = shrine(EAST, false);
 
@@ -1571,7 +1913,19 @@
           W.plateSink = isDone() ? 1 : 0; W.doorOpen = isDone() ? 1 : 0; W.gone = isDone() ? 1 : 0;
         }
         steerAurelia(view.snapNext);
+        syncBells(view.snapNext);
         view.snapNext = false;
+      }
+      // where each bell of the west frame should be: on its hook, lifted a little in Hermes's hand, or lying in the dust
+      function syncBells(snap) {
+        if (!W || !W.west) return;
+        const f = act() === 2 ? frameOf() : ORDERED;
+        W.west.bells.forEach((b, j) => {
+          const slot = f.indexOf(j), up = act() === 2 && lifted === slot;
+          b.to = slot === FLOOR ? [DUST[0], up ? 0.42 : 0.13, DUST[2], up ? 0.5 : 1.45] : [HOOK_X[slot], 1.66 + (up ? 0.08 : 0), 0, 0];
+          b.up = up;
+          if (snap || !b.at || reduced()) { b.at = b.to.slice(); b.pivot.position.set(b.at[0], b.at[1], b.at[2]); b.pivot.rotation.z = b.at[3]; }
+        });
       }
 
       // ---- The camera: the whole gallery from above the door while she measures; the bells; the niche when it opens ----
@@ -1652,6 +2006,14 @@
         ray.setFromCamera(new T.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), W.camera);
         return ray;
       };
+      // the place of the west frame under the pointer (a hook 0..4, or the dust 5), or -1: by the boxes round the bodies of the bells
+      function slotAt(cx, cy) {
+        if (!W || !W.west || !W.west.hits) return -1;
+        W.scene.updateMatrixWorld();
+        const hits = W.west.hits.filter((m) => m.userData.slot < FLOOR || act() === 2);
+        const found = rayAt(cx, cy).intersectObjects(hits, false)[0];
+        return found ? found.object.userData.slot : -1;
+      }
       // the point of the floor under the pointer, in varas
       function floorAt(cx, cy) {
         const ray = rayAt(cx, cy), o = ray.ray.origin, d = ray.ray.direction;
@@ -1715,8 +2077,9 @@
           if (!W || (cine && cine.active) || (e.pointerType === 'mouse' && e.button !== 0)) return;
           if (atFocus()) {
             if (isDone() || playing) return;
-            const found = rayAt(e.clientX, e.clientY).intersectObjects(W.west.bells.map((b) => b.bell), false)[0];
-            if (found) { e.preventDefault(); strike(found.object.userData.bell); }
+            // a press on a bell of the frame (its body, or the one in the dust): the place it is in, which in Act III is its hook
+            const slot = slotAt(e.clientX, e.clientY);
+            if (slot >= 0) { e.preventDefault(); strike(slot); }
             return;
           }
           const p = floorAt(e.clientX, e.clientY);
@@ -2032,11 +2395,28 @@
           W.rayGeo.attributes.position.needsUpdate = true; W.rayGeo.attributes.color.needsUpdate = true;
         }
         // the bells swing when they ring
+        // (the west ones also travel when she hangs them elsewhere, and hum, a halo without a swing, as the far frame plays their note)
         [W.west, W.east].forEach((sh) => sh.bells.forEach((b) => {
-          const a = (now - b.t) / 1000;
+          const a = (now - b.t) / 1000, hm = (now - (b.hum || -1e9)) / 1000;
           b.pivot.rotation.x = a >= 0 && a < 1.6 && !rm ? Math.sin(a * 14) * 0.32 * Math.exp(-a * 2.6) : 0;
-          b.halo.material.opacity = a >= 0 && a < 1.2 ? 0.8 * Math.exp(-a * 3) : 0;
+          b.halo.material.opacity = Math.max(a >= 0 && a < 1.2 ? 0.8 * Math.exp(-a * 3) : 0, hm >= 0 && hm < 0.9 ? 0.65 * Math.exp(-hm * 3.2) : 0, b.up ? 0.3 + (rm ? 0 : 0.1 * Math.sin(t * 5)) : 0);
+          if (b.to && b.at) {
+            const k = rm ? 1 : 1 - Math.exp(-dt * 9);
+            for (let q = 0; q < 4; q++) b.at[q] += (b.to[q] - b.at[q]) * k;
+            b.pivot.position.set(b.at[0], b.at[1], b.at[2]); b.pivot.rotation.z = b.at[3];
+          }
         }));
+        // the latches of the niche: each iron bolt slides back off the frame as a round is answered, with a glint
+        if (W.west.latches) {
+          const n = act() === 3 ? latches() : 0;
+          W.west.latches.forEach((L, i) => {
+            const want = i < n ? 1 : 0;
+            L.k += (want - L.k) * (rm ? 1 : Math.min(1, dt * 5));
+            L.flash = Math.max(0, L.flash - dt * 1.2);
+            L.bolt.position.x = 0.26 - 0.14 * L.k;
+            L.bolt.material.emissive.setRGB(0.5 * L.flash, 0.35 * L.flash, 0.1 * L.flash);
+          });
+        }
         // the win: the plate sinks, the little door swings open on Fragment III, the Ashes slip away
         const e = sinceWin(now);
         W.plateSink += ((done ? 1 : 0) - W.plateSink) * Math.min(1, dt * 2);
@@ -2128,13 +2508,35 @@
         if (!W) return;
         const b = (fromEast ? W.east : W.west).bells[i];
         if (b) b.t = performance.now();
-        if (W.west.bells[i]) W.west.bells[i].numT = performance.now();   // its number rises over the bell beside Hermes
+        // as the far frame plays, the bell of the same voice beside Hermes hums (it glows, and only that: no number); her own
+        // bells in the echo show their hook's number rising over them
+        if (W.west.bells[i]) { if (fromEast) W.west.bells[i].hum = performance.now(); else if (act() === 3) W.west.bells[i].numT = performance.now(); }
         W.rayDir = fromEast ? 1 : -1;
         W.rayBurst = Math.min(1.2, W.rayBurst + 0.55);
         W.rayGold = 1;
       }
-      function sceneTune() {
-        subtitle('Across the hall the bells by the raiders ring by themselves: six notes, and the gallery carries every one of them to Hermes.', 5, 'act');
+      function sceneTune(r) {
+        const n = ['three notes', 'four notes', 'five notes', 'six notes'][r] || 'its notes';
+        if (!view.tuneSaid || view.tuneSaid[r] !== true) {
+          view.tuneSaid = view.tuneSaid || {}; view.tuneSaid[r] = true;
+          subtitle('Across the hall the bells by the raiders ring by themselves: ' + n + ', and the gallery carries every one of them to Hermes.', 4.6, 'act');
+        }
+      }
+      // the frame climbs true: a run of gold along the walls, and the far frame shivers awake
+      function sceneFrameTrue() {
+        react('wonder');
+        aureliaDoes('nod');
+        if (W) { W.rayDir = -1; W.rayBurst = 1.4; W.rayGold = 1; }
+        subtitle('The frame climbs true from the deepest bell to the highest. Far across the hall, the other frame shivers, and wakes.', 5, 'act');
+        if (W && !reduced()) [0, 1, 2, 3, 4].forEach((b) => later(() => { if (W) W.east.bells[b].t = performance.now(); }, 1800 + b * 160));
+      }
+      // a latch of the niche drawn back
+      function sceneLatch(r) {
+        if (!W || !W.west.latches || !W.west.latches[r]) return;
+        W.west.latches[r].flash = 1;
+        react('wonder');
+        if (r < 3) subtitle('A bolt of the niche slides back with a soft iron click. ' + (r === 0 ? 'Three more hold the little door.' : r === 1 ? 'Two more hold the little door.' : 'One more holds the little door.'), 4, 'act');
+        if (W.fx && !reduced()) { const n = WEST.niche; W.fx.triumph({ x: n[0] + WEST.inward[0] * 0.25, y: NICHE_Y - 0.27 + r * 0.18, z: n[1] + WEST.inward[1] * 0.25 }, 0.25); }
       }
       function sceneMiss() {
         react('worry');
@@ -2262,12 +2664,20 @@
         if (W) { W.cam.p = null; W.cam.dist = W.cam.tDist = 1; W.aSpot = null; W.aMove = null; W.rayBurst = 0; }
         if (el.fade) el.fade.classList.remove('is-on');
         if (el.speaker && window.EclipseMirrorSpeaker) window.EclipseMirrorSpeaker.render(NODE, el.speaker);
-        entered = [];
+        stopPlaying();
+        entered = []; playEnd = 0; saidThisVisit = {}; view.tuneSaid = {};
         paintEntered();
         pos = atFocus() ? listenAt.slice() : START.slice();
         paintHermes();
         if (isDone()) { applyVictory(); say("We sleep tonight by the west pin, Silvia, wrapped in our coats on the cold floor. Every now and then Aurelia whispers something toward the east end, and it comes back to us, small and clear. She will not tell me what she says."); }
-        else if (atFocus()) say("I am still standing on the west pin, Silvia, and the bells are still waiting. The raiders played the tune note for note and their niche stayed shut. Ring them for me.");
+        else if (act() === 2) {
+          say("I am still standing on the west pin, Silvia, and the frame beside me is still in a muddle: bells on the wrong hooks, one in the dust. Hang them again from the deepest voice to the highest, and the niche may speak.");
+          actT = setTimeout(startFrame, reduced() ? 600 : 2600);
+        }
+        else if (atFocus()) {
+          say("I am still on the west pin, Silvia, and the frame hangs true. " + (latches() ? (latches() === 1 ? 'One latch of the niche is drawn' : latches() + ' latches of the niche are drawn') + ', and the far frame is waiting to play again.' : 'The far frame is waiting to play to us.') + ' Answer it from the last chime to the first.');
+          roundT = setTimeout(playRound, reduced() ? 900 : 2200);
+        }
         else say("Silvia, the second stair ended in a hall with no corners at all: a long oval of columns, cold as a church. Somewhere in the dark at the far end two of the Ashes are whispering, and I cannot hear a word. Aurelia says the Order laid this gallery out with two pins and a string, and that a whisper at one pin is heard at the other. Open the page “The Whispering Gallery”, please. Tell me where to stand.");
         render();
         syncWorld();
@@ -2291,6 +2701,7 @@
         if (cine && cine.active) cine.skip();
         hush();
         dropGrab();
+        stopPlaying();
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         clearTimeout(rewardTimer);
         clearTimeout(pebbleAskT); clearTimeout(pebbleT);
@@ -2372,6 +2783,22 @@
       window.__gallery = {
         pos: () => pos.slice(), moveTo, listen: listenHere, strike, playing: () => playing, entered: () => entered.slice(),
         clarity, atFocus, tune: TUNE.slice(), mirror: MIRROR.slice(), listenAt: listenAt.slice(), raidersAt: raidersAt.slice(),
+        // the acts (7-12): the frame (Act II) and the echo (Act III)
+        act, frame: () => frameOf(), lifted: () => lifted, tap: tapSlot, ringFrame, allHung: () => allHung(frameOf()),
+        setFrame: (f) => { set(KEYS.frame, JSON.stringify(f)); lifted = -1; render(); },
+        solveFrame: () => { if (act() !== 2) return act(); stopPlaying(); set(KEYS.frame, JSON.stringify(ORDERED)); enterEcho(); return act(); },
+        latches, round: () => latches(), rounds: ROUNDS.map((r) => r.slice()), answerOf: (r) => mirrorOf(r), playRound, hearAgain,
+        waiting, skipWait: () => { playEnd = 0; clearTimeout(waitT); if (el.again) el.again.classList.remove('is-waiting'); render(); },
+        solveRound: () => { if (act() !== 3 || isDone()) return false; stopPlaying(); mirrorOf(latches()).forEach((b) => strike(b)); return true; },
+        // where the body of the bell in a place of the west frame is (metres), for a natural click on it
+        slotPoint: (sl) => {
+          if (!W) return null;
+          const f = act() === 2 ? frameOf() : ORDERED, j = f[sl];
+          const p = new W.T.Vector3();
+          if (j < 0) { W.west.hits[sl].getWorldPosition(p); return [p.x, p.y, p.z]; }
+          W.west.bells[j].bell.getWorldPosition(p);
+          return [p.x, p.y - (sl === FLOOR ? 0 : 0.14), p.z];
+        },
         gfx: () => W,
         camShots: () => ({ open: openingShots(), close: [], phases: { hall: shotFor('hall'), east: shotFor('east'), niche: shotFor('niche'), bells: shotFor('bells') } }),
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
@@ -2383,7 +2810,7 @@
             gl: true, phase: view.phase, post: !!(W.fx && W.fx.post),
             hermes: W.hermes ? [r2(W.hermes.position.x), r2(W.hermes.position.z)] : null,
             aurelia: W.aurelia ? [r2(W.aurelia.position.x), r2(W.aurelia.position.z)] : null,
-            rays: r2(W.rayK), misses: misses.length, heard: heardN, bells: bellBufs ? 'recorded' : 'synth', plate: W.west.plate.visible, door: r2(W.doorOpen),
+            rays: r2(W.rayK), misses: misses.length, latches: W.west.latches ? W.west.latches.map((L) => +L.k.toFixed(2)) : [], bells: bellBufs ? 'recorded' : 'synth', plate: W.west.plate.visible, door: r2(W.doorOpen),
             raiders: W.raiders.filter((r) => r.g.visible).length, ghost: false,
             // the listening horn: where it is (varas), the size (metres) and light of its rings, her hold on it, the chip and the ghost hand
             horn: earAt().map(r2), ring: view.ring.map(r2), held: !!(view.grab && view.grab.live), chip: view.chipOn, hand: view.ghostOn

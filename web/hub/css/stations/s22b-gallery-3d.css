@@ -119,3 +119,18 @@
   #modal-whispering-gallery .gallery3d-map { transition: none; }
   #modal-whispering-gallery .gallery3d-listen { animation: none; }
 }
+
+/* 7-12-2026 · the frame and the echo docked at the foot on a narrow screen: six places in a row (five hooks and the dust), the
+   latches above, the buttons below */
+#modal-whispering-gallery .gallery-bell-dock .gallery-bell { width: 50px; min-width: 46px; padding: 4px 2px; }
+#modal-whispering-gallery .gallery-bell-dock .gallery-bell.is-floor { margin-left: 4px; }
+#modal-whispering-gallery .gallery-bell-dock .gallery-actions { justify-content: center; gap: 6px; }
+#modal-whispering-gallery .gallery-bell-dock .gallery-actions .chasm3d-btn { min-height: 44px; padding: 6px 12px; font-size: 0.8rem; }
+#modal-whispering-gallery .gallery-bell-dock .gallery-latches { gap: 8px; }
+/* a phone on its side: the bells and their buttons in one low row, so the hall keeps the height */
+@media (orientation: landscape) and (max-height: 500px) {
+  #modal-whispering-gallery .gallery-bell-dock { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; }
+  #modal-whispering-gallery .gallery-bell-dock .gallery-bells { width: auto; gap: 4px; }
+  #modal-whispering-gallery .gallery-bell-dock .gallery-bell { min-height: 46px; width: 46px; min-width: 44px; padding: 2px; }
+  #modal-whispering-gallery .gallery-bell-dock .gallery-bell svg { width: calc(6px + 24px * var(--size)); }
+}

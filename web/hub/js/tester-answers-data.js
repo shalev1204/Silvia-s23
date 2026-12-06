@@ -674,24 +674,27 @@
    {
     "part": "I · Stand where the west pin stood",
     "answer": "3 varas west of the middle, on the long axis: position (-3, 0). Hermes starts at (0, -3.5) by the door. Within half a vara counts as clear. Do not go within 1 vara of the east pin (the raiders).",
-    "how": "Click the plan, then Left arrow 6 times and Up arrow 7 times (half a vara each). Then press 'Stand still and listen here' or Enter. Or drag him on the plan or the floor."
+    "how": "Click the plan, then Left arrow 6 times and Up arrow 7 times (half a vara each). Then press 'Stand still and listen here' or Enter. Or slide the horn there on the floor."
    },
    {
-    "part": "II · The tune of the niche",
-    "answer": "The niche plays bells 1, 3, 5, 4, 2, 3 (biggest bell = 1, smallest = 5). Answer in mirror order: 3, 2, 4, 5, 3, 1.",
-    "how": "After the tune ends, press the five bells under the plan, left to right biggest to smallest, in that order. Playing the tune straight fails. Start my answer again clears a wrong try."
+    "part": "II · Hang the bells of the frame",
+    "answer": "Hooks 1 to 5, left to right, from the deepest (biggest, dullest) bell to the highest (smallest, brightest): C, D, E, G, A. The muddle is random per player: four bells on the wrong hooks and one in the dust.",
+    "how": "Tap a bell (it rings and lifts), then tap the hook where it belongs: the bell already there swaps with it. Strike two bells to compare: the lower one goes further left. When all five hang, press 'Ring the frame'. A wrong frame says how many bells hang out of place (never which)."
+   },
+   {
+    "part": "III · The echo in four rounds (one latch each)",
+    "answer": "The far frame plays bells (hooks, 1 = left): round 1: 3 5 2 -> answer 2 5 3. Round 2: 4 1 5 2 -> answer 2 5 1 4. Round 3: 5 2 4 1 3 -> answer 3 1 4 2 5. Round 4 (the tune): 1 3 5 4 2 3 -> answer 3 2 4 5 3 1.",
+    "how": "Wait for the round to finish, then tap the five bells in the answer order. A wrong answer empties the dots; the latches already drawn stay. 'Hear it again' waits 10 seconds after any playing. The next round plays by itself about 5 seconds after a latch."
    }
   ],
   "extras": [
-   "Console shortcut, part I: __gallery.moveTo(-3,0); __gallery.listen()",
-   "Console shortcut, part II (wait about 6 seconds for the tune to end): __gallery.mirror.forEach(b => __gallery.strike(b)). Bell indexes there are 0 to 4.",
-   "The raiders' fire at the east pin (3, 0) blocks Hermes within 1 vara.",
-   "Reward: Fragment III of the Tower III mirror."
+   "Hints: s22-focus (Act I, Wire 41 gives note 1), s22-bells (Act II, every wrong frame), s22-echo (Act III, every second wrong answer).",
+   "Tuning pebble (lent): in Act II the middle bell (E) hums wherever it hangs and gets the lapis star; in Act III the star sits on hook 3, the first note of the round-4 answer.",
+   "Console: __gallery.moveTo(-3,0); __gallery.listen() · __gallery.solveFrame() ends Act II · __gallery.skipWait(); __gallery.solveRound() answers the current round · __gallery.act(), __gallery.latches().",
+   "Old saves: on the pin from the first game -> Act II with a fresh muddle; won -> won.",
+   "Reward: Fragment III of the Tower III mirror, glyph S, Aurelia's letter I."
   ],
-  "unsure": [
-   "The east/west focus comes from generated data (raiders east, listen at west), read directly from whisper-gallery-data.js.",
-   "Console shortcuts were derived from the exposed __gallery object, not run in a browser."
-  ]
+  "unsure": []
  },
  "modal-automaton-orchestra": {
   "title": "Station 23 · The Automaton Orchestra",

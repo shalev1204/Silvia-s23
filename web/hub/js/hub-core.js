@@ -1266,8 +1266,8 @@
           },
           {
             id: 's22', tag: 'Station 22', label: 'The Whispering Gallery · Tower III', flag: 'order_whispering_gallery_completed', built: true,
-            complete() { set('order_whispering_gallery_focus', 'true'); set('order_whispering_gallery_completed', 'true'); },
-            reset() { dels(['order_whispering_gallery_gesture_seen', 'order_whispering_gallery_completed', 'order_whispering_gallery_focus', 'order_whispering_gallery_pebble', 'order_stage_pause_skipped_43', 'order_speaker_line_43']); }
+            complete() { set('order_whispering_gallery_focus', 'true'); set('order_whispering_gallery_act', '3'); set('order_whispering_gallery_latches', '4'); set('order_whispering_gallery_completed', 'true'); },
+            reset() { dels(['order_whispering_gallery_gesture_seen', 'order_whispering_gallery_completed', 'order_whispering_gallery_focus', 'order_whispering_gallery_pebble', 'order_whispering_gallery_act', 'order_whispering_gallery_frame', 'order_whispering_gallery_latches', 'order_whispering_gallery_misses', 'order_stage_pause_skipped_43', 'order_speaker_line_43']); }
           }
         ].concat(STAGE_TESTER_ROOMS.map((r) => ({
           id: r.id, tag: 'Station ' + r.station, label: r.label + ' · Tower III', flag: r.flag, built: true,

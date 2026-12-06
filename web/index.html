@@ -4642,14 +4642,22 @@
           <div class="monolith-feedback" id="gallery-focus-feedback" role="status" aria-live="polite"></div>
           </div>
 
-          <div class="gallery-bells-card" id="gallery-bells-card" data-calm-step data-calm-title="The bells of the niche" style="display: none;">
-            <div class="chasm3d-where">II · The bells of the niche: answer the tune on the five bells</div>
-            <p class="gallery-lead">The niche at the east end played a tune of six notes on its five bells. The raiders played it back note for note, and their niche stayed shut. Answer on the bells beside Hermes (click them in the hall, or here).</p>
-            <div class="gallery-bells" id="gallery-bells" role="group" aria-label="The five bells, from the biggest to the smallest"></div>
+          <div class="gallery-bells-card" id="gallery-frame-card" data-calm-step data-calm-title="The bells of the frame" style="display: none;">
+            <div class="chasm3d-where">II · The bells of the frame: hang the five bells again, from the deepest to the highest</div>
+            <p class="gallery-lead" id="gallery-frame-lead">The Ashes left the bells beside Hermes on the wrong hooks, and one lies in the dust. Tap a bell to strike it and lift it, then tap a hook to hang it (in the hall or here). Deep voices go on the left, high ones on the right; then ring the frame.</p>
+            <div class="monolith-feedback" id="gallery-frame-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="gallery-bells-card" id="gallery-bells-card" data-calm-step data-calm-title="The echo of the niche" style="display: none;">
+            <div class="chasm3d-where">III · The echo: answer the niche four times, from the last chime to the first</div>
+            <p class="gallery-lead" id="gallery-bells-lead">The far frame plays to the niche, a little longer each round. Answer each round on the bells beside Hermes, the way your page says. Each answer draws one of the four latches.</p>
+            <div class="gallery-latches" id="gallery-latches" role="img" aria-label="0 of the 4 latches drawn"></div>
+            <div class="gallery-bells" id="gallery-bells" role="group" aria-label="The frame of bells beside Hermes, its hooks from left to right"></div>
             <div class="gallery-played" id="gallery-played" role="img" aria-label="No bell played yet"></div>
-            <div class="gallery-actions">
-              <button type="button" class="chasm3d-btn" id="btn-gallery-again">🔔 Hear the tune again</button>
-              <button type="button" class="chasm3d-btn" id="btn-gallery-restart">↺ Start my answer again</button>
+            <div class="gallery-actions" id="gallery-bells-actions">
+              <button type="button" class="chasm3d-btn gallery-ring" id="btn-gallery-ring">🔔 Ring the frame</button>
+              <button type="button" class="chasm3d-btn gallery-again" id="btn-gallery-again" hidden>🔔 Hear it again</button>
+              <button type="button" class="chasm3d-btn" id="btn-gallery-restart" hidden>↺ Start my answer again</button>
             </div>
             <div class="monolith-feedback" id="gallery-echo-feedback" role="status" aria-live="polite"></div>
           </div>
@@ -4676,7 +4684,8 @@
               <li>The Order laid this hall out with two pins in the floor and a string of ten varas. A whisper at one pin is heard at the other, and nowhere else.</li>
               <li>The page “The Whispering Gallery” shows the gallery, its axes and its scale, and a rose on the floor where the western pin stood. In the dark hall nobody can see it.</li>
               <li>Only very close to the right place does a whisper start to come through.</li>
-              <li>What the gallery says must be answered the way a mirror answers.</li>
+              <li>The bells of the frame hang from the deepest voice on the left to the highest on the right.</li>
+              <li>What the gallery says must be answered the way a mirror answers. The niche is shut with four latches.</li>
             </ul>
           </details>
         </div>
@@ -4705,8 +4714,9 @@
             <p>When you think he stands on the spot, press <strong>Stand still and listen here</strong>. Only very close to it does a whisper reach him.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>The bells</h3>
-            <p>On the spot, a tune will come across the hall. Answer it on the five bells beside Hermes: click them in the hall, or use the bell buttons in the panel.</p>
+            <h3>The bells, and the echo</h3>
+            <p><strong>The bells.</strong> The bells beside Hermes hang on the wrong hooks, and one lies in the dust. Tap a bell to strike it and lift it, then tap a hook to hang it there. Hang them from the deepest voice on the left to the highest on the right, then press <strong>Ring the frame</strong>.</p>
+            <p><strong>The echo.</strong> The far bells will play to you four times, a little longer each time. Answer each one on your bells, the way your page says. Each answer draws one of the four latches of the niche. To hear it again, wait for the echo to die away.</p>
             <p>The raiders already tried the obvious answer. Hints wait under <em>Ask Hermes</em>.</p>
           </section>
           <div class="chasm3d-howto-nav">

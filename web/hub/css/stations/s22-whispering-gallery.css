@@ -98,3 +98,28 @@
     @media (prefers-reduced-motion: reduce) { .chasm3d-reward.is-on .gallery-rw-thread, .chasm3d-reward.is-on .gallery-rw-mirror { animation: none; stroke-dashoffset: 0; } }
     .gallery-reward .rw-grid { align-items: start; }
     .gallery-reward .rw-map svg.gallery-rw-tune { display: block; width: 100%; max-width: 340px; height: auto; aspect-ratio: 162 / 92; margin: 6px auto 8px; }
+    /* 7-12-2026 · the frame of Act II and the echo of Act III (scratch/verifications/longer_games/s22/DESIGN.md).
+       Every place of the frame is the same width; the bell in it is drawn at its own size and shine (the deeper, the bigger and
+       duller), so that the frame can be sorted by eye as well as by ear */
+    .gallery-bell { width: 50px; }
+    .gallery-bells { flex-wrap: nowrap; gap: 5px; }
+    .gallery-bell svg { width: calc(8px + 38px * var(--size, 1)); fill: rgba(247, 220, 140, var(--shine, 0.18)); transition: transform 0.25s ease; }
+    .gallery-bell span { font-size: 0.72rem; color: #b8a07a; }
+    .gallery-bell.is-empty svg { opacity: 0; }
+    .gallery-bell.is-empty { border-style: dashed; background: rgba(20, 8, 16, 0.35); }
+    .gallery-bell.is-lifted { border-color: #fde68a; background: rgba(253, 230, 138, 0.16); box-shadow: 0 0 0 2px rgba(253, 230, 138, 0.35), 0 0 16px rgba(253, 230, 138, 0.3); }
+    .gallery-bell.is-lifted svg { transform: translateY(-6px) rotate(-6deg); }
+    .gallery-bell.is-floor { margin-left: 6px; border-color: rgba(168, 152, 127, 0.55); background: rgba(40, 30, 22, 0.6); }
+    .gallery-bell.is-floor svg { transform: rotate(80deg) scale(0.9); }
+    .gallery-bell.is-floor.is-lifted svg { transform: translateY(-6px) rotate(-6deg); }
+    .gallery-latches { display: flex; justify-content: center; gap: 10px; }
+    .gallery-latch { width: 30px; height: 14px; border-radius: 7px; border: 1px solid rgba(201, 154, 59, 0.6); background: linear-gradient(90deg, #5a4626 0 70%, rgba(20, 8, 16, 0.6) 70%); transition: background 0.4s ease, box-shadow 0.4s ease; }
+    .gallery-latch.is-open { background: linear-gradient(90deg, #fde68a 0 30%, rgba(20, 8, 16, 0.4) 30%); border-color: #fde68a; box-shadow: 0 0 10px rgba(253, 230, 138, 0.45); }
+    .gallery-latch.is-new { animation: gallery-latch-slide 0.7s cubic-bezier(0.2, 1.4, 0.4, 1); }
+    @keyframes gallery-latch-slide { from { transform: scale(1.35); box-shadow: 0 0 22px rgba(253, 230, 138, 0.95); } to { transform: none; } }
+    .gallery-ring { font-weight: 600; color: #fde68a; border-color: rgba(253, 230, 138, 0.55); }
+    /* "Hear it again" waits while the echo dies away: a bar fills along its foot */
+    .gallery-again { position: relative; overflow: hidden; }
+    .gallery-again.is-waiting::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #9cc8e6; transform-origin: left; animation: gallery-echo-wait var(--wait, 10s) linear both; }
+    @keyframes gallery-echo-wait { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @media (prefers-reduced-motion: reduce) { .gallery-bell svg, .gallery-latch { transition: none; } .gallery-latch.is-new, .gallery-again.is-waiting::after { animation: none; } }

@@ -96,6 +96,7 @@ window.TesterLedger = (function () {
       playKeys: ['order_camera_act', 'order_camera_finds', 'order_camera_zones'],
       roadKeys: ['order_stage_pause_skipped_42', 'order_speaker_line_42'] },
     s22: { label: 'S22 · The Whispering Gallery', node: 42, floor: 43, glyphs: ['s'], fragment: 3, pause: 42, letter: 'I',
+      playKeys: ['order_whispering_gallery_act', 'order_whispering_gallery_frame', 'order_whispering_gallery_latches', 'order_whispering_gallery_misses'],
       roadKeys: ['order_stage_pause_skipped_43', 'order_speaker_line_43'] },
     s23: { label: 'S23 · The Automaton Orchestra', node: 43, floor: 47, glyphs: ['u'], fragment: 4, pause: 43, clues: ['note2'],
       relics: function () { return { play: [['has', 'lutenist_key']] }; } },
