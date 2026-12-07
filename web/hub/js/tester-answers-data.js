@@ -700,158 +700,198 @@
   "title": "Station 23 · The Automaton Orchestra",
   "parts": [
    {
-    "part": "I · The old song",
-    "answer": "Nothing to solve: just let the drum play the old song once (F A C A D E).",
-    "how": "Press \"Put the old pins back and turn the drum\", or turn the crank clockwise. Wait for all six measures to ring; Part II then unlocks."
+    "part": "I · The players' old song",
+    "answer": "Measure I = F, II = A, III = C, IV = A, V = D, VI = E (F A C A D E). Each player owns two neighbouring bells: lute C (low, by the bowl) / D (high, up the neck); flute E (lower hole) / F (upper hole); dulcimer G (long bar, left) / A (short bar, right).",
+    "how": "The first loop is watch-only. Then the carriage stops on one measure at a time: watch which player moves and where, and set a pin in that measure's column (grid or 3D hole) on that bell's row (rows run A at the top to C at the bottom). Right: the pin stays and the letter is written. Wrong: the pin pops out and the measure waits for the next loop (costs time only). When all six stand, the drum plays the old song and Part II opens."
    },
    {
-    "part": "II · The reflection (pins)",
-    "answer": "Measure I = E, II = D, III = A, IV = C, V = A, VI = F. That is the old song read backwards: E D A C A F.",
-    "how": "In \"The drum, unrolled\" click one cell per measure column (I to VI, left to right) on the row of that letter (rows run A at the top to C at the bottom). Then press \"Wind the key and play\" or turn the crank. Six right notes slide six bolts and win."
+    "part": "II · The mirror, in three verses",
+    "answer": "Pins: measure I = E, II = D, III = A, IV = C, V = A, VI = F (the old song backwards: E D A C A F). Then three verses of 12 turns each, in time with the lutenist's foot: about 4.5 s, 3.6 s and 2.8 s a turn. Each verse frees 2 bolts; 6 bolts win.",
+    "how": "Set the six pins, then turn the crank clockwise one turn per tap of his foot (the gauge under the bolts shows too slow / in time / too fast). Too fast or too slow: that verse's bolts fall back and he counts four beats in again. After 3 tempo misses in a verse, \"No tempo\" lights: with it on, \"Turn one measure\" or Enter steps the drum at any speed."
    }
   ],
   "extras": [
-   "A wrong pin jams the drum at that measure; the measures before it stay good. \"Old pins\" button resets every pin to the old song.",
+   "Hints: s23-mime (Part I, every second wrong pin) and s23-score (Part II, every refused song; Wire 45 gives its first level). A wrong song is played through and refused without naming the measure.",
+   "Gilded feather (quill): after a refused song Hermes asks for it; the lutenist plucks E for measure I and the cell gets a gold ring.",
+   "Console: __orchestra.skipWatch(); __orchestra.solveMime() ends Part I · __orchestra.solveVerse() frees the current verse · __orchestra.act(), __orchestra.verse(), __orchestra.tempo(), __orchestra.mime().",
+   "Old saves: heard but not won -> Part II with her pins, verse 1; won -> won.",
    "Reward: Fragment IV and the Lutenist's Key (the key can be used later in Station 27 to free the gear train)."
   ],
-  "unsure": [
-   "Console read (after Part I): __orchestra.mirror.map(r=>__orchestra.notes[r]).join(' '). Console shortcut: __orchestra.listen(); wait about 7 s; then __orchestra.mirror.forEach((r,m)=>__orchestra.setPin(m,r)); __orchestra.play()  (not run live)."
-  ]
+  "unsure": []
  },
  "modal-fly-tower": {
   "title": "Station 24 · The Fly Tower",
   "parts": [
    {
-    "part": "I · The clinometer",
-    "answer": "Settle the plumb-bob on 38 degrees (37, 38 or 39 also pass). The dial starts at 64, so turn back about 26.",
-    "how": "Press \"Turn back\" (1 degree per press, or hold the rope) until the number reads 38, then let go and wait about 1 second until the ring fills and the brake lets go. Tip: press \"Without the clock\" first so no knife cuts jolt the dial."
+    "part": "I · The live beam",
+    "answer": "Settle the plumb-bob on 38 degrees (37, 38 or 39 pass) and keep it there for 2 seconds. The dial starts at 64, so turn back about 26.",
+    "how": "Haul the hand-line (or \"Turn back\", or the arrow keys) until the number reads 38, let go, and wait until the ring round the star fills. Every 3 to 7 s the curtain drags the beam 1 to 3 degrees off: nudge it back and wait again. A drift is not a mistake; a still bob she left off the mark is."
    },
    {
-    "part": "II · The west cradle",
-    "answer": "Load exactly XIV (14): 3 sandbags (III each) + 1 iron ingot (V). Any order. No other mix makes 14.",
-    "how": "Press \"Sandbag III\" three times and \"Iron ingot V\" once (or hold-haul them). The curtain rises by itself when the total hits 14. Over 14: press \"Take out\"."
+    "part": "II · Fly the scenery",
+    "answer": "The clouds: plate VIII = 1 sandbag (III) + 1 iron ingot (V). Then the painted sky: plate XI = 2 sandbags + 1 ingot. The only mixes that work. The floor starts with 7 sandbags and 4 ingots.",
+    "how": "Load the cradle (hold a weight on the floor, or the buttons, or keys 1 / 2; a chip in the cradle takes it out). No sum is shown. Then press and hold the hauling rope by the cradle, or \"Press and hold: haul the rope\", or Space, for about 2.4 s until the piece is up. Too light: the rope will not run. Too heavy: the cradle runs and the cloth falls back. Each wrong try is one hint fail; nothing is lost."
+   },
+   {
+    "part": "III · Raise the curtain",
+    "answer": "Plate XIV = 3 sandbags + 1 ingot (4 sandbags and 2 ingots are left). Then three notches up.",
+    "how": "Load it, then hold the hauling rope in short pulls (about 1 s each). Each pull shakes the beam; if the bob leaves 38 by more than 2 degrees the teeth bite and the rope stops: let go, let the bob hang still on its mark (0.8 s, re-level with the hand-line if a cut knocked it), then haul again. A knife comes soon after each notch."
    }
   ],
   "extras": [
-   "Weights only load once the brake is off; if the bob leaves its mark the brake bites again.",
-   "If all 6 lines are cut the curtain slams down and Part I restarts at 64 (nothing lost). Cuts come every 20 to 30 s unless \"Without the clock\" is on.",
+   "Knives: a cut every 20 to 30 s unless \"Without the clock\" is on (works in all three acts). All 6 lines cut with no piece flown: the curtain slams (Act I restarts at 64; Act II keeps the load). With a piece flown it only lurches on its west line and the lines are spliced again.",
+   "Hints: s24-level (Act I), s24-weigh (Acts II–III loads), s24-hoist (Act III, every second bite).",
    "Side quest: use the raiders' survey from the satchel (\"Show their chief something\") to slow the knives. Not needed to win.",
+   "Saves: order_fly_tower_act ('2'|'3'), order_fly_tower_flown ('0'–'2'), order_fly_tower_stage ('0'–'3'); a reload resumes the act. Old saves: won stays won, anything else starts Act I.",
+   "Console (modal open): __flytower.solveAct() ends the current act (Act III: one notch per call) · __flytower.state() · __flytower.calm(true).",
    "Reward: Fragment V and the Brass Plumb-Bob."
   ],
-  "unsure": [
-   "Console shortcut: __flytower.calm(true); __flytower.level(38); wait about 2 s; __flytower.add('s') x3; __flytower.add('i')  (not run live; needs the modal open)."
-  ]
+  "unsure": []
  },
  "modal-shadow-theatre": {
   "title": "Station 25 · The Shadow Theatre",
   "parts": [
    {
     "part": "I · Set the stage",
-    "answer": "Lamps on hooks II, IV and VI, all three lit. Tower on mark IV (middle of the stage). Moon on the left (anywhere from mark I to between marks III and IV). Stranger on the right (anywhere from between IV and V to mark VII). All three figures standing.",
-    "how": "Pick a chip (lamps, Moon, Tower, Stranger), move with the left and right arrows (a lying figure stands up first), press \"Light it\" for each lamp, then \"Ring for the linen\". Move the left lamp first, lamps cannot pass each other. The linen drops by itself when the stage is right."
+    "answer": "Lamps on hooks II, IV and VI, all three lit. Tower on mark IV. Moon on mark II, between marks II and III, or on mark III (notches 3–5), winch low or halfway (one or two clicks up from the bottom). Stranger on mark VI or between V and VI (notches 10–11). All three figures standing.",
+    "how": "Pick a chip, move with the arrows (lamps cannot pass each other: move the outer lamp first), \"Light it\" each lamp, then press \"Ring for the linen\". The linen never drops by itself. A wrong ring: Aurelia says only \"the rail\" (lamps) or \"the grooves\" (figures) and the bell trembles 6 s (+3 s each miss, max 15 s)."
    },
    {
     "part": "II · Scene I · The Tower Alone",
-    "answer": "Only the first lamp (hook I) lit, other lamps out. Tower on mark IV. Stranger in the wings (push him right to the edge). Moon between marks II and III, winch all the way up. Letters: A L.",
-    "how": "Move left lamp from hook II to hook I, put out the other two, send the stranger right into the wings, set the moon, press Up on the winch until it stops. The scene locks by itself when all four lines are true."
+    "answer": "Only hook I lit (others out). Tower on mark IV. Stranger in the wings. Moon between marks II and III, winch all the way up. Letters: A L.",
+    "how": "Set it, then press \"Play the scene\". Nothing locks by itself; a wrong ring names no line and makes the bell tremble. The letters burn about 6 s and go out; the strip shows only dots."
    },
    {
     "part": "II · Scene II · The Stranger",
-    "answer": "Only the last lamp (hook VII) lit. Tower on mark III. Stranger on the mark between III and IV (right next to the tower). Moon on mark V, winch halfway. Letters: W A.",
-    "how": "Move the right lamp to hook VII and light it, put out the first lamp. Move the tower left to mark III first, then bring the stranger back to the mark between III and IV. Moon to mark V, winch halfway."
+    "answer": "Only hook VII lit. Tower on mark III. Stranger between marks III and IV. Moon on mark V, winch halfway. Letters: W A.",
+    "how": "Move the right lamp to hook VII first. Tower left to mark III before the stranger comes back. Then \"Play the scene\"."
    },
    {
     "part": "II · Scene III · The Vow",
-    "answer": "Only the middle lamp (hook IV) lit. Tower on mark VI. Stranger in the wings. Moon on mark V, winch all the way down. Letters: Y S.",
-    "how": "Light the middle lamp, put out the right lamp. Send the stranger into the right wings first, then move the tower right to mark VI. Moon stays on mark V; press Down on the winch until it stops."
+    "answer": "Only hook IV lit. Tower on mark VI. Stranger in the wings. Moon on mark V, winch all the way down. Letters: Y S.",
+    "how": "Stranger into the right wings first, then tower to mark VI. Then \"Play the scene\". \"See a scene again\" (I/II/III) replays any played scene (~12 s, then 20 s rest)."
    },
    {
-    "part": "III · The word",
+    "part": "III · Memory 1 · The Moon on the Tower’s Shoulder",
+    "answer": "Only hook V lit. Tower on mark III. Moon between marks IV and V, winch all the way up. Stranger away (wings or lying down).",
+    "how": "Takes by itself when exact: the silver drawing turns gold. No bell."
+   },
+   {
+    "part": "III · Memory 2 · Two Lights, Two Discs",
+    "answer": "Hooks III and V lit, nothing else. Tower between marks III and IV. Moon between marks IV and V, winch halfway. Stranger away.",
+    "how": "Every figure casts two shadows. Takes by itself when exact."
+   },
+   {
+    "part": "III · Memory 3 · The Vow",
+    "answer": "Only hook VII lit, plus the hand candle lit on the back groove between marks II and III (notch 4). Tower on mark IV. Stranger on mark V. Moon away (wings or lying down).",
+    "how": "The Candle chip appears only here: move it with the arrows, \"Light it\". Takes by itself when exact."
+   },
+   {
+    "part": "IV · The word",
     "answer": "ALWAYS",
-    "how": "Type ALWAYS in the box and press \"Speak the word\" (or Enter)."
+    "how": "Type ALWAYS and press \"Speak the word\" (or Enter). The replay buttons are here too."
    }
   ],
   "extras": [
-   "If a scene will not lock, \"Ring the prompter's bell\" says which line is wrong.",
-   "The moon's shadow lands on the tower's only when the moon stands halfway between the burning lamp and the tower.",
-   "Console read: __shadow.solution() lists every scene (lamp hook 0-6, tower and mask notch, moon [notch, winch level 0-4]). Not run live."
+   "Hints: s25-set and s25-play count failed rings (3/6/9); s25-tableau is time-based; s25-word counts wrong words.",
+   "Saves: order_shadow_theatre_set, _scenes ('0'–'3'), _stage (JSON, now with candle), _tableaux ('0'–'3'). Old saves: scenes 3 not won open in Part III at memory 1; won stays won.",
+   "Spectacles (lent, never spent): unchanged in Part II; Hermes asks for them after a missed ring when only the moon is wrong.",
+   "Console (modal open): __shadow.state(), __shadow.solution(), __shadow.tableaux(), __shadow.calmBell(). Not run live."
   ],
   "unsure": [
-   "Notch numbers: mark I = notch 1, mark IV = 7, mark VII = 13; even notches sit between marks. The stage readout names each position as 'on mark X' or 'between marks X and Y'.",
-   "In scenes I and III the stranger must be in the wings (notch 14 or 0); in scene II he must stand on the stage."
+   "Notch numbers: mark I = notch 1, mark IV = 7, mark VII = 13; even notches sit between marks. Hooks I–VII = 0–6 in the console."
   ]
  },
  "modal-hall-of-mirrors": {
   "title": "Station 26 · The Hall of Mirrors",
   "parts": [
    {
-    "part": "I · The west half (gate to silver axis)",
-    "answer": "Start at the West gate and walk: E E N N E E E S E E (10 paces, ends on the silver axis).",
-    "how": "Arrow keys or WASD (or the on-screen pad). Hermes moves one bay per press. East = right, North = up. Glass costs no pace; a stone dead end costs paces."
+    "part": "I · The west half, by candle (gate to silver axis)",
+    "answer": "From the West gate walk E E N N E E E S E E (10 paces, ends on the silver axis). Lift the candle in each bay if you want to see it: on the true path its lantern catches and Hermes's shadow points the next pace.",
+    "how": "Arrows/WASD, the pad, or tap a ring to step. Press and hold beside Hermes (or Shift+arrow) to lift the candle; no WebGL: the \"Lift the candle\" button. Any detour: back to the gate on reaching the axis. 20 paces without the axis: back to the gate."
    },
    {
-    "part": "II · The east half (axis to chamber)",
-    "answer": "Continue: E N E E E S S E S E (10 more paces). Total 20 paces: the 20th pace enters the chamber door.",
-    "how": "Same keys. The count is 20 paces exactly. If the 20th pace is not in the chamber, Hermes returns to the gate and you start again."
+    "part": "II · The swinging mirrors (east half)",
+    "answer": "Final positions: A (7,0)|(7,1) UP, B (8,0)|(9,0) UP, C (10,1)|(11,1) DOWN, D (10,1)|(10,2) UP, E (7,1)|(8,1) DOWN. The raiders leave A down, C up, D half-way, so: A 2 swings (down to half, half to up), C 1 swing (up to down), D 1 swing (half to up). Then press \"Ask Aurelia to look along the axis\".",
+    "how": "Hermes walks the east half freely (no count). Stand next to a mirror and tap its glass (or its panel button, or Enter facing it): each swing is one notch down to half to up to down. Walk: from (6,1) E to (7,1) [swing A, E]; with A up go N to (7,0), E (8,0) [swing nothing]; for C and D go to (10,1) via (8,0) E (9,0) E (10,0) S (10,1). Aurelia's look takes 8 s; a wrong answer says how many are wrong and she needs 12 s to come back."
+   },
+   {
+    "part": "III · The man in the glass, the doors, the twenty paces",
+    "answer": "Catch him 4 times, standing in the bay and lifting the candle toward the pane: (7,1) facing E, (9,0) facing N (alcove VI), (11,0) facing W, (11,2) facing E (the bright door). Then the door: the plain one, from (11,3) E (NOT the bright door from (11,2) E). Then from the West gate the full 20 paces: EENNEEESEEENEEESSESE.",
+    "how": "Route between catches: (7,1) N (7,0) E (8,0) E (9,0); then E (10,0) S (10,1) S (10,2) E (11,2) N (11,1) N (11,0); then S (11,1) S (11,2); then S (11,3) E = the door. He fades after 14/12/18/11 s (then a candle goes out and he shows again in the same pane); \"No hurry\" makes him wait. Bright door = a candle. 20 paces without the chamber = a candle and back to the gate. All 3 out: Aurelia relights for 20 s."
    }
   ],
   "extras": [
    "Full route in one line: EENNEEESEEENEEESSESE. Bays by (column,row): (0,2) (1,2) (1,1) (1,0) (2,0) (3,0) (4,0) (4,1) (5,1) (6,1) (7,1) (7,0) (8,0) (9,0) (10,0) (10,1) (10,2) (11,2) (11,3) then the door (12,3).",
-   "Glass shows a second Hermes and a second candle; the black glass by the east door lies. The true door is one bay lower than the one you see.",
-   "\"Walk the paces you know\" replays the longest right run; the satchel compass gives an optional hint in the east half.",
-   "Reward: Fragment VII."
+   "Old saves: won stays won; one that had crossed the axis opens in Act II with the raiders' mirrors.",
+   "The satchel compass (Acts II and III) says the true door is one bay lower; Hermes asks for it after the first wrong door.",
+   "Reward: Fragment VII, the feather's twin, glyph H."
   ],
   "unsure": [
-   "Route computed by running the game's own route search (data copied from the code) in node; it gives a single shortest route of 20 paces. Live read: __mirrors.route.join('') (not run in the browser)."
+   "Pivot targets are the fold of the west half's edges (the game checks pivState against PIVOTS[i].right). Live read: __mirrors.pivotsRight, __mirrors.chaseList."
   ]
  },
  "modal-kaleidoscope-lantern": {
   "title": "Station 27 · The Kaleidoscope Lantern",
   "parts": [
    {
-    "part": "I · The iron pin",
-    "answer": "Rock the ring 3 times, always changing direction: Left, Right, Left (or Right, Left, Right). Then lift the pin out.",
-    "how": "Press the Left and Right buttons alternately, three presses in all (same direction twice in a row resets the count). When the pin rises press \"Lift out the iron pin\". The drum then spins and scrambles the prisms."
+    "part": "I · The iron pin (3 stages, in time with the drum)",
+    "answer": "Rock the ring on the tick of the drum, always changing direction: 5 rocks, then 6, then 7 (Left, Right, Left...). Then lift the pin out.",
+    "how": "Watch the little pendulum by the buttons and press Left or Right just as it clicks (within about a third of a second), one press per tick, alternating. A press out of time, the same way twice, or twice on one tick sinks the pin one stage. The tick quickens each stage (1.5 s, 1.3 s, 1.1 s). After stage 3 press \"Lift out the iron pin\". \"Play without the tick\" drops the timing: only the alternation counts."
+   },
+   {
+    "part": "II · The counterweights",
+    "answer": "Hang the 4 weights in this order: big drum (left) inner rope HIGH, big drum middle rope HALFWAY, big drum outer rope LOW, small drum (right) outer rope LOW.",
+    "how": "The rigging opens by itself after the pin (or \"Hang the counterweights\"). Ropes left to right: big drum outer, middle, inner; small drum inner, outer. Tap the hooks: 3rd rope top hook, 2nd rope middle hook, 1st rope bottom hook, 5th rope bottom hook. A wrong hook (or a right one too early) drops the weight and slips the ring one arch. Page 25A draws a running block at exactly these four places."
    },
    {
     "part": "II · The northern angle",
-    "answer": "Stop the amber light on the north arch: the one with the lily. After the spin the light lies on the south-west arch, so turn the ring 3 arches to the right (clockwise).",
-    "how": "Press the right turn button (⟳) 3 times until the light is on the arch of the lily, then press \"Let the light rest here\". A wrong arch just slips back."
+    "answer": "Stop the amber light on the north arch: the one with the lily (opposite the stair).",
+    "how": "Turn the ring with ⟲ / ⟳ (or click the lily arch on the plan) until the plan shows the light on the lily, then press \"Let the light rest here\". Before the four weights hang, the ring slides back by itself and the light will not rest."
+   },
+   {
+    "part": "III · The terrace of 1970 (3 crossings)",
+    "answer": "Rows counted from the lily door (row 1, bottom) to the far end; columns A to E left to right; start at 1C. Crossing 1: 2C 3C 4C 4B 4A 5A 6A. Crossing 2: 1B 2B 3B 4B 5B 5C 5D 5E 6E 7E. Crossing 3: 2C 2D 3D 4D 4E 5E 6E 6D 6C 7C 7B 8B.",
+    "how": "Tap a slab (or use the arrows) to put the light on it, wait about a second until the light has shown the stone (cracks appear on a cracked one; smoke hides it until it drifts on), then tap the lit slab again or press Walk. They step only onto a lit slab next to them. A cracked slab tips and falls away (a miss, no progress lost). After the third crossing press \"Back to the lantern\"."
    },
    {
     "part": "III · The word of the light",
-    "answer": "NORTH",
-    "how": "Type NORTH and press \"Speak to the dial\". Typing it works even if the prisms are not set; it aligns them for you."
+    "answer": "NORTH, only after the five rays sit on the golden band.",
+    "how": "Each prism must reach notch 4 of 7 (the band). After the whirl the five start at notches 1, 6, 2, 7, 5: press prism I up 3, II down 2, III up 2, IV down 3, V down 1 (no sound; a ray on the band shows a faint letter, all five burn). Then type NORTH and press \"Speak to the dial\". NORTH typed before the five are aligned is refused."
    }
   ],
   "extras": [
-   "Optional prism route: each prism must reach notch 4 of 7 (the golden band). After the spin the five start at notches 1, 6, 2, 7, 5, so press: prism I up 3, II down 2, III up 2, IV down 3, V down 1. Letters light N O R T H left to right.",
-   "Optional: Lutenist's Key (from Station 23) frees the pin at once (\"Something for the gears\"). The key leaves prisms at notches 4, 5, 4, 3, 4.",
-   "Optional: Servant's Spectacles (\"Look twice at the dial\") show a second word, ANSWER, on the lintel. Typing ANSWER is refused; only NORTH wins.",
+   "Optional: Lutenist's Key (from Station 23) frees the pin at once (\"Something for the gears\"). The key leaves prisms at notches 4, 5, 4, 3, 4 (then: II down 1, IV up 1).",
+   "Optional: Servant's Spectacles (\"Look twice at the dial\", once the rays are out) show a second word, ANSWER, on the lintel. Typing ANSWER is refused; only NORTH wins.",
    "Optional: Surveyor's Compass points at the north arch.",
-   "Reward: Fragment VIII, Aurelia's iron pin."
+   "Reward: Fragment VIII, Aurelia's iron pin, the chief's third note, glyph M, Aurelia's Letter III."
   ],
   "unsure": [
-   "Prism button notches counted from the code (band = notch index 3 on a 0 to 6 scale, shown here as 4 of 7). Console read: __lantern.word (NORTH). Not run live."
+   "Terrace paths computed from the room's own grids (shortest way); other ways round the cracks work too. Console: __lantern.state(), __lantern.terrace()."
   ]
  },
  "modal-mirror-stage": {
   "title": "Station 28 · The Stage of the Mirror Speaker",
   "parts": [
    {
-    "part": "Part I · The eight pieces (Gaps I to VIII)",
-    "answer": "Lay the pieces in room order, one per glowing gap: I A moon, II A candle window, III An arch and a balcony, IV A winged horse, V A white stair, VI A fountain in snow, VII A green roof, VIII A lamp-post.",
-    "how": "Click each piece in the side panel (or drag it onto the glowing gap). Wrong piece just slides back. The panel text names the next gap and its room."
+    "part": "Act I · The eight pieces (Gaps I to VIII)",
+    "answer": "Each glowing gap shows a picture of an earlier room; lay the piece of that room: I masks gate → A moon, II camera obscura → A candle window, III whispering gallery → An arch and a balcony, IV automaton orchestra → A winged horse, V fly tower → A white stair, VI shadow theatre → A fountain in snow, VII hall of mirrors → A green roof, VIII kaleidoscope lantern → A lamp-post.",
+    "how": "Click a piece in the side panel (or drag it onto the glowing gap). A wrong piece slides back (a miss, nothing lost). The room's name is not written; the third note of the Mirror Speaker writes it under the picture."
    },
    {
-    "part": "Part II · The ninth piece (Gap IX)",
-    "answer": "The last piece: An open door. It appears on the velvet about 4 seconds after the eighth is set.",
-    "how": "Press 'Lay the ninth piece' in the panel (or drag it to Gap IX)."
+    "part": "Act II · The symmetry roses (3 rounds)",
+    "answer": "Answer as her mirror: each rose she lights, touch the rose at the same height on the OTHER side. Roses: left 0-3 and right 4-7, highest to lowest. Round 1: 5, 3, 4. Round 2: 0, 2, 7, 5, 1. Round 3: 6, 4, 1, 3, 7, 0, 5. In words, round 1: right upper, left lowest, right highest.",
+    "how": "Click the big roses round the frame in the glass, or the rose buttons in the panel (two columns, left and right of the glass). A wrong rose is a miss; she shows the round again, slower. Each round fills a third of the ninth piece; when it is whole press 'Lay the ninth piece' (or drag it to Gap IX)."
    },
    {
-    "part": "Part III · The five arches of the loggia",
+    "part": "Act III · The five arches of the loggia",
     "answer": "Touch the 5 arches of the UPPER row (the loggia), any order, once each. The lower row are doors and count as mistakes.",
-    "how": "Click the 5 upper arches in the glass, or the 'Arch in the upper row' buttons in the panel."
+    "how": "Click the 5 upper arches in the glass, or the 'Arch in the upper row' buttons in the panel. The glass then speaks the name."
+   },
+   {
+    "part": "Act III · The Meridian Dial",
+    "answer": "354 degrees: the needle 3 small marks left of N. Then let go and leave it.",
+    "how": "About 7 seconds after the name, the dial comes up. Drag the needle round, or use ⟲ ⟳ (hold to run) or the arrow keys (Shift for 10). Let it rest: after about 2 seconds it holds (within 1 degree) or sinks 6 degrees (a miss). Holding at 354 wins the room."
    },
    {
     "part": "Result · the name the glass speaks",
@@ -860,13 +900,14 @@
    }
   ],
   "extras": [
-   "Console shortcut (read from code): [0,1,2,3,4,5,6,7].forEach(i=>__mirrorstage.lay(i)); then wait 4 s; then __mirrorstage.lay(8); [0,1,2,3,4].forEach(i=>__mirrorstage.touchArch(i))",
-   "Rewards: Fragment IX and the Meridian Dial (its needle is at 354 degrees, used in Station 31).",
-   "Hints from the Mirror Speaker climb after 3 wrong pieces; at level 3 the right piece glows warm.",
+   "Console: __mirrorstage.state(), __mirrorstage.sym() (round, phase, seq = her roses), __mirrorstage.touchRose(i), __mirrorstage.touchArch(i), __mirrorstage.turnDial(deg), __mirrorstage.needle().",
+   "Rewards: Fragment IX and the Meridian Dial (its needle is at 354 degrees, used in Station 31). No Ledger letter.",
+   "Four hint ladders (pieces, roses, arches, dial): the Mirror Speaker speaks after 3, 6 and 9 misses. No penalty for a miss.",
+   "Optional: showing the Order's wax seal (relic Use) makes the Mirror Speaker warm one piece.",
    "Tester accounts can open the room without the page seal."
   ],
   "unsure": [
-   "Console shortcut not run live, only checked against the code. The result string comes from the reversed constant in the source."
+   "The result string comes from the reversed constant in the source. Rose rounds are fixed (the same every visit)."
   ]
  },
  "modal-cold-dome": {

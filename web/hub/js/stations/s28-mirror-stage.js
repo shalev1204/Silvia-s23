@@ -15,6 +15,11 @@
     // and sets with a thud when she lets it go over the gap that glows. The side panel falls away while she does it; the pieces
     // in the panel and the keyboard on the stage (arrows, Enter) still lay every piece. The pieces are the photograph of the
     // Living Mirror (StageMirror.photo): each shard its own glimpse, and one whole picture when the ninth is set.
+    // Longer and harder (Proposal A, approved 7-12-2026; scratch/verifications/longer_games/s28/DESIGN.md), still a ceremony:
+    //   I   the glowing gap no longer names its room: it shows that room's picture, and she lays the piece from memory;
+    //   II  «only hands that honour symmetry» (web only): the Mirror Speaker lights roses of the frame one by one, and Silvia answers
+    //       as her mirror (same height, the other side), in three rounds of 3, 5 and 7; each round fills a third of the ninth piece;
+    //   III the five arches as before, the name, then the Meridian Dial set by hand to the True Bearing printed on 26A (354°).
     // =========================================================================
     (function initMirrorStage() {
       const modal = document.getElementById('modal-mirror-stage');
@@ -38,8 +43,14 @@
         misses: 'order_mirror_stage_misses',    // pieces that slid back
         start: 'order_mirror_stage_started',    // when she first stood on the stage
         seal: 'order_mirror_stage_wax_seal',    // the Order's seal shown to the side mirror: 'used'; or 'asked' / 'declined' after a "Not now"
-        sealGap: 'order_mirror_stage_wax_seal_gap'   // the gap whose piece the Mirror Speaker warmed when she saw the seal (0..7)
+        sealGap: 'order_mirror_stage_wax_seal_gap',   // the gap whose piece the Mirror Speaker warmed when she saw the seal (0..7)
+        sym: 'order_mirror_stage_sym',          // Act II: the rounds of the Mirror Speaker answered ('0' to '3'); a third of the ninth each
+        symMisses: 'order_mirror_stage_sym_misses',   // roses touched out of symmetry
+        dial: 'order_mirror_stage_dial',        // Act III: where the needle of the Meridian Dial lies (degrees), so a reload finds it there
+        dialMisses: 'order_mirror_stage_dial_misses'  // times the needle was left to rest off the true bearing
       };
+      const TRUE_BEARING = 354;   // printed on 26A: «True Bearing: 354° North through the Alpine Pass»
+      const DIAL_FROM = 41;       // the page draws the needle of its Meridian Dial pointing north-east: the loose needle starts there
       const HOWTO_KEY = 'order_mirror_stage_howto', CINE_INTRO = 'order_mirror_stage_cine_intro';
       const GESTURE_KEY = 'order_mirror_stage_gesture_seen';   // she has carried a piece to the glass by hand: the ghost hand rests
       // the name the glass speaks, kept reflected (read from its end to its start, it is the name of the house)
@@ -58,6 +69,17 @@
         { n: 'VIII', room: 'The Kaleidoscope Lantern', station: 27, drawing: 'a lamp-post with two globes, in falling snow', short: 'A lamp-post' },
         { n: 'IX', room: 'The Stage of the Mirror Speaker', station: 28, drawing: 'a great door under the middle arch, open, with light inside', short: 'An open door' }
       ];
+      // Act I, from memory: the glowing gap shows its room as the Quest Map painted it (the room's own name only with the last hint)
+      const ROOM_PIC = [
+        ['masks_gate', 'a dancer behind a red curtain, masks on the walls'],
+        ['camera_obscura', 'a beam of light on a painted town'],
+        ['whispering_gallery', 'a dancer at a curved balcony of arches'],
+        ['automaton_orchestra', 'three wooden players on a small stage'],
+        ['fly_tower', 'ropes and beams of light over a stage'],
+        ['shadow_theatre', 'a dancer’s shadow on a lit screen'],
+        ['hall_of_mirrors', 'a corridor of tall gilt mirrors'],
+        ['kaleidoscope_lantern', 'a coloured lantern over a gallery']
+      ].map(([f, alt]) => ({ src: './assets/thumbnails/' + f + '_preview.webp', alt }));
       const TRAY = [5, 2, 7, 0, 3, 6, 1, 4];   // where the eight lie on the velvet: never in the order they go back
       // The liturgy printed on the page, one line for each piece laid
       const LITURGY = [
@@ -103,37 +125,64 @@
         liturgy: $('mstage-liturgy-lines'), hint: $('mstage-hint'), victory: $('mstage-victory'), victoryText: $('mstage-victory-text'),
         name: $('mstage-name'), done: $('btn-mstage-reward'), help: $('btn-mstage-howto'),
         stage: $('mstage3d-stage'), canvas: $('mstage3d-canvas'), subtitle: $('mstage3d-subtitle'), fade: $('mstage3d-fade'),
-        status: $('mstage3d-status'), howto: $('mstage3d-howto'), intercept: $('mstage-intercept'), interceptText: $('mstage-intercept-text')
+        status: $('mstage3d-status'), howto: $('mstage3d-howto'), intercept: $('mstage-intercept'), interceptText: $('mstage-intercept-text'),
+        roses: $('mstage-roses'), fill: $('mstage-ninth-fill'), again: $('btn-mstage-sym-again'), againScene: $('btn-mstage-sym-again-scene'), symFeedback: $('mstage-sym-feedback'),
+        dialStep: $('mstage-dial-step'), dialFeedback: $('mstage-dial-feedback'), dial: $('mstage-dial'), dialFace: $('mstage-dial-face'),
+        dialLeft: $('btn-mstage-dial-left'), dialRight: $('btn-mstage-dial-right'), dialSay: $('mstage-dial-say')
       };
 
       const isDone = () => get(KEYS.done) === 'true';
       const setCount = () => (isDone() ? 9 : Math.max(0, Math.min(9, parseInt(get(KEYS.set) || '0', 10) || 0)));
       const counted = () => { if (isDone()) return [0, 1, 2, 3, 4]; try { const a = JSON.parse(get(KEYS.arches) || '[]'); return Array.isArray(a) ? a.filter((v) => v >= 0 && v < 5) : []; } catch (e) { return []; } };
-      const part = () => (isDone() ? 4 : setCount() >= 9 ? 3 : setCount() === 8 ? 2 : 1);
       const num = (k) => parseInt(get(k) || '0', 10) || 0;
+      // the rounds of symmetry answered (Act II); all three once the ninth is in (old saves too)
+      const symCount = () => (isDone() || setCount() >= 9 ? 3 : Math.max(0, Math.min(3, num(KEYS.sym))));
+      const named = () => isDone() || (setCount() >= 9 && counted().length >= 5);   // the glass has spoken the name
+      // 1 the eight pieces · 2 the symmetry and the ninth · 3 the arches · 4 the Meridian Dial · 5 won
+      const part = () => (isDone() ? 5 : setCount() >= 9 ? (counted().length >= 5 ? 4 : 3) : setCount() === 8 ? 2 : 1);
 
       // ---- Hints (hub/js/hint-ladder.js): one ladder for the frame, one for the arches ----
       const frameHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's28-frame', station: 'Station 28', title: 'the pieces of the mirror', group: 'stage',
         anchor: el.trayFeedback, solved: () => setCount() >= 8, active: () => setCount() < 8,
         texts: [
-          'In the glass, a woman in grey bends close: “Each piece remembers the room that kept it. The glowing gap names a room. Think of that room, and of what lay in its niche.”',
+          'In the glass, a woman in grey bends close: “Each piece remembers the room that kept it. The glowing gap shows that room. Think of it, and of what lay in its niche.”',
           'Open your satchel, Silvia: the card of every fragment names the room it came from, and tells what is drawn in it. The gap of a room wants the piece that room gave you.',
-          'Let us do it together. From now on, the piece that belongs in the glowing gap is warm: it glows faintly on the velvet, and in the panel.'
+          'Let us do it together. From now on, the name of the room is written under its picture, in the glass and in the panel.'
+        ],
+        onLevel: () => render()
+      }) : null;
+      const symHints = window.EclipseHints ? window.EclipseHints.define({
+        id: 's28-symmetry', station: 'Station 28', title: 'the hands of the Mirror Speaker', group: 'stage',
+        anchor: el.symFeedback, solved: () => symCount() >= 3, active: () => setCount() === 8 && symCount() < 3,
+        texts: [
+          'She is a reflection, Silvia. When she lifts her left hand, the hand in the glass is your right. Answer her as her mirror would.',
+          'Each rose she lights has a twin at the same height, on the other side of the frame. Touch the twins in her order. You can watch her again, slowly.',
+          'Begin across from the first rose she touches, at the same height, and then follow her hand round, always on your side.'
+        ],
+        onLevel: () => render()
+      }) : null;
+      const dialHints = window.EclipseHints ? window.EclipseHints.define({
+        id: 's28-dial', station: 'Station 28', title: 'the needle of the Meridian Dial', group: 'stage',
+        anchor: el.dialFeedback, solved: isDone, active: () => part() === 4,
+        texts: [
+          'Your page, “The Stage of the Mirror Speaker”, gives a bearing under its drawn dial. The needle must point along it.',
+          'That bearing is a little short of a whole turn: just west of north, on the left of N. Each small mark on the brass is two degrees.',
+          'Bring the needle to N, then three small marks to the left of it. Let go, and let it rest.'
         ],
         onLevel: () => render()
       }) : null;
       const archHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's28-arches', station: 'Station 28', title: 'the arches of the loggia', group: 'stage',
-        anchor: el.archFeedback, solved: isDone, active: () => setCount() >= 9 && !isDone(),
+        anchor: el.archFeedback, solved: named, active: () => part() === 3,
         texts: [
           'Your page, “The Stage of the Mirror Speaker”, says it plainly: count the five arches of the loggia. A loggia is a gallery open to the air, high on the front of a house.',
           'The loggia is the upper row of arches, above the doors and under the balcony. Touch each of its five arches in the glass, once.',
           'Start with the arch in the middle of the upper row, right above the open door, then go out to both sides.'
         ]
       }) : null;
-      const hints = { fail: (h) => { if (h) h.fail(); }, refresh: () => { if (frameHints) frameHints.refresh(); if (archHints) archHints.refresh(); } };
-      const warmHint = () => !!frameHints && frameHints.level() >= 3;
+      const hints = { fail: (h) => { if (h) h.fail(); }, refresh: () => { [frameHints, symHints, archHints, dialHints].forEach((h) => { if (h) h.refresh(); }); } };
+      const nameHint = () => !!frameHints && frameHints.level() >= 3;   // the room's name under its picture (no piece is warmed any more)
       // the Order's seal, shown (not spent): the piece of the gap that was glowing then stays warm until it is laid
       const sealShown = () => get(KEYS.seal) === 'used';
       const sealWarm = () => sealShown() && !isDone() && setCount() < 8 && String(setCount()) === get(KEYS.sealGap);
@@ -365,6 +414,16 @@
 
       // ---- the panel ----
       function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
+      // a live line on the Field Wire while she plays (as in S27): once per key
+      const saidLive = {};
+      function talk(entry, key) {
+        if (!entry || modal.style.display === 'none' || (key && saidLive[key])) return;
+        if (key) saidLive[key] = true;
+        try {
+          if (key && window.EclipseRadio && window.EclipseRadio.beat) window.EclipseRadio.beat(key, entry, { force: true });
+          else if (window.GameRadio && window.GameRadio.say) window.GameRadio.say(entry);
+        } catch (e) {}
+      }
       function feedbackTo(node, text, kind, quiet) {
         if (!node) return;
         if (quiet) node.dataset.calmQuiet = '1';   // the scene acts it out: the panel keeps the line, the scene does not show it twice
@@ -374,6 +433,8 @@
       }
       const trayFeedback = (t, k) => feedbackTo(el.trayFeedback, t, k);
       const archFeedback = (t, k) => feedbackTo(el.archFeedback, t, k);
+      const symFeedback = (t, k, q) => feedbackTo(el.symFeedback, t, k, q);
+      const dialFeedback = (t, k, q) => feedbackTo(el.dialFeedback, t, k, q);
       // The pieces in the panel: the same glimpse of the photograph each shard holds in the scene (the drawings until it has loaded)
       let photoImg = null, photoAsked = false;
       function photoThumb(i) {
@@ -447,6 +508,154 @@
           el.facade.appendChild(line);
         });
       }
+      // Act II in the panel: the eight roses of the frame (four a side, at the same heights), and the ninth piece filling in thirds
+      const SIDE = ['highest', 'upper', 'lower', 'lowest'];
+      const roseName = (i) => 'Rose on the ' + (i < 4 ? 'left' : 'right') + ' of the frame, ' + SIDE[i % 4];
+      const roseButtons = [];
+      if (el.roses) {
+        ['left', 'right'].forEach((side, si) => {
+          const col = document.createElement('div');
+          col.className = 'mstage-rose-col is-' + side;
+          for (let k = 0; k < 4; k++) {
+            const i = si * 4 + k, b = document.createElement('button');
+            b.type = 'button'; b.className = 'mstage-rose';
+            b.setAttribute('aria-label', roseName(i));
+            b.innerHTML = '<span aria-hidden="true">✿</span>';
+            b.addEventListener('click', () => touchRose(i));
+            b.addEventListener('mouseenter', () => setHover({ kind: 'rose', i }));
+            b.addEventListener('mouseleave', () => setHover(null));
+            col.appendChild(b);
+            roseButtons[i] = b;
+          }
+          el.roses.appendChild(col);
+        });
+        const glass = document.createElement('div');
+        glass.className = 'mstage-rose-glass'; glass.setAttribute('aria-hidden', 'true');
+        el.roses.insertBefore(glass, el.roses.lastChild);
+      }
+      if (el.fill) {
+        const pts = D.shards[8].points, xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+        const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+        const poly = pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '), pad = 6;
+        el.fill.innerHTML = '<svg viewBox="' + (x0 - pad) + ' ' + (y0 - pad) + ' ' + (x1 - x0 + pad * 2) + ' ' + (y1 - y0 + pad * 2) + '" aria-hidden="true">'
+          + '<defs><clipPath id="mstage-fill-clip"><rect id="mstage-fill-rect" x="' + (x0 - pad) + '" y="' + y1 + '" width="' + (x1 - x0 + pad * 2) + '" height="0"/></clipPath></defs>'
+          + '<polygon points="' + poly + '" fill="rgba(40,20,48,0.85)"/>'
+          + '<polygon points="' + poly + '" fill="#f3e2b6" clip-path="url(#mstage-fill-clip)"/>'
+          + '<polygon points="' + poly + '" fill="none" stroke="#e9d3ff" stroke-width="2.4" stroke-dasharray="5 4"/></svg>';
+        el.fill.dataset.y0 = y0; el.fill.dataset.y1 = y1;
+      }
+      function paintFill() {
+        if (!el.fill) return;
+        const r = el.fill.querySelector('#mstage-fill-rect'), y0 = +el.fill.dataset.y0, y1 = +el.fill.dataset.y1, k = symCount() / 3;
+        if (r) { r.setAttribute('y', (y1 - (y1 - y0) * k).toFixed(1)); r.setAttribute('height', ((y1 - y0) * k + 1).toFixed(1)); }
+        el.fill.setAttribute('aria-label', k >= 1 ? 'The ninth piece is whole' : k > 0 ? 'The ninth piece: ' + ['', 'one third', 'two thirds'][symCount()] + ' made' : 'The ninth piece: an outline of light');
+      }
+      function paintRoses() {
+        const now = performance.now(), turn = sym.phase === 'turn';
+        roseButtons.forEach((b, i) => {
+          if (!b) return;
+          const f = sym.flash[i], fl = !!f && now - f.t < 900;
+          b.classList.toggle('is-her', sym.her === i);
+          b.classList.toggle('is-you', fl && f.ok);
+          b.classList.toggle('is-wrong', fl && !f.ok);
+          b.disabled = !turn;
+        });
+        if (el.roses) el.roses.dataset.phase = sym.phase;
+      }
+      // The Meridian Dial on the stage: an engraved brass face (ticks every 2°, longer every 10°, N E S W and the thirties), one needle
+      if (el.dialFace) {
+        let s = '<svg viewBox="-112 -112 224 224" aria-hidden="true"><defs>'
+          + '<radialGradient id="mstage-dial-brass" cx="0.4" cy="0.35" r="0.75"><stop offset="0" stop-color="#f7e2a4"/><stop offset="0.55" stop-color="#c99a45"/><stop offset="1" stop-color="#7a5420"/></radialGradient>'
+          + '<radialGradient id="mstage-dial-face" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#f6ead0"/><stop offset="1" stop-color="#d9c08c"/></radialGradient></defs>'
+          + '<circle r="108" fill="url(#mstage-dial-brass)" stroke="#4a3010" stroke-width="2"/>'
+          + '<circle r="97" fill="url(#mstage-dial-face)" stroke="#6b4a1c" stroke-width="1.5"/>'
+          + '<circle r="62" fill="none" stroke="#8a6a35" stroke-width="0.8" stroke-dasharray="1.5 3"/>';
+        for (let a = 0; a < 360; a += 2) {
+          const long = a % 10 === 0, r0 = long ? 83 : 89, t = a * Math.PI / 180;
+          s += '<line x1="' + (Math.sin(t) * r0).toFixed(2) + '" y1="' + (-Math.cos(t) * r0).toFixed(2) + '" x2="' + (Math.sin(t) * 96).toFixed(2) + '" y2="' + (-Math.cos(t) * 96).toFixed(2) + '" stroke="#3a2610" stroke-width="' + (long ? 1.6 : 0.9) + '"/>';
+        }
+        [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([l, a]) => { const t = a * Math.PI / 180; s += '<text x="' + (Math.sin(t) * 70).toFixed(1) + '" y="' + (-Math.cos(t) * 70 + 7).toFixed(1) + '" text-anchor="middle" font-family="Cinzel, serif" font-size="20" font-weight="700" fill="#3a2610">' + l + '</text>'; });
+        [30, 60, 120, 150, 210, 240, 300, 330].forEach((a) => { const t = a * Math.PI / 180; s += '<text x="' + (Math.sin(t) * 72).toFixed(1) + '" y="' + (-Math.cos(t) * 72 + 4).toFixed(1) + '" text-anchor="middle" font-family="Cinzel, serif" font-size="11" fill="#5a3c18">' + a + '</text>'; });
+        s += '<path d="M 0 -30 L 5 -6 L 0 0 L -5 -6 Z" fill="#c3922f" opacity="0.5"/>'
+          + '<g class="mstage-dial-needle" id="mstage-dial-needle"><path d="M 0 -88 L 6 -10 L 3 22 L -3 22 L -6 -10 Z" fill="#2a1a0c" stroke="#f3d98c" stroke-width="1"/><path d="M 0 -88 L 6 -10 L 0 -14 Z" fill="#8a1c1c"/></g>'
+          + '<circle r="8" fill="url(#mstage-dial-brass)" stroke="#3a2610" stroke-width="1.2"/></svg>';
+        el.dialFace.innerHTML = s;
+      }
+      let needleShown = null;   // the needle's drawn angle, unwound (so it never spins the long way round past N)
+      function paintDial() {
+        if (!el.dial) return;
+        const show = (part() === 4 && dialReady()) || (isDone() && dial.state === 'home' && !!dial.lockT && performance.now() - dial.lockT < 3500 && !view.film);
+        const hide = !show || !!(el.howto && !el.howto.hidden) || !!(cine && cine.active);
+        if (el.dial.hidden !== hide) el.dial.hidden = hide;
+        if (hide) return;
+        const nd = el.dialFace && el.dialFace.querySelector('#mstage-dial-needle');
+        if (needleShown === null) needleShown = dial.ang;
+        let d = norm(dial.ang) - norm(needleShown); if (d > 180) d -= 360; if (d < -180) d += 360;
+        needleShown += d;
+        if (nd) nd.setAttribute('transform', 'rotate(' + needleShown.toFixed(2) + ')');
+        el.dial.dataset.state = dial.state || (dial.drag ? 'drag' : '');
+        if (el.dialFace) el.dialFace.setAttribute('aria-valuenow', String(Math.round(norm(dial.ang)) % 360));
+        if (el.dialSay) el.dialSay.textContent = dial.state === 'listen' ? 'Listening…' : dial.state === 'home' ? 'It holds' : dial.state === 'sag' ? 'It sinks, loose' : 'Drag the needle';
+        const live = dialLive();
+        [el.dialLeft, el.dialRight].forEach((b) => { if (b) b.disabled = !live; });
+      }
+      // the pointer's bearing round the centre of the dial (0 at the top, clockwise)
+      const bearingOf = (e) => { const r = el.dialFace.getBoundingClientRect(); return Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180 / Math.PI; };
+      if (el.dialFace) {
+        el.dialFace.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          if (!dialLive()) return;
+          e.preventDefault();
+          clearTimeout(dial.idleTimer); clearTimeout(dial.listenTimer); dial.state = '';
+          dial.drag = { id: e.pointerId, last: bearingOf(e) };
+          try { el.dialFace.setPointerCapture(e.pointerId); } catch (err) {}
+          cue('click');
+          paintDial();
+        });
+        el.dialFace.addEventListener('pointermove', (e) => {
+          if (!dial.drag || e.pointerId !== dial.drag.id) return;
+          e.stopPropagation();
+          const a = bearingOf(e); let d = a - dial.drag.last; if (d > 180) d -= 360; if (d < -180) d += 360;
+          dial.drag.last = a;
+          const before = Math.floor(dial.ang / 2);
+          dial.ang = norm(dial.ang + d);
+          if (Math.floor(dial.ang / 2) !== before) cue('tick', { v: 0.02 });
+          paintDial();
+        });
+        const up = (e) => {
+          if (!dial.drag || (e && e.pointerId !== dial.drag.id)) return;
+          dial.drag = null;
+          set(KEYS.dial, dial.ang.toFixed(1));
+          paintDial(); dialRest();
+        };
+        el.dialFace.addEventListener('pointerup', up);
+        el.dialFace.addEventListener('pointercancel', up);
+        el.dialFace.addEventListener('lostpointercapture', up);
+        el.dialFace.addEventListener('keydown', (e) => {
+          const k = e.key, big = e.shiftKey ? 10 : 1;
+          const by = k === 'ArrowRight' || k === 'ArrowUp' ? big : k === 'ArrowLeft' || k === 'ArrowDown' ? -big : k === 'PageUp' ? 10 : k === 'PageDown' ? -10 : 0;
+          if (!by) return;
+          e.preventDefault(); e.stopPropagation();
+          dialTurn(by);
+        });
+      }
+      // ⟲ ⟳: one degree a touch; held, the needle runs on
+      [[el.dialLeft, -1], [el.dialRight, 1]].forEach(([b, by]) => {
+        if (!b) return;
+        let hold = 0, run = 0;
+        const stop = () => { clearTimeout(hold); clearInterval(run); hold = 0; run = 0; if (dial.repeat) { dial.repeat = 0; set(KEYS.dial, dial.ang.toFixed(1)); dialRest(); } };
+        b.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          if (!dialLive()) return;
+          dial.repeat = 1; dialTurn(by);
+          hold = setTimeout(() => { run = setInterval(() => dialTurn(by), 70); }, 380);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, stop));
+        b.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0) dialTurn(by); });   // Enter or Space (the pointer has turned it already)
+        b.addEventListener('keydown', (e) => e.stopPropagation());
+      });
+      [el.again, el.againScene].forEach((b) => { if (b) b.addEventListener('click', (e) => { e.stopPropagation(); symAgain(); }); });
+      if (el.againScene) el.againScene.addEventListener('pointerdown', (e) => e.stopPropagation());
       if (el.liturgy) LITURGY.forEach(() => { const li = document.createElement('li'); el.liturgy.appendChild(li); });
       let litShown = -1;
       function paintLiturgy() {
@@ -470,18 +679,27 @@
         if (!el.status) return;
         const n = setCount();
         el.status.textContent = isDone() ? '✦ The mirror is whole · 9 / 9'
+          : part() === 4 ? 'The glass has spoken · the Meridian Dial'
           : n >= 9 ? 'The mirror is whole · ' + counted().length + ' of 5 arches counted'
-          : n === 8 ? 'Eight in the frame · the ninth is on the velvet'
-          : 'Gap ' + PIECES[n].n + ' of IX · ' + PIECES[n].room;
+          : n === 8 ? (symCount() >= 3 ? 'Eight in the frame · the ninth is whole on the velvet' : 'Her hands, and yours · round ' + (symCount() + 1) + ' of 3')
+          : 'Gap ' + PIECES[n].n + ' of IX · the room in the gap';
+      }
+      // the glowing gap's room, as a picture (and, with the last hint of the frame, its name under it)
+      function nextHtml(n) {
+        const r = ROOM_PIC[n];
+        return '<span class="mstage-next-pic"><img src="' + r.src + '" alt="' + r.alt + '" width="96" height="60"></span>'
+          + '<span class="mstage-next-text">The glowing gap: <strong>Gap ' + PIECES[n].n + '</strong>. It shows a room: ' + r.alt + '. Lay the piece that room gave you.'
+          + (nameHint() ? ' <em class="mstage-next-name">' + PIECES[n].room + '</em>' : '') + '</span>';
       }
 
       function render() {
-        const n = setCount(), done = isDone(), p = part(), warm = (warmHint() && n < 8) || sealWarm();
+        const n = setCount(), done = isDone(), p = part(), warm = sealWarm();
         hints.refresh();
         if (el.trayStep) el.trayStep.classList.remove('is-locked');
         if (el.ninthStep) el.ninthStep.classList.toggle('is-locked', n < 8);
         if (el.archStep) el.archStep.classList.toggle('is-locked', n < 9);
-        if (el.next) el.next.innerHTML = n < 8 ? 'The glowing gap: <strong>Gap ' + PIECES[n].n + '</strong>, for the piece that <strong>' + PIECES[n].room + '</strong> (Station ' + PIECES[n].station + ') gave you.' : '';
+        if (el.dialStep) el.dialStep.classList.toggle('is-locked', p < 4);
+        if (el.next) { const h = n < 8 ? nextHtml(n) : ''; if (el.next.dataset.html !== h) { el.next.innerHTML = h; el.next.dataset.html = h; } }
         pieceButtons.forEach((b, pi) => {
           if (!b) return;
           const isSet = pi < n;
@@ -490,15 +708,26 @@
           b.classList.toggle('is-warm', warm && pi === n);
           b.setAttribute('aria-label', (isSet ? 'In the frame: the piece with ' : 'The piece with ') + PIECES[pi].drawing);
         });
-        if (el.ninthLead) el.ninthLead.textContent = n === 8 ? (ninthGiven() ? 'Eight pieces are in the frame. In the mirror at the side of the stage, a woman in grey who is not on the stage has laid a ninth piece on the velvet. Lay it in the last gap, Gap IX.' : 'Eight pieces are in the frame. Watch the mirror at the side of the stage.') : '';
-        if (el.ninth) { el.ninth.disabled = n !== 8 || !ninthGiven() || busy(); el.ninth.style.display = n === 8 ? '' : 'none'; }
+        const sc = symCount(), whole = sc >= 3;
+        if (el.ninthLead) el.ninthLead.textContent = n === 8 ? (!ninthGiven() ? 'Eight pieces are in the frame. Watch the mirror at the side of the stage.'
+          : whole ? 'Three times you answered her as her mirror, and the ninth piece is whole on the velvet. Lay it in the last gap, Gap IX.'
+          : 'In the side mirror, a woman in grey lights the roses of the frame, one by one. Answer her as her mirror: the same height, the other side, in her order. Round ' + (sc + 1) + ' of 3.') : '';
+        if (el.ninth) { el.ninth.disabled = n !== 8 || !whole || !ninthGiven() || busy(); el.ninth.style.display = n === 8 && whole ? '' : 'none'; }
+        if (el.roses) el.roses.style.display = n === 8 && !whole ? '' : 'none';
+        const canAgain = n === 8 && !whole && sym.phase === 'turn';
+        if (el.again) { el.again.style.display = n === 8 && !whole ? '' : 'none'; el.again.disabled = !canAgain; }
+        if (el.againScene) el.againScene.hidden = !canAgain || !!(el.howto && !el.howto.hidden);
+        paintRoses(); paintFill();
         const c = counted();
         archButtons.forEach((b, i) => { if (!b) return; b.disabled = p !== 3; b.classList.toggle('is-counted', i < 5 && c.indexOf(i) >= 0); });
         paintCount();
         paintLiturgy();
+        paintDial();
         if (el.hint) {
           const hint = done ? '' : p === 1 && frameHints && frameHints.level() >= 2 ? '✦ Aurelia: every card in your satchel names the room its piece came from.'
-            : p === 3 && archHints && archHints.level() >= 2 ? '✦ Aurelia: the loggia is the row of arches high on the front, above the doors.' : '';
+            : p === 2 && symHints && symHints.level() >= 2 ? '✦ Aurelia: her left is your right. Same height, the other side.'
+            : p === 3 && archHints && archHints.level() >= 2 ? '✦ Aurelia: the loggia is the row of arches high on the front, above the doors.'
+            : p === 4 && dialHints && dialHints.level() >= 2 ? '✦ Aurelia: the bearing is a little short of a whole turn, just left of N.' : '';
           el.hint.style.display = hint ? '' : 'none';
           el.hint.textContent = hint;
         }
@@ -512,6 +741,10 @@
       const view = { snapNext: true, phase: '', speakT: 0, healT: 0, nameT: 0, endTimers: [], hover: null, film: '', shot: -1, ghost: 0, line: 0, archFlash: [], wrongT: 0,
         hands: false, panelKept: false, shift: [0, 0], kick: 0, openT: 0, idleT: 0, handT0: 0, handOn: false, gestureSeen: false, bloomT: 0, nameRung: false, faceGlass: 0, sealT: 0, sealAsked: false };
       let W = null, raf = 0, lastT = 0, cine = null, howtoPage = 0;
+      // Act II: her path of light on the roses, then Silvia's answer (phase 'idle' · 'call' cut to the side mirror · 'show' · 'turn' · 'won')
+      const sym = { phase: 'idle', her: -1, hand: -1, herT: 0, answered: 0, slow: false, timers: [], flash: [], step: 900 };
+      // Act III: the loose needle of the Meridian Dial (degrees, 0 = N, clockwise), and whether it is resting / listening / home
+      const dial = { ang: DIAL_FROM, drag: null, idleTimer: 0, listenTimer: 0, state: '', lockT: 0, sagT: 0, repeat: 0 };
       const busy = () => !!(W && W.pieces && W.pieces.some((q) => q.anim));
       // the ninth piece is on the velvet once the reflection has laid it (at once when she comes back to it later)
       const ninthGiven = () => setCount() >= 8 && (!view.speakT || reduced() || performance.now() - view.speakT > 3600);
@@ -519,7 +752,7 @@
         const n = setCount();
         if (isDone() || n >= 9 || busy() || (cine && cine.active)) return false;
         if (n === 8 && pi !== 8) return false;
-        if (pi === 8 && (n !== 8 || !ninthGiven())) return false;
+        if (pi === 8 && (n !== 8 || !ninthGiven() || symCount() < 3)) return false;
         if (n < 8 && pi === 8) return false;
         const right = pi === n;
         const q = W && W.pieces[pi];
@@ -544,15 +777,20 @@
               say('Four in the frame, Silvia. Each one goes in with a sound like a held breath let out. Aurelia reads the words that come up in the glass, and does not look away from it.');
               try { window.EclipseRadio && window.EclipseRadio.beat('s28-four', { who: 'Aurelia', text: 'Four shards fused in gold. Something behind the silver glass just moved.' }); } catch (e) {}
             }
+            if (n + 1 === 2) talk({ who: 'Aurelia', text: 'You remembered the room by its picture alone. I could not have.' }, 's28-act1-two');
+            if (n + 1 === 6) talk({ who: 'Hermes', text: 'Six. You walked those rooms one by one, and the glass knows it.' }, 's28-act1-six');
           }
           subtitle('“' + LITURGY[n] + '”', 5.5, 'act');
         } else {
           set(KEYS.misses, String(num(KEYS.misses) + 1));
           if (!quiet && !snd('glass_bump', { volume: 0.5 }) && !cue('wrong') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
-          trayFeedback('The glass will not take it: that picture is not what ' + PIECES[n].room + ' gave you. The piece slides back onto the velvet.', 'error');
+          trayFeedback('The glass will not take it: that is not the piece of the room in the gap. It slides back onto the velvet.', 'error');
           view.wrongT = performance.now();
           if (frameHints) frameHints.fail();
           react('worry');
+          const m = num(KEYS.misses);
+          if (m === 1) talk({ who: 'Hermes', text: 'Not that one. Look at the room in the gap, and think what lay in its niche.' }, 's28-act1-miss1');
+          if (m === 3) talk({ who: 'Aurelia', text: 'Slowly, child. Each room gave you one picture. Remember the room first.' }, 's28-act1-miss3');
           setTimeout(() => { if (setCount() === n) maybeAskSeal(); }, reduced() ? 900 : 1700);   // not once she has laid the right piece meanwhile
         }
         render();
@@ -618,14 +856,111 @@
       function beginNinth() {
         view.speakT = performance.now();
         trayFeedback('Eight pieces in the frame. One gap is left, at the top.', 'ok');
-        say('Eight, Silvia. And now look at the mirror at the side of the stage: there is a woman in grey in it, and there is nobody on the stage but us. She bent down, and when she stood up there was a ninth piece on the velvet. Lay it, please. My hands are not steady enough.');
+        say('Eight, Silvia. And look at the mirror at the side of the stage: a woman in grey, and nobody on the stage but us. She laid the outline of a ninth piece on the velvet, empty, made of light. The page says only hands that honour symmetry can heal the glass. Watch her hands.');
+        talk({ who: 'Aurelia', text: 'Only hands that honour symmetry, the page says. Watch her hands, little bird, and be her mirror.' }, 's28-act2-start');
         setTimeout(() => {
           if (modal.style.display === 'none') return;
           cue('shimmer', { deg: 28 });
-          subtitle('In the side mirror, the woman in grey lays a piece of glass on the velvet that is not there, and it is there.', 5, 'act');
+          subtitle('In the side mirror, the woman in grey lays on the velvet the outline of a piece of glass, empty, made of light.', 5, 'act');
           render();
         }, reduced() ? 0 : 2600);
         setTimeout(() => { if (modal.style.display !== 'none') render(); }, reduced() ? 50 : 3700);
+        sym.phase = 'idle'; symClear();
+        symLater(() => symShow(false, false), reduced() ? 1600 : 5800);
+      }
+
+      // ---- Act II: «only hands that honour symmetry» (web only) ----
+      // Roses 0..3 on the left of the frame, top to bottom; 4..7 on the right, at the same heights. Her mirror of rose i is (i + 4) % 8.
+      const SYM = [[1, 7, 0], [4, 6, 3, 1, 5], [2, 0, 5, 7, 3, 4, 1]];
+      const mirrorOf = (i) => (i + 4) % 8;
+      const symLive = () => modal.style.display !== 'none' && setCount() === 8 && symCount() < 3 && !(cine && cine.active) && !(el.howto && !el.howto.hidden);
+      function symClear() { sym.timers.forEach(clearTimeout); sym.timers = []; }
+      const symLater = (fn, ms) => { sym.timers.push(setTimeout(fn, ms)); };
+      const roseNote = (i) => ({ f: [880, 740, 622, 523][i % 4], v: 0.08, len: 1.6 });   // twin roses ring the same note, higher roses higher: the ear hears the mirror too
+      // she shows the round: (withCall) a cut to the side mirror first; slow: each rose held 1.6 times longer
+      function symShow(slow, withCall) {
+        symClear();
+        if (!symLive()) { sym.phase = 'idle'; render(); return; }
+        const r = symCount(), seq = SYM[r], rm = reduced();
+        sym.slow = !!slow; sym.answered = 0; sym.her = -1; sym.hand = -1;
+        sym.step = Math.round((rm ? 1350 : [950, 850, 800][r]) * (slow ? 1.6 : 1));
+        const lead = withCall ? (rm ? 1200 : 2600) : 650;
+        sym.phase = withCall ? 'call' : 'show';
+        if (withCall) view.symCallT = performance.now();
+        if (withCall && r > 0) subtitle('In the side mirror she lifts her hand to the glass again.', 2.4, 'act');
+        symLater(() => { sym.phase = 'show'; render(); }, withCall ? lead - 200 : 0);
+        // her hand glides to the rose a breath before it lights (with reduced motion it is only there when it lights)
+        const glide = rm ? 0 : Math.min(420, sym.step * 0.45);
+        seq.forEach((ri, k) => symLater(() => { sym.hand = ri; }, Math.max(0, lead + k * sym.step - glide)));
+        seq.forEach((ri, k) => symLater(() => {
+          sym.her = ri; sym.herT = performance.now(); sym.hand = ri;
+          cue('bell', roseNote(ri));
+          paintRoses();
+        }, lead + k * sym.step));
+        symLater(() => {
+          sym.her = -1; sym.hand = -1; sym.phase = 'turn';
+          symFeedback(slow ? 'Again, more slowly. Your turn: her mirror, rose by rose.' : 'Your turn: touch her mirror, rose by rose, in her order.', '', true);
+          render();
+        }, lead + seq.length * sym.step + 150);
+        render();
+      }
+      function symResume() {
+        if (sym.timers.length || sym.phase === 'turn' || !symLive()) return;
+        symLater(() => symShow(false, true), reduced() ? 400 : 1200);
+      }
+      function symAgain() {
+        if (sym.phase !== 'turn' || !symLive()) return;
+        symShow(true, false);
+      }
+      function touchRose(i) {
+        if (sym.phase !== 'turn' || !symLive() || i < 0 || i > 7) return false;
+        const r = symCount(), seq = SYM[r], want = mirrorOf(seq[sym.answered]), now = performance.now();
+        if (!get(KEYS.start)) set(KEYS.start, String(Date.now()));
+        if (i === want) {
+          sym.answered++;
+          sym.flash[i] = { t: now, ok: true };
+          setTimeout(paintRoses, 950);
+          cue('bell', roseNote(i));
+          roseSparks(i, 0xffd877);
+          if (sym.answered >= seq.length) symWon(r);
+          else paintRoses();
+          return true;
+        }
+        sym.flash[i] = { t: now, ok: false };
+        setTimeout(paintRoses, 950);
+        sym.phase = 'idle'; sym.her = -1;
+        set(KEYS.symMisses, String(num(KEYS.symMisses) + 1));
+        view.wrongT = now;
+        if (!snd('glass_bump', { volume: 0.45 }) && !cue('wrong') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        symFeedback('The glass clouds over: that rose is not her mirror. She shows you again, more slowly.', 'error');
+        if (symHints) symHints.fail();
+        react('worry');
+        const m = num(KEYS.symMisses);
+        if (m === 1) talk({ who: 'Hermes', text: 'She is a reflection, Silvia. Her left hand is your right. Watch again.' }, 's28-act2-miss1');
+        if (m === 3) talk({ who: 'Aurelia', text: 'The same height, the other side. Breathe, and follow her hand round.' }, 's28-act2-miss3');
+        render();
+        symLater(() => symShow(true, false), reduced() ? 1000 : 1400);
+        return false;
+      }
+      function symWon(r) {
+        const won = r + 1;
+        set(KEYS.sym, String(won));
+        sym.phase = won >= 3 ? 'won' : 'idle'; sym.her = -1;
+        view.symFillT = performance.now();
+        if (!cue('reveal') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
+        if (W && W.sparks && !reduced()) { const c = ninthCenter(); if (c) W.sparks.emit(c, W.lowPower ? 14 : 30, { color: 0xe9d3ff, size: [0.01, 0.03], speed: [0.2, 0.7], gravity: 0.1, life: [0.7, 1.4], alpha: 0.9 }); }
+        react('wonder');
+        if (won < 3) {
+          symFeedback(['One third of the ninth piece fills with light on the velvet.', 'Two thirds of the ninth piece are glass now.'][r] + ' She lifts her hand again.', 'ok');
+          talk(won === 1 ? { who: 'Aurelia', text: 'There. A third of it, from nothing. She smiled, I am sure of it.' } : { who: 'Hermes', text: 'Two thirds. Her hands go faster now. So do yours.' }, 's28-act2-round' + won);
+          symLater(() => symShow(false, true), reduced() ? 1600 : 3000);
+        } else {
+          symFeedback('The ninth piece is whole on the velvet. Lay it in the last gap, Gap IX.', 'ok');
+          subtitle('The outline on the velvet is glass now: a ninth piece, whole, with a great door in it, open, with light inside.', 5, 'act');
+          say('Three times you were her mirror, Silvia, and the ninth piece is whole on the velvet. Lay it in the last gap. My hands are not steady enough.');
+          talk({ who: 'Aurelia', text: 'Whole. She made it with your hands. Lay it, Silvia.' }, 's28-act2-won');
+        }
+        render();
       }
       function beginHeal() {
         view.healT = performance.now(); view.bloomT = 0; view.healNotes = 0;
@@ -683,31 +1018,114 @@
         view.archFlash[i] = performance.now();
         cue('bell', { deg: 12 + c.length * 2 });
         if (c.length < 5) { archFeedback(['One.', 'Two.', 'Three.', 'Four.'][c.length - 1] + ' The arch lights up in the glass.', 'ok'); render(); return; }
+        speakName();
+      }
+      // the fifth arch: the glass speaks the name of the house; then the brass sun of the crest comes loose (the Meridian Dial)
+      const NAME_READ = 7.2;   // seconds the name is read (it turns the right way round at 4 s) before the dial is given
+      function speakName() {
+        view.nameT = performance.now(); view.nameRung = false;
+        archFeedback('Five. And the glass speaks.', 'ok');
+        cue('reveal');
+        if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
+        react('wonder'); aureliaDoes('nod');
+        subtitle('Under the house, in the snow of the glass, letters of light rise backwards, as in a mirror. Then they turn round.', 6, 'act');
+        say('The glass spoke, Silvia. A name, in light, under the house. Aurelia read it twice. Then she reached up to the brass sun on the crest of the frame, and it came loose in her hand.');
+        render();
+        view.endTimers.push(setTimeout(giveDial, reduced() || !W ? 1200 : NAME_READ * 1000));
+      }
+      const dialReady = () => part() === 4 && (!view.nameT || reduced() || !W || performance.now() - view.nameT > NAME_READ * 1000 - 50);
+      function giveDial() {
+        if (modal.style.display === 'none' || part() !== 4) return;
+        cue('paper');
+        subtitle('The brass sun of the crest is a little dial, the Meridian Dial, with one loose needle. Aurelia holds it out to you.', 5, 'act');
+        say('Look, Silvia: the brass sun is a dial, and its needle is loose. Your page gives a bearing under its own dial. Set the needle to it, and let it rest.');
+        talk({ who: 'Aurelia', text: 'The Meridian Dial, loose in my hand. Set the bearing your page gives, and let the needle rest.' }, 's28-dial-given');
+        render();
+        if (el.dialFace && !view.hands && !('ontouchstart' in window)) { try { el.dialFace.focus({ preventScroll: true }); } catch (e) {} }
+      }
+
+      // ---- Act III, the Meridian Dial: drag the needle round (relative), ⟲ ⟳ one degree (hold to run), or the arrow keys ----
+      const norm = (a) => ((a % 360) + 360) % 360;
+      const offBy = (a) => { const d = Math.abs(norm(a) - TRUE_BEARING); return Math.min(d, 360 - d); };
+      function dialInit() {
+        const v = parseFloat(get(KEYS.dial));
+        dial.ang = isDone() ? TRUE_BEARING : isFinite(v) ? norm(v) : DIAL_FROM;
+        dial.state = isDone() ? 'home' : '';
+      }
+      const dialLive = () => modal.style.display !== 'none' && part() === 4 && dialReady() && !(cine && cine.active) && dial.state !== 'home';
+      function dialTurn(by) {
+        if (!dialLive()) return;
+        clearTimeout(dial.idleTimer); clearTimeout(dial.listenTimer);
+        dial.state = ''; dial.sagT = 0;
+        dial.ang = norm(dial.ang + by);
+        set(KEYS.dial, dial.ang.toFixed(1));
+        if (Math.abs(by) >= 1 && Math.round(dial.ang) % 2 === 0) cue('tick', { v: 0.03 });
+        paintDial();
+        if (!dial.drag && !dial.repeat) dialRest();
+      }
+      // she has let go: when it has lain still a breath, the dial listens (the same 1.4 s for every angle), then it settles or sags
+      function dialRest() {
+        clearTimeout(dial.idleTimer); clearTimeout(dial.listenTimer);
+        if (!dialLive()) return;
+        dial.idleTimer = setTimeout(() => {
+          if (!dialLive() || dial.drag || dial.repeat) return;
+          dial.state = 'listen'; paintDial();
+          dial.listenTimer = setTimeout(() => {
+            if (!dialLive() || dial.drag || dial.repeat || dial.state !== 'listen') return;
+            if (offBy(dial.ang) <= 1) dialHome();
+            else dialSag();
+          }, 1400);
+        }, 600);
+      }
+      function dialSag() {
+        dial.state = 'sag';
+        set(KEYS.dialMisses, String(num(KEYS.dialMisses) + 1));
+        // the loose needle sinks a little towards the bottom of the dial, whichever way that is: it tells nothing of the bearing
+        const a = norm(dial.ang), down = a < 180 ? 1 : -1;
+        dial.ang = norm(a + down * Math.min(6, Math.abs(180 - a))); dial.sagT = performance.now();
+        set(KEYS.dial, dial.ang.toFixed(1));
+        if (!cue('wrong') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        dialFeedback('The needle will not stay there: it sinks a little, loose. Not the bearing of the page.', 'error');
+        view.wrongT = performance.now();
+        if (dialHints) dialHints.fail();
+        react('worry');
+        const m = num(KEYS.dialMisses);
+        if (m === 1) talk({ who: 'Hermes', text: 'It will not hold there. Look under the dial on your page.' }, 's28-dial-miss1');
+        if (m === 3) talk({ who: 'Aurelia', text: 'Each small mark is two degrees. Count them from N, slowly.' }, 's28-dial-miss3');
+        render();
+        const t0 = dial.sagT;
+        setTimeout(() => { if (dial.sagT === t0 && dial.state === 'sag') { dial.state = ''; paintDial(); } }, 1100);
+      }
+      function dialHome() {
+        dial.ang = TRUE_BEARING; dial.state = 'home'; dial.lockT = performance.now();
+        set(KEYS.dial, String(TRUE_BEARING));
+        cue('bell', { f: 1046, v: 0.1, len: 2.2 });
+        setTimeout(paintDial, 3600);
         completeStation();
       }
 
       function completeStation() {
         set(KEYS.done, 'true');
         if (typeof window.addRelicToInventory === 'function') { window.addRelicToInventory('mirror_fragment_9'); window.addRelicToInventory('meridian_dial'); }
-        view.nameT = performance.now(); view.nameRung = false;
-        archFeedback('Five. And the glass speaks.', 'ok');
+        dialFeedback('The needle clicks home and holds. The Meridian Dial is set.', 'ok');
         cue('reveal');
         if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
         react('wonder'); aureliaDoes('nod');
+        talk({ who: 'Hermes', text: 'It holds. And far up the mountain road, the little light has stopped, as if it heard.' }, 's28-dial-home');
         justWon = true;
         render();
         if (typeof window.updatePathTabsUI === 'function') window.updatePathTabsUI();
-        subtitle('Under the house, in the snow of the glass, letters of light rise backwards, as in a mirror. Then they turn round.', 6, 'act');
-        say('The glass spoke, Silvia. A name, in light, under the house. Aurelia read it twice. Then she sat down on the boards with her hands in her lap.');
+        subtitle('The needle clicks home on the True Bearing. Far behind the house in the glass, the small light on the mountain road stands still.', 5, 'act');
+        say('The needle held, Silvia. It points north through the mountains, the way the page said. Aurelia closed her hand round the dial, and sat down on the boards with her hands in her lap.');
         if (modal.style.display === 'none') { showMirror(); return; }
         justSet = true;
         clearTimeout(rewardTimer);
         if (W && cine && !reduced()) {
           view.endTimers.push(setTimeout(() => {
             if (modal.style.display === 'none' || !isDone()) return;
-            view.film = 'close';
+            view.film = 'close'; paintDial();
             cine.start(closingShots(), () => { view.film = ''; showIntercept(false); showReward(); });
-          }, 8400));   // the name is read the right way round (from 4 s) for a long breath before the film
+          }, 3600));   // the needle holds for a breath, then the film
         } else {
           showIntercept(true);
           rewardTimer = setTimeout(showReward, 2600);
@@ -744,16 +1162,16 @@
       function showReward() {
         clearTimeout(rewardTimer);
         if (!reward || !isDone() || modal.style.display === 'none') return;
-        const misses = num(KEYS.misses), arches = num('order_hint_s28-arches_fails');
-        const notes = (frameHints ? frameHints.level() : 0) + (archHints ? archHints.level() : 0);
+        const misses = num(KEYS.misses), arches = num('order_hint_s28-arches_fails'), roses = num(KEYS.symMisses), sags = num(KEYS.dialMisses);
+        const notes = [frameHints, symHints, archHints, dialHints].reduce((a, h) => a + (h ? h.level() : 0), 0);
         const started = num(KEYS.start);
         const mins = started ? Math.max(1, Math.round((Date.now() - started) / 60000)) : 0;
         reward.show({
           kicker: 'Station 28 · The Stage of the Mirror Speaker', title: 'The Mirror Is Whole',
-          sub: 'Silvia laid the nine pieces back in the order she won them, counted the five arches of the loggia, and the restored glass spoke the name of the house it shows.',
+          sub: 'Silvia laid the eight pieces back from memory, answered the Mirror Speaker as her mirror until the ninth was whole, counted the five arches of the loggia, and set the Meridian Dial to the bearing of her page.',
           mapLabel: 'The mirror of Tower III', map: rewardMap(), word: spoken(),
-          stats: [[misses, 'piece that slid back', 'pieces that slid back'], [arches, 'door counted by mistake', 'doors counted by mistake'], [notes, 'note from Hermes', 'notes from Hermes']].concat(mins ? [[mins, 'minute on the stage', 'minutes on the stage']] : []),
-          flawless: misses === 0 && arches === 0 && notes === 0 ? '✦ Nine pieces, nine gaps, not one slid back ✦' : '',
+          stats: [[misses, 'piece that slid back', 'pieces that slid back'], [roses, 'rose out of symmetry', 'roses out of symmetry'], [arches, 'door counted by mistake', 'doors counted by mistake'], [sags, 'time the needle sank', 'times the needle sank'], [notes, 'note from Hermes', 'notes from Hermes']].concat(mins ? [[mins, 'minute on the stage', 'minutes on the stage']] : []),
+          flawless: misses === 0 && roses === 0 && arches === 0 && sags === 0 && notes === 0 ? '✦ Nine pieces, three rounds, five arches, one bearing: not one mistake ✦' : '',
           relics: [
             { id: 'mirror_fragment_9', img: './assets/items/item_mirror_fragment_9.png', name: 'Fragment IX', desc: 'The last ninth of the mirror of Tower III', isNew: justWon },
             { id: 'meridian_dial', img: './assets/items/item_meridian_dial.png', name: 'The Meridian Dial', desc: 'From the crest of the frame · its needle at 354°', isNew: justWon }
@@ -761,7 +1179,7 @@
           blocks: [
             { label: 'In the glass', lines: ['A great house in the snow, at night, its middle door open and full of light.', 'Far behind it, on a mountain road, a small light, climbing.'] },
             { label: 'On the line, from nobody', lines: ['“…the glass has spoken, and the key has heard it… leave a lamp at every turn of the road.”'] },
-            { label: 'On the crest of the frame', lines: ['The brass sun came loose in Aurelia’s hand. On its back, a dial, its needle at 354°.'] }
+            { label: 'On the crest of the frame', lines: ['The brass sun came loose in Aurelia’s hand: a dial, its needle set by your hand to 354°.'] }
           ].concat(sealShown() ? [{ label: 'The satchel lent', lines: ['The Order’s scarlet seal, shown to the woman in the side mirror. She bowed to it, and it went back into the satchel.'] }] : []),
           next: 'Next · Hermes on the Field Wire', stay: 'Stay on the stage'
         });
@@ -783,7 +1201,7 @@
       }
       function applyVictory() {
         if (el.name && !el.name.textContent) el.name.textContent = spoken();
-        if (el.victoryText) el.victoryText.textContent = 'Silvia laid the eight pieces she had carried back into the great frame, each in the gap of the room that gave it, and the ninth, which the Mirror Speaker gave her, last of all. The whole glass showed a house in the snow. She counted the five arches of its loggia, and the glass spoke its name.';
+        if (el.victoryText) el.victoryText.textContent = 'Silvia laid the eight pieces she had carried back into the great frame, each in the gap of the room that gave it, and the ninth, which she made with the Mirror Speaker, hand answering hand, last of all. The whole glass showed a house in the snow. She counted the five arches of its loggia, the glass spoke its name, and she set the needle of the Meridian Dial to the bearing of her page.';
       }
 
       // ---- The stage in 3D. The glass: one data unit is S metres; the frame stands at z = 0, the glass's foot at GY ----
@@ -1096,6 +1514,23 @@
         for (let k = 0; k <= 16; k++) { const a = Math.PI * k / 16; roses.push([Math.cos(a) * (R + 0.305), CY + Math.sin(a) * (R + 0.305), 0.08]); }
         for (let k = 1; k <= 5; k++) { const y = GY + (CY - GY) * k / 6; roses.push([-(R + 0.305), y, 0.08], [R + 0.305, y, 0.08]); }
         many(new T.SphereGeometry(0.045, 10, 8), gilt, roses, false);
+        // Act II: eight great roses on the outer moulding, four a side at the same heights; her light is lilac, Silvia's answer gold
+        const RR = R + 0.305, ROSE_L = [[-0.75, CY + 1.30], [-1.452, CY + 0.39], [-RR, CY - 0.75], [-RR, GY + 0.25]];
+        const petalGeo = new T.TorusGeometry(0.068, 0.024, 8, 22), heartGeo = new T.SphereGeometry(0.042, 14, 10), hitGeo = new T.CircleGeometry(0.16, 18);
+        const hitMat = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+        const enamelGeo = new T.CircleGeometry(0.098, 28), enamel = new T.MeshStandardMaterial({ color: 0x4a1220, roughness: 0.45, metalness: 0.25 });   // a ground of red enamel, so the gilt rose reads on the gilt frame
+        const bigRoses = ROSE_L.concat(ROSE_L.map(([x, y]) => [-x, y])).map(([x, y], i) => {
+          const g = new T.Group(); g.position.set(x, y, 0.1); scene.add(g);
+          const ground = new T.Mesh(enamelGeo, enamel); ground.position.z = -0.014; g.add(ground);
+          const petals = solid(petalGeo, gilt, 0, 0, 0, g); petals.castShadow = false;
+          for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, p = solid(heartGeo, gilt, Math.cos(a) * 0.07, Math.sin(a) * 0.07, 0.004, g); p.scale.set(0.62, 0.62, 0.4); p.castShadow = false; }
+          const heartMat = new T.MeshStandardMaterial({ color: 0xd7b25a, roughness: 0.3, metalness: 0.85, emissive: 0x000000 });
+          const heart = solid(heartGeo, heartMat, 0, 0, 0.02, g); heart.castShadow = false;
+          const her = glow(0xc9a8ff, 0); her.scale.set(0.62, 0.62, 1); her.position.z = 0.05; g.add(her);
+          const you = glow(0xffd877, 0); you.scale.set(0.6, 0.6, 1); you.position.z = 0.055; g.add(you);
+          const hit = new T.Mesh(hitGeo, hitMat); hit.position.z = 0.06; hit.userData.rose = i; g.add(hit);
+          return { i, g, heart, heartMat, her, you, hit, at: [x, y, 0.1], lit: 0, ok: 0, bad: 0 };
+        });
         // the crest: a brass sun with its rays and a crescent beside it (the sun is the dial she takes away)
         const crest = new T.Group(); crest.position.set(0, CY + R + 0.42, 0.05); scene.add(crest);
         const sunDisc = solid(new T.CylinderGeometry(0.16, 0.16, 0.05, 32), gilt, 0, 0, 0, crest); sunDisc.rotation.x = Math.PI / 2;
@@ -1270,6 +1705,10 @@
           g.position.copy(home); g.quaternion.copy(homeQ); g.scale.setScalar(k);
           return q;
         });
+        // Act II: the ninth fills from the foot of its outline up, a third for each round answered (a clipping plane in its own space)
+        const ninthCut = new T.Plane(new T.Vector3(0, -1, 0), 1e3);
+        const ninthSpan = (() => { const s = shards[8], ys = D.shards[8].points.map((q) => (s.bx.cy - q[1]) * S); return [Math.min.apply(null, ys), Math.max.apply(null, ys)]; })();
+        pieces[8].mesh.material.clippingPlanes = [ninthCut];
         // the plane her hand carries a piece on: a hand's breadth over the velvet, and then just before the glass
         const carry0 = new T.Vector3(0, LEDGE.y, LEDGE.z).addScaledVector(ledgeN, 0.04 + CARRY_LIFT);
         const carryJoin = carry0.y + (carry0.z - GLASS_Z) * ledgeN.z / ledgeN.y;
@@ -1368,7 +1807,8 @@
           ledgeN, lq, Z, carry0, carryJoin, handLight, ghostFrom, qI: new T.Quaternion(), q1: new T.Quaternion(), q2: new T.Quaternion(), e1: new T.Euler(),
           t1: new T.Vector3(), t2: new T.Vector3(), t3: new T.Vector3(), v2: new T.Vector2(), ray: new T.Raycaster(), snow, snowPos, snowGeo, snowMat, flakes: flakesD, inArch,
           climber, torch, glint, roadLamps, namePlate, ledge, pieces, speaker, signLine, wingGlow, wing, H: HM, hermes: HM && HM.hermes, hermesLight, aurelia, lampLight,
-          flames, ropes, beams, air, fx, sparks, seatLight, sunDisc, sunGlint, crest, chandGlow, footLights,
+          flames, ropes, beams, air, fx, sparks, seatLight, sunDisc, sunGlint, crest, chandGlow, footLights, bigRoses,
+          ninthCut, ninthSpan,
           cam: { p: null, l: null, dist: 1, tDist: 1 } };
       }
 
@@ -1625,9 +2065,26 @@
         }
         view.snapNext = false;
       }
+      // Act I: the picture of room i, cut to the shape of its gap (cover: the middle of the picture fills the gap), loaded when needed
+      function gapPic(i) {
+        W.pics = W.pics || [];
+        if (W.pics[i]) return W.pics[i];
+        const T = W.T, s = W.shards[i], bx = s.bx, ps = Math.max(bx.w / 760, bx.h / 480) * 0.92;
+        const geo = W.shardGeo(s.base, bx, (X, Y) => [0.5 + (X - bx.cx) / (760 * ps), 0.5 - (Y - bx.cy) / (480 * ps)]);
+        const tex = new T.TextureLoader().load(ROOM_PIC[i].src);
+        tex.encoding = T.sRGBEncoding;
+        return (W.pics[i] = { geo, mat: new T.MeshBasicMaterial({ map: tex, color: 0xffffff, toneMapped: false }) });
+      }
+      function roseSparks(i, color) {
+        if (!W || !W.sparks || !W.bigRoses || reduced()) return;
+        const a = W.bigRoses[i].at;
+        W.sparks.emit({ x: a[0], y: a[1], z: a[2] + 0.06 }, W.lowPower ? 6 : 14, { color, size: [0.008, 0.022], speed: [0.1, 0.45], up: [0.02, 0.2], spread: 0.08, gravity: 0.15, life: [0.5, 1.0], alpha: 0.95 });
+      }
+      const ninthCenter = () => { if (!W) return null; const q = W.pieces[8]; return { x: q.g.position.x, y: q.g.position.y, z: q.g.position.z + 0.05 }; };
       function cameraPhase(now) {
         if (view.speakT && setCount() === 8 && (now - view.speakT) / 1000 < (reduced() ? SPEAK_CALM : 5.6)) return 'speaker';
         if (view.sealT && setCount() < 8 && (now - view.sealT) / 1000 < (reduced() ? SPEAK_CALM : 4.8)) return 'speaker';   // she sees the Order's seal
+        if (view.symCallT && setCount() === 8 && (now - view.symCallT) / 1000 < (reduced() ? 1.0 : 2.3)) return 'speaker';   // she lifts her hand to the glass
         if (setCount() >= 9) return 'glass';
         return 'frame';
       }
@@ -1735,8 +2192,20 @@
         const ray = W.ray;
         ray.setFromCamera(W.v2.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), W.camera);
         const p = part();
+        if (p === 2 && symCount() < 3) {   // the roses of the frame: the nearest within reach of the touch (never under 44 px to the hand)
+          const hit = ray.intersectObjects(W.bigRoses.map((b) => b.hit), false)[0];
+          if (hit) return { kind: 'rose', i: hit.object.userData.rose };
+          const reach = e.pointerType === 'touch' ? 36 : 24;
+          let best = -1, bd = reach;
+          W.bigRoses.forEach((b) => {
+            const v = W.t3.set(b.at[0], b.at[1], b.at[2]).project(W.camera);
+            const d = Math.hypot(r.left + (v.x + 1) / 2 * r.width - e.clientX, r.top + (1 - v.y) / 2 * r.height - e.clientY);
+            if (d < bd) { bd = d; best = b.i; }
+          });
+          return best >= 0 ? { kind: 'rose', i: best } : null;
+        }
         if (p === 1 || p === 2) {
-          const free = W.pieces.filter((q) => q.g.visible && !q.held && (!q.anim || q.anim.kind === 'back') && (p === 1 ? q.i < 8 && q.i >= setCount() : q.i === 8 && ninthGiven()));
+          const free = W.pieces.filter((q) => q.g.visible && !q.held && (!q.anim || q.anim.kind === 'back') && (p === 1 ? q.i < 8 && q.i >= setCount() : q.i === 8 && ninthGiven() && symCount() >= 3));
           const hit = ray.intersectObjects(free.map((q) => q.mesh), false)[0];
           if (hit) { const q = W.pieces[hit.object.userData.piece]; return { kind: 'piece', i: q.i, local: q.g.worldToLocal(hit.point.clone()) }; }
           // a finger is not a needle: the nearest piece within reach of the touch counts (a piece is never smaller than 44 px to the hand)
@@ -1762,7 +2231,7 @@
         return null;
       }
       function setHover(h) {
-        view.hover = h && (h.kind === 'piece' || h.kind === 'arch') ? h : null;
+        view.hover = h && (h.kind === 'piece' || h.kind === 'arch' || h.kind === 'rose') ? h : null;
         if (view.hover && view.hover.kind === 'piece') view.idleT = performance.now();   // her hand is at a piece: the ghost hand keeps out of the way
         if (el.canvas) el.canvas.style.cursor = !view.hover ? '' : view.hover.kind === 'piece' ? 'grab' : 'pointer';
       }
@@ -1801,6 +2270,7 @@
           e.preventDefault();
           if (hit.kind === 'piece') grabPiece(hit.i, e, hit.local);
           else if (hit.kind === 'arch') touchArch(hit.i);
+          else if (hit.kind === 'rose') touchRose(hit.i);
           else if (hit.kind === 'glass' && part() === 3) archFeedback('Snow, and stone. Look for the arches of the loggia.', '');
           if (el.stage) el.stage.focus({ preventScroll: true });
         });
@@ -1820,10 +2290,11 @@
       // the keyboard on the stage: the arrows walk over the pieces (or the arches), Enter lays (or counts)
       if (el.stage) el.stage.addEventListener('keydown', (e) => {
         if (e.target !== el.stage || (cine && cine.active)) return;
-        const p = part();
-        const list = p === 1 ? TRAY.filter((pi) => pi >= setCount()) : p === 2 ? [8] : p === 3 ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : [];
+        const p = part(), roses = p === 2 && symCount() < 3;
+        if (p === 4 && el.dialFace && !el.dial.hidden && /^Arrow|^Page/.test(e.key)) { e.preventDefault(); dialTurn(/Right|Up/.test(e.key) ? (e.shiftKey || e.key === 'PageUp' ? 10 : 1) : (e.shiftKey || e.key === 'PageDown' ? -10 : -1)); return; }
+        const list = p === 1 ? TRAY.filter((pi) => pi >= setCount()) : roses ? [0, 1, 2, 3, 4, 5, 6, 7] : p === 2 ? [8] : p === 3 ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : [];
         if (!list.length) return;
-        const kind = p === 3 ? 'arch' : 'piece';
+        const kind = p === 3 ? 'arch' : roses ? 'rose' : 'piece';
         const at = view.hover && view.hover.kind === kind ? list.indexOf(view.hover.i) : -1;
         if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
           e.preventDefault();
@@ -1831,7 +2302,7 @@
           setHover({ kind, i: list[(at + step + list.length) % list.length] });
         } else if ((e.key === 'Enter' || e.key === ' ') && at >= 0) {
           e.preventDefault();
-          if (kind === 'piece') attempt(view.hover.i); else touchArch(view.hover.i);
+          if (kind === 'piece') attempt(view.hover.i); else if (kind === 'rose') touchRose(view.hover.i); else touchArch(view.hover.i);
         }
       });
 
@@ -1853,9 +2324,13 @@
           + '<g class="gh-hand"><rect x="10" y="10" width="7" height="24" rx="3.5"/><rect x="18" y="4" width="7" height="28" rx="3.5"/><rect x="26" y="7" width="7" height="26" rx="3.5"/><rect x="34" y="13" width="6.5" height="22" rx="3.2"/>'
           + '<path d="M10 27 L40.5 27 L40.5 38 Q40.5 50 27 50 L22 50 Q14 50 9 43 L3 33 Q1 29 4.5 27.5 Q7.5 26.5 10 30 Z"/></g></svg>');
         const cap = mk('ms-ghost-cap', 'Pick up a piece and carry it to the gap that glows');
-        [ghost, cap].concat(dots).forEach((n) => { n.style.display = 'none'; });
+        // Act II: her pale hand that glides from rose to rose, and a ring on the rose under the keyboard
+        const her = mk('ms-her-hand', '<svg viewBox="0 0 48 60" width="44" height="55" aria-hidden="true"><g><rect x="10" y="10" width="7" height="24" rx="3.5"/><rect x="18" y="4" width="7" height="28" rx="3.5"/><rect x="26" y="7" width="7" height="26" rx="3.5"/><rect x="34" y="13" width="6.5" height="22" rx="3.2"/>'
+          + '<path d="M10 27 L40.5 27 L40.5 38 Q40.5 50 27 50 L22 50 Q14 50 9 43 L3 33 Q1 29 4.5 27.5 Q7.5 26.5 10 30 Z"/></g></svg>');
+        const roseRing = mk('ms-rose-ring', '');
+        [ghost, cap, her, roseRing].concat(dots).forEach((n) => { n.style.display = 'none'; });
         hud.insertBefore(box, hud.firstChild);
-        marks = { box, gaps, next, hover, arch, ghost, cap, dots, on: null, v: null, nextKey: '', hoverKey: '' };
+        marks = { box, gaps, next, hover, arch, ghost, cap, dots, her, roseRing, on: null, v: null, nextKey: '', hoverKey: '' };
         return marks;
       }
       function placeMarks(on) {
@@ -1873,11 +2348,15 @@
           m.gaps[i].style.display = show ? '' : 'none';
           if (show) putAt(m.gaps[i], at(s.center[0], s.center[1], 0.05));
         });
-        const showNext = !healed && (n < 8 || ninthGiven());
+        const showNext = !healed && (n < 8 || (ninthGiven() && symCount() >= 3));
         m.next.style.display = showNext ? '' : 'none';
         if (showNext) {
-          const key = String(n);
-          if (key !== m.nextKey) { m.nextKey = key; m.next.innerHTML = '<b>Gap ' + PIECES[n].n + '</b><i>' + (n < 8 ? PIECES[n].room : 'the last piece') + '</i>'; }
+          const nm = n < 8 && nameHint(), key = n + (nm ? 'n' : '');
+          if (key !== m.nextKey) {
+            m.nextKey = key;
+            m.next.classList.toggle('has-pic', n < 8);
+            m.next.innerHTML = '<b>Gap ' + PIECES[n].n + '</b>' + (n < 8 ? '<img src="' + ROOM_PIC[n].src + '" alt="" width="64" height="40">' + (nm ? '<i>' + PIECES[n].room + '</i>' : '') : '<i>the last piece</i>');
+          }
           putAt(m.next, at(W.shards[n].center[0], W.shards[n].center[1], 0.05));
         }
         const hv = view.hover;
@@ -1891,11 +2370,24 @@
           hp.x = Math.max(ox + hw, Math.min(ox + w - hw, hp.x));
           putAt(m.hover, hp, 'translate(-50%,-100%)');
         } else m.hover.style.display = 'none';
+        // her pale hand, gliding from rose to rose while she shows the round
+        const tnow = performance.now(), herOn = n === 8 && sym.phase === 'show' && sym.hand >= 0;
+        m.her.style.display = herOn ? '' : 'none';
+        if (herOn) {
+          const b = W.bigRoses[sym.hand], p = at(b.at[0], b.at[1], b.at[2]);
+          const k = reduced() || !m.herP || tnow - (m.herT || 0) > 400 ? 1 : 1 - Math.exp(-(tnow - m.herT) / 1000 * 13);
+          m.herP = m.herP ? { x: m.herP.x + (p.x - m.herP.x) * k, y: m.herP.y + (p.y - m.herP.y) * k, ok: p.ok } : p;
+          putAt(m.her, m.herP, 'translate(-30%,-8%)');
+        } else m.herP = null;
+        m.herT = tnow;
+        const rh = view.hover && view.hover.kind === 'rose' && n === 8 && sym.phase === 'turn' ? W.bigRoses[view.hover.i] : null;
+        m.roseRing.style.display = rh ? '' : 'none';
+        if (rh) putAt(m.roseRing, at(rh.at[0], rh.at[1], rh.at[2]));
         placeGhost(m, at);
         const cc = counted();
         m.arch.forEach((node, k) => {
           const i = cc[k];
-          const show = healed && i !== undefined && !(view.nameT && isDone() && performance.now() - view.nameT > 8000);
+          const show = healed && i !== undefined && !(view.nameT && named() && performance.now() - view.nameT > 8000);
           node.style.display = show ? '' : 'none';
           if (show) { node.textContent = String(k + 1); const a = W.archMeshes[i].center; putAt(node, at(a[0], a[1], 0.05)); }
         });
@@ -1906,7 +2398,7 @@
       function ghostWanted(now) {
         if (view.gestureSeen || hand.q || !W || isDone() || busy() || view.phase !== 'frame') return false;
         const n = setCount();
-        if (n >= 9 || (n === 8 && !ninthGiven())) return false;
+        if (n >= 9 || (n === 8 && (!ninthGiven() || symCount() < 3))) return false;
         return now - view.openT > 3600 && now - view.idleT > 1800;
       }
       function placeGhost(m, at) {
@@ -2002,9 +2494,13 @@
             s.edge.material.color.setHex(0xf7dc8c);
             if (eg) eg.material.opacity = 0.16 + s.flash * 0.84;   // mended in gold: it glows as it sets, and keeps a little of it
           } else {
-            const next = i === n && (n < 8 || ninthGiven());
+            const next = i === n && (n < 8 || (ninthGiven() && symCount() >= 3));
             const under = !!hand.q && hand.gap === i;   // the gap her piece is over
             const hue = (t * 0.05 + i * 0.11) % 1;
+            // Act I: the glowing gap shows its room (the Quest Map's picture of it), warm, breathing with the gold of its edge
+            const pm = next && n < 8 ? gapPic(i) : null, mat = pm ? pm.mat : s.gapMat;
+            if (s.mesh.material !== mat) { s.mesh.material = mat; s.mesh.geometry = pm ? pm.geo : s.gapGeo; }
+            if (pm) pm.mat.color.setRGB(1, 0.93, 0.82).multiplyScalar(under ? 1 : 0.8 + 0.2 * pulse);
             s.gapMat.color.setHSL(hue, 0.35, under ? 0.64 : next ? 0.5 + 0.18 * pulse : 0.36);
             s.edge.material.opacity = under ? 1 : next ? 0.45 + 0.55 * pulse : 0.3;
             s.edge.material.color.setHex(under ? 0xfff6d8 : next ? 0xffe07a : 0xb89a60);
@@ -2083,8 +2579,24 @@
           const hv = view.hover && view.hover.kind === 'arch' && view.hover.i === i && n >= 9 && !done;
           a.line.material.opacity = hv ? 0.95 : isCounted ? 0.5 : 0;
         });
+        // Act II: the roses of the frame; her light lilac (fading through each step), Silvia's answer a gold bloom, a wrong one red
+        const rmHover = view.hover && view.hover.kind === 'rose' && sym.phase === 'turn' ? view.hover.i : -1;
+        W.bigRoses.forEach((b) => {
+          const herLit = n === 8 && sym.her === b.i ? clamp(1 - (now - sym.herT) / (sym.step * 1.1), 0.3, 1) : 0;
+          b.lit += (herLit - b.lit) * (rm ? 1 : Math.min(1, dt * 14));
+          const f = sym.flash[b.i], fe = f ? (now - f.t) / 1000 : 9;
+          const ok = f && f.ok ? clamp(1 - fe / 0.9, 0, 1) : 0, bad = f && !f.ok ? clamp(1 - fe / 0.9, 0, 1) : 0;
+          const turn = n === 8 && sym.phase === 'turn' && !rm ? 0.08 + 0.06 * Math.sin(t * 2.4 + b.i) : 0;   // her turn: the roses breathe
+          b.her.material.opacity = 0.95 * b.lit + turn;
+          b.you.material.opacity = 0.95 * ok;
+          b.her.visible = b.her.material.opacity > 0.005; b.you.visible = ok > 0.005;   // no blending cost for a glow nobody sees
+          b.heartMat.emissive.setRGB(0.5 * b.lit + 0.95 * ok + 0.85 * bad, 0.36 * b.lit + 0.72 * ok + 0.08 * bad, 0.85 * b.lit + 0.25 * ok + 0.08 * bad);
+          b.g.scale.setScalar(1.45 * (1 + 0.28 * ok + 0.14 * b.lit + (rmHover === b.i ? 0.14 : 0) - 0.1 * bad));
+        });
+        // the brass sun of the crest is the Meridian Dial: once it is in Aurelia's hand, it is gone from the frame
+        W.sunDisc.visible = !(named() && (isDone() || dialReady()));
         // the name: first seen from behind, as in a mirror, then turned round
-        if (done) {
+        if (named()) {
           const e = view.nameT && !rm ? (now - view.nameT) / 1000 : 99;
           W.namePlate.material.opacity = clamp(e / 1.2, 0, 1);
           // it turns round like a card held up in the glass: it narrows to its middle and opens again the right way round, with only a
@@ -2108,8 +2620,11 @@
           W.crest.rotation.z = e > 4 && e < 99 ? Math.sin(clamp((e - 4) / 1.5, 0, 1) * Math.PI * 2) * 0.12 : 0;
         } else W.namePlate.material.opacity = 0;
         // the pieces on the velvet: lifted under the pointer, warm when the hints say so; the ninth appears when it is given
-        const warm = (warmHint() && n < 8) || sealWarm();
+        const warm = sealWarm();
         let held = null;
+        // Act II: the ninth fills from its foot, a third a round (it lies on the velvet as an outline of light until then)
+        const fillTo = n >= 9 ? 1 : symCount() / 3;
+        view.fill = rm || view.fill === undefined ? fillTo : view.fill + (fillTo - view.fill) * Math.min(1, dt * 1.6);
         W.pieces.forEach((q) => {
           const onTray = q.i >= n && (q.i < 8 || ninthGiven());
           const visible = !!q.anim || q.held || onTray;
@@ -2136,6 +2651,15 @@
           if (q.held) { const sb = W.shards[q.i].bx; q.glint.position.set(clamp(hand.ty * 2.6, -1, 1) * sb.w * S * 0.32, clamp(-hand.tx * 2.6, -1, 1) * sb.h * S * 0.32, 0.03); }
           const glowOn = !q.held && !q.anim && ((warm && q.i === n) || (q.i === 8 && ninthGiven() && n === 8));
           q.halo.material.opacity = glowOn ? (rm ? 0.5 : 0.35 + 0.2 * Math.sin(t * 2.6)) : hv ? 0.25 : 0;
+          if (q.i === 8) {
+            const f = view.fill, outline = f < 0.999;
+            q.edge.material.color.setHex(outline ? 0xe9d3ff : 0xf7dc8c);
+            if (outline) q.edge.material.opacity = rm ? 0.95 : 0.75 + 0.25 * Math.sin(t * 2.2);
+            const sp = W.ninthSpan;
+            q.g.updateMatrixWorld(true);
+            W.ninthCut.normal.set(0, -1, 0); W.ninthCut.constant = outline ? sp[0] + (sp[1] - sp[0]) * f : 1e3;
+            W.ninthCut.applyMatrix4(q.mesh.matrixWorld);
+          }
         });
         // the light her hand carries: the velvet and the frame brighten where the piece passes
         const hl = W.handLight;
@@ -2147,7 +2671,12 @@
         let ghost = 0, kneel = 0, se = -1;
         const inOpen = view.film === 'open' && view.shot === 2, inClose = view.film === 'close' && view.shot === 2;
         if (inOpen || inClose) ghost = 1;
-        else if (view.speakT && n === 8) {
+        else if (view.symCallT && n === 8 && (now - view.symCallT) / 1000 < 3.2) {
+          // a new round: she comes into the side mirror and lifts her hand to the glass, and goes
+          const ca = (now - view.symCallT) / 1000;
+          if (rm) ghost = ca < 1.0 ? 1 : 0;
+          else ghost = ca < 1.9 ? clamp(ca / 0.6, 0, 1) : clamp(1 - (ca - 1.9) / 0.9, 0, 1);
+        } else if (view.speakT && n === 8) {
           // she kneels to lay the ninth piece on the floor of the glass, and rises; with reduced motion she is seen once, kneeling, still
           se = (now - view.speakT) / 1000;
           if (rm) { ghost = se < SPEAK_CALM ? 1 : 0; kneel = 1; }
@@ -2275,17 +2804,21 @@
         if (!el.howto) return;
         howtoPage = page || 0;
         el.howto.hidden = false;
+        if (sym.phase !== 'turn' && sym.phase !== 'won') { symClear(); sym.phase = 'idle'; sym.her = -1; }   // she shows the round again once the page is closed
+        paintDial(); if (el.againScene) el.againScene.hidden = true;
         el.howto.querySelectorAll('.chasm3d-howto-page').forEach((p) => { p.hidden = Number(p.getAttribute('data-page')) !== howtoPage; });
         const count = $('mstage3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of 4';
         const dots = $('mstage3d-howto-dots'); if (dots) dots.querySelectorAll('i').forEach((d, k) => d.classList.toggle('is-on', k === howtoPage));
         const next = $('btn-mstage-howto-next'); if (next) next.textContent = howtoPage === 3 ? 'Begin' : 'Next →';
       }
-      const focusTarget = () => (view.hands ? el.stage : isDone() ? el.done : part() === 3 ? archButtons[0] : part() === 2 ? el.ninth : (el.pieces && el.pieces.querySelector('.mstage-piece:not(:disabled)')) || el.stage);   // the first on the velvet in the panel's order, never the right one
+      const focusTarget = () => (view.hands ? el.stage : isDone() ? el.done : part() === 4 ? (el.dialFace && dialReady() ? el.dialFace : el.stage) : part() === 3 ? archButtons[0]
+        : part() === 2 ? (symCount() >= 3 ? el.ninth : roseButtons[0] && !roseButtons[0].disabled ? roseButtons[0] : el.stage) : (el.pieces && el.pieces.querySelector('.mstage-piece:not(:disabled)')) || el.stage);   // the first on the velvet in the panel's order, never the right one
       function hideHowto() {
         if (el.howto) el.howto.hidden = true;
         set(HOWTO_KEY, 'seen');
         const target = focusTarget();
         if (target && modal.style.display !== 'none') target.focus({ preventScroll: true });
+        render(); symResume();
       }
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
       const hb = $('btn-mstage-howto-back'), hn = $('btn-mstage-howto-next'), hs = $('btn-mstage-howto-skip');
@@ -2355,7 +2888,10 @@
         if (W && 'ResizeObserver' in window && !el.stage.__mstageFit) { el.stage.__mstageFit = true; new ResizeObserver(fit).observe(el.stage); }
         fit();
         view.snapNext = true; view.phase = ''; view.speakT = 0; view.sealT = 0; view.sealAsked = false; view.healT = 0; view.nameT = 0; view.nameRung = false; view.faceGlass = isDone() ? 1 : 0; view.ghost = 0; view.line = 0; view.film = ''; view.shot = -1; view.archFlash = [];
+        view.symCallT = 0; view.fill = undefined;
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
+        symClear(); sym.phase = symCount() >= 3 && setCount() === 8 ? 'won' : 'idle'; sym.her = -1; sym.flash = [];
+        dialInit(); needleShown = null; dial.lockT = 0;
         if (W) { W.cam.p = null; W.cam.dist = W.cam.tDist = 1; letGo(); W.pieces.forEach((q) => { q.anim = null; q.held = false; q.seen = 1; }); }
         view.openT = view.idleT = performance.now(); view.handOn = false; view.panelKept = false; view.kick = 0; view.bloomT = 0; view.gestureSeen = get(GESTURE_KEY) === 'seen';
         askPhoto();
@@ -2364,10 +2900,13 @@
         if (el.speaker && window.EclipseMirrorSpeaker) window.EclipseMirrorSpeaker.render(NODE, el.speaker);
         const n = setCount();
         if (isDone()) say('We are still on the stage, Silvia. The mirror still shows the house in the snow, and the little light on the mountain road. Aurelia has not taken her eyes off it.');
+        else if (part() === 4) say('The glass has spoken, Silvia, and the brass sun of the crest is in Aurelia’s hand: the Meridian Dial, its needle loose. Set it to the bearing your page gives, and let it rest.');
         else if (n >= 9) say('The mirror is whole, Silvia, and it shows a great house in the snow. Your page says to count the arches of its loggia. Count them with me.');
-        else if (n === 8) say('Eight pieces are in the frame, Silvia, and the ninth lies on the velvet, where the woman in the side mirror left it. Lay it, please.');
-        else if (n > 0) say('The frame is waiting where you left it, Silvia: ' + n + ' of the pieces are in. The next gap is glowing.');
+        else if (n === 8 && symCount() >= 3) say('Eight pieces are in the frame, Silvia, and the ninth lies whole on the velvet, made by her hands and yours. Lay it, please.');
+        else if (n === 8) say('Eight pieces are in the frame, Silvia, and on the velvet lies the outline of the ninth, made of light. The woman in the side mirror is waiting for your hands. Watch hers.');
+        else if (n > 0) say('The frame is waiting where you left it, Silvia: ' + n + ' of the pieces are in. The next gap is glowing, and it shows a room.');
         else say('Silvia, the last stair ended on a stage. A real one: boards, footlights, velvet gathered up into the dark. In the middle, in a gilt frame taller than me, stands the mirror of Tower III, broken into nine. The eight pieces you won rest on the velvet ledge of the frame. Aurelia says they must go back in the order they came to us. Will you lay them?');
+        if (n === 0 && !isDone()) setTimeout(() => talk({ who: 'Aurelia', text: 'Each gap shows the room that kept its piece. Remember what each room gave you.' }, 's28-act1-start'), 1500);
         render();
         syncWorld();
         setTimeout(mood, 700);
@@ -2376,6 +2915,7 @@
           if (get(HOWTO_KEY) !== 'seen' && !isDone()) { showHowto(0); return; }
           const target = focusTarget();
           if (target) setTimeout(() => { if (modal.style.display !== 'none') target.focus({ preventScroll: true }); }, 60);
+          render(); symResume();
         };
         lastT = 0;
         cancelAnimationFrame(raf);
@@ -2391,6 +2931,8 @@
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         if (cine && cine.active) cine.skip();
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
+        symClear(); sym.phase = 'idle'; sym.her = -1;
+        clearTimeout(dial.idleTimer); clearTimeout(dial.listenTimer); dial.drag = null; dial.repeat = 0; if (dial.state === 'listen') dial.state = '';
         clearTimeout(rewardTimer);
         if (reward) reward.hide(true);
         showIntercept(false);
@@ -2455,10 +2997,18 @@
 
       // For the smoke tests and the probe
       window.__mirrorstage = {
-        state: () => ({ set: setCount(), part: part(), arches: counted(), done: isDone(), misses: num(KEYS.misses), ninth: ninthGiven(), busy: busy() }),
+        state: () => ({ set: setCount(), part: part(), arches: counted(), done: isDone(), misses: num(KEYS.misses), ninth: ninthGiven(), busy: busy(),
+          sym: symCount(), symPhase: sym.phase, symMisses: num(KEYS.symMisses), named: named(), dial: +norm(dial.ang).toFixed(1), dialState: dial.state, dialReady: part() === 4 && dialReady(), dialMisses: num(KEYS.dialMisses) }),
+        // Act II: where she is in the round; the screen point of a rose; a touch; her round again, slowly
+        sym: () => ({ round: symCount(), phase: sym.phase, her: sym.her, answered: sym.answered, slow: sym.slow, seq: symCount() < 3 ? SYM[symCount()].slice() : [] }),
+        roseAt: (i) => { if (!W) return null; const a = W.bigRoses[i].at; return window.__mirrorstage.screenOf(a[0], a[1], a[2]); },
+        touchRose: (i) => touchRose(i), replay: () => symAgain(),
+        // Act III: the dial (its centre and radius on the page), the needle, and a turn
+        dialAt: () => { if (!el.dialFace || el.dial.hidden) return null; const r = el.dialFace.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; },
+        needle: () => norm(dial.ang), turnDial: (by) => dialTurn(by),
         tray: TRAY.slice(), next: () => setCount(),
         lay: (pi, instant) => attempt(pi, instant !== false), touchArch, attempt,
-        hover: (h) => setHover(h), name: () => (isDone() ? spoken() : null),
+        hover: (h) => setHover(h), name: () => (named() ? spoken() : null),
         gfx: () => W,
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
         // play one of the two films again (for screenshots of every shot): 'open' or 'close'
@@ -2480,7 +3030,7 @@
         archAt: (i) => { if (!W) return null; const a = W.archMeshes[i].center; return [a[0], a[1], 0.02]; },
         climbAt: () => climbWorld(),
         frames: (n) => { for (let i = 0; i < (n || 1); i++) drawFrame(performance.now() + i * 33, 1 / 30); },
-        settle: () => { view.speakT = 0; view.sealT = 0; view.healT = 0; view.nameT = 0; view.snapNext = true; if (W) { letGo(); W.cam.p = null; W.pieces.forEach((q) => { q.anim = null; q.held = false; }); } syncWorld(); render(); },
+        settle: () => { view.speakT = 0; view.sealT = 0; view.symCallT = 0; view.healT = 0; view.nameT = 0; view.snapNext = true; if (W) { letGo(); W.cam.p = null; W.pieces.forEach((q) => { q.anim = null; q.held = false; }); } syncWorld(); render(); },
         // the gesture: what her hand holds, and where things are on the page for a real pointer
         hand: () => ({ held: hand.q ? hand.q.i : -1, sticky: hand.sticky, gap: hand.gap, seen: get(GESTURE_KEY) === 'seen', away: view.hands, ghost: !!(marks && marks.ghost.style.display !== 'none') }),
         grabAt: (pi) => { if (!W) return null; const q = W.pieces[pi]; q.g.updateMatrixWorld(true); const v = q.inside.clone().applyMatrix4(q.g.matrixWorld); return window.__mirrorstage.screenOf(v.x, v.y, v.z); },

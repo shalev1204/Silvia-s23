@@ -5243,6 +5243,7 @@
               <span class="orch3d-bolts-row"><b></b><b></b><b></b><b></b><b></b><b></b></span>
             </div>
             <div class="orch3d-score" id="orchestra3d-score" aria-hidden="true"></div>
+            <div class="orch3d-tempo" id="orchestra3d-tempo" aria-hidden="true"><span class="ot-label">His foot</span><b class="ot-beat"></b><span class="ot-track"><i class="ot-zone"></i><i class="ot-needle"></i></span><span class="ot-word"></span></div>
             <div class="chasm3d-status">
               <div class="chasm3d-clock" id="orchestra3d-status">The orchestra is silent</div>
             </div>
@@ -5258,31 +5259,35 @@
 
           <div class="laby3d-game" id="orchestra-listen-step">
             <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="21B" data-open="page" aria-haspopup="dialog" title="See the printed page The Automaton Orchestra"><span class="pill-icon">📖</span> The Automaton Orchestra</span></div>
-            <div class="chasm3d-where">I · The old song: put the old pins back in their rust rings, and read the six measures</div>
+            <div class="chasm3d-where">I · The old song: watch the three players, and pin what they remember</div>
             <div class="monolith-game-inner">
-              <p class="orchestra-lead">The raiders pulled every pin out of the drum, but <strong>rust rings</strong> show where the old song stood. Its six measures run from the <strong>left rim</strong> (I) to the <strong>right rim</strong> (VI); its six rows are the six bells, <strong>C D E F G A</strong>.</p>
-              <button type="button" class="chasm3d-btn is-way" id="btn-orchestra-listen">▶ Put the old pins back and turn the drum</button>
+              <p class="orchestra-lead">The raiders emptied the drum, but the players have not forgotten. They <strong>mime their old song</strong> on a loop, one measure at a time, while the carriage stops over it. Each player is tied to <strong>two bells</strong>. Pin each measure under the carriage on the bell its gesture rings.</p>
+              <p class="orchestra-watch" id="orchestra-watch" role="status" aria-live="polite"></p>
+              <div class="orchestra-oldsong" id="orchestra-oldsong" aria-label="The old song, as you have pinned it"></div>
               <div class="monolith-feedback" id="orchestra-listen-feedback" role="status" aria-live="polite"></div>
             </div>
           </div>
 
+          <div class="orchestra-drum-wrap">
+            <div class="orchestra-drum-title">The drum, unrolled</div>
+            <div class="orchestra-drum" id="orchestra-drum" role="grid" aria-label="The drum unrolled: six measures from the left rim to the right rim, six rows from bell A at the top to bell C at the bottom. Arrow keys move, Enter sets the pin of that measure."></div>
+            <div class="orchestra-drum-key" aria-hidden="true"><span><i class="k-pin"></i> a pin</span><span><i class="k-open"></i> the measure under the carriage</span></div>
+          </div>
+
           <div class="laby3d-game is-locked" id="orchestra-pin-step">
-            <div class="chasm3d-where">II · The reflection: move one pin in each measure, so the drum plays the song that opens the gate</div>
+            <div class="chasm3d-where">II · The mirror: pin the song that opens the gate, then turn the crank in time with the lutenist’s foot</div>
             <div class="monolith-game-inner">
               <p class="orchestra-sound" id="orchestra-sound"></p>
-              <div class="orchestra-drum-wrap">
-                <div class="orchestra-drum-title">The drum, unrolled</div>
-                <div class="orchestra-drum" id="orchestra-drum" role="grid" aria-label="The drum unrolled: six measures from the left rim to the right rim, six rows from bell A at the top to bell C at the bottom. Arrow keys move, Enter sets the pin of that measure."></div>
-                <div class="orchestra-drum-key" aria-hidden="true"><span><i class="k-pin"></i> a pin</span><span><i class="k-rust"></i> where the old pin stood</span></div>
-              </div>
+              <div class="orchestra-verses" id="orchestra-verses"></div>
               <div class="pillars-row orchestra-play-row">
-                <button type="button" class="chasm3d-btn is-way" id="btn-orchestra-play">🗝 Wind the key and play</button>
+                <button type="button" class="chasm3d-btn is-way" id="btn-orchestra-play">⏭ Turn one measure</button>
                 <button type="button" class="chasm3d-btn" id="btn-orchestra-reset" aria-label="Put every pin back where the old song had it">↺ Old pins</button>
               </div>
+              <button type="button" class="chasm3d-btn" id="btn-orchestra-tempo" aria-pressed="false">⏱ No tempo: off</button>
               <button type="button" class="chasm3d-btn" id="btn-orchestra-again">▶ Hear the old song again</button>
               <div class="monolith-feedback" id="orchestra-pin-feedback" role="status" aria-live="polite"></div>
             </div>
-            <div class="monolith-lock-note">Hear the old song first.</div>
+            <div class="monolith-lock-note">Pin the players’ old song first.</div>
           </div>
           <div class="laby-hint" id="orchestra-hint" style="display: none;"></div>
 
@@ -5305,8 +5310,9 @@
             <ul class="laby-rules">
               <li>Three clockwork musicians, a lute, a flute and a dulcimer, play whatever the bronze drum under the stage remembers.</li>
               <li>The drum has six measures, from the left rim (I) to the right rim (VI), and six rows, one for each bell: C, D, E, F, G, A. The letters are cut on both rims.</li>
-              <li>Each measure holds one iron pin. Where the pin sits, that bell rings when the measure comes round.</li>
-              <li>The page “The Automaton Orchestra” says which song opens the door. Each right note slides back one bolt of the door; a wrong note stops the drum.</li>
+              <li>Each measure holds one iron pin. Where the pin sits, that bell rings when the measure comes round, and the player tied to that bell plays.</li>
+              <li>Each player is tied to two bells. With the drum empty, the players mime the old song they remember.</li>
+              <li>The page “The Automaton Orchestra” says which song opens the door. It must be turned in time with the lutenist’s foot, three verses, each faster; each verse slides back two bolts.</li>
             </ul>
           </details>
         </div>
@@ -5318,26 +5324,25 @@
           <div class="chasm3d-howto-dots" id="orchestra3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
           <section class="chasm3d-howto-page" data-page="0">
             <h3>What you are doing</h3>
-            <p>Hermes and Aurelia are in the <strong>music room</strong> of Tower III. Three clockwork musicians sit on a little stage, and under it a <strong>bronze drum</strong> of iron pins tells them what to play. The raiders pulled the pins out; Hermes found them in a sack.</p>
-            <p>Their old song does not open the door at the back. You will set the pins for the song that does.</p>
+            <p>Hermes and Aurelia are in the <strong>music room</strong> of Tower III. Three clockwork players sit on a little stage, and under it a <strong>bronze drum</strong> of iron pins tells them what to play. The raiders pulled every pin out.</p>
+            <p>You will pin the players’ old song back, then the song that opens the door at the back, and turn it in time.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="1" hidden>
-            <h3>Read the drum</h3>
+            <h3>I · Watch the players</h3>
             <ol class="chasm3d-howto-steps">
-              <li>The drum has <strong>six measures</strong>, numbered I to VI from the left rim to the right rim.</li>
-              <li>It has <strong>six rows</strong>, one for each bell: C at the bottom, A at the top. The letters are cut on both rims.</li>
-              <li>Press <strong>▶ Put the old pins back and turn the drum</strong>: the pins drop into their rust rings and the drum plays the old song, measure by measure.</li>
+              <li>The drum has <strong>six measures</strong>, I to VI from the left rim, and <strong>six rows</strong>, one for each bell, C at the bottom to A at the top.</li>
+              <li>The players remember their old song. They <strong>mime it</strong>, one measure at a time, while the brass carriage stops over that measure. Watch them once all the way through.</li>
+              <li>Then click or tap a hole of the measure under the carriage. The pin makes its own player answer, and its bell rings. If his gesture matches theirs, the pin stays and its letter is written. If not, it springs out: wait for them to come round again.</li>
             </ol>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>Move the pins</h3>
-            <p>Click or tap a hole on the drum (or on <em>the drum, unrolled</em> in the panel), and the pin of that measure moves there. Each measure holds one pin. With the keyboard, the arrows move and Enter sets the pin.</p>
-            <p>Your page <strong>“The Automaton Orchestra”</strong> says which song opens the gate.</p>
+            <h3>II · The song in the mirror</h3>
+            <p>The old song does not open the door. Your page <strong>“The Automaton Orchestra”</strong> says which song does. Move the pins on the drum itself, or on the flat chart of it in the panel: any measure, any time the drum rests.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>Wind and play</h3>
-            <p>Press <strong>🗝 Wind the key and play</strong>. Every right note slides back one of the six bolts of the door; a wrong note stops the drum, and you can try again.</p>
-            <p>With the sound off, each bell glows and its letter lights as it rings. Hints wait under <em>Ask Hermes</em>.</p>
+            <h3>Turn the crank in time</h3>
+            <p>Drag the <strong>crank</strong> round, clockwise: one turn, one measure. Keep time with the <strong>lutenist’s foot</strong>: one turn for each tap. The gauge under the bolts shows if you are too slow or too fast. A verse is the song twice, and frees two bolts; three verses, each faster.</p>
+            <p>Out of time, the hammer misses and that verse begins again. <strong>⏱ No tempo</strong> lets you step the drum one measure at a time instead. Hints wait under <em>Ask Hermes</em>.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-orchestra-howto-back">← Back</button>
@@ -5352,8 +5357,9 @@
   <!-- ===================================================================
        STATION 24 · THE FLY TOWER (Tower III, Stage Path · node 44)
        The page “The Fly Tower” (22A). The raiders cut the east lines one by one, and every cut lowers the iron curtain
-       of the proscenium (the clock; a mode without it). Part I: turn the levelling wheel until the plumb-bob settles
-       on 38° and the brake lets go. Part II: load the west cradle until it weighs what the bronze plate says.
+       of the proscenium (the clock; a mode without it). Three acts (7-12-2026): I · hold the plumb-bob on the page's mark
+       on a swaying beam; II · fly the two fallen pieces of scenery, each loaded to its own plate; III · load the cradle to
+       the curtain's plate and hoist it by hand in three notches, the bob steady.
        Script: hub/js/stations/s24-fly-tower.js · styles: s24-fly-tower.css + s24b-fly-3d.css
        =================================================================== -->
   <div class="chasm-modal-backdrop" id="modal-fly-tower" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="fly-modal-title">
@@ -5375,7 +5381,7 @@
       </div>
 
       <div class="chasm3d-body">
-        <div class="chasm3d-stage" id="fly3d-stage" tabindex="-1" aria-label="The stage under the fly tower. Arrow keys turn the levelling wheel; once the brake is off, 1 adds a sandbag, 2 an iron ingot, Backspace takes the last one out.">
+        <div class="chasm3d-stage" id="fly3d-stage" tabindex="-1" aria-label="The stage under the fly tower. Arrow keys turn the levelling wheel; once the brake is off, 1 adds a sandbag, 2 an iron ingot, Backspace takes the last one out, and Space held hauls the rope by the cradle.">
           <canvas id="fly3d-canvas" class="chasm3d-canvas" aria-hidden="true"></canvas>
           <div class="chasm3d-flat" aria-hidden="true"><img src="./assets/thumbnails/fly_tower_preview.webp" alt=""></div>
           <div class="chasm3d-hud">
@@ -5402,12 +5408,12 @@
               <span class="fly-clock-text" id="fly-clock-text">Up in the grid the Ashes wait with their knives.</span>
               <button type="button" class="chasm3d-btn fly-calm-btn" id="btn-fly-calm" aria-pressed="false" title="Play without the clock: no line is cut while you play">⏸ Without the clock</button>
             </div>
-            <button type="button" class="chasm3d-btn is-way fly-chief-btn" id="btn-fly-chief" hidden>🎒 Show their chief something from the satchel</button>
+            <button type="button" class="chasm3d-btn fly-chief-btn" id="btn-fly-chief" hidden>🎒 Show their chief something from the satchel</button>
           </div>
 
           <div class="laby3d-sigil fly-step" id="fly-level-card">
             <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="22A" data-open="page" aria-haspopup="dialog" title="See the printed page The Fly Tower"><span class="pill-icon">📖</span> The Fly Tower</span></div>
-            <div class="chasm3d-where">I · The clinometer: turn the levelling wheel until the plumb-bob settles on the right mark of the bronze arc</div>
+            <div class="chasm3d-where">I · The clinometer: bring the plumb-bob to the right mark of the bronze arc, and hold it there while the beam sways</div>
             <div class="fly-reading" id="fly-reading" aria-live="off">
               <span class="fly-reading-num" id="fly-reading-num">64°</span>
               <span class="fly-reading-state" id="fly-reading-state">the bob hangs still</span>
@@ -5421,12 +5427,19 @@
 
           <div class="laby3d-game fly-step is-locked" id="fly-weigh-card">
             <div class="monolith-game-inner">
-              <div class="chasm3d-where">II · The west cradle: load it until it weighs exactly what the curtain weighs</div>
+              <div class="chasm3d-where" id="fly-weigh-where">II · Fly the scenery: load the cradle to the plate of each fallen piece, then haul the rope</div>
+              <ul class="fly-plates" id="fly-plates" aria-label="The bronze plates"></ul>
               <div class="fly-load" id="fly-load" role="img" aria-label="The cradle is empty"></div>
               <div class="fly-row fly-row-3">
                 <button type="button" class="chasm3d-btn fly-add" id="btn-fly-sack" aria-label="Put a sandbag in the cradle (stamped III)"><b>＋</b> Sandbag <em>III</em></button>
                 <button type="button" class="chasm3d-btn fly-add" id="btn-fly-ingot" aria-label="Put an iron ingot in the cradle (stamped V)"><b>＋</b> Iron ingot <em>V</em></button>
                 <button type="button" class="chasm3d-btn fly-take" id="btn-fly-take" aria-label="Take the last weight out of the cradle">↶ Take out</button>
+              </div>
+              <button type="button" class="chasm3d-btn fly-haul" id="btn-fly-haul" aria-label="Haul the rope by the cradle: press and hold">⇡ Press and hold: haul the rope</button>
+              <div class="fly-relevel" id="fly-relevel" hidden>
+                <button type="button" class="chasm3d-btn fly-turn" id="btn-fly-down3" aria-label="Turn the arc back: one degree less">⟲ Back</button>
+                <span class="fly-relevel-read" aria-live="off"><b id="fly-relevel-num">38°</b> the bob</span>
+                <button type="button" class="chasm3d-btn fly-turn" id="btn-fly-up3" aria-label="Turn the arc on: one degree more">On ⟳</button>
               </div>
               <div class="monolith-feedback" id="fly-weigh-feedback" role="status" aria-live="polite"></div>
             </div>
@@ -5454,7 +5467,10 @@
               <li>The raiders cut the east lines of the rigging to drop the iron curtain across the stage. Each line they cut lets it fall a little lower.</li>
               <li>Serlio and Sabbatini built a double lock: first the balance, then the weight. The page “The Fly Tower” tells you where the plumb-bob must settle.</li>
               <li>If the bob drifts two degrees from its mark, the iron teeth bite again and the brake comes back on.</li>
-              <li>The bronze plate on the curtain gives its weight. Every sandbag is stamped with its own, and so is every ingot. When the west cradle weighs the same as the curtain, the curtain rises by itself.</li>
+              <li>The hanging curtain drags the beam now and then: the bob must hang still on its mark for a long moment.</li>
+              <li>Two pieces of scenery fell with the curtain, the clouds and the painted sky. Each has a bronze plate of its weight, and so has the curtain. Every sandbag is stamped with its own, and so is every ingot. The hauling rope runs only when the cradle weighs exactly what the plate says.</li>
+              <li>A piece flown binds the curtain to a west line the knives cannot reach.</li>
+              <li>Hauling the curtain shakes the beam. If the bob leaves its mark, the iron teeth bite and the rope stops.</li>
             </ul>
           </details>
         </div>
@@ -5470,25 +5486,25 @@
             <p>The raiders have dropped the <strong>iron curtain</strong> halfway across the stage, and up in the grid they are cutting its last lines, one by one. Raise it before it reaches the boards.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="1" hidden>
-            <h3>I · The clinometer</h3>
+            <h3>I · The live beam</h3>
             <ol class="chasm3d-howto-steps">
               <li>Open the page <strong>“The Fly Tower”</strong>: it says on which mark of the bronze arc the plumb-bob must settle.</li>
-              <li><strong>Turn the levelling wheel</strong>: drag it round in the scene, use the two buttons, or the arrow keys. The number over the arc follows the bob.</li>
-              <li>Stop on the mark and let the bob hang still. The brake lets go by itself.</li>
+              <li><strong>Haul on the hand-line</strong>: press and hold one of its two ropes. One turns the arc back, the other on (the wheel, the two buttons and the arrow keys do too). The number over the arc follows the bob.</li>
+              <li>The hanging curtain <strong>drags the beam</strong> now and then. Keep the bob on its mark until the ring round the star fills: the brake lets go.</li>
             </ol>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>II · The west cradle</h3>
+            <h3>II · Fly the scenery</h3>
             <ol class="chasm3d-howto-steps">
-              <li>Read the <strong>bronze plate</strong> on the curtain, and the stamp on each sandbag and each iron ingot.</li>
-              <li><strong>Drag</strong> weights from the floor into the cradle (or click them, or use the buttons). Click one in the cradle to take it out.</li>
-              <li>When the cradle weighs exactly what the curtain weighs, the curtain rises.</li>
+              <li>The clouds and the painted sky lie across the foot of the cradle, each with a <strong>bronze plate</strong> of its weight. Sandbags are stamped III, iron ingots V.</li>
+              <li><strong>Press and hold</strong> a weight on the floor to haul it into the cradle (or the buttons, or the keys 1 and 2). Click one in the cradle to take it out.</li>
+              <li>Then <strong>press and hold the hauling rope</strong> by the cradle (or Space). If the load is right, the piece flies. Nobody adds it up for you.</li>
             </ol>
           </section>
           <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>The knives</h3>
-            <p>Every twenty or thirty seconds a line is cut: the curtain drops, and the jolt can knock the bob off its mark. The bar at the top shows the lines left and the next cut.</p>
-            <p>Rather play without the clock? Press <em>⏸ Without the clock</em> in the panel. Hints wait under <em>Ask Hermes</em>.</p>
+            <h3>III · The curtain, and the knives</h3>
+            <p>Load the cradle to the curtain’s plate, then hoist it with the hauling rope in <strong>short pulls</strong>, three notches up. Hauling shakes the beam: if the bob leaves its mark the teeth bite. Let go, let it hang still, haul again.</p>
+            <p>Every twenty or thirty seconds a line is cut. Rather play without the clock? Press <em>⏸ Without the clock</em>. Hints wait under <em>Ask Hermes</em>.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-fly-howto-back">← Back</button>
@@ -5549,21 +5565,32 @@
             <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="25A" data-open="page" aria-haspopup="dialog" title="See the printed page The Kaleidoscope Lantern"><span class="pill-icon">📖</span> The Kaleidoscope Lantern</span></div>
             <div class="chasm3d-where">I · The iron pin: free the brass ring from the pin in its gears</div>
             <div class="monolith-game-inner">
-              <p class="lantern-lead">The outer brass ring will not turn. An old iron pin is wedged in the little gears on Hermes’s side. Rock the ring to work it loose, then lift it out.</p>
+              <p class="lantern-lead">The outer brass ring will not turn: an old iron pin is wedged in the little gears on Hermes’s side. The drum still ticks. Rock the ring in time with it, one way and then the other, and the pin rises.</p>
+              <div class="lantern-tickrow">
+                <span class="lantern-tick" id="lantern-tick" aria-hidden="true"><i></i></span>
+                <span class="lantern-stages" id="lantern-pin-stages" role="img" aria-label="The pin has risen 0 of 3 stages"></span>
+              </div>
               <div class="pillars-row lantern-rock-row">
                 <button type="button" class="chasm3d-btn" id="btn-lantern-rock-left" aria-label="Rock the ring to the left">⟲ Left</button>
-                <span class="lantern-meter" id="lantern-pin-meter" role="img" aria-label="0 of 3 rocks"></span>
+                <span class="lantern-mid"><span class="lantern-meter" id="lantern-pin-meter" role="img" aria-label="0 of 4 rocks in time"></span></span>
                 <button type="button" class="chasm3d-btn" id="btn-lantern-rock-right" aria-label="Rock the ring to the right">Right ⟳</button>
               </div>
-              <button type="button" class="chasm3d-btn is-way" id="btn-lantern-lift">✋ Lift out the iron pin</button>
+              <button type="button" class="chasm3d-btn" id="btn-lantern-lift">✋ Lift out the iron pin</button>
               <button type="button" class="chasm3d-btn lantern-satchel" id="btn-lantern-key" style="display: none;">🎒 Something for the gears</button>
+              <button type="button" class="chasm3d-btn lantern-notimer" id="btn-lantern-notimer" aria-pressed="false">🕰 Play without the tick</button>
               <div class="monolith-feedback" id="lantern-pin-feedback" role="status" aria-live="polite"></div>
             </div>
           </div>
 
           <div class="laby3d-game is-locked" id="lantern-angle-step">
-            <div class="chasm3d-where">II · The northern angle: turn the ring until the amber light lies on the right arch</div>
+            <div class="chasm3d-where">II · The counterweights and the northern angle</div>
             <div class="monolith-game-inner">
+              <div class="lantern-weights" id="lantern-weights" style="display: none;">
+                <p class="lantern-lead">The lantern hangs crooked, and its four iron counterweights lie on the catwalk. Hang them again where your page draws them, or the ring slides back.</p>
+                <div class="lantern-weights-row"><span class="lantern-count" id="lantern-weights-count">0 of 4 weights hang</span>
+                  <button type="button" class="chasm3d-btn is-way" id="btn-lantern-rig">🪝 Hang the counterweights</button></div>
+                <div class="monolith-feedback" id="lantern-weights-feedback" role="status" aria-live="polite"></div>
+              </div>
               <div class="lantern-plan-wrap">
                 <div class="lantern-plan-title">The gallery, seen from above</div>
                 <svg class="lantern-plan" id="lantern-plan" viewBox="-112 -112 224 224" role="slider" tabindex="0" aria-label="The ring of the lantern. Left and right arrows turn it, Enter lets the light rest." aria-valuetext=""></svg>
@@ -5580,8 +5607,14 @@
           </div>
 
           <div class="laby3d-game is-locked" id="lantern-word-step">
-            <div class="chasm3d-where">III · The word of the light: set the five prisms and speak to the passage dial</div>
+            <div class="chasm3d-where">III · The terrace of 1970, then the word of the light</div>
             <div class="monolith-game-inner">
+              <div class="lantern-terrace-step" id="lantern-terrace-step" style="display: none;">
+                <p class="lantern-lead">In the amber glass, the night of the fire: the terrace in the dark. Light the way slab by slab, and let them walk only where the light shows sound stone.</p>
+                <div class="lantern-weights-row"><span class="lantern-count" id="lantern-terrace-count">0 of 3 crossings lit</span>
+                  <button type="button" class="chasm3d-btn is-way" id="btn-lantern-terrace">🏮 Look into the amber glass</button></div>
+                <div class="monolith-feedback" id="lantern-terrace-feedback" role="status" aria-live="polite"></div>
+              </div>
               <div class="lantern-dial-wrap">
                 <div class="lantern-plan-title">The passage dial</div>
                 <svg class="lantern-dial" id="lantern-dial" viewBox="-100 -100 200 232" role="img" aria-label="The passage dial"></svg>
@@ -5619,8 +5652,11 @@
             <ul class="laby-rules">
               <li>The lantern has eight sides of coloured glass and one of amber. Its outer brass ring turns the whole drum, and the amber light turns with it.</li>
               <li>Eight arches ring the gallery, and each has something carved over it. The stair you came up is one of them.</li>
-              <li>The page “The Kaleidoscope Lantern” says where Aurelia left the light in 1970.</li>
-              <li>Five little quartz prisms on the amber glass each throw one coloured ray. Where all five rays meet the golden band of the dial, they spell a word.</li>
+              <li>An old drum inside the lantern still ticks. The jammed ring only gives in time with it.</li>
+              <li>Over the lantern, two rope drums let down five ropes. The page “The Kaleidoscope Lantern” draws where its counterweights hung.</li>
+              <li>The page also says where Aurelia left the light in 1970.</li>
+              <li>The amber glass still holds the night of the fire. The light shows a cracked stone if you give it a moment, unless smoke lies over it.</li>
+              <li>Five little quartz prisms on the amber glass each throw one coloured ray, without a sound. Where all five rays meet the golden band of the dial, they spell a word.</li>
             </ul>
           </details>
         </div>
@@ -5638,20 +5674,20 @@
           <section class="chasm3d-howto-page" data-page="1" hidden>
             <h3>I · The iron pin</h3>
             <ol class="chasm3d-howto-steps">
-              <li>The outer brass ring is jammed by an old <strong>iron pin</strong> in the little gears on Hermes’s side.</li>
-              <li>Press <strong>⟲ Left</strong> and <strong>Right ⟳</strong> to work it loose (or use the ← and → keys on the scene).</li>
-              <li>When it stands up loose, press <strong>✋ Lift out the iron pin</strong>, or click the pin itself.</li>
+              <li>The outer brass ring is jammed by an old <strong>iron pin</strong>. The drum inside still <strong>ticks</strong>: watch the little pendulum.</li>
+              <li>Press <strong>⟲ Left</strong> and <strong>Right ⟳</strong> in turn, each one <strong>on a tick</strong> (or the ← and → keys on the scene). Out of time, the pin sinks back a stage.</li>
+              <li>After three stages it stands loose: press <strong>✋ Lift out the iron pin</strong>. <em>🕰 Play without the tick</em> drops the timing.</li>
             </ol>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>II · The northern angle</h3>
-            <p>Turn the ring with <strong>⟲</strong> and <strong>⟳</strong>, by dragging the scene sideways, or by clicking an arch. The amber light moves from arch to arch, and the plan in the panel shows where it lies.</p>
-            <p>Your page <strong>“The Kaleidoscope Lantern”</strong> says where it belongs. Look at what is carved over each arch, then press <strong>✦ Let the light rest here</strong>.</p>
+            <h3>II · The weights, then the north</h3>
+            <p>Tap a <strong>hook</strong> on the rigging to hang the next iron weight there. Your page <strong>“The Kaleidoscope Lantern”</strong> draws where they belong. A wrong hook drops the weight, and the ring slips.</p>
+            <p>Then turn the ring with <strong>⟲</strong> and <strong>⟳</strong> (or drag the scene, or click an arch) until the amber light lies where the page says, and press <strong>✦ Let the light rest here</strong>.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>III · The word of the light</h3>
-            <p>Five coloured rays fall on the bronze dial of the door. Use <strong>▲</strong> and <strong>▼</strong> under each prism (or click a track on the dial) until every ray sits on the <strong>golden band</strong> and its letter lights.</p>
-            <p>Type the word the light spells and press <strong>Speak to the dial</strong>. Hints wait under <em>Ask Hermes</em>.</p>
+            <h3>III · The terrace, then the word</h3>
+            <p>Move the light with <strong>⟲ ⟳ ▲ ▼</strong> (or tap a slab), wait a moment for it to show the stone, then <strong>➜ Walk</strong> onto it. Cracked stone gives way; smoke hides the cracks until it drifts on.</p>
+            <p>Then tilt each prism with <strong>▲ ▼</strong> until all five rays sit on the <strong>golden band</strong>, read the word and press <strong>Speak to the dial</strong>. Hints wait under <em>Ask Hermes</em>.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-lantern-howto-back">← Back</button>
@@ -5667,8 +5703,11 @@
        STATION 28: THE STAGE OF THE MIRROR SPEAKER (Tower III, Stage Path · node 48)
        The printed page “The Stage of the Mirror Speaker” (26A) shows the stage, the great Venetian frame and the liturgy.
        Part I: the eight fragments she won rest on the velvet ledge of the frame; she lays each back in its gap, in the order
-       she won them, guided by the picture each holds. Part II: the Mirror Speaker's reflection gives the ninth, laid last.
-       Part III: the restored glass shows a house in the snow; she counts the five arches of its loggia and the glass speaks its name.
+       she won them: the glowing gap shows the picture of its room, and she remembers which piece that room gave her.
+       Part II (web only, «only hands that honour symmetry»): the Mirror Speaker lights roses of the frame and Silvia answers as
+       her mirror, three rounds; each fills a third of the ninth piece, laid last. Part III: the restored glass shows a house in
+       the snow; she counts the five arches of its loggia, the glass speaks its name, and she sets the Meridian Dial to the
+       True Bearing of the page (longer games, 7-12-2026: scratch/verifications/longer_games/s28/DESIGN.md).
        The name is never written in this markup: the station writes it at run time.
        =================================================================== -->
   <div class="chasm-modal-backdrop" id="modal-mirror-stage" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="mstage-modal-title">
@@ -5702,6 +5741,15 @@
             <div class="mstage-intercept-tag"><span aria-hidden="true">⊖</span> STATIC ON THE LINE · UNKNOWN SENDER</div>
             <p class="mstage-intercept-text" id="mstage-intercept-text"></p>
           </div>
+          <button type="button" class="mstage-sym-again" id="btn-mstage-sym-again-scene" hidden>↻ Watch her again, slowly</button>
+          <div class="mstage-dial" id="mstage-dial" hidden>
+            <div class="mstage-dial-face" id="mstage-dial-face" role="slider" tabindex="0" aria-label="The needle of the Meridian Dial: drag it round, or use the arrow keys" aria-valuemin="0" aria-valuemax="359" aria-valuenow="41"></div>
+            <div class="mstage-dial-turns">
+              <button type="button" class="mstage-dial-turn" id="btn-mstage-dial-left" aria-label="Turn the needle a little to the left">⟲</button>
+              <span class="mstage-dial-say" id="mstage-dial-say" aria-hidden="true">Drag the needle</span>
+              <button type="button" class="mstage-dial-turn" id="btn-mstage-dial-right" aria-label="Turn the needle a little to the right">⟳</button>
+            </div>
+          </div>
           <div class="chasm3d-subtitle" id="mstage3d-subtitle" role="status" aria-live="polite"></div>
           <div class="chasm3d-fade" id="mstage3d-fade"></div>
         </div>
@@ -5713,7 +5761,7 @@
 
           <div class="laby3d-game" id="mstage-tray-step">
             <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="26A" data-open="page" aria-haspopup="dialog" title="See the printed page The Stage of the Mirror Speaker"><span class="pill-icon">📖</span> The Stage of the Mirror Speaker</span></div>
-            <div class="chasm3d-where">I · The eight pieces: lay each one back in its gap, in the order you won them</div>
+            <div class="chasm3d-where">I · The eight pieces: the glowing gap shows a room; lay the piece that room gave you</div>
             <div class="monolith-game-inner">
               <p class="mstage-next" id="mstage-next" aria-live="polite"></p>
               <div class="mstage-pieces" id="mstage-pieces" role="group" aria-label="The pieces on the velvet ledge, by the picture each holds"></div>
@@ -5723,9 +5771,15 @@
           </div>
 
           <div class="laby3d-game is-locked" id="mstage-ninth-step">
-            <div class="chasm3d-where">II · The ninth piece: the last piece of the mirror, laid last</div>
+            <div class="chasm3d-where">II · Only hands that honour symmetry: answer the Mirror Speaker as her mirror</div>
             <div class="monolith-game-inner">
               <p class="mstage-lead" id="mstage-ninth-lead"></p>
+              <div class="mstage-roses" id="mstage-roses" role="group" aria-label="The eight roses of the frame, four on each side, at the same heights"></div>
+              <div class="mstage-sym-row">
+                <div class="mstage-ninth-fill" id="mstage-ninth-fill" role="img" aria-label="The ninth piece: an outline of light"></div>
+                <button type="button" class="chasm3d-btn mstage-sym-again-panel" id="btn-mstage-sym-again">↻ Watch her again, slowly</button>
+              </div>
+              <div class="monolith-feedback" id="mstage-sym-feedback" role="status" aria-live="polite"></div>
               <button type="button" class="chasm3d-btn is-way mstage-ninth-btn" id="btn-mstage-ninth">🪞 Lay the ninth piece</button>
               <div class="monolith-feedback" id="mstage-ninth-feedback" role="status" aria-live="polite"></div>
             </div>
@@ -5741,6 +5795,15 @@
               <div class="monolith-feedback" id="mstage-arches-feedback" role="status" aria-live="polite"></div>
             </div>
             <div class="monolith-lock-note">Make the mirror whole first.</div>
+          </div>
+
+          <div class="laby3d-game is-locked" id="mstage-dial-step">
+            <div class="chasm3d-where">IV · The Meridian Dial: set its needle to the bearing of your page</div>
+            <div class="monolith-game-inner">
+              <p class="mstage-lead" id="mstage-dial-lead">The brass sun of the crest came loose in Aurelia’s hand: a little dial with one loose needle. Set it as your page, “The Stage of the Mirror Speaker”, tells you, and let it rest.</p>
+              <div class="monolith-feedback" id="mstage-dial-feedback" role="status" aria-live="polite"></div>
+            </div>
+            <div class="monolith-lock-note">Count the arches first.</div>
           </div>
 
           <div class="mstage-liturgy" id="mstage-liturgy">
@@ -5771,7 +5834,8 @@
               <li>Each room of the Stage Path kept one piece in its niche. Each piece holds a small picture, a part of what the whole glass shows.</li>
               <li>The pieces go back in the order the rooms gave them, from Gap I at the top right, round the glass, to Gap IX.</li>
               <li>A piece in the wrong gap slides back onto the velvet. Nothing is lost.</li>
-              <li>The page “The Stage of the Mirror Speaker” says what to count once the glass is whole.</li>
+              <li>The ninth piece is made only by hands that honour symmetry: what she does on one side, you do on the other.</li>
+              <li>The page “The Stage of the Mirror Speaker” says what to count once the glass is whole, and the bearing of the dial.</li>
             </ul>
           </details>
         </div>
@@ -5789,20 +5853,20 @@
           <section class="chasm3d-howto-page" data-page="1" hidden>
             <h3>Lay the pieces</h3>
             <ol class="chasm3d-howto-steps">
-              <li>One gap <strong>glows gold</strong>: it is the next. Its label names the room that kept its piece.</li>
-              <li>Each piece on the velvet holds a small <strong>picture</strong>. Choose the one that room gave you, <strong>pick it up and carry it to the gap</strong> with the mouse or your finger. The pieces in the panel, or the arrow keys and Enter, lay it too.</li>
+              <li>One gap <strong>glows gold</strong>: it is the next. It shows the <strong>room</strong> that kept its piece.</li>
+              <li>Each piece on the velvet holds a small <strong>picture</strong>. Remember which one that room gave you, <strong>pick it up and carry it to the gap</strong> with the mouse or your finger. The pieces in the panel, or the arrow keys and Enter, lay it too.</li>
               <li>A wrong piece slides back. Nothing is lost.</li>
             </ol>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>The ninth piece</h3>
-            <p>When the eight are in, the last piece comes from the <strong>Mirror Speaker</strong>. Watch the mirror at the side of the stage.</p>
-            <p>Lay the ninth piece last, in the last gap.</p>
+            <h3>Her hands, and yours</h3>
+            <p>When the eight are in, the <strong>Mirror Speaker</strong> lights the <strong>roses</strong> of the frame, one after another. Answer her <strong>as her mirror</strong>: the same height, the other side, in her order.</p>
+            <p>Each round you answer makes a third of the <strong>ninth piece</strong>. A wrong rose only makes her show you again, more slowly. Lay the ninth piece last.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="3" hidden>
             <h3>The whole glass</h3>
             <p>The whole mirror shows something new. Your page, <strong>“The Stage of the Mirror Speaker”</strong>, says what to count in it.</p>
-            <p>Touch what you count in the glass, or use the buttons in the panel. Hints wait under <em>Ask Hermes</em>.</p>
+            <p>Touch what you count in the glass, or use the buttons in the panel. Then the <strong>Meridian Dial</strong>: turn its needle to the bearing of your page, and let it rest. Hints wait under <em>Ask Hermes</em>.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-mstage-howto-back">← Back</button>
@@ -5862,7 +5926,7 @@
 
           <div class="laby3d-sigil" id="shadow-set-card">
             <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="23A" data-open="page" aria-haspopup="dialog" title="See the printed page The Shadow Theatre"><span class="pill-icon">📖</span> The Shadow Theatre</span></div>
-            <div class="chasm3d-where">I · Set the stage: hang and light the three lamps, and stand the brass figures where the engraving draws them</div>
+            <div class="chasm3d-where">I · Set the stage: hang and light the three lamps, stand the brass figures where the engraving draws them, then ring for the linen</div>
             <div class="shadow-hands" id="shadow-hands" role="group" aria-label="The stagehand: choose a lamp or a figure, then move it">
               <div class="shadow-chips" id="shadow-chips" role="radiogroup" aria-label="What to move"></div>
               <div class="shadow-pad">
@@ -5880,25 +5944,36 @@
 
           <div class="laby3d-game is-locked" id="shadow-play-game">
             <div class="monolith-game-inner">
-              <div class="chasm3d-where">II · The play in three scenes: follow the prompter's book and watch the shadows on the linen</div>
+              <div class="chasm3d-where">II · The play in three scenes: set each scene from the prompter's book, ring to play it, and read its two letters on the linen before they go out</div>
               <div class="shadow-book" id="shadow-book" aria-live="polite"></div>
               <div class="shadow-strip" id="shadow-strip" role="img" aria-label="No letters yet"></div>
-              <button type="button" class="chasm3d-btn" id="btn-shadow-prompt">🔔 Ring the prompter's bell</button>
+              <button type="button" class="chasm3d-btn" id="btn-shadow-prompt">🔔 Play the scene</button>
               <div class="monolith-feedback" id="shadow-play-feedback" role="status" aria-live="polite"></div>
+              <div class="shadow-replay" id="shadow-replay" role="group" aria-label="See a scene again" hidden></div>
             </div>
-            <div class="monolith-lock-note">Set the stage first: the linen comes down when it is ready.</div>
+            <div class="monolith-lock-note">Set the stage first: the linen comes down at the bell when it is ready.</div>
+          </div>
+
+          <div class="laby3d-game is-locked" id="shadow-tab-game">
+            <div class="monolith-game-inner">
+              <div class="chasm3d-where">III · Aurelia's memories: move the lamps and the figures until their shadows lie on the pale drawing on the linen</div>
+              <div class="shadow-memory" id="shadow-memory" aria-live="polite"></div>
+              <div class="monolith-feedback" id="shadow-tab-feedback" role="status" aria-live="polite"></div>
+            </div>
+            <div class="monolith-lock-note">Play the three scenes first.</div>
           </div>
 
           <div class="laby3d-game is-locked" id="shadow-word-game">
             <div class="monolith-game-inner">
-              <div class="chasm3d-where">III · The word: say the six letters of the play as one word</div>
+              <div class="chasm3d-where">IV · The word: say the six letters of the play as one word</div>
               <div class="shadow-strip" id="shadow-word-strip" role="img" aria-label="The letters of the play"></div>
+              <div class="shadow-replay" id="shadow-replay-word" role="group" aria-label="See a scene again" hidden></div>
               <label class="monolith-sr-only" for="shadow-word-input">The word the shadows spelled</label>
               <input type="text" class="mon3d-input laby3d-input" id="shadow-word-input" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="· · · · · ·">
               <button type="button" class="chasm3d-btn is-way" id="btn-shadow-speak">✦ Speak the word</button>
               <div class="monolith-feedback" id="shadow-word-feedback" role="status" aria-live="polite"></div>
             </div>
-            <div class="monolith-lock-note">Play the three scenes first.</div>
+            <div class="monolith-lock-note">Give Aurelia back her three memories first.</div>
           </div>
           <div class="laby-hint" id="shadow-hint" style="display: none;"></div>
 
@@ -5923,6 +5998,7 @@
               <li>The marks of the grooves are numbered I to VII, under the hooks of the rail. A figure can also stand halfway between two marks, or wait in the wings.</li>
               <li>Each burning lamp throws its own shadow of every figure. A figure near a lamp throws a big shadow that moves fast.</li>
               <li>The page “The Shadow Theatre” shows how the stage was set before the raiders came.</li>
+              <li>Aurelia's hand candle stands low, behind the moon: its shadows are tall, and lean away from it.</li>
             </ul>
           </details>
         </div>
@@ -5930,12 +6006,12 @@
 
       <div class="chasm3d-howto" id="shadow3d-howto" hidden role="region" aria-label="How to play">
         <div class="chasm3d-howto-card">
-          <div class="chasm3d-howto-count" id="shadow3d-howto-count">1 of 4</div>
-          <div class="chasm3d-howto-dots" id="shadow3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+          <div class="chasm3d-howto-count" id="shadow3d-howto-count">1 of 5</div>
+          <div class="chasm3d-howto-dots" id="shadow3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i><i></i></div>
           <section class="chasm3d-howto-page" data-page="0">
             <h3>What you are doing</h3>
             <p>Hermes and Aurelia are in a little <strong>shadow theatre</strong>: lamps behind a linen screen, and brass figures between them. Each lamp throws the figures' shadows onto the linen.</p>
-            <p>Part I sets the stage as your journal draws it. Part II plays a short play, scene by scene. Part III says the word the shadows give.</p>
+            <p>Part I sets the stage as your journal draws it. Part II plays a short play, scene by scene. Part III gives Aurelia back three memories, in shadow. Then you say the word the play gave.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="1" hidden>
             <h3>I · Set the stage</h3>
@@ -5943,16 +6019,22 @@
               <li>Open the page <strong>“The Shadow Theatre”</strong>. It shows where each lamp hangs on the rail and where each figure stands.</li>
               <li><strong>Choose</strong> a lamp or a figure: click or tap it in the theatre, or use its button in the panel. A figure lying on the boards stands up when you choose it.</li>
               <li><strong>Move</strong> it: drag it, or use ◀ ▶ (the arrow keys work too). <strong>🔥</strong> (or a second tap) lights a lamp or puts it out.</li>
+              <li>When it looks like the engraving, <strong>🔔 Ring for the linen</strong>. If something is wrong, Aurelia says where, and the bell trembles a while before it rings again.</li>
             </ol>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
             <h3>II · The play</h3>
-            <p>The prompter's book gives each scene in four lines. It keeps quiet while you work: only when the whole scene is set do all four lines take their ✓ together. Hooks are counted on the rail, marks on the boards, from left to right.</p>
-            <p>The moon also goes up and down: <strong>▲ ▼</strong>, or drag it. When a scene is right, the shadows of the tower and the crescent align, and only then do its two letters burn. <strong>🔦 Behind the linen</strong> thins the screen so you can see the figures themselves.</p>
+            <p>The prompter's book gives each scene in four lines. Hooks are counted on the rail, marks on the boards, from left to right. The moon also goes up and down: <strong>▲ ▼</strong>, or drag it.</p>
+            <p>When you think the scene is set, <strong>🔔 Play the scene</strong>. If it is right, two letters burn on the linen for a few seconds and go out: <strong>read them and keep them</strong>, on paper if you like. <strong>↺</strong> sets a scene again for you, but it takes time. <strong>🔦 Behind the linen</strong> thins the screen so you can see the figures themselves.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>III · The word</h3>
-            <p>Each scene gives two letters. When the play is over, type the six letters as one word and press <strong>✦ Speak the word</strong>.</p>
+            <h3>III · Aurelia's memories</h3>
+            <p>After the play, a pale drawing comes up on the linen: the shadows as Aurelia remembers them. Move the lamps, the figures and the moon until their shadows lie exactly on it. Nothing to ring: it takes by itself.</p>
+            <p>Count each figure's shadows: one flame makes one, two flames make two. In the last memory her <strong>🕯 hand candle</strong> joins in.</p>
+          </section>
+          <section class="chasm3d-howto-page" data-page="4" hidden>
+            <h3>The word</h3>
+            <p>Each scene gave two letters. Type the six letters as one word, in the order of the play, and press <strong>✦ Speak the word</strong>.</p>
             <p>Hints wait under <em>Ask Hermes</em>.</p>
           </section>
           <div class="chasm3d-howto-nav">
@@ -6001,6 +6083,7 @@
             <span class="mirrors3d-pace-ticks" id="mirrors3d-pace-ticks" aria-hidden="true"></span>
             <span class="mirrors3d-pace-scale" aria-hidden="true">Scala di Venti Passi Veneziani</span>
           </div>
+          <div class="mirrors3d-candles" id="mirrors3d-candles" role="img" aria-label="3 candles of three still burning" hidden><i></i><i></i><i></i></div>
           <div class="mirrors3d-pad" id="mirrors3d-pad" role="group" aria-label="Send Hermes one bay">
             <button type="button" class="mirrors3d-padbtn is-n" data-dir="N" aria-label="North (up the page)">▲</button>
             <button type="button" class="mirrors3d-padbtn is-w" data-dir="W" aria-label="West (left)">◀</button>
@@ -6018,9 +6101,10 @@
 
           <div class="laby3d-sigil mirrors-part" id="mirrors-west">
             <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="24A" data-open="page" aria-haspopup="dialog" title="See the printed page The Hall of Mirrors"><span class="pill-icon">📖</span> The Hall of Mirrors</span></div>
-            <div class="chasm3d-where">I · The west half: from the West gate to the silver axis, by candle and by shadow</div>
+            <div class="chasm3d-where">I · The west half: from the West gate to the silver axis, by the lifted candle</div>
             <p class="mirrors-read" id="mirrors-read-west" aria-live="polite"></p>
             <div class="mirrors-actions">
+              <button type="button" class="chasm3d-btn mirrors-lift" id="btn-mirrors-lift" hidden>🕯 Lift the candle</button>
               <button type="button" class="chasm3d-btn mirrors-replay" id="btn-mirrors-replay" hidden>👣 Walk the paces you know</button>
               <button type="button" class="chasm3d-btn" id="btn-mirrors-gate" hidden>↺ Back to the West gate</button>
             </div>
@@ -6028,9 +6112,12 @@
           </div>
 
           <div class="laby3d-game mirrors-part is-locked" id="mirrors-east">
-            <div class="chasm3d-where">II · The east half: from the silver axis to the inner chamber, without the lanterns</div>
+            <div class="chasm3d-where" id="mirrors-east-where">II · The east half: the swinging mirrors the raiders turned</div>
             <p class="mirrors-read" id="mirrors-read-east" aria-live="polite"></p>
             <div class="mirrors-actions">
+              <span class="mirrors-swings" id="mirrors-swings" hidden></span>
+              <button type="button" class="chasm3d-btn mirrors-check" id="btn-mirrors-check" hidden>🏮 Ask Aurelia to look along the axis</button>
+              <button type="button" class="chasm3d-btn mirrors-nohurry" id="btn-mirrors-nohurry" aria-pressed="false" hidden>⏳ No hurry (he waits in the glass)</button>
               <button type="button" class="chasm3d-btn mirrors-replay" id="btn-mirrors-replay-east" hidden>👣 Walk the paces you know</button>
               <button type="button" class="chasm3d-btn" id="btn-mirrors-gate-east" hidden>↺ Back to the West gate</button>
               <button type="button" class="chasm3d-btn mirrors-compass" id="btn-mirrors-compass" hidden>🎒 Hand Hermes something from the satchel</button>
@@ -6080,18 +6167,18 @@
             <ol class="chasm3d-howto-steps">
               <li>Use the <strong>arrow keys</strong>, the pad in the corner, or tap a <strong>ring of light</strong> next to Hermes. Up is north, as on the page.</li>
               <li>Each step from one bay to the next is a pace. Bumping into glass or stone costs no pace.</li>
-              <li>If the twentieth pace does not end in the chamber, Hermes walks back to the gate. <strong>Walk the paces you know</strong> takes him back over the right paces you have found.</li>
+              <li>From the West gate to the <strong>silver axis</strong> is ten paces. One pace off the true path and the count is broken: Hermes goes back to the gate.</li>
             </ol>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
             <h3>Reading the glass</h3>
             <p>Glass gives back a <strong>second Hermes with a second candle</strong>: that way is shut. An open way gives back nothing.</p>
-            <p>In the west half, the lanterns light <strong>behind</strong> Hermes as he walks, and his <strong>shadow</strong> falls ahead of him. The panel also says, in words, what the glass shows round him.</p>
+            <p>The lanterns of the west half are asleep. <strong>Lift the candle</strong> in a bay of the true path and its lantern catches <strong>behind</strong> Hermes, and his <strong>shadow</strong> falls ahead. Where no lantern answers, he has left the path.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="3" hidden>
             <h3>The page</h3>
             <p>The page <strong>“The Hall of Mirrors”</strong> has the plan of the hall, its silver axis down the middle, and the Order's rules. The little plan in the corner draws the same walls, and the trail of every pace.</p>
-            <p>The east half will be harder. Hints wait under <em>Ask Hermes</em>.</p>
+            <p>Beyond the axis, the raiders have been at work, and someone walks in the glass ahead of Hermes. Hints wait under <em>Ask Hermes</em>.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-mirrors-howto-back">← Back</button>

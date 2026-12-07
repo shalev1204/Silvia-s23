@@ -659,6 +659,30 @@
   }
   .is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.sf-tool-chip, .gf-satchel) { height: 44px !important; min-height: 44px !important; max-height: 44px !important; }
 }
+/* a narrow phone (360–520 px): the close button rides on the title's row, the six tools fill the row under it
+   (at 360 px the row of seven did not fit: the full-screen button was cut and the close button fell to a third row) */
+@media (max-width: 520px) {
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar { padding: 8px 10px; column-gap: 8px; row-gap: 6px; }
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar > .chasm-header-title-wrap { flex: 1 1 0; min-width: 0; order: 0; }
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar > .chasm-close-btn { order: 1; margin: 0 !important; align-self: flex-start; }
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar > .gf-tools { order: 2; flex: 1 1 100%; justify-content: space-between; gap: 2px; margin: 0 !important; }
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar .sf-tb-sep { margin: 0 2px; }
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar .sf-sep-3 { display: none; }
+}
+/* a phone held sideways (or any screen under 430 px tall): one slim row, so the stage is not a thin strip under a tall header */
+@media (max-height: 430px) and (min-width: 521px) {
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar { padding: 4px 12px; min-height: 0; }
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar > .chasm-header-title-wrap { flex: 1 1 0; min-width: 0; gap: 8px; }
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar > .chasm-header-title-wrap > div { min-width: 0; }
+  .is-stage-frame:not(#_) .chasm-header-title { font-size: 0.86rem !important; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .is-stage-frame:not(#_) .chasm-header-subtitle { display: none !important; }
+  .is-stage-frame:not(#_) .chasm-header-icon.sf-act-emblem { height: 30px; min-width: 44px; padding: 0 6px; }
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.sf-tool-chip, .gf-satchel) { width: 36px !important; padding: 0 !important; }
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.sf-tool-chip, .gf-satchel) span { display: none; }
+}
+@media (max-height: 430px) and (min-width: 521px) and (pointer: coarse) {
+  .is-stage-frame:not(#_) .chasm-header-bar.gt-bar :is(.sf-tool-chip, .gf-satchel) { width: 44px !important; }
+}
 
 /* ================================================================== 4 · the side panel: A1 tabs + A3 open velvet programme + numbered discoveries + A1 mirror wafer */
 .is-stage-frame:not(#_) .chasm3d-panel {
@@ -800,7 +824,7 @@
 #modal-fly-tower.is-stage-frame:not(#_) .fly-calm-btn {
   width: 100%;
   margin: 0;
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 12px;
 }
 /* S25 Shadow Theatre: open internal breathing room inside .shadow-hands */

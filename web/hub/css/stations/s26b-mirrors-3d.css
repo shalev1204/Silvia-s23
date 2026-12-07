@@ -61,6 +61,8 @@
 #modal-hall-of-mirrors .chasm3d-stage.is-cine .mirrors3d-pad,
 #modal-hall-of-mirrors .chasm3d-stage.is-cine .mirrors3d-pace,
 #modal-hall-of-mirrors .chasm3d-stage.is-cine .mirrors3d-map { opacity: 0; pointer-events: none; }
+/* a shot whose subject lies low in the frame (the feather on the threshold) carries its title card at the top */
+#modal-hall-of-mirrors .chasm3d-stage.is-title-top .cine-title { bottom: auto; top: calc(11% + 14px); }
 
 @media (max-width: 760px) {
   #modal-hall-of-mirrors .mirrors3d-map { width: 46%; right: 8px; top: 8px; }
@@ -104,4 +106,37 @@
 #modal-hall-of-mirrors .mirrors3d-padbtn { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   #modal-hall-of-mirrors .mirrors3d-ghost-ring { animation: none; opacity: 0.8; }
+}
+
+/* ---- Act III: the three candles (lives), above the pace bar; Aurelia relights them when all are out ---- */
+#modal-hall-of-mirrors .mirrors3d-candles {
+  position: absolute; left: 12px; bottom: 74px; z-index: 3; display: flex; gap: 8px; padding: 6px 10px;
+  border-radius: 10px; background: rgba(10, 7, 12, 0.9); border: 1px solid rgba(201, 154, 59, 0.45); pointer-events: none;
+}
+#modal-hall-of-mirrors .mirrors3d-candles i {
+  position: relative; width: 10px; height: 26px; border-radius: 2px 2px 3px 3px; background: linear-gradient(#f4ead2, #c8b89a);
+  transition: opacity 0.4s ease, filter 0.4s ease;
+}
+#modal-hall-of-mirrors .mirrors3d-candles i::before {
+  content: ''; position: absolute; left: 50%; top: -13px; width: 9px; height: 13px; margin-left: -4.5px; border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(circle at 50% 70%, #fff6d0, #ffb347 55%, rgba(255, 140, 40, 0) 75%);
+  animation: mirrors-flame 1.3s ease-in-out infinite alternate; transition: opacity 0.4s ease;
+}
+#modal-hall-of-mirrors .mirrors3d-candles i.is-out { filter: brightness(0.55); }
+#modal-hall-of-mirrors .mirrors3d-candles i.is-out::before { opacity: 0; }
+#modal-hall-of-mirrors .mirrors3d-candles.is-relight { border-color: rgba(253, 230, 138, 0.8); }
+@keyframes mirrors-flame { from { transform: scale(0.92) translateY(1px); } to { transform: scale(1.06) translateY(-1px); } }
+#modal-hall-of-mirrors .chasm3d-stage.is-cine .mirrors3d-candles { opacity: 0; }
+#modal-hall-of-mirrors .mirrors3d-pace.is-waiting .mirrors3d-pace-ticks { opacity: 0.4; }
+#modal-hall-of-mirrors .mirrors-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 760px) {
+  /* on a phone the subtitle sits above the pace bar: the candles go to the top corner, clear of it */
+  #modal-hall-of-mirrors .mirrors3d-candles { left: 8px; top: 12px; bottom: auto; padding: 5px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-hall-of-mirrors .mirrors3d-candles i::before { animation: none; }
+}
+/* on a Mac a two-line subtitle sits ~20 px higher, clear of the pace counter at the lower left */
+@media (min-width: 761px) {
+  #modal-hall-of-mirrors .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { bottom: 78px; }
 }

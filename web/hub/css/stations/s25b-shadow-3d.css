@@ -145,8 +145,14 @@
   #modal-shadow-theatre .sm-cap, #modal-shadow-theatre .sm-tick { display: none; }
   #modal-shadow-theatre .sm-tag i { display: none; }
 }
-/* on a phone the scene's notice drops under the "Behind the linen" button instead of covering it */
-@media (max-width: 600px) { #modal-shadow-theatre .calm-toast { top: 46px; } }
+/* on a phone the scene's notice sits low, over the benches, so it covers neither the "Behind the linen" button nor the hooks of
+   the rail; while it speaks the status line under it steps aside */
+@media (max-width: 600px) {
+  #modal-shadow-theatre .calm-toast { top: auto; bottom: 8px; font-size: 0.84rem; line-height: 1.3; padding: 7px 12px; }
+  #modal-shadow-theatre .chasm3d-stage:has(.calm-toast.is-on) .chasm3d-status { opacity: 0; }
+  /* in the films the line runs in the lower band, under the picture, clear of Skip */
+  #modal-shadow-theatre .chasm3d-stage.is-cine .chasm3d-subtitle { bottom: 6px; width: max-content; max-width: calc(100% - 16px); padding: 5px 10px; font-size: 0.82rem; line-height: 1.3; }
+}
 /* on a phone the subtitle takes the width it needs and sits low on the linen, under the shadows; while it speaks the notice
    at the top steps aside, so the two never cover the cloth together */
 @media (max-width: 760px) {

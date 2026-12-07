@@ -4,11 +4,16 @@
     // in the middle, over the void, an eight-sided lantern of glass hangs on a chain. The printed page “The Kaleidoscope
     // Lantern” (25A) says what Aurelia did in 1970: she turned the prism vernier to the northern angle, so that a beam of
     // amber light guided her companions across the terrace, and then dropped an iron pin into the gear train so that no
-    // stranger could turn the glass. Hermes found the pin there in 1998. Three parts:
-    //   I   the iron pin: rock the outer brass ring one way and the other until the pin rises, and lift it out;
-    //   II  the northern angle: turn the ring until the amber light lies on the north arch (the lily, the passage dial);
-    //   III the word of the light: tilt the five quartz prisms until their rays sit on the golden band of the dial,
-    //       and say the word they spell (NORTH).
+    // stranger could turn the glass. Hermes found the pin there in 1998. Three acts (made longer on 7-12-2026,
+    // scratch/verifications/longer_games/s27/DESIGN.md):
+    //   I   the iron pin: the old drum still ticks. Rock the outer brass ring in time with it, one way and then the other, and the
+    //       pin rises in three stages (out of time, or the same way twice, it sinks a stage); then lift it out;
+    //   II  the counterweights and the northern angle: hang the four iron weights where the page draws a block on the rigging,
+    //       the big drum first and from the top down (until they hang, the ring slides back), then turn the ring until the amber
+    //       light lies on the north arch (the lily, the passage dial);
+    //   III the terrace of 1970 and the word: in the amber glass, the night of the fire. Light the way across the terrace, slab
+    //       by slab, for two companions, two more, and Aurelia herself; then tilt the five quartz prisms (no sound, a faint
+    //       letter) until their rays sit on the golden band of the dial, and say the word they spell (NORTH): only then.
     // Optional: the Lutenist's Key frees the gear train at once; the Surveyor's Compass points at the north arch;
     // the Servant's Spectacles split the light and show a second word (ANSWER) on the lintel.
     // Reward: Fragment VIII (a lamp-post with two globes, in falling snow), Aurelia's iron pin, Pope-E's third note
@@ -38,7 +43,14 @@
         cineIntro: 'order_kaleidoscope_lantern_cine_intro',
         cineOutro: 'order_kaleidoscope_lantern_cine_outro',
         gesture: 'order_kaleidoscope_lantern_gesture_seen',      // she has turned the lantern with her own hand, through the eye-piece
-        petal: 'order_kaleidoscope_lantern_gesture_petal_seen'   // ... and a prism, by one of its petals
+        petal: 'order_kaleidoscope_lantern_gesture_petal_seen',  // ... and a prism, by one of its petals
+        // the longer room (7-12-2026)
+        pinStage: 'order_kaleidoscope_lantern_pin_stage',        // '0'..'3': how far the pin has risen in time with the drum
+        notimer: 'order_kaleidoscope_lantern_notimer',           // 'true': she plays the pin without the tick (accessibility)
+        weights: 'order_kaleidoscope_lantern_weights',           // JSON: the hooks hung so far, in order ('rope-height')
+        terrace: 'order_kaleidoscope_lantern_terrace',           // '0'..'3': crossings of the terrace of 1970 lit to the end
+        walk: 'order_kaleidoscope_lantern_walk',                 // JSON {leg, at, broken}: the crossing under way
+        misses: 'order_kaleidoscope_lantern_misses'              // JSON counts for the reward: pin, weights, slabs
       };
       const PREV = 'order_hall_of_mirrors_completed';
       const WORD = 'NORTH', SECOND = 'ANSWER';
@@ -49,7 +61,21 @@
       const KEY_PRISMS = [3, 4, 3, 2, 3];          // with the Lutenist's Key the train unwinds gently: three stay on the band
       const RING_START = 2;                        // in fifty-six years the drum has drifted round to the east arch
       const RING_AFTER_WHIRL = 5;
-      const ROCKS = 3;
+      // Act I: rocks a stage needs, the beat of the drum (ms) and how near a tick a rock must fall (ms), stage by stage
+      const PIN_NEED = [5, 6, 7], PIN_TICK = [1500, 1300, 1100], PIN_WIN = [330, 290, 250], PIN_PAUSE = 1700;
+      // Act II: the rigging over the lantern as the page draws it. The big drum (left) lets down three ropes, the small drum (right)
+      // two. 25A draws a running block on four of them: the inner rope of the big drum high, its middle rope halfway, its outer rope
+      // low, and the outer rope of the small drum low. The Order hung them the big drum first, from the top down.
+      const ROPES = ['the outer rope of the big drum', 'the middle rope of the big drum', 'the inner rope of the big drum', 'the inner rope of the small drum', 'the outer rope of the small drum'];
+      const HEIGHTS = ['high up', 'halfway down', 'low down'];
+      const HANG = ['2-0', '1-1', '0-2', '4-2'];
+      // Act III: the terrace of 1970, five slabs wide, row 0 at the north door; 'x' a cracked slab. A beam lights one slab at a time
+      const LEGS = [
+        { rows: ['x....', '.x..x', 'xx..x', '...x.', '.xx..', '.x.xx'], goal: [5, 0], walkers: 2, smoke: 0, goalName: 'the west stair' },
+        { rows: ['...x.', 'x.x.x', 'x.x.x', 'x.xx.', 'x....', '.x.x.', 'x.x..'], goal: [6, 4], walkers: 2, smoke: 1, goalName: 'the east stair' },
+        { rows: ['.x...', 'x...x', '.xx.x', 'x.x..', '.x.x.', '.x...', 'x..xx', 'x.x.x'], goal: [7, 1], walkers: 1, smoke: 2, goalName: 'her place at the parapet' }
+      ];
+      const COLS = 5, START = [0, 2], LOOK_S = 1.6, WALK_S = 2.0;
       // the eight arches of the gallery, clockwise from the north as seen from above; what is carved over each one
       const BAYS = [
         { em: 'lily', mark: '⚜', name: 'the arch of the lily' },
@@ -69,11 +95,14 @@
 
       const el = {
         close: $('btn-close-lantern'), speaker: $('lantern-speaker'), dispatch: $('lantern-dispatch-text'),
-        pinStep: $('lantern-pin-step'), angleStep: $('lantern-angle-step'), wordStep: $('lantern-word-step'),
+        pinStep: $('lantern-pin-step'), angleStep: $('lantern-angle-step'), terraceStep: $('lantern-terrace-step'), wordStep: $('lantern-word-step'),
         rockL: $('btn-lantern-rock-left'), rockR: $('btn-lantern-rock-right'), lift: $('btn-lantern-lift'), keyBtn: $('btn-lantern-key'),
-        pinMeter: $('lantern-pin-meter'), pinFeedback: $('lantern-pin-feedback'),
+        pinMeter: $('lantern-pin-meter'), pinStages: $('lantern-pin-stages'), tick: $('lantern-tick'), notimer: $('btn-lantern-notimer'), pinFeedback: $('lantern-pin-feedback'),
+        weights: $('lantern-weights'), weightsCount: $('lantern-weights-count'), rigBtn: $('btn-lantern-rig'), weightsFeedback: $('lantern-weights-feedback'),
         plan: $('lantern-plan'), turnL: $('btn-lantern-turn-left'), turnR: $('btn-lantern-turn-right'), lit: $('lantern-lit'),
         rest: $('btn-lantern-rest'), angleFeedback: $('lantern-angle-feedback'),
+        tLeft: $('btn-lantern-t-left'), tRight: $('btn-lantern-t-right'), tFar: $('btn-lantern-t-far'), tNear: $('btn-lantern-t-near'), tWalk: $('btn-lantern-t-walk'),
+        terraceBtn: $('btn-lantern-terrace'), terraceCount: $('lantern-terrace-count'), terraceFeedback: $('lantern-terrace-feedback'),
         dial: $('lantern-dial'), prisms: $('lantern-prisms'), input: $('lantern-word-input'), speak: $('btn-lantern-speak'),
         twice: $('btn-lantern-twice'), wordFeedback: $('lantern-word-feedback'),
         hint: $('lantern-hint'), victory: $('lantern-victory'), victoryText: $('lantern-victory-text'), victoryTwice: $('btn-lantern-twice-done'),
@@ -81,12 +110,39 @@
         stage: $('lantern3d-stage'), stage3d: $('lantern3d-canvas'), subtitle: $('lantern3d-subtitle'), fade: $('lantern3d-fade'),
         status: $('lantern3d-status'), marks: $('lantern3d-marks'), howto: $('lantern3d-howto'), help: $('btn-lantern-howto')
       };
+      // on a phone held upright the gallery fills the screen above the panel and only the Left/Right row shows under it:
+      // the drum's pendulum moves into that row, over the beads, so she sees the tick right beside her thumbs
+      if (el.tick && el.pinMeter && el.pinMeter.parentNode && window.matchMedia) {
+        const tickHome = el.tick.parentNode, tickMq = window.matchMedia('(max-width: 767px)');
+        const placeTick = () => {
+          const narrow = tickMq.matches, to = narrow ? el.pinMeter.parentNode : tickHome;
+          if (el.tick.parentNode !== to) to.insertBefore(el.tick, narrow ? el.pinMeter : to.firstChild);
+          el.tick.classList.toggle('is-inrow', narrow);
+        };
+        placeTick();
+        if (tickMq.addEventListener) tickMq.addEventListener('change', placeTick); else if (tickMq.addListener) tickMq.addListener(placeTick);
+      }
 
+      const num = (k) => parseInt(get(k) || '0', 10) || 0;
       const isDone = () => get(KEYS.done) === 'true';
       const pinOut = () => isDone() || get(KEYS.pin) === 'true' || get(KEYS.north) === 'true';   // the north is only ever set with the pin out
       const northSet = () => isDone() || get(KEYS.north) === 'true';
       const answerSeen = () => get(KEYS.answer) === 'seen';
       const mod8 = (n) => ((n % 8) + 8) % 8;
+      const pinStage = () => (pinOut() ? 3 : Math.max(0, Math.min(3, num(KEYS.pinStage))));
+      const loose = () => !pinOut() && pinStage() >= 3;
+      // an old save with the north set has its counterweights hung: it never met them
+      function hung() {
+        if (northSet()) return HANG.slice();
+        try { const a = JSON.parse(get(KEYS.weights) || '[]'); return Array.isArray(a) ? a.filter((h, i) => h === HANG[i]).slice(0, HANG.length) : []; } catch (e) { return []; }
+      }
+      const weightsDone = () => northSet() || hung().length >= HANG.length;
+      const legsWalked = () => (isDone() ? 3 : Math.max(0, Math.min(3, num(KEYS.terrace))));
+      const terraceDone = () => isDone() || (northSet() && legsWalked() >= 3);
+      const raysOn = () => isDone() || (northSet() && terraceDone());   // the five rays leave the glass once the old way is walked again
+      function missesOf() { try { const m = JSON.parse(get(KEYS.misses) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } }
+      function addMiss(kind) { const m = missesOf(); m[kind] = (m[kind] || 0) + 1; set(KEYS.misses, JSON.stringify(m)); return m[kind]; }
+      const noTimer = () => get(KEYS.notimer) === 'true';
       function loadPrisms() {
         if (isDone()) return [BAND, BAND, BAND, BAND, BAND];
         try { const p = JSON.parse(get(KEYS.prisms) || 'null'); if (Array.isArray(p) && p.length === 5) return p.map((v) => Math.max(0, Math.min(NOTCHES - 1, v | 0))); } catch (e) {}
@@ -94,9 +150,9 @@
       }
       let prisms = loadPrisms();
       let ringIdx = northSet() ? 0 : pinOut() ? (parseInt(get(KEYS.ring) || String(RING_AFTER_WHIRL), 10) || 0) : RING_START;
+      let ringHome = ringIdx;                      // where the loose ring slides back to while its counterweights lie on the catwalk
       let rocks = 0, lastRock = 0, sel = 0;
       const aligned = () => prisms.every((v) => v === BAND);
-      const loose = () => rocks >= ROCKS;
       const has = (id) => !!(window.RelicUse && window.RelicUse.has(id));
 
       // ---- Hints (hub/js/hint-ladder.js): one ladder for each part ----
@@ -106,27 +162,45 @@
         id: 's27-pin', station: 'Station 27', title: 'the iron pin', group: 'stage',
         anchor: el.pinFeedback, solved: pinOut,
         texts: [
-          'The ring will not turn because something is caught in the little gears on Hermes’s side. Pushing harder one way only wedges it deeper.',
-          'Free it the way you free a key stuck in an old lock: a little one way, then a little the other.',
-          'Rock the ring three times, changing direction every time: left, right, left (or right, left, right). Then lift the pin out.'
+          'Listen to the lantern: its old drum still ticks, like a clock. The ring gives only in time with the tick. Pushing against it wedges the pin deeper.',
+          'One way, then the other, each push on its own tick. A push out of time, or the same way twice, and the pin sinks back a stage.',
+          'Watch the little pendulum beside the buttons and push just as it clicks: one way on one tick, the other way on the next. The pin must rise three times before it comes out.'
+        ]
+      }) : noHints;
+      const weightHints = H ? H.define({
+        id: 's27-weights', station: 'Station 27', title: 'the counterweights', group: 'stage',
+        anchor: el.weightsFeedback, solved: weightsDone, active: () => pinOut() && !northSet(),
+        texts: [
+          'Your page “The Kaleidoscope Lantern” draws the rigging over the lantern: the big drum, the small drum and their ropes. Compare it with the ropes here.',
+          'A weight holds only where the page draws a little round block on a rope. Count them on the page: there are four, each at its own height.',
+          'The Order hung them the way riggers do: the big drum first, from its highest block down, and the small drum last.'
         ]
       }) : noHints;
       const angleHints = H ? H.define({
         id: 's27-angle', station: 'Station 27', title: 'the northern angle', group: 'stage',
-        anchor: el.angleFeedback, solved: northSet, active: pinOut,
+        anchor: el.angleFeedback, solved: northSet, active: () => pinOut() && weightsDone(),
         texts: [
           'Aurelia wrote it on the page “The Kaleidoscope Lantern”: she turned the glass to the northern angle. The amber light must go to the north arch of the gallery.',
           'Look at what is carved over the arches. On the old wind-roses of the sailors, the north wears a lily and the east a cross. And the stair you came up is on the south side.',
           'The door to the northern terrace stands under the lily, opposite the stair, with a bronze dial on it: the passage dial. Turn the ring until the amber light lies on it, then let the light rest there.'
         ]
       }) : noHints;
+      const terraceHints = H ? H.define({
+        id: 's27-terrace', station: 'Station 27', title: 'the terrace in the dark', group: 'stage',
+        anchor: el.terraceFeedback, solved: terraceDone, active: () => northSet() && !terraceDone(),
+        texts: [
+          'Light a slab before they step on it, and give the light a moment: in the amber, a cracked slab shows its cracks.',
+          'Smoke hides the cracks. When it drifts over the slab you lit, wait for it to pass before you trust the stone.',
+          'The way across is not always straight ahead. Where the stones ahead are cracked, look to the sides, and sometimes even back.'
+        ]
+      }) : noHints;
       const wordHints = H ? H.define({
         id: 's27-word', station: 'Station 27', title: 'the word of the light', group: 'stage',
-        anchor: el.wordFeedback, solved: isDone, active: northSet,
+        anchor: el.wordFeedback, solved: isDone, active: raysOn,
         texts: [
           'Each of the five little prisms throws one coloured ray onto the passage dial. Tilt them one by one until every ray sits on the golden band.',
-          'When a ray sits on the band, its letter lights up. Read the letters from left to right, from the first prism to the fifth.',
-          'The ▲ and ▼ under each prism move its ray up and down its own track. When all five letters burn, type the word they spell and speak it to the dial.'
+          'The prisms make no sound. Watch the dial: a ray on the band lights its letter, faintly. When all five sit there, the letters burn.',
+          'The ▲ and ▼ under each prism move its ray up and down its own track. When all five letters burn, read them from left to right and speak the word to the dial.'
         ]
       }) : noHints;
 
@@ -143,51 +217,144 @@
         const t = el.stage && el.stage.querySelector('.calm-toast.is-on.is-error');
         if (t) t.classList.remove('is-on');
       }
+      // ---- Live words from the two of them on the radio (game-radio.js): a key makes a line once a visit ----
+      let said = {}, talkTimers = [];
+      function talk(entry, key) {
+        if (!entry || modal.style.display === 'none') return;
+        try {
+          if (key && window.EclipseRadio && window.EclipseRadio.beat) window.EclipseRadio.beat(key, entry, { force: true });
+          else if (window.GameRadio && window.GameRadio.say) window.GameRadio.say(entry);
+        } catch (e) {}
+      }
+      const once = (k, entry, key) => { if (said[k]) return; said[k] = true; talk(entry, key); };
+      const talkLater = (fn, ms) => { talkTimers.push(setTimeout(fn, ms)); };
+      const HERMES = (text) => ({ who: 'Hermes', text }), AURELIA = (text) => ({ who: 'Aurelia', text });
+      const PIN_STAGE_REACT = [null, HERMES('It rose! A finger’s width. The drum ticks a little quicker now. Again, Silvia, with it.'),
+        AURELIA('Two thirds out. The old drum is waking up, little bird. Keep with it.'), HERMES('It stands loose in the teeth! Lift it out, Silvia.')];
+      const PIN_MISS_REACT = { 1: HERMES('It sank back. Out of time, the teeth bite.'), 3: AURELIA('Breathe with the tick, little bird. Not before it, not after.'), 6: HERMES('Slowly. Count the ticks aloud with me. One, and push.') };
+      const HANG_REACT = [HERMES('Clunk. It holds. The rope remembers the weight.'), AURELIA('Good. The lantern breathes easier already.'),
+        HERMES('One more. My arms are counting too, Silvia.'), AURELIA('Level at last. Now the ring will stay where you send it.')];
+      const WEIGHT_MISS_REACT = { 1: HERMES('It slid straight off. That rope wanted nothing there, or not yet.'), 3: AURELIA('Look at my page again, little bird. The blocks are drawn where the weights hung.'),
+        5: HERMES('The big drum first, Aurelia says, from the top down. Riggers never change their habits.') };
+      const SLAB_MISS_REACT = { 1: HERMES('That stone was cracked! They stepped back just in time.'), 3: AURELIA('Light it first, little bird. Let the dust settle in the light. Then look.'),
+        6: HERMES('Sometimes the way turns aside, Silvia. Even back.') };
+      const LEG_REACT = [
+        [AURELIA('Two of ours, carrying the star charts out of the fire. I could not see them. Only where my light fell.'), HERMES('They reached the west stair. Two charts saved.')],
+        [HERMES('Smoke over the terrace now. Wait for it to pass before you trust a stone.'), AURELIA('The last of the charts. All of them safe, that night.')],
+        [AURELIA('That is me. Going out to wait at the parapet.'), null]
+      ];
       function statusLine() {
         if (!el.status) return;
+        const lit = BAYS[mod8(ringIdx)].name;
         el.status.textContent = isDone() ? '✦ The door is open · Fragment VIII'
-          : northSet() ? 'Northern angle ✓ · ' + prisms.filter((v) => v === BAND).length + ' of 5 rays on the band'
-          : pinOut() ? 'The pin is out ✓ · the light lies on ' + BAYS[mod8(ringIdx)].name
-          : 'The ring is jammed · ' + (loose() ? 'the pin is loose' : rocks + ' of ' + ROCKS + ' rocks');
+          : raysOn() ? 'Northern angle ✓ · terrace ✓ · ' + prisms.filter((v) => v === BAND).length + ' of 5 rays on the band'
+          : northSet() ? 'Northern angle ✓ · the terrace, 1970 · ' + legsWalked() + ' of 3 crossings lit'
+          : pinOut() ? (weightsDone() ? 'Counterweights ✓ · the light lies on ' + lit : 'The pin is out ✓ · ' + hung().length + ' of 4 counterweights hung')
+          : 'The ring is jammed · ' + (loose() ? 'the pin is loose' : 'the pin has risen ' + pinStage() + ' of 3');
       }
 
-      // ---- Part I: the iron pin ----
+      // ---- Part I: the iron pin, rocked in time with the drum ----
+      let tickT0 = 0, tickTimer = 0, lastTickN = -99;
+      const pinPeriod = () => PIN_TICK[Math.min(2, pinStage())];
+      const tickLive = () => modal.style.display !== 'none' && !pinOut() && !loose() && !(cine && cine.active) && !(el.howto && !el.howto.hidden) && !noTimer();
+      function startTicks(delay) {
+        clearTimeout(tickTimer);
+        tickT0 = performance.now() + (delay || 0);
+        lastTickN = -99;
+        tickTimer = setTimeout(tickLoop, Math.max(0, delay || 0));
+      }
+      function stopTicks() { clearTimeout(tickTimer); tickTimer = 0; }
+      function tickLoop() {
+        clearTimeout(tickTimer);
+        if (modal.style.display === 'none' || pinOut() || loose()) return;
+        const now = performance.now(), P = pinPeriod(), n = Math.round((now - tickT0) / P);
+        if (tickLive()) {
+          cue('tick', { f: n % 2 ? 1250 : 1500, v: 0.07 });
+          view.tickT = now; view.tickN = n;
+          paintTick();
+        }
+        tickTimer = setTimeout(tickLoop, Math.max(20, tickT0 + (n + 1) * P - performance.now()));
+      }
+      // the little pendulum beside the buttons swings from tick to tick
+      function paintTick() {
+        if (!el.tick) return;
+        const on = !pinOut() && !loose() && !noTimer();
+        el.tick.classList.toggle('is-off', !on);
+        el.tick.style.setProperty('--p', (pinPeriod() / 1000).toFixed(2) + 's');
+        if (on && view.tickT) { el.tick.classList.remove('is-beat'); void el.tick.offsetWidth; el.tick.classList.add('is-beat'); el.tick.dataset.side = view.tickN % 2 ? 'r' : 'l'; }
+      }
       function rock(dir) {
         if (pinOut() || view.whirlT) return;
         dir = dir < 0 ? -1 : 1;
         if (loose()) { feedbackTo(el.pinFeedback, 'The pin stands loose in the teeth. Lift it out.', ''); return; }
+        const now = performance.now();
         sceneRock(dir);
-        if (lastRock === dir) {
-          rocks = 0; lastRock = 0;
-          if (!cue('groan') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
-          feedbackTo(el.pinFeedback, 'Pushed the same way again, the pin bites harder into the teeth. It will not come out like that.', 'error');
-          pinHints.fail();
-          sceneMiss();
+        if (!noTimer() && now < tickT0 - 120) {
+          feedbackTo(el.pinFeedback, 'Wait: the drum is still settling after the pin rose. Listen for the next tick.', '');
+          return;
+        }
+        const P = pinPeriod(), n = Math.round((now - tickT0) / P), off = Math.abs(now - (tickT0 + n * P));
+        const why = lastRock === dir ? 'same' : noTimer() ? '' : n === lastTickN ? 'twice' : off > PIN_WIN[Math.min(2, pinStage())] ? 'time' : '';
+        if (why) { pinMiss(why); return; }
+        lastTickN = n; lastRock = dir; rocks++;
+        cue('ringGrind', { ring: 1 });
+        if (rocks < PIN_NEED[pinStage()]) {
+          feedbackTo(el.pinFeedback, rocks === 1 ? 'The ring gives a finger’s width, with the tick.' : 'With the tick, the other way: the pin shifts in the teeth.', '');
           render();
           return;
         }
-        lastRock = dir;
-        rocks++;
-        cue('ringGrind', { ring: 1 });
-        if (loose()) {
-          cue('click');
-          feedbackTo(el.pinFeedback, 'Dust pours out of the teeth, and the iron pin rises by itself, a finger’s width. It is loose.', 'ok');
+        const st = pinStage() + 1;
+        set(KEYS.pinStage, String(st));
+        rocks = 0; lastRock = 0;
+        view.stageT = now;
+        cue('click');
+        setTimeout(() => cue('bell', { f: 262 + st * 66, v: 0.08, len: 1.6 }), 140);
+        if (st >= 3) {
+          stopTicks();
+          feedbackTo(el.pinFeedback, 'Dust pours out of the teeth, and the iron pin rises all the way by itself. It is loose: lift it out.', 'ok');
           say('It moved! The dust of fifty-six years is pouring out of the teeth, and the pin is standing up by itself now. Shall I lift it out, Silvia?');
         } else {
-          feedbackTo(el.pinFeedback, rocks === 1 ? 'The ring gives a finger’s width, and a little dust trickles from the teeth.' : 'Back the other way: the pin shifts in the teeth. It is coming.', '');
+          feedbackTo(el.pinFeedback, st === 1 ? 'The pin rises a third of the way, and dust trickles from the teeth. Listen: the drum ticks a little quicker now.' : 'Two thirds out. The drum ticks faster still: keep with it.', 'ok');
+          startTicks(PIN_PAUSE);
         }
+        talk(PIN_STAGE_REACT[st]);
+        render();
+      }
+      function pinMiss(why) {
+        const st = pinStage(), sank = st > 0 && st < 3;
+        rocks = 0; lastRock = 0; lastTickN = -99;
+        if (sank) set(KEYS.pinStage, String(st - 1));
+        if (!cue('groan') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        const lead = why === 'same' ? 'Pushed the same way again' : why === 'twice' ? 'Twice on one tick' : 'Out of time with the drum';
+        feedbackTo(el.pinFeedback, lead + ', the pin bites back into the teeth' + (sank ? ' and sinks a stage.' : '. Start again with the tick.'), 'error');
+        const n = addMiss('pin');
+        if (n % 2 === 0) pinHints.fail();   // her slips climb the ladder at half speed: a rhythm takes a few tries
+        if (PIN_MISS_REACT[n]) talk(PIN_MISS_REACT[n]);
+        sceneMiss();
+        if (sank) startTicks(900);
+        render();
+      }
+      function toggleNoTimer() {
+        if (pinOut()) return;
+        set(KEYS.notimer, noTimer() ? 'false' : 'true');
+        rocks = 0; lastRock = 0;
+        if (noTimer()) { stopTicks(); feedbackTo(el.pinFeedback, 'Without the tick: just rock the ring one way, then the other.', ''); }
+        else { startTicks(600); feedbackTo(el.pinFeedback, 'The tick again: rock the ring in time with it.', ''); }
         render();
       }
       function liftPin(withKey) {
         if (pinOut() || view.whirlT) return;
         if (!loose() && !withKey) {
-          feedbackTo(el.pinFeedback, 'Hermes pulls, and the pin does not move. It is wedged in the teeth: free the ring first.', 'error');
-          pinHints.fail();
+          feedbackTo(el.pinFeedback, 'Hermes pulls, and the pin does not move. It is wedged in the teeth: work it loose with the ring first.', 'error');
+          const n = addMiss('pin');
+          if (n % 2 === 0) pinHints.fail();
           sceneMiss();
           render();
           return;
         }
+        stopTicks();
         set(KEYS.pin, 'true');
+        set(KEYS.pinStage, '3');
         prisms = (withKey ? KEY_PRISMS : START_PRISMS).slice();
         set(KEYS.prisms, JSON.stringify(prisms));
         cue('click');
@@ -195,11 +362,14 @@
         setTimeout(() => cue('shimmer', { deg: 14 }), 700);
         sceneWhirl(withKey);
         ringIdx = ringIdx + 11 + mod8(RING_AFTER_WHIRL - ringIdx - 11);   // one spin and more, to the south-west
+        ringHome = ringIdx;
         set(KEYS.ring, String(mod8(ringIdx)));
         feedbackTo(el.pinFeedback, withKey ? 'The key turns in the gear train, and the pin slides out. The drum unwinds slowly, like a music box let go.' : 'Out. The moment the pin leaves the teeth, the whole drum spins round on its own, like a music box let go.', 'ok', true);
         say(withKey
-          ? 'Your key fits the gear train, Silvia, as if it had been made for it. I turned it once and Aurelia’s pin slid out by itself. The drum unwound gently and stopped, and most of the prisms kept their places. Now, she wrote that she turned the glass to the northern angle. Which arch is north?'
-          : 'Aurelia’s pin. She dropped it into these gears in 1970, so that no stranger could turn the glass, and here it still is. But the moment it came out, the whole drum spun on its own, Silvia. The prisms are all over the place, and the amber light lies on the wrong arch. She wrote that she turned the glass to the northern angle. Which arch is north?');
+          ? 'Your key fits the gear train, Silvia, as if it had been made for it. I turned it once and Aurelia’s pin slid out by itself. The drum unwound gently and stopped. But the whole lantern hangs crooked: its counterweights lie here on the catwalk, fallen from their ropes.'
+          : 'Aurelia’s pin. She dropped it into these gears in 1970, so that no stranger could turn the glass, and here it still is. The drum spun on its own when it came out, Silvia. And look: the whole lantern hangs crooked. Its counterweights lie here on the catwalk, fallen from their ropes.');
+        talkLater(() => { if (pinOut() && !weightsDone()) { talk(HERMES('The ring turns now, but it will not stay. Feel it slide back?')); talkLater(() => talk(AURELIA('The counterweights. The old ropes let them fall. My page shows where they hung.')), 4200); } }, 3200);
+        setTimeout(() => { if (pinOut() && !weightsDone() && modal.style.display !== 'none') rigOpen(); }, reduced() ? 300 : 2900);
         render();
       }
       function askKey() {
@@ -226,13 +396,79 @@
         return true;
       }
 
-      // ---- Part II: the northern angle ----
+      // ---- Part II: the counterweights, then the northern angle ----
+      let slideT = 0, slideSaid = false;
+      function hang(h) {
+        if (!pinOut() || weightsDone() || view.whirlT || rig.busy) return false;
+        const list = hung();
+        if (list.includes(h)) { feedbackTo(el.weightsFeedback, 'A weight already hangs there.', ''); return false; }
+        const want = HANG[list.length], drawn = HANG.includes(h);
+        rig.busy = true;
+        setTimeout(() => { rig.busy = false; render(); }, reduced() ? 150 : h === HANG[list.length] ? 700 : 1250);
+        if (h === want) {
+          list.push(h);
+          set(KEYS.weights, JSON.stringify(list));
+          rigAnim(h, 'hang');
+          setTimeout(() => { if (!cue('thud') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick(); }, reduced() ? 0 : 420);
+          setTimeout(() => cue('groan', { dur: 0.6 }), reduced() ? 0 : 650);
+          const k = list.length;
+          feedbackTo(el.weightsFeedback, k < HANG.length ? ['The first weight hangs on its rope. The rope creaks, and holds.', 'Two weights hang. The lantern tips back a little toward level.', 'Three weights hang. One side of the lantern is still light.'][k - 1]
+            : 'All four weights hang. The lantern rights itself on its chain, and the ring sits steady in its track.', 'ok');
+          talk(HANG_REACT[k - 1]);
+          if (k >= HANG.length) {
+            clearTimeout(slideT);
+            ringHome = ringIdx;
+            setTimeout(() => cue('archLock', { lock: false }), reduced() ? 0 : 900);
+            say('Level at last, Silvia. The ring stays now wherever I leave it. Aurelia wrote that she turned the glass to the northern angle. Which arch is north?');
+            setTimeout(() => { if (rig.open) rigClose(); }, reduced() ? 400 : 2000);
+          }
+        } else {
+          rigAnim(h, 'slip');
+          setTimeout(() => { if (!cue('stone') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick(); }, reduced() ? 0 : 700);
+          const n = addMiss('weights');
+          weightHints.fail();
+          setTimeout(() => slipRing(), reduced() ? 0 : 750);
+          feedbackTo(el.weightsFeedback, drawn
+            ? 'That rope did carry a weight once, but not yet: the lantern tips, the weight slides off and clangs onto the catwalk, and the ring slips round an arch.'
+            : 'The page draws no block there. The weight slides down the bare rope and clangs onto the catwalk, and the ring slips round an arch.', 'error');
+          if (WEIGHT_MISS_REACT[n]) talk(WEIGHT_MISS_REACT[n]);
+          sceneMiss();
+        }
+        render();
+        return true;
+      }
+      // a fallen weight shakes the loose ring round one arch, the way the drum likes to drift (clockwise)
+      function slipRing() {
+        if (!pinOut() || northSet()) return;
+        ringIdx += 1; ringHome = ringIdx;
+        set(KEYS.ring, String(mod8(ringIdx)));
+        cue('brassTurn', { i: mod8(ringIdx) });
+        render();
+      }
+      // until the four weights hang, a turned ring slides back by itself to where it hung
+      function slideBack() {
+        clearTimeout(slideT);
+        if (!pinOut() || northSet() || weightsDone() || ringIdx === ringHome) return;
+        if ((E && E.drag) || (view.drag && view.drag.moved)) { slideT = setTimeout(slideBack, 400); return; }
+        ringIdx += ringHome > ringIdx ? 1 : -1;
+        set(KEYS.ring, String(mod8(ringIdx)));
+        if (!snd('prism_turn', { volume: 0.5, rate: 0.6 })) cue('brassTurn', { i: mod8(ringIdx) });
+        if (!slideSaid) {
+          slideSaid = true;
+          feedbackTo(el.angleFeedback, 'The ring slides back by itself, arch by arch. The lantern hangs crooked: its counterweights lie on the catwalk.', 'error');
+          once('slide', HERMES('It slid back by itself. Something is missing on those ropes, Silvia.'));
+        }
+        render();
+        if (ringIdx !== ringHome) slideT = setTimeout(slideBack, 260);
+      }
       function turnRing(d) {
         if (!pinOut() || northSet() || view.whirlT) return;
         ringIdx += d < 0 ? -1 : 1;
         set(KEYS.ring, String(mod8(ringIdx)));
         if (!snd('prism_turn', { volume: 0.7, rate: 0.8, pan: Math.sin(mod8(ringIdx) * Math.PI / 4) * 0.55 })) cue('brassTurn', { i: mod8(ringIdx) });
         if (el.angleFeedback && el.angleFeedback.classList.contains('is-error')) { feedbackTo(el.angleFeedback, '', ''); dropMissNotice(); }
+        if (!weightsDone()) { clearTimeout(slideT); slideT = setTimeout(slideBack, 1100); }
+        else ringHome = ringIdx;
         render();
       }
       function setRing(k) {
@@ -245,6 +481,11 @@
       }
       function rest() {
         if (!pinOut() || northSet() || view.whirlT) return;
+        if (!weightsDone()) {
+          feedbackTo(el.angleFeedback, 'The light will not rest: the ring slides back under it. The lantern hangs crooked, and its counterweights lie on the catwalk.', 'error');
+          slideBack();
+          return;
+        }
         const b = BAYS[mod8(ringIdx)];
         if (mod8(ringIdx) === 0) {
           set(KEYS.north, 'true');
@@ -253,10 +494,12 @@
           prisms = loadPrisms();
           cue('archLock', { lock: true });
           setTimeout(() => cue('bell', { f: 196, v: 0.12, len: 2.4 }), 200);
-          feedbackTo(el.angleFeedback, 'The ring catches with a deep note and locks. The amber light rests on the lily door and its bronze dial.', 'ok', true);
+          feedbackTo(el.angleFeedback, 'The ring catches with a deep note and locks. The amber light rests on the lily door, and runs on through the high archway over it.', 'ok', true);
           sceneNorth();
-          say('It caught, Silvia! Deep inside, the ring locked with a sound like a church door. The light rests on the lily door, on its bronze dial: the passage dial. Aurelia has gone round the gallery to stand by it. Now the five little prisms on the amber glass: each throws one coloured ray onto the dial. Set them for me.');
-          try { window.EclipseRadio && window.EclipseRadio.beat('s27-north', { who: 'Aurelia', text: 'Five coloured rays trembling over the bronze lily. Turn each prism till the shadow yields.' }); } catch (e) {}
+          say('It caught, Silvia! The ring locked with a sound like a church door, and the light runs out through the high archway over the lily door, onto the terrace. Aurelia is staring into the amber glass. She says the night of the fire is still in it.');
+          talkLater(() => talk(AURELIA('Look into the amber glass, Silvia. That night is still in it.')), 1600);
+          talkLater(() => talk(HERMES('Aurelia… is that the terrace? In 1970?')), 5600);
+          setTimeout(() => { if (northSet() && !terraceDone() && modal.style.display !== 'none') terraceOpen(); }, reduced() ? 400 : 3200);
           render();
           return;
         }
@@ -267,38 +510,39 @@
         render();
       }
 
-      // ---- Part III: the five prisms and the word ----
+      // ---- Part III: the five prisms and the word (after the terrace) ----
       function turnPrism(i, d) {
-        if (!northSet() || isDone() || i < 0 || i > 4) return;
+        if (!raysOn() || isDone() || i < 0 || i > 4) return;
         const v = Math.max(0, Math.min(NOTCHES - 1, prisms[i] + (d < 0 ? -1 : 1)));
         sel = i;
         if (v === prisms[i]) { cue('tick', { f: 900, v: 0.04 }); paintPrisms(); return; }
         const was = aligned();
         prisms[i] = v;
         set(KEYS.prisms, JSON.stringify(prisms));
-        if (!snd('prism_turn', { volume: 0.55, rate: 1.06 + i * 0.05, pan: (i - 2) * 0.28 })) cue('lens');
-        if (v === BAND) { eyeTrue(i); setTimeout(() => { if (!snd('prism_chime', { volume: 0.7, rate: 0.9 + i * 0.05, pan: (i - 2) * 0.28 })) cue('scaleChime'); }, 120); }
+        // the quartz turns with a whisper of brass, the same for every prism and every notch: no note says when a ray sits true
+        if (!snd('prism_turn', { volume: 0.5, rate: 1.06 })) cue('lens');
+        if (v === BAND) eyeTrue(i);
         if (!was && aligned()) {
           setTimeout(() => cue('starAlign', { count: 5, all: true }), 300);
           feedbackTo(el.wordFeedback, 'All five rays rest on the golden band, and five letters burn on the dial. Read them from left to right.', 'ok');
           say('Five letters are burning on the dial, Silvia. Aurelia is reading them with her finger, the way she read the words in the niche. Say the word to the dial.');
+          talk(AURELIA('Five letters. Read them to me, little bird.'));
           sceneAligned();
         } else if (el.wordFeedback && el.wordFeedback.classList.contains('is-error')) { feedbackTo(el.wordFeedback, '', ''); dropMissNotice(); }
         render();
       }
       function speak(raw) {
-        if (!northSet() || isDone()) return;
+        if (!raysOn() || isDone()) return;
         const w = String(raw == null ? (el.input ? el.input.value : '') : raw).toUpperCase().replace(/[^A-Z]/g, '');
         if (!w) { feedbackTo(el.wordFeedback, 'Type the word the light spells on the dial first.', ''); return; }
-        if (w === WORD) {
-          if (!aligned()) { prisms = [BAND, BAND, BAND, BAND, BAND]; set(KEYS.prisms, JSON.stringify(prisms)); cue('starAlign', { count: 5, all: true }); render(); setTimeout(completeStation, reduced() ? 200 : 1100); }
-          else completeStation();
-          return;
-        }
+        if (w === WORD && aligned()) { completeStation(); return; }
         if (!cue('wrong') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
-        feedbackTo(el.wordFeedback, w === SECOND
-          ? 'The dial hears that word and stays still: it is there for eyes that look twice. The door wants the word of the five rays.'
+        // the dial reads only its own light: a word, even the right one, is nothing to it until the five rays sit on the band
+        feedbackTo(el.wordFeedback, !aligned()
+          ? 'The dial stays dark under your word: not all five rays sit on the golden band. It takes only the word its own light spells.'
+          : w === SECOND ? 'The dial hears that word and stays still: it is there for eyes that look twice. The door wants the word of the five rays.'
           : 'The dial stays dark under your word. The bolts do not move.', 'error');
+        if (!aligned() && w === WORD) once('early', HERMES('The dial does not take words from a page, Silvia. Only from its own light.'));
         wordHints.fail();
         sceneMiss();
         render();
@@ -306,7 +550,7 @@
       // the Servant's Spectacles: the cracked lens shows every light twice
       function askTwice() {
         const ru = window.RelicUse;
-        if (!ru || !northSet() || ru.isOpen()) return;
+        if (!ru || !raysOn() || ru.isOpen()) return;
         ru.ask({
           ask: 'Aurelia says there is more on this door than five letters, for eyes that look twice. Do we have anything that sees twice, Silvia?',
           want: 'servant_spectacles',
@@ -319,7 +563,7 @@
         });
       }
       function lookTwice() {
-        if (!northSet() || modal.style.display === 'none') return false;
+        if (!raysOn() || modal.style.display === 'none') return false;
         const first = !answerSeen();
         set(KEYS.answer, 'seen');
         cue('shimmer', { deg: 6 });
@@ -402,9 +646,9 @@
       function showReward() {
         clearTimeout(rewardTimer);
         if (!reward || !isDone() || modal.style.display === 'none') return;
-        const num = (k) => parseInt(get(k) || '0', 10) || 0;
-        const pinF = num('order_hint_s27-pin_fails'), arches = num('order_hint_s27-angle_fails'), words = num('order_hint_s27-word_fails');
-        const notes = pinHints.level() + angleHints.level() + wordHints.level();
+        const m = missesOf();
+        const pinF = m.pin || 0, weightsF = m.weights || 0, slabs = m.slabs || 0, arches = num('order_hint_s27-angle_fails'), words = num('order_hint_s27-word_fails');
+        const notes = pinHints.level() + weightHints.level() + angleHints.level() + terraceHints.level() + wordHints.level();
         const blocks = [
           { label: 'In the base of the lantern', lines: ['A little drawer slid open in the bronze. In it lay a piece of mirror, and in the glass a lamp-post with two globes, in falling snow.'] },
           { label: 'Aurelia’s iron pin', lines: ['The pin she dropped into the gears in 1970, so that no stranger could turn the glass. A little bent, grey with dust. She put it into Hermes’s hand without a word.'] },
@@ -415,11 +659,12 @@
         if (answerSeen()) blocks.splice(3, 0, { label: 'Through the cracked lens', lines: ['Under the word of the rays, fainter, on the six windows of the lintel: ANSWER.'] });
         reward.show({
           kicker: 'Station 27 · The Kaleidoscope Lantern', title: 'The Door to the Terrace',
-          sub: 'Silvia freed Aurelia’s pin, turned the lantern to the northern angle, and read the word of the light on the passage dial.',
+          sub: 'Silvia rocked Aurelia’s pin free in time with the drum, hung the counterweights where the page draws them, turned the lantern to the northern angle, lit the way across the terrace of 1970, and read the word of the light.',
           mapLabel: 'The passage dial', map: rewardDial(),
-          // a stuck pin is not a dark arch: it is counted on its own, and only when it happened
-          stats: (pinF ? [[pinF, 'time the pin stuck', 'times the pin stuck']] : []).concat([[arches, 'arch that stayed dark', 'arches that stayed dark'], [words, 'word the dial refused', 'words the dial refused'], [notes, 'note from Aurelia', 'notes from Aurelia']]),
-          flawless: pinF === 0 && arches === 0 && words === 0 && notes === 0 ? '✦ The northern angle found at the first try ✦' : '',
+          // each kind of slip is counted on its own, and only when it happened
+          stats: (pinF ? [[pinF, 'slip at the pin', 'slips at the pin']] : []).concat(weightsF ? [[weightsF, 'weight that fell', 'weights that fell']] : [], slabs ? [[slabs, 'slab that gave way', 'slabs that gave way']] : [],
+            [[arches, 'arch that stayed dark', 'arches that stayed dark'], [words, 'word the dial refused', 'words the dial refused'], [notes, 'note from Aurelia', 'notes from Aurelia']]),
+          flawless: pinF === 0 && weightsF === 0 && slabs === 0 && arches === 0 && words === 0 && notes === 0 ? '✦ Not one slip, from the pin to the word ✦' : '',
           relics: [
             { id: 'mirror_fragment_8', img: './assets/items/item_mirror_fragment_8.png', name: 'Fragment VIII', desc: 'Eight ninths of the mirror of Tower III', isNew: justWon },
             { id: 'aurelia_iron_pin', img: './assets/items/item_aurelia_iron_pin.png', name: 'Aurelia’s Iron Pin', desc: 'Kept since 1970 in the teeth of the lantern', isNew: justWon }
@@ -446,7 +691,7 @@
       }
       function applyVictory() {
         if (el.victoryText) {
-          el.victoryText.textContent = 'Silvia rocked Aurelia’s iron pin out of the gears, turned the outer brass ring to the northern angle, and tilted the five quartz prisms until the light spelt its word on the passage dial. The door to the northern terrace opened, and the eighth piece of the mirror of Tower III was hers.';
+          el.victoryText.textContent = 'Silvia rocked Aurelia’s iron pin out of the gears in time with the old drum, hung the counterweights back on their ropes, turned the outer brass ring to the northern angle, lit the way across the terrace of 1970, and tilted the five quartz prisms until the light spelt its word on the passage dial. The door to the northern terrace opened, and the eighth piece of the mirror of Tower III was hers.';
         }
         if (window.EclipseAureliaLetters && typeof window.EclipseAureliaLetters.render === 'function') { try { window.EclipseAureliaLetters.render(); } catch (e) {} }
       }
@@ -511,7 +756,7 @@
           });
           // a tap on a track moves its ray one notch toward the tap
           el.dial.addEventListener('pointerdown', (e) => {
-            if (!northSet() || isDone()) return;
+            if (!raysOn() || isDone()) return;
             const pt = el.dial.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
             const m = el.dial.getScreenCTM(); if (!m) return;
             const p = pt.matrixTransform(m.inverse());
@@ -550,47 +795,77 @@
           const on = prisms[i] === BAND;
           s.setAttribute('cy', String(-(prisms[i] - BAND) * 15));
           s.classList.toggle('is-on', on);
-          dialLetters[i].classList.toggle('is-on', on && northSet());
+          dialLetters[i].classList.toggle('is-on', on && raysOn());
+          dialLetters[i].classList.toggle('is-faint', on && raysOn() && !aligned());   // a ray on the band shows its letter faintly; all five, and they burn
         });
-        if (el.dial) el.dial.classList.toggle('is-live', northSet());
+        if (el.dial) el.dial.classList.toggle('is-live', raysOn());
         if (dialAnswer) dialAnswer.classList.toggle('is-seen', answerSeen());
         prismBtns.forEach((p, i) => {
-          const lock = !northSet() || isDone();
+          const lock = !raysOn() || isDone();
           p.up.disabled = lock || prisms[i] >= NOTCHES - 1;
           p.down.disabled = lock || prisms[i] <= 0;
           p.col.classList.toggle('is-on', prisms[i] === BAND);
-          p.col.classList.toggle('is-sel', i === sel && northSet() && !isDone());
+          p.col.classList.toggle('is-sel', i === sel && raysOn() && !isDone());
         });
-        if (el.dial) el.dial.setAttribute('aria-label', 'The passage dial. ' + prisms.map((v, i) => 'Ray ' + ROMAN[i] + (v === BAND ? ' on the band, letter ' + WORD[i] : ' ' + Math.abs(v - BAND) + (v > BAND ? ' above' : ' below') + ' the band')).join('. ') + '.');
+        if (el.dial) el.dial.setAttribute('aria-label', !raysOn() ? 'The passage dial, dark: no ray falls on it yet.' : 'The passage dial. ' + prisms.map((v, i) => 'Ray ' + ROMAN[i] + (v === BAND ? ' on the band, letter ' + WORD[i] : ' ' + Math.abs(v - BAND) + (v > BAND ? ' above' : ' below') + ' the band')).join('. ') + '.');
       }
 
       function render() {
-        const done = isDone(), out = pinOut(), north = northSet();
-        pinHints.refresh(); angleHints.refresh(); wordHints.refresh();
+        const done = isDone(), out = pinOut(), north = northSet(), rays = raysOn(), wd = weightsDone(), st = pinStage();
+        pinHints.refresh(); weightHints.refresh(); angleHints.refresh(); terraceHints.refresh(); wordHints.refresh();
         if (el.angleStep) el.angleStep.classList.toggle('is-locked', !out);
         if (el.wordStep) el.wordStep.classList.toggle('is-locked', !north);
-        [el.rockL, el.rockR].forEach((b) => { if (b) b.disabled = out || !!view.whirlT; });
-        if (el.lift) { el.lift.style.display = out ? 'none' : ''; el.lift.classList.toggle('is-ready', loose()); }
+        [el.rockL, el.rockR].forEach((b) => { if (b) b.disabled = out || loose() || !!view.whirlT; });
+        // the lift is a plain button until the pin stands loose; only then does it take the bright look of the way on
+        if (el.lift) { el.lift.style.display = out ? 'none' : ''; el.lift.classList.toggle('is-ready', loose()); el.lift.classList.toggle('is-way', loose()); }
         if (el.keyBtn) el.keyBtn.style.display = !out && has('lutenist_key') ? '' : 'none';
-        if (el.pinMeter) {
-          el.pinMeter.innerHTML = '';
-          for (let k = 0; k < ROCKS; k++) { const b = document.createElement('b'); if (out || k < rocks) b.className = 'is-on'; el.pinMeter.appendChild(b); }
-          el.pinMeter.setAttribute('aria-label', out ? 'The pin is out' : rocks + ' of ' + ROCKS + ' rocks');
+        if (el.notimer) {
+          el.notimer.style.display = out || loose() ? 'none' : '';
+          el.notimer.setAttribute('aria-pressed', String(noTimer()));
+          el.notimer.textContent = noTimer() ? '🕰 Play with the tick again' : '🕰 Play without the tick';
         }
-        [el.turnL, el.turnR, el.rest].forEach((b) => { if (b) b.disabled = !out || north || !!view.whirlT; });
-        if (el.input) el.input.disabled = !north || done;
-        if (el.speak) el.speak.disabled = !north || done;
-        if (el.twice) el.twice.style.display = north && !done && has('servant_spectacles') ? '' : 'none';
+        if (el.pinStages) {
+          el.pinStages.innerHTML = '';
+          for (let k = 0; k < 3; k++) { const b = document.createElement('b'); if (k < st) b.className = 'is-on'; el.pinStages.appendChild(b); }
+          el.pinStages.setAttribute('aria-label', out ? 'The pin is out' : 'The pin has risen ' + st + ' of 3 stages');
+        }
+        if (el.pinMeter) {
+          const need = PIN_NEED[Math.min(2, st)];
+          el.pinMeter.innerHTML = '';
+          if (!out && !loose()) for (let k = 0; k < need; k++) { const b = document.createElement('b'); if (k < rocks) b.className = 'is-on'; el.pinMeter.appendChild(b); }
+          el.pinMeter.setAttribute('aria-label', out ? 'The pin is out' : loose() ? 'The pin stands loose' : rocks + ' of ' + need + ' rocks in time');
+        }
+        if (el.tick) el.tick.classList.toggle('is-off', out || loose() || noTimer());
+        if (el.weights) el.weights.style.display = out && !north ? '' : 'none';
+        if (el.weightsCount) el.weightsCount.textContent = wd ? '✓ All four weights hang' : hung().length + ' of 4 weights hang';
+        if (el.rigBtn) { el.rigBtn.style.display = out && !wd ? '' : 'none'; el.rigBtn.disabled = !!view.whirlT || rig.open; }
+        [el.turnL, el.turnR].forEach((b) => { if (b) b.disabled = !out || north || !!view.whirlT; });
+        if (el.rest) el.rest.disabled = !out || north || !!view.whirlT || !wd;
+        if (el.terraceStep) el.terraceStep.style.display = north && (!rays || (terr.open && terr.finale)) ? '' : 'none';
+        if (el.terraceCount) el.terraceCount.textContent = legsWalked() + ' of 3 crossings lit';
+        if (el.terraceBtn) el.terraceBtn.disabled = terr.open;
+        const night = north && (!rays || (terr.open && terr.finale));   // the dial stays dark while the night of 1970 is in the glass
+        const dw = el.dial && el.dial.closest('.lantern-dial-wrap');
+        if (dw) dw.style.display = night ? 'none' : '';
+        const wr = el.input && el.input.closest('.lantern-word-row');
+        if (wr) wr.style.display = night ? 'none' : '';
+        if (el.input) el.input.disabled = !rays || done;
+        if (el.speak) el.speak.disabled = !rays || done;
+        if (el.twice) el.twice.style.display = rays && !done && has('servant_spectacles') ? '' : 'none';
         if (el.victoryTwice) el.victoryTwice.style.display = done && has('servant_spectacles') && !answerSeen() ? '' : 'none';
         if (el.answerNote) el.answerNote.style.display = done && answerSeen() ? '' : 'none';
         if (el.hint) {
-          const hint = done ? '' : !out && pinHints.level() >= 2 ? '✦ Aurelia: “A stuck pin is a stubborn guest. Ask it to leave from both sides.”'
+          const hint = done ? '' : !out && pinHints.level() >= 2 ? '✦ Aurelia: “The old drum keeps time, little bird. Push with it, never against it.”'
+            : out && !wd && weightHints.level() >= 2 ? '✦ Aurelia: “The weights hung where my page draws the little round blocks.”'
             : out && !north && angleHints.level() >= 2 ? '✦ Aurelia: “The sailors put a lily on the north of their roses, and a cross on the east.”'
-            : north && wordHints.level() >= 2 ? '✦ Aurelia: “The light writes from left to right, like you and me.”' : '';
+            : north && !rays && terraceHints.level() >= 2 ? '✦ Aurelia: “Smoke passes. Cracked stone does not. Wait, and look.”'
+            : rays && wordHints.level() >= 2 ? '✦ Aurelia: “The light writes from left to right, like you and me.”' : '';
           el.hint.style.display = hint ? '' : 'none';
           el.hint.textContent = hint;
         }
         if (el.victory) el.victory.style.display = done ? '' : 'none';
+        if (rig.open) rigPaint();
+        if (terr.open) terrText();
         paintPlan();
         paintPrisms();
         statusLine();
@@ -599,12 +874,15 @@
       }
       function mood() {
         const amb = window.EclipseAmbience;
-        if (amb && amb.intensity) amb.intensity(isDone() ? 0.6 : northSet() ? 0.45 : 0.35);
+        if (amb && amb.intensity) amb.intensity(isDone() ? 0.6 : raysOn() ? 0.45 : northSet() ? 0.3 : 0.35);
       }
 
       if (el.rockL) el.rockL.addEventListener('click', () => rock(-1));
       if (el.rockR) el.rockR.addEventListener('click', () => rock(1));
       if (el.lift) el.lift.addEventListener('click', () => liftPin(false));
+      if (el.notimer) el.notimer.addEventListener('click', toggleNoTimer);
+      if (el.rigBtn) el.rigBtn.addEventListener('click', () => rigOpen());
+      if (el.terraceBtn) el.terraceBtn.addEventListener('click', () => terraceOpen());
       if (el.keyBtn) el.keyBtn.addEventListener('click', askKey);
       if (el.turnL) el.turnL.addEventListener('click', () => turnRing(-1));
       if (el.turnR) el.turnR.addEventListener('click', () => turnRing(1));
@@ -616,7 +894,7 @@
       if (window.RelicUse) {
         const open = () => modal.style.display !== 'none';
         window.RelicUse.register('lutenist_key', () => (open() && !pinOut() ? useKey() : false));
-        window.RelicUse.register('servant_spectacles', () => (open() && northSet() ? lookTwice() : false));
+        window.RelicUse.register('servant_spectacles', () => (open() && raysOn() ? lookTwice() : false));
         // for once, north is exactly what we need
         window.RelicUse.register('surveyor_compass', () => {
           if (!open() || !pinOut() || northSet()) return false;
@@ -965,6 +1243,7 @@
         const BY = 9.2;
         const beam = solid(new T.BoxGeometry(14.6, 0.34, 0.3), paint({ map: SC.tex.wood(0x4a3020, 29), color: 0x6a4a30 }), 0, BY, 0);
         beam.castShadow = false;
+        const hungW = [], fallenW = [];
         const chainLinks = [], chainTop = BY - 0.2, chainBot = 3.82, NL = Math.round((chainTop - chainBot) / 0.1);
         for (let n = 0; n < NL; n++) chainLinks.push([0, chainBot + n * 0.1 + 0.05, 0, (n % 2) * Math.PI / 2]);
         many(new T.TorusGeometry(0.04, 0.011, 6, 12), iron, chainLinks.map((c) => [c[0], c[1], c[2], c[3], 0]));
@@ -975,8 +1254,11 @@
           const rope = (a, b) => { const d = new T.Vector3().subVectors(b, a), m = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, d.length(), 5), paint({ color: 0x8a7050 })); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()); scene.add(m); return m; };
           rope(new T.Vector3(sd * 0.32, 3.5, 0), new T.Vector3(px - sd * 0.2, BY - 0.5, 0));
           rope(new T.Vector3(px + sd * 0.22, BY - 0.42, 0), new T.Vector3(px + sd * 0.22, 5.1, 0));
-          solid(new T.CylinderGeometry(0.17, 0.17, 0.62, 14), iron, px + sd * 0.22, 4.76, 0);
-          solid(new T.TorusGeometry(0.06, 0.015, 6, 12), iron, px + sd * 0.22, 5.12, 0);
+          hungW.push(solid(new T.CylinderGeometry(0.17, 0.17, 0.62, 14), iron, px + sd * 0.22, 4.76, 0));
+          hungW.push(solid(new T.TorusGeometry(0.06, 0.015, 6, 12), iron, px + sd * 0.22, 5.12, 0));
+          // ... and the same weight fallen on the iron platform, on its side, until she hangs it again
+          const fw = solid(new T.CylinderGeometry(0.17, 0.17, 0.62, 14), iron, sd * 1.05, 0.17, -0.55 + sd * 0.25);
+          fw.rotation.z = Math.PI / 2; fw.rotation.y = sd * 0.5; fallenW.push(fw);
         });
 
         // ---- The iron platform round the lantern, and the catwalk from the south gallery ----
@@ -1324,7 +1606,7 @@
           }
         } catch (e) { fx = null; }
 
-        return { T, renderer, scene, camera, lowPower, bays, lantern, drum, panes, ringBody, prismMeshes, quartz, drawer, shard, shardGlow, shardStar, pin, pinGlow, pinion, wheel2,
+        return { T, renderer, scene, camera, lowPower, bays, lantern, drum, hungW, fallenW, tilt: 0, panes, ringBody, prismMeshes, quartz, drawer, shard, shardGlow, shardStar, pin, pinGlow, pinion, wheel2,
           flame, core, flameLight, beamMesh, wallGlow, spot, rays, ghosts, leaves, bolts, winLetters, dialMesh, dialGlow, spots, letters, doorLight,
           patches, torches, gorgeMist, terraceSnow, tSnowPos, tSnowGeo, tSnowMat, tFlakes, northZ, obsHalo, obsWin, fogIn, fogOut, noteGlow, sky, stairLight, ghost,
           H: HM, hermes: HM && HM.hermes, hermesLight, aurelia, lampLight, fx, dust, dustAcc: 0, sparks, aPath: null, aSpot: null,
@@ -1480,6 +1762,7 @@
             return k >= 0 ? { kind: 'bay', k } : null;
           }
           if (isDone()) return lens;
+          if (!raysOn()) return { kind: 'terrace' };
           const hp = rc.intersectObjects(W.prismMeshes.map((m) => m.q), false)[0];
           if (hp) return { kind: 'prism', i: hp.object.userData.prism };
           const hd = rc.intersectObject(W.dialMesh, false)[0];
@@ -1493,6 +1776,7 @@
           if (!W || (cine && cine.active)) return;
           const h = pick(e);
           if (h && h.kind === 'pin') { e.preventDefault(); liftPin(false); return; }
+          if (h && h.kind === 'terrace') { e.preventDefault(); terraceOpen(); return; }
           if (h && h.kind === 'prism') { e.preventDefault(); turnPrism(h.i, e.shiftKey ? -1 : 1); return; }
           if (h && h.kind === 'track') { e.preventDefault(); if (Math.abs(h.want - prisms[h.i]) >= 0.5) turnPrism(h.i, h.want > prisms[h.i] ? 1 : -1); return; }
           if (h && h.kind === 'lantern' && !(pinOut() && !northSet())) { e.preventDefault(); eyeOpen(); return; }
@@ -1536,6 +1820,8 @@
             if (e.key === 'ArrowLeft') { e.preventDefault(); rock(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); rock(1); } else if (e.key === 'Enter') { e.preventDefault(); liftPin(false); }
           } else if (!northSet()) {
             if (e.key === 'ArrowLeft') { e.preventDefault(); turnRing(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); turnRing(1); } else if (e.key === 'Enter') { e.preventDefault(); rest(); }
+          } else if (!raysOn()) {
+            if (e.key === 'Enter') { e.preventDefault(); terraceOpen(); }
           } else if (!isDone()) {
             if (e.key === 'ArrowLeft') { e.preventDefault(); sel = (sel + 4) % 5; paintPrisms(); }
             else if (e.key === 'ArrowRight') { e.preventDefault(); sel = (sel + 1) % 5; paintPrisms(); }
@@ -1568,8 +1854,8 @@
       const tmpV = { v: null };
       function placeMarks() {
         if (!el.marks || !W) return;
-        const part2 = pinOut() && !northSet() && !view.whirlT, part3 = northSet() && !isDone();
-        const on = !(cine && cine.active) && (part2 || part3) && !E.open;
+        const part2 = pinOut() && !northSet() && !view.whirlT, part3 = raysOn() && !isDone();
+        const on = !(cine && cine.active) && (part2 || part3) && !E.open && !rig.open && !terr.open;
         el.marks.classList.toggle('is-on', on);
         if (!on) return;
         const T = W.T, r = el.stage.getBoundingClientRect(), v = tmpV.v || (tmpV.v = new T.Vector3()), camDir = new T.Vector3();
@@ -1628,15 +1914,22 @@
           if (rm) view.prismD[i] = prisms[i]; else view.prismD[i] += (prisms[i] - view.prismD[i]) * Math.min(1, dt * 8);
           const pm = W.prismMeshes[i];
           pm.piv.rotation.x = view.whirlT && !rm ? Math.sin(t * (9 + i * 2.3) + i) * 0.9 : -(view.prismD[i] - BAND) * 0.16;
-          const onBand = north && prisms[i] === BAND;
-          pm.h.material.opacity = north ? (onBand ? 0.85 : 0.35) * (i === sel && !done ? 1 : 0.8) : 0.12;
+          const onBand = raysOn() && prisms[i] === BAND;
+          pm.h.material.opacity = raysOn() ? (onBand ? 0.85 : 0.35) * (i === sel && !done ? 1 : 0.8) : 0.12;
         }
         // the pin rises, then leaves
-        const pu = out ? 1 : loose() ? 0.45 : 0;
+        const pu = out ? 1 : loose() ? 0.45 : pinStage() * 0.1;
         W.pinUp += (pu - W.pinUp) * Math.min(1, dt * (rm ? 99 : 3));
         W.pin.position.y = 1.42 + W.pinUp * 0.22;
         W.pin.visible = W.pinUp < 0.97;
-        W.pinGlow.material.opacity = !out && loose() ? 0.4 + 0.25 * Math.sin(t * 4) : (view.hover && view.hover.kind === 'pin' ? 0.35 : 0);
+        const tk = view.tickT && !out && !loose() && !noTimer() ? Math.max(0, 1 - (now - view.tickT) / 260) : 0;   // the pin answers each tick of the drum
+        W.pinGlow.material.opacity = !out && loose() ? 0.4 + 0.25 * Math.sin(t * 4) : Math.max(view.hover && view.hover.kind === 'pin' ? 0.35 : 0, 0.3 * tk);
+        const wd = weightsDone();
+        W.hungW.forEach((m) => { m.visible = wd; });
+        W.fallenW.forEach((m) => { m.visible = !wd; });
+        const tiltTo = out && !wd ? 0.035 * (HANG.length - hung().length) / HANG.length : 0;
+        W.tilt += (tiltTo - W.tilt) * Math.min(1, dt * (rm ? 99 : 2));
+        W.lantern.rotation.z = W.tilt;
         // the flame: lit in the opening film, steady afterwards
         const wick = view.wickT ? clamp((now - view.wickT) / 1500, 0, 1) : 1;
         const fl = rm ? 1 : 0.9 + 0.1 * Math.sin(t * 11) * Math.sin(t * 4.3);
@@ -1667,7 +1960,7 @@
           p.s.material.opacity = 0.22 * wick * (view.whirlT && !rm ? 1.8 : 1);
         });
         // the five rays, from the prisms to the dial
-        const rayK = north ? 1 : 0;
+        const rays = raysOn(), rayK = rays ? 1 : 0, full = aligned() || done;
         for (let i = 0; i < 5; i++) {
           const pm = W.prismMeshes[i];
           const src = new T.Vector3(); pm.q.getWorldPosition(src);
@@ -1676,19 +1969,20 @@
           aimAt(W.rays[i], src, dst, 1);
           W.rays[i].material.opacity = 0.5 * rayK * W.beamK;
           W.spots[i].position.set(tp[0], tp[1], tp[2] + 0.02);
-          const onBand = north && Math.abs(view.prismD[i] - BAND) < 0.12;
+          const onBand = rays && Math.abs(view.prismD[i] - BAND) < 0.12;
           W.spots[i].material.opacity = rayK * (onBand ? 0.6 : 0.75);
           W.spots[i].scale.setScalar(onBand ? 0.17 : 0.13);
-          W.letters[i].material.opacity += ((onBand ? 1 : 0) - W.letters[i].material.opacity) * Math.min(1, dt * 6);
+          // a ray on the band shows its letter faintly; with all five on it, the five burn
+          W.letters[i].material.opacity += ((onBand ? (full ? 1 : 0.3) : 0) - W.letters[i].material.opacity) * Math.min(1, dt * 6);
           // the ghosts of the rays, through the cracked lens: lower, on the six windows of the lintel
-          const gs = answerSeen() && north;
+          const gs = answerSeen() && rays;
           const wl = W.winLetters[Math.min(5, i + (i >= 2 ? 1 : 0))];
           const gp = new T.Vector3(); wl.getWorldPosition(gp);
           aimAt(W.ghosts[i], src, gp, 0.8);
           const since = view.answerT ? (now - view.answerT) / 1000 : 9;
           W.ghosts[i].material.opacity = gs ? 0.35 * (since < 3 && !rm ? 0.6 + 0.4 * Math.sin(since * 9) : 0.7) * W.beamK : 0;
         }
-        W.winLetters.forEach((m, k) => { const want = answerSeen() && north ? 0.85 : 0; m.material.opacity += (want - m.material.opacity) * Math.min(1, dt * 3); });
+        W.winLetters.forEach((m, k) => { const want = answerSeen() && rays ? 0.85 : 0; m.material.opacity += (want - m.material.opacity) * Math.min(1, dt * 3); });
         // the win: bolts, the drawer with the fragment, the door, the terrace
         const e = sinceWin(now);
         const boltK = done ? (e >= 99 ? 1 : clamp((e - 0.4) / 2.2, 0, 1)) : 0;
@@ -1982,14 +2276,14 @@
       }
       function eyeSnap() {
         E.rot = ringIdx * STEP; E.rv = 0; E.glide = false; E.drag = null;
-        for (let i = 0; i < 5; i++) { E.po[i] = prisms[i] - BAND; E.pv[i] = 0; E.la[i] = northSet() && prisms[i] === BAND ? 1 : 0; }
+        for (let i = 0; i < 5; i++) { E.po[i] = prisms[i] - BAND; E.pv[i] = 0; E.la[i] = raysOn() && prisms[i] === BAND ? 1 : 0; }
         E.calm = eyeCalm(); E.dust = [];
       }
       const eyeCovers = (now) => E.open && now - E.openAt > 420;
-      const eyeCalm = () => (isDone() ? 1 : northSet() ? prisms.filter((v) => v === BAND).length / 5 : 0);
+      const eyeCalm = () => (isDone() ? 1 : raysOn() ? prisms.filter((v) => v === BAND).length / 5 : 0);
       function eyeOpen() {
         eyeBuild();
-        if (E.open || !E.node || modal.style.display === 'none' || (cine && cine.active) || (el.howto && !el.howto.hidden)) return false;
+        if (E.open || !E.node || modal.style.display === 'none' || (cine && cine.active) || (el.howto && !el.howto.hidden) || rig.open || terr.open) return false;
         E.open = true; E.openAt = performance.now();
         clearTimeout(E.hideT);
         E.node.hidden = false;
@@ -2022,7 +2316,7 @@
         if (!E.open || isDone() || view.whirlT) return '';
         if (!pinOut()) return get(KEYS.gesture) === 'true' || loose() ? '' : 'rock';
         if (!northSet()) return get(KEYS.gesture) === 'true' ? '' : 'ring';
-        return get(KEYS.petal) === 'true' || aligned() ? '' : 'petal';
+        return get(KEYS.petal) === 'true' || aligned() || !raysOn() ? '' : 'petal';
       }
       function eyeSync() {
         if (!E.node) return;
@@ -2101,7 +2395,7 @@
         if (e.button != null && e.button > 0) return;
         const p = eyePoint(e);
         e.preventDefault();
-        const d = { id: e.pointerId, kind: isDone() ? 'locked' : !pinOut() ? 'rock' : !northSet() ? 'ring' : 'prism', a: p.r >= 14 ? p.a : null, acc: 0, rot0: E.rot, hist: [], fired: 0, ext: 0 };
+        const d = { id: e.pointerId, kind: isDone() || (northSet() && !raysOn()) ? 'locked' : !pinOut() ? 'rock' : !northSet() ? 'ring' : 'prism', a: p.r >= 14 ? p.a : null, acc: 0, rot0: E.rot, hist: [], fired: 0, ext: 0 };
         if (d.kind === 'prism') {
           const h = eyeHit(p);
           if (h) { d.i = h.i; d.s = h.s; d.twin = !!h.twin; d.o0 = E.po[h.i]; sel = h.i; paintPrisms(); } else d.kind = 'locked';
@@ -2180,7 +2474,7 @@
             if (rm) { E.po[i] = target; E.pv[i] = 0; }
             else for (let k = Math.ceil(dt / 0.016), h = dt / k; k > 0; k--) { E.pv[i] += (-170 * (E.po[i] - target) - 15 * E.pv[i]) * h; E.po[i] += E.pv[i] * h; }
           }
-          const on = northSet() && Math.abs(E.po[i]) < 0.14 && target === 0;
+          const on = raysOn() && Math.abs(E.po[i]) < 0.14 && target === 0;
           E.la[i] = rm ? (on ? 1 : 0) : E.la[i] + ((on ? 1 : 0) - E.la[i]) * Math.min(1, dt * 6);
         }
         const calm = eyeCalm();
@@ -2228,7 +2522,7 @@
       function eyeDraw(now, dt) {
         const g = E.ctx;
         if (!g || !E.w) return;
-        const t = now / 1000, rm = reduced(), w = E.w, h = E.h, cx = E.cx, cy = E.cy, R = E.R, done = isDone(), out = pinOut(), north = northSet(), d = E.drag;
+        const t = now / 1000, rm = reduced(), w = E.w, h = E.h, cx = E.cx, cy = E.cy, R = E.R, done = isDone(), out = pinOut(), north = raysOn(), d = E.drag;   // (the prisms' rays only once the terrace is walked)
         const since = (t0) => (t0 ? (now - t0) / 1000 : 99);
         const miss = since(E.missT), shake = miss < 0.4 && !rm ? Math.sin(miss * 60) * 0.012 * (1 - miss / 0.4) : 0;
         const rot = E.rot + shake - Math.PI / 2;
@@ -2336,7 +2630,7 @@
 
         // Part I: the iron pin lies across the gears, a shadow over the heart
         if (!out || W && W.pinUp < 0.97 && out && !rm) {
-          const up = out ? 1 : loose() ? 0.45 : 0, rk = since(E.rockT), wob = rk < 0.9 && !rm ? Math.sin(rk * 22) * 0.1 * Math.exp(-rk * 4) : 0;
+          const up = out ? 1 : loose() ? 0.45 : pinStage() * 0.1, rk = since(E.rockT), wob = rk < 0.9 && !rm ? Math.sin(rk * 22) * 0.1 * Math.exp(-rk * 4) : 0;
           g.save(); g.translate(cx, cy - up * R * 0.07); g.rotate(-0.42 + wob + rocks * 0.07);
           g.globalAlpha = out ? 0.4 : 1;
           g.strokeStyle = 'rgba(8,6,8,0.92)'; g.lineCap = 'round'; g.lineWidth = Math.max(5, R * 0.035);
@@ -2391,7 +2685,7 @@
       }
       // the place where the light falls: the arch it lies on, and, once it rests on the north door, the passage dial
       function eyeInset(g, t, litBay, near) {
-        const s = E.shrink || 0, x = E.ix, y = E.iy - s, r = E.ir - s, north = northSet(), rm = reduced();
+        const s = E.shrink || 0, x = E.ix, y = E.iy - s, r = E.ir - s, north = raysOn(), rm = reduced();
         g.save();
         g.translate(x, y);
         const lf = Math.max(9, Math.round(E.ir * 0.13));   // its name keeps its size and its place
@@ -2445,7 +2739,7 @@
             sp.addColorStop(0, COLORS[i]); sp.addColorStop(la > 0.5 ? 0.7 : 0.25, COLORS[i]); sp.addColorStop(1, 'rgba(0,0,0,0)');
             g.globalAlpha = (la > 0.5 ? 0.4 : 0.85 / (1 + 0.35 * off)); g.fillStyle = sp; g.beginPath(); g.arc(tx, sy, rad, 0, TAU); g.fill();
             if (la > 0.02) {                         // on the band its letter lights, as on the door itself
-              g.globalAlpha = la; g.font = '700 ' + Math.round(r * 0.25) + 'px Cinzel, Georgia, serif'; g.textBaseline = 'middle';
+              g.globalAlpha = la * (aligned() || isDone() ? 1 : 0.3); g.font = '700 ' + Math.round(r * 0.25) + 'px Cinzel, Georgia, serif'; g.textBaseline = 'middle';
               g.lineWidth = 3; g.strokeStyle = '#1a0e06'; g.strokeText(WORD[i], tx, 1); g.fillStyle = COLORS[i]; g.fillText(WORD[i], tx, 1);
             }
             g.globalAlpha = 1;
@@ -2514,6 +2808,625 @@
         E.raf = requestAnimationFrame(eyeFrame);
       }
 
+      // ---- Act II on the scene: the rigging over the lantern, drawn as the page draws it ----
+      // Two rope drums on the beam: the big one lets down three ropes, the small one two. Each rope has three hooks (high,
+      // halfway, low): fifteen in all, and nothing here says which of them the page marks with a block. Four weights on the catwalk.
+      const RIG = { W: 380, H: 336, X: [30, 86, 142, 284, 340], Y: [116, 176, 236], LX: 212, CAT: 318, SEAT: [160, 194, 230, 264] };
+      const rig = { open: false, busy: false, node: null, svg: null, hooks: {}, weights: [], lan: null, count: null, hideT: 0 };
+      const hookXY = (h) => { const [r, k] = h.split('-').map(Number); return [RIG.X[r], RIG.Y[k] + 36]; };
+      function tween(node, a, b, ms, kind, done) {
+        const t0 = performance.now();
+        const step = (now) => {
+          const u = Math.min(1, (now - t0) / ms), e = kind === 'fall' ? u * u : ease(u);
+          const x = a[0] + (b[0] - a[0]) * e, y = a[1] + (b[1] - a[1]) * e - (kind === 'arc' ? Math.sin(Math.PI * u) * 46 : 0);
+          node.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')');
+          if (u < 1) requestAnimationFrame(step); else if (done) done();
+        };
+        requestAnimationFrame(step);
+      }
+      function rigBuild() {
+        if (rig.node || !el.stage) return;
+        const n = document.createElement('div');
+        n.className = 'lantern-ov lantern-ov-rig'; n.hidden = true; n.tabIndex = -1;
+        n.setAttribute('role', 'group');
+        n.setAttribute('aria-label', 'The rigging over the lantern: five ropes with three hooks each. Hang the four weights where your page draws a block.');
+        n.innerHTML = '<div class="lantern-ov-cap"><b>The rigging over the lantern</b><span>Tap a hook to hang the next weight on it.</span></div>'
+          + '<div class="lantern-ov-art"></div>'
+          + '<div class="lantern-ov-bar"><span class="lantern-ov-count" aria-live="polite"></span>'
+          + '<span class="journal-ref-pill lantern-ov-page" role="button" tabindex="0" data-sheet="25A" data-open="page" aria-haspopup="dialog" title="See the printed page The Kaleidoscope Lantern"><span class="pill-icon">📖</span> The Kaleidoscope Lantern</span>'
+          + '<button type="button" class="chasm3d-btn lantern-ov-back">↩ Back to the gallery</button></div>';
+        el.stage.appendChild(n);
+        rig.node = n; rig.count = n.querySelector('.lantern-ov-count');
+        n.querySelector('.lantern-ov-back').addEventListener('click', () => rigClose());
+        const svg = mk('svg', { viewBox: '0 0 ' + RIG.W + ' ' + RIG.H, class: 'lantern-rig', preserveAspectRatio: 'xMidYMid meet' }, n.querySelector('.lantern-ov-art'));
+        rig.svg = svg;
+        const defs = mk('defs', {}, svg);
+        const hp = mk('pattern', { id: 'lt-rig-hatch', width: 5, height: 5, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(40)' }, defs);
+        mk('line', { x1: 0, y1: 0, x2: 0, y2: 5, class: 'lr-hatch' }, hp);
+        // the beam across the dome, and the two drums on it, seen from the side, the rope wound round them
+        mk('rect', { x: 4, y: 10, width: RIG.W - 8, height: 14, rx: 2, class: 'lr-beam' }, svg);
+        mk('rect', { x: 4, y: 10, width: RIG.W - 8, height: 14, rx: 2, fill: 'url(#lt-rig-hatch)' }, svg);
+        [[16, 156, 44], [266, 358, 32]].forEach(([x0, x1, hh]) => {
+          mk('line', { x1: x0 + 8, y1: 24, x2: x0 + 8, y2: 36, class: 'lr-strap' }, svg);
+          mk('line', { x1: x1 - 8, y1: 24, x2: x1 - 8, y2: 36, class: 'lr-strap' }, svg);
+          mk('rect', { x: x0, y: 32, width: x1 - x0, height: hh, rx: 9, class: 'lr-drum' }, svg);
+          for (let x = x0 + 9; x < x1 - 6; x += 6) mk('line', { x1: x, y1: 34, x2: x + 4, y2: 30 + hh, class: 'lr-coil' }, svg);
+          mk('ellipse', { cx: x0, cy: 32 + hh / 2, rx: 5, ry: hh / 2, class: 'lr-drum-end' }, svg);
+          mk('ellipse', { cx: x1, cy: 32 + hh / 2, rx: 5, ry: hh / 2, class: 'lr-drum-end' }, svg);
+        });
+        // the ropes, down to a knot over the catwalk
+        RIG.X.forEach((x, r) => {
+          const y0 = r < 3 ? 76 : 64;
+          mk('line', { x1: x, y1: y0, x2: x, y2: RIG.CAT - 34, class: 'lr-rope' }, svg);
+          mk('circle', { cx: x, cy: RIG.CAT - 32, r: 3, class: 'lr-knot' }, svg);
+        });
+        // the lantern on its chain, between the drums (it hangs crooked until its weights are back)
+        const lan = mk('g', { class: 'lr-lantern' }, svg);
+        lan.style.transformOrigin = RIG.LX + 'px 24px';
+        for (let y = 26; y < 100; y += 7) mk('ellipse', { cx: RIG.LX, cy: y + 3, rx: (y / 7) % 2 ? 2 : 3.2, ry: 3.4, class: 'lr-link' }, lan);
+        mk('path', { d: 'M' + (RIG.LX - 14) + ' 112 L' + RIG.LX + ' 98 L' + (RIG.LX + 14) + ' 112 Z', class: 'lr-crown' }, lan);
+        const glass = ['#ff6b5a', '#ffa94d', '#e8a33d', '#8ce99a', '#74c0fc'];
+        glass.forEach((c, k) => mk('rect', { x: RIG.LX - 30 + k * 12, y: 114, width: 12, height: 74, fill: c, class: 'lr-pane' }, lan));
+        mk('rect', { x: RIG.LX - 30, y: 114, width: 60, height: 74, class: 'lr-frame' }, lan);
+        mk('rect', { x: RIG.LX - 30, y: 114, width: 60, height: 74, fill: 'url(#lt-rig-hatch)', opacity: 0.4 }, lan);
+        mk('rect', { x: RIG.LX - 36, y: 188, width: 72, height: 10, rx: 2, class: 'lr-ring' }, lan);
+        mk('path', { d: 'M' + (RIG.LX - 26) + ' 198 L' + (RIG.LX + 26) + ' 198 L' + (RIG.LX + 14) + ' 222 L' + (RIG.LX - 14) + ' 222 Z', class: 'lr-base' }, lan);
+        rig.lan = lan;
+        // the catwalk
+        mk('rect', { x: 4, y: RIG.CAT, width: RIG.W - 8, height: 7, class: 'lr-catwalk' }, svg);
+        for (let x = 10; x < RIG.W - 6; x += 18) mk('line', { x1: x, y1: RIG.CAT, x2: x, y2: RIG.CAT + 7, class: 'lr-plank' }, svg);
+        // the fifteen hooks: each one a target the size of a fingertip
+        RIG.X.forEach((x, r) => RIG.Y.forEach((y, k) => {
+          const h = r + '-' + k;
+          const g = mk('g', { class: 'lr-hook', role: 'button', tabindex: '0', 'data-hook': h, 'aria-label': 'Hang a weight on ' + ROPES[r] + ', ' + HEIGHTS[k] }, svg);
+          mk('circle', { cx: x, cy: y + 10, r: 27, class: 'lr-hit' }, g);
+          mk('circle', { cx: x, cy: y, r: 4.5, class: 'lr-eye' }, g);
+          mk('path', { d: 'M' + x + ' ' + (y + 4) + ' L' + x + ' ' + (y + 16) + ' Q' + x + ' ' + (y + 24) + ' ' + (x + 7) + ' ' + (y + 22) + ' L' + (x + 8) + ' ' + (y + 17), class: 'lr-iron' }, g);
+          g.addEventListener('click', () => hang(h));
+          g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hang(h); } });
+          rig.hooks[h] = g;
+        }));
+        // the four iron weights, a ring on each
+        for (let k = 0; k < 4; k++) {
+          const w = mk('g', { class: 'lr-weight', 'aria-hidden': 'true' }, svg);
+          mk('circle', { cx: 0, cy: -31, r: 5, class: 'lr-wring' }, w);
+          mk('path', { d: 'M-8 -27 L8 -27 L13 -2 Q0 2 -13 -2 Z', class: 'lr-wbody' }, w);
+          mk('path', { d: 'M-8 -27 L8 -27 L13 -2 Q0 2 -13 -2 Z', fill: 'url(#lt-rig-hatch)', opacity: 0.55 }, w);
+          rig.weights.push(w);
+        }
+        n.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); rigClose(); } });
+      }
+      function rigPaint() {
+        if (!rig.node) return;
+        const list = hung();
+        rig.weights.forEach((w, k) => {
+          const p = k < list.length ? hookXY(list[k]) : [RIG.SEAT[k], RIG.CAT];
+          w.setAttribute('transform', 'translate(' + p[0] + ' ' + p[1] + ')');
+          w.classList.toggle('is-hung', k < list.length);
+          w.classList.toggle('is-next', k === list.length && !weightsDone());
+        });
+        Object.keys(rig.hooks).forEach((h) => { const on = list.includes(h); rig.hooks[h].classList.toggle('is-full', on); rig.hooks[h].setAttribute('aria-disabled', String(on || weightsDone())); });
+        rig.lan.style.transform = 'rotate(' + ((HANG.length - list.length) * 2.6).toFixed(1) + 'deg)';
+        rig.count.textContent = weightsDone() ? '✓ All four weights hang' : list.length + ' of 4 weights hang';
+      }
+      // the weight goes up to the hook in a hand's arc; a wrong one slides down the rope and clangs back onto the catwalk
+      function rigAnim(h, kind) {
+        rigBuild();
+        if (!rig.node) return;
+        const k = hung().length - (kind === 'hang' ? 1 : 0), w = rig.weights[k];
+        if (!w) { rigPaint(); return; }
+        rig.node.classList.remove('is-clang');
+        if (!rig.open || reduced()) { rigPaint(); if (kind === 'slip') { void rig.node.offsetWidth; rig.node.classList.add('is-clang'); } return; }
+        const seat = [RIG.SEAT[k], RIG.CAT], to = hookXY(h);
+        w.classList.add('is-moving');
+        tween(w, seat, to, 480, 'arc', () => {
+          if (kind === 'hang') { w.classList.remove('is-moving'); rigPaint(); return; }
+          tween(w, to, [to[0], RIG.CAT], 280, 'fall', () => {
+            void rig.node.offsetWidth; rig.node.classList.add('is-clang');
+            tween(w, [to[0], RIG.CAT], seat, 380, 'slide', () => { w.classList.remove('is-moving'); rigPaint(); });
+          });
+        });
+      }
+      function rigOpen() {
+        if (!pinOut() || weightsDone() || modal.style.display === 'none' || (cine && cine.active) || view.whirlT) return false;
+        rigBuild();
+        if (!rig.node) return false;
+        if (terr.open) terraceClose(true);
+        eyeClose(true);
+        clearTimeout(rig.hideT);
+        rig.open = true;
+        rig.node.hidden = false;
+        void rig.node.offsetWidth;
+        rig.node.classList.add('is-open');
+        el.stage.classList.add('is-ov');
+        rigPaint();
+        if (!snd('lens_slide', { volume: 0.4, rate: 0.8 })) cue('whoosh', { dur: 0.5 });
+        if (!said.rigSay) { said.rigSay = true; say('Four iron weights on the catwalk, Silvia, and five old ropes over the lantern, three hooks on each. Your page shows where the weights hung.'); }
+        const first = rig.node.querySelector('.lr-hook:not(.is-full)');
+        if (first) first.focus({ preventScroll: true });
+        render();
+        return true;
+      }
+      function rigClose(quiet) {
+        if (!rig.open) return false;
+        rig.open = false;
+        rig.node.classList.remove('is-open');
+        el.stage.classList.toggle('is-ov', terr.open);
+        clearTimeout(rig.hideT);
+        rig.hideT = setTimeout(() => { if (!rig.open && rig.node) rig.node.hidden = true; }, reduced() ? 0 : 320);
+        if (!quiet && el.stage) el.stage.focus({ preventScroll: true });
+        render();
+        return true;
+      }
+
+      // ---- Act III on the scene: the terrace of 1970, in the amber glass ----
+      // Five slabs wide, row 0 at the lily door (at the bottom), the far end at the top. The beam lights one slab at a time;
+      // after a moment in clear air it shows whether the stone is cracked. The figures step only onto a lit slab beside them.
+      const SMOKE = [[], [{ r: 3.3, p: 10.5, ph: 0.6 }], [{ r: 2.3, p: 9.5, ph: 1.9 }, { r: 5.5, p: 12, ph: 4.1 }]];
+      const terr = { open: false, node: null, svg: null, art: null, cap: null, sub: null, count: null, done: null, back: null, btns: {},
+        leg: 0, at: START.slice(), beam: [1, 2], broken: [], seen: {}, clear: 0, walking: false, finale: false, t0: 0, raf: 0, last: 0, hideT: 0,
+        w: 0, h: 0, cw: 0, ch: 0, ox: 0, oy: 0, r0: 0, rv: 1, pos: [0, 2], tw: null, layer: {}, slabs: {}, timers: [] };
+      const legOf = () => LEGS[Math.max(0, Math.min(2, terr.leg))];
+      const inside = (p) => Array.isArray(p) && p[0] >= 0 && p[0] < legOf().rows.length && p[1] >= 0 && p[1] < COLS;
+      const cracked = (r, c) => legOf().rows[r] && legOf().rows[r][c] === 'x';
+      const isBroken = (r, c) => terr.broken.some((b) => b[0] === r && b[1] === c);
+      const isGoal = (r, c) => legOf().goal[0] === r && legOf().goal[1] === c;
+      const sk = (r, c) => r + '-' + c;
+      function smokeAt(r, c, now) {
+        const t = ((now || performance.now()) - terr.t0) / 1000;
+        let d = 0;
+        (SMOKE[terr.leg] || []).forEach((b) => { const x = 2 + 3.3 * Math.sin(2 * Math.PI * t / b.p + b.ph), dx = c - x, dr = r - b.r; d = Math.max(d, Math.exp(-dx * dx / 2.2 - dr * dr / 1.1)); });
+        return d;
+      }
+      function walkLoad() {
+        terr.leg = Math.min(2, legsWalked());
+        let w = null;
+        try { w = JSON.parse(get(KEYS.walk) || 'null'); } catch (e) {}
+        if (w && w.leg === terr.leg && inside(w.at) && !cracked(w.at[0], w.at[1])) {
+          terr.at = [w.at[0] | 0, w.at[1] | 0];
+          terr.broken = (Array.isArray(w.broken) ? w.broken : []).filter((b) => inside(b) && cracked(b[0], b[1])).map((b) => [b[0] | 0, b[1] | 0]);
+        } else { terr.at = START.slice(); terr.broken = []; }
+        terr.seen = {}; terr.seen[sk(terr.at[0], terr.at[1])] = 'o';
+        terr.beam = [Math.min(legOf().rows.length - 1, terr.at[0] + 1), terr.at[1]];
+        terr.pos = terr.at.slice(); terr.tw = null; terr.clear = 0; terr.walking = false;
+      }
+      function walkSave() { set(KEYS.walk, JSON.stringify({ leg: terr.leg, at: terr.at, broken: terr.broken })); }
+      function terrMsg(text, kind) { feedbackTo(el.terraceFeedback, text, kind); }
+      function terrBuild() {
+        if (terr.node || !el.stage) return;
+        const n = document.createElement('div');
+        n.className = 'lantern-ov lantern-ov-terrace'; n.hidden = true; n.tabIndex = -1;
+        n.setAttribute('role', 'group');
+        n.setAttribute('aria-label', 'The terrace in 1970, in the amber glass. The arrow keys move the light from slab to slab; Enter walks them onto the lit slab.');
+        n.innerHTML = '<div class="lantern-ov-cap"><b></b><span></span></div>'
+          + '<div class="lantern-ov-art"></div>'
+          + '<div class="lantern-ov-pad">'
+          + '<button type="button" class="chasm3d-btn lt-b" data-b="left" aria-label="Turn the light one slab to the left">⟲</button>'
+          + '<button type="button" class="chasm3d-btn lt-b" data-b="far" aria-label="Send the light one slab further">▲</button>'
+          + '<button type="button" class="chasm3d-btn is-way lt-b lt-walk" data-b="walk" aria-label="Walk onto the lit slab">➜ Walk</button>'
+          + '<button type="button" class="chasm3d-btn lt-b" data-b="near" aria-label="Bring the light one slab nearer">▼</button>'
+          + '<button type="button" class="chasm3d-btn lt-b" data-b="right" aria-label="Turn the light one slab to the right">⟳</button></div>'
+          + '<div class="lantern-ov-bar"><span class="lantern-ov-count" aria-live="polite"></span>'
+          + '<button type="button" class="chasm3d-btn is-way lantern-ov-done" hidden>✦ Back to the lantern</button>'
+          + '<button type="button" class="chasm3d-btn lantern-ov-back">↩ Back to the gallery</button></div>';
+        el.stage.appendChild(n);
+        terr.node = n; terr.art = n.querySelector('.lantern-ov-art');
+        terr.cap = n.querySelector('.lantern-ov-cap b'); terr.sub = n.querySelector('.lantern-ov-cap span');
+        terr.count = n.querySelector('.lantern-ov-count'); terr.done = n.querySelector('.lantern-ov-done'); terr.back = n.querySelector('.lantern-ov-back');
+        terr.back.addEventListener('click', () => terraceClose());
+        terr.done.addEventListener('click', () => { terraceClose(); raysLeave(); });
+        n.querySelectorAll('.lt-b').forEach((b) => { terr.btns[b.dataset.b] = b; b.addEventListener('click', () => terrPad(b.dataset.b)); });
+        terr.svg = mk('svg', { class: 'lantern-terrace' }, terr.art);
+        terr.svg.addEventListener('click', (e) => {
+          const s = e.target.closest && e.target.closest('[data-slab]');
+          if (!s || terr.finale) return;
+          const [r, c] = s.dataset.slab.split('-').map(Number);
+          if (r === terr.beam[0] && c === terr.beam[1]) advance(); else beamTo(r, c);
+        });
+        n.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); terraceClose(); return; }
+          if (e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
+          const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'far', ArrowDown: 'near', Enter: 'walk', ' ': 'walk' }[e.key];
+          if (k) { e.preventDefault(); terrPad(k); }
+        });
+        if ('ResizeObserver' in window) new ResizeObserver(() => { if (terr.open) { terrFit(); terrPaint(); } }).observe(terr.art);
+      }
+      function terrPad(k) {
+        if (k === 'walk') { advance(); return; }
+        const [r, c] = terr.beam;
+        if (k === 'left') beamTo(r, c - 1); else if (k === 'right') beamTo(r, c + 1); else if (k === 'far') beamTo(r + 1, c); else if (k === 'near') beamTo(r - 1, c);
+      }
+      function terrFit() {
+        if (!terr.art) return;
+        const w = Math.max(200, terr.art.clientWidth), h = Math.max(200, terr.art.clientHeight), N = legOf().rows.length;
+        terr.w = w; terr.h = h;
+        terr.svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+        terr.svg.setAttribute('width', w); terr.svg.setAttribute('height', h);
+        const top = 28, bot = 30;
+        const cw = Math.min((w - 16) / COLS, 118);
+        let ch = Math.min((h - top - bot) / N, cw * 0.74);
+        terr.rv = N;
+        if (ch < 50) { ch = 50; terr.rv = Math.min(N, Math.max(3, Math.floor((h - top - bot) / 50))); }   // a slab (the row less its seam) stays a 44 px target
+        terr.cw = cw; terr.ch = ch; terr.ox = (w - cw * COLS) / 2;
+        terr.oy = top + Math.max(0, (h - top - bot - ch * terr.rv) / 2);
+        terrWindow();
+      }
+      // with more rows than fit (a small phone), the terrace scrolls to keep the figures and the light in view
+      function terrWindow() {
+        const N = legOf().rows.length;
+        if (terr.rv >= N) { terr.r0 = 0; return; }
+        const lo = Math.min(terr.at[0], terr.beam[0]), hi = Math.max(terr.at[0], terr.beam[0]);
+        let r0 = terr.r0;
+        if (hi > r0 + terr.rv - 2) r0 = hi - terr.rv + 2;
+        if (lo < r0 + 1) r0 = lo - 1;
+        terr.r0 = Math.max(0, Math.min(N - terr.rv, r0));
+      }
+      const slabXY = (r, c) => [terr.ox + c * terr.cw, terr.oy + (terr.r0 + terr.rv - 1 - r) * terr.ch];
+      const shown = (r) => r >= terr.r0 && r < terr.r0 + terr.rv;
+      // a crack across a stone, the same every time for the same stone
+      function crackPath(r, c, x, y, w, h) {
+        let s = (r * 31 + c * 17 + terr.leg * 7 + 3) | 0;
+        const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+        let d = '', px = x + w * (0.15 + 0.2 * rnd()), py = y + h * (0.2 + 0.6 * rnd());
+        d += 'M' + px.toFixed(1) + ' ' + py.toFixed(1);
+        const pts = [];
+        for (let k = 0; k < 8; k++) {   // a jagged line, each leg turning hard, like a crack cut with the burin
+          px += w * (0.06 + 0.06 * rnd()); py += h * (k % 2 ? 1 : -1) * (0.08 + 0.2 * rnd());
+          py = Math.max(y + 3, Math.min(y + h - 3, py)); pts.push([px, py]);
+          d += ' L' + px.toFixed(1) + ' ' + py.toFixed(1);
+        }
+        [pts[2], pts[5]].forEach((q, i) => {   // two branches off the main crack
+          let qx = q[0], qy = q[1];
+          d += ' M' + qx.toFixed(1) + ' ' + qy.toFixed(1);
+          for (let k = 0; k < 3; k++) { qx += w * (0.03 + 0.04 * rnd()); qy += h * (i ? 1 : -1) * (0.08 + 0.1 * rnd()); d += ' L' + qx.toFixed(1) + ' ' + Math.max(y + 2, Math.min(y + h - 2, qy)).toFixed(1); }
+        });
+        return d;
+      }
+      function figure(g, x, y, s, kind) {
+        const au = kind === 'aurelia';
+        const f = mk('g', { class: 'lt-fig' + (au ? ' is-aurelia' : ''), transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + s.toFixed(3) + ')' }, g);
+        mk('ellipse', { cx: 0, cy: 14.5, rx: 10, ry: 2.8, class: 'lt-shadow' }, f);
+        // the cloak (a hooded traveller) or the gown (Aurelia, her hair loose), cut like a figure in an old engraving
+        // Aurelia: shoulders, a waist and a long gown (not a cone), her arms folded in front, her hair loose down her back
+        const body = au ? 'M-5.4 -7.4 Q-3.2 -9.6 0 -9.4 Q3.2 -9.6 5.4 -7.4 L4.3 -1.2 C6.6 3 9 8 11.5 14 Q0 16.2 -11.5 14 C-9 8 -6.6 3 -4.3 -1.2 Z'
+          : 'M-3.6 -9 C-7 -6 -8.2 2 -9 14 Q0 15.6 9 14 C8.2 2 7 -6 3.6 -9 Q0 -10.4 -3.6 -9 Z';
+        mk('path', { d: body, class: 'lt-cloak' }, f);
+        mk('path', { d: body, fill: 'url(#lt-fhatch)', class: 'lt-fig-hatch' }, f);
+        mk('path', { d: au ? 'M-4.3 -1.2 Q0 0.4 4.3 -1.2 M-6.4 5 Q-2 6.4 -1.4 14.6 M6.4 5 Q2.4 6.6 2.2 14.8' : 'M-1.5 -6 L-2.4 13.6 M2.2 -6 L3.6 13.6', class: 'lt-fold' }, f);   // the folds, a few burin lines
+        mk('path', { d: au ? 'M5.4 -7.4 L4.3 -1.2 C6.6 3 9 8 11.5 14' : 'M3.6 -9 C7 -6 8.2 2 9 14', class: 'lt-rim' }, f);              // the edge the amber light catches
+        if (au) {
+          mk('path', { d: 'M-5.2 -6.8 Q-6.6 -3 -3.2 -2.4 L2.6 -3.4 M5.2 -6.8 Q6.4 -3.6 2.6 -3.4', class: 'lt-arm' }, f);   // the sleeves, the hands together
+          mk('circle', { cx: 0, cy: -12.6, r: 4.3, class: 'lt-head' }, f);
+          mk('path', { d: 'M-4.6 -13.6 Q-4 -18.6 0 -18.2 Q4.6 -18 4.8 -13 Q5.6 -6 7.4 -2.5 Q4.2 -4.6 3.6 -8.6 M-4.6 -13.6 Q-5.6 -8 -7 -3.6', class: 'lt-hair' }, f);
+        } else {
+          mk('path', { d: 'M-4.8 -10.6 Q-5.4 -18.4 0 -18.6 Q5.4 -18.4 4.8 -10.6 Q2.6 -8.4 0 -8.6 Q-2.6 -8.4 -4.8 -10.6 Z', class: 'lt-head' }, f);   // the hood
+          mk('ellipse', { cx: -0.6, cy: -12.4, rx: 2.5, ry: 3, class: 'lt-face' }, f);   // the face, deep in the hood's shadow
+          // the rolled star charts under the arm, tied
+          const ch = mk('g', { transform: 'translate(4.6 -3.4) rotate(-26)' }, f);
+          mk('rect', { x: 0, y: 0, width: 11.5, height: 4.2, rx: 0.8, class: 'lt-chart' }, ch);
+          mk('path', { d: 'M5.8 0.1 L5.8 4.1', class: 'lt-chart-tie' }, ch);   // one dark cord round the middle
+          mk('ellipse', { cx: 11.5, cy: 2.1, rx: 1.2, ry: 2.1, class: 'lt-chart-end' }, ch);   // the rolled end of the paper
+          mk('path', { d: 'M11.5 2.1 m-0.5 0 a0.5 0.6 0 1 1 0.8 0.5', class: 'lt-chart-curl' }, ch);
+        }
+      }
+      function terrPaint() {
+        if (!terr.svg) return;
+        const svg = terr.svg, L = legOf(), N = L.rows.length, now = performance.now();
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+        terr.slabs = {};
+        const defs = mk('defs', {}, svg);
+        const hp = mk('pattern', { id: 'lt-stone', width: 5, height: 5, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(35)' }, defs);
+        mk('line', { x1: 0, y1: 0, x2: 0, y2: 5, class: 'lt-hatch' }, hp);
+        const hx = mk('pattern', { id: 'lt-cross', width: 4, height: 4, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(-40)' }, defs);   // graphite crossed over the shaded side
+        mk('line', { x1: 0, y1: 0, x2: 0, y2: 4, class: 'lt-hatch is-cross' }, hx);
+        const fh = mk('pattern', { id: 'lt-fhatch', width: 2.2, height: 2.2, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(24)' }, defs);
+        mk('line', { x1: 0, y1: 0, x2: 0, y2: 2.2, class: 'lt-fhatch' }, fh);
+        const sg = mk('linearGradient', { id: 'lt-stone-light', x1: '0', y1: '0', x2: '1', y2: '1' }, defs);
+        mk('stop', { offset: '0', 'stop-color': '#5a5049' }, sg);
+        mk('stop', { offset: '0.55', 'stop-color': '#3d3530' }, sg);
+        mk('stop', { offset: '1', 'stop-color': '#27211d' }, sg);
+        const fb = mk('filter', { id: 'lt-blur', x: '-60%', y: '-60%', width: '220%', height: '220%' }, defs);
+        mk('feGaussianBlur', { stdDeviation: Math.max(4, Math.round(terr.ch * 0.3)) }, fb);
+        const rg = mk('radialGradient', { id: 'lt-glow' }, defs);
+        mk('stop', { offset: '0', 'stop-color': '#fff0c0', 'stop-opacity': '0.8' }, rg);
+        mk('stop', { offset: '0.35', 'stop-color': '#ffd27a', 'stop-opacity': '0.55' }, rg);
+        mk('stop', { offset: '0.7', 'stop-color': '#ff9f3a', 'stop-opacity': '0.18' }, rg);
+        mk('stop', { offset: '1', 'stop-color': '#ff8a2a', 'stop-opacity': '0' }, rg);
+        const cg = mk('linearGradient', { id: 'lt-cone-light', x1: '0', y1: '1', x2: '0', y2: '0' }, defs);   // bright at the lantern's door, fading toward the slab
+        mk('stop', { offset: '0', 'stop-color': '#ffd890', 'stop-opacity': '0.42' }, cg);
+        mk('stop', { offset: '0.6', 'stop-color': '#ffb347', 'stop-opacity': '0.16' }, cg);
+        mk('stop', { offset: '1', 'stop-color': '#ff9a3c', 'stop-opacity': '0.07' }, cg);
+        mk('rect', { x: 0, y: 0, width: terr.w, height: terr.h, class: 'lt-night' }, svg);
+        if (terr.finale) { terrFinale(svg); return; }
+        // the far end: the stair or the parapet, over the goal
+        const [gr, gc] = L.goal;
+        if (shown(N - 1)) {
+          const [gx, gy] = slabXY(N - 1, gc);
+          // off the middle column the name runs inward from the slab's outer edge, so a narrow screen never cuts it
+          const edge = gc < (COLS - 1) / 2 ? 'start' : gc > (COLS - 1) / 2 ? 'end' : 'middle';
+          const t = mk('text', { x: edge === 'start' ? gx + 2 : edge === 'end' ? gx + terr.cw - 2 : gx + terr.cw / 2, y: gy - 9, 'text-anchor': edge, class: 'lt-goal-name' }, svg);
+          t.textContent = (terr.leg === 2 ? '◆ ' : '▲ ') + L.goalName;
+          if (terr.leg === 2) mk('rect', { x: terr.ox - 4, y: gy - 5, width: terr.cw * COLS + 8, height: 5, class: 'lt-parapet' }, svg);
+        }
+        // the slabs
+        for (let r = terr.r0; r < Math.min(N, terr.r0 + terr.rv); r++) for (let c = 0; c < COLS; c++) {
+          const [x, y] = slabXY(r, c), w = terr.cw, h = terr.ch, key = sk(r, c);
+          const g = mk('g', { class: 'lt-slab', 'data-slab': key }, svg);
+          terr.slabs[key] = g;
+          if (isBroken(r, c)) {
+            mk('rect', { x: x + 2, y: y + 2, width: w - 4, height: h - 4, rx: 3, class: 'lt-hole' }, g);
+            mk('path', { d: crackPath(r, c, x + 4, y + 4, w - 8, h - 8), class: 'lt-hole-edge' }, g);
+            continue;
+          }
+          const x0 = x + 2.5, y0 = y + 2.5, x1 = x + w - 2.5, y1 = y + h - 2.5;
+          mk('rect', { x: x0, y: y0, width: w - 5, height: h - 5, rx: 2, fill: 'url(#lt-stone-light)', class: 'lt-stone' + (isGoal(r, c) ? ' is-goal' : '') }, g);
+          mk('rect', { x: x0, y: y0, width: w - 5, height: h - 5, rx: 2, fill: 'url(#lt-stone)', class: 'lt-grain' }, g);
+          mk('path', { d: 'M' + x1 + ' ' + (y0 + h * 0.3) + ' L' + x1 + ' ' + y1 + ' L' + (x0 + w * 0.35) + ' ' + y1 + ' Z', fill: 'url(#lt-cross)', class: 'lt-grain is-shade' }, g);
+          // the bevel: a lit upper-left edge, a dark lower-right one, as if cut with a chisel
+          mk('path', { d: 'M' + (x0 + 1.5) + ' ' + (y1 - 2) + ' L' + (x0 + 1.5) + ' ' + (y0 + 1.5) + ' L' + (x1 - 2) + ' ' + (y0 + 1.5), class: 'lt-bevel-hi' }, g);
+          mk('path', { d: 'M' + (x0 + 2) + ' ' + (y1 - 1.5) + ' L' + (x1 - 1.5) + ' ' + (y1 - 1.5) + ' L' + (x1 - 1.5) + ' ' + (y0 + 2), class: 'lt-bevel-lo' }, g);
+          const k = (r * 7 + c * 13 + terr.leg * 5) % 4;   // a few tool marks, the same each time for the same stone
+          mk('path', { d: 'M' + (x0 + w * (0.18 + k * 0.12)) + ' ' + (y0 + h * 0.22) + ' l' + (w * 0.1) + ' ' + (h * 0.05) + ' M' + (x0 + w * (0.55 - k * 0.06)) + ' ' + (y0 + h * 0.62) + ' l' + (w * 0.12) + ' ' + (-h * 0.04), class: 'lt-tool' }, g);
+          const seen = terr.seen[key];
+          if (seen === 'x') {
+            const d = crackPath(r, c, x + 5, y + 5, w - 10, h - 10);
+            mk('path', { d, class: 'lt-crack-lip', transform: 'translate(1 1.2)' }, g);
+            mk('path', { d, class: 'lt-crack' }, g);
+          }
+        }
+        // the door, at the bottom, where the light comes from
+        const doorY = slabXY(terr.r0, 0)[1] + terr.ch;
+        if (terr.r0 === 0) {
+          mk('path', { d: 'M' + (terr.w / 2 - 22) + ' ' + (doorY + 26) + ' L' + (terr.w / 2 - 22) + ' ' + (doorY + 12) + ' Q' + (terr.w / 2) + ' ' + (doorY - 2) + ' ' + (terr.w / 2 + 22) + ' ' + (doorY + 12) + ' L' + (terr.w / 2 + 22) + ' ' + (doorY + 26), class: 'lt-door' }, svg);
+          const t = mk('text', { x: terr.w / 2 + 30, y: doorY + 22, class: 'lt-door-name' }, svg); t.textContent = '⚜ the lily door';
+        }
+        // the beam: from the door to the lit slab
+        const [br, bc] = terr.beam;
+        const lay = terr.layer;
+        lay.beam = mk('g', { class: 'lt-beam' + (shown(br) ? '' : ' is-off') }, svg);
+        if (shown(br)) {
+          const [bx, by] = slabXY(br, bc), sx = terr.w / 2, sy = terr.h + 4;
+          const cy = by + terr.ch * 0.5, cx = bx + terr.cw / 2;
+          mk('path', { d: 'M' + (sx - 12) + ' ' + sy + ' L' + (bx + 4) + ' ' + cy + ' L' + (bx + terr.cw - 4) + ' ' + cy + ' L' + (sx + 12) + ' ' + sy + ' Z', fill: 'url(#lt-cone-light)', class: 'lt-cone' }, lay.beam);
+          mk('path', { d: 'M' + (sx - 4) + ' ' + sy + ' L' + (cx - terr.cw * 0.16) + ' ' + cy + ' L' + (cx + terr.cw * 0.16) + ' ' + cy + ' L' + (sx + 4) + ' ' + sy + ' Z', fill: 'url(#lt-cone-light)', class: 'lt-cone is-core' }, lay.beam);
+          mk('ellipse', { cx, cy, rx: terr.cw * 0.78, ry: terr.ch * 0.8, fill: 'url(#lt-glow)', class: 'lt-pool' }, lay.beam);
+          mk('rect', { x: bx + 2.5, y: by + 2.5, width: terr.cw - 5, height: terr.ch - 5, rx: 3, class: 'lt-lit' }, lay.beam);
+          const seen = terr.seen[sk(br, bc)];
+          if (seen === 'x') mk('path', { d: crackPath(br, bc, bx + 5, by + 5, terr.cw - 10, terr.ch - 10), class: 'lt-crack is-lit' }, lay.beam);
+        }
+        // the smoke, drawn each frame
+        // kept inside the terrace: a bank that drifts past the edge thins out over the last stones instead of floating in the night
+        const sc = mk('clipPath', { id: 'lt-smoke-clip' }, defs);
+        mk('rect', { x: terr.ox - 3, y: terr.oy - 3, width: terr.cw * COLS + 6, height: terr.ch * terr.rv + 6 }, sc);
+        lay.smoke = mk('g', { class: 'lt-smoke', filter: 'url(#lt-blur)' }, mk('g', { 'clip-path': 'url(#lt-smoke-clip)' }, svg));
+        lay.puffs = (SMOKE[terr.leg] || []).map(() => [[1.35, 1.0, ''], [0.95, 0.72, ' is-mid'], [0.55, 0.45, ' is-core']]
+          .map(([kx, ky, cl]) => mk('ellipse', { cx: 0, cy: 0, rx: terr.cw * kx, ry: terr.ch * ky, class: 'lt-puff' + cl }, lay.smoke)));
+        // the figures
+        lay.walkers = mk('g', { class: 'lt-walkers' }, svg);
+        terrWalkers(now);
+        terrSmoke(now);
+        terrText();
+      }
+      function terrWalkers() {
+        const lay = terr.layer;
+        if (!lay.walkers) return;
+        while (lay.walkers.firstChild) lay.walkers.removeChild(lay.walkers.firstChild);
+        const [pr, pc] = terr.pos;
+        if (pr < terr.r0 - 0.5 || pr > terr.r0 + terr.rv - 0.5) return;
+        const x = terr.ox + (pc + 0.5) * terr.cw, y = terr.oy + (terr.r0 + terr.rv - 1 - pr + 0.5) * terr.ch, s = Math.min(terr.ch / 46, terr.cw / 40) * 1.2;   // as tall as the slab allows: the head stays on their own stone
+        if (legOf().walkers === 2) { figure(lay.walkers, x - terr.cw * 0.16, y, s, 'comp'); figure(lay.walkers, x + terr.cw * 0.16, y + 2, s * 0.96, 'comp'); }
+        else figure(lay.walkers, x, y, s * 1.05, 'aurelia');
+      }
+      function terrSmoke(now) {
+        const lay = terr.layer;
+        if (!lay.puffs) return;
+        const t = (now - terr.t0) / 1000;
+        (SMOKE[terr.leg] || []).forEach((b, i) => {
+          const x = 2 + 3.3 * Math.sin(2 * Math.PI * t / b.p + b.ph), p = lay.puffs[i];
+          if (!p) return;
+          const px = terr.ox + (x + 0.5) * terr.cw, py = terr.oy + (terr.r0 + terr.rv - 1 - b.r + 0.5) * terr.ch;
+          p.forEach((e, j) => {   // the layers curl round the heart of the bank (drawn only: where the smoke hides a stone is the same)
+            const a = t * (0.5 + j * 0.3) + j * 2.1 + b.ph, k = reduced() ? 0 : 1;
+            e.setAttribute('cx', (px + k * Math.cos(a) * terr.cw * 0.16 * (j + 1) * 0.5).toFixed(1));
+            e.setAttribute('cy', (py + k * Math.sin(a * 1.3) * terr.ch * 0.1 * (j + 1) * 0.5).toFixed(1));
+          });
+        });
+      }
+      function terrText() {
+        if (!terr.node) return;
+        const L = legOf();
+        terr.cap.textContent = terr.finale ? 'The terrace, 1970 · the parapet' : 'The terrace, 1970 · crossing ' + (terr.leg + 1) + ' of 3';
+        terr.sub.textContent = terr.finale ? 'Far below, in the gorge, a small lamp looks up at the light.'
+          : (L.walkers === 2 ? 'Two of the Order carry the star charts out of the fire. Light their way to ' : 'Aurelia goes out alone. Light her way to ') + L.goalName + '.';
+        terr.count.textContent = terr.finale ? '✓ Three crossings lit' : legsWalked() + ' of 3 crossings lit';
+        terr.done.hidden = !terr.finale;
+        terr.back.hidden = terr.finale;   // at the parapet both would lead back to the lantern: one way out is enough
+        terr.node.querySelector('.lantern-ov-pad').hidden = terr.finale;
+        terr.node.classList.toggle('is-finale', terr.finale);
+        const lock = terr.walking || terr.finale;
+        Object.keys(terr.btns).forEach((k) => { terr.btns[k].disabled = lock; });
+        if (!lock) {
+          const [r, c] = terr.beam, N = L.rows.length;
+          terr.btns.left.disabled = c <= 0; terr.btns.right.disabled = c >= COLS - 1; terr.btns.far.disabled = r >= N - 1; terr.btns.near.disabled = r <= 0;
+          terr.btns.walk.classList.toggle('is-ready', !!terr.seen[sk(r, c)] && Math.abs(r - terr.at[0]) + Math.abs(c - terr.at[1]) === 1 && !isBroken(r, c));
+        }
+      }
+      // the aurelia at the parapet, and the lamp far below in the gorge: Hermes, who did not climb
+      function terrFinale(svg) {
+        const w = terr.w, h = terr.h, py = h * 0.5;
+        let s = 77;
+        const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+        for (let k = 0; k < 46; k++) mk('circle', { cx: (rnd() * w).toFixed(1), cy: (rnd() * py * 0.9).toFixed(1), r: (0.6 + rnd() * 1.3).toFixed(2), class: 'lt-star' }, svg);
+        mk('path', { d: 'M0 ' + (py * 0.82) + ' L' + w * 0.18 + ' ' + (py * 0.7) + ' L' + w * 0.3 + ' ' + (py * 0.78) + ' L' + w * 0.48 + ' ' + (py * 0.64) + ' L' + w * 0.66 + ' ' + (py * 0.76) + ' L' + w * 0.84 + ' ' + (py * 0.66) + ' L' + w + ' ' + (py * 0.74) + ' L' + w + ' ' + py + ' L0 ' + py + ' Z', class: 'lt-hills' }, svg);
+        mk('path', { d: 'M0 ' + py + ' L' + w * 0.4 + ' ' + py + ' L' + w * 0.47 + ' ' + (h - 4) + ' L' + w * 0.53 + ' ' + (h - 4) + ' L' + w * 0.6 + ' ' + py + ' L' + w + ' ' + py + ' L' + w + ' ' + h + ' L0 ' + h + ' Z', class: 'lt-cliff' }, svg);
+        mk('rect', { x: 0, y: py - 10, width: w * 0.42, height: 14, class: 'lt-parapet' }, svg);
+        mk('rect', { x: w * 0.58, y: py - 10, width: w * 0.42, height: 14, class: 'lt-parapet' }, svg);
+        const lx = w * 0.5, ly = h * 0.86;
+        mk('circle', { cx: lx, cy: ly, r: Math.max(14, w * 0.04), fill: 'url(#lt-glow)', class: 'lt-gorge-glow' }, svg);
+        mk('circle', { cx: lx, cy: ly, r: 2.6, class: 'lt-gorge-lamp' }, svg);
+        mk('path', { d: 'M' + lx + ' ' + (ly - 6) + ' L' + (w * 0.36) + ' ' + (py - 18) + ' L' + (w * 0.4) + ' ' + (py - 18) + ' Z', class: 'lt-look' }, svg);
+        figure(svg, w * 0.38, py - 26, Math.max(1.4, Math.min(2.6, h / 150)), 'aurelia');
+        terrText();
+      }
+      function beamTo(r, c) {
+        if (!terr.open || terr.walking || terr.finale) return;
+        const N = legOf().rows.length;
+        if (r < 0 || r >= N || c < 0 || c >= COLS) { cue('tick', { f: 520, v: 0.03 }); return; }
+        if (r === terr.beam[0] && c === terr.beam[1]) return;
+        terr.beam = [r, c]; terr.clear = 0;
+        cue('tick', { f: 760, v: 0.03 });
+        terrWindow(); terrPaint();
+      }
+      function advance() {
+        if (!terr.open || terr.walking || terr.finale || terraceDone()) return;
+        const [br, bc] = terr.beam, [ar, ac] = terr.at;
+        if (Math.abs(br - ar) + Math.abs(bc - ac) !== 1) {
+          terrMsg(br === ar && bc === ac ? 'The light is on the stone they stand on. Send it to the next one.' : 'They step only onto a lit slab right beside them: in front, behind, or to one side.', '');
+          return;
+        }
+        if (isBroken(br, bc)) { terrMsg('That slab has fallen away into the dark. Find another stone.', ''); return; }
+        if (!terr.seen[sk(br, bc)]) {
+          terrMsg(smokeAt(br, bc) >= 0.4 ? 'Smoke lies over that stone. They will not step where they cannot see: wait for it to drift on.' : 'Give the light a moment on the stone: they will not step where they cannot see yet.', '');
+          return;
+        }
+        terr.walking = true;
+        const from = terr.at.slice(), to = [br, bc], ms = reduced() ? 0 : WALK_S * 1000;
+        cue('step'); setTimeout(() => cue('step'), ms * 0.45);
+        if (cracked(br, bc)) {
+          // they trust it, it tips, they step back: the slab falls away (a slip, never progress lost)
+          terrMove([ar + (br - ar) * 0.42, ac + (bc - ac) * 0.42], ms * 0.4, () => {
+            cue('crack', { v: 0.25 });
+            const g = terr.slabs[sk(br, bc)]; if (g) g.classList.add('is-tip');
+            terrTimer(() => {
+              cue('stone', { dur: 0.7 });
+              terr.broken.push([br, bc]); walkSave();
+              terrMove(from, ms * 0.35, () => {
+                terr.walking = false;
+                const n = addMiss('slabs');
+                if (n % 2 === 0) terraceHints.fail();
+                terrMsg('The stone was cracked: it tips under them, they step back, and it falls away into the dark.', 'error');
+                if (SLAB_MISS_REACT[n]) talk(SLAB_MISS_REACT[n]);
+                terrPaint(); render();
+              });
+            }, reduced() ? 0 : 520);
+          });
+          terrText();
+          return;
+        }
+        terrMove(to, ms, () => {
+          terr.at = to.slice(); terr.walking = false; walkSave();
+          if (el.terraceFeedback && el.terraceFeedback.classList.contains('is-error')) { feedbackTo(el.terraceFeedback, '', ''); dropMissNotice(); }
+          if (isGoal(to[0], to[1])) legDone(); else { terrWindow(); terrPaint(); render(); }
+        });
+        terrText();
+      }
+      function terrTimer(fn, ms) { terr.timers.push(setTimeout(fn, ms)); }
+      // the figures walk from where they stand to a point on the terrace (a slab, or part of the way onto one that gives)
+      function terrMove(to, ms, done) {
+        terr.tw = { a: terr.pos.slice(), b: to.slice(), t0: performance.now(), ms: Math.max(1, ms), done };
+        if (!ms) { terr.pos = to.slice(); terr.tw = null; terrWalkers(); done(); }
+      }
+      function legDone() {
+        const leg = terr.leg, n = leg + 1;
+        set(KEYS.terrace, String(n));
+        cue('bell', { f: 330 + leg * 70, v: 0.09, len: 2 });
+        if (LEG_REACT[leg][1]) talk(LEG_REACT[leg][1]);
+        terrMsg(n < 3 ? 'They reach ' + legOf().goalName + ', and the charts with them.' : 'She reaches her place at the parapet.', 'ok');
+        if (n < 3) {
+          set(KEYS.walk, JSON.stringify({ leg: n, at: START, broken: [] }));
+          terr.walking = true; terrPaint(); terrText(); render();
+          terrTimer(() => { terr.leg = n; walkLoad(); terrFit(); terrPaint(); talk(LEG_REACT[n][0]); render(); }, reduced() ? 300 : 2300);
+          return;
+        }
+        try { localStorage.removeItem(KEYS.walk); } catch (e) {}
+        terr.walking = true;
+        terrTimer(() => {
+          terr.walking = false; terr.finale = true;
+          cue('reveal');
+          terrPaint(); render();
+          terrTimer(() => talk(HERMES('The lamp in the gorge… that was me. I looked up at this light all night.')), reduced() ? 200 : 1400);
+          terrTimer(() => talk(AURELIA('And now you are standing beside it.')), reduced() ? 400 : 5200);
+          if (terr.done) terr.done.focus({ preventScroll: true });
+        }, reduced() ? 300 : 1900);
+        render();
+      }
+      // the night in the glass fades, and five thin rays leave the prisms for the passage dial
+      function raysLeave() {
+        if (!raysOn() || said.rays) return;
+        said.rays = true;
+        cue('shimmer', { deg: 10 });
+        feedbackTo(el.wordFeedback, 'Five thin coloured rays leave the prisms and fall on the passage dial. The prisms turn without a sound.', 'ok');
+        say('The night in the glass is gone, Silvia, and five thin rays fall on the passage dial, one from each little prism. Aurelia says they make no sound. Set them on the golden band.');
+        talkLater(() => talk(HERMES('Five thin rays on the dial now… they make no sound.')), 900);
+        render();
+        if (prismBtns[0] && prismBtns[0].up) prismBtns[0].up.focus({ preventScroll: true });
+      }
+      function terrFrame(ts) {
+        if (!terr.open) return;
+        terr.raf = requestAnimationFrame(terrFrame);
+        const now = ts || performance.now(), dt = terr.last ? Math.min(0.1, (now - terr.last) / 1000) : 0.016;
+        terr.last = now;
+        if (terr.finale) return;
+        if (terr.tw) {
+          const tw = terr.tw, u = Math.min(1, (now - tw.t0) / tw.ms), e = ease(u);
+          terr.pos = [tw.a[0] + (tw.b[0] - tw.a[0]) * e, tw.a[1] + (tw.b[1] - tw.a[1]) * e];
+          terrWalkers();
+          if (u >= 1) { terr.tw = null; if (tw.done) tw.done(); }
+        }
+        terrSmoke(now);
+        // the light shows the stone once it has rested on it a moment in clear air
+        const [br, bc] = terr.beam, key = sk(br, bc);
+        if (smokeAt(br, bc, now) >= 0.4) terr.clear = 0; else terr.clear += dt;
+        if (!terr.seen[key] && !isBroken(br, bc) && terr.clear >= LOOK_S) {
+          terr.seen[key] = cracked(br, bc) ? 'x' : 'o';
+          if (cracked(br, bc)) cue('crack', { v: 0.06 }); else cue('tick', { f: 1900, v: 0.02 });
+          terrPaint();
+        }
+      }
+      function terraceOpen() {
+        if (!northSet() || terraceDone() || modal.style.display === 'none' || (cine && cine.active)) return false;
+        terrBuild();
+        if (!terr.node) return false;
+        if (rig.open) rigClose(true);
+        eyeClose(true);
+        clearTimeout(terr.hideT);
+        walkLoad();
+        terr.finale = false;
+        terr.open = true; terr.t0 = performance.now(); terr.last = 0;
+        terr.node.hidden = false;
+        void terr.node.offsetWidth;
+        terr.node.classList.add('is-open');
+        el.stage.classList.add('is-ov');
+        terrFit(); terrPaint();
+        if (!snd('lens_slide', { volume: 0.4, rate: 0.7 })) cue('whoosh', { dur: 0.7 });
+        if (!said.terrSay) {
+          said.terrSay = true;
+          say('In the amber glass, Silvia: the terrace, on the night of the fire. Light the way slab by slab. The light shows the cracks if you give it a moment.');
+          if (legsWalked() === 0 && !get(KEYS.walk)) talkLater(() => talk(LEG_REACT[0][0]), 1200);
+        }
+        cancelAnimationFrame(terr.raf);
+        terr.raf = requestAnimationFrame(terrFrame);
+        terr.node.focus({ preventScroll: true });
+        render();
+        return true;
+      }
+      function terraceClose(quiet) {
+        if (!terr.open) return false;
+        terr.open = false;
+        cancelAnimationFrame(terr.raf);
+        terr.timers.forEach(clearTimeout); terr.timers = [];
+        if (terr.tw) { terr.tw = null; }
+        terr.walking = false;
+        terr.node.classList.remove('is-open');
+        el.stage.classList.toggle('is-ov', rig.open);
+        clearTimeout(terr.hideT);
+        terr.hideT = setTimeout(() => { if (!terr.open && terr.node) terr.node.hidden = true; }, reduced() ? 0 : 320);
+        if (!quiet && el.stage) el.stage.focus({ preventScroll: true });
+        render();
+        if (raysOn()) setTimeout(raysLeave, 0);
+        return true;
+      }
+
       // ---- Open / close ----
       const pause = () => (window.EclipseStagePause ? window.EclipseStagePause.remaining(NODE) : 0);
       const sealFace = () => (window.EclipseSheetSeals ? window.EclipseSheetSeals.missing(NODE) : '');
@@ -2532,12 +3445,23 @@
         const dots = $('lantern3d-howto-dots'); if (dots) dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('is-on', n === howtoPage));
         const next = $('btn-lantern-howto-next'); if (next) next.textContent = howtoPage === 3 ? 'Begin' : 'Next →';
       }
-      const focusTarget = () => (isDone() ? el.done : northSet() ? (prismBtns[0] && prismBtns[0].up) : pinOut() ? el.turnR : el.rockL);
+      const focusTarget = () => (isDone() ? el.done : raysOn() ? (prismBtns[0] && prismBtns[0].up) : northSet() ? el.terraceBtn : pinOut() ? (weightsDone() ? el.turnR : el.rigBtn) : el.rockL);
       function hideHowto() {
         if (el.howto) el.howto.hidden = true;
         set(KEYS.howto, 'seen');
         const target = focusTarget();
         if (target && modal.style.display !== 'none') target.focus({ preventScroll: true });
+        resumeAct();
+      }
+      // back in the room: the act under way takes up where she left it (the drum ticks, the rigging or the terrace opens)
+      let resumeT = 0;
+      function resumeAct() {
+        clearTimeout(resumeT);
+        if (modal.style.display === 'none' || isDone() || (cine && cine.active) || (el.howto && !el.howto.hidden)) return;
+        if (!pinOut()) {
+          if (!loose()) talkLater(() => once('act1', AURELIA('Hear that? The old drum still ticks. Rock the ring with it, little bird.')), 1400);
+        } else if (!weightsDone()) resumeT = setTimeout(() => rigOpen(), reduced() ? 100 : 600);
+        else if (northSet() && !terraceDone()) resumeT = setTimeout(() => terraceOpen(), reduced() ? 100 : 600);
       }
       if (el.help) el.help.addEventListener('click', () => { eyeClose(true); showHowto(0); });
       // the How to play gets its line about the eye-piece, and the fragment at the end is its photograph
@@ -2615,16 +3539,21 @@
         fit();
         prisms = loadPrisms();
         ringIdx = northSet() ? 0 : pinOut() ? (parseInt(get(KEYS.ring) || String(RING_AFTER_WHIRL), 10) || 0) : RING_START;
-        rocks = 0; lastRock = 0;
+        ringHome = ringIdx;
+        rocks = 0; lastRock = 0; slideSaid = false;
+        said = {}; talkTimers.forEach(clearTimeout); talkTimers = [];
+        if (!pinOut() && !loose() && !noTimer()) startTicks(900); else stopTicks();
         view.snapNext = true; view.phase = ''; view.whirlT = 0; view.winT = 0; view.final = isDone(); view.rockT = 0; view.wickT = 0; view.hover = null; view.drag = null;
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         if (W) { W.cam.p = null; W.cam.dist = W.cam.tDist = 1; W.aSpot = null; W.aPath = null; W._envDoor = null; }   // the Hub cleared the wind of the terrace when the room closed: set it again
         if (el.fade) el.fade.classList.remove('is-on');
         if (el.speaker && window.EclipseMirrorSpeaker) window.EclipseMirrorSpeaker.render(NODE, el.speaker);
         if (isDone()) { applyVictory(); say('We are out on the northern terrace, Silvia, wrapped in our coats. Aurelia has not said a word since she read the note under the stone. She is watching the torches on the far side of the gorge.'); }
-        else if (northSet()) say('The ring is still locked on the northern angle, Silvia, and the five rays are waiting on the passage dial. Set the prisms, and read me the word.');
-        else if (pinOut()) say('The ring turns freely now, Silvia, and the amber light still lies on the wrong arch. Aurelia wrote that she turned the glass to the northern angle.');
-        else say('Silvia, the last stair came out under a dome: a round gallery of eight arches, thirty paces above the stage, on the south side. Over the void hangs the lantern from Aurelia’s page, “The Kaleidoscope Lantern”, eight sides of glass on a chain. Its outer brass ring will not turn. Something is caught in the little gears on my side: an iron pin, black with dust.');
+        else if (raysOn()) say('The ring is still locked on the northern angle, Silvia, and the five rays are waiting on the passage dial. Set the prisms, and read me the word.');
+        else if (northSet()) say('The ring is locked on the northern angle, Silvia, and the night of the fire is still in the amber glass. Aurelia wants to see them all across the terrace again.');
+        else if (pinOut() && !weightsDone()) say('The pin is out, Silvia, but the lantern hangs crooked and the ring will not stay where I put it. Its counterweights lie on the catwalk, fallen from their ropes.');
+        else if (pinOut()) say('The ring turns freely now, Silvia, and stays where I leave it. The amber light still lies on the wrong arch. Aurelia wrote that she turned the glass to the northern angle.');
+        else say('Silvia, the last stair came out under a dome: a round gallery of eight arches, thirty paces above the stage, on the south side. Over the void hangs the lantern from Aurelia’s page, “The Kaleidoscope Lantern”, eight sides of glass on a chain. Its outer brass ring will not turn: an iron pin is caught in the little gears on my side. And listen: the old drum inside it still ticks.');
         render();
         syncWorld();
         setTimeout(mood, 700);
@@ -2632,6 +3561,7 @@
           if (get(KEYS.howto) !== 'seen' && !isDone()) { showHowto(0); return; }
           const target = focusTarget();
           if (target) setTimeout(() => { if (modal.style.display !== 'none') target.focus({ preventScroll: true }); }, 60);
+          resumeAct();
         };
         lastT = 0;
         cancelAnimationFrame(raf);
@@ -2648,6 +3578,9 @@
         if (cine && cine.active) cine.skip();
         if (window.RelicUse && window.RelicUse.isOpen()) window.RelicUse.close();
         eyeClose(true);
+        rigClose(true); terraceClose(true);
+        stopTicks(); clearTimeout(slideT); clearTimeout(resumeT);
+        talkTimers.forEach(clearTimeout); talkTimers = [];
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         clearTimeout(rewardTimer);
         if (reward) reward.hide(true);
@@ -2681,6 +3614,8 @@
         if (el.howto && !el.howto.hidden) { e.stopImmediatePropagation(); hideHowto(); return; }
         if (reward && reward.isOpen()) { if (reward.escape()) e.stopImmediatePropagation(); return; }
         if (E.open) { e.stopImmediatePropagation(); eyeClose(); if (E.toggle) E.toggle.focus({ preventScroll: true }); return; }
+        if (rig.open) { e.stopImmediatePropagation(); rigClose(); return; }
+        if (terr.open) { e.stopImmediatePropagation(); terraceClose(); return; }
         closeLanternModal();
       }, true);
 
@@ -2712,8 +3647,21 @@
 
       // ---- For the smoke tests and the probe ----
       window.__lantern = {
-        state: () => ({ pin: pinOut(), loose: loose(), rocks, ring: mod8(ringIdx), north: northSet(), prisms: prisms.slice(), aligned: aligned(), done: isDone(), answer: answerSeen(), whirl: !!view.whirlT }),
+        state: () => ({ pin: pinOut(), loose: loose(), rocks, stage: pinStage(), ring: mod8(ringIdx), hung: hung(), weights: weightsDone(), north: northSet(), legs: legsWalked(), rays: raysOn(),
+          prisms: prisms.slice(), aligned: aligned(), done: isDone(), answer: answerSeen(), whirl: !!view.whirlT, misses: missesOf(), rig: rig.open, terrace: terr.open, noTimer: noTimer() }),
         rock, lift: () => liftPin(false), useKey, turnRing, setRing, rest, turnPrism, speak, lookTwice, askTwice, askKey,
+        // Act I: when the next tick of the drum falls (ms from now)
+        tickIn: () => { const P = pinPeriod(), now = performance.now(); if (now < tickT0) return tickT0 - now; return tickT0 + Math.ceil((now - tickT0) / P) * P - now; },
+        period: () => pinPeriod(), toggleNoTimer,
+        // Act II: the rigging
+        hang, want: () => HANG.slice(), rigOpen: () => rigOpen(), rigClose: () => rigClose(),
+        hookAt: (h) => { const g = rig.hooks[h]; if (!g || !rig.open) return null; const b = g.querySelector('.lr-hit').getBoundingClientRect(); return [Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2), Math.round(b.width)]; },
+        // Act III: the terrace
+        terrace: () => ({ open: terr.open, leg: terr.leg, at: terr.at.slice(), beam: terr.beam.slice(), walking: terr.walking, finale: terr.finale, seen: Object.assign({}, terr.seen),
+          broken: terr.broken.map((b) => b.slice()), legs: legsWalked(), rows: legOf().rows.slice(), goal: legOf().goal.slice(), view: [terr.r0, terr.rv] }),
+        terraceOpen: () => terraceOpen(), terraceClose: () => terraceClose(), beamTo, advance, pad: terrPad, smoke: (r, c) => smokeAt(r, c),
+        slabAt: (r, c) => { const g = terr.slabs[sk(r, c)]; if (!g || !terr.open) return null; const b = g.querySelector('rect').getBoundingClientRect(); return [Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2), Math.round(b.width), Math.round(b.height)]; },
+        padAt: (k) => { const b = terr.btns[k] || (k === 'done' ? terr.done : k === 'back' ? terr.back : null); if (!b || b.hidden || !terr.open) return null; const r = b.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2), Math.round(r.width), Math.round(r.height)]; },
         word: WORD, second: SECOND, band: BAND,
         gfx: () => W,
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },

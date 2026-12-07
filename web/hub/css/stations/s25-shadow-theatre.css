@@ -97,6 +97,41 @@
   #modal-shadow-theatre .shadow-chip, #modal-shadow-theatre .shadow-slot, #modal-shadow-theatre .shadow-lines li { transition: none; }
   #modal-shadow-theatre .shadow-tick.is-new, #modal-shadow-theatre .shadow-lines li span, #modal-shadow-theatre .shadow-slot.is-on, #modal-shadow-theatre #shadow-word-input.is-shake { animation: none; }
 }
+/* 7-12 · the longer room: a bell that trembles after a wrong ring, dots for the letters she must keep, the scenes to see again,
+   and Aurelia's memory card */
+#modal-shadow-theatre #btn-shadow-check, #modal-shadow-theatre #btn-shadow-prompt { position: relative; overflow: hidden; }
+#modal-shadow-theatre #btn-shadow-check.is-waiting, #modal-shadow-theatre #btn-shadow-prompt.is-waiting { opacity: 0.72; }
+#modal-shadow-theatre #btn-shadow-check.is-waiting::after, #modal-shadow-theatre #btn-shadow-prompt.is-waiting::after {
+  content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #e0b04a; transform-origin: left; animation: shadow-bell-wait var(--wait, 6s) linear both;
+}
+@keyframes shadow-bell-wait { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+#modal-shadow-theatre .shadow-slot.is-dot { font-size: 1.5rem; line-height: 1; color: #6a3e10; }
+#modal-shadow-theatre .shadow-replay { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#modal-shadow-theatre .shadow-replay[hidden] { display: none; }
+#modal-shadow-theatre .shadow-replay-label { font-size: 0.8rem; color: #d6c3a0; margin-right: 2px; }
+#modal-shadow-theatre .shadow-replay .shadow-replay-btn { flex: 0 0 auto; width: auto; min-width: 48px; min-height: 44px; margin: 0; padding: 4px 12px; font-family: 'Cinzel', serif; }
+#modal-shadow-theatre .shadow-replay-btn[hidden] { display: none; }
+#modal-shadow-theatre .shadow-replay-btn:disabled { opacity: 0.45; cursor: default; }
+#modal-shadow-theatre .shadow-replay-btn.is-on { border-color: #fde68a; box-shadow: 0 0 10px rgba(253, 230, 138, 0.5); }
+#modal-shadow-theatre .shadow-memory:empty { display: none; }
+#modal-shadow-theatre .shadow-memory {
+  padding: 10px 12px; border-radius: 8px; color: #dfe6ff;
+  background: linear-gradient(180deg, rgba(40, 46, 70, 0.85), rgba(22, 24, 40, 0.9)); border: 1px solid rgba(170, 190, 235, 0.45);
+  box-shadow: inset 0 0 16px rgba(140, 160, 220, 0.18);
+}
+#modal-shadow-theatre .shadow-memory-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; margin-bottom: 4px; }
+#modal-shadow-theatre .shadow-memory-head small { grid-column: 1; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: #a9b6dc; }
+#modal-shadow-theatre .shadow-memory-head b { grid-column: 1; font-family: 'Cinzel', serif; font-size: 0.96rem; color: #eef2ff; }
+#modal-shadow-theatre .shadow-memory-pips { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 5px; align-items: center; }
+#modal-shadow-theatre .shadow-memory-pips i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(200, 214, 255, 0.6); }
+#modal-shadow-theatre .shadow-memory-pips i.is-now { background: rgba(200, 214, 255, 0.45); box-shadow: 0 0 8px rgba(200, 214, 255, 0.6); }
+#modal-shadow-theatre .shadow-memory-pips i.is-done { background: #ecca7d; border-color: #fde68a; }
+#modal-shadow-theatre .shadow-memory p { margin: 0; font-family: Georgia, serif; font-style: italic; font-size: 0.88rem; line-height: 1.45; color: #dfe6ff; }
+#modal-shadow-theatre .shadow-memory .shadow-book-end { color: #fde68a; }
+#modal-shadow-theatre .shadow-chip[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  #modal-shadow-theatre #btn-shadow-check.is-waiting::after, #modal-shadow-theatre #btn-shadow-prompt.is-waiting::after { animation: none; transform: scaleX(1); }
+}
 /* the reward's drawing keeps its own shape (the shared .rw-map svg rule makes plans square), and its card is as tall as what it holds */
 .shadow-reward .rw-map svg.shadow-rw-scenes { height: auto; aspect-ratio: 170 / 124; }
 .shadow-reward .rw-map { align-self: start; }

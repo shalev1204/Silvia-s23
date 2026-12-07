@@ -3,9 +3,13 @@
     // The stage of Tower III under its fly tower. The Ashes have cut the iron curtain loose: it hangs low across the
     // proscenium, and up on the east fly gallery they cut its last lines one by one (one every 20 to 30 seconds; each
     // cut drops it a hand's width and jolts the beam). The page “The Fly Tower” (22A) holds the double lock of Serlio
-    // and Sabbatini: I. turn the levelling wheel until the plumb-bob settles still on the mark the page gives, and the
-    // brake lets go; II. load the west cradle until it weighs what the bronze plate on the curtain says (sandbags are
-    // stamped III, iron ingots V). Then the curtain rises by itself. A mode without the clock is one button away.
+    // and Sabbatini. Three acts since 7-12-2026 (scratch/verifications/longer_games/s24/DESIGN.md):
+    //  I. the live beam: the hanging curtain drags the arc; the plumb-bob must hang still on the page's mark for two seconds;
+    //  II. fly the scenery: two fallen pieces (the clouds, plate VIII; the painted sky, plate XI) lie across the foot of the
+    //      west cradle; load the cradle to each plate (sandbags III, ingots V, no live sum) and haul the hauling rope; each
+    //      piece flown binds the curtain to a west line the knives cannot reach;
+    //  III. load the cradle to the curtain's plate (XIV), then hoist it by hand in three stages, the bob steady.
+    // The knives cut from the moment the room opens. A mode without the clock is one button away.
     // Hermes can face their chief (showing him the raiders' own survey if she still carries it), and the knives slow.
     // Reward: Fragment V of the mirror of Tower III, the brass plumb-bob, the glyph Y.
     // =========================================================================
@@ -23,7 +27,10 @@
       const PREV = 'order_automaton_orchestra_completed';
       const KEYS = {
         done: 'order_fly_tower_completed', calm: 'order_fly_tower_calm', chief: 'order_fly_tower_chief',
-        falls: 'order_fly_tower_falls', time: 'order_fly_tower_time'
+        falls: 'order_fly_tower_falls', time: 'order_fly_tower_time',
+        act: 'order_fly_tower_act',        // '2' flying the scenery, '3' raising the curtain (act I is "no key yet")
+        flown: 'order_fly_tower_flown',    // '0'..'2': pieces of scenery flown (Act II)
+        stage: 'order_fly_tower_stage'     // '0'..'3': notches of the curtain reached (Act III)
       };
       const HOWTO_KEY = 'order_fly_tower_howto', CINE_INTRO = 'order_fly_tower_cine_intro';
       const GESTURE_KEY = 'order_fly_tower_gesture_seen';   // 'line' or 'hoist' once she has hauled that herself, 'seen' after both: no ghost hand again
@@ -33,11 +40,21 @@
       // ---- the numbers of the lock (the page prints the mark in words; the masses are only stamps) ----
       const MARK = 38, TOL = 2;                 // the bob must settle within two degrees: 37, 38 or 39
       const REST0 = 64, REST_MIN = 6, REST_MAX = 84;
-      const SACK = 3, INGOT = 5, CURTAIN = 14, N_SACKS = 5, N_INGOTS = 3;
+      const SACK = 3, INGOT = 5, CURTAIN = 14, N_SACKS = 7, N_INGOTS = 4, CRADLE_MAX = 6;
       const LINES = 6, BOTTOM0 = 1.5, DROP = 0.25, TOP = 5.7;
       const GAPS = [24, 21, 28, 22, 26, 20, 29, 23, 27, 25];
       const JOLTS = [3, -3, 4, -3, 3, -4];
-      const WARN = 4, CHIEF_SLOW = 1.8, STILL_S = 1.0;
+      const WARN = 4, CHIEF_SLOW = 1.8, STILL_S = 2.0;
+      // Act I · the live beam: every few seconds the hanging curtain drags the arc a degree or three
+      const DRIFTS = [4.2, 3.1, 5.6, 2.8, 6.4, 3.7, 4.9, 3.3, 5.2, 6.8];
+      // Act II · the two fallen pieces of scenery, each with its own plate (the only loads: III+V, and III+III+V)
+      const PIECES = [
+        { id: 'clouds', name: 'the clouds', Name: 'The clouds', plate: 8, spend: { s: 1, i: 1 } },
+        { id: 'sky', name: 'the painted sky', Name: 'The painted sky', plate: 11, spend: { s: 2, i: 1 } }
+      ];
+      const FLY_S = 2.4;                        // seconds of hauling to fly a balanced piece
+      // Act III · the curtain hoisted by hand: three notches; the longer a pull, the more it shakes the beam
+      const STAGES = [2.9, 4.3, TOP], RISE = 0.11, SHAKE = [8, 10, 12], BITE_AT = 2.2, BITE_STILL = 0.8;
       const ROMAN = (n) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV', 'XXV', 'XXVI', 'XXVII', 'XXVIII', 'XXIX', 'XXX', 'XXXI', 'XXXII', 'XXXIII', 'XXXIV', 'XXXV', 'XXXVI', 'XXXVII', 'XXXVIII', 'XXXIX', 'XL', 'XLI'][n] || String(n);
 
       const FRAG = {
@@ -58,6 +75,8 @@
         down: $('btn-fly-down'), up: $('btn-fly-up'), levelFeedback: $('fly-level-feedback'),
         weighCard: $('fly-weigh-card'), load: $('fly-load'), sack: $('btn-fly-sack'), ingot: $('btn-fly-ingot'), take: $('btn-fly-take'),
         weighFeedback: $('fly-weigh-feedback'), hint: $('fly-hint'),
+        weighWhere: $('fly-weigh-where'), plates: $('fly-plates'), haulBtn: $('btn-fly-haul'),
+        relevel: $('fly-relevel'), relevelNum: $('fly-relevel-num'), down3: $('btn-fly-down3'), up3: $('btn-fly-up3'),
         victory: $('fly-victory'), victoryText: $('fly-victory-text'), fragment: $('fly-fragment-svg'), done: $('btn-fly-reward'),
         stage: $('fly3d-stage'), canvas: $('fly3d-canvas'), subtitle: $('fly3d-subtitle'), fade: $('fly3d-fade'),
         status: $('fly3d-status'), hudClock: $('fly3d-clock'), hudLabel: $('fly3d-clock-label'), hudLines: $('fly3d-lines'), hudBar: $('fly3d-next-bar'),
@@ -67,35 +86,63 @@
       const isDone = () => get(KEYS.done) === 'true';
       const calmMode = () => get(KEYS.calm) === 'true';
       const isOpen = () => modal.style.display !== 'none';
+      const keyInt = (k, lo, hi) => Math.max(lo, Math.min(hi, parseInt(get(k) || '0', 10) || 0));
+      // the act she is in (1 the beam, 2 the scenery, 3 the curtain; 3 once won), the pieces flown, the notches reached
+      const act = () => (isDone() ? 3 : get(KEYS.act) === '3' ? 3 : get(KEYS.act) === '2' ? 2 : 1);
+      const flown = () => (isDone() || act() === 3 ? 2 : act() === 2 ? keyInt(KEYS.flown, 0, 1) : 0);
+      const stage = () => (isDone() ? 3 : act() === 3 ? keyInt(KEYS.stage, 0, 2) : 0);
 
-      // ---- the state of the room (fresh each visit; only the win is kept) ----
+      // ---- the state of the room (what is saved is the act, the pieces flown and the notches; the rest is fresh each visit) ----
       const S = {
         rest: REST0, arc: REST0, arcV: 0, swing: 0, swingV: 0, still: 0, judged: false, lastInput: -9, lastFail: null,
         brakeOff: false, load: [], lines: LINES, bottom: BOTTOM0, started: false, next: GAPS[0], gap: 0, cuts: 0,
-        warn: false, slam: 0, t: 0, played: 0, touched: false, steps: 0
+        warn: false, slam: 0, t: 0, played: 0, touched: false, steps: 0,
+        drift: DRIFTS[0], driftN: 0, knocks: 0, herLast: false,
+        pull: false, pullDead: false, pullOk: false, flyK: 0, holdT: 0, balanced: false, H: BOTTOM0, bite: false, biteStill: 0, bites: 0, tries: 0
       };
       const sum = () => S.load.reduce((a, k) => a + (k === 's' ? SACK : INGOT), 0);
       const count = (k) => S.load.filter((x) => x === k).length;
+      // weights gone up with a flown piece, and weights still on the floor
+      const spent = (k) => PIECES.slice(0, flown()).reduce((a, p) => a + p.spend[k], 0);
+      const avail = (k) => (k === 's' ? N_SACKS : N_INGOTS) - spent(k) - count(k);
+      const piece = () => PIECES[Math.min(flown(), PIECES.length - 1)];
+      const target = () => (act() === 2 ? piece().plate : CURTAIN);
+      const flying = () => act() === 2 && S.flyK > 0;
+      const canPull = () => !isDone() && act() >= 2;
+      const canLoad = () => !isDone() && act() >= 2 && !flying() && !(act() === 3 && S.balanced) && S.slam <= 0;
+      const notchFloor = () => (stage() > 0 ? STAGES[stage() - 1] : 0.3);
       const reading = () => S.arc + S.swing;
       const onMark = () => Math.abs(S.rest - MARK) < TOL;
 
       // Hints climb three levels (hub/js/hint-ladder.js): one ladder for the balance, one for the weight
       const levelHints = window.EclipseHints.define({
         id: 's24-level', station: 'Station 24', title: 'where the bob must settle', group: 'stage',
-        anchor: el.levelFeedback, solved: () => isDone() || S.brakeOff,
+        anchor: el.levelFeedback, solved: () => isDone() || act() >= 2,
         texts: [
           'Open the page “The Fly Tower”, Silvia, and read the first box, the one about the clinometer and the safety brake. It says on which mark of the bronze arc the plumb-bob must come to rest.',
-          'As you come near that mark, turn the wheel one step at a time and then let go. The bob swings for a moment; the ring round the brass star fills while it hangs still. Only a still bob counts.',
+          'The hanging curtain drags the beam now and then. Bring the arc to the mark, let go, and watch: if the beam pulls it away, haul it straight back. The ring round the brass star must fill all the way.',
           'The mark is written out in words in that first box, not in figures, and the field note at the bottom of the page says it again. If a cut jolts the arc, the number over it shows how far it moved: turn back the same number of steps.'
         ]
       });
+      // the plates of Acts II and III (each wrong try of the hauling rope is a slip)
+      // (7-12-2026: the old third note said to copy the cradle drawn on the page; the drawing holds three sacks and two small iron
+      // bobs, an old load that is not ours and would not make the plate. The note now says so, and shows how the old numbers read.)
       const weighHints = window.EclipseHints.define({
-        id: 's24-weigh', station: 'Station 24', title: 'the weight of the curtain', group: 'stage',
-        anchor: el.weighFeedback, solved: isDone, active: () => S.brakeOff,
+        id: 's24-weigh', station: 'Station 24', title: 'the plates of the scenery and the curtain', group: 'stage',
+        anchor: el.weighFeedback, solved: isDone, active: () => act() >= 2 && !(act() === 3 && S.balanced),
         texts: [
-          'The bronze plate on the curtain gives its weight in the old numbers. The west cradle must weigh exactly the same: no more, and no less.',
-          'Look at the stamps: every sandbag is stamped III, and every iron ingot V. Add them up as you load, and take one out if you pass the number on the plate.',
-          'Look at the cradle drawn on the page “The Fly Tower”: Serlio and Sabbatini drew it already loaded. Count what lies in it, and load ours the same way.'
+          'Each fallen piece and the curtain carry a bronze plate with their weight in the old numbers. The cradle must weigh exactly that before the hauling rope will run: no more, and no less.',
+          'Every sandbag is stamped III and every iron ingot V. Write the plate’s number on paper and make it from those two stamps before you load. If the rope will not run, the cradle is too light; if it runs away, too heavy.',
+          'Do not copy the cradle drawn on the page “The Fly Tower”: it holds an old load, three sacks and two little iron bobs, not our ingots. Read the old numbers like this: V is five and X is ten; a smaller numeral after a bigger one is added to it (VIII is V and three more), one before it is taken away (IV).'
+        ]
+      });
+      const hoistHints = window.EclipseHints.define({
+        id: 's24-hoist', station: 'Station 24', title: 'hoisting the curtain', group: 'stage',
+        anchor: el.weighFeedback, solved: isDone, active: () => act() === 3 && S.balanced,
+        texts: [
+          'Hauling the curtain shakes the beam, and the longer you haul, the harder it shakes. Haul in short pulls, and let go before the number over the arc leaves its mark.',
+          'When the teeth bite, take your hand off the rope and wait: the bob must hang still on its mark again before the rope will run. Higher up, the pulls must be shorter.',
+          'If a cut knocks the arc itself off its mark, haul the hand-line first, as at the very start, until the bob reads true again. Then the hauling rope, a little at a time.'
         ]
       });
 
@@ -117,97 +164,167 @@
         subtitle.t = setTimeout(() => el.subtitle.classList.remove('is-on'), (secs || 4.5) * 1000);
       }
 
-      // ---- I · the clinometer ----
+      // ---- live words from the two of them in the room's chat strip (game-radio.js): a key makes a line once a visit ----
+      function talk(entry, key) {
+        if (!entry || !isOpen()) return;
+        try {
+          if (key && window.EclipseRadio && window.EclipseRadio.beat) window.EclipseRadio.beat(key, entry, { force: true });
+          else if (window.GameRadio && window.GameRadio.say) window.GameRadio.say(entry);
+        } catch (e) {}
+      }
+      const R = {
+        drift: { who: 'Hermes', text: 'The beam moved by itself! The curtain swings on its lines and drags the arc. Catch it, Silvia.' },
+        near: { who: 'Aurelia', text: 'Close, little bird. The page names one mark, and the bob must hang on it a long breath.' },
+        act2: { who: 'Aurelia', text: 'The clouds and the painted sky. This tower used to balance them every night. Each one wears its own plate.' },
+        light: { who: 'Hermes', text: 'The rope will not budge. The cloth is heavier than the cradle, Silvia.' },
+        heavy: { who: 'Aurelia', text: 'Too much! It ran away from me. Something has to come out of that cradle.' },
+        clouds: { who: 'Hermes', text: 'The clouds are flying! And the curtain is tied to their line now, where no knife can reach.' },
+        sky: { who: 'Aurelia', text: 'My painted sky, up where it belongs. Two lines the knives cannot touch.' },
+        act3: { who: 'Hermes', text: 'Now the curtain itself. Read its plate, load the cradle, and we haul it up together.' },
+        bite: { who: 'Aurelia', text: 'Gently! Short pulls. The bob must stay on its mark while the iron climbs.' },
+        offMark: { who: 'Hermes', text: 'That cut knocked the arc off its mark. The hand-line first, Silvia, then the curtain.' },
+        notch: [
+          { who: 'Hermes', text: 'Clack! The first notch. Whatever they cut now, it will not fall below this.' },
+          { who: 'Aurelia', text: 'The second notch. Higher up it shakes more. Shorter pulls, little bird.' }
+        ]
+      };
+
+      // ---- I · the clinometer, on a live beam ----
       let lastTick = 0;
       function turn(d) {
         if (isDone() || (cine && cine.active) || S.slam > 0) return;
         const r = Math.max(REST_MIN, Math.min(REST_MAX, S.rest + d));
         if (r === S.rest) { cue('thud'); return; }
         S.rest = r;
-        S.lastInput = S.t; S.judged = false; S.still = 0; S.touched = true; S.steps += 1;
+        S.lastInput = S.t; S.judged = false; S.still = 0; S.touched = true; S.steps += 1; S.herLast = true;
         if (W) W.wheelTo -= d * 12 * Math.PI / 180;
         const now = performance.now();
         if (now - lastTick > 45) { lastTick = now; if (!cue('tick', { f: 1500 + (r % 5) * 90, v: 0.05 }) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick(); }
         if (!S.started) startClock();
-        if (S.brakeOff && !onMark()) relock('turn');
-        if (el.levelFeedback && el.levelFeedback.classList.contains('is-error')) levelFeedback('', '');
+        if (el.levelFeedback && el.levelFeedback.classList.contains('is-error') && act() === 1) levelFeedback('', '');
       }
       function startClock() {
         S.started = true;
         S.next = GAPS[0]; S.gap = 0;
         render();
       }
+      // the hanging curtain drags the beam: away from the mark when the bob is on it, a nudge either way when it is not
+      function beamDrift() {
+        S.driftN += 1;
+        let d;
+        if (onMark()) {
+          const away = S.rest > MARK ? 1 : S.rest < MARK ? -1 : (S.driftN % 2 ? 1 : -1);
+          d = away * (S.driftN % 3 === 0 ? 3 : 2);
+          S.knocks += 1;
+        } else d = S.driftN % 2 ? 1 : -1;
+        S.drift = DRIFTS[S.driftN % DRIFTS.length] + Math.min(3, S.knocks * 0.5);   // the more it has spoilt her hold, the calmer it grows
+        S.rest = Math.max(REST_MIN, Math.min(REST_MAX, S.rest + d));
+        S.swingV += -d * 2.5; S.judged = false; S.still = 0; S.herLast = false;
+        if (W) { W.sway = 1; W.wheelTo -= d * 12 * Math.PI / 180; }
+        cue('groan', { v: 0.35 });
+        if (S.driftN === 1) {
+          if (!reduced()) subtitle('The iron curtain swings on its lines, and the beam above it lurches: the arc slides away under the bob.', 4.5, 'act');
+          talk(R.drift, 's24-drift');
+        }
+      }
       function release() {
         S.brakeOff = true;
+        set(KEYS.act, '2'); set(KEYS.flown, '0');
         cue('archLock');
         setTimeout(() => cue('brassTurn'), 220);
         react('cheer'); aureliaDoes('nod');
         if (W) { W.pawlGlow = 1.4; if (W.fx) W.fx.shake.add(0.012); }
-        levelFeedback('The bob hangs still on its mark. With a clack the pawl lifts off the drum: the brake is off.', 'ok');
-        say('There, Silvia. The pawl jumped off the drum like a cricket. The brake is off, and my hand stays on the wheel. Now the cradle: Aurelia has the sacks and the ingots at her feet, and the plate on the curtain says how much it must hold.');
-        try { window.EclipseRadio && window.EclipseRadio.beat('s24-brake', { who: 'Aurelia', text: 'Pawl free! Weigh the cradle steady before those knives drop any further.' }); } catch (e) {}
+        levelFeedback('The bob hung still on its mark. With a clack the pawl lifts off the drum: the brake is off, and Hermes wedges it there.', 'ok');
+        say('There, Silvia. The pawl jumped off the drum like a cricket, and I have wedged it. But look at the foot of the west cradle: two pieces of old scenery came down with the curtain, the clouds and the painted sky. Their battens lie across it. Each has its own bronze plate. Load the cradle to a plate, and haul the rope.');
+        try { window.EclipseRadio && window.EclipseRadio.beat('s24-brake', { who: 'Aurelia', text: 'Pawl free! Now the scenery: each fallen piece wants its own weight in the cradle.' }); } catch (e) {}
         if (!reduced()) subtitle('The brass star glows. Inside the drum the iron teeth let go, one after another.', 4, 'act');
-        render();
-      }
-      function relock(why) {
-        S.brakeOff = false; S.judged = false; S.still = 0;
-        cue('archLock'); setTimeout(() => cue('wrong'), 160);
-        react('worry');
-        if (W) W.biteFlash = 1;
-        levelFeedback(why === 'turn' ? 'The bob left its mark and the iron teeth bit the drum again. The brake is on.' : 'The jolt knocked the bob off its mark. The iron teeth bite: the brake is on again.', 'error');
-        say(why === 'turn' ? 'Ah, the teeth caught again, Silvia. The bob has to stay on its mark while we load.' : 'The cut shook the whole beam, Silvia, and the bob jumped off its mark. The brake is on again. Bring it back for me.');
+        setTimeout(() => { if (isOpen() && act() === 2 && !flown()) talk(R.act2, 's24-act2'); }, 5200);
+        weighFeedback('', '');
         render();
       }
       // the bob has hung still for a moment: it lets go, or the teeth hold
       function judge() {
         S.judged = true;
-        if (onMark()) { if (!S.brakeOff) release(); return; }
+        if (onMark()) { if (act() === 1) release(); return; }
         const r = S.rest;
-        cue('wrong');
         if (W) W.biteFlash = 1;
+        if (!S.herLast) { levelFeedback('The beam has dragged the bob to ' + r + '°. The iron teeth hold the drum. Bring it back.', 'error'); render(); return; }
+        cue('wrong');
         levelFeedback('The bob hangs still on ' + r + '°. The iron teeth hold the drum.', 'error');
-        if (Math.abs(r - MARK) <= 8 && S.lastFail !== r) { S.lastFail = r; levelHints.fail(); react('worry'); aureliaDoes('shake'); }
+        if (Math.abs(r - MARK) <= 8 && S.lastFail !== r) {
+          S.lastFail = r; levelHints.fail(); react('worry'); aureliaDoes('shake');
+          if (Math.abs(r - MARK) <= 4) talk(R.near, 's24-near');
+        }
         render();
       }
 
       // ---- the knives ----
       function cut() {
         S.lines -= 1; S.cuts += 1;
+        const a = act();
         S.bottom = Math.max(0, BOTTOM0 - (LINES - S.lines) * DROP);
         S.next = GAPS[(++S.gap) % GAPS.length];
         S.warn = false;
         const j = JOLTS[(S.cuts - 1) % JOLTS.length];
-        S.rest = Math.max(REST_MIN, Math.min(REST_MAX, S.rest + j));
+        // the jolt: in Act I it moves the arc; in Act II Hermes's wedge holds it (only the bob swings); in Act III it moves the arc
+        // again (the pawl is free there), and the curtain drops a hand, never below the notch it has reached
+        if (a !== 2) { S.rest = Math.max(REST_MIN, Math.min(REST_MAX, S.rest + j)); S.herLast = false; }
+        if (a === 3) {
+          S.H = Math.max(notchFloor(), S.H - DROP);
+          if (S.pull) { S.pullDead = true; heldSound.stop(); }
+        }
         S.swingV += j > 0 ? -9 : 9;
         S.judged = false; S.still = 0;
         if (!snd('rope_cut', { volume: 0.85, pan: (((LINES - S.lines) % 5) - 2) * 0.28 })) cue('crack', { v: 0.5 });
         setTimeout(() => cue('thud'), 180);
         if (W) { W.cutAt[LINES - S.lines - 1] = performance.now(); W.dropKick = 1; if (W.fx) W.fx.shake.add(0.03); W.dustBurst = 1; }
         react('flinch'); aureliaDoes('startle');
-        if (S.lines <= 0) { slam(); return; }
-        subtitle('A knife flashes up in the grid. Another line parts, and the iron curtain drops a hand’s width. ' + S.lines + (S.lines === 1 ? ' line holds it.' : ' lines hold it.'), 4.2, 'act');
-        if (S.brakeOff && !onMark()) relock('jolt');
+        if (S.lines <= 0) { if (!flown() && a < 3) slam(); else lurch(); return; }
+        subtitle('A knife flashes up in the grid. Another line parts, and the iron curtain drops a hand’s width. ' + S.lines + (S.lines === 1 ? ' line holds it.' : ' lines hold it.') + (flown() ? ' The west line holds too.' : ''), 4.2, 'act');
+        if (a === 3 && !onMark()) {
+          weighFeedback('The cut knocked the arc off its mark. The rope will not run until the bob reads true again: the hand-line first (or ⟲ and ⟳ under the rope).', 'error');
+          talk(R.offMark, 's24-offmark');
+        }
+        render();
+      }
+      // all six east lines are gone, but a flown piece holds the curtain on its west line: it lurches, and the Ashes splice anew
+      function lurch() {
+        S.lines = LINES; S.bottom = BOTTOM0;
+        S.next = GAPS[(++S.gap) % GAPS.length];
+        S.swingV += 8;
+        cue('groan');
+        if (W) { W.cutAt = W.cutAt.map(() => 0); W.chiefHand = performance.now(); if (W.fx) W.fx.shake.add(0.04); }
+        subtitle('The last east line parts, but the west line holds: the curtain lurches and hangs. High in the grid their chief lifts a hand, and the Ashes splice new lines, to begin again.', 6, 'act');
         render();
       }
       function slam() {
-        const weighing = S.brakeOff && S.load.length > 0;   // (read before the brake bites: the fall counts against the part she was in)
-        S.slam = 5.0; S.bottom = 0; S.brakeOff = false;
+        const a = act();
+        S.slam = 5.0; S.bottom = 0;
+        if (a === 1) S.brakeOff = false;
+        if (S.pull) { S.pull = false; S.pullDead = true; heldSound.stop(); }
         cue('stone', { dur: 1.4 }); setTimeout(() => cue('thud'), 120);
         if (W && W.fx) W.fx.shake.add(0.06);
         set(KEYS.falls, String(num(KEYS.falls) + 1));
-        (weighing ? weighHints : levelHints).fail();
+        (a === 1 ? levelHints : weighHints).fail();
         subtitle('The last line goes. The iron curtain comes down to the boards with a roar, a stride from Hermes. Nobody is hurt.', 5, 'act');
         say('It came down, Silvia, all the way, with a noise like the end of the world. We are not hurt. Wait. Up in the grid, someone is looking down at us.');
         render();
       }
       function afterSlam() {
-        S.lines = LINES; S.bottom = BOTTOM0; S.rest = REST0; S.judged = false; S.still = 0; S.swingV += 6; S.touched = false;
+        const a = act();
+        S.lines = LINES; S.bottom = BOTTOM0; S.judged = false; S.still = 0; S.swingV += 6;
+        if (a === 1) { S.rest = REST0; S.touched = false; }
         S.next = GAPS[(++S.gap) % GAPS.length];
         if (W) { W.cutAt = W.cutAt.map(() => 0); W.chiefHand = performance.now(); }
         cue('groan');
         subtitle('High in the grid, a masked figure raises one hand. The Ashes haul the curtain back up to where it hung, and splice the lines. They want to watch you try again.', 6, 'act');
-        say('Their chief lifted a hand, Silvia, and they hauled it up again and tied new lines, as if it were a game. The beam is knocked back where it started. Again, then.');
-        levelFeedback('The curtain hangs where it hung before, and the beam has swung back. Level it again.', '');
+        if (a === 1) {
+          say('Their chief lifted a hand, Silvia, and they hauled it up again and tied new lines, as if it were a game. The beam is knocked back where it started. Again, then.');
+          levelFeedback('The curtain hangs where it hung before, and the beam has swung back. Level it again.', '');
+        } else {
+          say('Their chief lifted a hand, Silvia, and they hauled it up again and tied new lines, as if it were a game. My wedge held: the brake is still off, and the cradle is as you left it.');
+          weighFeedback('The curtain hangs where it hung before. The cradle is as you left it.', '');
+        }
         render();
       }
       function setCalm(on) {
@@ -268,46 +385,196 @@
         });
       }
 
-      // ---- II · the west cradle ----
+      // ---- II and III · the west cradle (no live sum: the chips show only their stamps) ----
       function addWeight(kind, from) {
         if (isDone() || (cine && cine.active) || S.slam > 0) return false;
-        if (!S.brakeOff) {
+        if (act() === 1) {
           cue('wrong');
           weighFeedback('Not with the brake on: the hemp would snap. Let the plumb-bob settle on its mark first.', 'error');
           levelFeedback('Not with the brake on: the hemp would snap. Let the plumb-bob settle on its mark first.', 'error');
           react('worry');
           return false;
         }
-        const left = (kind === 's' ? N_SACKS : N_INGOTS) - count(kind);
-        if (left <= 0) { cue('thud'); weighFeedback(kind === 's' ? 'There are no sandbags left on the floor.' : 'There are no iron ingots left on the floor.', ''); return false; }
+        if (flying()) { cue('thud'); weighFeedback(piece().Name + ' hangs half-flown on the ratchet. Haul the rope to fly it home first.', ''); return false; }
+        if (act() === 3 && S.balanced) { cue('thud'); weighFeedback('The cradle is balanced against the curtain: leave the load as it is, and haul.', ''); return false; }
+        if (avail(kind) <= 0) { cue('thud'); weighFeedback(kind === 's' ? 'There are no sandbags left on the floor.' : 'There are no iron ingots left on the floor.', ''); return false; }
+        if (S.load.length >= CRADLE_MAX) { cue('thud'); weighFeedback('The cradle is full. Take something out first.', ''); return false; }
         S.load.push(kind);
         if (W) flyWeight(kind, from);
         aureliaDoes('offer');
-        const n = sum();
         if (!snd('counterweight_thud', kind === 's' ? { volume: 0.5, rate: 1.2, pan: -0.42 } : { volume: 0.8, rate: 0.9, pan: -0.32 })) cue(kind === 's' ? 'thud' : 'stone', { dur: 0.25 });
         setTimeout(() => cue('scaleChime'), 260);
-        if (n === CURTAIN) { setTimeout(completeStation, W && !reduced() ? 650 : 50); render(); return true; }
-        if (n > CURTAIN) {
-          cue('groan');
-          weighHints.fail();
-          react('worry'); aureliaDoes('shake');
-          weighFeedback('Too heavy: the cradle drops and the curtain lurches up a little, then the hemp groans. Aurelia catches the line. ' + ROMAN(n) + ' is more than the plate.', 'error');
-          if (W) W.overKick = 1;
-        } else weighFeedback('In the cradle: ' + ROMAN(n) + '. The curtain does not stir yet.', '');
+        weighFeedback(kind === 's' ? 'A sandbag thumps into the cradle.' : 'An iron ingot clanks into the cradle.', '');
         render();
         return true;
       }
       function takeOut(index) {
         if (isDone() || !S.load.length || S.slam > 0) return false;
-        if (!S.brakeOff) { cue('wrong'); weighFeedback('Not with the brake on. Level the curtain first.', 'error'); return false; }
+        if (act() === 1) { cue('wrong'); weighFeedback('Not with the brake on. Level the curtain first.', 'error'); return false; }
+        if (!canLoad()) { cue('thud'); weighFeedback(flying() ? piece().Name + ' hangs on the ratchet. Haul it home first.' : 'The cradle is balanced against the curtain: leave the load as it is.', ''); return false; }
         const i = index == null ? S.load.length - 1 : index;
         const kind = S.load.splice(i, 1)[0];
         if (W) unloadWeight(kind, i);
         cue('step');
-        const n = sum();
-        weighFeedback(n ? 'Out it comes. In the cradle: ' + ROMAN(n) + '.' : 'The cradle is empty again.', '');
+        weighFeedback(S.load.length ? 'Out it comes, back to the floor.' : 'The cradle is empty again.', '');
         render();
         return true;
+      }
+
+      // ---- the hauling rope by the cradle (press and hold): it tries the balance, then flies a piece or hoists the curtain ----
+      function pullDown() {
+        if (isDone() || (cine && cine.active) || S.slam > 0 || S.pull) return false;
+        if (act() === 1) {
+          cue('wrong');
+          levelFeedback('The hauling rope is locked while the brake holds. Settle the bob on its mark first.', 'error');
+          return false;
+        }
+        S.pull = true; S.pullDead = false; S.holdT = 0;
+        heldSound.wake();
+        if (act() === 3 && S.balanced) {
+          if (S.bite || !onMark() || Math.abs(reading() - MARK) > BITE_AT) { bite(!onMark() ? 'arc' : 'swing'); return true; }
+          startHaulSound(0.7);
+          return true;
+        }
+        if (act() === 2 && S.flyK > 0) { startHaulSound(0.9); return true; }   // half-flown on the ratchet: on it goes
+        const n = sum(), want = target();
+        S.tries += 1;
+        if (n < want) { tooLight(); return true; }
+        if (n > want) { tooHeavy(); return true; }
+        // balanced: the rope runs
+        startHaulSound(act() === 2 ? 0.9 : 0.7);
+        cue('brassTurn');
+        if (act() === 3) {
+          S.balanced = true;
+          weighFeedback('The rope runs: the cradle and the curtain balance. Now haul it up in short pulls, and keep the bob on its mark.', 'ok');
+          subtitle('The cradle answers the curtain: the iron wall stirs in its guides. Hermes takes the rope with Silvia.', 4, 'act');
+          aureliaDoes('nod');
+        } else weighFeedback('The rope runs: the cradle balances ' + piece().name + '. Hold on, and it flies.', 'ok');
+        render();
+        return true;
+      }
+      function pullUp() {
+        if (!S.pull) return;
+        S.pull = false; S.holdT = 0;
+        heldSound.stop();
+        if (!S.pullDead) pawlDrop(true);
+        if (act() === 2 && S.flyK > 0 && S.flyK < 1 && !S.pullDead) weighFeedback('The ratchet holds ' + piece().name + ' in the air. Press and hold the rope again to fly it home.', '');
+        S.pullDead = false;
+        render();
+      }
+      function tooLight() {
+        S.pullDead = true;
+        cue('thud'); setTimeout(() => cue('wrong'), 120);
+        weighHints.fail();
+        react('worry');
+        if (W) W.strain = 1;
+        const what = act() === 3 ? 'the curtain is' : piece().id === 'clouds' ? 'the clouds are' : 'the painted sky is';
+        weighFeedback('The rope will not run: ' + what + ' heavier than the cradle. Nothing moves.', 'error');
+        talk(R.light, 's24-light');
+        render();
+      }
+      function tooHeavy() {
+        S.pullDead = true;
+        cue('groan'); setTimeout(() => cue('thud'), 380);
+        weighHints.fail();
+        react('worry'); aureliaDoes('shake');
+        if (W) { W.overKick = 1; if (act() === 2 && W.pieces) W.pieces[flown()].jerk = 1; else W.curtJump = 1; if (W.fx) W.fx.shake.add(0.02); }
+        if (act() === 3) S.swingV += 8;
+        const jump = act() === 3 ? 'the curtain jumps in its guides and drops back' : piece().id === 'clouds' ? 'the clouds leap a stride into the air and fall back' : 'the painted sky leaps a stride into the air and falls back';
+        weighFeedback('Too heavy: the cradle runs away with the rope, ' + jump + '. Aurelia catches the line.', 'error');
+        talk(R.heavy, 's24-heavy');
+        render();
+      }
+      // Act II: a piece flies while she holds; Act III: the curtain climbs while the bob stays on its mark
+      function pullStep(dt) {
+        if (!S.pull || S.pullDead || isDone() || S.slam > 0) return;
+        if (act() === 2) {
+          S.flyK = Math.min(1, S.flyK + dt / FLY_S);
+          heldSound.load(0.6, true);
+          if (W) W.purchRun += dt * 1.2;
+          if (S.flyK >= 1) pieceFlown();
+          return;
+        }
+        if (act() !== 3 || !S.balanced) return;
+        if (S.bite) { S.pullDead = true; heldSound.stop(); return; }
+        if (!onMark()) { bite('arc'); return; }
+        S.holdT += dt;
+        S.H = Math.min(STAGES[stage()], S.H + RISE * dt);
+        heldSound.load(0.45 + 0.18 * stage(), true);
+        if (W) W.purchRun += dt * RISE * 3;
+        if (Math.abs(reading() - MARK) > BITE_AT) { bite('swing'); return; }
+        if (S.H >= STAGES[stage()] - 1e-6) notch();
+      }
+      function pieceFlown() {
+        const i = flown();
+        S.pull = false; S.pullDead = false; S.flyK = 0; S.tries = 0;
+        heldSound.stop();
+        set(KEYS.flown, String(i + 1));
+        // the weights go up with it, lashed to its batten as its ballast
+        if (W) {
+          const p = W.pieces[i];
+          p.upAt = performance.now(); p.from = p.lift || 0;
+          W.weights.filter((w) => w.slot >= 0).forEach((w, k) => { w.slot = -1; w.fly = null; w.spent = i; w.spentK = k; w.spentAt = performance.now(); w.spentFrom = w.g.position.toArray(); });
+          if (W.fx) W.fx.shake.add(0.012);
+        }
+        S.load = [];
+        cue('whoosh', { dur: 1.6 }); setTimeout(() => cue('archLock'), 900); setTimeout(() => cue('scaleChime'), 1300);
+        react('cheer'); aureliaDoes('nod');
+        if (i === 0) {
+          set(KEYS.flown, '1');
+          subtitle('The clouds rise off the boards and climb into the dark of the tower. Hermes ties their line off on the west side, and binds the curtain to it.', 5, 'act');
+          weighFeedback('The clouds are flown, and the curtain is bound to their west line, out of the knives’ reach. Under them lay the painted sky, with a plate of its own.', 'ok');
+          talk(R.clouds, 's24-clouds');
+        } else {
+          subtitle('The painted sky goes up after the clouds, stars and all. A second west line holds the curtain now.', 5, 'act');
+          // (the last word of Act II, "…it flies", must not stay over the start of Act III)
+          weighFeedback('The painted sky is flown, and a second west line holds the curtain. Now the curtain itself.', 'ok');
+          talk(R.sky, 's24-sky');
+          enterAct3();
+        }
+        render();
+      }
+      function enterAct3() {
+        set(KEYS.act, '3'); set(KEYS.stage, '0');
+        S.balanced = false; S.H = Math.max(0.3, S.bottom); S.bite = false; S.biteStill = 0; S.tries = 0;
+        // the act turns at once (no window where the painted sky could be flown twice); the words wait for it to reach the dark
+        setTimeout(() => { if (isOpen() && act() === 3 && !stage() && !isDone()) act3Words(); }, reduced() ? 300 : 2600);
+        render();
+      }
+      function act3Words() {
+        say('Both pieces are flown, Silvia, and two west lines hold the curtain now: it cannot fall all the way. Now the curtain itself. Read its plate, load the cradle, then we haul it up together, a notch at a time. The beam will shake as it climbs: keep the bob on its mark.');
+        if (!S.load.length) weighFeedback('Load the cradle to the curtain’s plate, then haul the rope.', '');
+        talk(R.act3, 's24-act3');
+        render();
+      }
+      // the teeth bite: the rope stops and slips back a little (never below the notch reached)
+      function bite(why) {
+        S.bite = true; S.pullDead = true; S.biteStill = 0; S.bites += 1;
+        S.H = Math.max(notchFloor(), S.H - 0.12);
+        heldSound.stop();
+        cue('archLock'); setTimeout(() => cue('wrong'), 140);
+        if (W) { W.biteFlash = 1; W.curtJump = -0.6; }
+        if (S.bites % 2 === 0) hoistHints.fail();
+        react('worry');
+        weighFeedback(why === 'arc' ? 'The arc is off its mark: the iron teeth will not let the rope run. Put it right with the hand-line first (or ⟲ and ⟳ under the rope).'
+          : 'The bob swung off its mark and the iron teeth bit the drum. The rope slips back a little. Let go, and let the bob hang still.', 'error');
+        if (why === 'arc') talk(R.offMark, 's24-offmark'); else talk(R.bite, 's24-bite');
+        render();
+      }
+      function notch() {
+        const k = stage() + 1;
+        S.H = STAGES[k - 1];
+        set(KEYS.stage, String(k));
+        S.pullDead = true; S.holdT = 0;
+        heldSound.stop();
+        cue('archLock'); setTimeout(() => cue('scaleChime'), 200);
+        if (W) { W.notchAt[k - 1] = performance.now(); if (W.fx) W.fx.shake.add(0.01); }
+        if (k >= STAGES.length) { completeStation(); return; }
+        S.swingV += 4;
+        weighFeedback('Clack: the pawl drops into the ' + (k === 1 ? 'first' : 'second') + ' notch. Whatever they cut now, the curtain will not fall below it.', 'ok');
+        talk(R.notch[k - 1], 's24-notch' + k);
+        if (!calmMode() && S.next > 4) S.next = 3 + k;   // the knives answer: a cut comes soon after each notch
+        render();
       }
 
       // ---- THE HAUL: the gesture of this room is press and hold ----
@@ -418,8 +685,8 @@
       }
       function hoistDown(w) {
         if (!W || isDone() || (cine && cine.active) || S.slam > 0) return false;
-        if (!S.brakeOff) { addWeight(w.kind); return false; }
-        if (w.kind === 'i' && !w.hung) w = W.weights.filter((x) => x.kind === 'i' && x.slot < 0).sort((a, b) => b.home[1] - a.home[1])[0] || w;   // off the top of the pile
+        if (!canLoad() || (!w.hung && S.load.length >= CRADLE_MAX)) { addWeight(w.kind); return false; }   // the room says why
+        if (w.kind === 'i' && !w.hung) w = W.weights.filter((x) => x.kind === 'i' && x.slot < 0 && x.spent == null).sort((a, b) => b.home[1] - a.home[1])[0] || w;   // off the top of the pile
         if (haul.hoist && haul.hoist.i !== w.i) hoistLower();     // the hook lets the other one down first
         if (!haul.hoist) haul.hoist = { i: w.i, u: 0, th: 0, thV: 0 };
         const h = haul.hoist;
@@ -437,7 +704,7 @@
         const a = -30 * h.th - 3.2 * h.thV;
         h.thV += a * dt; h.th += h.thV * dt;
         if (!h.hold) return;
-        if (!S.brakeOff || S.slam > 0 || isDone() || (cine && cine.active)) { hoistUp(true); return; }   // the brake bit: it hangs, and the room says why elsewhere
+        if (!canLoad() || isDone() || (cine && cine.active)) { hoistUp(true); return; }   // the brake bit: it hangs, and the room says why elsewhere
         h.t += dt;
         const du = dt * clamp(0.3 + h.t / 0.35, 0.3, 1) / HOIST_S[w.kind];
         h.u = Math.min(1, h.u + du);
@@ -474,12 +741,13 @@
       let justWon = false, justSet = false, rewardTimer = 0;
       function completeStation() {
         if (isDone()) return;
-        set(KEYS.done, 'true');
+        set(KEYS.done, 'true'); set(KEYS.stage, '3');
+        S.pull = false; S.pullDead = false; S.bite = false; S.H = TOP;
         set(KEYS.time, String(Math.round(num(KEYS.time) + S.played)));
         if (typeof window.addRelicToInventory === 'function') { window.addRelicToInventory('mirror_fragment_5'); window.addRelicToInventory('brass_plumb_bob'); }
         cue('win');
         setTimeout(() => cue('stone', { dur: 3 }), 300);
-        weighFeedback('The cradle weighs what the curtain weighs. The ropes sigh, and the iron curtain rises into the tower.', 'ok');
+        weighFeedback('The last notch. The pawl drops home, the ropes sigh, and the iron curtain stands up in the tower.', 'ok');
         justWon = true; justSet = true;
         haulStop(); hoistLower();
         sceneWin();
@@ -496,7 +764,7 @@
             else showReward();
           }, film ? 7600 : 900);
         } else showMirror();
-        say('It rose, Silvia. The cradle sank into its well as soft as a sigh, and the iron curtain went up into the tower like a breath. Under the sill a slot opened in the stone, and in it, wrapped in grey velvet, lay Fragment V: a stair of white stone, and a lamp above it. And on the oak of the cradle, in chalk gone pale, a tally. Aurelia touched it and said, ‘Nineteen seventy. I counted them out myself.’');
+        say('It is up, Silvia, all the way, and your bob never left its mark. The cradle sank into its well as soft as a sigh. Under the sill a slot opened in the stone, and in it, wrapped in grey velvet, lay Fragment V: a stair of white stone, and a lamp above it. And on the oak of the cradle, in chalk gone pale, a tally. Aurelia touched it and said, ‘Nineteen seventy. I counted them out myself.’');
       }
       const reward = window.EclipseReward ? window.EclipseReward.create({
         modal, label: 'Your reward for the Fly Tower', className: 'fly-reward',
@@ -520,17 +788,17 @@
         clearTimeout(rewardTimer);
         if (!reward || !isDone() || !isOpen()) return;
         if (cine && cine.active) return;
-        const bites = num('order_hint_s24-level_fails'), overs = num('order_hint_s24-weigh_fails'), falls = num(KEYS.falls);
-        const notes = levelHints.level() + weighHints.level();
+        const bites = num('order_hint_s24-level_fails') + num('order_hint_s24-hoist_fails'), overs = num('order_hint_s24-weigh_fails'), falls = num(KEYS.falls);
+        const notes = levelHints.level() + weighHints.level() + hoistHints.level();
         if (window.EclipseGlyphCard && window.EclipseGlyphCard.grant && !(window.EclipseGlyphCard.has && window.EclipseGlyphCard.has('Y'))) {
           setTimeout(() => { try { window.EclipseGlyphCard.grant('Y', 's24'); } catch (e) {} }, 2600);
         }
         reward.show({
           kicker: 'Station 24 · The Fly Tower', title: 'The Curtain Rises',
-          sub: 'Silvia read the arc on the page “The Fly Tower”, settled the plumb-bob on its mark under the knives of the Ashes, and loaded the west cradle with exactly the weight of the iron curtain.',
+          sub: 'Silvia read the arc on the page “The Fly Tower”, held the plumb-bob on its mark on a swaying beam, flew the fallen clouds and painted sky, and hauled the iron curtain up by hand, notch by notch, under the knives of the Ashes.',
           mapLabel: 'The balance and the weight', map: rewardMap(),
           stats: [[bites + overs, 'slip', 'slips'], [falls, 'curtain that fell', 'curtains that fell'], [notes, 'note from Aurelia', 'notes from Aurelia'], [clock(num(KEYS.time)), calmMode() ? 'on the stage' : 'under the knives', calmMode() ? 'on the stage' : 'under the knives']],
-          flawless: bites + overs + falls + notes === 0 ? '✦ The balance and the weight at the first try ✦' : '',
+          flawless: bites + overs + falls + notes === 0 ? '✦ The balance, the scenery and the curtain at the first try ✦' : '',
           relics: [
             { id: 'mirror_fragment_5', img: './assets/items/item_mirror_fragment_5.png', name: 'Fragment V', desc: 'Five ninths of the mirror of Tower III', isNew: justWon },
             { id: 'brass_plumb_bob', img: './assets/items/item_brass_plumb_bob.png', name: 'The Brass Plumb-Bob', desc: 'A true vertical, kept for later', isNew: justWon }
@@ -594,7 +862,7 @@
         mk('path', { d, fill: 'none', stroke: '#f7dc8c', 'stroke-width': 3 }, el.fragment);
       }
       function applyVictory() {
-        if (el.victoryText) el.victoryText.textContent = 'Silvia read on the page “The Fly Tower” where the plumb-bob of the clinometer had to rest, settled it there while the Ashes cut the lines above, and loaded the west cradle with three sandbags and an iron ingot: the weight on the bronze plate. The iron curtain rose into the tower, and the fifth piece of the mirror of Tower III was hers.';
+        if (el.victoryText) el.victoryText.textContent = 'Silvia read on the page “The Fly Tower” where the plumb-bob of the clinometer had to rest and held it there on a swaying beam. She flew the fallen clouds and the painted sky, each to its own plate, then loaded the west cradle with three sandbags and an iron ingot and hauled the iron curtain up, notch by notch, the bob steady. The fifth piece of the mirror of Tower III was hers.';
         drawFragment();
       }
 
@@ -603,27 +871,59 @@
       function txt(node, value) { if (node && shown[node.id] !== value) { shown[node.id] = value; node.textContent = value; } }
       function paintLoad() {
         if (!el.load) return;
-        const key = S.load.join('') + '|' + sum();
+        const key = S.load.join('') + '|' + act() + flown() + stage() + (S.balanced ? 'b' : '');
         if (paintLoad.k === key) return;
         paintLoad.k = key;
         el.load.textContent = '';
         const row = document.createElement('div'); row.className = 'fly-load-row';
+        const fixed = !canLoad();
         S.load.forEach((k, i) => {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'fly-chip ' + (k === 's' ? 'is-sack' : 'is-ingot');
           b.innerHTML = '<span aria-hidden="true">' + (k === 's' ? 'III' : 'V') + '</span>';
-          b.setAttribute('aria-label', 'Take this ' + (k === 's' ? 'sandbag' : 'iron ingot') + ' out');
+          b.setAttribute('aria-label', (k === 's' ? 'A sandbag, stamped III' : 'An iron ingot, stamped V') + (fixed ? '' : ': take it out'));
+          if (fixed) b.disabled = true;
           b.addEventListener('click', () => takeOut(i));
           row.appendChild(b);
         });
         if (!S.load.length) { const e = document.createElement('span'); e.className = 'fly-load-empty'; e.textContent = 'The cradle is empty.'; row.appendChild(e); }
-        const total = document.createElement('div'); total.className = 'fly-load-total';
-        const n = sum();
-        total.innerHTML = 'In the cradle: <b>' + (n ? ROMAN(n) : '0') + '</b><span>(' + n + ' of ' + CURTAIN + ')</span>';
-        total.classList.toggle('is-over', n > CURTAIN);
-        el.load.appendChild(row); el.load.appendChild(total);
-        el.load.setAttribute('aria-label', S.load.length ? 'In the cradle: ' + count('s') + ' sandbags and ' + count('i') + ' iron ingots, weighing ' + n + ' of ' + CURTAIN : 'The cradle is empty');
+        // no sum: only what lies in it, by its stamps
+        const left = document.createElement('div'); left.className = 'fly-load-total';
+        left.textContent = act() >= 2 && !isDone() ? 'On the floor: ' + avail('s') + ' sandbag' + (avail('s') === 1 ? '' : 's') + ', ' + avail('i') + ' iron ingot' + (avail('i') === 1 ? '' : 's') + '.' : '';
+        el.load.appendChild(row); el.load.appendChild(left);
+        el.load.setAttribute('aria-label', S.load.length ? 'In the cradle: ' + count('s') + ' sandbags and ' + count('i') + ' iron ingots' : 'The cradle is empty');
+        paintPlates();
+      }
+      // the three plates: the clouds, the painted sky (hidden under the clouds until they fly), the curtain with its three notches
+      function paintPlates() {
+        if (!el.plates) return;
+        const a = act(), f = flown(), st = stage(), done = isDone();
+        const item = (label, plate, state) => '<li class="fly-plate is-' + state + '"><span class="fp-name">' + label + '</span><b class="fp-num">' + plate + '</b></li>';
+        let html = '';
+        PIECES.forEach((p, i) => {
+          const state = f > i || a === 3 ? 'flown' : a === 2 && f === i ? 'now' : 'wait';
+          const plate = state === 'wait' && i > 0 ? '<i>under the clouds</i>' : ROMAN(p.plate);
+          html += item(p.Name + (state === 'flown' ? ' · flown ✓' : ''), plate, state);
+        });
+        const pips = [0, 1, 2].map((k) => '<i class="' + (done || st > k ? 'is-on' : '') + '" aria-hidden="true"></i>').join('');
+        html += item('The iron curtain' + (a === 3 ? ' <span class="fp-pips" role="img" aria-label="' + (done ? 3 : st) + ' of 3 notches">' + pips + '</span>' : ''), ROMAN(CURTAIN), done ? 'flown' : a === 3 ? 'now' : 'wait');
+        if (el.plates.dataset.k !== html) { el.plates.dataset.k = html; el.plates.innerHTML = html; }
+        if (el.weighWhere) {
+          // the card serves Acts II and III; the calm panel turned its line into a head (kicker, title, words): only the texts change
+          const n = done || a === 3 ? 'III' : 'II';
+          const title = done ? 'The curtain is up' : a === 3 ? 'Raise the curtain' : 'Fly the scenery';
+          const desc = done ? '' : a === 3 ? (S.balanced ? 'Hold the hauling rope in short pulls, three notches, the bob on its mark' : 'Load the cradle to the curtain’s plate, then haul the rope')
+            : 'Piece ' + (f + 1) + ' of 2: load the cradle to the plate of ' + piece().name + ', then haul the rope';
+          const head = el.weighWhere, kick = head.querySelector('.calm-kicker'), tt = head.querySelector('.calm-head-title'), ds = head.querySelector('.calm-head-desc');
+          const setT = (node, t) => { if (node && node.textContent !== t) node.textContent = t; };
+          if (tt) { setT(kick, 'Part ' + n + ' of III'); setT(tt, title); setT(ds, desc); }
+          else setT(head, n + ' · ' + title + (desc ? ': ' + desc : ''));
+          const lk = el.levelCard && el.levelCard.querySelector('.calm-kicker');
+          setT(lk, 'Part I of III');
+          const chips = modal.querySelectorAll('.calm-track .calm-chip');
+          if (chips[1]) { setT(chips[1].querySelector('.calm-chip-num'), n); setT(chips[1].querySelector('.calm-chip-name'), title === 'The curtain is up' ? 'Raise the curtain' : title); }
+        }
       }
       function paintHud() {
         const done = isDone(), calm = calmMode();
@@ -645,7 +945,8 @@
           el.hudClock.classList.toggle('is-warn', live && S.warn);
           el.hudClock.classList.toggle('is-calm', calm);
         }
-        const label = done ? 'The curtain is up' : calm ? '⏸ No clock · the knives wait' : S.slam > 0 ? 'The curtain is down' : !S.started ? '✂ The Ashes wait for your first turn' : S.warn ? '✂ A knife is at a line!' : '✂ ' + S.lines + (S.lines === 1 ? ' line left' : ' lines left');
+        const west = flown() ? (flown() === 1 ? ' · 1 west line' : ' · 2 west lines') : '';
+        const label = done ? 'The curtain is up' : calm ? '⏸ No clock · the knives wait' : S.slam > 0 ? 'The curtain is down' : !S.started ? '✂ The Ashes wait' : S.warn ? '✂ A knife is at a line!' : '✂ ' + S.lines + (S.lines === 1 ? ' line left' : ' lines left') + west;
         txt(el.hudLabel, label);
         if (el.hudBar) {
           const gap = GAPS[S.gap % GAPS.length];
@@ -654,39 +955,52 @@
         }
         const r = Math.round(reading());
         txt(el.readNum, (done ? MARK : r) + '°');
-        const state = done ? 'the brake is off' : S.brakeOff ? 'still · the brake is off' : S.still > 0.05 ? 'hanging still…' : Math.abs(S.swing) > 0.6 || Math.abs(S.arcV) > 0.8 ? 'swinging' : 'the bob hangs still';
+        txt(el.relevelNum, r + '°');
+        const a = act();
+        const state = done ? 'the brake is off' : a === 3 && S.bite ? 'the teeth bite' : a >= 2 && S.pull && !S.pullDead ? 'the rope runs…' : S.still > 0.05 && a === 1 ? 'hanging still…'
+          : Math.abs(S.swing) > 0.6 || Math.abs(S.arcV) > 0.8 ? 'swinging' : a >= 2 ? 'the bob hangs still · the brake is off' : 'the bob hangs still';
         txt(el.readState, state);
-        if (el.levelCard) el.levelCard.classList.toggle('is-settling', S.still > 0.05 && !S.brakeOff);
-        txt(el.status, done ? '✦ The curtain is up · Fragment V' : S.brakeOff ? 'Brake off · in the cradle ' + (sum() ? ROMAN(sum()) : '0') + ' of XIV' : 'The brake is on · the bob reads ' + r + '°');
+        if (el.levelCard) el.levelCard.classList.toggle('is-settling', (S.still > 0.05 && a === 1) || (a === 3 && S.bite && S.biteStill > 0.05));
+        txt(el.status, done ? '✦ The curtain is up · Fragment V' : a === 1 ? 'The brake is on · the bob reads ' + r + '°'
+          : a === 2 ? 'The brake is off · scenery flown ' + flown() + ' of 2' : 'The curtain · ' + stage() + ' of 3 notches · the bob reads ' + r + '°');
       }
       function render() {
-        const done = isDone();
+        const done = isDone(), a = act();
         levelHints.refresh();
         weighHints.refresh();
-        if (el.weighCard) el.weighCard.classList.toggle('is-locked', !done && !S.brakeOff);
+        hoistHints.refresh();
+        if (el.weighCard) el.weighCard.classList.toggle('is-locked', !done && a === 1);
+        if (el.levelCard) el.levelCard.classList.toggle('is-past', !done && a === 2);
         [el.down, el.up].forEach((b) => { if (b) b.disabled = done; });
-        [el.sack, el.ingot].forEach((b) => { if (b) b.disabled = done || !S.brakeOff; });
-        if (el.sack) el.sack.disabled = el.sack.disabled || count('s') >= N_SACKS;
-        if (el.ingot) el.ingot.disabled = el.ingot.disabled || count('i') >= N_INGOTS;
-        if (el.take) el.take.disabled = done || !S.brakeOff || !S.load.length;
+        const load = canLoad();
+        if (el.sack) el.sack.disabled = !load || avail('s') <= 0 || S.load.length >= CRADLE_MAX;
+        if (el.ingot) el.ingot.disabled = !load || avail('i') <= 0 || S.load.length >= CRADLE_MAX;
+        if (el.take) el.take.disabled = !load || !S.load.length;
+        if (el.relevel) el.relevel.hidden = done || a !== 3;
+        if (el.haulBtn) {
+          el.haulBtn.disabled = done || a === 1;
+          el.haulBtn.classList.toggle('is-hot', S.pull && !S.pullDead);
+        }
         if (el.calm) { el.calm.setAttribute('aria-pressed', calmMode() ? 'true' : 'false'); el.calm.textContent = calmMode() ? '▶ Play with the clock' : '⏸ Without the clock'; }
         if (el.clockCard) el.clockCard.style.display = done ? 'none' : '';
         if (el.clockText) el.clockText.textContent = calmMode() ? 'No clock: the knives wait up in the grid while you play.'
-          : !S.started ? 'Up in the grid the Ashes wait with their knives. They start cutting when you first turn the wheel.'
-          : 'Every twenty or thirty seconds a line is cut, and the curtain drops a little lower.';
+          : !S.started ? 'Up in the grid the Ashes wait with their knives.'
+          : 'Every twenty or thirty seconds a line is cut, and the curtain drops a little lower.' + (flown() ? ' Each piece of scenery flown binds it to a west line the knives cannot reach.' : '');
         if (el.chief) {
           el.chief.hidden = !canShowChief();
           const label = hasSurvey() ? '🎒 Show their chief something from the satchel' : '👁 Look up at their chief';
           if (el.chief.textContent !== label) el.chief.textContent = label;
         }
         if (el.hint) {
-          const h = done ? '' : !S.brakeOff && levelHints.level() >= 2 ? '✦ Aurelia: the bob does not lie, Silvia, but it needs a moment of stillness to speak.'
-            : S.brakeOff && weighHints.level() >= 2 ? '✦ Aurelia: count in the old numbers. The plate and the stamps speak the same tongue.' : '';
+          const h = done ? '' : a === 1 && levelHints.level() >= 2 ? '✦ Aurelia: the bob does not lie, Silvia, but it needs a long moment of stillness to speak.'
+            : a === 3 && S.balanced && hoistHints.level() >= 2 ? '✦ Aurelia: short pulls, little bird. Let the bob breathe between them.'
+            : a >= 2 && weighHints.level() >= 2 ? '✦ Aurelia: count in the old numbers. The plates and the stamps speak the same tongue.' : '';
           el.hint.style.display = h ? '' : 'none';
           el.hint.textContent = h;
         }
         if (el.victory) el.victory.style.display = done ? '' : 'none';
         paintLoad();
+        paintPlates();
         paintHud();
         mood();
       }
@@ -711,13 +1025,34 @@
         S.arcV += a * dt; S.arc += S.arcV * dt;
         // the bob: a pendulum, pushed by the arc's jerks
         const wb = 2.7, zb = 0.42;
-        const sa = -wb * wb * S.swing - 2 * zb * wb * S.swingV - clamp(a, -60, 60) * 0.12;
+        // Act III: hauling the curtain shakes the beam, the harder the longer the pull (and higher up)
+        const hauling = act() === 3 && S.balanced && S.pull && !S.pullDead && !S.bite && !isDone();
+        const push = hauling ? SHAKE[Math.min(2, stage())] * Math.min(S.holdT, 3) * (1 + (reduced() ? 0 : 0.25 * Math.sin(S.t * 9))) : 0;
+        const sa = -wb * wb * S.swing - 2 * zb * wb * S.swingV - clamp(a, -60, 60) * 0.12 + push;
         S.swingV += sa * dt; S.swing += S.swingV * dt;
         if (isDone()) return;
+        if (!busy) pullStep(dt);
         // stillness
         const calmNow = Math.abs(S.arcV) < 0.5 && Math.abs(S.swing) < 0.35 && Math.abs(S.swingV) < 0.9 && S.t - S.lastInput > 0.25 && S.slam <= 0;
-        if (calmNow && !S.judged && S.touched) { S.still = Math.min(1, S.still + dt / STILL_S); if (S.still >= 1) judge(); }
-        else if (!calmNow) S.still = Math.max(0, S.still - dt * 3);
+        if (act() === 1) {
+          if (calmNow && !S.judged && S.touched) { S.still = Math.min(1, S.still + dt / STILL_S); if (S.still >= 1) judge(); }
+          else if (!calmNow) S.still = Math.max(0, S.still - dt * 3);
+          // the live beam: the hanging curtain drags the arc every few seconds
+          if (!busy && S.slam <= 0 && S.started) { S.drift -= dt; if (S.drift <= 0) beamDrift(); }
+        } else S.still = 0;
+        // Act III: after a bite, the pawl lifts again once the bob hangs still on its mark
+        if (act() === 3 && S.bite) {
+          if (calmNow && onMark() && Math.abs(reading() - MARK) < 1.6 && !S.pull) {
+            S.biteStill = Math.min(1, S.biteStill + dt / BITE_STILL);
+            if (S.biteStill >= 1) {
+              S.bite = false; S.biteStill = 0;
+              cue('tick', { f: 1700, v: 0.07 });
+              if (W) W.pawlGlow = 0.8;
+              weighFeedback('The bob hangs still on its mark. The pawl lifts: haul again.', 'ok');
+              render();
+            }
+          } else S.biteStill = Math.max(0, S.biteStill - dt * 2);
+        }
         // the curtain on the boards: the raiders haul it back
         if (S.slam > 0) { S.slam -= dt; if (S.slam <= 0) afterSlam(); return; }
         // the knives
@@ -739,8 +1074,12 @@
       const BEAM_Y = 6.3, BEAM_Z = 1.05, PIVOT = [0, 6.05, 1.25], BOB_L = 0.74, DIAL_R = 0.89, DIAL_K = 1.7;
       const WHEEL = [1.45, 1.05, 2.5], DRUM = [0.95, 6.02, 1.05];
       const CRADLE = [-4.1, 0.62, 1.0], CRADLE_DROP = 0.55;
-      const SACK_HOME = [[-2.95, 2.25], [-2.6, 2.55], [-2.25, 2.25], [-2.9, 2.9], [-2.5, 3.05]];
-      const INGOT_HOME = [[-1.6, 0, 2.75], [-1.6, 0.15, 2.75], [-1.6, 0.3, 2.75]];
+      const SACK_HOME = [[-2.95, 2.25], [-2.6, 2.55], [-2.25, 2.25], [-2.9, 2.9], [-2.5, 3.05], [-2.1, 2.75], [-3.3, 2.6]];
+      const INGOT_HOME = [[-1.6, 0, 2.75], [-1.6, 0.15, 2.75], [-1.6, 0.3, 2.75], [-1.15, 0, 2.85]];
+      // Act II: where the two fallen pieces lie (their battens across the foot of the cradle), and the hauling rope beside it
+      const PIECE_AT = [{ x: -4.05, y: 0.44, z: 1.62, rx: -1.28, ry: 0.14 }, { x: -4.4, y: 0.26, z: 1.48, rx: -1.4, ry: -0.1 }];
+      const PIECE_UP = 10.6;
+      const PURCH = { x: -4.88, z: 1.05, top: 5.6, bot: 0.25, grab: 1.9 };
       const GALLERY = { x0: 3.75, x1: 5.75, y: 5.05, z0: -0.3, z1: 4.6 };
       const HLINE = { x: [2.72, 3.5], z: 1.5, top: 5.9, bot: 0.26, r: 0.13, grab: 2.75 };   // the two legs of the hand-line of the drum
       const HOIST = [-3.5, 3.3, 1.75];                                                     // the block of the whip by the west cradle
@@ -1271,6 +1610,49 @@
         const hook = new T.Group(); scene.add(hook);
         const hookRing = new T.Mesh(new T.TorusGeometry(0.05, 0.014, 6, 14, Math.PI * 1.5), hookMat); hookRing.position.y = -0.05; hookRing.rotation.z = Math.PI * 0.75; hookRing.castShadow = true; hook.add(hookRing);
 
+        // ---- Act II: the two fallen pieces of scenery, the clouds and the painted sky: a painted cloth on an oak batten, with a
+        // bronze plate of its weight on the batten. They lie across the foot of the cradle until flown; then they hang high in the dark
+        const piecePlate = (n) => P.canvasTex(256, 150, (c, w, h) => {
+          const gr = c.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#8a6430'); gr.addColorStop(0.5, '#d0a858'); gr.addColorStop(1, '#7a5428');
+          c.fillStyle = gr; c.fillRect(0, 0, w, h);
+          c.strokeStyle = '#4a3014'; c.lineWidth = 8; c.strokeRect(8, 8, w - 16, h - 16);
+          c.font = '700 92px Cinzel, Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillStyle = '#f8e4a8'; c.fillText(ROMAN(n), w / 2 + 2, h / 2 + 8);
+          c.fillStyle = '#2e1c08'; c.fillText(ROMAN(n), w / 2, h / 2 + 5);
+        });
+        const pieces = PIECES.map((pc, i) => {
+          const at = PIECE_AT[i];
+          const g = new T.Group(); g.position.set(at.x, at.y, at.z); g.rotation.set(at.rx, at.ry, 0, 'YXZ'); scene.add(g);
+          const clothGeo = new T.PlaneGeometry(2.5, 1.05, 12, 4), cp = clothGeo.attributes.position;
+          for (let k = 0; k < cp.count; k++) cp.setZ(k, Math.sin(cp.getX(k) * 2.3 + i) * 0.035 + Math.sin(cp.getY(k) * 5) * 0.02);   // a cloth, not a board
+          clothGeo.computeVertexNormals();
+          const cloth = new T.Mesh(clothGeo, paint({ map: i ? starsTex : cloudsTex, color: 0xffffff, side: T.DoubleSide, emissive: 0x000000 }, 0xc0d0ff, 0.14));
+          cloth.position.y = -0.55; cloth.castShadow = true; cloth.receiveShadow = true; g.add(cloth);
+          solid(new T.BoxGeometry(2.7, 0.08, 0.08), darkWood, 0, 0, 0, g);
+          const pm = new T.MeshStandardMaterial({ map: piecePlate(pc.plate), metalness: 0.75, roughness: 0.32, emissive: 0xffffff, emissiveMap: piecePlate(pc.plate), emissiveIntensity: 0.3 });
+          const plateM = new T.Mesh(new T.BoxGeometry(0.44, 0.26, 0.025), [iron, iron, iron, iron, pm, iron]);
+          plateM.position.set(0.55 - i * 0.9, -0.17, 0.05); g.add(plateM);
+          const pg = glow(0xffd890, 0); pg.scale.set(0.8, 0.55, 1); pg.position.set(plateM.position.x, -0.17, 0.12); g.add(pg);
+          const lift = new T.Mesh(lineGeo, hemp); lift.visible = false; scene.add(lift);     // its line up into the grid, once it rises
+          return { g, cloth, plate: plateM, glow: pg, lift, at, up: 0, upAt: 0, jerk: 0, lifted: 0 };
+        });
+        // the hauling rope by the cradle: its operating line, a block high on the rail and a cleat on the boards
+        const purchMap = rep(ropeTex, 1, (PURCH.top - PURCH.bot) / ROPE_TILE);
+        const purchMat = paint({ map: purchMap, color: 0xffffff, emissive: 0x000000 }, 0xfff0d0, 0.16);
+        const purch = new T.Mesh(new T.CylinderGeometry(0.036, 0.036, 1, 8).translate(0, 0.5, 0), purchMat); purch.castShadow = true; scene.add(purch);
+        span(purch, [PURCH.x, PURCH.bot, PURCH.z], [PURCH.x, PURCH.top, PURCH.z]);
+        const purchBlock = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 0.07, 16), box); purchBlock.rotation.x = Math.PI / 2; purchBlock.position.set(PURCH.x + 0.11, PURCH.top + 0.05, PURCH.z); scene.add(purchBlock);
+        solid(new T.BoxGeometry(0.3, 0.06, 0.26), oak, PURCH.x, 0.03, PURCH.z, statics);
+        solid(new T.BoxGeometry(0.05, PURCH.bot + 0.1, 0.05), iron, PURCH.x, (PURCH.bot + 0.1) / 2, PURCH.z - 0.05, statics);
+        const purchGlow = glow(0xffd890, 0); purchGlow.scale.set(0.5, 0.5, 1); scene.add(purchGlow);
+        // the west lines that bind the curtain to the flown pieces (out of the knives' reach), and the three notches on the west guide
+        const westBind = [0, 1].map(() => { const m = new T.Mesh(lineGeo, paint({ color: 0xb09060, emissive: 0x2a1a04 }, 0xfff0d0, 0.12)); m.visible = false; scene.add(m); return m; });
+        const notches = STAGES.map((y) => {
+          const n = solid(new T.BoxGeometry(0.26, 0.06, 0.08), brass, -(OPEN + 0.2), y, CURT_Z + 0.2, scene); n.castShadow = false;
+          const ng = glow(0xffd890, 0); ng.scale.set(0.55, 0.55, 1); ng.position.set(-(OPEN + 0.2), y, CURT_Z + 0.3); scene.add(ng);
+          return { n, ng };
+        });
+
         // ---- the stagehands' ladder, set against the beam only for the end: Hermes climbs it to take the plumb-bob down ----
         const ladder = new T.Group(); ladder.visible = false; scene.add(ladder);
         {
@@ -1317,6 +1699,7 @@
           drum, drumGlow, pawlPivot, pawlMat, wheel, wheelHit, wheelMat, cradle, cradleMat, cradleGlow, cradleHit, chalk, westLines, eastLines, eastStubs, EAST, span,
           weights, raiders, knife, ashFire, decor, drops, sheaves, beams, lampFlame, work, pileLamp, candles, hallLight, hallGlow, chand, nextGlow, ladder, cutterZ: null,
           H: HM, hermes: HM && HM.hermes, hermesLight, aurelia, auLight, fx, motes, moteAcc: 0,
+          pieces, purch, purchMat, purchMap, purchGlow, purchRun: 0, westBind, notches, notchAt: [0, 0, 0], sway: 0, swayK: 0, strain: 0, curtJump: 0,
           hand, grabGlow, toothKick: 0, hook, hookLine, hookMat, hookAt: [HOIST[0], 1.55, HOIST[2]], hoistMap, hoistSheave, hoistRun: 0,
           curtY: BOTTOM0, curtV: 0, cradleY: CRADLE[1], wheelAng: 0, wheelTo: 0, pawl: 0, pawlGlow: 0, biteFlash: 0, dropKick: 0, overKick: 0, overK: 0, dustBurst: 0, saw: 0,
           cutAt: [0, 0, 0, 0, 0, 0], chiefHand: 0, hMove: null, aMove: null, hSpot: null, aSpot: null, decorT: 0,
@@ -1336,9 +1719,9 @@
       }
       function flyWeight(kind, from) {
         let w = from != null ? W.weights[from] : null;
-        if (!w || w.slot >= 0 || w.kind !== kind) w = W.weights.find((x) => x.kind === kind && x.slot < 0 && x.hung);
-        if (!w) w = W.weights.find((x) => x.kind === kind && x.slot < 0 && !x.fly);
-        if (!w) w = W.weights.find((x) => x.kind === kind && x.slot < 0);
+        if (!w || w.slot >= 0 || w.kind !== kind || w.spent != null) w = W.weights.find((x) => x.kind === kind && x.slot < 0 && x.spent == null && x.hung);
+        if (!w) w = W.weights.find((x) => x.kind === kind && x.slot < 0 && x.spent == null && !x.fly);
+        if (!w) w = W.weights.find((x) => x.kind === kind && x.slot < 0 && x.spent == null);
         if (!w) return;
         if (w.hung) { haul.hoist = null; w.hung = false; w.g.rotation.z = 0; heldSound.stop(); }
         w.slot = S.load.length - 1;
@@ -1356,14 +1739,40 @@
         if (!W) return;
         // after a reopen: the cradle holds exactly what S.load says
         haul.hoist = null;
-        W.weights.forEach((w) => { w.slot = -1; w.fly = null; w.hung = false; w.g.rotation.z = 0; });
-        S.load.forEach((k, idx) => { const w = W.weights.find((x) => x.kind === k && x.slot < 0); if (w) w.slot = idx; });
-        W.weights.forEach((w) => { const p = w.slot >= 0 ? slotPos(w.slot, w.kind) : w.home; w.g.position.set(p[0], p[1], p[2]); w.g.rotation.y = w.slot >= 0 ? 0 : w.homeRy; });
+        W.weights.forEach((w) => { w.slot = -1; w.fly = null; w.hung = false; w.g.rotation.z = 0; w.spent = null; w.spentAt = 0; w.g.visible = true; });
+        // the weights gone up with the flown pieces, lashed to their battens (taken from the back of the pile)
+        PIECES.slice(0, flown()).forEach((pc, i) => {
+          let k = 0;
+          ['s', 'i'].forEach((kind) => { for (let n = 0; n < pc.spend[kind]; n++) { const w = W.weights.slice().reverse().find((x) => x.kind === kind && x.spent == null); if (w) { w.spent = i; w.spentK = k++; } } });
+        });
+        S.load.forEach((k, idx) => { const w = W.weights.find((x) => x.kind === k && x.slot < 0 && x.spent == null); if (w) w.slot = idx; });
+        W.weights.forEach((w) => { const p = w.slot >= 0 ? slotPos(w.slot, w.kind) : w.spent != null ? spentPos(w) : w.home; w.g.position.set(p[0], p[1], p[2]); w.g.rotation.y = w.slot >= 0 || w.spent != null ? 0 : w.homeRy; });
+        W.pieces.forEach((p, i) => { p.up = flown() > i ? 1 : 0; p.upAt = 0; p.jerk = 0; p.lifted = 0; placePiece(p, i, 0); });
+      }
+      // a weight lashed under the batten of a flown piece
+      function spentPos(w) {
+        const p = W.pieces[w.spent].g.position;
+        return [p.x - 0.55 + w.spentK * 0.42, p.y - 0.42, p.z + 0.14];
+      }
+      // a piece of scenery: fallen across the cradle (0), lifting while she hauls (S.flyK), flown up into the dark (up = 1)
+      function placePiece(p, i, dt) {
+        const at = p.at, rm = reduced();
+        let lift = act() === 2 && flown() === i ? S.flyK : 0;
+        if (p.upAt) { const k = rm ? 1 : clamp((performance.now() - p.upAt) / 3200, 0, 1); p.up = k; if (k >= 1) p.upAt = 0; }
+        p.lifted += (lift - p.lifted) * Math.min(1, (dt || 1) * 6);
+        const k = ease(p.up), hang = Math.max(clamp(p.lifted * 1.4, 0, 1), k);    // a piece being hauled swings up to hang from its batten
+        const y0 = at.y + p.lifted * 1.6 + (rm ? 0 : Math.sin(clamp(p.jerk, 0, 1) * Math.PI) * 0.6);
+        p.g.position.set(at.x, y0 + (PIECE_UP - y0) * k, at.z - 0.6 * hang);
+        p.g.rotation.set(at.rx * (1 - hang), at.ry * (1 - hang), 0, 'YXZ');
+        p.jerk = Math.max(0, p.jerk - (dt || 0) * 1.2);
+        p.lift.visible = p.lifted > 0.02 || (p.up > 0 && p.up < 1);
+        if (p.lift.visible) W.span(p.lift, [p.g.position.x, p.g.position.y, p.g.position.z], [p.g.position.x, 11.5, p.g.position.z]);
       }
 
       // ---- the scene in step with the game ----
       const sinceWin = (now) => (view.winT && !reduced() ? ((now || performance.now()) - view.winT) / 1000 : (isDone() ? 99 : -1));
-      const part = () => (isDone() ? 'done' : S.brakeOff ? 'weigh' : 'level');
+      // the camera's and the labels' part: the beam, loading the cradle (Act II, and Act III before it balances), hoisting
+      const part = () => (isDone() ? 'done' : act() === 1 ? 'level' : act() === 3 && S.balanced ? 'hoist' : 'weigh');
       // his hand stays on the levelling wheel while the bob is set AND while they load (“My hand is on the wheel”): that is why a cut that
       // jolts the beam can lift it off its mark and set the brake again. Once the curtain is up he steps aside to the west of the opening:
       // the closing film looks through the middle of it, past where he stood
@@ -1401,7 +1810,7 @@
       function aureliaSpot(now) {
         const e = sinceWin(now);
         if (isDone() && (e >= 99 || e > 6)) return [-3.3, 1.5];
-        return part() === 'weigh' ? [-2.55, 1.35] : [-2.0, 3.45];   // a step back from the pile: the weights swing past her on the hook
+        return part() === 'weigh' || part() === 'hoist' ? [-1.45, 1.15] : [-2.0, 3.45];   // beside the pile, out of the line from the eye to the cradle: the weights swing past her on the hook
       }
       function steer(fig, key, spot, snap) {
         if (!W || !W[fig]) return;
@@ -1441,6 +1850,7 @@
         const k = 1;   // narrow screens get a wider lens (fit) and a closer camera (placeCamera), not a longer pull-back
         // (the eye looks a little down: the pile she hauls from stays clear of the subtitles at the foot of the scene, the cradle and the plate in view)
         if (ph === 'weigh') return (W.camera.aspect || 1.6) < 1 ? { p: [-1.9, 3.0, 8.0], l: [-3.2, 1.05, 1.4] } : { p: [-1.15, 3.15, 8.45], l: [-2.5, 1.0, 1.2] };
+        if (ph === 'hoist') return (W.camera.aspect || 1.6) < 1 ? { p: [-0.9, 4.2, 13.4], l: [-0.9, 3.4, 0.8] } : { p: [-0.75, 3.9, 13.0], l: [-0.75, 3.3, 0.8] };
         if (ph === 'win') return { p: [0, 2.4, 11.3 + (k - 1) * 4], l: [0, 3.0, -3] };
         if (ph === 'slot') return { p: [0.9, 1.5, 2.6], l: [0, 0.1, CURT_Z + 0.5] };
         return { p: [1.55, 3.7 + (k - 1) * 0.6, 12.4 + (k - 1) * 5], l: [1.0 - (k - 1) * 0.9, 3.5, 0.8] };
@@ -1458,10 +1868,12 @@
         else {
           const ph = cameraPhase(now);
           view.phase = ph;
+          if (el.stage && el.stage.dataset.phase !== ph) el.stage.dataset.phase = ph;   // (the CSS keeps the notices off the arc in Act III)
           c.dist += (c.tDist - c.dist) * Math.min(1, dt * 4);
           const s = shotFor(ph);
           p = s.p.slice(); l = s.l.slice();
-          const near = (W.camera.aspect || 1.6) < 1 ? 0.84 : 1;
+          // (a phone's tall stage keeps the hoist's full width: both ropes and the hand-line's grips stay inside it)
+          const near = (W.camera.aspect || 1.6) < 1 && !(ph === 'hoist' && (W.camera.aspect || 1.6) < 0.8) ? 0.84 : 1;
           for (let i = 0; i < 3; i++) p[i] = l[i] + (p[i] - l[i]) * c.dist * near;
           if (!reduced()) { const t = now / 1000; p[0] += Math.sin(t * 0.19) * 0.05; p[1] += Math.sin(t * 0.23) * 0.03; }
         }
@@ -1505,6 +1917,8 @@
           aim: mkm('fm-aim', ''),
           line: mkm('fm-tag fm-line', 'The hand-line'),
           pull: [mkm('fm-pull', '⟲'), mkm('fm-pull', '⟳')],
+          purch: mkm('fm-tag fm-line', 'The hauling rope'), purchPull: mkm('fm-pull', '⇡'),
+          piece: mkm('fm-tag fm-plate', ''),
           ghost: mkm('fm-ghost', '<svg class="fg-ring" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><circle class="fg-fill" cx="24" cy="24" r="20" pathLength="100"/></svg>'
             + '<svg class="fg-hand" viewBox="0 0 48 60"><path d="M17 31V9a4.2 4.2 0 0 1 8.4 0v14.5a3.7 3.7 0 0 1 7.2 1 3.7 3.7 0 0 1 7 1.6 3.5 3.5 0 0 1 6.4 2V41c0 10-6.2 17-15.4 17h-3c-6 0-9.2-3-12.2-8L4.6 38.4c-2.2-4 3-7.4 6-3.4l3.2 4.2z"/></svg><em>Press and hold to haul</em>')
         };
@@ -1525,26 +1939,36 @@
           node.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) ' + (shift || 'translate(-50%,-100%)');
           node.style.visibility = p.ok && show ? '' : 'hidden';
         };
-        const lv = part() === 'level', wg = part() === 'weigh';
+        const lv = part() === 'level', wg = part() === 'weigh', hs = part() === 'hoist', a2 = act() === 2;
         const r = Math.round(reading());
         const dt = r + '°|' + (S.still > 0.05 ? 1 : 0);
         if (m.dial.dataset.t !== dt) { m.dial.dataset.t = dt; m.dial.innerHTML = '<b>' + r + '°</b><i>' + (S.still > 0.05 ? 'hanging still…' : Math.abs(S.swing) > 0.6 ? 'swinging' : 'the bob') + '</i>'; }
         m.dial.classList.toggle('is-still', S.still > 0.05);
         W.bobBody.getWorldPosition(v); put(m.dial, at(v.x + 0.5, v.y - 0.25, v.z), true, 'translate(0,-50%)');
         put(m.wheel, at(WHEEL[0], WHEEL[1] + 0.6, WHEEL[2]), lv);
-        put(m.plate, at(0, W.curtY + 1.18, CURT_Z + 0.1), wg || lv);
+        put(m.plate, at(0, W.curtY + 1.18, CURT_Z + 0.1), lv || (act() === 3 && !hs));
         m.plate.classList.toggle('is-dim', lv);
-        const n = sum();
-        const ct = 'West cradle · ' + n + ' of ' + CURTAIN;
+        const ct = 'West cradle';
         if (m.cradle.textContent !== ct) m.cradle.textContent = ct;
         m.cradle.classList.toggle('is-hot', !!(haul.hoist && haul.hoist.u > 0.55));
         put(m.cradle, at(CRADLE[0], W.cradleY + 1.62, CRADLE[2]), wg);
-        put(m.sack, at(-2.55, 0.72, 2.6), wg && count('s') < N_SACKS);
-        put(m.ingot, at(-1.6, 0.62, 2.75), wg && count('i') < N_INGOTS);
+        put(m.sack, at(-2.55, 0.72, 2.6), wg && canLoad() && avail('s') > 0);
+        put(m.ingot, at(-1.6, 0.62, 2.75), wg && canLoad() && avail('i') > 0);
+        // the piece whose turn it is: its name and plate over its batten; the hauling rope and its grip
+        if (a2) {
+          const pc = W.pieces[flown()], pt = pc.plate.getWorldPosition(new W.T.Vector3());
+          const tt = piece().Name + ' · plate ' + ROMAN(piece().plate);
+          if (m.piece.textContent !== tt) m.piece.textContent = tt;
+          put(m.piece, at(pt.x, pt.y + 0.32, pt.z), !pc.upAt && S.flyK < 0.5);
+        } else put(m.piece, { x: 0, y: 0, ok: false }, false);
+        put(m.purch, at(PURCH.x, PURCH.top - 1.2, PURCH.z), (wg || hs) && !lv);
+        put(m.purchPull, at(PURCH.x, PURCH.grab, PURCH.z), (wg || hs) && !lv, 'translate(-50%,-50%)');
+        const ph = S.pull && !S.pullDead;
+        if (m.purchPull.__hot !== ph) { m.purchPull.__hot = ph; m.purchPull.classList.toggle('is-hot', ph); }
         // the hand-line: a name over it, a mark on each leg where a hand would take hold
-        put(m.line, at((HLINE.x[0] + HLINE.x[1]) / 2, HLINE.grab + 1.45, HLINE.z), lv);
+        put(m.line, at((HLINE.x[0] + HLINE.x[1]) / 2, HLINE.grab + 1.45, HLINE.z), lv || hs);
         m.pull.forEach((node, k) => {
-          put(node, at(HLINE.x[k], HLINE.grab, HLINE.z), lv, 'translate(-50%,-50%)');
+          put(node, at(HLINE.x[k], HLINE.grab, HLINE.z), lv || hs, 'translate(-50%,-50%)');
           const hot = haul.line === (k ? 1 : -1);
           if (node.__hot !== hot) { node.__hot = hot; node.classList.toggle('is-hot', hot); }
         });
@@ -1599,7 +2023,7 @@
           rc.setFromCamera(new W.T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), W.camera);
           return { hit: rc.intersectObjects(objs, true)[0] || null, rc };
         };
-        const weightMeshes = () => W.weights.map((w) => w.g);
+        const weightMeshes = () => W.weights.filter((w) => w.spent == null).map((w) => w.g);
         const pv = new W.T.Vector3();
         const onScreen = (x, y, z, r) => { pv.set(x, y, z).project(W.camera); return pv.z > 1 ? null : [(pv.x + 1) / 2 * r.width, (1 - pv.y) / 2 * r.height]; };
         // a leg of the hand-line: a band round each rope, wide enough for a thumb (the nearer rope wins where they are close)
@@ -1621,6 +2045,7 @@
           const r = c.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
           let best = null;
           W.weights.forEach((w) => {
+            if (w.spent != null) return;
             const p = w.g.position, q = onScreen(p.x, p.y + (w.kind === 's' ? 0.16 : 0.07), p.z, r);
             if (!q) return;
             const d = Math.hypot(px - q[0], py - q[1]);
@@ -1628,13 +2053,25 @@
           });
           return best;
         }
+        // the hauling rope by the cradle (Acts II and III): a band round it, wide enough for a thumb
+        function purchAt(e) {
+          if (!canPull()) return null;
+          const r = c.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+          const a = onScreen(PURCH.x, PURCH.top - 0.2, PURCH.z, r), b = a && onScreen(PURCH.x, PURCH.bot + 0.1, PURCH.z, r);
+          if (!b) return null;
+          const L2 = (b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) || 1;
+          const k = clamp(((px - a[0]) * (b[0] - a[0]) + (py - a[1]) * (b[1] - a[1])) / L2, 0, 1);
+          const d = Math.hypot(px - (a[0] + (b[0] - a[0]) * k), py - (a[1] + (b[1] - a[1]) * k));
+          return d <= HAUL_REACH ? { kind: 'purch', d } : null;
+        }
         function pick(e) {
           const { hit } = cast(e, [W.wheelHit].concat(weightMeshes()));
           if (hit && hit.object === W.wheelHit) return { kind: 'wheel' };
           let o = hit ? hit.object : null;
           while (o && o.userData.weight == null) o = o.parent;
-          if (o) return { kind: 'weight', i: o.userData.weight };
-          return (part() === 'weigh' ? nearWeight(e) : null) || legAt(e);
+          // from Act II on, a weight answers only while the cradle can be loaded (a balanced or flying cradle lets the rope be taken through it)
+          if (o && (act() < 2 || canLoad())) return { kind: 'weight', i: o.userData.weight };
+          return (part() === 'weigh' && canLoad() ? nearWeight(e) : null) || purchAt(e) || legAt(e);
         }
         function setHover(hv, e) {
           view.hover = hv; view.hoverAt = performance.now();
@@ -1646,9 +2083,11 @@
           let text = '';
           if (hv.kind === 'wheel') text = '⟳ Drag round to turn the wheel';
           else if (hv.kind === 'line') text = hv.dir < 0 ? '⟲ Press and hold to haul back' : 'Press and hold to haul on ⟳';
+          else if (hv.kind === 'purch') text = act() === 3 && S.balanced ? '⇡ Press and hold to hoist the curtain' : act() === 2 && S.flyK > 0 ? '⇡ Press and hold to fly it home' : '⇡ Press and hold the hauling rope';
           else { const w = W.weights[hv.i]; text = w.slot >= 0 ? '↶ Take this ' + (w.kind === 's' ? 'sandbag' : 'ingot') + ' out' : w.hung ? 'Press and hold to haul it home' : '↑ Press and hold to haul it up'; }
           view.aim = { text, x: e.clientX - r.left + c.offsetLeft, y: e.clientY - r.top + c.offsetTop };
         }
+        view.pick = pick;
         c.addEventListener('pointerdown', (e) => {
           if (!W || (cine && cine.active) || isDone()) return;
           // one hand at a time: a second finger (a thumb on the wheel while the first holds a rope) took the drag over, and the
@@ -1660,6 +2099,10 @@
           try { c.setPointerCapture(e.pointerId); } catch (err) {}
           if (el.stage) el.stage.focus({ preventScroll: true });
           heldSound.wake();
+          if (hv.kind === 'purch') {
+            if (pullDown()) { view.drag = { id: e.pointerId, kind: 'purch' }; view.aim = null; c.style.cursor = 'grabbing'; }
+            return;
+          }
           if (hv.kind === 'line') {
             if (lineDown(hv.dir, hv.y)) { view.drag = { id: e.pointerId, kind: 'line' }; view.aim = null; c.style.cursor = 'grabbing'; }
             return;
@@ -1673,7 +2116,7 @@
             return;
           }
           const w = W.weights[hv.i];
-          if (!S.brakeOff) { addWeight(w.kind); return; }
+          if (act() === 1) { addWeight(w.kind); return; }
           if (w.slot >= 0) { view.drag = { id: e.pointerId, kind: 'weight', i: hv.i }; return; }     // in the cradle: letting go of it takes it out
           if (hoistDown(w)) { view.drag = { id: e.pointerId, kind: 'hoist' }; view.aim = null; c.style.cursor = 'grabbing'; }
         });
@@ -1704,12 +2147,13 @@
           c.style.cursor = '';
           view.aim = null;
           if (d.kind === 'line') { lineUp(); return; }
+          if (d.kind === 'purch') { pullUp(); return; }
           if (d.kind === 'hoist') { hoistUp(); return; }
           if (d.kind !== 'weight') return;
           const w = W.weights[d.i];
           if (w.slot >= 0) { const list = W.weights.filter((x) => x.slot >= 0).sort((a, b) => a.slot - b.slot); takeOut(list.indexOf(w)); }
         };
-        window.addEventListener('blur', () => { view.drag = null; haulStop(); });
+        window.addEventListener('blur', () => { view.drag = null; haulStop(); pullUp(); });
         c.addEventListener('pointerup', end);
         c.addEventListener('pointercancel', end);
         c.addEventListener('pointerleave', () => { if (!view.drag) setHover(null); });
@@ -1723,28 +2167,35 @@
         else if (e.key === '1') { e.preventDefault(); addWeight('s'); }
         else if (e.key === '2') { e.preventDefault(); addWeight('i'); }
         else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); takeOut(); }
+        else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) pullDown(); }   // held: the hauling rope
       });
+      if (el.stage) el.stage.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pullUp(); } });
 
       // ---- the frame ----
       function drawFrame(now, dt) {
         if (!W) return;
         const t = now / 1000, rm = reduced(), done = isDone(), e = sinceWin(now);
         // the curtain: falls hard when a line is cut, rises slowly once the cradle balances it
-        let target = done ? TOP : S.bottom;
+        const a3 = act() === 3 && !done;
+        let target = done ? TOP : a3 ? S.H : S.bottom;
         W.overK += ((W.overKick > 0 ? 1 : 0) - W.overK) * Math.min(1, dt * 4); W.overKick = Math.max(0, W.overKick - dt * 0.8);
-        if (!done && sum() > CURTAIN) target += 0.18;
+        // too heavy in Act III: the curtain jumps in its guides; a bite: it slips; the live beam (Act I): it swings a little
+        if (!rm && W.curtJump > 0) { target += 0.45 * Math.sin((1 - W.curtJump) * Math.PI); W.curtJump = Math.max(0, W.curtJump - dt * 1.4); }
+        else if (!rm && W.curtJump < 0) { target += 0.1 * W.curtJump; W.curtJump = Math.min(0, W.curtJump + dt * 2.5); }
+        W.swayK = W.sway > 0 && !rm ? W.swayK + dt * 5 : 0; W.sway = Math.max(0, W.sway - dt * 0.6);
+        W.curtain.rotation.z = rm ? 0 : Math.sin(W.swayK) * 0.012 * W.sway;
         if (rm) { W.curtY = target; W.curtV = 0; }
         else if (done) { const k = e >= 99 ? 1 : clamp(e / 7, 0, 1); W.curtY = W.curtYWin == null ? target : W.curtYWin + (TOP - W.curtYWin) * ease(k); }
         else if (W.curtY > target) { W.curtV -= 9.8 * dt; W.curtY += W.curtV * dt; if (W.curtY <= target) { W.curtY = target; W.curtV = Math.abs(W.curtV) > 1 ? -W.curtV * 0.18 : 0; } }
-        else { W.curtV = 0; W.curtY += (target - W.curtY) * Math.min(1, dt * 1.2); }
+        else { W.curtV = 0; W.curtY += (target - W.curtY) * Math.min(1, dt * (a3 ? 5 : 1.2)); }
         W.curtain.position.y = W.curtY;
-        W.plateGlow.material.opacity = part() === 'weigh' ? 0.12 + (rm ? 0 : 0.06 * Math.sin(t * 2.4)) : 0;
+        W.plateGlow.material.opacity = a3 && !S.balanced ? 0.12 + (rm ? 0 : 0.06 * Math.sin(t * 2.4)) : 0;
         // the cradle sinks as the curtain rises
-        const cTarget = done ? CRADLE[1] - CRADLE_DROP : CRADLE[1] - 0.1 * W.overK;
+        const cTarget = done ? CRADLE[1] - CRADLE_DROP : CRADLE[1] - 0.1 * W.overK - (a3 ? CRADLE_DROP * clamp((W.curtY - BOTTOM0) / (TOP - BOTTOM0), 0, 1) : act() === 2 ? 0.25 * S.flyK : 0);
         W.cradleY += (cTarget - W.cradleY) * Math.min(1, dt * (done ? 0.45 : 3));
         W.cradle.position.y = W.cradleY;
         const dragOver = !!(haul.hoist && haul.hoist.u > 0.55);   // a weight is swinging in on the hook
-        W.cradleGlow.material.opacity = part() === 'weigh' ? (dragOver ? 0.55 : 0.16 + (rm ? 0 : 0.08 * Math.sin(t * 2))) : 0;
+        W.cradleGlow.material.opacity = part() === 'weigh' && canLoad() ? (dragOver ? 0.55 : 0.16 + (rm ? 0 : 0.08 * Math.sin(t * 2))) : 0;
         W.cradleMat.emissive.setHex(dragOver ? 0x3a2408 : 0x000000);
         W.chalk.material.opacity = done ? (e >= 99 ? 0.9 : clamp((e - 8.5) / 2, 0, 0.9)) : 0;
         // the lines: west lines from the curtain over the loft block and head block to the cradle; the six east lines
@@ -1770,19 +2221,42 @@
         const emberTo = fuse.n >= 0 ? 0.12 + 0.45 * fuse.k + (S.warn && !rm ? 0.25 * (0.5 + 0.5 * Math.sin(t * 16)) : 0) : 0;
         W.nextGlow.material.opacity += (emberTo - W.nextGlow.material.opacity) * Math.min(1, dt * (fuse.n >= 0 ? 6 : 3));
         W.nextGlow.scale.setScalar(0.45 + 0.25 * fuse.k);
+        // the scenery: the pieces, their plates glowing while it is their turn; the hauling rope; the west lines; the notches
+        W.pieces.forEach((p, i) => {
+          placePiece(p, i, dt);
+          p.glow.material.opacity = !done && act() === 2 && flown() === i && !p.upAt ? 0.22 + (rm ? 0 : 0.1 * Math.sin(t * 2.4)) : 0;
+          p.cloth.material.emissive.setHex(!done && act() === 2 && flown() === i && view.hover && view.hover.kind === 'purch' ? 0x1a1408 : 0x000000);
+        });
+        const pullOn = S.pull && !S.pullDead, purchHov = !S.pull && view.hover && view.hover.kind === 'purch';
+        W.purchMap.offset.y = -W.purchRun / ROPE_TILE;
+        W.purchMat.emissive.setHex(pullOn ? 0x6a4a14 : purchHov ? 0x3a280a : act() >= 2 && !done && canPull() ? 0x1a1206 : 0x000000);
+        W.purch.position.x = PURCH.x + (pullOn && !rm ? Math.sin(t * 41) * 0.004 : 0);
+        if (pullOn) { W.purchGlow.position.set(PURCH.x, PURCH.grab - (rm ? 0 : ((t * 2.2) % 1) * 0.4), PURCH.z + 0.06); W.purchGlow.material.opacity = 0.6; }
+        else W.purchGlow.material.opacity = Math.max(0, W.purchGlow.material.opacity - dt * 5);
+        W.westBind.forEach((m, k) => {
+          m.visible = flown() > k && !(W.pieces[k].upAt);
+          if (m.visible) W.span(m, [-2.35 - k * 0.32, W.curtY + CURT_H + 0.06, CURT_Z], [-2.35 - k * 0.32, 11.5, CURT_Z + 0.1]);
+        });
+        W.notches.forEach((nn, k) => {
+          const reached = done || stage() > k, since = W.notchAt[k] ? (now - W.notchAt[k]) / 1000 : 9;
+          const next = a3 && S.balanced && stage() === k;
+          nn.ng.material.opacity = (reached ? 0.35 : next ? 0.14 + (rm ? 0 : 0.1 * Math.sin(t * 3)) : 0) + (since < 1.2 && !rm ? 0.8 * (1 - since / 1.2) : 0);
+          nn.n.visible = act() === 3 || done;
+        });
         // the clinometer: the dial turns with the arc; the bob hangs on its line and swings
         W.dial.rotation.z = -S.arc * Math.PI / 180;
         W.bob.rotation.z = S.swing * Math.PI / 180;
-        const fill = done || S.brakeOff ? 1 : S.still;
+        const bit = !done && act() === 3 && S.bite;
+        const fill = done ? 1 : bit ? S.biteStill : S.brakeOff ? 1 : S.still;
         W.stillGeo.setDrawRange(0, Math.floor(fill * 48) * 6);
         W.biteFlash = Math.max(0, W.biteFlash - dt * 1.5);
-        W.stillRing.material.color.setHex(W.biteFlash > 0.05 ? 0xff6a4a : S.brakeOff || done ? 0xffe08a : 0xe8c870);
+        W.stillRing.material.color.setHex(W.biteFlash > 0.05 ? 0xff6a4a : bit ? 0xe8c870 : S.brakeOff || done ? 0xffe08a : 0xe8c870);
         if (W.biteFlash > 0.05) W.stillGeo.setDrawRange(0, 48 * 6);
         W.stillRing.material.opacity = W.biteFlash > 0.05 ? W.biteFlash : 0.95;
         W.pawlGlow = Math.max(0, W.pawlGlow - dt * 0.6);
         W.starGlow.material.opacity = (S.brakeOff || done ? 0.35 : 0) + 0.5 * W.pawlGlow + 0.4 * W.biteFlash;
         W.starGlow.material.color.setHex(W.biteFlash > 0.05 ? 0xff7050 : 0xffd890);
-        W.pawl += ((S.brakeOff || done ? 1 : 0) - W.pawl) * Math.min(1, dt * (rm ? 30 : 8));
+        W.pawl += (((S.brakeOff && !bit) || done ? 1 : 0) - W.pawl) * Math.min(1, dt * (rm ? 30 : 8));
         // the ratchet: the pawl jumps over a tooth with every degree hauled, and drops when the hand lets go
         W.toothKick = Math.max(0, W.toothKick - dt * (rm ? 30 : 9));
         W.pawlPivot.rotation.z = -0.65 * W.pawl - 0.24 * W.toothKick * (1 - W.pawl);
@@ -1841,7 +2315,7 @@
         if (W.aurelia) {
           const a = W.aurelia;
           if (!stepFig('aurelia', 'aMove', dt)) {
-            const look = done && (e > 6 || e >= 99) ? [CRADLE[0], CRADLE[2]] : part() === 'weigh' ? [CRADLE[0], CRADLE[2]] : W.hermes ? [W.hermes.position.x, W.hermes.position.z] : [0, 0];
+            const look = done && (e > 6 || e >= 99) ? [CRADLE[0], CRADLE[2]] : part() === 'weigh' || part() === 'hoist' ? [CRADLE[0], CRADLE[2]] : W.hermes ? [W.hermes.position.x, W.hermes.position.z] : [0, 0];
             a.rotation.y += shortTurn(a.rotation.y, faceYaw(look[0] - a.position.x, look[1] - a.position.z)) * Math.min(1, dt * 3);
           }
           a.position.y = 0.02;
@@ -1851,6 +2325,14 @@
         // the weights: flying between the floor and the cradle, then resting where they belong
         W.weights.forEach((w) => {
           if (w.hung) return;   // on the hook of the whip: placed with the hook, below
+          if (w.spent != null) {   // lashed under the batten of a flown piece: they go up with it
+            const goal = spentPos(w), k = w.spentAt && !rm ? clamp((now - w.spentAt) / 700, 0, 1) : 1, f = w.spentFrom || goal;
+            if (k >= 1) w.spentAt = 0;
+            w.g.position.set(f[0] + (goal[0] - f[0]) * ease(k), f[1] + (goal[1] - f[1]) * ease(k), f[2] + (goal[2] - f[2]) * ease(k));
+            w.g.rotation.y = 0;
+            w.g.visible = w.g.position.y < 10;
+            return;
+          }
           const goal = w.slot >= 0 ? slotPos(w.slot, w.kind) : w.home;
           if (w.fly) {
             w.fly.t += dt;
@@ -1947,7 +2429,8 @@
         W.renderer.setSize(w, h, false);
         W.camera.aspect = w / Math.max(1, h);
         // on a tall screen the lens widens so the stage keeps its width (the fly tower has a back wall to stay in front of)
-        const asp = W.camera.aspect, t = Math.tan(22.5 * Math.PI / 180) * clamp(asp, 0.9, 1.25);
+        // (a phone's tall stage keeps a little more width: at 360–390 px the hand-line's grips and the ingots fell off the right edge)
+        const asp = W.camera.aspect, t = Math.tan(22.5 * Math.PI / 180) * clamp(asp, 0.9, 1.25) * (asp < 0.8 ? 1.2 : 1);
         W.camera.fov = asp >= 1.25 ? 45 : Math.min(70, 2 * Math.atan(t / asp) * 180 / Math.PI);
         W.camera.updateProjectionMatrix();
       }
@@ -1987,13 +2470,6 @@
         const target = focusTarget();
         if (target && isOpen()) target.focus({ preventScroll: true });
       }
-      (function howtoHaul() {
-        if (!el.howto) return;
-        const li = (page) => el.howto.querySelectorAll('.chasm3d-howto-page[data-page="' + page + '"] li')[1];
-        const one = li(1), two = li(2);
-        if (one) one.innerHTML = '<strong>Haul on the hand-line</strong>: press and hold one of its two ropes. It runs for as long as you hold, and the ratchet keeps what you have hauled when you let go. One rope turns the arc back, the other turns it on (the wheel, the two buttons and the arrow keys do too). The number over the arc follows the bob.';
-        if (two) two.innerHTML = '<strong>Press and hold</strong> a sandbag or an ingot on the floor to haul it up into the cradle (or use the buttons, or the keys 1 and 2). Click one in the cradle to take it out (or press Backspace).';
-      })();
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
       const hb = $('btn-fly-howto-back'), hn = $('btn-fly-howto-next'), hs = $('btn-fly-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
@@ -2011,9 +2487,22 @@
       }
       holdable(el.down, -1);
       holdable(el.up, 1);
+      // Act III: the clinometer's card is folded away, so the cradle's card carries its own pair of turns (a cut knocks the arc off)
+      holdable(el.down3, -1);
+      holdable(el.up3, 1);
       if (el.sack) el.sack.addEventListener('click', () => addWeight('s'));
       if (el.ingot) el.ingot.addEventListener('click', () => addWeight('i'));
       if (el.take) el.take.addEventListener('click', () => takeOut());
+      if (el.haulBtn) {
+        // the hauling rope from the panel: it runs while the button is held (pointer, or Space / Enter held on it)
+        const hb2 = el.haulBtn;
+        hb2.addEventListener('pointerdown', (e) => { if (hb2.disabled) return; e.preventDefault(); try { hb2.setPointerCapture(e.pointerId); } catch (err) {} pullDown(); });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((k) => hb2.addEventListener(k, () => pullUp()));
+        hb2.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) pullDown(); } });
+        hb2.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pullUp(); } });
+        hb2.addEventListener('click', (e) => e.preventDefault());
+        hb2.addEventListener('contextmenu', (e) => e.preventDefault());
+      }
       if (el.calm) el.calm.addEventListener('click', () => setCalm(!calmMode()));
       if (el.chief) el.chief.addEventListener('click', askChief);
 
@@ -2056,8 +2545,15 @@
         modal.addEventListener('touchmove', stopHubScroll, { passive: false });
         returnFocusTo = document.activeElement;
         // a fresh attempt each visit: the curtain where the Ashes left it, the beam knocked off, the cradle empty
-        if (!isDone()) Object.assign(S, { rest: REST0, arc: REST0, arcV: 0, swing: 0, swingV: 0, still: 0, judged: false, lastInput: -9, lastFail: null, brakeOff: false, load: [], lines: LINES, bottom: BOTTOM0, started: false, next: GAPS[0], gap: 0, cuts: 0, warn: false, slam: 0, played: 0, touched: false, steps: 0 });
-        else { S.rest = S.arc = MARK; S.brakeOff = true; S.load = ['s', 's', 's', 'i']; S.lines = LINES; S.swing = S.swingV = S.arcV = 0; }
+        // (the clock starts as the room opens: it only runs while no film, How to play, reward or relic tray is on the screen)
+        if (!isDone()) {
+          Object.assign(S, { rest: REST0, arc: REST0, arcV: 0, swing: 0, swingV: 0, still: 0, judged: false, lastInput: -9, lastFail: null, brakeOff: false, load: [], lines: LINES, bottom: BOTTOM0, started: true, next: GAPS[0], gap: 0, cuts: 0, warn: false, slam: 0, played: 0, touched: false, steps: 0,
+            drift: DRIFTS[0], driftN: 0, knocks: 0, herLast: false, pull: false, pullDead: false, pullOk: false, flyK: 0, holdT: 0, balanced: false, H: BOTTOM0, bite: false, biteStill: 0, bites: 0, tries: 0 });
+          const a = act();
+          if (a >= 2) { S.rest = S.arc = MARK; S.brakeOff = true; }
+          // a reload in Act III: at the notch reached; once a notch is reached the cradle stays balanced (III · III · III · V)
+          if (a === 3) { const k = stage(); S.balanced = k >= 1; S.load = k >= 1 ? ['s', 's', 's', 'i'] : []; S.H = k >= 1 ? STAGES[k - 1] : BOTTOM0; }
+        } else { S.rest = S.arc = MARK; S.brakeOff = true; S.load = ['s', 's', 's', 'i']; S.lines = LINES; S.swing = S.swingV = S.arcV = 0; S.H = TOP; S.pull = false; S.bite = false; }
         if (!W && el.canvas) W = buildWorld();
         if (W) bindPointer();
         if (W && !cine && el.stage && P.cinema) {
@@ -2078,6 +2574,8 @@
         levelFeedback('', ''); weighFeedback('', '');
         shown = {}; paintLoad.k = null; paintHud.k = null;
         if (isDone()) { applyVictory(); say('The curtain stays up tonight, Silvia. Aurelia sat a long while on the edge of the cradle with her hand on the chalk. Up in the grid the ropes still sway a little, though nobody is up there any more.'); }
+        else if (act() === 2) say('The brake is still off, Silvia, wedged as I left it. ' + (flown() ? 'The clouds hang high now; the painted sky still lies across the cradle. Its plate was under the clouds.' : 'The clouds and the painted sky still lie across the foot of the cradle, each with its plate.') + ' Load the cradle, and haul the rope.');
+        else if (act() === 3) say(stage() ? 'The curtain hangs on its notch, Silvia, the cradle balanced. On with the hoist: short pulls, and the bob on its mark.' : 'The scenery is flown, Silvia, and two west lines hold the curtain. Now load the cradle to the curtain’s plate, and we haul it up.');
         else if (num(KEYS.falls) || get(HOWTO_KEY) === 'seen') say('The curtain hangs where they left it, Silvia, and the knives are still up there in the grid. My hand is on the wheel. Tell me where the bob must settle.');
         else say('Silvia, we are on the stage of Tower III, under the fly tower. The Ashes have dropped the iron curtain low across the stage, and they are up in the grid with their knives, cutting its last lines one by one. Aurelia says Serlio and Sabbatini built a double lock: the balance first, then the weight. Open the page “The Fly Tower”, please. Tell me where the bob must settle.');
         render();
@@ -2101,7 +2599,7 @@
         if (!isOpen()) return;
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         if (cine && cine.active) cine.skip();
-        view.drag = null; haul.line = 0; if (haul.hoist) haul.hoist.hold = false; heldSound.stop();
+        view.drag = null; haul.line = 0; if (haul.hoist) haul.hoist.hold = false; S.pull = false; S.pullDead = false; heldSound.stop();
         if (!isDone() && S.played > 0) set(KEYS.time, String(Math.round(num(KEYS.time) + S.played)));
         S.played = 0;
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
@@ -2162,10 +2660,25 @@
 
       // For the smoke tests and the probe
       window.__flytower = {
-        camShots: () => ({ open: openingShots(), close: closingShots(), phases: { level: shotFor('level'), weigh: shotFor('weigh'), win: shotFor('win'), slot: shotFor('slot') } }),
-        state: () => ({ rest: S.rest, reading: +reading().toFixed(2), still: +S.still.toFixed(2), brakeOff: S.brakeOff, load: S.load.slice(), sum: sum(), lines: S.lines, bottom: S.bottom, started: S.started, next: +S.next.toFixed(2), warn: S.warn, slam: S.slam > 0, calm: calmMode(), chief: chiefShown(), done: isDone(), part: part() }),
+        camShots: () => ({ open: openingShots(), close: closingShots(), phases: { level: shotFor('level'), weigh: shotFor('weigh'), hoist: shotFor('hoist'), win: shotFor('win'), slot: shotFor('slot') } }),
+        state: () => ({ rest: S.rest, reading: +reading().toFixed(2), still: +S.still.toFixed(2), brakeOff: S.brakeOff, load: S.load.slice(), sum: sum(), lines: S.lines, bottom: S.bottom, started: S.started, next: +S.next.toFixed(2), warn: S.warn, slam: S.slam > 0, calm: calmMode(), chief: chiefShown(), done: isDone(), part: part(),
+          act: act(), flown: flown(), stage: stage(), H: +S.H.toFixed(3), bite: S.bite, balanced: S.balanced, flyK: +S.flyK.toFixed(3), pull: S.pull && !S.pullDead, drift: +S.drift.toFixed(2), drifts: S.driftN, avail: { s: avail('s'), i: avail('i') }, target: target() }),
         turn, add: (k) => addWeight(k === 'ingot' || k === 'i' ? 'i' : 's'), take: (i) => takeOut(i), calm: (on) => setCalm(!!on),
-        level: (v) => { S.rest = Math.max(REST_MIN, Math.min(REST_MAX, v)); S.lastInput = S.t; S.judged = false; S.still = 0; S.touched = true; if (!S.started) startClock(); if (S.brakeOff && !onMark()) relock('turn'); render(); },
+        level: (v) => { S.rest = Math.max(REST_MIN, Math.min(REST_MAX, v)); S.lastInput = S.t; S.judged = false; S.still = 0; S.touched = true; S.herLast = true; if (!S.started) startClock(); render(); },
+        // the acts (7-12): the hauling rope, held or let go; the plates; a drift of the beam now; one act driven to its end (tests only)
+        pull: (on) => (on === false ? pullUp() : pullDown()), drift: () => beamDrift(), driftIn: (sec) => { S.drift = +sec || 0; }, plates: () => PIECES.map((p) => p.plate).concat([CURTAIN]),
+        solveAct: () => {
+          const a = act();
+          if (isDone()) return 3;
+          if (a === 1) { S.rest = MARK; release(); }
+          else if (a === 2) { const want = piece().spend; S.load = []; if (W) syncWeights(); for (let n = 0; n < want.s; n++) addWeight('s'); for (let n = 0; n < want.i; n++) addWeight('i'); S.flyK = 0.999; S.pull = true; S.pullDead = false; pullStep(0.1); S.pull = false; }
+          else { S.rest = MARK; S.load = ['s', 's', 's', 'i']; if (W) syncWeights(); S.balanced = true; S.H = STAGES[stage()]; notch(); }
+          render(); return act();
+        },
+        purchAt: () => [PURCH.x, PURCH.grab, PURCH.z],
+        pickAt: (x, y) => (view.pick ? view.pick({ clientX: x, clientY: y }) : null),
+        pieceAt: (i) => { if (!W) return null; const v = W.pieces[i == null ? flown() : i].cloth.getWorldPosition(new W.T.Vector3()); return [v.x, v.y, v.z]; },
+        notchAt: (k) => [-(OPEN + 0.2), STAGES[k], CURT_Z + 0.2],
         advance: (sec) => { const n = Math.round((sec || 1) * 30); for (let i = 0; i < n; i++) sim(1 / 30); render(); return window.__flytower.state(); },
         cutNow: () => { S.next = 0.001; S.warn = true; sim(1 / 30); render(); },
         chiefReady: canShowChief, askChief,
@@ -2189,7 +2702,7 @@
           return [Math.round(r.left + (v.x + 1) / 2 * r.width), Math.round(r.top + (1 - v.y) / 2 * r.height)];
         },
         wheelAt: () => [WHEEL[0], WHEEL[1], WHEEL[2]],
-        weightAt: (kind) => { if (!W) return null; const w = W.weights.find((x) => x.kind === (kind === 'i' || kind === 'ingot' ? 'i' : 's') && x.slot < 0); if (!w) return null; const p = w.g.position; return [p.x, p.y + (w.kind === 's' ? 0.18 : 0.07), p.z]; },
+        weightAt: (kind) => { if (!W) return null; const w = W.weights.find((x) => x.kind === (kind === 'i' || kind === 'ingot' ? 'i' : 's') && x.slot < 0 && x.spent == null); if (!w) return null; const p = w.g.position; return [p.x, p.y + (w.kind === 's' ? 0.18 : 0.07), p.z]; },
         cradleAt: () => [CRADLE[0], (W ? W.cradleY : CRADLE[1]) + 0.7, CRADLE[2]],
         frames: (n) => { for (let i = 0; i < (n || 1); i++) drawFrame(performance.now() + i * 33, 1 / 30); },
         settle: () => { view.winT = 0; view.snapNext = true; syncWorld(); if (W) { W.cam.p = null; W.hMove = W.aMove = null; } }

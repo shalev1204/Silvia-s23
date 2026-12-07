@@ -252,8 +252,8 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         { text: "What weighed the curtain?", silviaMsg: "How did you know what the curtain weighed?",
           reply: ["You read it off the plate on the curtain, Silvia, calm as a clerk. I only loaded the sacks."] }
       ] },
-      "Then Aurelia found chalk on the cradle: four strokes, a cross, and 1970. Her own hand. She knew it before she read it.",
-      "Fragment V was wedged in the pulley: a white stone stair under a lamp. And the brass plumb-bob came off in my hand.",
+      "Then Aurelia found chalk on the cradle: three strokes thrice, a V, and 1970. Her own hand. She knew it before she read it.",
+      "Fragment V lay in the sill under the curtain: a white stone stair under a lamp. And the brass plumb-bob came off in my hand.",
       "Three gifts from one tower of ropes. I am too tired to be clever, Silvia. You choose."
     ]),
     choices: [
@@ -261,7 +261,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         text: "Ask Aurelia about the tally.",
         silviaMsg: "Ask Aurelia about her chalk marks. What was she counting in 1970?",
         hermesReply: [
-          "Four sacks and an ingot. She loaded the cradle alone, at night, while the ropes above her burned. She counted so her hands wouldn’t shake.",
+          "Three sacks and an ingot. She loaded the cradle alone, at night, while the ropes above her burned. She counted so her hands wouldn’t shake.",
           "Then she looked at me: ‘You were not there. You were supposed to be there.’",
           "I don’t know where I was supposed to be, Silvia. I have spent fifty years trying not to know."
         ]
@@ -516,7 +516,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
     hermesInitial: (W) => clean([
       "We are through, Silvia. Twenty paces, every one of them yours. But I was not alone in there.",
       "Past the silver line, where the raiders took the lanterns, a man in a dark cloak walked ahead of me.",
-      "Only in the glass; the corridor was empty. He never turned. At the north wall he stepped into a mirrored alcove and was gone.",
+      "Only in the glass, pane after pane; the corridor was empty. He never turned. In the bright door by the chamber he was gone.",
       "My twentieth pace landed on the chamber’s threshold. Across it lay a golden feather.",
       { ask: [
         { text: "Was it the leader of the Ashes?", silviaMsg: "Was it him, Hermes? The leader of the Ashes?",

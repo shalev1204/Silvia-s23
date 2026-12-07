@@ -43,7 +43,7 @@
           { who: 'Aurelia', text: 'Stone remembers voices longer than paper. Catch the note before it crosses mine.' }
         ],
         'modal-automaton-orchestra': [
-          { who: 'Hermes', text: 'Three brass players with empty drums, and dry ink still on their ledger. Give me the first bar, Silvia.' },
+          { who: 'Hermes', text: 'Three pearwood players and one empty drum. Give me the first bar, Silvia.' },
           { who: 'Aurelia', text: 'Three machines, one stolen tune. When the pins catch, you will hear what froze this house.' }
         ],
         'modal-fly-tower': [
@@ -59,11 +59,11 @@
           { who: 'Aurelia', text: 'Nine pieces, one frame. Set them back slowly, and see what stands in the glass.' }
         ],
         'modal-shadow-theatre': [
-          { who: 'Hermes', text: 'Warm lamp oil in an empty room. I will carry the cut-outs behind the screen — tell me where they stand.' },
+          { who: 'Hermes', text: 'Warm lamp oil in an empty room. I will carry the brass figures behind the linen — tell me where they stand.' },
           { who: 'Aurelia', text: 'Watch the edges of the light, Silvia. Shadows tell the truth people refuse to speak aloud.' }
         ],
         'modal-hall-of-mirrors': [
-          { who: 'Hermes', text: 'A hundred reflections and only one real corridor. Pick my true face from the glass before we step.' },
+          { who: 'Hermes', text: 'A hundred reflections and only one real corridor. Lift the candle, Silvia, and count my paces.' },
           { who: 'Aurelia', text: 'Twenty paces between silver walls. One pane shows yesterday instead of us.' }
         ],
         'modal-cold-dome': [

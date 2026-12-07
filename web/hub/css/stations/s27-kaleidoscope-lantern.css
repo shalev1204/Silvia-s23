@@ -14,6 +14,9 @@
     #modal-kaleidoscope-lantern .lantern-rock-row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
     #modal-kaleidoscope-lantern .lantern-rock-row .chasm3d-btn { flex: 1 1 0; }
     #modal-kaleidoscope-lantern .lantern-meter { display: flex; gap: 6px; align-items: center; }
+    #modal-kaleidoscope-lantern .lantern-mid { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 0 0 auto; }
+    /* on a phone the pendulum sits in the Left/Right row, over the beads (moved there by the room's script) */
+    #modal-kaleidoscope-lantern .lantern-tick.is-inrow { width: 56px; height: 36px; }
     #modal-kaleidoscope-lantern .lantern-meter b {
       width: 12px; height: 12px; border-radius: 50%; background: #2a1e14; border: 1px solid rgba(201, 154, 59, 0.55);
       transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
@@ -108,4 +111,39 @@
       #modal-kaleidoscope-lantern .lp-beam, #modal-kaleidoscope-lantern .lantern-meter b, #modal-kaleidoscope-lantern .ld-spot, #modal-kaleidoscope-lantern .ld-letter, #modal-kaleidoscope-lantern .ld-ghost { transition: none; }
       #modal-kaleidoscope-lantern #btn-lantern-lift.is-ready { animation: none; }
       .chasm3d-reward.is-on .lantern-rw-letter { animation: none; }
+    }
+
+    /* ---- the longer room (7-12-2026): the tick of the drum, the stages of the pin, the counterweights, the terrace ---- */
+    #modal-kaleidoscope-lantern .lantern-tickrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+    #modal-kaleidoscope-lantern .lantern-tick { position: relative; width: 64px; height: 38px; flex: 0 0 auto; }
+    #modal-kaleidoscope-lantern .lantern-tick::before { content: ''; position: absolute; left: 50%; top: 0; width: 10px; height: 4px; margin-left: -5px; border-radius: 2px; background: #8a6a3a; }
+    #modal-kaleidoscope-lantern .lantern-tick i {
+      position: absolute; left: 50%; top: 2px; width: 2px; height: 26px; margin-left: -1px; background: #c99a3b;
+      transform-origin: 50% 0; transform: rotate(-26deg); transition: transform var(--p, 1.5s) ease-in-out;
+    }
+    #modal-kaleidoscope-lantern .lantern-tick i::after {
+      content: ''; position: absolute; left: -5px; bottom: -8px; width: 12px; height: 12px; border-radius: 50%;
+      background: radial-gradient(circle at 36% 30%, #fff1c4, #c99a3b 70%);
+    }
+    #modal-kaleidoscope-lantern .lantern-tick[data-side="r"] i { transform: rotate(26deg); }
+    #modal-kaleidoscope-lantern .lantern-tick.is-beat i::after { animation: lantern-beat 0.3s ease-out; }
+    @keyframes lantern-beat { 0% { box-shadow: 0 0 0 0 rgba(253, 230, 138, 0.95), 0 0 16px rgba(253, 230, 138, 0.95); } 100% { box-shadow: 0 0 0 9px rgba(253, 230, 138, 0), 0 0 0 rgba(0, 0, 0, 0); } }
+    #modal-kaleidoscope-lantern .lantern-tick.is-off { opacity: 0.3; }
+    #modal-kaleidoscope-lantern .lantern-tick.is-off i { transition: none; transform: none; }
+    #modal-kaleidoscope-lantern .lantern-stages { display: flex; align-items: center; gap: 6px; }
+    #modal-kaleidoscope-lantern .lantern-stages::before { content: 'the pin'; margin-right: 4px; font-size: 0.74rem; font-style: italic; color: #bfae8a; }
+    #modal-kaleidoscope-lantern .lantern-stages b {
+      width: 24px; height: 9px; border-radius: 5px; background: #2a1e14; border: 1px solid rgba(201, 154, 59, 0.55);
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+    #modal-kaleidoscope-lantern .lantern-stages b.is-on { background: linear-gradient(180deg, #fff1c4, #e0b04a); box-shadow: 0 0 8px rgba(253, 230, 138, 0.7); }
+    #modal-kaleidoscope-lantern .lantern-notimer { width: 100%; margin-top: 8px; font-size: 0.8rem; color: #d6c3a0; }
+    #modal-kaleidoscope-lantern .lantern-weights, #modal-kaleidoscope-lantern .lantern-terrace-step { margin-bottom: 10px; }
+    #modal-kaleidoscope-lantern .lantern-weights-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    #modal-kaleidoscope-lantern .lantern-weights-row .chasm3d-btn { flex: 1 1 auto; }
+    #modal-kaleidoscope-lantern .lantern-count { font-family: 'Cinzel', Georgia, serif; font-size: 0.85rem; color: #fde68a; }
+    #modal-kaleidoscope-lantern .ld-letter.is-on.is-faint { opacity: 0.3; }
+    @media (prefers-reduced-motion: reduce) {
+      #modal-kaleidoscope-lantern .lantern-tick i, #modal-kaleidoscope-lantern .lantern-stages b { transition: none; }
+      #modal-kaleidoscope-lantern .lantern-tick.is-beat i::after { animation: none; box-shadow: 0 0 12px rgba(253, 230, 138, 0.9); }
     }

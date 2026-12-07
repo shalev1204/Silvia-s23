@@ -118,3 +118,20 @@
   #modal-fly-tower .fly3d-clock.is-warn, #modal-fly-tower .fly3d-lines i.is-next { animation: none; }
   #modal-fly-tower .fm-pull { animation: none; transition: none; }
 }
+
+/* ---- fixes of the readiness audit (7-12-2026) ---- */
+/* Act III on a wide screen: the arc and its 38° stand at the top middle of the picture, so the notices and Hermes's line move to the
+   top right, between the clock and the hand-line */
+@media (min-width: 761px) {
+  #modal-fly-tower .chasm3d-stage[data-phase="hoist"] .calm-toast { left: auto; right: 12px; max-width: min(36%, 380px); transform: translate(0, -8px); }
+  #modal-fly-tower .chasm3d-stage[data-phase="hoist"] .calm-toast.is-on { transform: translate(0, 0); }
+  #modal-fly-tower .chasm3d-stage[data-phase="hoist"] > .game-radio { left: auto; right: 12px; max-width: min(36%, 380px); transform: translate(0, -8px); }
+  #modal-fly-tower .chasm3d-stage[data-phase="hoist"] > .game-radio.is-on { transform: translate(0, 0); }
+}
+/* Act III on a phone: the whole hoist is in the picture, the arc just under the clock, so the notices and Hermes's line go down
+   to the boards, and the status line steps aside while they speak */
+@media (max-width: 760px) {
+  #modal-fly-tower .chasm3d-stage[data-phase="hoist"] > .game-radio { top: auto !important; bottom: 6px; }
+  #modal-fly-tower .chasm3d-stage[data-phase="hoist"] .calm-toast { top: auto; bottom: 6px; }
+  #modal-fly-tower .chasm3d-stage[data-phase="hoist"]:has(> .game-radio.is-on, .calm-toast.is-on) .chasm3d-status { opacity: 0; }
+}

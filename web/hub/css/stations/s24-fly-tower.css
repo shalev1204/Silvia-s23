@@ -13,7 +13,7 @@
 }
 #modal-fly-tower .fly-clock-row { display: flex; align-items: center; gap: 10px; }
 #modal-fly-tower .fly-clock-text { flex: 1 1 auto; font-size: 0.84rem; line-height: 1.4; color: #e8dcc0; }
-#modal-fly-tower .fly-calm-btn { flex: 0 0 auto; font-size: 0.8rem; padding: 6px 12px; white-space: nowrap; }
+#modal-fly-tower .fly-calm-btn { flex: 0 0 auto; font-size: 0.8rem; padding: 6px 12px; min-height: 44px; white-space: nowrap; }
 #modal-fly-tower .fly-calm-btn[aria-pressed="true"] { color: #fde68a; border-color: rgba(253, 230, 138, 0.6); background: rgba(80, 56, 16, 0.45); }
 #modal-fly-tower .fly-chief-btn { width: 100%; font-size: 0.84rem; }
 
@@ -49,6 +49,29 @@
 #modal-fly-tower .fly-load-total b { font-family: 'Cinzel', Georgia, serif; font-size: 1.15rem; color: #f7dc8c; }
 #modal-fly-tower .fly-load-total span { font-size: 0.78rem; color: #a8977a; }
 #modal-fly-tower .fly-load-total.is-over b { color: #fca5a5; }
+/* II–III · the bronze plates (one per fallen piece and the curtain), and the hauling rope held by hand (7-12-2026) */
+#modal-fly-tower .fly-plates { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 4px; }
+#modal-fly-tower .fly-plate { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 10px; border-radius: 10px; border: 1px solid rgba(201, 154, 59, 0.25); background: rgba(16, 10, 6, 0.45); font-size: 0.84rem; color: #a8977a; }
+#modal-fly-tower .fly-plate .fp-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#modal-fly-tower .fly-plate .fp-num { font-family: 'Cinzel', Georgia, serif; font-size: 1.1rem; color: #c9a56a; letter-spacing: 0.04em; }
+#modal-fly-tower .fly-plate .fp-num i { font-family: Georgia, serif; font-weight: 400; font-size: 0.78rem; letter-spacing: 0; color: #8f7f66; }
+#modal-fly-tower .fly-plate.is-now { color: #f3e6c8; border-color: rgba(253, 230, 138, 0.7); background: radial-gradient(ellipse at 0% 50%, rgba(120, 84, 30, 0.45), rgba(16, 10, 6, 0.6) 70%); box-shadow: 0 0 14px rgba(253, 214, 120, 0.22); }
+#modal-fly-tower .fly-plate.is-now .fp-num { color: #f7dc8c; font-size: 1.3rem; }
+#modal-fly-tower .fly-plate.is-flown { color: #9fbf8f; border-style: dashed; }
+#modal-fly-tower .fly-plate.is-flown .fp-num { color: #8fae7f; }
+#modal-fly-tower .fp-pips { display: inline-flex; gap: 4px; }
+#modal-fly-tower .fp-pips i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #c9a56a; background: transparent; transition: background 0.3s ease; }
+#modal-fly-tower .fp-pips i.is-on { background: #f7dc8c; box-shadow: 0 0 6px rgba(253, 214, 120, 0.7); }
+#modal-fly-tower .fly-haul { width: 100%; min-height: 48px; margin: 2px 0 6px; font-weight: 700; font-size: 0.95rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: box-shadow 0.2s ease, transform 0.12s ease; }
+#modal-fly-tower .fly-haul:disabled { opacity: 0.45; }
+#modal-fly-tower .fly-haul.is-hot { box-shadow: 0 0 0 2px rgba(253, 230, 138, 0.75), 0 0 18px rgba(253, 214, 120, 0.35); }
+#modal-fly-tower .fly-haul.is-pulling { transform: translateY(2px); background: rgba(120, 84, 30, 0.55); }
+#modal-fly-tower .fly-relevel { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; margin: 0 0 6px; }
+#modal-fly-tower .fly-relevel[hidden] { display: none; }
+#modal-fly-tower .fly-relevel-read { font-family: Georgia, serif; font-style: italic; font-size: 0.82rem; color: #d6c3a0; text-align: center; white-space: nowrap; }
+#modal-fly-tower .fly-relevel-read b { font-family: 'Cinzel', Georgia, serif; font-style: normal; font-size: 1.3rem; color: #f7dc8c; font-variant-numeric: tabular-nums; margin-right: 4px; }
+#modal-fly-tower .fly-step.is-past .fly-row, #modal-fly-tower .fly-step.is-past .fly-reading { display: none; }
+#modal-fly-tower .fly-step.is-past { opacity: 0.8; }
 @keyframes fly-chip-in { from { transform: translateY(-10px) scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* the locked part reads as locked (the shared rule lives in s17b; repeated here so the room stands on its own) */
@@ -75,10 +98,11 @@
   #modal-fly-tower .fly-row-3 { grid-template-columns: 1fr 1fr; }
   #modal-fly-tower .fly-row-3 .fly-take { grid-column: 1 / -1; }
   #modal-fly-tower .fly-reading-num { font-size: 1.7rem; }
+  #modal-fly-tower .fly-plate { padding: 4px 8px; font-size: 0.8rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   #modal-fly-tower .fly-chip, .fly-reward .fly-rw-item { animation: none; }
-  #modal-fly-tower .fly-reading, #modal-fly-tower .fly-chip { transition: none; }
+  #modal-fly-tower .fly-reading, #modal-fly-tower .fly-chip, #modal-fly-tower .fly-haul, #modal-fly-tower .fp-pips i { transition: none; }
 }
 /* the reward's drawing keeps its own shape (the shared .rw-map svg rule makes plans square), and its card is as tall as what it holds */
 .fly-reward .rw-map svg.fly-rw-balance { height: auto; aspect-ratio: 172 / 104; }

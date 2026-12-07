@@ -132,3 +132,32 @@
       #modal-mirror-stage .mstage-piece.is-warm, #modal-mirror-stage .mstage-ninth-btn, #modal-mirror-stage .mstage-arch.is-counted,
       #modal-mirror-stage .mstage-liturgy-lines li.is-new, .chasm3d-reward.is-on .mstage-rw-shard { animation: none !important; }
     }
+
+/* ---- Longer games (7-12-2026): the room's picture for the glowing gap; the roses of Act II; the ninth filling in thirds ---- */
+#modal-mirror-stage .mstage-next { display: flex; gap: 10px; align-items: flex-start; }
+#modal-mirror-stage .mstage-next-pic img { display: block; width: 96px; height: 60px; object-fit: cover; border-radius: 6px; border: 1.5px solid #f3d48a; box-shadow: 0 0 12px rgba(255, 214, 120, 0.45); }
+#modal-mirror-stage .mstage-next-name { display: block; margin-top: 3px; font-style: normal; color: #fde68a; font-family: 'Cinzel', Georgia, serif; font-size: 0.8rem; }
+#modal-mirror-stage .mstage-roses { display: grid; grid-template-columns: auto minmax(40px, 90px) auto; justify-content: center; gap: 8px; margin: 4px 0 10px; }
+#modal-mirror-stage .mstage-rose-col { display: grid; gap: 6px; }
+#modal-mirror-stage .mstage-rose-glass { border-radius: 45px 45px 4px 4px; border: 2px solid rgba(236, 202, 125, 0.55); background: linear-gradient(180deg, #2a1834, #120a1c); }
+#modal-mirror-stage .mstage-rose {
+  width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(236, 202, 125, 0.7); cursor: pointer; display: grid; place-items: center;
+  background: radial-gradient(circle at 36% 30%, #6a4a20, #2a1a0b 75%); color: #ecca7d; font-size: 1.2rem; transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+#modal-mirror-stage .mstage-rose:hover:not(:disabled) { transform: scale(1.06); box-shadow: 0 0 0 2px rgba(253, 230, 138, 0.7); }
+#modal-mirror-stage .mstage-rose:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+#modal-mirror-stage .mstage-rose:disabled { cursor: default; }
+#modal-mirror-stage .mstage-rose.is-her { background: radial-gradient(circle at 40% 35%, #f3e8ff, #b89aee 55%, #5a3e8a); color: #fff; box-shadow: 0 0 16px rgba(201, 168, 255, 0.95); }
+#modal-mirror-stage .mstage-rose.is-you { background: radial-gradient(circle at 40% 35%, #fff6d0, #f2c460 60%, #a06a20); color: #3a240c; box-shadow: 0 0 16px rgba(255, 214, 120, 0.95); transform: scale(1.1); }
+#modal-mirror-stage .mstage-rose.is-wrong { background: radial-gradient(circle at 40% 35%, #f0b0a0, #9a3a2a 70%); color: #fff; animation: mstage-rose-no 0.4s ease; }
+@keyframes mstage-rose-no { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+#modal-mirror-stage .mstage-sym-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+#modal-mirror-stage .mstage-ninth-fill { width: 64px; height: 64px; flex: none; }
+#modal-mirror-stage .mstage-ninth-fill svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 6px rgba(201, 168, 255, 0.6)); }
+#modal-mirror-stage .mstage-ninth-fill rect { transition: y 0.9s ease, height 0.9s ease; }
+#modal-mirror-stage .mstage-sym-again-panel { min-height: 44px; }
+#modal-mirror-stage .mstage-sym-again-panel:disabled { opacity: 0.5; }
+@media (prefers-reduced-motion: reduce) {
+  #modal-mirror-stage .mstage-rose, #modal-mirror-stage .mstage-ninth-fill rect { transition: none; }
+  #modal-mirror-stage .mstage-rose.is-wrong { animation: none; }
+}

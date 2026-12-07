@@ -66,3 +66,9 @@
 /* the reward's plan: as wide as its card (the shared .rw-map svg rule makes plans square) */
 .mirrors-reward .rw-map svg.mirrors-rw-plan { width: 100%; max-width: 440px; aspect-ratio: 440 / 178; margin: 10px auto 4px; }
 .mirrors-reward .rw-map { align-self: start; }
+    /* the three acts: the swinging mirrors beside Hermes, Aurelia's look along the axis, no hurry, the candle without 3D */
+    #modal-hall-of-mirrors .mirrors-swings { display: contents; }
+    #modal-hall-of-mirrors .mirrors-swing { color: #e4eaf4; border-color: rgba(200, 214, 236, 0.55); }
+    #modal-hall-of-mirrors .mirrors-check { font-weight: 600; color: #fde68a; border-color: rgba(253, 230, 138, 0.55); }
+    #modal-hall-of-mirrors .mirrors-nohurry[aria-pressed="true"] { color: #bbf7d0; border-color: rgba(187, 247, 208, 0.55); }
+    #modal-hall-of-mirrors .mirrors-lift { font-weight: 600; color: #fde68a; border-color: rgba(253, 230, 138, 0.55); }
