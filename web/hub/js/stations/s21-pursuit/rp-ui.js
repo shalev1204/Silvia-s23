@@ -8,7 +8,9 @@
    Screens (modal unless said): 'title', 'howto', 'countdown' (centre numbers, not modal), 'legIntro' (top banner, not modal),
    'pause', 'fail', 'win', 'none'. The layer lets swipes through to the canvas except where a button or a modal screen is.
    Handlers (all optional): onStart, onHowto, onHowtoDone, onGo, onPause, onResume, onRetry, onQuit, onFinish, onReplay,
-   onMute(muted), onInput(dir: 'left'|'right'|'up'|'down'), sound(name, opts). Plain ES5, no dependencies. */
+   onMute(muted), onInput(dir: 'left'|'right'|'up'|'down'), sound(name, opts). Plain ES5, no dependencies.
+   Painted art (RPUI.ART): feat medals web/assets/items/pursuit/feat_<id>[_locked].png on the toast and the end card, and the
+   epilogue plate pursuit_epilogue.jpg on the win card; loaded only when shown, the drawn icons stay as the fallback. */
 (function () {
   'use strict';
 
@@ -74,6 +76,51 @@
     var f = FEATS[id];
     return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'
       + (f ? f.svg : '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>') + '</svg>';
+  }
+  // ---- painted art (feat medals, the epilogue plate): an enhancement over the drawn icons. Loaded only when a toast or the
+  // end card needs it; on any load error the drawn icon simply stays. RPUI.ART.base can be changed before create().
+  var ART = { base: './assets/items/pursuit/', medals: true, epilogue: 'pursuit_epilogue.jpg' };
+  var IMGS = {};   // url -> { s: 0 loading | 1 ok | -1 failed, cb: [] }
+  function preload(url, cb) {
+    if (!url) { if (cb) cb(false); return; }
+    var c = IMGS[url];
+    if (c) { if (c.s === 0) { if (cb) c.cb.push(cb); } else if (cb) cb(c.s === 1); return; }
+    c = IMGS[url] = { s: 0, cb: cb ? [cb] : [] };
+    function done(ok) {
+      c.s = ok ? 1 : -1;
+      if (!ok && IMGS[url] === c) delete IMGS[url];   // a failed load (a flaky connection) is tried again the next time it is needed
+      var l = c.cb; c.cb = [];
+      for (var i = 0; i < l.length; i++) { try { l[i](ok); } catch (e) {} }
+    }
+    try {
+      var im = new Image();
+      im.decoding = 'async';
+      im.onload = function () { done(true); };
+      im.onerror = function () { done(false); };
+      im.src = url;
+    } catch (e) { done(false); }
+  }
+  function medalUrl(id, locked) {
+    return ART.medals && id && FEATS[id] ? ART.base + 'feat_' + id + (locked ? '_locked' : '') + '.png' : null;
+  }
+  // put the medal over the drawn icon inside `box` (a .rp-wfeat or .rp-feat-ic) once it has loaded
+  function dressMedal(box, id, locked, again) {
+    var url = medalUrl(id, locked);
+    if (!box || !url) return;
+    preload(url, function (ok) {
+      // one more try a moment later (a dropped request on a weak connection); after that the drawn icon stays
+      if (!ok) { if (!again) setTimeout(function () { if (document.documentElement.contains(box)) dressMedal(box, id, locked, true); }, 1200); return; }
+      if (box.querySelector('img.rp-medal')) return;
+      var img = document.createElement('img');
+      img.className = 'rp-medal';
+      img.alt = '';
+      img.setAttribute('aria-hidden', 'true');
+      img.setAttribute('draggable', 'false');
+      img.onerror = function () { box.classList.remove('has-medal'); if (img.parentNode) img.parentNode.removeChild(img); };
+      img.src = url;
+      box.appendChild(img);
+      box.classList.add('has-medal');
+    });
   }
   function fmtNum(n) {
     n = Math.round(+n || 0);
@@ -395,13 +442,17 @@
           d.feats.forEach(function (f) {
             if (f.got) got++;
             if (f.new) news.push(f.title || (FEATS[f.id] || {}).title || f.id);
-            fic += '<i class="rp-wfeat' + (f.got ? ' is-got' : '') + (f.new ? ' is-new' : '') + '" title="' + esc(f.title || (FEATS[f.id] || {}).title || '') + '">' + featIcon(f.id) + '</i>';
+            fic += '<i class="rp-wfeat' + (f.got ? ' is-got' : '') + (f.new ? ' is-new' : '') + '" data-feat="' + esc(f.id || '') + '" title="' + esc(f.title || (FEATS[f.id] || {}).title || '') + '">' + featIcon(f.id) + '</i>';
           });
           hon += '<div class="rp-wfeats"><span class="rp-wfeats-k">Feats <b>' + got + ' of ' + (d.featsTotal || d.feats.length) + '</b></span><span class="rp-wfeats-row">' + fic + '</span>'
             + (news.length ? '<span class="rp-wfeats-new">New: ' + esc(news.join(', ')) + '</span>' : '') + '</div>';
         }
+        // the epilogue engraving: the src is set after the card is in, only if the plate is shown at this size
+        var plate = d.epilogueArt === false || !ART.epilogue ? ''
+          : '<figure class="rp-plate" aria-hidden="true"><img class="rp-plate-img" alt="" decoding="async" loading="lazy" draggable="false"></figure>';
         return frame('is-win' + (hasScore ? ' has-score' : '') + (d.newBest ? ' is-best' : ''),
-          '<div class="rp-kicker">' + esc(d.kicker || 'The clock tower') + '</div>'
+          plate
+          + '<div class="rp-kicker">' + esc(d.kicker || 'The clock tower') + '</div>'
           + '<h2 class="rp-title">' + esc(d.title || 'Caught at the ledge') + '</h2>'
           + '<div class="rp-win-body">'
           +   '<div class="rp-lines">' + p + '</div>'
@@ -492,7 +543,27 @@
       setTimeout(markOverflow, 450);
       var main = ui.screen.querySelector('.rp-main');
       if (main && !isTouch()) setTimeout(function () { try { main.focus({ preventScroll: true }); } catch (e) {} }, 60);
-      if (screen === 'win') winSequence(data);
+      if (screen === 'win') { dressWin(); winSequence(data); }
+    }
+
+    // painted medals for the feats row (won → medal, missing → its locked medal) and the epilogue plate, if this size shows it
+    function dressWin() {
+      var card = ui.screen.querySelector('.rp-card.is-win');
+      if (!card) return;
+      var fs = card.querySelectorAll('.rp-wfeat[data-feat]');
+      for (var i = 0; i < fs.length; i++) dressMedal(fs[i], fs[i].getAttribute('data-feat'), !fs[i].classList.contains('is-got'));
+      var fig = card.querySelector('.rp-plate'), img = fig && fig.querySelector('img');
+      if (!img) return;
+      var shown = false;
+      try { shown = window.getComputedStyle(fig).display !== 'none'; } catch (e) {}
+      if (!shown) return;   // skipped at this size: nothing is downloaded
+      var url = ART.base + ART.epilogue, tried = 0;
+      function drop() { if (fig.parentNode) fig.parentNode.removeChild(fig); markOverflow(); }
+      img.onload = function () { fig.classList.add('is-loaded'); };
+      // one more try a moment later (a dropped request); then the plate goes and the card closes up
+      img.onerror = function () { if (tried++) drop(); else setTimeout(function () { if (fig.parentNode) { img.removeAttribute('src'); img.src = url; } }, 1200); };
+      img.src = url;
+      if (img.complete && img.naturalWidth) fig.classList.add('is-loaded');
     }
 
     // ---- the end card, revealed in steps: score counts up → stars → feats → "New best!" (a tap skips to the end)
@@ -727,6 +798,7 @@
     // ---- feats: one small toast at a time, queued; waits while a leg banner is up
     function feat(f) {
       if (!f) return;
+      preload(medalUrl(f.id));   // warm the medal while the toast waits its turn
       st.featQ.push(f);
       // start on the next tick, so a leg banner fired in the same moment takes the screen first and the toast (and its sound) follow it
       if (!st.featOn) { st.featOn = true; clearTimeout(timers.feat); timers.feat = setTimeout(nextFeat, 0); }
@@ -741,6 +813,7 @@
       var title = f.title || (FEATS[f.id] || {}).title || 'A feat';
       ui.feat.innerHTML = '<span class="rp-feat-ic">' + featIcon(f.id) + '</span><span class="rp-feat-t"><em>Feat</em><b>' + esc(title) + '</b>'
         + (f.desc ? '<span>' + esc(f.desc) + '</span>' : '') + '</span>';
+      dressMedal(ui.feat.querySelector('.rp-feat-ic'), f.id, false);
       ui.feat.classList.remove('is-on'); void ui.feat.offsetWidth; ui.feat.classList.add('is-on');
       if (!f._played) { f._played = true; sound('feat'); }
       timers.feat = setTimeout(function () {
@@ -832,5 +905,5 @@
     };
   }
 
-  window.RPUI = { loadMuted: loadMuted, MUTE_KEY: MUTE_KEY, create: create, LEG_NAMES: LEG_NAMES, RELIC: RELIC, fmtTime: fmtTime, FEATS: FEATS, STRIDE_AT: STRIDE_AT };
+  window.RPUI = { ART: ART, loadMuted: loadMuted, MUTE_KEY: MUTE_KEY, create: create, LEG_NAMES: LEG_NAMES, RELIC: RELIC, fmtTime: fmtTime, FEATS: FEATS, STRIDE_AT: STRIDE_AT };
 })();

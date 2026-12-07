@@ -1021,6 +1021,39 @@
 .rp-wfeat.is-got { color: #ffe9b0; border: 1.5px solid #f5d27b; background: radial-gradient(circle at 40% 35%, #7a2030, #2a0810); box-shadow: 0 0 6px rgba(255, 205, 100, 0.45); }
 .rp-card.is-feated .rp-wfeat.is-new { box-shadow: 0 0 0 2px rgba(255, 226, 158, 0.45), 0 0 12px rgba(255, 210, 120, 0.85); animation: rp-featnew 0.6s ease-out both; }
 .rp-wfeats-new { font-size: 14px; line-height: 1.3; font-style: italic; color: #f1e2c0; text-align: center; }
+/* painted feat medals: laid over the drawn icon once loaded (the icon stays as the fallback) */
+.rp-feat-ic, .rp-wfeat { position: relative; }
+.rp-medal { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; animation: rp-medalin 0.3s ease-out both; }
+.has-medal > svg { visibility: hidden; }
+.rp-feat-ic.has-medal { width: 42px; height: 42px; padding: 0; border: 0; background: none; box-shadow: none; filter: drop-shadow(0 0 7px rgba(245, 190, 90, 0.55)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); }
+.rp-wfeat.has-medal { padding: 0; border: 0; background: none; box-shadow: none; }
+.rp-wfeat.is-got.has-medal { filter: drop-shadow(0 0 4px rgba(255, 205, 100, 0.6)); }
+.rp-wfeat.has-medal:not(.is-got) { opacity: 0.82; }
+/* the epilogue engraving: a brass-framed plate at the top of the win card, faded in once loaded */
+.rp-plate {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  height: 104px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid rgba(216, 180, 106, 0.7);
+  background: radial-gradient(ellipse at 62% 28%, rgba(122, 42, 52, 0.55), rgba(18, 4, 10, 0.92) 70%);
+  box-shadow: 0 0 0 3px rgba(18, 4, 10, 0.7), 0 0 0 4px rgba(216, 180, 106, 0.28), 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+.rp-plate-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; opacity: 0; transition: opacity 0.8s ease; }
+.rp-plate.is-loaded .rp-plate-img { opacity: 1; }
+.rp-plate::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 18px 4px rgba(12, 3, 6, 0.7); background: radial-gradient(ellipse at 50% 42%, transparent 58%, rgba(12, 3, 6, 0.42)); }
+.rp-plate + .rp-kicker { display: none; }   /* the plate already says where we are */
+/* portrait: the title shrinks to one line under the plate, so the score and honours stay where they were */
+@media (orientation: portrait) { .rp-plate + .rp-kicker + .rp-title { font-size: 22px; } .rp-plate { height: 96px; } }
+@media (orientation: portrait) and (max-height: 700px) { .rp-plate { height: 58px; } .rp-plate-img { object-position: 50% 17%; } }
+@media (orientation: portrait) and (max-height: 600px) { .rp-plate { display: none; } .rp-plate + .rp-kicker { display: block; } }
+@media (orientation: landscape) and (max-height: 520px) { .rp-plate { height: 52px; } .rp-plate-img { object-position: 50% 18%; } }
+@media (orientation: landscape) and (max-height: 380px) { .rp-plate { display: none; } .rp-plate + .rp-kicker { display: block; } }
+@media (min-width: 900px) and (min-height: 600px) { .rp-plate { height: clamp(80px, calc(100vh - 780px), 150px); } .rp-plate-img { object-position: 50% 12%; } }
+@keyframes rp-medalin { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: none; } }
 /* fail card: what is kept */
 .rp-kept {
   margin: 0;
@@ -1048,6 +1081,7 @@
   border: 1px solid rgba(216, 180, 106, 0.45);
   background: rgba(18, 4, 10, 0.5);
   text-align: left;
+  overflow: hidden;   /* the spinning rays' corners must not make the card scroll for nothing */
 }
 .rp-relic-glow {
   position: relative;
@@ -1151,13 +1185,14 @@
   .rp-wfeats-row { gap: 3px; }
   .rp-wfeats-new { display: none; }
   .rp-wstar { width: 18px; height: 18px; }
-  .rp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-  .rp-relic-glow, .rp-relic-glow img { width: 64px; height: 64px; }
-  .rp-relic { padding: 6px 10px; }
+  .rp-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }   /* one row: room for the epilogue plate */
+  .rp-relic-glow, .rp-relic-glow img { width: 52px; height: 52px; }
+  .rp-relic { padding: 4px 10px; }
   .rp-relic-txt b { font-size: 16px; }
   .rp-card.is-win { gap: 6px; padding-top: 12px; }
   .rp-card.is-win .rp-line { font-size: 16px; line-height: 1.3; }
-  .rp-stat { padding: 4px 4px 3px; flex-direction: row; justify-content: center; align-items: baseline; gap: 6px; }
+  .rp-stat { padding: 3px 2px; align-items: center; gap: 0; }
+  .rp-stat span { font-size: 9.5px; letter-spacing: 0.06em; }
   .rp-stat b { font-size: 16px; }
   .rp-sync { padding: 4px 12px; }
   .rp-acts { flex-direction: row; justify-content: center; gap: 12px; }
@@ -1254,8 +1289,8 @@
   .rp-card.is-win.has-score .rp-relic-txt b { font-size: 16px; }
   .rp-win-score-n { font-size: 38px; }
   .rp-wstar { width: 22px; height: 22px; }
-  .rp-wfeat { width: 30px; height: 30px; }
-  .rp-wfeats-row { gap: 3px; }
+  .rp-wfeat { width: 34px; height: 34px; }
+  .rp-wfeats-row { display: grid; grid-template-columns: repeat(5, 34px); justify-content: center; gap: 4px; }
   .rp-score-n { font-size: 18px; }
   .rp-stride-x { font-size: 19px; }
   .rp-chain { width: 46px; }

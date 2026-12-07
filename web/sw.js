@@ -7,7 +7,7 @@
 // - The cloud save (Supabase) and anything else outside the site are never touched.
 'use strict';
 // <offline-list> written by scripts/web/offline_list.py; do not edit by hand
-var VERSION = '209e9709bda1';  // 469 files, 90.8 MB
+var VERSION = '616fdc274f39';  // 488 files, 91.1 MB
 var PRECACHE = [
   "./",
   "./assets/audio/ambience/amb_alpine_wind.mp3",
@@ -197,6 +197,25 @@ var PRECACHE = [
   "./assets/items/item_vow_chart.png",
   "./assets/items/item_watch_page.jpg",
   "./assets/items/item_water_skins.png",
+  "./assets/items/pursuit/feat_all_sparks.png",
+  "./assets/items/pursuit/feat_all_sparks_locked.png",
+  "./assets/items/pursuit/feat_clean_leg.png",
+  "./assets/items/pursuit/feat_clean_leg_locked.png",
+  "./assets/items/pursuit/feat_first_spark.png",
+  "./assets/items/pursuit/feat_first_spark_locked.png",
+  "./assets/items/pursuit/feat_flawless.png",
+  "./assets/items/pursuit/feat_flawless_locked.png",
+  "./assets/items/pursuit/feat_full_line.png",
+  "./assets/items/pursuit/feat_full_line_locked.png",
+  "./assets/items/pursuit/feat_near_10.png",
+  "./assets/items/pursuit/feat_near_10_locked.png",
+  "./assets/items/pursuit/feat_perfect_5.png",
+  "./assets/items/pursuit/feat_perfect_5_locked.png",
+  "./assets/items/pursuit/feat_swift.png",
+  "./assets/items/pursuit/feat_swift_locked.png",
+  "./assets/items/pursuit/feat_x5.png",
+  "./assets/items/pursuit/feat_x5_locked.png",
+  "./assets/items/pursuit/pursuit_epilogue.jpg",
   "./assets/journal_pages/page_08a_the_desert.webp",
   "./assets/journal_pages/page_09b_whispering_chasm.webp",
   "./assets/journal_pages/page_10a_salt_playa.webp",
