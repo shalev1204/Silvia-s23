@@ -2695,17 +2695,18 @@
         var veil = new T.Mesh(veilGeo, veilMat); veil.position.set(0, -0.22, -0.045); veil.castShadow = true; veil.userData.live = true; veilPivot.add(veil);
         var veilCloth = clothSim(veil, { ws: 4, hs: 8, maxZ: 0.012, wind: [0.1, 0, -0.2], gust: 0.3, damp: 0.98 });
 
-        // arms in wide sleeves, both hands held out at the chest
+        // arms in wide sleeves, both hands held out at the chest; each sleeve ends in a band of matte embroidered braid that
+        // lies on the cloth (a loose ring of shiny brass at each wrist read as handcuffs)
         var shR = [0.22, 1.4, 0.0], wrR = [0.2, 1.17, -0.36], shL = [-0.22, 1.4, 0.0], wrL = [-0.2, 1.17, -0.36];
-        [shR, shL].forEach(function (s, idx) {
-          put(new T.Mesh(new T.SphereGeometry(0.075, 14, 10), robeMat), s[0], s[1], s[2]);
-          var wr = idx ? wrL : wrR;
-          var cuff = new T.Mesh(new T.TorusGeometry(0.118, 0.008, 6, 22), brass);
-          cuff.position.set(wr[0], wr[1], wr[2]);
-          cuff.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(wr[0] - s[0], wr[1] - s[1], wr[2] - s[2]).normalize());
-          cuff.castShadow = true; g.add(cuff);
+        [shR, shL].forEach(function (s) { put(new T.Mesh(new T.SphereGeometry(0.075, 14, 10), robeMat), s[0], s[1], s[2]); });
+        var hemRgb = mix(hex(o.trim == null ? 0xb08a4a : o.trim), hex(o.robe == null ? 0x2e3552 : o.robe), 0.45);
+        var hemMat = paint({ map: tex.velvet((Math.round(hemRgb[0]) << 16) | (Math.round(hemRgb[1]) << 8) | Math.round(hemRgb[2]), 41), roughness: 0.8, metalness: 0.06, side: T.DoubleSide }, 0xfff0b0, 0.1);
+        [[shR, wrR], [shL, wrL]].forEach(function (p) {
+          var sl = sleeve(p[0], p[1], 0.075, 0.12), len = new T.Vector3(p[0][0], p[0][1], p[0][2]).distanceTo(new T.Vector3(p[1][0], p[1][1], p[1][2]));
+          var band = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 22, 1, true), hemMat);
+          band.scale.set(0.12 * 1.025, 0.032, 0.12 * 1.04 * 1.025); band.position.set(0, -len + 0.014, 0);
+          band.castShadow = true; sl.add(band);
         });
-        sleeve(shR, wrR, 0.075, 0.12); sleeve(shL, wrL, 0.075, 0.12);
         [wrR, wrL].forEach(function (w) {
           var h = F.hand({ mat: skin, size: 0.95, curl: 0.55, side: w[0] < 0 ? -1 : 1 });
           h.position.set(w[0], w[1] - 0.02, w[2] - 0.02); h.rotation.set(-0.9, 0, w[0] < 0 ? 0.5 : -0.5); g.add(h);
