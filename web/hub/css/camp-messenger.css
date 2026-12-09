@@ -710,6 +710,7 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      min-height: 44px;
       padding: 10px 24px;
       background: linear-gradient(135deg, #443228 0%, #2a1e17 100%);
       border: 1.5px solid #a67c52;

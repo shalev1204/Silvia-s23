@@ -7985,10 +7985,13 @@ def test_cold_dome(browser):
     # the gust: the first light on Mirror VII bangs the west door, and the observing ladder rolls between IV and VII
     for _ in range(30):
         if S()["gust"]: break
-        if S()["end"]["type"] == "frost" and S()["frost"].get("VII", 0) > 0:   # rime still on Mirror VII: her touch wipes it
-            c = js(D + ".mirrorAt('VII')"); page.mouse.click(c[0], c[1]); page.wait_for_timeout(600)
+        e = S()["end"]
+        if e["type"] == "frost" and e.get("name"):   # rime has come back on a mirror of the thread: her touch wipes it
+            c = js(D + ".mirrorAt('%s')" % e["name"]); page.mouse.click(c[0], c[1]); page.wait_for_timeout(600)
         page.wait_for_timeout(150)
-    check(S()["gust"] and get("order_cold_dome_gust") == "true" and "west door" in text("colddome-light-feedback"), "the light reaches Mirror VII: the west door bangs, and the ladder is rolling", text("colddome-light-feedback"))
+    # (the line under the mirrors moves on at once to the new rime the gust lays on Mirror IV, so the ladder itself is checked)
+    check(S()["gust"] and get("order_cold_dome_gust") == "true" and S()["gustT"] >= 0,
+          "the light reaches Mirror VII: the west door bangs, and the ladder is rolling", text("colddome-light-feedback"))
     for _ in range(40):
         if S()["gustT"] == -1: break
         page.wait_for_timeout(150)

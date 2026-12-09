@@ -2659,7 +2659,7 @@
               lore: 'Silvia sealed the horizon and weighed three words on the Oracle’s balance, uncovering the first truth—the WHEN—as Aurelia lifted her veil.',
               rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '📅', label: 'The WHEN', desc: '18 – 20 December, at sunset' },
+                { icon: '📅', label: 'The WHEN', desc: '18 – 20 December' },
                 { icon: '🧮', label: 'Ledger: I, J · [I]+[E]=12', desc: 'Two glyphs & gilded star earned' }
               ],
               btnText: 'Revisit the Inner Chamber ➔',

@@ -93,7 +93,10 @@
       function recap() {
         var id = lastSolved();
         var w = wireNow();
-        return { id: id || 'start', last: LAST[id] || LAST.start, place: w.place, now: w.now.join(' '), next: w.next.join(' ') };
+        var last = LAST[id] || LAST.start;
+        // the door can be open before the Book of Seekers is signed: then the recap does not say she signed it
+        if (id === 's32' && !get('order_vault_signature')) last = 'Under the broken arch of the Southern Bridge, Silvia knocked Aurelia’s call on a bronze door and turned its six rings to her own name. Inside, in the Vault of the Grand Eclipse, the last line of the Book of Seekers waits for her.';
+        return { id: id || 'start', last: last, place: w.place, now: w.now.join(' '), next: w.next.join(' ') };
       }
 
       // ---- The card
