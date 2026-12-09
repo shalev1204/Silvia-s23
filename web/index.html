@@ -6676,6 +6676,13 @@
               <span class="fourthdoor-call-marks" id="fourthdoor-call-marks"></span>
             </div>
             <div class="fourthdoor-plates" id="fourthdoor-plates" aria-hidden="true"></div>
+            <button type="button" class="fourthdoor-ledger-btn" id="btn-fourthdoor-ledger" aria-expanded="false" aria-controls="fourthdoor-ledger" hidden>🔑 Your Ledger</button>
+          </div>
+          <!-- her own Cipher Ledger, read only (s32-fourth-door.js: never a value she has not worked out) -->
+          <div class="fourthdoor-ledger" id="fourthdoor-ledger" role="dialog" aria-modal="false" aria-labelledby="fourthdoor-ledger-title" hidden>
+            <div class="fdl-head"><span class="fdl-title" id="fourthdoor-ledger-title">🔑 Your Cipher Ledger</span><button type="button" class="fdl-x" aria-label="Close your Cipher Ledger">✕</button></div>
+            <p class="fdl-note" id="fourthdoor-ledger-note"></p>
+            <ol class="fdl-grid" id="fourthdoor-ledger-grid" aria-label="The letters, and the numbers you gave them"></ol>
           </div>
           <div class="chasm3d-subtitle" id="fourthdoor3d-subtitle" role="status" aria-live="polite"></div>
           <div class="chasm3d-fade" id="fourthdoor3d-fade"></div>
@@ -6709,6 +6716,7 @@
               <button type="button" class="chasm3d-btn fourthdoor-key" id="btn-fourthdoor-down" aria-label="Turn the chosen ring back one number">‹ one back</button>
               <button type="button" class="chasm3d-btn fourthdoor-key" id="btn-fourthdoor-up" aria-label="Turn the chosen ring on one number">one on ›</button>
             </div>
+            <button type="button" class="chasm3d-btn fourthdoor-wide" id="btn-fourthdoor-ledger-panel" aria-expanded="false" aria-controls="fourthdoor-ledger" hidden>🔑 Look at your Cipher Ledger</button>
             <button type="button" class="chasm3d-btn is-way fourthdoor-wide" id="btn-fourthdoor-try">◐ Try the door</button>
             <div class="monolith-feedback" id="fourthdoor-rings-feedback" role="status" aria-live="polite"></div>
           </div>

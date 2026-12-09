@@ -69,7 +69,8 @@
         transmission: $('btn-fourthdoor-transmission'), thanks: $('btn-fourthdoor-thanks'), keepFeedback: $('fourthdoor-keep-feedback'),
         victory: $('fourthdoor-victory'), victoryText: $('fourthdoor-victory-text'), mLetter: $('btn-fourthdoor-m-letter'), mEnvelope: $('btn-fourthdoor-m-envelope'), mSky: $('btn-fourthdoor-m-sky'), mGlass: $('btn-fourthdoor-m-glass'),
         mTransmission: $('btn-fourthdoor-m-transmission'), end: $('btn-fourthdoor-end'),
-        howto: $('fourthdoor3d-howto'), help: $('btn-fourthdoor-howto')
+        howto: $('fourthdoor3d-howto'), help: $('btn-fourthdoor-howto'),
+        ledgerBtn: $('btn-fourthdoor-ledger'), ledgerBtn2: $('btn-fourthdoor-ledger-panel'), ledger: $('fourthdoor-ledger'), ledgerGrid: $('fourthdoor-ledger-grid'), ledgerNote: $('fourthdoor-ledger-note')
       };
       const win = modal.querySelector('.chasm3d-window');
       const isDone = () => get(KEYS.done) === 'true';
@@ -374,6 +375,7 @@
         if (view.phase !== 'rings') return;
         clearTimeout(openTimer);
         view.phase = 'opening';
+        closeLedger(false);
         set(KEYS.done, 'true'); set(KEYS.opened, 'true');
         rings.forEach((r) => { r.held = false; r.vel = 0; r.vis = r.target; });
         view.grab = null;
@@ -695,6 +697,9 @@
         if (el.picker) el.picker.querySelectorAll('.fourthdoor-pick').forEach((b, k) => { const v = b.querySelector('b'); if (v && rings[k]) v.textContent = isDone() ? '·' : String(ringValue(rings[k])); b.disabled = p !== 'rings'; });
         [[el.letter, KEYS.letter], [el.envelope, KEYS.envelope], [el.sky, KEYS.sky], [el.glass, KEYS.glass]].forEach(([b, k]) => { if (b) b.classList.toggle('is-seen', flag(k)); });
         if (el.call && p !== 'call') el.call.hidden = true;
+        const outside = p === 'call' || p === 'rings';
+        [el.ledgerBtn, el.ledgerBtn2].forEach((b) => { if (b) b.hidden = !outside; });
+        if (!outside) closeLedger(false);
         if (fin) applyVictory();
         statusLine();
       }
@@ -709,6 +714,18 @@
       let W = null, raf = 0, lastT = 0, cine = null, howtoPage = 0;
       const RING_R = 0.14, RING_DX = 0.31, RING_Y = 1.22, DOOR_W = 1.96, DOOR_H = 2.66, DOOR_Z = 0.16, BOSS_Y = 1.74;
       const ringX = (i) => (i - 2.5) * RING_DX;
+      // The stair cut in the north face, down to the riverbed (Wire 83: "At every turn, the lamp waited on an iron hook"):
+      // three flights along the face, each a step further out from the rock; x along the face, the treads drop 0.2 m a step.
+      // The first time she opens the room, the film walks it down behind the masked man's lamp (the descent, ~20 s).
+      const STAIR = {
+        f1: { xa: -25.6, xb: -12, ya: 12.6, yb: 8.4, za: -7, zb: 1.0, top: -28.6 },   // from the head of the stair to the first turn
+        f2: { xa: -12, xb: -24, ya: 8.4, yb: 4.2, za: -7, zb: 2.6, land: -10.4 },      // back along the face, to the second turn
+        f3: { xa: -24, xb: -12, ya: 4.2, yb: 0, za: 2.6, zb: 4.2, land: -25.6 },       // the last flight, to the dry riverbed
+        hooks: [[-10.9, 10.45, 0.3, 8.4], [-25.0, 6.25, 1.9, 4.2]]                       // where the lamp waits: [x, y, z, foot of the post]
+      };
+      const treadY = (f, x) => f.ya + (f.yb - f.ya) * clamp((x - f.xa) / (f.xb - f.xa), 0, 1);
+      const HOOK_DOOR = [1.62, 2.26, 0.84];   // the lamp's last hook, beside the door
+      const DESCENT_N = 4;                    // the shots of the descent, at the head of the opening film
       const hashN = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
       const rngOf = (seed) => { let s = seed >>> 0 || 1; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
       function vnoise(x, y) {
@@ -807,6 +824,7 @@
         for (let i = 0; i < NB; i++) {
           let x = (rb() - 0.5) * 120, z = 1.5 + rb() * 41;
           if (Math.abs(x) < 3.2 && z < 6) x += x < 0 ? -4 : 4;   // the way to the door stays clear
+          if (x > -30 && x < -1 && z < 6.5) z += 7;              // and so do the foot of the stair and the riverbed walk to it
           const s = 0.25 + Math.pow(rb(), 2.4) * 2.2; o3.position.set(x, s * 0.12, z); o3.rotation.set(rb(), rb() * 6, rb()); o3.scale.set(s * (0.8 + rb() * 0.5), s, s * (0.8 + rb() * 0.5)); o3.updateMatrix(); boulders.setMatrixAt(i, o3.matrix);
         }
         out.add(boulders);
@@ -982,6 +1000,49 @@
         const lampHalo = glow(0xff9a40, 0.5, null); lampHalo.scale.setScalar(1.1); lampHalo.position.set(0, -0.26, 0); lamp.add(lampHalo);
         const lampLight = new T.PointLight(0xffaa5a, 1.5, 7, 1.7); lampLight.position.set(1.5, 2.0, 1.2); out.add(lampLight);
 
+        // ---- The stair cut in the rock (STAIR): three flights of cut stone, snow on every tread, an iron hook at each turn ----
+        const stairMat = paint({ map: bridgeStone.map, bumpMap: bridgeStone.bump, bumpScale: 1.1, color: 0x868ca2 }, 0x9fb4ff, 0.12);
+        // the faces of the cut (the ends of the extrusion): the grey rock of the gorge, banded, the stone of the treads at their edges
+        const cutTex = rockTex.clone(); cutTex.needsUpdate = true; cutTex.wrapS = cutTex.wrapT = T.RepeatWrapping; cutTex.repeat.set(0.09, 0.09); own.push(cutTex);
+        const cutRock = paint({ map: cutTex, bumpMap: rep(alpinePbr.clone(), 0.25, 0.25), bumpScale: 0.9, roughness: 0.9, color: 0xa4aabd }, 0x9fb4ff, 0.12);
+        const treads = [];
+        const flight = (f, from, to) => {   // the profile of a flight in (x, y), cut into the face and extruded out of it along z
+          const n = Math.round((f.ya - f.yb) / 0.2), pts = [[from, 0], [from, f.ya]];
+          for (let k = 0; k < n; k++) {
+            const x0 = f.xa + (f.xb - f.xa) * k / n, x1 = f.xa + (f.xb - f.xa) * (k + 1) / n, y = f.ya - (f.ya - f.yb) * k / n;
+            pts.push([x0, y], [x1, y]); treads.push([x0, x1, y, f.zb, f.za]);
+          }
+          if (to !== f.xb) pts.push([f.xb, f.yb], [to, f.yb]);
+          pts.push([to, 0]);
+          const ok = pts.filter((q, i) => !i || Math.abs(q[0] - pts[i - 1][0]) + Math.abs(q[1] - pts[i - 1][1]) > 1e-6);
+          const sh = new T.Shape(); sh.moveTo(ok[0][0], ok[0][1]); ok.slice(1).forEach((q) => sh.lineTo(q[0], q[1]));
+          const g = new T.ExtrudeGeometry(sh, { depth: f.zb - f.za, bevelEnabled: false }); g.translate(0, 0, f.za);
+          solid(g, [cutRock, stairMat], 0, 0, 0, out);
+        };
+        flight(STAIR.f1, STAIR.f1.top, STAIR.f1.xb);
+        treads.push([STAIR.f1.top, STAIR.f1.xa, STAIR.f1.ya, STAIR.f1.zb, STAIR.f1.za]);
+        flight(STAIR.f2, STAIR.f2.land, STAIR.f3.land);
+        treads.push([STAIR.f2.land, STAIR.f2.xa, STAIR.f2.ya, STAIR.f2.zb, STAIR.f2.za], [STAIR.f3.land, STAIR.f2.xb, STAIR.f2.yb, STAIR.f3.zb, STAIR.f3.za]);
+        flight(STAIR.f3, STAIR.f3.land, STAIR.f3.xb);
+        const stepGeo = new T.BoxGeometry(1, 1, 1), stairSnow = new T.InstancedMesh(stepGeo, snowMat, treads.length), s3 = new T.Object3D();
+        treads.forEach(([x0, x1, y, zf, za], i) => { const dz = Math.min(5.4, zf - za) - 0.08; s3.position.set((x0 + x1) / 2, y + 0.022, zf - 0.04 - dz / 2); s3.scale.set(Math.abs(x1 - x0) - 0.05, 0.045, dz); s3.updateMatrix(); stairSnow.setMatrixAt(i, s3.matrix); });
+        out.add(stairSnow);
+        STAIR.hooks.forEach(([hx, hy, hz, foot]) => {
+          solid(new T.BoxGeometry(0.07, hy + 0.2 - foot, 0.07), iron, hx, (foot + hy + 0.2) / 2, hz - 0.55, out);
+          solid(new T.BoxGeometry(0.035, 0.035, 0.6), iron, hx, hy + 0.15, hz - 0.27, out);
+          solid(new T.TorusGeometry(0.06, 0.012, 8, 16, Math.PI * 1.4), iron, hx, hy + 0.08, hz, out).rotation.set(0, Math.PI / 2, Math.PI * 0.8);
+        });
+        // the man in the mask, seen only from behind, going down ahead of them: the same woven cloak and hood as on the terrace of
+        // Station 31 (the mask stayed on the pedestal there), dark against his own lamp
+        const cloakTex = SC.tex.cloth(0x0b0d15, 0x06080e, 4, 31); own.push(cloakTex);
+        const cloakMat = paint({ map: rep(cloakTex, 3, 3), color: 0x6a7288, roughness: 0.9, side: T.DoubleSide, transparent: true, opacity: 0 }, 0x7c98e8, 0.12);
+        const walker = new T.Group(); walker.visible = false; walker.scale.setScalar(0.9); out.add(walker);
+        const fold = (th, u) => ({ r: 1 + 0.055 * Math.sin(th * 9 + u * 2) * (1 - u * 0.7) + 0.025 * Math.sin(th * 4 + 1), y: u < 0.05 ? 0.012 * Math.sin(th * 9) : 0 });
+        walker.add(new T.Mesh(SC.foldedLathe([[0.48, 0], [0.46, 0.05], [0.39, 0.45], [0.32, 0.95], [0.28, 1.3], [0.3, 1.5], [0.25, 1.62], [0.12, 1.7]], 40, fold), cloakMat));
+        walker.add(new T.Mesh(SC.foldedLathe([[0.11, 1.73], [0.21, 1.71], [0.31, 1.63], [0.36, 1.5], [0.375, 1.34], [0.37, 1.24]], 40, (th, u) => ({ r: 1 + 0.035 * Math.sin(th * 8), y: u > 0.8 ? -0.03 * (0.5 + 0.5 * Math.cos(th * 12)) : 0 })), cloakMat));
+        const hoodM = solid(new T.SphereGeometry(0.2, 24, 16, Math.PI / 2 + 0.78, TAU - 1.56, 0, Math.PI * 0.86), cloakMat, 0, 1.88, -0.03, walker); hoodM.scale.set(1, 1.14, 1.12);
+        solid(new T.CylinderGeometry(0.09, 0.13, 0.16, 12), cloakMat, 0, 1.68, 0, walker);
+
         // snow, falling slowly, in a box that travels with the camera
         const NSN = low ? 380 : 800, snowPos = new Float32Array(NSN * 3), snowSeed = [];
         for (let i = 0; i < NSN; i++) snowSeed.push([Math.random() * 16 - 8, Math.random() * 10, Math.random() * 16 - 8, 0.5 + Math.random()]);
@@ -1105,7 +1166,7 @@
         } catch (e) { fx = null; }
         const w = {
           T, renderer, camera, out, vin, low, own, fx, doorPivot, doorG, leaf, ringObjs, boss, bossHalo, ripple, warm, warmGlow, warmLight, darkIn,
-          lamp, flame, lampHalo, lampLight, lampGlass, snow, snowPos, snowSeed, breath, slit,
+          lamp, flame, lampHalo, lampLight, lampGlass, snow, snowPos, snowSeed, breath, slit, walker, cloakMat,
           tondo, tondoCv, tondoTex, tondoRim, TONDO, TONDO_R, top, spread, coverPivot, claspM, bookCv, bookTex, bookLight, niches, hLamp, hHalo, hLight, dial, dialGlint, dust, dustPos, dustSeed, letterM, envM,
           ray: new T.Raycaster(), v2: new T.Vector2(), v3: new T.Vector3(), cam: { p: null, l: null }, skyDrawn: -1
         };
@@ -1178,6 +1239,7 @@
         // a phone held sideways leaves a short, very wide stage: frame lower and taller, or the number plates under the rings
         // fall behind the subtitle and the place label at the bottom
         if (key === 'rings') return W.camera.aspect > 2.2 ? fitBox(0, 1.36, 0.24, 2.12, 1.3, 0.06) : fitBox(0, 1.44, 0.24, 2.12, 1.05, 0.06);
+        if (key === 'stair') return { p: [-15.5, treadY(STAIR.f3, -15.5) + 1.62, 3.4], l: [0, 4.6, 7] };
         if (key === 'room') return { p: [0, 1.62, pt ? 0.25 : 0.2], l: [0, 1.6, -3.6] };
         if (key === 'book') return { p: [0, 1.82, -2.62], l: [0, 1.06, -3.55] };
         if (key === 'sky') return { p: [0, 1.4, pt ? -1.0 : -1.35], l: [0, 3.3, -3.12] };
@@ -1188,20 +1250,71 @@
       function placeCamera(dt) {
         const cam = W.camera, c = W.cam, cf = cine && cine.active ? cine.frame(dt) : null;
         let p, l, snap = false;
-        if (cf) { p = cf.p; l = cf.l; snap = true; }
+        if (cf) {
+          p = cf.p; l = cf.l; snap = true;
+          // first person on the stair: the step of a man going down, a little sway
+          if (descending() && view.shot > 0) { const s = (view.filmT || 0) * 7.4; p[1] += Math.sin(s) * 0.03 - 0.015; p[2] += Math.sin(s * 0.5) * 0.02; }
+        }
         else { const s = viewOf(view.camKey); p = s.p; l = s.l; if (view.snapNext || reduced()) { snap = true; view.snapNext = false; } }
         if (!c.p || snap) { c.p = p.slice(); c.l = l.slice(); }
         else { const k = 1 - Math.exp(-dt * 2.2); for (let i = 0; i < 3; i++) { c.p[i] += (p[i] - c.p[i]) * k; c.l[i] += (l[i] - c.l[i]) * k; } }
-        const fov = view.scene === 'in' ? (cam.aspect < 1 ? 74 : 60) : (cam.aspect < 1 ? 56 : 42);
+        const fov = view.scene === 'in' ? (cam.aspect < 1 ? 74 : 60) : (descending() || (still && view.camKey === 'stair')) ? (cam.aspect < 1 ? 70 : 56) : (cam.aspect < 1 ? 56 : 42);
         if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
         cam.position.set(c.p[0], c.p[1], c.p[2]);
         cam.lookAt(c.l[0], c.l[1], c.l[2]);
         cam.updateMatrixWorld();
       }
+      // ---- The descent: where his lamp is, shot by shot (on its hook, or in his hand, going down ahead of them) ----
+      const descending = () => !!(cine && cine.active && view.film === 'open' && view.shot >= 0 && view.shot < DESCENT_N);
+      const mixP = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+      function lampPlan(shot, st) {
+        const H1 = STAIR.hooks[0], H2 = STAIR.hooks[1], f2 = STAIR.f2, hand2 = (x) => [x, treadY(f2, x) + 1.0, 1.9];
+        if (shot === 0) return { p: H1, fig: 0 };
+        // the first turn: the lamp waits on its hook while they come down to it; between two shots he takes it on, so that
+        // he is only ever seen from behind, going away from them (he never turns, and no face is drawn)
+        if (shot === 1) return { p: H1, fig: 0 };
+        if (shot === 2) {
+          if (st < 4.0) return { p: hand2(-13.2 - 11.2 * clamp(st / 4.0, 0, 1)), fig: smooth(0, 0.4, st), dir: -1, carried: true };
+          return { p: mixP(hand2(-24.4), H2, smooth(4.0, 4.4, st)), fig: 1 - smooth(4.2, 5.0, st), dir: -1, carried: st < 4.4 };
+        }
+        if (shot === 3) {
+          const ground = (x, z) => [x, 1.08, z];
+          if (st < 2.4) return { p: mixP(ground(-6.5, 2.9), ground(-1.2, 2.4), clamp(st / 2.4, 0, 1)), fig: 1, dir: 1, carried: true };
+          return { p: mixP(ground(-1.2, 2.4), HOOK_DOOR, smooth(2.4, 3.2, st)), fig: 1 - smooth(3.3, 4.3, st), dir: 1, carried: st < 3.2, away: smooth(3.2, 4.4, st) };
+        }
+        return { p: HOOK_DOOR, fig: 0 };
+      }
+      function placeLamp(t, rm) {
+        const on = descending();
+        if (!on && !W.lampAway) return;
+        const L = on ? lampPlan(view.shot, view.shotT) : { p: HOOK_DOOR, fig: 0 };
+        W.lampAway = on;
+        W.lamp.position.set(L.p[0], L.p[1], L.p[2]);
+        if (L.carried && !rm) { W.lamp.rotation.z = Math.sin(t * 6.2) * 0.14; W.lamp.rotation.x = Math.sin(t * 3.1) * 0.05; W.lamp.position.y += Math.abs(Math.sin(t * 6.2)) * 0.03; }
+        W.lampLight.position.set(L.p[0] - 0.12, L.p[1] - 0.26, L.p[2] + 0.36);
+        // he walks a step behind his lamp (it hangs from his right hand), and steps on into the dark once it is on its hook
+        const fig = clamp(L.fig || 0, 0, 1), dir = L.dir || 1, away = L.away || 0;
+        W.walker.visible = fig > 0.01;
+        W.cloakMat.opacity = fig * 0.96;
+        if (W.walker.visible) {
+          const z = L.p[2] - 0.34;
+          const wx = L.p[0] - dir * 0.22 + dir * away * 2.2;
+          W.walker.position.set(wx, view.shot === 3 ? 0.04 : treadY(STAIR.f2, wx) - 0.04, z);
+          W.walker.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        }
+      }
       function openingShots() {
-        const d = viewOf('door');
+        const d = viewOf('door'), E = 1.62, f1 = STAIR.f1, f2 = STAIR.f2, f3 = STAIR.f3;
         return [
-          { from: { p: [62, 5, 24], l: [0, 13, 22] }, to: { p: [50, 3.4, 18], l: [0, 11, 18] }, dur: 7, kicker: 'TOWER I', title: 'THE FOURTH DOOR', line: 'The foot of the gorge. Overhead, the Southern Bridge: two tiers of stone arches, and the one in the middle of the top tier broken since 1971.' },
+          // the descent (DESCENT_N shots, first person, behind his lamp): it takes the place of the wide shot of the gorge
+          { from: { p: [-28.0, f1.ya + E + 0.03, 0.2], l: [-12, 9.6, 0.4] }, to: { p: [-26.6, f1.ya + E, 0.25], l: [-11.4, 9.9, 0.25] }, dur: 4.5, kicker: 'TOWER I', title: 'THE FOURTH DOOR',
+            line: 'Hermes: “A stair cut in the rock, Silvia. Far below, his lamp waits on an iron hook.”' },
+          { from: { p: [-25.2, treadY(f1, -25.2) + E, 0.1], l: [-17.2, treadY(f1, -17.2) + 0.4, 0.4] }, to: { p: [-14.2, treadY(f1, -14.2) + E, 0.1], l: [-6.4, 7.2, 1.4] }, dur: 5.5, linear: true,
+            line: 'Aurelia: “Mind the ice. He waits until we are close, and then he takes it on.”' },
+          { from: { p: [-11.3, f2.ya + E, 1.7], l: [-24, 6.4, 2.1] }, to: { p: [-19.0, treadY(f2, -19) + E, 1.8], l: [-30, 4.0, 2.6] }, dur: 5.5, linear: true,
+            line: 'Hermes: “At every turn, the lamp is ahead of us. Never his face. Only his back, and the light.”' },
+          { from: { p: [-17.5, treadY(f3, -17.5) + E, 3.4], l: [0, 9, 14] }, to: { p: [-9.5, 0.15 + E, 3.3], l: [1.0, 2.1, 1.2] }, dur: 5,
+            line: 'Aurelia: “The bridge. Two rows of arches, and the gap where it broke. I have not stood under it since.”' },
           { from: { p: [2.9, 2.2, 2.6], l: [1.62, 2.0, 0.84] }, to: { p: [2.35, 2.05, 2.0], l: [1.55, 1.95, 0.78] }, dur: 6, line: 'Under the first arch, by the dry riverbed, a lamp hangs on an iron hook. Whoever carried it down has gone on.' },
           { from: { p: [0.5, 1.7, 7.5], l: [0, 1.5, 0] }, to: d, dur: 5.5, line: 'Beside it, a door of bronze in the rock. Six rings, and no keyhole.' }
         ];
@@ -1240,7 +1353,7 @@
         for (let i = 0; i < 6; i++) { const s = ringScreen(i), d = Math.hypot(cx - s.c[0], cy - s.c[1]); if (d < Math.max(s.R * (slack || 1.2), 20) && d < bd) { bd = d; best = i; } }
         return best;
       }
-      const busy = () => (cine && cine.active) || (el.howto && !el.howto.hidden) || !!pad || !!card || !!endBox || !!pageView || (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen());
+      const busy = () => (cine && cine.active) || !!still || (el.howto && !el.howto.hidden) || !!pad || !!card || !!endBox || !!pageView || (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen());
       function seen() { if (get(GESTURE_KEY) !== 'true') set(GESTURE_KEY, 'true'); }
       function vaultAct(act) {
         if (act === 'book') { if (!get(KEYS.clasp)) openClasp(); else if (!isSigned()) openPad(); else { view.camKey = 'book'; bookFeedback('Your name is the last line of the Book of Seekers.', 'ok'); } }
@@ -1494,6 +1607,7 @@
           W.lamp.rotation.z = rm ? 0 : Math.sin(t * 0.9) * 0.04; W.lamp.rotation.x = rm ? 0 : Math.sin(t * 0.7 + 1) * 0.03;
           W.flame.scale.set(0.09 + 0.006 * fl, 0.15 + 0.014 * fl, 1); W.lampLight.intensity = 1.5 + 0.18 * fl; W.lampHalo.material.opacity = 0.5 + 0.06 * fl;
           W.slit.material.opacity = 0.5;
+          placeLamp(t, rm);
           // snow
           const sp = W.snowPos, cp = W.camera.position;
           W.snowSeed.forEach((d, i) => {
@@ -1655,7 +1769,7 @@
               if (sh.line) subtitle(sh.line, sh.dur - 0.4);
               if (view.film === 'door' && i === 1) { view.scene = 'in'; view.lampsK = 0; }
               if (view.film === 'door' && i === 2) { if (!towerSound('brazier_hiss', { volume: 0.3 })) cue('flame', { dur: 1.4 }); }
-              if (view.film === 'open' && i === 1) { if (!towerSound('breath', { volume: 0.3 })) cue('whoosh', { dur: 0.6 }); }
+              if (view.film === 'open' && i === DESCENT_N + 1) { if (!towerSound('breath', { volume: 0.3 })) cue('whoosh', { dur: 0.6 }); }
             }
           });
         }
@@ -1691,16 +1805,17 @@
           }
           if (view.phase === 'rings') view.ringsT = performance.now();
         };
-        if (W && cine && !reduced() && view.phase === 'call' && get(CINE_INTRO) !== 'seen') {
+        if (W && cine && view.phase === 'call' && get(CINE_INTRO) !== 'seen') {
           set(CINE_INTRO, 'seen');
-          view.film = 'open';
-          cine.start(openingShots(), () => finishOpen(true));
+          if (reduced()) stillDescent(() => finishOpen(true));   // reduced motion: the descent as one still frame and two lines
+          else { view.film = 'open'; view.filmT = 0; view.shot = -1; cine.start(openingShots(), () => finishOpen(true)); }
         } else setTimeout(() => finishOpen(false), 40);
       }
       function closeDoorModal() {
         if (modal.style.display === 'none') return;
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
-        closePage(); closeCard(); closePad();
+        closePage(); closeCard(); closePad(); closeLedger(false);
+        if (still) still.drop();
         if (endBox) { endBox.remove(); endBox = null; }
         if (cine && cine.active) cine.skip();
         if (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen()) window.RelicUse.close();
@@ -1734,12 +1849,85 @@
         if (pageView) { stop(); closePage(); return; }
         if (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen()) return;
         if (cine && cine.active) { stop(); cine.skip(); return; }
+        if (still) { stop(); still.end(); return; }
         if (pad) { stop(); closePad(); return; }
         if (card) { stop(); closeCard(); return; }
         if (endBox) { stop(); hideEnd(); return; }
         if (el.howto && !el.howto.hidden) { stop(); hideHowto(); return; }
+        if (ledgerOpen()) { stop(); closeLedger(true); return; }
         closeDoorModal();
       }, true);
+
+      // ---- The descent, still (reduced motion): one frame at the foot of the stair, two lines, and Skip ----
+      const STILL = ['Hermes: “We came down a stair cut in the rock. At every turn, his lamp waited on a hook, then went on.”',
+        'Aurelia: “The bridge. Two rows of arches, and the gap where it broke.”'];
+      let still = null;
+      function stillDescent(onEnd) {
+        const L = window.EclipseLoader;
+        if (L && L.holding && L.holding()) { L.after(() => { if (modal.style.display !== 'none') stillDescent(onEnd); }); return; }
+        if (!el.stage) { if (onEnd) onEnd(); return; }
+        view.camKey = 'stair'; view.snapNext = true;
+        const box = document.createElement('div');
+        box.className = 'chasm3d-cine is-on fourthdoor-still';
+        box.innerHTML = '<i class="cine-bar cine-top"></i><i class="cine-bar cine-bottom"></i><div class="fds-lines" role="status" aria-live="polite">'
+          + STILL.map((t) => '<p>' + esc(t) + '</p>').join('') + '</div><button type="button" class="cine-skip">Skip ▸</button>';
+        el.stage.appendChild(box); el.stage.classList.add('is-cine');
+        const s = { box };
+        s.drop = () => { clearTimeout(s.t); box.remove(); if (still === s) still = null; el.stage.classList.remove('is-cine'); };
+        s.end = () => { if (still !== s) return; s.drop(); view.camKey = 'door'; view.snapNext = true; if (onEnd) onEnd(); };
+        s.t = setTimeout(s.end, 7000);
+        still = s;
+        box.querySelector('.cine-skip').addEventListener('click', (e) => { e.stopPropagation(); s.end(); });
+        setTimeout(() => { if (still === s) box.querySelector('.cine-skip').focus({ preventScroll: true }); }, 60);
+      }
+
+      // ---- Her Cipher Ledger, at the door: read only, as she wrote it (window.EclipseLedger, the Hub's own Ledger). A letter
+      //      she has not worked out stays empty; the door's numbers are never shown (Rule 9) ----
+      const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+      const ledgerValue = (ch) => {
+        let v;
+        try { v = window.EclipseLedger && window.EclipseLedger.value ? window.EclipseLedger.value(ch) : undefined; } catch (e) { v = undefined; }
+        return typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 26 ? v : null;
+      };
+      const ledgerOpen = () => !!(el.ledger && !el.ledger.hidden);
+      let ledgerFrom = null;
+      function fillLedger() {
+        if (!el.ledgerGrid) return;
+        let n = 0;
+        el.ledgerGrid.innerHTML = ABC.map((ch) => {
+          const v = ledgerValue(ch);
+          if (v != null) n++;
+          return '<li class="fdl-cell' + (v == null ? ' is-empty' : '') + '" aria-label="' + ch + (v == null ? ', not worked out yet' : ', ' + v) + '"><b aria-hidden="true">' + ch + '</b><span aria-hidden="true">' + (v == null ? '' : v) + '</span></li>';
+        }).join('');
+        if (el.ledgerNote) el.ledgerNote.textContent = n ? 'As you wrote it. A letter you have not worked out stays empty.' : 'Your Cipher Ledger is still empty. Every number in it is one you work out yourself.';
+      }
+      function openLedger(from) {
+        if (!el.ledger || !(view.phase === 'call' || view.phase === 'rings')) return;
+        fillLedger();
+        ledgerFrom = from || el.ledgerBtn;
+        el.ledger.hidden = false;
+        [el.ledgerBtn, el.ledgerBtn2].forEach((b) => { if (b) b.setAttribute('aria-expanded', 'true'); });
+        const x = el.ledger.querySelector('.fdl-x');
+        if (x) x.focus({ preventScroll: true });
+      }
+      function closeLedger(refocus) {
+        if (!ledgerOpen()) return;
+        el.ledger.hidden = true;
+        [el.ledgerBtn, el.ledgerBtn2].forEach((b) => { if (b) b.setAttribute('aria-expanded', 'false'); });
+        if (refocus && modal.style.display !== 'none') { const b = ledgerFrom && ledgerFrom.offsetParent ? ledgerFrom : el.stage; if (b) b.focus({ preventScroll: true }); }
+      }
+      [el.ledgerBtn, el.ledgerBtn2].forEach((b) => { if (b) b.addEventListener('click', () => (ledgerOpen() ? closeLedger(true) : openLedger(b))); });
+      if (el.ledger) { const x = el.ledger.querySelector('.fdl-x'); if (x) x.addEventListener('click', () => closeLedger(true)); }
+      document.addEventListener('ledger:changed', () => { if (ledgerOpen()) fillLedger(); });
+
+      // ---- Her figure of stars, for the dome on the Quest Map (tower-dome.js): only once the door is open and the book signed,
+      //      the same figure the ceiling of the Vault draws for her ----
+      window.FourthDoorSky = {
+        figure: () => { if (!isDone() || !isSigned()) return null; const t = tone(), T = TONES[t]; return { tone: t, fig: T.fig, legend: T.legend }; },
+        svg: (cls) => (isDone() && isSigned() ? skySvg(TONES[tone()], cls || 'fd-keepsake') : '')
+      };
+      // the dome may have been drawn before this room woke: draw it again once, so its slit holds her stars
+      if (isDone() && isSigned() && window.TowerDome && typeof window.TowerDome.refresh === 'function') { try { window.TowerDome.refresh(); } catch (e) {} }
 
       // ---- The card of the room on the map of the dome ----
       window.PEAK_CARDS = window.PEAK_CARDS || {};
@@ -1798,6 +1986,8 @@
         gestureSeen: () => get(GESTURE_KEY) === 'true',
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
         frames: (n) => { for (let i = 0; i < (n || 1); i++) drawFrame(performance.now() + i * 33, 1 / 30); },
-        closeCard: () => closeCard(), hideEnd: () => hideEnd()
+        closeCard: () => closeCard(), hideEnd: () => hideEnd(),
+        descent: () => ({ on: descending(), shot: view.shot, still: !!still, lamp: W ? [W.lamp.position.x, W.lamp.position.y, W.lamp.position.z].map(r3) : null, walker: !!(W && W.walker.visible) }),
+        ledger: () => ({ open: ledgerOpen(), cells: el.ledgerGrid ? Array.prototype.map.call(el.ledgerGrid.children, (li) => li.textContent) : [] })
       };
     })();

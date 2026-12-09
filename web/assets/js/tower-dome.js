@@ -181,15 +181,19 @@
     // Brass structural ribs & Polaris northern sky slit
     [0, 120, 240].forEach(function (a) { el('path', { d: 'M' + f(pt(R0 - 6, a)) + ' L' + f(pt(R1 + 6, a)), 'class': 'td-rib' }, svg); });
     el('path', { d: sector(-2.8, 2.8, R0 + 36, R1 + 2), fill: 'url(#td-sky)', 'class': 'td-slit' }, svg);
-    // Decorative faint stars along the slit
-    [[0, -14], [-3, -44], [3, -26], [-2, 18]].forEach(function (st) {
-      var sp = pt(R1 - 74 + st[1], st[0]);
-      el('circle', { cx: sp[0].toFixed(1), cy: sp[1].toFixed(1), r: 1.2, 'class': 'td-slit-star' }, svg);
-    });
-    var star = pt(R1 - 64, 0), sg = el('g', { 'class': 'td-polaris', transform: 'translate(' + f(star) + ')' }, svg);
-    el('circle', { cx: 0, cy: 0, r: 14, 'class': 'td-polaris-halo' }, sg);
-    el('path', { d: 'M0 -13 L2.6 -2.6 L13 0 L2.6 2.6 L0 13 L-2.6 2.6 L-13 0 L-2.6 -2.6 Z' }, sg);
-    if (won) el('path', { d: 'M' + f(star) + ' L' + f(pt(R0 + 18, 0)), 'class': 'td-thread' }, svg);
+    var star = pt(R1 - 64, 0), keep = keepsake();
+    if (won) el('path', { d: 'M' + f(keep ? pt(R1 - 151, 0) : star) + ' L' + f(pt(R0 + 18, 0)), 'class': 'td-thread' }, svg);
+    if (keep) drawKeepsake(svg, keep);
+    else {
+      // Decorative faint stars along the slit
+      [[0, -14], [-3, -44], [3, -26], [-2, 18]].forEach(function (st) {
+        var sp = pt(R1 - 74 + st[1], st[0]);
+        el('circle', { cx: sp[0].toFixed(1), cy: sp[1].toFixed(1), r: 1.2, 'class': 'td-slit-star' }, svg);
+      });
+      var sg = el('g', { 'class': 'td-polaris', transform: 'translate(' + f(star) + ')' }, svg);
+      el('circle', { cx: 0, cy: 0, r: 14, 'class': 'td-polaris-halo' }, sg);
+      el('path', { d: 'M0 -13 L2.6 -2.6 L13 0 L2.6 2.6 L0 13 L-2.6 2.6 L-13 0 L-2.6 -2.6 Z' }, sg);
+    }
 
     // Crown of the dome: The Fourth Door (concentric 6-ring astrolabe vault seal, no plain "OOOOOO")
     var door = ROOMS[3], ds = state(door.node);
@@ -214,8 +218,14 @@
     var kicker = document.createElement('div'); kicker.className = 'td-kicker'; kicker.textContent = 'TOWER I · THE ALPINE OBSERVATORY'; side.appendChild(kicker);
     var h = document.createElement('h4'); h.className = 'td-title'; h.textContent = 'The watches of the night'; side.appendChild(h);
     var sub = document.createElement('p'); sub.className = 'td-sub';
-    sub.textContent = won === 3 ? 'The dome is lit again. One road is left, and it goes down.' : 'Three rooms under one dome. Each one won lights its part of the copper.';
+    var keepFig = keepsake();
+    sub.textContent = keepFig ? 'The dome is lit again, and the door under the bridge stands open.' : won === 3 ? 'The dome is lit again. One road is left, and it goes down.' : 'Three rooms under one dome. Each one won lights its part of the copper.';
     side.appendChild(sub);
+    if (keepFig) {
+      var kn = document.createElement('p'); kn.className = 'td-keepsake-note';
+      kn.textContent = '✦ In the slit of the dome, the stars the Vault drew for you: ' + keepFig.fig + '.';
+      side.appendChild(kn);
+    }
     var ol = document.createElement('ol'); ol.className = 'td-list'; side.appendChild(ol);
     ROOMS.forEach(function (room) {
       var s = state(room.node), li = document.createElement('li'), b = document.createElement('button');
@@ -237,6 +247,31 @@
       li.appendChild(b); ol.appendChild(li);
     });
   }
+  // After the finale (the door open and the Book of Seekers signed), the slit of the dome opens into an iris on her own figure of
+  // stars: the one the ceiling of the Vault drew for her, by her tone (s32-fourth-door.js keeps the data and the drawing:
+  // window.FourthDoorSky). Before that, nothing here changes.
+  function keepsake() {
+    try { return done('order_fourth_door_completed') && window.FourthDoorSky && window.FourthDoorSky.figure ? window.FourthDoorSky.figure() : null; } catch (e) { return null; }
+  }
+  function drawKeepsake(svg, fig) {
+    var c = pt(R1 - 80, 0), r = 62, html = '';
+    try { html = window.FourthDoorSky.svg('td-keepsake-sky'); } catch (e) { html = ''; }
+    if (!html) return;
+    var g = el('g', { 'class': 'td-keepsake', role: 'img', 'aria-label': 'In the slit of the dome, your own constellation: ' + fig.fig + ', with your name under it' }, svg);
+    el('circle', { cx: c[0].toFixed(1), cy: c[1].toFixed(1), r: r + 9, 'class': 'td-keepsake-rim' }, g);
+    var iris = el('g', { 'class': 'td-keepsake-iris', style: 'transform-origin: ' + c[0].toFixed(1) + 'px ' + c[1].toFixed(1) + 'px' }, g);
+    var doc = null;
+    try { doc = new DOMParser().parseFromString('<svg xmlns="' + NS + '">' + html + '</svg>', 'image/svg+xml'); } catch (e) { doc = null; }
+    var inner = doc && doc.documentElement && doc.documentElement.firstElementChild;
+    if (!inner || doc.getElementsByTagName('parsererror').length) { svg.removeChild(g); return; }
+    inner = document.importNode(inner, true);
+    inner.removeAttribute('role'); inner.removeAttribute('aria-label'); inner.setAttribute('aria-hidden', 'true');
+    inner.setAttribute('x', (c[0] - r).toFixed(1)); inner.setAttribute('y', (c[1] - r).toFixed(1));
+    inner.setAttribute('width', 2 * r); inner.setAttribute('height', 2 * r);
+    iris.appendChild(inner);
+    el('circle', { cx: c[0].toFixed(1), cy: c[1].toFixed(1), r: r + 2, 'class': 'td-keepsake-bezel' }, g);
+  }
+
   // a gore whose door is open only shows its card under the map, as a fragment of the Stage mirror does: the card's button
   // opens the room; a gore still shut says why, as before
   function pick(node) {

@@ -256,3 +256,51 @@
   #modal-fourth-door .fd-sky-star, #modal-fourth-door .fd-sky-line { animation: none; opacity: 1; stroke-dashoffset: 0; }
   #modal-fourth-door .fdc-mirror span, #modal-fourth-door .fde-glass span { transition: none; }
 }
+
+/* her own Cipher Ledger, read only, at the door (a drawer over the top of the stage: the rings stay turnable below it) */
+#modal-fourth-door .fourthdoor-ledger-btn {
+  position: absolute; top: 10px; right: 10px; min-height: 44px; min-width: 44px; padding: 6px 14px; border-radius: 12px; pointer-events: auto; cursor: pointer;
+  border: 1.5px solid rgba(246, 220, 154, 0.75); background: rgba(8, 12, 24, 0.82); color: #f6dc9a; font: 600 0.82rem 'Cinzel', serif; letter-spacing: 0.06em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+#modal-fourth-door .fourthdoor-ledger-btn:hover, #modal-fourth-door .fourthdoor-ledger-btn[aria-expanded="true"] { background: rgba(40, 30, 10, 0.9); border-color: #fde68a; }
+#modal-fourth-door .fourthdoor-ledger-btn:focus-visible, #modal-fourth-door .fdl-x:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+#modal-fourth-door .fourthdoor-ledger {
+  position: absolute; top: 62px; right: 10px; z-index: 6; width: min(600px, calc(100% - 20px)); padding: 8px 12px 10px; border-radius: 14px;
+  background: linear-gradient(180deg, rgba(14, 22, 44, 0.95), rgba(8, 12, 26, 0.95)); border: 1px solid rgba(176, 141, 60, 0.7);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6); color: #e8eefc; animation: fourthdoor-ledger-in 0.28s ease both;
+}
+@keyframes fourthdoor-ledger-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+#modal-fourth-door .fdl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#modal-fourth-door .fdl-title { font: 600 0.86rem 'Cinzel', serif; letter-spacing: 0.08em; color: #f6dc9a; }
+#modal-fourth-door .fdl-x { min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid rgba(246, 220, 154, 0.5); background: rgba(0, 0, 0, 0.3); color: #f6dc9a; font-size: 1rem; cursor: pointer; }
+#modal-fourth-door .fdl-note { margin: 0 0 6px; font-size: 0.8rem; font-style: italic; color: rgba(200, 214, 255, 0.85); }
+#modal-fourth-door .fdl-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; }
+#modal-fourth-door .fdl-cell { display: flex; flex-direction: column; align-items: center; padding: 3px 0 4px; border-radius: 7px; background: rgba(246, 220, 154, 0.1); border: 1px solid rgba(246, 220, 154, 0.35); }
+#modal-fourth-door .fdl-cell b { font: 700 0.8rem 'Cinzel', serif; color: #f6dc9a; }
+#modal-fourth-door .fdl-cell span { min-height: 1.15em; font: 700 0.95rem 'EB Garamond', Georgia, serif; color: #fff3cf; }
+#modal-fourth-door .fdl-cell.is-empty { background: rgba(255, 255, 255, 0.03); border-style: dashed; border-color: rgba(200, 214, 255, 0.25); }
+#modal-fourth-door .fdl-cell.is-empty b { color: rgba(200, 214, 255, 0.6); }
+
+/* the descent, still (reduced motion): one frame, two lines, Skip */
+#modal-fourth-door .fourthdoor-still .fds-lines { position: absolute; left: 50%; bottom: calc(11% + 64px); transform: translateX(-50%); width: min(92%, 720px); text-align: center; }
+#modal-fourth-door .fourthdoor-still .fds-lines p { margin: 6px 0 0; padding: 6px 12px; border-radius: 10px; background: rgba(6, 8, 16, 0.72); color: #f3f0e6; font-style: italic; font-size: 1rem; line-height: 1.35; }
+
+@media (max-width: 760px) {
+  #modal-fourth-door .fourthdoor-ledger-btn { top: 6px; right: 6px; padding: 4px 10px; font-size: 0.74rem; }
+  #modal-fourth-door .fourthdoor-ledger { top: 54px; right: 6px; width: calc(100% - 12px); padding: 6px 8px 8px; }
+  #modal-fourth-door .fdl-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; }
+  #modal-fourth-door .fourthdoor-still .fds-lines p { font-size: 0.86rem; }
+}
+@media (max-height: 480px) {
+  #modal-fourth-door .fourthdoor-ledger { top: 54px; }
+  #modal-fourth-door .fdl-grid { grid-template-columns: repeat(13, minmax(0, 1fr)); }
+  #modal-fourth-door .fdl-note { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-fourth-door .fourthdoor-ledger { animation: none; }
+}
+#modal-fourth-door .chasm3d-stage.is-cine .fourthdoor-ledger-btn, #modal-fourth-door .chasm3d-stage.is-cine .fourthdoor-ledger { visibility: hidden; }
+
+/* the Skip of the descent and of the room's film: a 44 px target, as everywhere in the room */
+#modal-fourth-door .cine-skip { min-height: 44px; }

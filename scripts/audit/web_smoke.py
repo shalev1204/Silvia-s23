@@ -7165,6 +7165,7 @@ def test_peaks_map(browser):
     st = page.evaluate(PEAKS)
     check(all("is-won" in g for g in st["gores"]) and "is-open" in st["crown"] and st["rows"][3] == "IV | The Fourth Door | A lamp is lit below" and st["title"] == "The Fourth Door",
           "with the dome lit the crown opens on the fourth door", str(st["rows"]) + " " + st["crown"])
+    check(page.evaluate("!document.querySelector('.td-keepsake') && !!document.querySelector('.td-polaris')"), "before the last door the slit of the dome shows only the Pole Star")
     check(not errors, "no JS errors with the dome lit", "; ".join(errors[:3]))
     ctx.close()
     # reduced motion: no iris
@@ -7753,10 +7754,53 @@ def test_fourth_door(browser):
     check("The Order thanks its Keeper." in end and (get("order_game_finished_at") or "").isdigit(), "the end of the game: The Order thanks its Keeper", end[:120])
     check(js("window.PEAK_CARDS[52]().state") == "won", "the card on the dome says won")
     page.click(".fde-leave"); page.wait_for_timeout(800)
+    keep = js("(() => { const g = document.querySelector('.td-keepsake'); return g ? { stars: g.querySelectorAll('.fd-sky-star').length, polaris: !!document.querySelector('.td-polaris') } : null; })()")
+    check(keep and keep["stars"] >= 5 and not keep["polaris"], "back on the dome: its slit now holds the stars the Vault drew for her", keep)
     js("window.PEAK_OPENERS[52]()"); page.wait_for_timeout(1500)
     check(st()["phase"] == "vault" and st()["scene"] == "in" and js("getComputedStyle(document.getElementById('fourthdoor-victory')).display") != "none",
           "opened again: the Vault directly, as she left it")
     check(not [e for e in errors if "page_28b_fourth_door.webp" not in e and "letter.jpg" not in e], "no errors in the Fourth Door", errors[:3])
+    ctx.close()
+
+    # the descent through the gorge, the first time she opens the room: Skip answers from the first frame, and it never plays twice
+    fresh = {k: v for k, v in base.items() if k != "order_fourth_door_cine_intro"}
+    made_up = {"A": 3, "E": 21, "K": 9, "M": 0, "Z": "7"}   # a made-up Ledger: three letters worked out, two bad entries
+    ctx, page, errors = stage_page(browser, dict(fresh, order_peak_won_at_51=str(old), seeker_silvia_cipher_ledger=json.dumps(made_up)))
+    js = page.evaluate
+    js("window.PEAK_OPENERS[52]()")
+    page.wait_for_selector("#modal-fourth-door .cine-skip", state="visible", timeout=15000)
+    d = js("window.__fourthdoor.descent()")
+    check(d["on"] and d["shot"] == 0 and d["walker"] is False, "the first time, the room opens on the stair in the gorge, the lamp on its hook below", d)
+    page.click("#modal-fourth-door .cine-skip"); page.wait_for_timeout(500)
+    d = js("window.__fourthdoor.descent()")
+    check(not d["on"] and not js("window.__fourthdoor.cine()") and abs(d["lamp"][0] - 1.62) < 0.05 and js("window.__fourthdoor.state()")["phase"] == "call",
+          "Skip from the first frame: the lamp is on its hook by the door, at the call", d)
+    # the Ledger at the door: her own numbers only, the rest empty; it opens over the rings and never moves them
+    js("localStorage.setItem('order_fourth_door_called', 'true')"); page.keyboard.press("Escape"); page.wait_for_timeout(500)
+    js("window.PEAK_OPENERS[52]()"); page.wait_for_timeout(4200)
+    check(not js("window.__fourthdoor.descent()")["on"] and js("window.__fourthdoor.state()")["phase"] == "rings", "opened again: no descent, straight to the rings")
+    before = [r["shows"] for r in js("window.__fourthdoor.rings()")]
+    page.click("#btn-fourthdoor-ledger"); page.wait_for_timeout(500)
+    L = js("window.__fourthdoor.ledger()"); shown = {c[0]: c[1:] for c in L["cells"]}
+    held = {k: v for k, v in json.loads(js("localStorage.getItem('seeker_silvia_cipher_ledger')") or "{}").items() if isinstance(v, int) and 1 <= v <= 26}   # (with the Hub's canon O and A)
+    check(L["open"] and len(shown) == 26 and shown["E"] == "21" and shown["K"] == "9" and shown["M"] == "" and shown["Z"] == ""
+          and all(shown[k] == (str(held[k]) if k in held else "") for k in shown),
+          "the Ledger at the door shows her own numbers and nothing else (a 0 or a word stays empty)", shown)
+    page.keyboard.press("Escape"); page.wait_for_timeout(400)
+    check(not js("window.__fourthdoor.ledger()")["open"] and js("getComputedStyle(document.getElementById('modal-fourth-door')).display") != "none"
+          and [r["shows"] for r in js("window.__fourthdoor.rings()")] == before, "Escape closes the Ledger, not the room, and the rings are where she left them")
+    check(not [e for e in errors if "page_28b_fourth_door.webp" not in e and "letter.jpg" not in e], "no errors in the descent and the Ledger", errors[:3])
+    ctx.close()
+    # reduced motion: one still frame of the stair, two lines, Skip
+    ctx, page, errors = new_page(browser, {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, **fresh, "order_peak_won_at_51": str(old)}, reduced_motion=True)
+    page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
+    js = page.evaluate
+    js("window.PEAK_OPENERS[52]()")
+    page.wait_for_selector("#modal-fourth-door .fourthdoor-still .cine-skip", state="visible", timeout=15000)
+    check(js("window.__fourthdoor.descent()")["still"] and not js("window.__fourthdoor.cine()") and js("document.querySelectorAll('.fourthdoor-still .fds-lines p').length") == 2,
+          "with reduced motion the descent is one still frame with two lines")
+    page.click("#modal-fourth-door .fourthdoor-still .cine-skip"); page.wait_for_timeout(500)
+    check(not js("window.__fourthdoor.descent()")["still"] and js("window.__fourthdoor.state()")["phase"] == "call", "its Skip gives way to the door")
     ctx.close()
 
 

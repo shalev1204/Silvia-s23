@@ -164,6 +164,13 @@
     .td-lamp { margin-left: auto; flex: 0 0 9px; width: 9px; height: 36px; border-radius: 5px; background: rgba(140, 170, 220, 0.18); position: relative; overflow: hidden; border: 1px solid rgba(198, 161, 79, 0.35); }
     .td-lamp::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--left, 1) * 100%); background: linear-gradient(#fff2c4, #e0a43a); border-radius: 4px; box-shadow: 0 0 10px rgba(255, 205, 110, 0.9); }
 
+    /* after the finale: the slit opens into an iris on her own figure of stars (tower-dome.js drawKeepsake) */
+    .td-keepsake-rim { fill: rgba(6, 10, 24, 0.85); stroke: #c49b44; stroke-width: 3; filter: drop-shadow(0 0 14px rgba(253, 230, 138, 0.35)); }
+    .td-keepsake-bezel { fill: none; stroke: #f3d27a; stroke-width: 1.6; opacity: 0.85; }
+    .td-keepsake-iris { animation: td-iris 1.4s cubic-bezier(.2, .8, .3, 1) both; }
+    .td-keepsake-sky .fd-sky-star { filter: drop-shadow(0 0 3px #fff3c4); }
+    .td-keepsake-note { margin: -6px 0 16px; font: italic 400 0.96rem/1.45 'EB Garamond', Georgia, serif; color: #f6dc9a; }
+    @keyframes td-iris { from { opacity: 0; transform: scale(0.2) rotate(-40deg); } to { opacity: 1; transform: none; } }
     @keyframes td-twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.72; transform: scale(0.86); } }
     @keyframes td-thread { to { stroke-dashoffset: -20; } }
     @keyframes td-lamp { 0%, 100% { filter: drop-shadow(0 0 6px rgba(126, 168, 255, 0.25)); } 50% { filter: drop-shadow(0 0 18px rgba(126, 168, 255, 0.6)); } }
@@ -172,7 +179,7 @@
     @media (max-width: 1080px) { .td-wrap { grid-template-columns: 1fr; gap: 18px; } .td-svg { max-height: none; } }
     @media (max-width: 520px) { #peaks-map-canvas-wrap { padding: 14px 8px 18px; } .td-name { font-size: 19px; letter-spacing: 0.01em; } .td-state { display: none; } .td-row-thumb { display: none; } }
     @media (prefers-reduced-motion: reduce) {
-      .td-polaris path, .td-thread, .td-gore.is-open .td-plate, .td-crown .td-crown-eye { animation: none !important; }
+      .td-polaris path, .td-thread, .td-gore.is-open .td-plate, .td-crown .td-crown-eye, .td-keepsake-iris { animation: none !important; }
       .td-row { transition: none; }
     }
 
