@@ -17,6 +17,13 @@
     // each figure draws itself and stays; the star is named in one carved word. The six lines of the page live in Notes, as
     // small drawings. Whole, the chart is thrown up on the inside of the dome (the photograph assets/peaks/dome_inside.webp):
     // the sky of that night over the tower, before Aurelia's line is written.
+    // Longer game (8 Dec 2026, the approved Proposal A; design in scratch/verifications/longer_games/s30/DESIGN.md):
+    //  I   no warmth: any pin-hole lights on any stud, the stud's name shows and the light draws the figure that piece brings,
+    //      so a wrong piece draws a figure that does not match the page. A piece holds only when it and a neighbour lie true.
+    //  II  the eighth piece frees the old catch: the clockwork spins the whole glass to another night, and she turns it back
+    //      until 23 September sits at the brass needle at the foot. Only then the light passes.
+    //  III the sky of that night on the dome, with the other stars of 23 September 1970 round the six: Hermes asks for each
+    //      by name and she finds it by its neighbours. Then her line in the margin, as before.
     // =========================================================================
     (function initBurntChart() {
       const modal = document.getElementById('modal-burnt-chart');
@@ -32,7 +39,8 @@
       const soundOn = () => !(window.EclipseAmbience && window.EclipseAmbience.state && window.EclipseAmbience.state().muted);
       const lowPower = () => (navigator.hardwareConcurrency || 4) <= 4;
       const NODE = 50;
-      const KEYS = { done: 'order_burnt_chart_completed', placed: 'order_burnt_chart_placed', worn: 'order_burnt_chart_spectacles', rests: 'order_burnt_chart_wrong_rests' };
+      const KEYS = { done: 'order_burnt_chart_completed', placed: 'order_burnt_chart_placed', worn: 'order_burnt_chart_spectacles', rests: 'order_burnt_chart_wrong_rests',
+        act: 'order_burnt_chart_act', turn: 'order_burnt_chart_turn', found: 'order_burnt_chart_found', misses: 'order_burnt_chart_misses' };
       const PREV = 'order_cold_dome_completed';
       const HOWTO_KEY = 'order_burnt_chart_howto', CINE_INTRO = 'order_burnt_chart_cine_intro', GESTURE_KEY = 'order_burnt_chart_gesture_seen';
       const PAGE_IMG = './assets/journal_pages/page_28a_burnt_chart.webp', RELIC_IMG = './assets/items/item_vow_chart.png';
@@ -75,13 +83,71 @@
       // the table, in chart units: the vellum disc (the rim of the sky at 1, the month ticks, a margin), the glass, the brass bezel, the wood
       const RV = 1.13, GLASS_R = 1.17, BEZEL_R = 1.44, TABLE_R = 2.62, HOLE_R = 0.015;
       const K = 0.42;                                           // metres to one chart unit: the glass is a metre across
-      const TURN_TOL = 6;                                       // degrees either side of true where a piece settles
-      const WARM_DEG = 50;                                      // on its own stud the light begins to warm this far from true
+      const TURN_TOL = 7;                                       // degrees either side of true where a piece lies true
       const MARGIN = 'II looks to us at 41°. He never checks my sums. A.';
       // the day of the year round the rim: the 23rd of September at the foot, the year running clockwise (as right ascension does)
       const DAY0 = 266, MONTH_START = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
       const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
       const dayAngle = (doy) => (90 + (doy - DAY0) * 360 / 365) * DEG;   // screen angle, clockwise from the right-hand side
+      // II · the night. The glass turned G degrees clockwise brings day 266 − G·365/360 to the brass needle at the foot; it rests on
+      // whole days. The old clockwork stops it on the seventh of May (any night but hers)
+      const NIGHT0 = 127, DAY_DEG = 360 / 365;
+      const glassFor = (doy) => (DAY0 - doy) * DAY_DEG;
+      const dayAt = (g) => { let d = Math.round(DAY0 - g / DAY_DEG); d = ((d - 1) % 365 + 365) % 365 + 1; return d; };
+      const monthOf = (doy) => { let m = 0; for (let k = 0; k < 12; k++) if (MONTH_START[k] <= doy) m = k; return m; };
+
+      // III · the dome: the other bright stars of that sky (J2000 places in the chart's own frame: scratch/verifications/
+      // longer_games/s30/sky_data.py): name (empty for a star the chart leaves unnamed), x, y, brightness (magnitude), colour
+      const OTHERS = [['Capella', -0.3641, -0.2471, 0.08, 'y'], ['Menkalinan', -0.3192, -0.3179, 1.9, ''], ['', -0.3737, -0.3728, 2.6, ''], ['', -0.4959, -0.2777, 2.7, 'r'], ['', -0.3979, -0.2343, 3.0, ''], ['', -0.4152, -0.2558, 3.2, ''],
+        ['Betelgeuse', -0.5963, -0.5715, 0.5, 'r'], ['Bellatrix', -0.6743, -0.495, 1.6, 'b'], ['Rigel', -0.8177, -0.5439, 0.13, 'b'], ['', -0.7414, -0.6661, 2.1, 'b'], ['Alnilam', -0.7082, -0.5747, 1.7, 'b'], ['', -0.7116, -0.5559, 2.2, 'b'], ['', -0.7024, -0.5933, 1.8, 'b'], ['', -0.6242, -0.5014, 3.4, ''],
+        ['Castor', -0.2115, -0.5413, 1.6, ''], ['Pollux', -0.1984, -0.5871, 1.1, 'y'], ['Alhena', -0.4281, -0.5987, 1.9, ''], ['Procyon', -0.2924, -0.7957, 0.34, 'y'], ['', -0.322, -0.751, 2.9, ''],
+        ['Regulus', 0.2293, -0.7459, 1.35, 'b'], ['Algieba', 0.2399, -0.6593, 2.0, 'y'], ['Denebola', 0.5073, -0.5582, 2.1, ''], ['', 0.3837, -0.5792, 2.6, ''], ['', 0.2186, -0.6289, 3.4, ''], ['', 0.146, -0.6231, 3.9, ''], ['', 0.212, -0.701, 3.5, ''], ['', 0.4122, -0.6214, 3.3, ''],
+        ['Alphecca', 0.6256, 0.0954, 2.2, ''], ['', 0.6045, 0.0738, 3.7, ''], ['', 0.5804, 0.084, 4.1, ''], ['', 0.626, 0.1181, 3.8, ''], ['', 0.6244, 0.1373, 4.6, ''], ['', 0.6114, 0.157, 4.2, ''],
+        ['', 0.5279, 0.2497, 2.8, ''], ['', 0.4602, 0.2217, 3.5, ''], ['', 0.4422, 0.2956, 3.2, ''], ['', 0.5112, 0.296, 3.9, ''], ['', 0.6293, 0.4191, 3.1, 'r'], ['Rasalhague', 0.6041, 0.4845, 2.1, ''], ['', 0.646, 0.5591, 2.8, 'y'],
+        ['Eltanin', 0.2763, 0.2682, 2.2, 'r'], ['', 0.2987, 0.23, 2.8, ''], ['', 0.2408, 0.2275, 3.7, ''], ['', 0.2741, 0.2146, 4.9, ''],
+        ['Alpheratz', -0.4462, 0.4146, 2.06, ''], ['', -0.3184, 0.531, 2.4, 'r'], ['Markab', -0.3873, 0.6399, 2.5, ''], ['', -0.5587, 0.4976, 2.8, ''], ['Enif', -0.1534, 0.7864, 2.4, 'y'],
+        ['Mirach', -0.482, 0.2517, 2.05, 'r'], ['Almach', -0.4625, 0.1155, 2.1, 'y'], ['Mirfak', -0.3991, -0.0425, 1.8, 'y'], ['Algol', -0.4901, -0.0175, 2.1, ''], ['Hamal', -0.6478, 0.1519, 2.0, 'y'], ['', -0.664, 0.1946, 2.6, ''],
+        ['Alderamin', -0.0222, 0.2732, 2.5, ''], ['Kochab', 0.1583, -0.0064, 2.1, 'y']];
+      const SIX_MAG = { Polaris: 2.0, Vega: 0.03, Deneb: 1.25, Altair: 0.77, Arcturus: -0.05, Aldebaran: 0.85 };
+      const ASK = ['Polaris', 'Vega', 'Deneb', 'Altair', 'Arcturus', 'Aldebaran'];   // the order Hermes asks for them
+      // found: a memory of that night, in the voice of the one who remembers it
+      const FOUND = {
+        Polaris: { who: 'Hermes', text: 'Polaris. The one that never moves. I told her so that night, and she said, “Good. Neither do I.”' },
+        Vega: { who: 'Aurelia', text: 'Vega. I drew her little box first, before my hands went cold.' },
+        Deneb: { who: 'Hermes', text: 'Deneb, at the head of the cross. She made me hold the lamp while she inked it.' },
+        Altair: { who: 'Aurelia', text: 'Altair, between his two small guards. He talked the whole time. I drew anyway.' },
+        Arcturus: { who: 'Hermes', text: 'Arcturus, low in the west, going down as we watched. We stayed until it set.' },
+        Aldebaran: { who: 'Aurelia', text: 'Aldebaran, the red eye, just rising. That is when he gave me the disc.' }
+      };
+      // another star: named kindly, never pointed at
+      const DECOY = {
+        Capella: 'Capella, bright as a gold coin. A fine star, and not one of our six.',
+        Menkalinan: 'Menkalinan, Capella’s quiet neighbour. Not the one.',
+        Betelgeuse: 'Betelgeuse, the giant’s red shoulder. Aurelia always said it looked tired. Not ours.',
+        Bellatrix: 'Bellatrix, the giant’s other shoulder. Not one of ours.',
+        Rigel: 'Rigel, the giant’s blue foot. Bright, but not one of our six.',
+        Alnilam: 'Three stars in a row: the giant’s belt, all of them alike. None of them is ours.',
+        Castor: 'Castor, one of the Twins. Not the one.',
+        Pollux: 'Pollux, the warmer of the Twins. Not one of our six.',
+        Alhena: 'Alhena, at the Twins’ feet. Not ours.',
+        Procyon: 'Procyon, the little dog. Bright, and not one of our six.',
+        Regulus: 'Regulus, the heart of the Lion. Not the one I asked for.',
+        Algieba: 'Algieba, in the Lion’s mane. Not ours.',
+        Denebola: 'Denebola: a name half like another, and nothing more. The Lion’s tail.',
+        Alphecca: 'Alphecca, the jewel in the Crown. Lovely, and not one of ours.',
+        Rasalhague: 'Rasalhague, the head of the serpent-bearer. Not one of our six.',
+        Eltanin: 'Eltanin, the dragon’s eye. The dragon is not one of ours.',
+        Alpheratz: 'Alpheratz, a corner of the great Square. Not the one.',
+        Markab: 'Markab, another corner of the Square. Not ours.',
+        Enif: 'Enif, the horse’s nose. Not one of our six.',
+        Mirach: 'Mirach, in the chained princess. Not the one.',
+        Almach: 'Almach, gold and blue in a good glass. Not ours.',
+        Mirfak: 'Mirfak, in Perseus. Not one of our six.',
+        Algol: 'Algol, the star that winks. Not the one I asked for.',
+        Hamal: 'Hamal, the Ram’s head. Not ours.',
+        Alderamin: 'Alderamin, in the king’s knee. Not one of our six.',
+        Kochab: 'Kochab, in the Little Bear’s bowl. It circles; it does not stay.'
+      };
 
       // ---- How the disc was torn: every helper star of a figure keeps its piece, and a few more points give each piece its ground
       // (radius, degrees clockwise from the right). A point of the chart belongs to the piece of its nearest point. Checked with
@@ -201,10 +267,10 @@
         }
         circle(1.0, 2.6, 0.72); circle(1.012, 1.0, 0.5); circle(1.066, 2.0, 0.66);
         for (let d = 1; d <= 365; d++) {
-          const first = MONTH_START.indexOf(d) >= 0, dom = d - MONTH_START.filter((m) => m <= d).pop() + 1;
-          if (!first && dom % 5 !== 1) continue;
-          const a = dayAngle(d), r0 = 1.012, r1 = first ? 1.066 : dom % 10 === 1 ? 1.046 : 1.032;
-          g.strokeStyle = INK + (first ? '0.8)' : '0.55)'); g.lineWidth = (first ? 2.4 : 1.2) * S / 1536;
+          // the first of the month longest, then the 11th and the 21st, every fifth day shorter, and a hair for every day
+          const first = MONTH_START.indexOf(d) >= 0, dom = d - MONTH_START.filter((m) => m <= d).pop() + 1, five = dom % 5 === 1;
+          const a = dayAngle(d), r0 = 1.012, r1 = first ? 1.066 : dom % 10 === 1 ? 1.048 : five ? 1.034 : 1.024;
+          g.strokeStyle = INK + (first ? '0.8)' : five ? '0.6)' : '0.42)'); g.lineWidth = (first ? 2.4 : five ? 1.3 : 0.9) * S / 1536;
           g.beginPath(); g.moveTo(X(r0 * Math.cos(a)), X(r0 * Math.sin(a))); g.lineTo(X(r1 * Math.cos(a)), X(r1 * Math.sin(a))); g.stroke();
         }
         // the faint stars of the field (a steady scatter): dots and small six-pointed marks
@@ -283,35 +349,70 @@
         pagePill: $('burntchart-page-pill'), pageBtn: $('btn-burntchart-page'), satchel: $('btn-burntchart-satchel'),
         prev: $('btn-burntchart-prev'), next: $('btn-burntchart-next'), ccw: $('btn-burntchart-ccw'), cw: $('btn-burntchart-cw'),
         victory: $('burntchart-victory'), victoryText: $('burntchart-victory-text'), margin: $('burntchart-margin'), done: $('btn-burntchart-reward'),
-        howto: $('burntchart3d-howto'), help: $('btn-burntchart-howto')
+        howto: $('burntchart3d-howto'), help: $('btn-burntchart-howto'),
+        nightStep: $('burntchart-night-step'), domeStep: $('burntchart-dome-step'), feedback2: $('burntchart-feedback2'), feedback3: $('burntchart-feedback3'),
+        nightMonth: $('burntchart-night-month'), nightCcw: $('btn-burntchart-night-ccw'), nightCw: $('btn-burntchart-night-cw'),
+        ask: $('burntchart-ask'), found: $('burntchart-found'), closer: $('btn-burntchart-closer'), wider: $('btn-burntchart-wider')
       };
       const isDone = () => get(KEYS.done) === 'true';
       const savedPlaced = () => { try { const l = JSON.parse(get(KEYS.placed) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+      const savedFound = () => { try { const l = JSON.parse(get(KEYS.found) || '[]'); return Array.isArray(l) ? l.filter((n) => ASK.indexOf(n) >= 0) : []; } catch (e) { return []; } };
+      // which act she is in: 1 the pieces · 2 the night · 3 the dome · 4 won (an old save with all eight laid and no act goes on to the night)
+      function actNow() {
+        if (isDone()) return 4;
+        if (savedPlaced().length < 8) return 1;
+        return get(KEYS.act) === '3' ? 3 : 2;
+      }
       const wornOn = () => get(KEYS.worn) === 'true';
       const hasSpecs = () => !!(window.RelicUse && window.RelicUse.has && window.RelicUse.has('servant_spectacles'));
       // the pieces on the table (see makePieces), the one in hand, and how many times a pin-hole was left on a dark stud
-      let pcs = [], selected = -1, wrongRests = 0, stackTop = 8;
+      let pcs = [], selected = -1, wrongRests = 0, stackTop = 8, act = 1, misses = 0;
+      // II: the glass (g: its turn in degrees, clockwise; v: how fast it coasts), III: the dome (the stars found, the one asked for)
+      const night = { g: 0, v: 0, spin: null, dragging: false, rest: 0, lastDay: 0, clickT: 0, passing: false };
+      const dome = { found: [], pan: [0, 0], fov: 60, spin: 0, gutter: 0, reticle: -1, drawK: {}, rising: false, missCount: 0, look: false };
 
-      // Hints climb three levels (hub/js/hint-ladder.js): one ladder for the six stars, one for the two pieces that hold none.
-      // Level 3 shows the ghost of every piece's place on the glass; it never says which piece is which star.
-      const starsHints = window.EclipseHints ? window.EclipseHints.define({
+      // Hints climb three levels (hub/js/hint-ladder.js): one ladder for the six stars, one for the two pieces that hold none,
+      // one for the night, one for the dome. Slower than elsewhere: a miss counts every second time.
+      // Level 3 of the pieces shows the ghost of every piece's place on the glass; it never says which piece is which star.
+      const noHints = { fail() {}, level: () => 0, refresh() {} };
+      const halfFail = (h) => { let n = 0; return { fail() { n++; if (n % 2 === 0) h.fail(); }, level: () => h.level(), refresh: () => h.refresh() }; };
+      const starsHints = halfFail(window.EclipseHints ? window.EclipseHints.define({
         id: 's30-stars', station: 'Station 30', title: 'the six stars', group: 'peaks',
-        anchor: el.feedback, solved: () => isDone() || pcs.length && pcs.slice(0, 6).every((p) => p.placed),
+        anchor: el.feedback, solved: () => isDone() || act >= 2, active: () => act === 1,
         texts: [
-          'Begin with Polaris. The piece with no rim is the middle of the sky, and the middle stud is its own.',
-          'Vega and Deneb stand side by side near the foot: one beside a small slanted box, one at the head of a cross.',
+          'Lay any pin-hole on any stud and read what the light draws. Does it match the line your page gives for that star?',
+          'A piece holds only on its own stud, turned so its rings and lines run on into the glass. Two true neighbours hold each other.',
           'Aurelia has breathed on the glass. The frost shows where every piece once lay. It names no star: your page does.'
         ]
-      }) : { fail() {}, level: () => 0, refresh() {} };
-      const edgesHints = window.EclipseHints ? window.EclipseHints.define({
+      }) : noHints);
+      const edgesHints = halfFail(window.EclipseHints ? window.EclipseHints.define({
         id: 's30-edges', station: 'Station 30', title: 'the two pieces without a star', group: 'peaks',
-        anchor: el.feedback, solved: isDone, active: () => pcs.length > 0 && pcs.slice(0, 6).filter((p) => p.placed).length >= 3,
+        anchor: el.feedback, solved: () => isDone() || act >= 2, active: () => act === 1 && pcs.length > 0 && pcs.slice(0, 6).filter((p) => p.placed).length >= 3,
         texts: [
-          'Two pieces hold none of the six, so no stud holds them. Leave them until their neighbours are down.',
+          'Two pieces hold none of the six, so no stud holds them. Lay them last, against pieces that already hold.',
           'Seven stars like a ladle: the Plough, its handle pointing to Arcturus. Five in a W lie across Polaris from it.',
           'Aurelia has breathed on the glass. Slide each of the two into the frost outline that has its shape, and turn it.'
         ]
-      }) : { fail() {}, level: () => 0, refresh() {} };
+      }) : noHints);
+      const nightHints = window.EclipseHints ? window.EclipseHints.define({
+        id: 's30-night', station: 'Station 30', title: 'the night', group: 'peaks',
+        anchor: () => el.feedback2, solved: () => isDone() || act >= 3, active: () => act === 2,
+        texts: [
+          'The brass needle at the foot reads the night. Find SEPTEMBER on the brass ring and bring it down to the needle.',
+          'On the edge of the vellum the longest tick begins each month. The long ones are the 11th and the 21st, and the smallest mark each day.',
+          'Aurelia turns the glass to the first of September for you. From there the glass clicks once for every day.'
+        ],
+        onLevel: (n) => { if (n >= 3 && act === 2) later(400, () => turnTo(MONTH_START[8])); }
+      }) : noHints;
+      const domeHints = halfFail(window.EclipseHints ? window.EclipseHints.define({
+        id: 's30-dome', station: 'Station 30', title: 'the dome', group: 'peaks',
+        anchor: () => el.feedback3, solved: () => isDone(), active: () => act === 3,
+        texts: [
+          'Know each star by its neighbours, not by how bright it is. Your page gives every one of the six its company.',
+          'Polaris never moves: the whole sky wheels round it, and every star keeps its neighbours as it goes.',
+          'Aurelia holds her lamp up to the quarter of the dome where the star waits. The star itself is yours to find.'
+        ]
+      }) : noHints);
 
       // ---- The pieces on the table: where each lies (x, y: its middle, in chart units; rot: degrees, clockwise), where the hand
       // wants it (tx, ty, trot), and whether it lies true ----
@@ -369,11 +470,11 @@
       const neighboursDown = (p) => FIELD.adj[p.i].filter((n) => pcs[n].placed).length;
       const studTaken = (k, p) => pcs[k].placed && pcs[k] !== p;
       function bringUp(p) { p.stack = ++stackTop; view.idleT = 0; }
-      // The hand asks the piece to lie with its middle at (x, y). A pin-hole that comes over a free stud drops onto it
-      // (any stud: the brass does not know the stars), and holds until the hand pulls well away
-      // `hand`: true when her hand is on the piece (mouse or finger). Then a free stud draws a pin-hole that comes near it
-      // before it drops on (the brass does not know the stars: any free stud pulls), and a piece without a star is drawn
-      // into its own place once two neighbours are down and it is nearly turned. The keys and the hook move a piece exactly.
+      // The hand asks the piece to lie with its middle at (x, y). A pin-hole that comes over a free stud drops onto it (any stud:
+      // the brass does not know the stars) and holds until the hand pulls well away. `hand`: her hand is on the piece; then a free
+      // stud draws a pin-hole that comes near it before it drops on, every stud alike. A piece without a star is never drawn anywhere.
+      // The keys and the hook move a piece exactly.
+      const studFree = (k, p) => !pcs.some((q) => q !== p && q.caught === k);
       function slideTo(p, x, y, hand) {
         const lim = Math.min(TABLE_R - 0.3, 9);
         x = clamp(x, -view.halfW + 0.2, view.halfW - 0.2); y = clamp(y, -view.halfH + 0.2, view.halfH - 0.2);
@@ -382,102 +483,100 @@
         if (p.hole) {
           const h = holeAt(p, x, y, p.trot);
           let k = -1, bd = 9;
-          STUDS.forEach((s, n) => { const d = Math.hypot(h[0] - s[0], h[1] - s[1]); if (d < bd && !studTaken(n, p)) { bd = d; k = n; } });
+          STUDS.forEach((s, n) => { const d = Math.hypot(h[0] - s[0], h[1] - s[1]); if (d < bd && studFree(n, p)) { bd = d; k = n; } });
           if (k >= 0 && bd <= (p.caught === k ? tol * 1.8 : tol)) {
             if (p.caught !== k) { p.caught = k; onCatch(p); }
             x += STUDS[k][0] - h[0]; y += STUDS[k][1] - h[1];
           } else {
+            if (p.caught >= 0) { p.lightK = 0; view.overlayDirty = true; }
             p.caught = -1; p.counted = -1;
             if (hand && k >= 0 && bd < reach) { const w = 0.65 * (1 - smooth(tol, reach, bd)); x += (STUDS[k][0] - h[0]) * w; y += (STUDS[k][1] - h[1]) * w; }
           }
-        } else if (hand && !p.placed && FIELD && neighboursDown(p) >= 2 && Math.abs(angDiff(p.trot)) < 25) {
-          const d = Math.hypot(x - p.c[0], y - p.c[1]);
-          if (d < reach) { const w = d <= tol ? 0.8 : 0.55 * (1 - smooth(tol, reach, d)); x += (p.c[0] - x) * w; y += (p.c[1] - y) * w; }
         }
         p.tx = x; p.ty = y;
       }
-      // how warm a loose piece lies, 0 (dark) … 1 (true): a star piece only on its own stud, as its turn nears true; a piece
-      // without a star in its own place, once it has two neighbours to join. Light and pitch follow this; it names nothing.
-      function warmth(p) {
-        if (!p || p.placed || !FIELD) return 0;
-        const turn = 1 - smooth(TURN_TOL, WARM_DEG, Math.abs(angDiff(p.trot)));
-        if (p.hole) return p.caught === p.i ? turn : 0;
-        if (neighboursDown(p) < 2) return 0;
-        return turn * (1 - smooth(tolU(), 3 * tolU(), Math.hypot(p.tx - p.c[0], p.ty - p.c[1])));
-      }
-      // a turn of the piece: on its stud when a stud holds it, about its own middle when none does. Every five degrees a tick;
-      // where the piece is warm the tick is a small glass note that climbs as the turn nears true
+      // a turn of the piece: on its stud when a stud holds it, about its own middle when none does. A soft tick every fifteen degrees,
+      // the same on every stud (nothing warms: the turn is read from the chart, its rings and hour lines running on into the glass)
       function turnBy(p, deg) {
-        const before = Math.floor(p.trot / 15), fine = Math.floor(p.trot / 5);
+        const before = Math.floor(p.trot / 15);
         p.trot += deg;
         if (p.caught >= 0) { const s = STUDS[p.caught], h = holeAt(p, 0, 0, p.trot); p.tx = s[0] - h[0]; p.ty = s[1] - h[1]; }
-        const w = warmth(p);
-        if (Math.floor(p.trot / 5) !== fine && w > 0.02) blip(520 * Math.pow(2, w), 0.035 + 0.05 * w, 0.16);
-        if (Math.floor(p.trot / 15) !== before) { if (!towerSound('dial_click', { volume: 0.18, rate: 1 + 0.5 * w })) cue('tick', { f: 1500 + 900 * w, v: 0.025 }); }
+        if (Math.floor(p.trot / 15) !== before) { if (!towerSound('dial_click', { volume: 0.18 })) cue('tick', { f: 1500, v: 0.025 }); }
+        if (p.caught >= 0) view.overlayDirty = true;
       }
+      // a pin-hole drops on a stud: the stud's light comes up through it, its name shows, and the figure that piece brings draws itself
       function onCatch(p) {
-        view.catchFlash = 1;
+        view.catchFlash = 1; p.lightK = 0; view.overlayDirty = true;
         if (!towerSound('pin_set', { volume: 0.35 })) cue('tick', { f: 2300, v: 0.05 });
+        chime(PIECES[p.caught].hz, 0.06);   // the stud's own note, whichever piece lies on it: the brass rings, not the star
         try { if (navigator.vibrate && !reduced()) navigator.vibrate(8); } catch (e) {}
+        if (!view.saidLight) { view.saidLight = true; later(1100, () => talk({ who: 'Aurelia', text: 'The light comes through and draws whatever that scrap holds. Now look: does it match your page?' }, 's30-first-light')); }
       }
-      // a dark stud answers with the table, not with a sentence: a dull knock, a shiver of the vellum, a cold ring
-      function knockDark(p) {
-        p.shake = reduced() ? 0 : 1; view.coldFlash = 1; view.coldAt = p.caught >= 0 ? STUDS[p.caught] : [p.tx, p.ty];
-        blip(110, 0.16, 0.22, 'triangle');
-        cue('tick', { f: 260, v: 0.07 });
-        try { if (navigator.vibrate && !reduced()) navigator.vibrate([12, 40, 12]); } catch (e) {}
+      // what the light draws, in words (for Notes and for a screen reader; the scene draws it in light)
+      const FIG_SAY = { bear: 'a bright star alone, with a small bear hanging from it', lyre: 'a bright star beside a small slanted box of four', cross: 'a bright star at the head of a great cross',
+        eagle: 'one bright star between two faint ones, all in a line', kite: 'a bright star at the foot of a kite', bull: 'a red star in a V of small stars' };
+      function describeLight(p) {
+        if (!p || p.placed || p.caught < 0) return;
+        feedback('At ' + STAR_NAMES[p.caught] + ' the light draws ' + FIG_SAY[p.fig] + '.', '', true);
       }
-      // does it lie true? 'yes' · 'turn' (its own stud, the wrong turn) · 'wrong' (a stud that is not its own) · 'wait' (nothing to join yet) · ''
+      // does it lie true? a star piece on its own stud, turned within TURN_TOL; a piece without a star in its own place (16 px, 8°)
+      const lieTrue = (p) => (p.hole ? p.caught === p.i && Math.abs(angDiff(p.trot)) <= TURN_TOL
+        : Math.hypot(p.tx - p.c[0], p.ty - p.c[1]) <= tolU() * 1.6 && Math.abs(angDiff(p.trot)) <= TURN_TOL + 1);
+      const lockedNext = (p) => FIELD.adj[p.i].some((n) => pcs[n].placed);
+      const trueMate = (p) => FIELD.adj[p.i].map((n) => pcs[n]).find((q) => !q.placed && q.hole && q !== p && lieTrue(q)) || null;
+      // what the table would do with it now: 'yes' (it holds) · 'true' (true, with no true neighbour yet) · 'wait' (a piece without
+      // a star in its place, with no neighbour that holds) · 'lit' (a pin-hole on a stud) · '' (nothing)
       function fits(p) {
-        if (p.hole) {
-          if (p.caught < 0) return '';
-          if (p.caught !== p.i) return 'wrong';
-          return Math.abs(angDiff(p.trot)) <= TURN_TOL ? 'yes' : 'turn';
+        if (p.placed) return 'yes';
+        if (lieTrue(p)) {
+          if (lockedNext(p)) return 'yes';
+          if (!p.hole) return 'wait';
+          return trueMate(p) ? 'yes' : 'true';
         }
-        if (Math.hypot(p.tx - p.c[0], p.ty - p.c[1]) > tolU() || Math.abs(angDiff(p.trot)) > TURN_TOL) return '';
-        return neighboursDown(p) >= 2 ? 'yes' : 'wait';
+        return p.caught >= 0 ? 'lit' : '';
       }
-      const DARK = 'The pin-hole stays dark: the wrong stud, or the wrong turn.';
-      // she lets a piece go (or it rests a moment under the keys): true if it settled.
-      // `quiet`: the keys and the wheel only ask whether it lies true; nothing knocks while she is still turning
-      function letGo(p, quiet) {
-        if (!p || p.placed) return false;
+      // two true neighbours hold each other; a piece that lies true beside one that holds, holds too (and so on round the chart)
+      function tryLock(p) {
+        if (!p || p.placed || act !== 1 || fits(p) !== 'yes') return false;
+        settle(p, lockedNext(p) ? null : trueMate(p));
+        return true;
+      }
+      // six lights, and still seams open: said once, when every stud holds a pin-hole
+      function seamsOpen() {
+        if (view.saidSeams || !STUDS.every((s, k) => pcs.some((q) => q.caught === k))) return;
+        view.saidSeams = true;
+        talk({ who: 'Hermes', text: 'Six lights, and the seams still gape. A piece holds only on its own stud, turned true, beside a true neighbour.' }, 's30-seams');
+      }
+      // she lets a piece go (or presses Enter): true if it came to hold. Nothing is said about right or wrong: the light has drawn it
+      function letGo(p) {
+        if (!p || p.placed || act !== 1) return false;
+        if (tryLock(p)) return true;
         const f = fits(p);
-        if (f === 'yes') { settle(p); return true; }
-        if (f === 'wrong') {
-          feedback(DARK, '');
-          if (!quiet) knockDark(p);
-          // counted once for each stud she leaves it on, however often she touches it there
-          if (p.counted !== p.caught) { p.counted = p.caught; wrongRests++; set(KEYS.rests, String(wrongRests)); starsHints.fail(); }
-        } else if (f === 'turn') {
-          const w = warmth(p);
-          if (p.i === 0) feedback('The pole star lights at any turn. Turn its piece until the light flares.', '');
-          else if (w > 0.05) feedback('Warm. Turn it a little more.', '');
-          else { feedback(DARK, ''); if (!quiet) knockDark(p); }
-        } else if (f === 'wait') {
-          feedback('It has nothing to join yet. Lay its neighbours first.', '');
-        } else if (!p.hole && Math.hypot(p.tx, p.ty) < 1.05 && neighboursDown(p) >= 2) {
-          // in its own place and only turned wrong, nothing is counted; elsewhere, once for each place she leaves it
-          const off = Math.hypot(p.tx - p.c[0], p.ty - p.c[1]) > 2 * tolU(), moved = !p.left || Math.hypot(p.tx - p.left[0], p.ty - p.left[1]) > 0.06;
-          feedback(off ? 'Its edges do not meet here.' : 'Its lines do not run on yet. Turn it.', '');
-          if (off && moved) { p.left = [p.tx, p.ty]; edgesHints.fail(); if (!quiet) knockDark(p); }
+        if (f === 'lit' || f === 'true') {
+          // counted (for the hints only) once for each stud she leaves a piece on that is not its own
+          if (p.caught !== p.i && p.counted !== p.caught) { p.counted = p.caught; wrongRests++; set(KEYS.rests, String(wrongRests)); starsHints.fail(); }
+          seamsOpen();
+        } else if (!p.hole && f !== 'wait' && Math.hypot(p.tx, p.ty) < 1.05) {
+          // a piece without a star left on the glass away from its place: once for each place she leaves it
+          const moved = !p.left || Math.hypot(p.tx - p.left[0], p.ty - p.left[1]) > 0.06;
+          if (moved && Math.hypot(p.tx - p.c[0], p.ty - p.c[1]) > 2 * tolU()) { p.left = [p.tx, p.ty]; edgesHints.fail(); }
         }
         render();
         return false;
       }
-      // her hand leaves a piece: the small pat of vellum on glass, and whatever the table has to say about where it lies
+      // her hand leaves a piece: the small pat of vellum on glass, and the light says what it draws
       function putDown(p) {
         if (!p || p.placed) return false;
-        view.coldFlash = 0;
         const done = letGo(p);
-        if (!done && !view.coldFlash) { if (!towerSound('piece_set', { volume: 0.14, rate: 1.5 })) cue('tick', { f: 420, v: 0.025 }); }
+        if (!done) { if (!towerSound('piece_set', { volume: 0.14, rate: 1.5 })) cue('tick', { f: 420, v: 0.025 }); describeLight(p); }
         return done;
       }
-      function settle(p) {
-        p.placed = true; p.caught = p.hole ? p.i : -1; p.dwell = 0; p.vx = p.vy = 0;
+      function settle(p, mate) {
+        if (!p || p.placed) return;
+        p.placed = true; p.caught = p.hole ? p.i : -1; p.dwell = 0; p.vx = p.vy = 0; p.lightK = 1;
         p.tx = p.c[0]; p.ty = p.c[1]; p.trot -= angDiff(p.trot);
         if (reduced()) { p.x = p.tx; p.y = p.ty; p.rot = p.trot; }
-        p.stack = -8 + p.i;   // a piece that lies true lies under every loose one
+        p.stack = -8 + p.i;   // a piece that holds lies under every loose one
         p.glow = 1; p.shake = 0; figGlow[p.fig] = 1; figDraw[p.fig] = reduced() ? 1 : 0; view.overlayDirty = true;
         if (view.grab && view.grab.p === p) dropGrab();
         set(KEYS.placed, JSON.stringify(pcs.filter((q) => q.placed).map((q) => q.id)));
@@ -493,14 +592,16 @@
         feedback(PIECES[p.i].said, 'ok', true);
         carve(PIECES[p.i].word);
         sceneSettle(p);
-        if (placedCount() === 4) try { window.EclipseRadio && window.EclipseRadio.beat('s30-half', { who: 'Aurelia', text: 'Four charred scraps joined true — I can trace my own ink curving toward Tower II.' }); } catch (e) {}
-        if (selected === p.i) pickNext(1, true);
         const n = placedCount();
-        if (n === 8) { complete(); return; }
-        // a piece without a star that was already lying in its place joins as soon as it has two neighbours
-        pcs.forEach((q) => { if (!q.placed && !q.hole && fits(q) === 'yes') later(700, () => { if (!q.placed && fits(q) === 'yes') settle(q); }); });
-        if (n === 2) later(3200, () => subtitle('Aurelia bends close. “It still smells of the fire,” she says.', 4.2, 'act'));
-        if (n === 5) later(3200, () => subtitle('Hermes has not touched a piece. His hands stay behind his back.', 4.2, 'act'));
+        if (n <= 2) talk({ who: 'Hermes', text: 'They hold. Two true pieces side by side, and the seam between them closes as if it had never burnt.' }, 's30-first-lock');
+        if (n === 4) talk({ who: 'Aurelia', text: 'Half the sky. I can see my own ink again, curving where I drew it.' }, 's30-half');
+        if (selected === p.i) pickNext(1, true);
+        if (mate && !mate.placed) { settle(mate); return; }   // its true neighbour holds with it
+        if (n === 8) { render(); later(reduced() ? 500 : 1600, startNight); return; }
+        // a piece already lying true beside one that now holds, holds too
+        pcs.forEach((q) => { if (!q.placed && lieTrue(q)) later(650, () => tryLock(q)); });
+        if (n === 3) later(3200, () => subtitle('Aurelia bends close. “It still smells of the fire,” she says.', 4.2, 'act'));
+        if (n === 6) later(3200, () => subtitle('Hermes has not touched a piece. His hands stay behind his back.', 4.2, 'act'));
         render();
       }
       const later = (ms, fn) => { view.endTimers.push(setTimeout(() => { if (modal.style.display !== 'none') fn(); }, ms)); };
@@ -544,17 +645,27 @@
 
       function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
       // `quiet`: the line is kept in Notes (and read out), but the scene itself has already said it, so no notice is shown
+      // each act writes in its own part of the panel (the hints of that act are drawn under it)
       function feedback(text, kind, quiet) {
-        if (!el.feedback) return;
-        if (quiet && text) el.feedback.dataset.calmQuiet = '1'; else delete el.feedback.dataset.calmQuiet;
-        el.feedback.textContent = text;
-        el.feedback.classList.toggle('is-ok', kind === 'ok');
-        el.feedback.classList.toggle('is-error', false);   // this room has no wrong answer, only light or dark
+        const f = act === 2 ? el.feedback2 : act === 3 ? el.feedback3 : el.feedback;
+        if (!f) return;
+        if (quiet && text) f.dataset.calmQuiet = '1'; else delete f.dataset.calmQuiet;
+        f.textContent = text;
+        f.classList.toggle('is-ok', kind === 'ok');
+        f.classList.toggle('is-error', false);   // this room has no wrong answer, only light
+      }
+      // Hermes and Aurelia on the radio strip (game-radio.js), once each per visit
+      function talk(entry, key) {
+        if (!entry || modal.style.display === 'none') return;
+        try { if (window.EclipseRadio && window.EclipseRadio.beat) window.EclipseRadio.beat(key || '', entry, { force: true }); } catch (e) {}
       }
       function statusLine() {
         if (!el.status) return;
         const n = placedCount();
-        el.status.textContent = isDone() ? '✦ The chart is whole · 23 September 1970' : n === 0 ? 'Eight pieces on the table' : n + ' of 8 pieces lie true' + (wornOn() ? ' · spectacles on' : '');
+        el.status.textContent = isDone() ? '✦ The chart is whole · 23 September 1970'
+          : act === 2 ? 'The chart is whole · now the night'
+          : act === 3 ? dome.found.length + ' of 6 stars found on the dome'
+          : n === 0 ? 'Eight pieces on the table' : n + ' of 8 pieces hold' + (wornOn() ? ' · spectacles on' : '');
       }
       function subtitle(text, secs, kind) {
         if (!el.subtitle) return;
@@ -593,32 +704,259 @@
         });
       }
       if (window.RelicUse && window.RelicUse.register) {
-        window.RelicUse.register('servant_spectacles', () => (modal.style.display !== 'none' && !isDone() && !wornOn() ? wear(true) : false));
+        window.RelicUse.register('servant_spectacles', () => (modal.style.display !== 'none' && act === 1 && !wornOn() ? wear(true) : false));
       }
       if (el.satchel) el.satchel.addEventListener('click', askSpecs);
 
-      // ---- The end: the chart whole, the figures in light, the mark on the year, and Aurelia's line ----
+      // ---- II · The night. The eighth piece frees the old catch under the glass: the clockwork spins the whole glass (chart, studs
+      // and ring of months together) and stops it on another night. She turns it back until 23 September sits at the brass needle
+      // at the foot; the glass clicks once a day and rests on whole days. Resting a breath on her night, the light passes ----
+      function startNight() {
+        if (act !== 1 || placedCount() < 8 || modal.style.display === 'none') return;
+        act = 2; set(KEYS.act, '2');
+        const g0 = glassFor(NIGHT0);
+        set(KEYS.turn, g0.toFixed(3));
+        selected = -1; dropGrab();
+        night.v = 0; night.aim = null; night.rest = 0; night.passing = false; night.lastDay = dayAt(0);
+        if (reduced() || !W) { night.g = g0; night.spin = null; }
+        else { night.spin = { from: night.g, to: g0 + 720, t: 0, dur: 3.6 }; if (!towerSound('clockwork', { volume: 0.5 })) cue('whoosh', { dur: 1.4, v: 0.05 }); }
+        talk({ who: 'Hermes', text: 'Whole! And there goes the old catch. The clockwork under the glass always spun her chart to some other night.' }, 's30-spin');
+        later(reduced() ? 2200 : 5200, () => talk({ who: 'Aurelia', text: 'Bring it back to our night, Silvia. The needle at the foot reads the date. Count the small ticks.' }, 's30-night'));
+        say('Whole, and turning. Bring it back to our night, Silvia.');
+        feedback('The old catch lets go. The glass spins and stops on another night.', '', true);
+        render();
+      }
+      // the glass turned so that `doy` sits at the needle (the nearest way round), gently
+      function turnTo(doy) {
+        if (act !== 2 || night.passing) return;
+        let to = glassFor(doy); while (to - night.g > 180) to -= 360; while (night.g - to > 180) to += 360;
+        night.v = 0; night.spin = { from: night.g, to, t: 0, dur: reduced() ? 0.01 : 1.4 };
+      }
+      // whole days at a time (the keys, the buttons, the wheel): positive turns the glass clockwise
+      function nudge(n) {
+        if (act !== 2 || night.spin || night.passing) return;
+        const base = night.aim != null ? night.aim : Math.round(night.g / DAY_DEG) * DAY_DEG;
+        night.v = 0; night.aim = base + n * DAY_DEG; view.touched = true; seen();
+      }
+      function clickDay(d) {
+        const m = monthOf(d), dom = d - MONTH_START[m] + 1, now = performance.now();
+        if (el.nightMonth && el.nightMonth.dataset.m !== MONTHS[m]) { el.nightMonth.dataset.m = MONTHS[m]; el.nightMonth.innerHTML = 'At the needle: <b>' + MONTHS[m] + '</b>'; }
+        if (night.spin && night.spin.dur > 1 || now - night.clickT < 30) return;
+        night.clickT = now;
+        const big = dom === 1, mid = dom === 11 || dom === 21;
+        if (!towerSound('dial_click', { volume: big ? 0.3 : mid ? 0.22 : 0.12, rate: big ? 0.8 : mid ? 1 : 1.25 })) cue('tick', { f: big ? 900 : mid ? 1300 : 1800, v: big ? 0.05 : mid ? 0.035 : 0.02 });
+      }
+      function stepNight(dt) {
+        if (act !== 2) return;
+        const rm = reduced();
+        if (night.spin) {
+          const s = night.spin; s.t += dt;
+          const u = clamp(s.t / s.dur, 0, 1), e = 1 - Math.pow(1 - u, 3);
+          night.g = s.from + (s.to - s.from) * e;
+          if (u >= 1) { night.g = ((s.to % 360) + 360) % 360; night.spin = null; night.aim = Math.round(night.g / DAY_DEG) * DAY_DEG; }
+        } else if (!night.dragging) {
+          if (Math.abs(night.v) > 6 && !rm) { night.g += night.v * dt; night.v *= Math.exp(-dt * 2.4); night.aim = null; }   // it coasts, and slows
+          else {
+            night.v = 0;
+            if (night.aim == null) night.aim = Math.round(night.g / DAY_DEG) * DAY_DEG;
+            night.g += (night.aim - night.g) * (rm ? 1 : Math.min(1, dt * 16));
+            if (Math.abs(night.aim - night.g) < 0.004) night.g = night.aim;
+          }
+        }
+        const d = dayAt(night.g);
+        if (d !== night.lastDay) { night.lastDay = d; clickDay(d); }
+        const resting = !night.dragging && !night.spin && night.v === 0 && night.aim != null && night.g === night.aim;
+        if (!resting) { night.rest = 0; night.saved = false; return; }
+        night.rest += dt;
+        if (night.rest > 0.3 && !night.saved) { night.saved = true; set(KEYS.turn, (((night.g % 360) + 360) % 360).toFixed(3)); }
+        if (d === DAY0 && night.rest > 0.8) passNight();
+      }
+      function passNight() {
+        if (act !== 2 || night.passing) return;
+        night.passing = true; night.g = 0; night.aim = 0; night.v = 0;
+        set(KEYS.turn, '0'); set(KEYS.act, '3');
+        PIECES.filter((p) => p.hz).sort((a, b) => a.hz - b.hz).forEach((p, n) => chime(p.hz, 0.16, 0.1 + n * 0.12));
+        if (!towerSound('shutter', { volume: 0.5 })) cue('hatchOpen', { v: 0.05 });
+        feedback('23 September 1970. Under the glass a shutter opens, and the light of the six climbs to the dome.', 'ok', true);
+        talk({ who: 'Aurelia', text: 'There. Our night. The shutter is open. Look where the light goes, Silvia.' }, 's30-pass');
+        render();
+        const film = W && cine && !reduced() && modal.style.display !== 'none';
+        if (film) { view.film = 'rise'; view.filmT = 0; later(700, () => { if (!cine.active) cine.start(riseShots(), enterDome, { fade: false }); }); }
+        else later(900, enterDome);
+      }
+
+      // ---- III · The dome (web only). The sky of that night on the inside of the dome, points of light only, with the other bright
+      // stars of 23 September 1970 round the six. Hermes asks for one by name; she touches it, known by its neighbours. Found, one of
+      // them remembers that night and its figure draws itself; another star is named kindly and the lamp gutters (time, never progress) ----
+      let SKY = null;
+      function skyStars() {
+        if (SKY) return SKY;
+        SKY = ASK.map((n) => ({ name: n, x: STARS[n][0], y: STARS[n][1], mag: SIX_MAG[n], col: n === 'Aldebaran' || n === 'Arcturus' ? (n === 'Aldebaran' ? 'r' : 'y') : n === 'Polaris' ? 'y' : 'b', six: true }));
+        Object.keys(FIGS).forEach((f) => FIGS[f].forEach((q, k) => {
+          if (k === 0 && f !== 'plough' && f !== 'cass') return;
+          const knot = f === 'bull' && k === 4;
+          SKY.push({ name: '', x: q[0], y: q[1], mag: knot ? 1.8 : f === 'plough' ? 2.0 : f === 'cass' ? 2.4 : f === 'kite' && k < 3 ? 2.6 : f === 'cross' ? 2.5 : 3.4, col: '', fig: f, knot });
+        }));
+        OTHERS.forEach(([name, x, y, mag, col]) => {
+          const twin = SKY.find((s) => Math.hypot(s.x - x, s.y - y) < 0.012);
+          if (twin) { if (name && !twin.six) { twin.name = name; twin.mag = mag; twin.col = col; } return; }
+          SKY.push({ name, x, y, mag, col });
+        });
+        return SKY;
+      }
+      const target = () => ASK.find((n) => dome.found.indexOf(n) < 0) || null;
+      const FOV_MIN = 18;
+      // the widest look: the whole sky of the chart in the shorter side of the screen
+      function fitFov() {
+        const a = W ? W.camera.aspect || 1.5 : 1.5, half = Math.atan(1.92 / 3.1);
+        return clamp(a >= 1 ? 2 * half / DEG : 2 * Math.atan(Math.tan(half) / a) / DEG, 30, 84);
+      }
+      const domePose = () => ({ p: [dome.pan[0], 0.35, dome.pan[1]], l: [dome.pan[0], 3.6, dome.pan[1]] });
+      // where a star of the chart stands in the world, on the inside of the dome, as the sky has wheeled so far
+      function skyWorld(x, y) {
+        const X = -x * W.SKY_R, Z = y * W.SKY_R, Y = W.DOME_Y + 0.55 * Math.sqrt(Math.max(0, W.SKY_RS * W.SKY_RS - X * X - Z * Z));
+        const c = Math.cos(dome.spin), s = Math.sin(dome.spin);
+        return W.v3.set(X * c + Z * s, Y, -X * s + Z * c);
+      }
+      function skyScreen(st) {
+        const v = skyWorld(st.x, st.y).project(W.camera), r = el.stage3d.getBoundingClientRect();
+        return v.z > 1 ? null : [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
+      }
+      const ASK_LINE = {
+        Polaris: 'That is our sky, Silvia, the night of the vow. Find me Polaris first. Touch it.',
+        Vega: 'Now Vega. Your page knows the company it keeps.',
+        Deneb: 'Deneb next. Its cross is up there somewhere.',
+        Altair: 'Altair now. Look for the little line of three.',
+        Arcturus: 'Arcturus. Follow the handle if you can.',
+        Aldebaran: 'And the last of them: Aldebaran.'
+      };
+      function ask() {
+        const t = target();
+        if (!t || act !== 3) return;
+        if (el.ask) el.ask.innerHTML = 'Hermes asks for <b>' + t + '</b>';
+        say(ASK_LINE[t]);
+        talk({ who: 'Hermes', text: ASK_LINE[t] }, 's30-ask-' + t);
+        if (W) W.figKey = '';
+        render();
+      }
+      function enterDome() {
+        if (modal.style.display === 'none') return;
+        act = 3; set(KEYS.act, '3'); night.passing = false; night.g = 0;
+        dome.found = savedFound(); dome.spin = 0; dome.gutter = 0; dome.reticle = -1; dome.look = false;
+        misses = parseInt(get(KEYS.misses) || '0', 10) || 0;
+        ASK.forEach((n) => { dome.drawK[n] = dome.found.indexOf(n) >= 0 ? 1 : 0; });
+        if (W) {
+          dome.pan = [0, 0]; dome.fovMax = fitFov(); dome.fov = dome.fovMax;
+          view.film = ''; view.domeCam = true; view.snapNext = true;
+          Object.assign(view, { tallK: 1, lampK: 0.35, domeK: 1, skyK: 1, fovK: 0 });
+          W.skyDrawn = false; W.figKey = '';
+        }
+        ask();
+        if (el.stage) el.stage.focus({ preventScroll: true });
+        render();
+      }
+      // a touch (or Enter on the ring of the keys) on the dome: the nearest star within reach of the finger
+      // the star under her finger: the nearest, but a bright star wins over the faint ones packed round it (the eye goes to it first)
+      function starAt(cx, cy, touch) {
+        let best = null, bs = 1e9;
+        const reach = touch ? 30 : 22;
+        skyStars().forEach((s) => {
+          const p = skyScreen(s); if (!p) return;
+          const d = Math.hypot(p[0] - cx, p[1] - cy); if (d >= reach) return;
+          const score = d - 5 * clamp(2.6 - (s.mag == null ? 4 : s.mag), 0, 3);
+          if (score < bs) { bs = score; best = s; }
+        });
+        return best;
+      }
+      function pickSky(cx, cy, touch) {
+        if (act !== 3 || !view.domeCam || view.film || dome.gutter > 0) return;
+        const st = starAt(cx, cy, touch);
+        if (!st) { cue('tick', { f: 700, v: 0.015 }); return; }
+        chooseStar(st);
+      }
+      function chooseStar(st) {
+        const want = target();
+        if (!want || act !== 3) return;
+        if (st.name === want) { foundStar(st); return; }
+        if (st.six && dome.found.indexOf(st.name) >= 0) { chime(PIECES.find((p) => p.star === st.name).hz, 0.12); subtitle(st.name + '. Found already.', 2.4); return; }
+        // another star: named, never pointed at; the lamp gutters for a breath; one count for the notes (every second one climbs)
+        misses++; set(KEYS.misses, String(misses)); domeHints.fail();
+        dome.gutter = 2.5;
+        const text = st.six ? 'One of our six, but not the one I asked for.' : st.name && DECOY[st.name] ? DECOY[st.name]
+          : st.fig ? 'One of the small stars of a figure. Not the one I asked for.' : 'A small star with no name on our chart. Not the one.';
+        subtitle(text, 3.6);
+        feedback(text, '', true);
+        blip(170, 0.1, 0.35, 'triangle');
+        if (!view.saidGutter) { view.saidGutter = true; later(2900, () => talk({ who: 'Aurelia', text: 'The lamp gutters when we guess. Take your time. The sky is not going anywhere.' }, 's30-gutter')); }
+        render();
+      }
+      function foundStar(st) {
+        if (dome.found.indexOf(st.name) >= 0) return;
+        dome.found.push(st.name); set(KEYS.found, JSON.stringify(dome.found));
+        dome.drawK[st.name] = reduced() ? 1 : 0; if (W) W.figKey = '';
+        if (el.ask) el.ask.innerHTML = '✦ <b>' + st.name + '</b> found';   // (the next star is asked for once the memory has been told)
+        const line = FOUND[st.name], piece = PIECES.find((p) => p.star === st.name);
+        subtitle(line.text, 6.5, 'act');
+        feedback(line.who + ': ' + line.text, 'ok', true);
+        chime(piece.hz, 0.3);
+        if (W && W.fx) { try { const w = skyWorld(st.x, st.y); W.fx.sparks.emit({ x: w.x, y: w.y - 0.05, z: w.z }, 18, { color: 0xffe2a8, size: [0.01, 0.025], speed: [0.05, 0.2], up: [-0.3, 0.1], life: [0.8, 1.5], gravity: -0.05, spread: 0.03 }); } catch (e) {} }
+        carveSky(st);
+        const n = dome.found.length;
+        if (n === 3) later(2600, () => talk({ who: 'Hermes', text: 'Do you feel it? The sky has begun to wheel, as it did that night. Its stars keep their neighbours.' }, 's30-wheel'));
+        if (n === 6) { render(); later(reduced() ? 900 : 3200, complete); return; }
+        later(3400, ask);
+        render();
+      }
+      // the name of a star found, rising from it on the dome
+      function carveSky(st) {
+        if (!wordEl || !W || !el.stage) return;
+        const r = el.stage.getBoundingClientRect(), at = skyScreen(st) || [r.left + r.width / 2, r.top + r.height / 2];
+        wordEl.textContent = st.name;
+        wordEl.style.left = clamp(at[0] - r.left, 96, Math.max(96, r.width - 96)).toFixed(0) + 'px';
+        wordEl.style.top = clamp(at[1] - r.top - 34, 54, Math.max(54, r.height - 60)).toFixed(0) + 'px';
+        wordEl.hidden = false; wordEl.classList.remove('is-on'); void wordEl.offsetWidth; wordEl.classList.add('is-on');
+        clearTimeout(wordTimer); wordTimer = setTimeout(() => { if (wordEl) { wordEl.classList.remove('is-on'); wordEl.hidden = true; } }, 2600);
+      }
+      function panBy(dx, dy) {
+        const h = (el.stage3d && el.stage3d.clientHeight) || 600, wpp = 2 * 3.2 * Math.tan(dome.fov * DEG / 2) / h;
+        dome.pan[0] += dx * wpp; dome.pan[1] -= dy * wpp;
+        const r = Math.hypot(dome.pan[0], dome.pan[1]); if (r > 1.4) { dome.pan[0] *= 1.4 / r; dome.pan[1] *= 1.4 / r; }
+      }
+      function zoomBy(k) { dome.fov = clamp(dome.fov * k, FOV_MIN, dome.fovMax || 70); }
+      // the keys' way on the dome: Tab rings the bright stars one after another, Enter takes the one in the ring
+      function reticleStars() {
+        if (!W) return [];
+        return skyStars().filter((s) => s.mag <= 2.6).map((s) => ({ s, p: skyScreen(s) })).filter((o) => {
+          const r = el.stage3d.getBoundingClientRect();
+          return o.p && o.p[0] > r.left + 8 && o.p[0] < r.right - 8 && o.p[1] > r.top + 8 && o.p[1] < r.bottom - 8;
+        }).sort((a, b) => a.p[1] - b.p[1] || a.p[0] - b.p[0]);
+      }
+
+      // ---- The end: the six found, the sky drawn whole on the dome, then down to the margin where Aurelia's line is written ----
       let justWon = false, justSet = false, rewardTimer = 0;
       function complete() {
+        if (isDone()) return;
         set(KEYS.done, 'true');
-        justWon = true; justSet = true; selected = -1;
+        act = 4; justWon = true; justSet = true; selected = -1;
         if (typeof window.addRelicToInventory === 'function') { try { window.addRelicToInventory('vow_chart'); } catch (e) {} }
-        // the six stars sound once more, low to high, alone: the music steps out for the room's great moment (the film brings it back)
         PIECES.filter((p) => p.hz).sort((a, b) => a.hz - b.hz).forEach((p, n) => chime(p.hz, 0.2, 0.5 + n * 0.2));
         applyVictory();
         view.winT = performance.now();
         if (typeof window.updatePathTabsUI === 'function') window.updatePathTabsUI();
+        if (W) W.figKey = '';
         const film = W && cine && !reduced() && modal.style.display !== 'none';
         if (film) {
           // the panel keeps her line back until the film has written it on the vellum
           view.holdVictory = true; hush(true);
-          say('It is whole.');
-          view.film = 'close'; view.filmT = -0.9; view.drawK = 0; view.markK = 0; view.marginK = 0; view.restK = 0; view.skyK = 0;
-          later(900, () => { if (cine && !cine.active) cine.start(closingShots(), endOfClosing, { fade: false }); });
+          say('All six. That was our sky, Silvia.');
+          view.film = 'close'; view.filmT = -0.6; view.drawK = 0; view.markK = 0; view.marginK = 0; view.restK = 0;
+          view.closeFov = dome.fov;
+          later(600, () => { if (cine && !cine.active) { view.domeCam = false; cine.start(closingShots(), endOfClosing, { fade: false }); } });
         } else {
           if (!towerSound('chart_whole', { volume: 0.7 })) { cue('shimmer', { deg: 23 }); if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }
           say(WHOLE_LINE);
-          view.drawK = view.markK = view.marginK = view.skyK = 1; view.restK = 0; view.overlayDirty = true;
+          view.domeCam = false; view.snapNext = true;
+          Object.assign(view, { drawK: 1, markK: 1, marginK: 1, skyK: 1, domeK: 0, tallK: 0, lampK: 1, fovK: 0, restK: 0 }); view.overlayDirty = true;
         }
         render();
         clearTimeout(rewardTimer);
@@ -626,7 +964,7 @@
       }
       const WHOLE_LINE = 'I did check her sums, Silvia. Every one, for fifty-five years. They were always right.';
       function endOfClosing() {
-        view.film = ''; view.drawK = view.markK = view.marginK = view.restK = view.skyK = 1; view.overlayDirty = true;
+        view.film = ''; view.domeCam = false; view.drawK = view.markK = view.marginK = view.restK = view.skyK = 1; view.overlayDirty = true;
         view.lampK = 1; view.tallK = 0; view.fovK = 0; view.domeK = 0; view.holdVictory = false; view.snapNext = true;
         hush(false); mood();
         view.restOff = performance.now() + 2500;   // his hands stay on the rim a few breaths more, then he takes them away
@@ -635,11 +973,25 @@
         clearTimeout(rewardTimer);
         rewardTimer = setTimeout(showReward, 900);
       }
-      // looking up again at the sky on the dome, as often as she likes
+      // looking up again at the sky on the dome, as often as she likes (with reduced motion too: then without the climb)
+      function enterLook() {
+        if (!W || modal.style.display === 'none') return;
+        view.film = ''; dome.look = true; dome.found = ASK.slice(); ASK.forEach((n) => { dome.drawK[n] = 1; });
+        dome.pan = [0, 0]; dome.fovMax = fitFov(); dome.fov = dome.fovMax; dome.spin = 0; dome.gutter = 0;
+        view.domeCam = true; view.snapNext = true; W.figKey = '';
+        Object.assign(view, { tallK: 1, lampK: 0.35, domeK: 1, skyK: 1, fovK: 0 });
+        render();
+      }
       function lookUp() {
-        if (!W || !cine || cine.active || !isDone() || reduced() || busy()) return;
-        view.film = 'sky'; view.filmT = 0; view.skyK = 1;
-        cine.start(skyShots(), () => { view.film = ''; view.lampK = 1; view.tallK = 0; view.fovK = 0; view.domeK = 0; view.snapNext = true; const b = $('btn-burntchart-sky'); if (b && modal.style.display !== 'none') b.focus({ preventScroll: true }); }, { fade: true });
+        if (!W || !isDone() || (cine && cine.active) || busy()) return;
+        if (view.domeCam) {   // back down to the table
+          view.domeCam = false; dome.look = false; view.snapNext = true;
+          Object.assign(view, { tallK: 0, lampK: 1, domeK: 0, fovK: 0 });
+          render();
+          return;
+        }
+        if (cine && !reduced()) { view.film = 'sky'; view.filmT = 0; view.skyK = 1; cine.start(skyShots(), enterLook, { fade: true }); }
+        else enterLook();
       }
       function applyVictory() {
         if (el.margin) el.margin.textContent = '“' + MARGIN + '”';
@@ -679,14 +1031,14 @@
         clearTimeout(rewardTimer);
         if (!reward || !isDone() || modal.style.display === 'none' || (cine && cine.active)) return;
         const num = (k) => parseInt(get(k) || '0', 10) || 0;
-        const rests = num(KEYS.rests), edges = num('order_hint_s30-edges_fails'), notes = starsHints.level() + edgesHints.level();
+        const rests = num(KEYS.rests), stray = num(KEYS.misses), notes = starsHints.level() + edgesHints.level() + nightHints.level() + domeHints.level();
         if (window.EclipseGlyphCard) { try { window.EclipseGlyphCard.grant('E', 's30'); } catch (e) {} }
         reward.show({
           kicker: 'Station 30 · The Burnt Chart', title: 'The Chart Is Whole',
-          sub: 'Silvia knew six stars by their neighbours, laid each pin-hole on its stud, and joined the last two pieces by their lines.',
+          sub: 'Silvia mended the chart by the light through its pin-holes, turned it back to the night of 23 September 1970, and found its six stars on the dome.',
           mapLabel: 'The sky of 23 September 1970', map: rewardMap(),
-          stats: [[rests, 'pin-hole left on a dark stud', 'pin-holes left on a dark stud'], [edges, 'edge that did not meet', 'edges that did not meet'], [notes, 'note from Aurelia', 'notes from Aurelia']],
-          flawless: rests === 0 && edges === 0 && notes === 0 ? '✦ Every star known at the first look ✦' : '',
+          stats: [[rests, 'piece tried on another stud', 'pieces tried on another stud'], [stray, 'star taken for another', 'stars taken for another'], [notes, 'note from Aurelia', 'notes from Aurelia']],
+          flawless: rests === 0 && stray === 0 && notes === 0 ? '✦ Every star known at the first look ✦' : '',
           glyph: 'E',
           relics: [{ id: 'vow_chart', img: relicPicture(), name: 'The Vow Chart', desc: 'The mended chart · her line in the margin', isNew: justWon }],
           blocks: [
@@ -715,16 +1067,29 @@
         else go();
       }
 
+      const ARIA = {
+        1: 'The light table. Tab picks the next piece, the arrow keys slide it, Q and E turn it, Enter lets it go.',
+        2: 'The light table. The arrow keys turn the whole glass one day at a time, with Shift ten days.',
+        3: 'The dome. The arrow keys look round, plus and minus come closer or go wider, Tab rings the bright stars one by one, Enter takes the one in the ring.',
+        4: 'The light table. The chart is whole.'
+      };
       function render() {
-        const done = isDone(), n = placedCount();
-        starsHints.refresh(); edgesHints.refresh();
-        if (el.count) { Array.prototype.forEach.call(el.count.children, (d, k) => d.classList.toggle('is-on', k < n)); el.count.setAttribute('aria-label', n ? n + ' of 8 pieces lie true' : 'No piece laid yet'); }
-        if (el.satchel) { el.satchel.hidden = done || !hasSpecs(); el.satchel.textContent = wornOn() ? '👓 Take the spectacles off' : '🎒 Look in the satchel'; }
-        [el.prev, el.next, el.ccw, el.cw].forEach((b) => { if (b) b.disabled = done; });
-        if (el.step) el.step.style.display = done ? 'none' : '';
+        const done = isDone(), n = placedCount(), shown = (node, on) => { if (node) node.style.display = on ? '' : 'none'; };
+        starsHints.refresh(); edgesHints.refresh(); nightHints.refresh(); domeHints.refresh();
+        if (el.count) { Array.prototype.forEach.call(el.count.children, (d, k) => d.classList.toggle('is-on', k < n)); el.count.setAttribute('aria-label', n ? n + ' of 8 pieces hold' : 'No piece laid yet'); }
+        if (el.satchel) { el.satchel.hidden = act !== 1 || !hasSpecs(); el.satchel.textContent = wornOn() ? '👓 Take the spectacles off' : '🎒 Look in the satchel'; }
+        [el.prev, el.next, el.ccw, el.cw].forEach((b) => { if (b) b.disabled = act !== 1; });
+        [el.nightCcw, el.nightCw].forEach((b) => { if (b) b.disabled = act !== 2 || night.passing; });
+        [el.closer, el.wider].forEach((b) => { if (b) b.disabled = !view.domeCam; });
+        // the parts: each stays shown once reached (the panel folds the ones behind her), all of them folded when the chart is won
+        shown(el.step, !done); shown(el.nightStep, act >= 2); shown(el.domeStep, act >= 3);
+        if (el.found) { Array.prototype.forEach.call(el.found.children, (d, k) => d.classList.toggle('is-on', k < dome.found.length)); el.found.setAttribute('aria-label', dome.found.length + ' of 6 stars found'); }
+        if (el.ask && act === 3 && !target()) el.ask.textContent = 'All six found.';
         if (el.victory) el.victory.style.display = done && !view.holdVictory ? '' : 'none';
-        const skyBtn = $('btn-burntchart-sky'); if (skyBtn) skyBtn.hidden = !done || !W || reduced();
-        if (W && W.ghost) W.ghost.visible = !done && Math.max(starsHints.level(), edgesHints.level()) >= 3;
+        const skyBtn = $('btn-burntchart-sky');
+        if (skyBtn) { skyBtn.hidden = !done || !W; skyBtn.textContent = view.domeCam && done ? '✦ Back to the table' : '✦ Look up at the dome'; }
+        if (W && W.ghost) W.ghost.visible = act === 1 && Math.max(starsHints.level(), edgesHints.level()) >= 3;
+        if (el.stage) el.stage.setAttribute('aria-label', ARIA[view.domeCam ? 3 : Math.min(act, 4)]);
         statusLine();
       }
 
@@ -787,6 +1152,8 @@
         solid(new T.CylinderGeometry(0.66, 0.7, 0.08, 32), brassDark, 0, FLOOR + 0.04, 0);
         for (let n = 0; n < 8; n++) { const a = n * TAU / 8; solid(new T.BoxGeometry(0.024, 0.7, 0.024), brass, Math.cos(a) * 0.53, -0.44, Math.sin(a) * 0.53); }
         const drumGlow = glow(0xffa850, 0.5); drumGlow.material.depthTest = true; drumGlow.scale.set(0.5, 0.42, 1); drumGlow.position.set(0, -0.5, 0.56); scene.add(drumGlow);
+        // everything that turns with the glass in the second act: the glass, the brass ring of months, the studs, the pieces, the light
+        const disc = new T.Group(); scene.add(disc);
         const ruling = (g, c, u, col, w) => {
           g.strokeStyle = col; g.lineWidth = w;
           [0.3, 0.6, 0.9, 1.0].forEach((r) => { g.beginPath(); g.arc(c, c, r * u, 0, TAU); g.stroke(); });
@@ -796,12 +1163,12 @@
           const c = w / 2, u = c / GLASS_R, r = rngOf(55), gr = g.createRadialGradient(c, c * 1.02, 0, c, c, c);
           gr.addColorStop(0, '#fffaf0'); gr.addColorStop(0.5, '#fff0d2'); gr.addColorStop(0.85, '#f2d9a6'); gr.addColorStop(1, '#d4b47c');
           g.fillStyle = gr; g.fillRect(0, 0, w, w);
-          ruling(g, c, u, 'rgba(92,78,60,0.2)', 1.6);
+          ruling(g, c, u, 'rgba(78,62,42,0.36)', 2.2);   // plain enough that a piece's own rings and hour lines can be seen running on into it
           for (let i = 0; i < 260; i++) { g.strokeStyle = 'rgba(' + (r() < 0.5 ? '255,255,255' : '110,96,80') + ',' + (0.05 + r() * 0.1) + ')'; g.lineWidth = 0.6 + r(); const x = r() * w, y = r() * w, a = r() * TAU, l = 6 + r() * 40; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
           for (let i = 0; i < 400; i++) { g.fillStyle = 'rgba(90,76,60,' + (0.05 + r() * 0.12) + ')'; g.beginPath(); g.arc(r() * w, r() * w, 0.6 + r() * 1.6, 0, TAU); g.fill(); }
         });
         const glass = new T.Mesh(flat(new T.CircleGeometry(GLASS_R * K, 96)), new T.MeshBasicMaterial({ map: glassTex, color: 0xffffff }));
-        glass.position.y = 0; scene.add(glass);
+        glass.position.y = 0; disc.add(glass);
         const bezelTex = P.canvasTex(1024, 1024, (g, w) => {
           const c = w / 2, u = c / BEZEL_R, r = rngOf(77), rMid = (GLASS_R + BEZEL_R) / 2 + 0.012;
           g.clearRect(0, 0, w, w);
@@ -829,7 +1196,7 @@
           [GLASS_R + 0.012, BEZEL_R - 0.03].forEach((rad) => { g.beginPath(); g.arc(c, c, rad * u, 0, TAU); g.stroke(); });
         });
         const bezel = new T.Mesh(flat(new T.RingGeometry((GLASS_R - 0.02) * K, BEZEL_R * K, 96, 1)), paint({ map: bezelTex, color: 0xffffff, metalness: 0.76, roughness: 0.34, emissive: 0x1a1004, envMapIntensity: 0.85 }, 0xffe6b0, 0.2));
-        bezel.position.y = 0.0015; scene.add(bezel);
+        bezel.position.y = 0.0015; disc.add(bezel);
         [[GLASS_R, 0.0045], [BEZEL_R, 0.0055]].forEach(([r, tube]) => { const lip = new T.Mesh(new T.TorusGeometry(r * K, tube, 10, 120), brass); lip.rotation.x = Math.PI / 2; lip.position.y = 0.0022; scene.add(lip); });
 
         // the six studs, exactly where the page puts them: low brass heads, dark against the lit glass
@@ -837,14 +1204,14 @@
         const studRim = new T.TorusGeometry(0.0142, 0.0019, 6, 28), studRimMat = new T.MeshBasicMaterial({ color: 0xd8ac54 }), studMat = new T.MeshBasicMaterial({ color: 0x3a280e }), studDot = flat(new T.CircleGeometry(0.0028, 10));
         const beamTex = P.canvasTex(16, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
         const studs = STUDS.map((q, k) => {
-          solid(studGeo, studMat, q[0] * K, 0.0002, q[1] * K);
-          solid(studDot, studRimMat, q[0] * K - 0.003, 0.0037, q[1] * K - 0.003);
-          solid(studRim, studRimMat, q[0] * K, 0.0012, q[1] * K).rotation.x = Math.PI / 2;
+          solid(studGeo, studMat, q[0] * K, 0.0002, q[1] * K, disc);
+          solid(studDot, studRimMat, q[0] * K - 0.003, 0.0037, q[1] * K - 0.003, disc);
+          solid(studRim, studRimMat, q[0] * K, 0.0012, q[1] * K, disc).rotation.x = Math.PI / 2;
           const beam = new T.Mesh(new T.CylinderGeometry(0.0085, 0.003, 0.3, 12, 1, true), new T.MeshBasicMaterial({ map: beamTex, color: 0xffe6b4, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false }));
-          beam.position.set(q[0] * K, 0.176, q[1] * K); beam.renderOrder = 120; scene.add(beam);
-          const spark = glow(0xfff0c8, 0); spark.position.set(q[0] * K, 0.012, q[1] * K); spark.scale.setScalar(0.05); spark.renderOrder = 121; scene.add(spark);
+          beam.position.set(q[0] * K, 0.176, q[1] * K); beam.renderOrder = 120; disc.add(beam);
+          const spark = glow(0xfff0c8, 0); spark.position.set(q[0] * K, 0.012, q[1] * K); spark.scale.setScalar(0.05); spark.renderOrder = 121; disc.add(spark);
           const ring = new T.Mesh(flat(new T.RingGeometry(0.86, 1, 48)), new T.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, toneMapped: false }));
-          ring.position.set(q[0] * K, 0.011, q[1] * K); ring.renderOrder = 119; scene.add(ring);
+          ring.position.set(q[0] * K, 0.011, q[1] * K); ring.renderOrder = 119; disc.add(ring);
           // its name, engraved beside it once its light is through (the same for a player without sound)
           const nameTex = P.canvasTex(512, 128, (g, w, h) => {
             g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 64px Cinzel, "Times New Roman", serif';
@@ -852,11 +1219,11 @@
             g.shadowBlur = 0; g.fillStyle = 'rgba(46,24,6,0.96)'; g.fillText(STAR_NAMES[k].toUpperCase(), w / 2, h / 2);
           });
           const lb = PIECES[k].label, name = new T.Mesh(flat(new T.PlaneGeometry(0.4 * K, 0.1 * K)), new T.MeshBasicMaterial({ map: nameTex, transparent: true, opacity: 0, depthWrite: false, depthTest: false }));
-          name.position.set((q[0] + lb[0]) * K, 0.012, (q[1] + lb[1]) * K); name.renderOrder = 110; scene.add(name);
+          name.position.set((q[0] + lb[0]) * K, 0.012, (q[1] + lb[1]) * K); name.renderOrder = 110; disc.add(name);
           return { beam, spark, ring, name, k: 0, t: 0 };
         });
         const catchRing = new T.Mesh(flat(new T.RingGeometry(0.8, 1, 32)), new T.MeshBasicMaterial({ color: 0xd8b060, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false }));
-        catchRing.renderOrder = 118; scene.add(catchRing);
+        catchRing.renderOrder = 118; disc.add(catchRing);
 
         // the frost of a breath on the glass: where every piece once lay (the third note of the hints)
         const ghostTex = P.canvasTex(512, 512, (g, w) => {
@@ -870,7 +1237,16 @@
           g.putImageData(img, 0, 0);
         });
         const ghost = new T.Mesh(flat(new T.PlaneGeometry(2 * RV * K, 2 * RV * K)), new T.MeshBasicMaterial({ map: ghostTex, transparent: true, opacity: 0.8, depthWrite: false }));
-        ghost.position.y = 0.0012; ghost.renderOrder = 5; ghost.visible = false; scene.add(ghost);
+        ghost.position.y = 0.0012; ghost.renderOrder = 5; ghost.visible = false; disc.add(ghost);
+
+        // the brass needle, fixed to the wood at the foot of the glass and reaching over the ring of months to the edge of the
+        // vellum: it reads the night (the second act). A small pivot block at its foot
+        const needle = new T.Group(); scene.add(needle);
+        const nIn = 1.028, nOut = 1.66, blade = new T.Mesh(new T.ConeGeometry(0.0085, (nOut - nIn) * K, 4), brass);
+        blade.rotation.x = -Math.PI / 2; blade.scale.set(1, 1, 0.3); blade.position.set(0, 0.0125, (nIn + nOut) / 2 * K); needle.add(blade);
+        solid(new T.CylinderGeometry(0.012, 0.014, 0.012, 16), brassDark, 0, 0.006, nOut * K, needle);
+        solid(new T.SphereGeometry(0.004, 10, 8), brass, 0, 0.0135, nOut * K, needle);
+        const needleGlow = glow(0xffe2a0, 0); needleGlow.position.set(0, 0.016, nIn * K); needleGlow.scale.setScalar(0.04); needleGlow.renderOrder = 125; needle.add(needleGlow);
 
         // ---- The eight pieces of vellum. Over the glass they are lit from below, warm and dim; over the wood, by the lamp alone ----
         const shared = { uGlassR: { value: GLASS_R * K } };
@@ -889,7 +1265,7 @@
         const S = low ? 1024 : 1536, texSets = {};
         const cutsFor = (worn) => {
           const key = worn ? 'worn' : 'plain';
-          if (!texSets[key]) texSets[key] = cutPieces(drawChart(S, worn)).map((c) => { const t = new T.CanvasTexture(c.cv); t.encoding = T.sRGBEncoding; t.anisotropy = 8; c.tex = t; return c; });
+          if (!texSets[key]) { const chart = drawChart(S, worn); texSets[key] = cutPieces(chart).map((c) => { const t = new T.CanvasTexture(c.cv); t.encoding = T.sRGBEncoding; t.anisotropy = 8; c.tex = t; return c; }); texSets[key].chart = chart; }
           return texSets[key];
         };
         const cuts = cutsFor(wornOn());
@@ -904,7 +1280,7 @@
           g.add(shadow); g.add(halo); g.add(mesh);
           let glint = null;
           if (d.star) { glint = glow(0xfff4d8, 0); glint.scale.setScalar(0.03); glint.position.set((STARS[d.star][0] - ce[0]) * K, 0.002, (STARS[d.star][1] - ce[1]) * K); g.add(glint); }
-          scene.add(g);
+          disc.add(g);
           return { g, mesh, halo, shadow, mat, glint };
         });
 
@@ -912,11 +1288,11 @@
         const overlayCv = document.createElement('canvas'); overlayCv.width = overlayCv.height = low ? 512 : 768;
         const overlayTex = new T.CanvasTexture(overlayCv);
         const overlay = new T.Mesh(flat(new T.PlaneGeometry(2 * RV * K, 2 * RV * K)), new T.MeshBasicMaterial({ map: overlayTex, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, toneMapped: false }));
-        overlay.position.y = 0.014; overlay.renderOrder = 100; scene.add(overlay);
+        overlay.position.y = 0.014; overlay.renderOrder = 100; disc.add(overlay);
         const marginCv = document.createElement('canvas'); marginCv.width = marginCv.height = 1024;
         const marginTex = new T.CanvasTexture(marginCv); marginTex.encoding = T.sRGBEncoding; marginTex.anisotropy = 8;
         const margin = new T.Mesh(flat(new T.PlaneGeometry(2 * RV * K, 2 * RV * K)), new T.MeshBasicMaterial({ map: marginTex, transparent: true, depthWrite: false, depthTest: false }));
-        margin.position.y = 0.013; margin.renderOrder = 99; scene.add(margin);
+        margin.position.y = 0.013; margin.renderOrder = 99; disc.add(margin);
 
         // ---- Round the table: turned brass oil lamp with blown-glass chimney, the open tin chart case & brass divider calipers ----
         const lamp = new T.Group(); lamp.position.set(LAMP[0] * K, 0, LAMP[1] * K); scene.add(lamp);
@@ -1110,10 +1486,13 @@
             printsOn: false, ambient: null, idle: 0, stepDust: false, maxDust: 8, maxSparks: 160, sparkColor: 0xffe2a8
           });
         } catch (e) { fx = null; }
-        skyFig.material.map = overlayTex;
+        // the figures on the dome: only those of the stars she has found (and all of them once the chart is won), drawn apart
+        const domeFigCv = document.createElement('canvas'); domeFigCv.width = domeFigCv.height = low ? 512 : 1024;
+        const domeFigTex = new T.CanvasTexture(domeFigCv);
+        skyFig.material.map = domeFigTex;
         const hemi = scene.children.find((c) => c.isHemisphereLight);
-        return { T, renderer, scene, camera, low, glass, bezel, studs, catchRing, ghost, pieces, cutsFor, overlay, overlayCv, overlayTex, margin, marginCv, marginTex,
-          dome, domeMat, sky, skyFig, skyCv, skyTex, skyDrawn: false, domeArt: false, hemi, winLight, winGlow,
+        return { T, renderer, scene, camera, low, glass, bezel, bezelTex, disc, needle, needleGlow, studs, catchRing, ghost, pieces, cutsFor, overlay, overlayCv, overlayTex, margin, marginCv, marginTex,
+          dome, domeMat, sky, skyFig, skyCv, skyTex, skyDrawn: false, domeFigCv, domeFigTex, figKey: '', domeArt: false, hemi, winLight, winGlow, DOME_Y, SKY_R, SKY_RS: ROOM * 0.985,
           lamp, flame, flameHalo, lampLight, tableLight, chartCase, cap, hands, orr, arms, dust, dustPos, dustSeed, fx,
           ray: new T.Raycaster(), v2: new T.Vector2(), v3: new T.Vector3(), cam: { p: null, l: null } };
       }
@@ -1127,33 +1506,43 @@
       // ---- What is drawn in light over the chart: a figure when its piece settles, all of them across the joins at the end,
       // and the small mark on the ring of the year at the 23rd of September ----
       const FIG_ORDER = ['bear', 'plough', 'kite', 'lyre', 'cross', 'eagle', 'cass', 'bull'];
+      // a figure in light on a canvas of the chart (S pixels for 2·RV): its runs drawn up to `frac` of their length, its stars as points
+      function lightFig(g, S, pts, runs, frac, alpha, wide) {
+        if (alpha <= 0.01 || frac <= 0) return;
+        const u = S / (2 * RV), X = (x) => (x + RV) * u, w = (wide || 1) * S / 768;
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        g.strokeStyle = 'rgba(255,222,150,' + alpha.toFixed(3) + ')'; g.lineWidth = 4.4 * w; g.shadowColor = 'rgba(255,190,90,0.9)'; g.shadowBlur = 7 * w;
+        let total = 0; runs.forEach((run) => { for (let k = 1; k < run.length; k++) total += Math.hypot(pts[run[k]][0] - pts[run[k - 1]][0], pts[run[k]][1] - pts[run[k - 1]][1]); });
+        let left = total * frac;
+        runs.forEach((run) => {
+          if (left <= 0) return;
+          g.beginPath(); g.moveTo(X(pts[run[0]][0]), X(pts[run[0]][1]));
+          for (let k = 1; k < run.length && left > 0; k++) {
+            const a = pts[run[k - 1]], b = pts[run[k]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.min(1, left / l);
+            g.lineTo(X(a[0] + (b[0] - a[0]) * t), X(a[1] + (b[1] - a[1]) * t)); left -= l;
+          }
+          g.stroke();
+        });
+        g.shadowBlur = 0;
+        pts.forEach((q) => { g.fillStyle = 'rgba(255,236,190,' + (alpha * Math.min(1, frac * 3)).toFixed(3) + ')'; g.beginPath(); g.arc(X(q[0]), X(q[1]), 4.2 * w, 0, Math.PI * 2); g.fill(); });
+      }
+      // a point of a piece's own chart, where it lies on the table now (its pose)
+      const poseOf = (p) => { const c = Math.cos(p.rot * DEG), s = Math.sin(p.rot * DEG); return (q) => [p.x + c * (q[0] - p.c[0]) - s * (q[1] - p.c[1]), p.y + s * (q[0] - p.c[0]) + c * (q[1] - p.c[1])]; };
       function drawOverlay() {
         const cv = W.overlayCv, g = cv.getContext('2d'), S = cv.width, u = S / (2 * RV), X = (x) => (x + RV) * u;
         g.clearRect(0, 0, S, S);
-        g.lineCap = 'round'; g.lineJoin = 'round';
         FIG_ORDER.forEach((f, n) => {
           const flash = figGlow[f], part = clamp(view.drawK * (FIG_ORDER.length + 1.5) - n, 0, 1), pts = FIGS[f];
-          const stroke = (frac, alpha) => {
-            if (alpha <= 0.01 || frac <= 0) return;
-            g.strokeStyle = 'rgba(255,222,150,' + alpha.toFixed(3) + ')'; g.lineWidth = 4.4 * S / 768; g.shadowColor = 'rgba(255,190,90,0.9)'; g.shadowBlur = 7 * S / 768;
-            let total = 0; LINES[f].forEach((run) => { for (let k = 1; k < run.length; k++) total += Math.hypot(pts[run[k]][0] - pts[run[k - 1]][0], pts[run[k]][1] - pts[run[k - 1]][1]); });
-            let left = total * frac;
-            LINES[f].forEach((run) => {
-              if (left <= 0) return;
-              g.beginPath(); g.moveTo(X(pts[run[0]][0]), X(pts[run[0]][1]));
-              for (let k = 1; k < run.length && left > 0; k++) {
-                const a = pts[run[k - 1]], b = pts[run[k]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.min(1, left / l);
-                g.lineTo(X(a[0] + (b[0] - a[0]) * t), X(a[1] + (b[1] - a[1]) * t)); left -= l;
-              }
-              g.stroke();
-            });
-            g.shadowBlur = 0;
-            pts.forEach((q) => { g.fillStyle = 'rgba(255,236,190,' + (alpha * Math.min(1, frac * 3)).toFixed(3) + ')'; g.beginPath(); g.arc(X(q[0]), X(q[1]), 4.2 * S / 768, 0, Math.PI * 2); g.fill(); });
-          };
-          // a figure whose piece lies true has drawn itself and stays, faint; at the end all of them are drawn again, bright, across the joins
+          // a figure whose piece holds has drawn itself and stays, faint; at the end all of them are drawn again, bright, across the joins
           const d = figDraw[f];
-          if (d >= 0) stroke(ease(clamp(d, 0, 1)), Math.max(0.3 * (1 - part), flash * 0.95));
-          stroke(part, 0.95 * (1 - flash));
+          if (d >= 0) lightFig(g, S, pts, LINES[f], ease(clamp(d, 0, 1)), Math.max(0.3 * (1 - part), flash * 0.95));
+          lightFig(g, S, pts, LINES[f], part, 0.95 * (1 - flash));
+        });
+        // a pin-hole on a stud (any stud): the light draws the figure that piece brings, where the piece lies, as it is turned
+        pcs.forEach((p) => {
+          if (p.placed || p.caught < 0 || !p.hole || p.intro < 1) return;
+          const k = clamp(p.lightK || 0, 0, 1);
+          if (k > 0) lightFig(g, S, FIGS[p.fig].map(poseOf(p)), LINES[p.fig], ease(k), 0.9);
         });
         if (view.markK > 0.01) {
           const a = dayAngle(DAY0), x = X(1.039 * Math.cos(a)), y = X(1.039 * Math.sin(a)), r = 0.03 * u;
@@ -1162,28 +1551,58 @@
         }
         W.overlayTex.needsUpdate = true;
       }
-      // What the table throws up on the dome: every faint star of the chart and the stars of the figures, as points of light
-      // (drawn once; the lines of the figures come from the same drawing as on the table, see drawOverlay)
+      // What the table throws up on the dome: the faint stars of the chart, the stars of the figures, the six, and the other bright
+      // stars of that sky, as points of light only (sized by their brightness, a little coloured). Drawn once
       function drawSky() {
         if (!W || W.skyDrawn) return;
         W.skyDrawn = true;
         const cv = W.skyCv, g = cv.getContext('2d'), S = cv.width, u = S / (2 * RV), X = (x) => (x + RV) * u;
+        const COL = { r: '255,150,108', y: '255,214,150', b: '196,214,255', '': '255,236,212' };
         g.clearRect(0, 0, S, S);
-        const dot = (x, y, r, a, red) => {
-          const gr = g.createRadialGradient(X(x), X(y), 0, X(x), X(y), r), c = red ? '255,170,130' : '255,214,150';
-          gr.addColorStop(0, 'rgba(255,246,224,' + a + ')'); gr.addColorStop(0.3, 'rgba(' + c + ',' + (a * 0.5).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)');
+        const dot = (x, y, r, a, col) => {
+          const gr = g.createRadialGradient(X(x), X(y), 0, X(x), X(y), r), c = COL[col] || COL[''];
+          gr.addColorStop(0, 'rgba(255,250,236,' + a.toFixed(3) + ')'); gr.addColorStop(0.22, 'rgba(' + c + ',' + (a * 0.6).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)');
           g.fillStyle = gr; g.fillRect(X(x) - r, X(y) - r, 2 * r, 2 * r);
         };
-        FIELD_STARS.forEach(([x, y, m]) => dot(x, y, (0.007 + 0.014 * m * m) * u, 0.3 + 0.55 * m));
-        Object.keys(FIGS).forEach((f) => FIGS[f].forEach((q, k) => {
-          const great = k === 0 && f !== 'plough' && f !== 'cass';
-          dot(q[0], q[1], (great ? 0.07 : 0.024) * u, great ? 1 : 0.9, great && f === 'bull');
-          if (great) {   // the six the Astrolabe measures: a cross of light through each
-            g.strokeStyle = 'rgba(255,240,206,0.85)'; g.lineWidth = Math.max(1, S / 700); g.lineCap = 'round';
-            [[1, 0], [0, 1]].forEach(([ax, ay]) => { g.beginPath(); g.moveTo(X(q[0]) - ax * 0.055 * u, X(q[1]) - ay * 0.055 * u); g.lineTo(X(q[0]) + ax * 0.055 * u, X(q[1]) + ay * 0.055 * u); g.stroke(); });
-          }
-        }));
+        FIELD_STARS.forEach(([x, y, m]) => dot(x, y, (0.006 + 0.011 * m * m) * u, 0.22 + 0.42 * m, ''));
+        skyStars().forEach((s) => {
+          const k = clamp(3.9 - s.mag, 0.25, 4);
+          if (s.knot) { for (let n = 0; n < 6; n++) dot(s.x + Math.cos(n * 1.9) * 0.011 * (n ? 1 : 0), s.y + Math.sin(n * 1.9) * 0.009 * (n ? 1 : 0), 0.011 * u, 0.7, 'b'); return; }
+          dot(s.x, s.y, (0.011 + 0.0115 * k) * u, clamp(0.42 + 0.15 * k, 0.42, 1), s.col);
+        });
         W.skyTex.needsUpdate = true;
+      }
+      // The figures on the dome: each star found draws its figure and a cross of light through it; once the chart is won, all eight.
+      // The third note of the dome: Aurelia's lamp lights the quarter of the dome where the asked star waits (never the star)
+      function drawDomeFig(dt) {
+        if (!W) return;
+        let moving = false;
+        ASK.forEach((n) => { if (dome.found.indexOf(n) >= 0 && dome.drawK[n] < 1) { dome.drawK[n] = Math.min(1, dome.drawK[n] + (dt || 0) / 1.4); moving = true; } });
+        const all = isDone() || dome.look, t = act === 3 && !all ? target() : null, lv = t ? domeHints.level() : 0;
+        const key = dome.found.join(',') + '|' + all + '|' + (lv >= 3 ? t : '');
+        if (!moving && key === W.figKey) return;
+        W.figKey = moving ? '' : key;
+        const cv = W.domeFigCv, g = cv.getContext('2d'), S = cv.width, u = S / (2 * RV), X = (x) => (x + RV) * u;
+        g.clearRect(0, 0, S, S);
+        if (t && lv >= 3) {
+          const q = STARS[t], r = Math.hypot(q[0], q[1]);
+          g.save(); g.beginPath();
+          if (r < 0.1) g.arc(X(0), X(0), 0.16 * u, 0, Math.PI * 2);
+          else { const a0 = Math.floor(Math.atan2(q[1], q[0]) / (Math.PI / 2)) * Math.PI / 2; g.moveTo(X(0), X(0)); g.arc(X(0), X(0), 1.03 * u, a0, a0 + Math.PI / 2); g.closePath(); }
+          const gr = g.createRadialGradient(X(0), X(0), 0.05 * u, X(0), X(0), 1.05 * u); gr.addColorStop(0, 'rgba(255,196,120,0.05)'); gr.addColorStop(1, 'rgba(255,196,120,0.16)');
+          g.fillStyle = gr; g.fill(); g.restore();
+        }
+        PIECES.forEach((p) => {
+          const k = p.star ? (all ? 1 : dome.found.indexOf(p.star) >= 0 ? dome.drawK[p.star] : 0) : all ? 1 : 0;
+          if (k <= 0) return;
+          lightFig(g, S, FIGS[p.fig], LINES[p.fig], ease(k), 0.8, S / 768 > 1 ? 0.75 : 1);
+          if (p.star) {
+            const q = STARS[p.star];
+            g.strokeStyle = 'rgba(255,240,206,' + (0.85 * k).toFixed(3) + ')'; g.lineWidth = Math.max(1, S / 700); g.lineCap = 'round';
+            [[1, 0], [0, 1]].forEach(([ax, ay]) => { g.beginPath(); g.moveTo(X(q[0]) - ax * 0.06 * u, X(q[1]) - ay * 0.06 * u); g.lineTo(X(q[0]) + ax * 0.06 * u, X(q[1]) + ay * 0.06 * u); g.stroke(); });
+          }
+        });
+        W.domeFigTex.needsUpdate = true;
       }
       // Aurelia's line, in brown ink along the foot of the chart, written a letter at a time
       function drawMargin(k) {
@@ -1205,9 +1624,35 @@
         W.marginTex.needsUpdate = true;
       }
 
+      // ---- In the second act the loupe looks at the brass needle: the ring of months and the ticks of the days under it ----
+      function drawNeedleLoupe() {
+        const show = !!W && !(cine && cine.active) && !night.passing;
+        if (el.loupe.hidden === show) el.loupe.hidden = !show;
+        if (!show) { view.loupeKey = ''; return; }
+        const key = 'n|' + night.g.toFixed(2);
+        if (key === view.loupeKey) return;
+        view.loupeKey = key;
+        const g = el.loupeCv.getContext('2d'), S = el.loupeCv.width, win = 0.4, sc = S / win, chart = W.cutsFor(false).chart, bez = W.bezelTex && W.bezelTex.image;
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S);
+        g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2); g.clip();
+        g.fillStyle = '#2a1c0c'; g.fillRect(0, 0, S, S);
+        g.translate(S / 2, S / 2); g.scale(sc, sc); g.translate(0, -1.1);   // chart units now, looking at the foot of the glass
+        g.save(); g.rotate(night.g * DEG);                                   // the glass as it is turned
+        if (bez) g.drawImage(bez, -BEZEL_R, -BEZEL_R, 2 * BEZEL_R, 2 * BEZEL_R);
+        if (chart) { g.save(); g.beginPath(); g.arc(0, 0, 1.1, 0, Math.PI * 2); g.clip(); g.drawImage(chart, -RV, -RV, 2 * RV, 2 * RV); g.restore(); }
+        g.restore();
+        // the needle, fixed: from the wood up to the ticks of the days
+        g.fillStyle = 'rgba(20,12,4,0.55)'; g.beginPath(); g.moveTo(-0.012 + 0.004, 1.5); g.lineTo(0.004, 1.028 + 0.004); g.lineTo(0.012 + 0.004, 1.5); g.closePath(); g.fill();
+        const br = g.createLinearGradient(-0.012, 0, 0.012, 0); br.addColorStop(0, '#8a6326'); br.addColorStop(0.5, '#f4d68c'); br.addColorStop(1, '#8a6326');
+        g.fillStyle = br; g.beginPath(); g.moveTo(-0.012, 1.5); g.lineTo(0, 1.028); g.lineTo(0.012, 1.5); g.closePath(); g.fill();
+        g.restore();
+        g.fillStyle = 'rgba(255,206,130,0.08)'; g.fillRect(0, 0, S, S);
+        if (el.loupeTag) el.loupeTag.textContent = 'Loupe · the needle';
+      }
       // ---- The loupe: the piece under her hand, larger (an instrument to look closer; it names nothing) ----
       function drawLoupe() {
         if (!el.loupe || !el.loupeCv) return;
+        if (act === 2) { drawNeedleLoupe(); return; }
         const i = view.grab ? view.grab.p.i : selected >= 0 ? selected : view.hover;
         const show = !!W && i >= 0 && pcs[i] && !pcs[i].placed && !isDone() && !(cine && cine.active) && pcs[i].intro >= 1;
         if (el.loupe.hidden === show) el.loupe.hidden = !show;
@@ -1275,6 +1720,9 @@
         c.addEventListener('pointerdown', (e) => {
           if (!W || busy() || (e.pointerType === 'mouse' && e.button !== 0)) return;
           if (e.pointerType === 'touch') view.touches.set(e.pointerId, [e.clientX, e.clientY]);
+          if (view.domeCam) { skyDown(e); return; }
+          if (act === 2) { nightDown(e); return; }
+          if (act !== 1) return;
           const g = view.grab;
           if (g && e.pointerType === 'touch' && g.second == null && e.pointerId !== g.id) {   // a second finger: it turns the piece under the first
             e.preventDefault(); g.second = e.pointerId; g.fa = twoFingerAngle(g);
@@ -1300,6 +1748,8 @@
         c.addEventListener('pointermove', (e) => {
           if (!W) return;
           if (e.pointerType === 'touch' && view.touches.has(e.pointerId)) view.touches.set(e.pointerId, [e.clientX, e.clientY]);
+          if (view.domeCam) { skyMove(e); return; }
+          if (act === 2) { nightMove(e); return; }
           const g = view.grab;
           if (!g) {
             if (e.pointerType === 'mouse' && !busy()) {
@@ -1335,6 +1785,8 @@
         });
         const end = (e) => {
           view.touches.delete(e.pointerId);
+          if (view.domeCam || dome.grab) { skyUp(e); return; }
+          if (act === 2 || night.grab) { nightUp(e); return; }
           const g = view.grab;
           if (!g) return;
           if (e.pointerId === g.second) { g.second = null; g.fa = null; c.classList.remove('is-turning'); return; }
@@ -1349,11 +1801,24 @@
         c.addEventListener('pointerup', end);
         c.addEventListener('pointercancel', end);
         // the window lost mid-drag (Cmd-Tab): no pointerup will come, so the piece is put down where it is
-        window.addEventListener('blur', () => { const g = view.grab; view.touches.clear(); if (!g) return; dropGrab(); putDown(g.p); });
+        window.addEventListener('blur', () => {
+          view.touches.clear(); dome.grab = null;
+          if (night.grab) { night.grab = null; night.dragging = false; }
+          const g = view.grab; if (!g) return; dropGrab(); putDown(g.p);
+        });
         c.addEventListener('pointerleave', () => { if (!view.grab) { view.hover = -1; c.classList.remove('is-grab', 'is-rim'); } });
         // the wheel turns the piece under the pointer (or the one in hand): a notch of the wheel is four degrees
         c.addEventListener('wheel', (e) => {
-          if (!W || busy() || isDone()) return;
+          if (!W || busy()) return;
+          if (view.domeCam) { e.preventDefault(); zoomBy(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016)); return; }
+          if (act === 2) {
+            e.preventDefault();
+            // a notch of the wheel is one day; a trackpad's small steps add up to one
+            night.wheel = (night.wheel || 0) + e.deltaY;
+            while (Math.abs(night.wheel) >= 40) { const s = Math.sign(night.wheel); nudge(s); night.wheel -= s * 40; }
+            return;
+          }
+          if (act !== 1) return;
           e.preventDefault();
           const p = view.grab ? view.grab.p : view.hover >= 0 ? pcs[view.hover] : selected >= 0 ? pcs[selected] : null;
           if (!p || p.placed) return;
@@ -1363,15 +1828,99 @@
           restSoon(p);
         }, { passive: false });
       }
-      // under the wheel and the keys a piece that comes to lie true settles after a breath (nothing is counted against her there)
+      // under the wheel and the keys a piece that comes to lie true beside a true neighbour holds after a breath (nothing is counted there)
       function restSoon(p) {
         clearTimeout(view.idleTimer);
-        view.idleTimer = setTimeout(() => { if (modal.style.display !== 'none' && !p.placed && !(view.grab && view.grab.p === p) && fits(p) === 'yes') settle(p); }, 260);
+        view.idleTimer = setTimeout(() => { if (modal.style.display !== 'none' && !p.placed && !(view.grab && view.grab.p === p) && !tryLock(p) && p.caught >= 0) describeLight(p); }, 260);
+      }
+      // ---- II: her hand on the glass turns all of it about its middle, and lets it coast a little when it lets go ----
+      function nightDown(e) {
+        if (night.spin || night.passing || night.grab) return;
+        const u = unitAt(e.clientX, e.clientY);
+        if (!u || Math.hypot(u[0], u[1]) > BEZEL_R + 0.3) return;
+        e.preventDefault();
+        try { el.stage3d.setPointerCapture(e.pointerId); } catch (err) {}
+        night.grab = { id: e.pointerId, ang: Math.atan2(u[1], u[0]) / DEG, t: performance.now(), v: 0 };
+        night.dragging = true; night.v = 0; night.aim = null; view.touched = true;
+        el.stage3d.classList.add('is-turning');
+        if (!towerSound('piece_lift', { volume: 0.25 })) cue('tick', { f: 700, v: 0.025 });
+        if (el.stage) el.stage.focus({ preventScroll: true });
+      }
+      function nightMove(e) {
+        const gb = night.grab;
+        if (!gb) { if (e.pointerType === 'mouse') { const u = unitAt(e.clientX, e.clientY); el.stage3d.classList.toggle('is-rim', !!u && Math.hypot(u[0], u[1]) < BEZEL_R + 0.3); } return; }
+        if (e.pointerId !== gb.id) return;
+        const u = unitAt(e.clientX, e.clientY);
+        if (!u || Math.hypot(u[0], u[1]) < 0.12) return;
+        const a = Math.atan2(u[1], u[0]) / DEG, d = angDiff(a - gb.ang), now = performance.now(), dt = Math.max(8, now - gb.t) / 1000;
+        night.g += d; gb.v = 0.6 * gb.v + 0.4 * d / dt; gb.ang = a; gb.t = now;
+        if (Math.abs(d) > 0.2) seen();
+      }
+      function nightUp(e) {
+        const gb = night.grab;
+        if (!gb || e.pointerId !== gb.id) return;
+        night.grab = null; night.dragging = false; el.stage3d.classList.remove('is-turning');
+        night.v = performance.now() - gb.t < 120 ? clamp(gb.v, -420, 420) : 0;
+        night.aim = null;
+      }
+      // ---- III: a drag looks round the dome, two fingers come closer, a touch (or a click) takes the star under it ----
+      const touchDist = (g) => { const a = view.touches.get(g.id), b = view.touches.get(g.second); return a && b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0; };
+      function skyDown(e) {
+        e.preventDefault();
+        const g = dome.grab;
+        try { el.stage3d.setPointerCapture(e.pointerId); } catch (err) {}
+        if (g && e.pointerType === 'touch' && g.second == null && e.pointerId !== g.id) { g.second = e.pointerId; g.pinch = touchDist(g); g.fov0 = dome.fov; g.moved = 99; return; }
+        if (g) return;
+        dome.grab = { id: e.pointerId, lx: e.clientX, ly: e.clientY, moved: 0, touch: e.pointerType === 'touch', second: null };
+        if (el.stage) el.stage.focus({ preventScroll: true });
+      }
+      function skyMove(e) {
+        const g = dome.grab;
+        if (!g) return;
+        if (g.second != null) { const d = touchDist(g); if (d > 10 && g.pinch > 10) dome.fov = clamp(g.fov0 * g.pinch / d, FOV_MIN, dome.fovMax || 70); return; }
+        if (e.pointerId !== g.id) return;
+        const dx = e.clientX - g.lx, dy = e.clientY - g.ly;
+        g.lx = e.clientX; g.ly = e.clientY; g.moved += Math.hypot(dx, dy);
+        if (g.moved > 8) { panBy(dx, dy); el.stage3d.classList.add('is-held'); }
+      }
+      function skyUp(e) {
+        const g = dome.grab;
+        if (!g) return;
+        if (e.pointerId === g.second) { g.second = null; return; }
+        if (e.pointerId !== g.id) return;
+        dome.grab = null; el.stage3d.classList.remove('is-held');
+        if (g.moved <= 8 && !dome.look) pickSky(e.clientX, e.clientY, g.touch);
       }
       // ---- The second way: the keys, and the buttons of the panel ----
       function current() { if (selected < 0 || !pcs[selected] || pcs[selected].placed) pickNext(1, true); return selected >= 0 ? pcs[selected] : null; }
+      function nightKeys(e) {
+        const k = e.key, n = e.shiftKey ? 10 : 1;
+        const dir = k === 'ArrowRight' || k === 'ArrowUp' || k === 'e' || k === 'E' || k === ']' ? 1 : k === 'ArrowLeft' || k === 'ArrowDown' || k === 'q' || k === 'Q' || k === '[' ? -1 : 0;
+        if (!dir) return;
+        e.preventDefault(); nudge(dir * n);
+      }
+      function domeKeys(e) {
+        const k = e.key, mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+        if (mv) { e.preventDefault(); const st = e.shiftKey ? 140 : 50; panBy(-mv[0] * st, -mv[1] * st); return; }
+        if (k === '+' || k === '=') { e.preventDefault(); zoomBy(0.8); return; }
+        if (k === '-' || k === '_') { e.preventDefault(); zoomBy(1.25); return; }
+        if (dome.look) return;
+        if (k === 'Tab') {
+          const list = reticleStars();
+          if (e.shiftKey || !list.length) return;
+          const at = list.findIndex((o) => o.s === dome.retStar), next = at + 1;
+          if (next >= list.length) { dome.retStar = null; return; }   // past the last star the focus moves on
+          e.preventDefault(); dome.retStar = list[next].s;
+          if (!towerSound('dial_click', { volume: 0.12 })) cue('tick', { f: 1600, v: 0.02 });
+          return;
+        }
+        if ((k === 'Enter' || k === ' ') && dome.retStar) { e.preventDefault(); if (dome.gutter <= 0) chooseStar(dome.retStar); }
+      }
       function keys(e) {
-        if (!pcs.length || isDone() || busy() || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (!pcs.length || busy() || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (view.domeCam) { domeKeys(e); return; }
+        if (act === 2) { nightKeys(e); return; }
+        if (act !== 1) return;
         const k = e.key;
         if (k === 'Tab') {
           if (e.shiftKey) return;
@@ -1401,11 +1950,15 @@
         btn.addEventListener('pointerdown', (e) => { if (btn.disabled) return; fn(); stop(); if (btn.dataset.repeat) rep = setInterval(fn, 110); });
         ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((n) => btn.addEventListener(n, stop));
       };
-      [el.ccw, el.cw].forEach((b) => { if (b) b.dataset.repeat = '1'; });
-      press(el.prev, () => { if (isDone()) return; if (selected >= 0 && pcs[selected] && !pcs[selected].placed) letGo(pcs[selected]); pickNext(-1); });
-      press(el.next, () => { if (isDone()) return; if (selected >= 0 && pcs[selected] && !pcs[selected].placed) letGo(pcs[selected]); pickNext(1); });
-      press(el.ccw, () => { const p = !isDone() && current(); if (p) { turnBy(p, -3); view.touched = true; restSoon(p); } });
-      press(el.cw, () => { const p = !isDone() && current(); if (p) { turnBy(p, 3); view.touched = true; restSoon(p); } });
+      [el.ccw, el.cw, el.nightCcw, el.nightCw].forEach((b) => { if (b) b.dataset.repeat = '1'; });
+      press(el.nightCcw, () => nudge(-1));
+      press(el.nightCw, () => nudge(1));
+      press(el.closer, () => { if (view.domeCam) zoomBy(0.8); });
+      press(el.wider, () => { if (view.domeCam) zoomBy(1.25); });
+      press(el.prev, () => { if (act !== 1) return; if (selected >= 0 && pcs[selected] && !pcs[selected].placed) letGo(pcs[selected]); pickNext(-1); });
+      press(el.next, () => { if (act !== 1) return; if (selected >= 0 && pcs[selected] && !pcs[selected].placed) letGo(pcs[selected]); pickNext(1); });
+      press(el.ccw, () => { const p = act === 1 && current(); if (p) { turnBy(p, -3); view.touched = true; restSoon(p); } });
+      press(el.cw, () => { const p = act === 1 && current(); if (p) { turnBy(p, 3); view.touched = true; restSoon(p); } });
 
       // ---- On the scene: the first time, a ghost hand slides a piece and turns it once ----
       let ghostEl = null;
@@ -1420,6 +1973,10 @@
         wordEl = document.createElement('div');
         wordEl.className = 'burntchart-word'; wordEl.hidden = true; wordEl.setAttribute('aria-hidden', 'true');
         hud.appendChild(wordEl);
+        // the ring of the keys on the dome
+        reticleEl = document.createElement('div');
+        reticleEl.className = 'burntchart-reticle'; reticleEl.hidden = true; reticleEl.setAttribute('aria-hidden', 'true');
+        hud.appendChild(reticleEl);
       }
       let wordEl = null, wordTimer = 0;
       function carve(word) {
@@ -1436,7 +1993,7 @@
       }
       // the room introduces itself without a word: the loose pieces glow one after another, then the six studs ring, low to high
       function overture() {
-        if (isDone() || reduced()) return;
+        if (act !== 1 || reduced()) return;
         const loose = pcs.filter((p) => !p.placed).sort((a, b) => Math.atan2(a.y, a.x) - Math.atan2(b.y, b.x));
         loose.forEach((p, n) => later(120 + n * 90, () => { p.hello = 1; }));
         const order = PIECES.slice(0, 6).filter((d) => !pcs[PIECES.indexOf(d)].placed).sort((a, b) => a.hz - b.hz);
@@ -1449,7 +2006,7 @@
         if (!ghostEl) return;
         let on = false, pose = null;
         const loose = pcs.filter((q) => !q.placed).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)), p = loose[0];
-        if (p && !isDone() && !busy() && !view.grab && get(GESTURE_KEY) !== 'true' && view.ghostRuns < 3 && now - view.openT > 3600 && p.intro >= 1) {
+        if (p && act === 1 && !busy() && !view.grab && get(GESTURE_KEY) !== 'true' && view.ghostRuns < 3 && now - view.openT > 3600 && p.intro >= 1) {
           if (view.ghostT < 0) view.ghostT = 0; else view.ghostT += dt;
           const u = view.ghostT / GHOST_S;
           if (u >= 1) { view.ghostT = -1; view.ghostRuns += rm ? 3 : 1; view.openT = now - 3600 + 2600; }   // a breath between two showings
@@ -1470,7 +2027,7 @@
         view.ghostPose = pose;
         if (on !== view.ghostOn) { view.ghostOn = on; ghostEl.hidden = !on; }
         // left alone for a long while, the loose pieces glow again, once (nothing is said)
-        if (!isDone() && !busy() && !view.grab && pcs.length) { view.idleT = (view.idleT || 0) + dt; if (view.idleT > 22 && !rm) { view.idleT = 0; pcs.filter((q) => !q.placed).forEach((q, n) => later(n * 90, () => { q.hello = 1; })); } }
+        if (act === 1 && !busy() && !view.grab && pcs.length) { view.idleT = (view.idleT || 0) + dt; if (view.idleT > 22 && !rm) { view.idleT = 0; pcs.filter((q) => !q.placed).forEach((q, n) => later(n * 90, () => { q.hello = 1; })); } }
       }
 
       // ---- The camera: over the table while she works (it never moves under her hand); the films have their own ----
@@ -1484,9 +2041,9 @@
         const cam = W.camera, c = W.cam, cf = cine && cine.active ? cine.frame(dt) : null;
         let p, l, snap = false;
         if (cf) { p = cf.p; l = cf.l; snap = true; }
-        else { const s = playShot(); p = s.p; l = s.l; if (view.snapNext) { snap = true; view.snapNext = false; } }
+        else { const s = view.domeCam ? domePose() : playShot(); p = s.p; l = s.l; if (view.snapNext || (view.domeCam && reduced())) { snap = true; view.snapNext = false; } }
         if (!c.p || snap) { c.p = p.slice(); c.l = l.slice(); }
-        else { const k = 1 - Math.exp(-dt * 2.4); for (let i = 0; i < 3; i++) { c.p[i] += (p[i] - c.p[i]) * k; c.l[i] += (l[i] - c.l[i]) * k; } }
+        else { const k = 1 - Math.exp(-dt * (view.domeCam ? 18 : 2.4)); for (let i = 0; i < 3; i++) { c.p[i] += (p[i] - c.p[i]) * k; c.l[i] += (l[i] - c.l[i]) * k; } }
         cam.position.set(c.p[0], c.p[1], c.p[2]);
         cam.up.set(0, Math.abs(c.p[0] - c.l[0]) + Math.abs(c.p[2] - c.l[2]) < 0.02 ? 0 : 1, Math.abs(c.p[0] - c.l[0]) + Math.abs(c.p[2] - c.l[2]) < 0.02 ? -1 : 0);
         cam.lookAt(c.l[0], c.l[1], c.l[2]);
@@ -1504,26 +2061,37 @@
           { from: { p: [0.5, 1.5, 0.7], l: [0.25, 0, -0.15] }, to: s, dur: 4.4, line: 'Eight burnt pieces of one sky slide out onto the wood.' }
         ];
       }
-      // The end. The lamp is turned down and the shafts of the six stars climb; the camera follows them up into the dome, where
-      // the table throws the whole chart (the one line of the room's great moment is said there, by stepFilm); then down to the
-      // margin, where her line is written; then his hands on the rim.
+      // II → III. The shutter opens: the lamp is turned down and the shafts of the six stars climb; the camera follows them up into
+      // the dome, where the table throws the sky of that night. The end (after the dome): down to the margin, where her line is
+      // written, then his hands on the rim.
       const UP_FROM = { p: [0, 0.78, -0.8], l: [0, 0, 0.05] }, UP_TO = { p: [0, 0.3, -0.22], l: [0, 3.6, 0.02] };
-      function closingShots() {
-        const s = playShot(), m = [1.0 * Math.cos(114 * DEG) * K, 0, 1.0 * Math.sin(114 * DEG) * K];
+      const fovKFor = (fov) => (fov - BASE_FOV) / (WIDE_FOV - BASE_FOV);
+      function riseShots() {
+        const s = playShot();
+        dome.pan = [0, 0]; dome.fovMax = fitFov(); dome.fov = dome.fovMax;
         return [
-          { from: { p: W.cam.p ? W.cam.p.slice() : s.p, l: s.l }, to: { p: [0, s.p[1] * 0.8, s.p[2] * 0.8 + 0.02], l: [0, 0, 0] }, dur: CLOSE_AT[1] },
-          { from: UP_FROM, to: UP_TO, dur: CLOSE_AT[2] - CLOSE_AT[1] },
-          { from: { p: [m[0] * 0.7, 0.62, m[2] + 0.42], l: m }, to: { p: [m[0] * 0.9, 0.44, m[2] + 0.32], l: m }, dur: CLOSE_AT[3] - CLOSE_AT[2], line: 'In the margin, in Aurelia’s hand: “' + MARGIN + '”' },
+          { from: { p: W.cam.p ? W.cam.p.slice() : s.p, l: W.cam.l ? W.cam.l.slice() : s.l }, to: UP_FROM, dur: 2.4, line: 'The light of the six climbs out of the glass.' },
+          { from: UP_FROM, to: UP_TO, dur: 4.6 },
+          { from: UP_TO, to: domePose(), dur: 1.6 }
+        ];
+      }
+      function closingShots() {
+        const m = [1.0 * Math.cos(114 * DEG) * K, 0, 1.0 * Math.sin(114 * DEG) * K], from = { p: [m[0] * 0.7, 0.62, m[2] + 0.42], l: m };
+        return [
+          { from: { p: W.cam.p ? W.cam.p.slice() : domePose().p, l: W.cam.l ? W.cam.l.slice() : domePose().l }, to: { p: [0, 0.32, 0], l: [0, 3.6, 0] }, dur: CLOSE_AT[1], line: SKY_LINE },
+          { from: { p: [0, 0.32, 0.02], l: [0, 3.6, 0.04] }, to: from, dur: CLOSE_AT[2] - CLOSE_AT[1] },
+          { from, to: { p: [m[0] * 0.9, 0.44, m[2] + 0.32], l: m }, dur: CLOSE_AT[3] - CLOSE_AT[2], line: 'In the margin, in Aurelia’s hand: “' + MARGIN + '”' },
           { from: { p: [-0.62, 0.3, -0.78], l: [0.04, 0.02, 0.5] }, to: { p: [-0.42, 0.25, -0.62], l: [0.04, 0.03, 0.5] }, dur: 5, line: 'Hermes lays both hands on the rim. He did check them. Every one.' }
         ];
       }
       // looking up again, once the chart is whole (the button under the victory card)
       function skyShots() {
-        return [{ from: UP_FROM, to: UP_TO, dur: 5 }, { from: UP_TO, to: { p: [0, 0.3, -0.2], l: [0.05, 3.6, 0.0] }, dur: 6, line: SKY_LINE }];
+        dome.pan = [0, 0]; dome.fovMax = fitFov(); dome.fov = dome.fovMax;
+        return [{ from: UP_FROM, to: UP_TO, dur: 4 }, { from: UP_TO, to: domePose(), dur: 2.6, line: SKY_LINE }];
       }
       const SKY_LINE = 'The sky of 23 September 1970. The night he gave her the disc.';
-      const CLOSE_AT = [0, 3.4, 11.2, 17.4];   // when each closing shot begins
-      // the films act themselves out here: the hands, the cap, the pieces sliding out; the light, the mark and the line at the end
+      const CLOSE_AT = [0, 3.2, 6.2, 12.4];   // when each closing shot begins
+      // the films act themselves out here: the hands, the cap, the pieces sliding out; the climb of the light; the mark and the line at the end
       function stepFilm(dt) {
         if (view.film === 'open') {
           const s = view.shot, t = (view.shotT += dt);
@@ -1536,23 +2104,24 @@
           loose.forEach((p, n) => { p.intro = s < 3 ? 0 : clamp((t - 0.9 - n * 0.2) / 1.2, 0, 1); });
         } else if (!view.film && view.restK > 0 && performance.now() > (view.restOff || 0)) {
           view.restK = Math.max(0, view.restK - dt * 0.6);
+        } else if (view.film === 'rise') {
+          const before = view.filmT, t = (view.filmT += dt);
+          view.lampK = 1 - 0.65 * smooth(0, 1.6, t); view.tallK = smooth(0.2, 2.4, t);
+          view.fovK = fovKFor(dome.fov) * smooth(3.2, 7.4, t); view.domeK = smooth(3.0, 5.6, t); view.skyK = smooth(3.6, 6.6, t);
+          if (before < 4.4 && t >= 4.4) { if (!towerSound('chart_whole', { volume: 0.6 })) { cue('shimmer', { deg: 23 }); if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); } }
         } else if (view.film === 'close') {
           const before = view.filmT, t = (view.filmT += dt), A = CLOSE_AT[1], B = CLOSE_AT[2], C = CLOSE_AT[3], at = (s) => before < s && t >= s;
-          view.lampK = 1 - smooth(-0.7, 0.9, t) + smooth(B - 0.2, B + 1.4, t);
-          view.tallK = smooth(0.1, A, t) * (t < B ? 1 : 0);
-          view.fovK = t < B ? smooth(A + 0.2, A + 3.2, t) : 0;
-          view.domeK = t < B ? smooth(A + 0.8, A + 3.4, t) : 0;
-          view.skyK = smooth(A + 1.6, A + 3.8, t);
-          view.drawK = clamp((t - A - 2.6) / 4.0, 0, 1); view.markK = smooth(A + 6.0, A + 7.2, t);
-          view.marginK = clamp((t - B - 0.8) / 4.2, 0, 1); view.restK = smooth(C - 0.4, C + 2.0, t);
-          if (t > A + 2.4 && t < A + 7.6) view.overlayDirty = true;
-          // what is heard: the lamp dying, then the sky (the chapter's recorded swell, and the music comes back), then one line
-          if (at(-0.5)) { if (!towerSound('light_dies', { volume: 0.5 })) cue('whoosh', { dur: 0.6, v: 0.03 }); }
-          if (at(A + 1.6)) { hush(false); mood(1); if (!towerSound('chart_whole', { volume: 0.75 })) { cue('shimmer', { deg: 23 }); if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); } }
-          if (at(A + 3.6)) subtitle(SKY_LINE, 4.2);
-        } else if (view.film === 'sky') {
+          view.fovK = fovKFor(view.closeFov || 60) * (1 - smooth(A, A + 2.6, t));
+          view.domeK = 1 - smooth(A + 0.4, A + 2.4, t); view.skyK = 1;
+          view.tallK = 1 - smooth(A, A + 2.2, t); view.lampK = 0.35 + 0.65 * smooth(A, A + 2.6, t);
+          view.drawK = clamp((t - A - 1.2) / 3.2, 0, 1); view.markK = smooth(B - 0.6, B + 0.6, t);
+          view.marginK = clamp((t - B - 0.6) / 4.2, 0, 1); view.restK = smooth(C - 0.4, C + 2.0, t);
+          if (view.drawK < 1 || view.markK < 1) view.overlayDirty = true;
+          // what is heard: the sky whole (the chapter's recorded swell, and the music comes back)
+          if (at(0.1)) { hush(false); mood(1); if (!towerSound('chart_whole', { volume: 0.75 })) { cue('shimmer', { deg: 23 }); if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); } }
+      } else if (view.film === 'sky') {
           const before = view.filmT, t = (view.filmT += dt);
-          view.lampK = 1 - smooth(0, 1.4, t); view.tallK = smooth(0, 2.4, t); view.fovK = smooth(0.2, 3.2, t); view.domeK = smooth(0.8, 3.4, t); view.skyK = 1;
+          view.lampK = 1 - 0.65 * smooth(0, 1.4, t); view.tallK = smooth(0, 2.4, t); view.fovK = fovKFor(dome.fov) * smooth(0.2, 5.4, t); view.domeK = smooth(0.8, 3.4, t); view.skyK = 1;
           if (before < 3 && t >= 3) { if (!towerSound('chart_whole', { volume: 0.4 })) cue('shimmer', { deg: 23 }); }
         }
       }
@@ -1593,14 +2162,19 @@
         if (!W) return;
         const t = now / 1000, rm = reduced();
         stepFilm(dt);
+        stepNight(dt);
         placeCamera(dt);
+        // the glass and all on it turns in the second act (it lies square again once her night is found)
+        W.disc.rotation.y = act === 2 ? -night.g * DEG : 0;
         const order = pcs.slice().sort((a, b) => a.stack - b.stack);
+        let lightMoving = false;
         order.forEach((p, rank) => {
           const o = W.pieces[p.i], held = !!view.grab && view.grab.p === p;
           p.rot += (p.trot - p.rot) * (rm ? 1 : 1 - Math.exp(-dt * (p.placed ? 8 : 24)));
           let gx = p.tx, gy = p.ty;
           if (p.caught >= 0 && p.hole && !p.placed) { const s = STUDS[p.caught], h = holeAt(p, 0, 0, p.rot); gx = s[0] - h[0]; gy = s[1] - h[1]; }
           const kp = rm ? 1 : 1 - Math.exp(-dt * (p.placed ? 8 : held ? 30 : 16));
+          const ox = p.x, oy = p.y, orot = p.rot;
           p.x += (gx - p.x) * kp; p.y += (gy - p.y) * kp;
           // flung, it glides a little way on the glass and comes to rest (a free stud may catch it as it passes)
           if (!held && !p.placed && (p.vx || p.vy)) {
@@ -1608,10 +2182,14 @@
             const dk = Math.exp(-dt * 6); p.vx *= dk; p.vy *= dk;
             if (p.caught >= 0 || Math.hypot(p.vx, p.vy) < 0.08) { p.vx = p.vy = 0; putDown(p); }
           }
+          // a pin-hole on a stud: the figure that piece brings draws itself in the light, and follows the piece as it turns
+          if (!p.placed && p.caught >= 0) {
+            if ((p.lightK || 0) < 1) { p.lightK = rm ? 1 : Math.min(1, (p.lightK || 0) + dt / 0.8); lightMoving = true; }
+            if (Math.abs(p.x - ox) + Math.abs(p.y - oy) + Math.abs(p.rot - orot) > 1e-5) lightMoving = true;
+          }
           p.lift += ((held ? 1 : selected === p.i && !p.placed ? 0.3 : 0) - p.lift) * (rm ? 1 : Math.min(1, dt * 12));
           p.glow = Math.max(0, p.glow - dt * 0.5);
           p.shake = Math.max(0, p.shake - dt * 3.4); p.hello = Math.max(0, (p.hello || 0) - dt * 1.1);
-          p.warm += (warmth(p) - p.warm) * (rm ? 1 : Math.min(1, dt * 10));
           let x = p.x, y = p.y, rot = p.rot + Math.sin(t * 46) * 2.2 * p.shake, sc = 1 + 0.02 * p.lift;
           if (view.ghostPose && view.ghostPose.i === p.i && !held) { const gp = view.ghostPose; x += gp.dx * gp.k; y += gp.dy * gp.k; rot += gp.tw * 34; }
           if (p.intro < 1) { const e = ease(clamp(p.intro, 0, 1)); x = caseMouth[0] + (p.x - caseMouth[0]) * e; y = caseMouth[1] + (p.y - caseMouth[1]) * e; rot = p.rot + (1 - e) * 150; sc = 0.2 + 0.8 * e; }
@@ -1624,45 +2202,44 @@
           o.shadow.position.set(c * wx + s * wz, -0.0006 - p.lift * 0.012, -s * wx + c * wz);
           o.shadow.material.opacity = p.placed ? 0 : 0.2 + 0.14 * p.lift;
           const base = held ? 0.5 : selected === p.i ? 0.34 + (rm ? 0 : 0.08 * Math.sin(t * 4)) : view.hover === p.i ? 0.2 : 0;
-          o.halo.material.opacity = p.placed ? 0 : Math.max(base, 0.5 * Math.sin(Math.PI * Math.min(1, p.hello)), 0.7 * p.warm);
+          o.halo.material.opacity = p.placed ? 0 : Math.max(base, 0.5 * Math.sin(Math.PI * Math.min(1, p.hello)));
           if (o.glint) {
-            let op = 0, size = 0.03;
+            // a pin-hole over open glass is a bright point (the same for every piece: it warms for none)
+            let op = 0;
             if (!p.placed && p.intro >= 1) {
               const h = holeAt(p, p.x, p.y, p.rot);
               if (Math.hypot(h[0], h[1]) < GLASS_R - 0.03 && !STUDS.some((q) => Math.hypot(h[0] - q[0], h[1] - q[1]) < 0.042) && !coveredBelow(p, h)) op = 0.9;
-              // on its own stud, an ember in the pin-hole that grows as the turn nears true
-              if (p.caught === p.i && p.warm > 0.02) { op = 0.3 + 0.7 * p.warm; size = 0.03 + 0.07 * p.warm + (rm ? 0 : 0.006 * Math.sin(t * 9)); }
             }
             o.glint.material.opacity += (op - o.glint.material.opacity) * (rm ? 1 : Math.min(1, dt * 14));
-            o.glint.scale.setScalar(size);
+            o.glint.scale.setScalar(0.03);
           }
-          // held true for a breath, it settles under her hand
-          if (held && !p.placed) { if (fits(p) === 'yes' && Math.abs(p.rot - p.trot) < 3) { p.dwell += dt; if (p.dwell > 0.24) settle(p); } else p.dwell = 0; }
+          // held true beside a true neighbour for a breath, it holds under her hand
+          if (held && !p.placed && act === 1) { if (fits(p) === 'yes' && Math.abs(p.rot - p.trot) < 3) { p.dwell += dt; if (p.dwell > 0.24) tryLock(p); } else p.dwell = 0; }
         });
-        // the studs: the ray that comes up through a pin-hole, its ring of light, its name
+        if (lightMoving) view.overlayDirty = true;
+        // the studs: the ray that comes up through any pin-hole on it, its ring of light, its name (while lit; for good once it holds).
+        // While she reads the dome from below, the tall rays are veiled: seen end-on they would hide the middle of the sky
+        const veil = (view.domeCam && !view.film) || view.film === 'sky' || (view.film === 'close' && view.shot <= 0) ? 1 : 0;
+        view.veilK = (view.veilK || 0) + (veil - (view.veilK || 0)) * (rm ? 1 : Math.min(1, dt * 3));
         W.studs.forEach((s, k) => {
-          const p = pcs[k], on = p.placed || (k === 0 && p.caught === 0 && Math.hypot(p.x - p.tx, p.y - p.ty) < 0.02);
+          const q = pcs.find((r) => r.caught === k), on = !!q && (q.placed || (q.intro >= 1 && Math.hypot(q.x - q.tx, q.y - q.ty) < 0.03));
           s.k += ((on ? 1 : 0) - s.k) * (rm ? 1 : Math.min(1, dt * 6));
-          // the pole star's piece, not yet true: its light is there at any turn, and flares as the turn nears true
-          const a = s.t ? (now - s.t) / 1000 : 99, flash = a < 2 ? Math.exp(-a * 2) : 0, soft = p.placed ? 1 : 0.4 + 0.6 * p.warm, tall = view.tallK || 0;
+          const a = s.t ? (now - s.t) / 1000 : 99, flash = a < 2 ? Math.exp(-a * 2) : 0, soft = q && q.placed ? 1 : 0.8, tall = view.tallK || 0;
           s.wink = Math.max(0, (s.wink || 0) - dt * 1.8);
-          s.beam.material.opacity = Math.min(1, s.k * soft * (0.5 + 0.5 * flash + (rm ? 0 : 0.05 * Math.sin(t * 2.6 + k * 1.7))) * (1 - 0.3 * tall));
+          s.beam.material.opacity = Math.min(1, s.k * soft * (0.5 + 0.5 * flash + (rm ? 0 : 0.05 * Math.sin(t * 2.6 + k * 1.7))) * (1 - 0.3 * tall) * (1 - 0.9 * view.veilK));
           s.beam.scale.set((1 + 0.6 * flash) * (1 + 1.1 * tall), (0.55 + 0.45 * s.k + 0.4 * flash) * (1 + 9 * tall), (1 + 0.6 * flash) * (1 + 1.1 * tall)); s.beam.position.y = 0.006 + 0.15 * s.beam.scale.y;
           s.spark.material.opacity = Math.max(s.wink, s.k * soft * (0.85 + (rm ? 0 : 0.1 * Math.sin(t * 5 + k)))); s.spark.scale.setScalar(0.045 + 0.08 * flash + 0.05 * s.wink + 0.05 * tall);
           const ra = rm ? (a < 2.4 ? 0.5 : 9) : a;
           s.ring.material.opacity = ra < 1.5 ? 0.9 * (1 - ra / 1.5) : 0; s.ring.scale.setScalar(0.014 + ra * 0.085);
-          s.name.material.opacity += ((p.placed ? 1 : 0) - s.name.material.opacity) * (rm ? 1 : Math.min(1, dt * 2.2));
+          s.name.material.opacity += ((on ? 1 : 0) - s.name.material.opacity) * (rm ? 1 : Math.min(1, dt * 2.6));
         });
         view.catchFlash = Math.max(0, view.catchFlash - dt * 3.2);
         const cp = selected >= 0 && pcs[selected] && pcs[selected].caught >= 0 && !pcs[selected].placed ? STUDS[pcs[selected].caught] : null;
-        // a dark stud's answer: a cold ring that opens and is gone (the brass catch ring, in blue-grey)
-        view.coldFlash = Math.max(0, (view.coldFlash || 0) - dt * 2.2);
-        const cold = view.coldFlash > 0.01 && view.coldAt;
-        W.catchRing.material.color.setHex(cold ? 0x7f95c8 : 0xd8b060);
-        W.catchRing.material.opacity = cold ? 0.8 * view.coldFlash : cp ? 0.75 * view.catchFlash : 0;
-        if (cold) { W.catchRing.position.set(view.coldAt[0] * K, 0.02, view.coldAt[1] * K); W.catchRing.scale.setScalar(0.014 + 0.05 * (1 - view.coldFlash)); }
-        else if (cp) { W.catchRing.position.set(cp[0] * K, 0.02, cp[1] * K); W.catchRing.scale.setScalar(0.012 + 0.016 * (1 - view.catchFlash)); }
-        // the figures in light: each draws itself when its piece settles, then stays, faint
+        W.catchRing.material.opacity = cp ? 0.75 * view.catchFlash : 0;
+        if (cp) { W.catchRing.position.set(cp[0] * K, 0.02, cp[1] * K); W.catchRing.scale.setScalar(0.012 + 0.016 * (1 - view.catchFlash)); }
+        // the brass needle: a small light at its point while the night is being read
+        W.needleGlow.material.opacity += ((act === 2 && !night.passing ? 0.55 + (rm ? 0 : 0.15 * Math.sin(t * 2.2)) : 0) - W.needleGlow.material.opacity) * (rm ? 1 : Math.min(1, dt * 4));
+        // the figures in light: each draws itself when its piece holds, then stays, faint
         let dirty = view.overlayDirty;
         Object.keys(figGlow).forEach((f) => {
           if (figDraw[f] >= 0 && figDraw[f] < 1) { figDraw[f] = Math.min(1, figDraw[f] + dt / 1.1); dirty = true; }
@@ -1671,20 +2248,33 @@
         if (dirty) { view.overlayDirty = false; drawOverlay(); }
         W.overlay.material.opacity = isDone() && !rm ? 0.82 + 0.14 * Math.sin(t * 1.3) : 1;
         drawMargin(isDone() ? view.marginK : 0);
-        // the lamps breathe; at the end Hermes's lamp is turned down and the table alone lights the room
+        // the lamps breathe; in the dome Hermes's lamp is turned down and the table alone lights the room
         const fl = rm ? 0 : 0.5 * Math.sin(t * 9.1) + 0.3 * Math.sin(t * 23) + 0.2 * Math.sin(t * 3.7), lampK = view.lampK == null ? 1 : view.lampK;
         W.glass.material.color.setScalar(0.975 + 0.014 * fl);
         W.tableLight.intensity = 1.25 + 0.05 * fl;
         W.flame.scale.set((0.05 + 0.003 * fl) * (0.3 + 0.7 * lampK), (0.08 + 0.009 * fl) * (0.25 + 0.75 * lampK), 1); W.lampLight.intensity = (1.0 + 0.1 * fl) * lampK;
         W.flameHalo.material.opacity = 0.2 * lampK;
         if (W.hemi) W.hemi.intensity = 0.5 * (0.45 + 0.55 * lampK);
-        // the dome over the room, and the chart thrown up on it
-        const domeK = view.domeK || 0, skyK = view.skyK || 0;
-        if (W.domeMat.map) W.domeMat.color.setScalar(0.1 + 0.62 * domeK);
+        // the dome over the room, and the sky of that night on it (the photograph kept dim while the sky is read)
+        const domeK = view.domeK || 0, skyK = view.skyK || 0, reading = view.domeCam || view.film === 'rise' || view.film === 'close' || view.film === 'sky';
+        if (W.domeMat.map) W.domeMat.color.setScalar(0.1 + (reading ? 0.12 : 0.62) * domeK);
         W.sky.visible = W.skyFig.visible = skyK > 0.004 && domeK > 0.004;
-        if (W.sky.visible) { drawSky(); W.sky.material.opacity = skyK * domeK * (rm ? 1 : 0.92 + 0.08 * Math.sin(t * 1.7)); W.skyFig.material.opacity = skyK * domeK; }
-        const fov = BASE_FOV + (WIDE_FOV - BASE_FOV) * (view.fovK || 0);
+        if (view.domeCam && act === 3 && !rm) {
+          // from the third star the sky wheels slowly round the pole, faster from the fifth; it keeps its shape
+          const n = dome.found.length, rate = dome.still ? 0 : n >= 5 ? 1.5 : n >= 3 ? 0.8 : 0;   // (still: the smoke tests' clicks on a busy machine)
+          dome.spin += rate * DEG * dt;
+        }
+        dome.gutter = Math.max(0, dome.gutter - dt);
+        const gut = dome.gutter > 0 ? Math.sin(Math.PI * clamp(dome.gutter / 2.5, 0, 1)) : 0;
+        W.sky.rotation.y = W.skyFig.rotation.y = dome.spin;
+        if (W.sky.visible) {
+          drawSky(); drawDomeFig(dt);
+          W.sky.material.opacity = skyK * domeK * (rm ? 1 : 0.94 + 0.06 * Math.sin(t * 1.7)) * (1 - 0.65 * gut);
+          W.skyFig.material.opacity = skyK * domeK * (1 - 0.5 * gut);
+        }
+        const fov = view.domeCam && !view.film ? dome.fov : BASE_FOV + (WIDE_FOV - BASE_FOV) * (view.fovK || 0);
         if (W.camera.fov !== fov) { W.camera.fov = fov; W.camera.updateProjectionMatrix(); }
+        placeReticle();
         if (!rm) { W.arms.forEach((arm, n) => { arm.rotation.y += dt * 0.22 / (n + 1); }); }
         const dp = W.dustPos;
         W.dustSeed.forEach((d, i) => { if (!rm) d[1] = (d[1] + dt * 0.012 * d[3]) % 1; dp[i * 3] = d[0] + (rm ? 0 : Math.sin(t * 0.3 * d[3] + i) * 0.01); dp[i * 3 + 1] = 0.02 + d[1] * 0.55; dp[i * 3 + 2] = d[2]; });
@@ -1694,6 +2284,16 @@
         drawLoupe();
         if (W.fx) { W.fx.frame(dt, W.camera); W.fx.render(W.scene, W.camera, dt); } else W.renderer.render(W.scene, W.camera);
         if (W.adapt) W.adapt(dt); else if (P.fitSpeed) W.adapt = P.fitSpeed(W.renderer);
+      }
+      // the ring the keys put round a bright star of the dome (Tab), or nothing
+      let reticleEl = null;
+      function placeReticle() {
+        if (!reticleEl) return;
+        const st = view.domeCam && act === 3 && !view.film && dome.retStar ? dome.retStar : null, p = st && skyScreen(st);
+        if (!p) { if (!reticleEl.hidden) reticleEl.hidden = true; return; }
+        const r = el.stage.getBoundingClientRect();
+        reticleEl.hidden = false;
+        reticleEl.style.transform = 'translate(' + (p[0] - r.left).toFixed(1) + 'px,' + (p[1] - r.top).toFixed(1) + 'px)';
       }
       // is the pin-hole of a loose piece lying on another piece's vellum (then the glass does not show through it)
       function coveredBelow(p, h) {
@@ -1716,6 +2316,7 @@
         if (!W) return;
         W.renderer.setSize(w, h, false);
         W.camera.aspect = a; W.camera.updateProjectionMatrix();
+        if (view.domeCam) { dome.fovMax = fitFov(); dome.fov = Math.min(dome.fov, dome.fovMax); }
         // the table keeps every loose piece in sight: untouched, they are laid out again for the new shape; touched, they stay where she left them
         if (pcs.length) { if (!view.touched) scatter(); else pcs.forEach((p) => { if (!p.placed) slideTo(p, p.tx, p.ty); }); }
       }
@@ -1815,6 +2416,16 @@
         modal.addEventListener('wheel', stopHubScroll, { passive: false });
         modal.addEventListener('touchmove', stopHubScroll, { passive: false });
         returnFocusTo = document.activeElement;
+        // where she is: the act, the turn of the glass, the stars found (an old save carries on where it was)
+        act = actNow();
+        view.domeCam = false; dome.look = false; dome.grab = null; dome.retStar = null; dome.gutter = 0; dome.spin = 0;
+        dome.found = act >= 3 ? savedFound() : []; misses = parseInt(get(KEYS.misses) || '0', 10) || 0;
+        const tv = parseFloat(get(KEYS.turn));
+        Object.assign(night, { grab: null, dragging: false, spin: null, v: 0, aim: null, passing: false, rest: 0, saved: true, wheel: 0, g: act === 2 ? (isFinite(tv) ? tv : glassFor(NIGHT0)) : 0 });
+        night.lastDay = dayAt(night.g);
+        if (el.nightMonth) { const m = MONTHS[monthOf(night.lastDay)]; el.nightMonth.dataset.m = m; el.nightMonth.innerHTML = 'At the needle: <b>' + m + '</b>'; }
+        if (el.ask) el.ask.textContent = '';
+        view.saidLight = view.saidSeams = view.saidGutter = false;
         buildField();
         fit();
         wrongRests = parseInt(get(KEYS.rests) || '0', 10) || 0;
@@ -1849,7 +2460,9 @@
         if (el.fade) el.fade.classList.remove('is-on');
         feedback('', '');
         if (done) { applyVictory(); say('It lies whole, Silvia. Aurelia reads her line and laughs. I had forgotten that laugh.'); }
-        else if (placedCount()) say('As you left them, Silvia: ' + placedCount() + ' of the eight lie true.');
+        else if (act === 3) say('The sky of our night is on the dome, Silvia. ' + (dome.found.length ? dome.found.length + ' of the six found.' : 'Find me the six.'));
+        else if (act === 2) say('The chart is whole, but the glass is on the wrong night. Bring it back to ours.');
+        else if (placedCount()) say('As you left them, Silvia: ' + placedCount() + ' of the eight hold.');
         else say('Eight pieces of one sky, Silvia. I never had the heart to mend it.');
         render();
         setTimeout(mood, 700);
@@ -1858,6 +2471,7 @@
         const finishOpen = () => {
           const filmed = view.film === 'open';
           endOpeningFilm();
+          if (act === 3) { later(W ? 350 : 0, enterDome); return; }
           view.openT = performance.now() - (filmed ? 2200 : 0);   // after the film the ghost hand comes within a second and a half
           later(filmed ? 150 : 3300, overture);                   // (without a film, once the brass iris of the frame has opened)
           const target = focusTarget();
@@ -1966,8 +2580,9 @@
       const r3 = (v) => +v.toFixed(4);
       window.__burntchart = {
         node: NODE, keys: KEYS,
-        state: () => ({ placed: pcs.filter((p) => p.placed).map((p) => p.id), count: placedCount(), done: isDone(), worn: wornOn(), selected: selected >= 0 ? PIECES[selected].id : null, wrongRests,
-          tol: { units: r3(tolU()), px: Math.round(tolU() * view.ppu), deg: TURN_TOL }, ppu: r3(view.ppu), view: [r3(view.halfW), r3(view.halfH)], film: view.film, hintLevel: [starsHints.level(), edgesHints.level()] }),
+        state: () => ({ act, placed: pcs.filter((p) => p.placed).map((p) => p.id), count: placedCount(), done: isDone(), worn: wornOn(), selected: selected >= 0 ? PIECES[selected].id : null, wrongRests, misses,
+          tol: { units: r3(tolU()), px: Math.round(tolU() * view.ppu), deg: TURN_TOL }, ppu: r3(view.ppu), view: [r3(view.halfW), r3(view.halfH)], film: view.film,
+          hintLevel: [starsHints.level(), edgesHints.level(), nightHints.level(), domeHints.level()], found: dome.found.slice(), target: act === 3 ? target() : null, domeCam: !!view.domeCam }),
         pieces: () => pcs.map((p) => {
           const h = p.hole ? holeAt(p, p.x, p.y, p.rot) : null, stud = p.hole ? STUDS[p.i] : null;
           const out = { id: p.id, star: p.star, x: r3(p.x), y: r3(p.y), rot: r3(angDiff(p.rot)), want: r3(angDiff(p.trot)), placed: p.placed, caught: p.caught >= 0 ? STAR_NAMES[p.caught] : null, target: p.c.map(r3), hole: h && h.map(r3), stud: stud && stud.slice(), fits: fits(p), neighbours: FIELD.adj[p.i].map((n) => PIECES[n].id) };
@@ -1991,6 +2606,8 @@
         studs: () => STAR_NAMES.map((n, k) => ({ star: n, at: STUDS[k].slice(), screen: W ? screenOf(STUDS[k][0], STUDS[k][1]).map(Math.round) : null, lit: W ? r3(W.studs[k].k) : 0, name: W ? r3(W.studs[k].name.material.opacity) : 0 })),
         screenOf: (x, y) => (W ? screenOf(x, y).map(Math.round) : null), unitAt: (cx, cy) => (W ? unitAt(cx, cy) : null),
         owner: (x, y) => { buildField(); const i = ownerAt(x, y); return i < 0 ? null : PIECES[i].id; },
+        // the loose piece a hand would take at a point of the table (as the pieces lie now)
+        pieceAt: (x, y) => { const p = pieceAt(x, y, 0); return p ? p.id : null; },
         // lay a piece by its pose (its middle and its turn), as a hand would, and let it go
         pose: (id, x, y, rot) => { const p = pcs.find((q) => q.id === id); if (!p || p.placed) return false; p.trot = rot; p.rot = rot; p.caught = -1; slideTo(p, x, y); p.x = p.tx; p.y = p.ty; view.touched = true; return letGo(p); },
         // lay a piece true (the keyboard's way, in one step): its pin-hole on its own stud, its turn at zero
@@ -2000,11 +2617,21 @@
         world: () => (W ? { gl: true, post: !!(W.fx && W.fx.post), rays: W.studs.filter((s) => s.k > 0.5).length, names: W.studs.filter((s) => s.name.material.opacity > 0.5).length, ghost: W.ghost.visible,
           loupe: !!el.loupe && !el.loupe.hidden, hand: view.ghostOn, drawK: r3(view.drawK), markK: r3(view.markK), marginK: r3(view.marginK), hands: [W.hands.hl.visible, W.hands.hr.visible, W.hands.au.visible],
           glints: W.pieces.map((o) => (o.glint ? r3(o.glint.material.opacity) : null)), held: !!view.grab, mode: view.grab ? view.grab.mode : '',
-          // the deep pass: how warm each loose piece lies, the figures drawn so far, the dome and its sky, the carved word, the lens
-          warm: pcs.map((p) => r3(warmth(p))), figures: Object.keys(figDraw).filter((f) => figDraw[f] >= 1).length, cold: r3(view.coldFlash || 0),
+          // the figures drawn so far (and the ones the light draws over a loose piece), the dome and its sky, the carved word, the lens
+          figures: Object.keys(figDraw).filter((f) => figDraw[f] >= 1).length, lit: pcs.filter((p) => !p.placed && p.caught >= 0).map((p) => [p.id, STAR_NAMES[p.caught], r3(p.lightK || 0)]),
           dome: { art: !!W.domeMat.map, k: r3(view.domeK || 0), sky: r3(view.skyK || 0), shown: !!W.sky.visible, tall: r3(view.tallK || 0), lamp: r3(view.lampK == null ? 1 : view.lampK), fov: r3(W.camera.fov) },
-          filmT: r3(view.filmT || 0), word: wordEl && !wordEl.hidden ? wordEl.textContent : '', held0: !!view.holdVictory, gliding: pcs.some((p) => p.vx || p.vy), ghostPose: view.ghostPose ? r3(view.ghostPose.k) : null } : { gl: false }),
-        warmth: (id) => { const p = pcs.find((q) => q.id === id); return p ? r3(warmth(p)) : 0; },
+          filmT: r3(view.filmT || 0), disc: r3(W.disc.rotation.y / DEG), needleGlow: r3(W.needleGlow.material.opacity), skyOp: r3(W.sky.visible ? W.sky.material.opacity : 0), word: wordEl && !wordEl.hidden ? wordEl.textContent : '', held0: !!view.holdVictory, gliding: pcs.some((p) => p.vx || p.vy), ghostPose: view.ghostPose ? r3(view.ghostPose.k) : null } : { gl: false }),
+        // II: the night at the needle, the turn of the glass, where to take hold of it on the screen (its middle and a point on the bezel)
+        night: () => ({ day: dayAt(night.g), month: MONTHS[monthOf(dayAt(night.g))], g: r3(night.g), spinning: !!night.spin, passing: night.passing, rest: r3(night.rest),
+          centre: W ? screenOf(0, 0).map(Math.round) : null, rim: W ? [0, 1, 2, 3].map((k) => screenOf(Math.cos(k * Math.PI / 2) * 1.3, Math.sin(k * Math.PI / 2) * 1.3).map(Math.round)) : null,
+          needle: W ? screenOf(0, 1.035).map(Math.round) : null, loupe: !!el.loupe && !el.loupe.hidden }),
+        nudge: (n) => nudge(n), turnTo: (d) => turnTo(d),
+        // III: every star of the dome as it stands on the screen now, the one asked for, the ones found
+        dome: () => ({ found: dome.found.slice(), target: target(), fov: r3(dome.fov), fovMax: r3(dome.fovMax || 0), pan: dome.pan.map(r3), spin: r3(dome.spin), gutter: r3(dome.gutter), look: dome.look, cam: !!view.domeCam,
+          reticle: dome.retStar ? dome.retStar.name || '(unnamed)' : null,
+          stars: W && view.domeCam ? skyStars().map((st) => ({ name: st.name, six: !!st.six, fig: st.fig || null, mag: st.mag, at: (skyScreen(st) || [-1, -1]).map(Math.round) })) : [] }),
+        find: (name) => { const st = skyStars().find((q) => q.name === name); if (!st || act !== 3) return false; chooseStar(st); return dome.found.indexOf(name) >= 0; },
+        pan: (dx, dy) => panBy(dx, dy), zoom: (k) => zoomBy(k), fitFov: () => (W ? r3(fitFov()) : 0), still: (on) => { dome.still = !!on; },
         lookUp: () => lookUp(), overture: () => overture(),
         gestureSeen: () => get(GESTURE_KEY) === 'true',
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },

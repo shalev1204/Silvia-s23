@@ -31,7 +31,6 @@
 #modal-alignment .alignment-readout.is-set { color: #f6dc9a; }
 #modal-alignment .alignment-readout.is-true { color: #fde68a; border-color: #fde68a; box-shadow: 0 0 16px rgba(253, 230, 138, 0.45); }
 #modal-alignment .alignment-readout.is-true::after { content: ' · true'; }
-#modal-alignment .alignment-readout.is-near { color: #ffe9b0; border-color: rgba(253, 230, 138, 0.75); box-shadow: 0 0 10px rgba(253, 230, 138, 0.25); }   /* «almost»: the last six degrees */
 
 /* hoarfrost at the edge of the stage (frost_glass.webp): faint always, it creeps inward while his sand runs low (--cold, 0…1) */
 #modal-alignment .chasm3d-stage { --cold: 0; }
@@ -62,6 +61,16 @@
 #modal-alignment .alignment-glass.is-low { border-color: #fde68a; animation: alignment-beat 1s ease-in-out infinite; }
 @keyframes alignment-beat { 0%, 100% { box-shadow: 0 0 0 rgba(253, 230, 138, 0); transform: scale(1); } 12% { box-shadow: 0 0 16px rgba(253, 230, 138, 0.7); transform: scale(1.16); } }
 #modal-alignment .alignment-glass.is-down span::after { content: ' · laid down'; }
+/* the last act: the same dial is the light of the three lines, gold, filling while she holds them against his two hands */
+#modal-alignment .alignment-glass.is-light { border-color: rgba(253, 230, 138, 0.7); box-shadow: 0 0 calc(4px + 18px * var(--k)) rgba(253, 230, 138, calc(0.15 + 0.5 * var(--k))); }
+#modal-alignment .alignment-glass.is-light i { background: conic-gradient(#fff3c4 calc(var(--k) * 360deg), rgba(60, 70, 100, 0.6) 0); }
+
+/* the frosted window: a canvas over the stage, under the controls; it takes the hand only in the last proof */
+#modal-alignment .alignment-trace { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; touch-action: none; opacity: 0; transition: opacity 0.9s ease; }
+#modal-alignment .chasm3d-stage.is-frost .alignment-trace { pointer-events: auto; opacity: 1; cursor: crosshair; }
+#modal-alignment .chasm3d-stage.is-frost .alignment-readout { display: none; }
+#modal-alignment .chasm3d-stage.is-frost .chasm3d-subtitle { z-index: 4; }
+@media (prefers-reduced-motion: reduce) { #modal-alignment .alignment-trace { transition: none; } }
 
 /* the loupe on the mended chart */
 #modal-alignment .alignment-loupe { position: absolute; left: 12px; top: 118px; width: clamp(150px, 26%, 250px); pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 6px; animation: alignment-in 0.25s ease both; }
@@ -87,6 +96,8 @@
 #modal-alignment .alignment-row.is-true { border-color: #fde68a; background: rgba(60, 48, 16, 0.5); }
 #modal-alignment .alignment-row.is-true em { color: #fde68a; }
 #modal-alignment .alignment-row.is-pinned em { color: #d0d8ea; }
+#modal-alignment .alignment-row.is-his { border-color: rgba(190, 206, 240, 0.7); box-shadow: inset 0 0 14px rgba(120, 150, 220, 0.25); }   /* in his hand */
+#modal-alignment .alignment-row:active { transform: translateY(1px); }
 #modal-alignment .alignment-row:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
 /* three small picks side by side, each with the photograph of what the ring is set with (the printed lines live under Notes) */
 #modal-alignment .alignment-table { grid-template-columns: repeat(3, minmax(0, 1fr)); }

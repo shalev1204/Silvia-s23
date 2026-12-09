@@ -71,7 +71,7 @@
           { who: 'Aurelia', text: 'Fifty-five years since I stood under this iron curve. Seven mirrors, and one of them broken.' }
         ],
         'modal-burnt-chart': [
-          { who: 'Hermes', text: 'Charred parchment over the drawing lamp — one wrong slide tears the ash. Call each star for me.' },
+          { who: 'Hermes', text: 'Charred parchment over the drawing lamp. Set each piece on its star, then find that night on the glass for me.' },
           { who: 'Aurelia', text: 'These are my ink lines beside the burn marks. Set them gentle; every degree hides a road.' }
         ],
         'modal-alignment': [
@@ -125,7 +125,7 @@
           { who: 'Aurelia', text: 'Too far east. Our old dome always leaned half a breath left.' }
         ],
         'modal-burnt-chart': [
-          { who: 'Hermes', text: 'The ash edges do not kiss. Slide that scrap clear of the scorch line.' },
+          { who: 'Hermes', text: 'Not that one. Let the light draw its figure, and check it against your page.' },
           { who: 'Aurelia', text: 'Look at the ink grain, Silvia — my cross-hatching never crossed a meridian like that.' }
         ],
         'modal-fourth-door': [

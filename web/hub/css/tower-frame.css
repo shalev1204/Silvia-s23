@@ -176,6 +176,21 @@
     width: 44px !important; height: 44px !important; min-height: 44px !important; max-height: 44px !important;
   }
 }
+/* a phone held sideways (under 430 px tall): one slim row, as in the Stage frame, so the room is not a thin strip under a
+   two-line title and its subtitle (S32 at 844×390, 8-12) */
+@media (max-height: 430px) and (min-width: 521px) {
+  .is-peak-frame:not(#_) .chasm-header-bar.gt-bar { padding: 4px 12px; min-height: 0; }
+  .is-peak-frame:not(#_) .chasm-header-bar.gt-bar > .chasm-header-title-wrap { flex: 1 1 0; min-width: 0; gap: 8px; }
+  .is-peak-frame:not(#_) .chasm-header-bar.gt-bar > .chasm-header-title-wrap > div { min-width: 0; }
+  .is-peak-frame:not(#_) .chasm-header-title { font-size: 0.86rem !important; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .is-peak-frame:not(#_) .chasm-header-subtitle { display: none !important; }
+  .is-peak-frame:not(#_) .chasm-header-icon.tf-act-emblem { height: 30px; min-width: 44px; padding: 0 6px; }
+  .is-peak-frame:not(#_) .chasm-header-bar.gt-bar :is(.tf-tool-chip, .gf-satchel) { width: 36px !important; padding: 0 !important; }
+  .is-peak-frame:not(#_) .chasm-header-bar.gt-bar :is(.tf-tool-chip, .gf-satchel) span { display: none; }
+}
+@media (max-height: 430px) and (min-width: 521px) and (pointer: coarse) {
+  .is-peak-frame:not(#_) .chasm-header-bar.gt-bar :is(.tf-tool-chip, .gf-satchel) { width: 44px !important; }
+}
 
 /* Side panel: A1 tabs + A3 open Midnight-Lapis programme */
 .is-peak-frame:not(#_) .chasm3d-panel {

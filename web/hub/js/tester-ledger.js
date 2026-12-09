@@ -122,10 +122,13 @@ window.TesterLedger = (function () {
       decide: ['order_cold_dome_lamp'], canon: { order_cold_dome_lamp: 'lit' },
       // the founders' lamp is lit in the dome only if it is still in the satchel (s29-cold-dome.js)
       relics: function (D, owns) { return { play: D('order_cold_dome_lamp') === 'lit' && owns('founders_lamp') ? [['spend', 'founders_lamp']] : [] }; },
-      canonIf: { order_cold_dome_lamp: function (owns) { return owns('founders_lamp'); } } },
+      canonIf: { order_cold_dome_lamp: function (owns) { return owns('founders_lamp'); } },
+      playKeys: ['order_cold_dome_act', 'order_cold_dome_gust', 'order_cold_dome_ring', 'order_cold_dome_calm'] },
     s30: { label: 'S30 · The Burnt Chart', node: 50, floor: 77, glyphs: ['e'], watch: 50,
+      playKeys: ['order_burnt_chart_act', 'order_burnt_chart_turn', 'order_burnt_chart_found', 'order_burnt_chart_misses'],
       relics: function () { return { play: [['gain', 'vow_chart']] }; } },
     s31: { label: 'S31 · The Alignment', node: 51, floor: 81, glyphs: ['o', 't'], watch: 51,
+      playKeys: ['order_alignment_calms', 'order_alignment_duel', 'order_alignment_frost', 'order_alignment_act', 'order_alignment_held'],
       relics: function (D, owns) { return { play: [['gain', 'astrolabe'], ['gain', 'ash_mask'], ['gain', 'joined_discs']].concat(owns('twin_disc') ? [['spend', 'twin_disc']] : []) }; } },
     // the clasp of the Vault takes the first token of the road she has (s32-fourth-door.js TOKENS), or Hermes's own when she has none
     s32: { label: 'S32 · The Fourth Door', node: 52, floor: 85, watch: 52,

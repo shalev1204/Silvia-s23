@@ -3,12 +3,18 @@
     // The round observatory room at night, taken and left by the Ashes: seven brass mirrors on tripods turned to the wall
     // (the glass of Mirror III broken), three iron braziers still smoking, a ladder thrown down, the great telescope on
     // its pier, and in the south-east wall the chart shelf behind a short brass tube with a burning-glass.
-    // Part I: Silvia pushes the heavy dome round (a circular drag on the dome itself) until its slit faces north and
-    // Polaris stands in it; one thread of her light falls on Mirror I.
-    // Part II (the room's own gesture): she turns each mirror with her hand, and the beam moves as she turns it. A mirror
-    // gives back twice what it is turned. The light chains through every mirror it reaches; smoke, stone and iron stop
-    // it; in the broken glass of Mirror III it dies. The burning-glass looks at Mirror V only: light held in it for two
-    // seconds heats the lock, and the shelf opens on the chart case.
+    // Three acts (the longer room of 8-12-2026, scratch/verifications/longer_games/s29/DESIGN.md):
+    // I · Silvia pushes the heavy dome round (a circular drag on the dome itself) until its slit faces north. Snow blows in at
+    // the west door in squalls: through the snow no star shows, and the wind shoves the dome off whenever her hand leaves it.
+    // In a clear spell, held over the north, Polaris stands in the slit and one thread of her light falls on Mirror I.
+    // II (the room's own gesture): she turns each mirror with her hand, and the beam moves as she turns it. A mirror
+    // gives back twice what it is turned; no stand catches the beam for her (a pull of one degree at most). The light chains
+    // through every mirror it reaches; smoke, stone and iron stop it; in the broken glass of Mirror III it dies. When her light
+    // first reaches Mirror VII, a gust bangs the west door and the observing ladder rolls on its wheels across the floor, between
+    // Mirror IV and Mirror VII: she carries the light round it, by II or by VI.
+    // III · The burning-glass looks at Mirror V only. Light kept in it for fifteen seconds heats the lock, while frost creeps back
+    // over the glasses of the thread and puffs of brazier smoke drift across it; without light the ring cools slowly, never
+    // below the last quarter it reached. Then the shelf opens on the chart case.
     // The room is the plan of the printed page “The Cold Dome”: the same paces, the same sight lines
     // (scratch/verifications/tower_build/tower_data.json → dome; design_data.py computes them with the rule used here).
     // Reward: the glyph A and the chart case. No Ledger line, no piece of mirror.
@@ -25,7 +31,8 @@
       const towerSound = (name, o) => { try { return !!(window.TowerFrame && window.TowerFrame.sound && window.TowerFrame.sound(name, o)); } catch (e) { return false; } };
       const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       const NODE = 49;
-      const KEYS = { done: 'order_cold_dome_completed', slit: 'order_cold_dome_slit', faces: 'order_cold_dome_mirrors', finds: 'order_cold_dome_finds', lamp: 'order_cold_dome_lamp', stats: 'order_cold_dome_stats' };
+      const KEYS = { done: 'order_cold_dome_completed', slit: 'order_cold_dome_slit', faces: 'order_cold_dome_mirrors', finds: 'order_cold_dome_finds', lamp: 'order_cold_dome_lamp', stats: 'order_cold_dome_stats',
+        act: 'order_cold_dome_act', gust: 'order_cold_dome_gust', ring: 'order_cold_dome_ring', calm: 'order_cold_dome_calm' };
       const HOWTO_KEY = 'order_cold_dome_howto', CINE_INTRO = 'order_cold_dome_cine_intro';
       const GESTURE_KEY = 'order_cold_dome_gesture_seen';   // she has turned a mirror with her own hand: the ghost hand rests
       const DOME_KEY = 'order_cold_dome_dome_pushed';       // and the same for the push on the dome
@@ -51,12 +58,21 @@
       const NAMES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
       const M = D.mirrors;
       const BLOCKS = Object.keys(D.blocks).map((k) => [k, D.blocks[k]]);
-      const BLOCK_NAMES = { pier: 'the pier of the telescope', brazier_west: 'the smoke of the west brazier', brazier_south: 'the smoke of the south brazier', brazier_east: 'the smoke of the east brazier', fallen_ladder: 'the fallen ladder' };
+      const BLOCK_NAMES = { pier: 'the pier of the telescope', brazier_west: 'the smoke of the west brazier', brazier_south: 'the smoke of the south brazier', brazier_east: 'the smoke of the east brazier', fallen_ladder: 'the fallen ladder',
+        rolling_ladder: 'the observing ladder', puff: 'a puff of smoke' };
       const STAND_R = 0.45;             // a stand stops (and takes) the light that passes within this of it
       const GLASS_R = 0.265;            // the mouth of the burning-glass: two degrees either side, seen from Mirror V
       const TUBE_R = 0.5;               // the brass of its tube
-      const DETENT = 2.6;               // degrees of a mirror's turn within which its beam is drawn onto a stand it can see
-      const HEAT_S = 2;                 // seconds the light must rest in the glass
+      const DETENT = 1;                 // degrees of a mirror's turn within which its beam is drawn onto a stand it can see (one at most: no catch does the aiming)
+      const HEAT_S = 15;                // seconds of light the burning-glass needs (Part III)
+      const COOL_S = 40;                // and how slowly its ring cools without light (never below the last quarter it reached)
+      // Part I · the weather: snow squalls blow in at the west door and fill the slit; between them, a clear spell
+      const SQUALL_S = 18, CLEAR_S = 12, CYCLE_S = SQUALL_S + CLEAR_S, RAMP_S = 2, WX_START = 3, STAR_HOLD_S = 1.2;
+      // Part II · the observing ladder: on its wheels by the west door, until the gust rolls it between Mirror IV and Mirror VII
+      // (it cuts that span and no other: scratch/verifications/longer_games/s29/geom.py)
+      const LADDER_FROM = [-8.0, -3.0], LADDER_TO = [-3.7, -4.1], LADDER_R = 0.55, ROLL_S = 2.4, ROLL_AT = 0.7;
+      // Part III · a puff of brazier smoke: its size, and how fast it drifts across the thread (paces)
+      const PUFF_R = 0.75, PUFF_V = 0.85, PUFF_FROM = 2.2;
       const SLIT_START = -42;           // where the Ashes left the slit (degrees from north, west is negative)
       const RAD = Math.PI / 180;
       const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -75,13 +91,16 @@
         const t = clamp(((c[0] - p[0]) * dx + (c[1] - p[1]) * dy) / L2, 0, 1);
         return Math.hypot(p[0] + t * dx - c[0], p[1] + t * dy - c[1]) < r;
       }
-      function clearLine(a, b, skip) {
-        for (let i = 0; i < BLOCKS.length; i++) if (segHitsCircle(a, b, BLOCKS[i][1], BLOCKS[i][1][2])) return false;
+      function clearLine(a, b, skip, more) {
+        const bl = more ? BLOCKS.concat(more) : BLOCKS;
+        for (let i = 0; i < bl.length; i++) if (segHitsCircle(a, b, bl[i][1], bl[i][1][2])) return false;
         for (let i = 0; i < NAMES.length; i++) { const k = NAMES[i]; if (skip.indexOf(k) < 0 && segHitsCircle(a, b, M[k], STAND_R)) return false; }
         return true;
       }
-      const LINKS = {};
-      NAMES.forEach((a) => { LINKS[a] = NAMES.filter((b) => b !== a && clearLine(M[a], M[b], [a, b])); });
+      // what each stand can see: before the gust (the ladder by the door stops nothing) and after it (the ladder between IV and VII)
+      const linksWith = (more) => { const o = {}; NAMES.forEach((a) => { o[a] = NAMES.filter((b) => b !== a && clearLine(M[a], M[b], [a, b], more)); }); return o; };
+      const LINKS = linksWith([['rolling_ladder', LADDER_FROM.concat(LADDER_R)]]);
+      const LINKS_CUT = linksWith([['rolling_ladder', LADDER_TO.concat(LADDER_R)]]);
       const SEES_SHELF = NAMES.filter((k) => k !== D.cracked && clearLine(M[k], D.shelf, [k]));
       // the turn a mirror needs (the bearing its glass must face) to send light arriving along `din` on to the point `to`
       function faceFor(name, din, to) {
@@ -90,11 +109,16 @@
       }
       const NORTH_IN = [0, -1];         // the thread of Polaris comes down the slit from the north
       const CHORD = [293.66, 587.33, 739.99, 880, 1108.73, 1174.66, 1479.98];   // D, and up its chord: one note for each glass the light reaches
-      const SOLUTION = (() => {
+      const solve = (route) => {
         const out = {}; let din = NORTH_IN;
-        D.route.forEach((k, i) => { const to = i + 1 < D.route.length ? M[D.route[i + 1]] : D.shelf; out[k] = faceFor(k, din, to); din = unit(sub(to, M[k])); });
+        route.forEach((k, i) => { const to = i + 1 < route.length ? M[route[i + 1]] : D.shelf; out[k] = faceFor(k, din, to); din = unit(sub(to, M[k])); });
         return out;
-      })();
+      };
+      const SOLUTION = solve(D.route);
+      // once the ladder has rolled between IV and VII, the light goes round it by Mirror VI: the only way left (by II the light
+      // would have to pass straight through Mirror VII, and a mirror cannot do that: scratch/verifications/longer_games/s29/geom.py)
+      const DETOUR_WAY = ['I', 'IV', 'VI', 'VII', 'V'];
+      const DETOURS = { VI: solve(DETOUR_WAY) };
       // the Ashes turned every mirror to the wall: each glass looks straight out, away from the middle of the room
       const START_FACES = {};
       NAMES.forEach((k) => { START_FACES[k] = r1(bearing(M[k][0], M[k][1])); });
@@ -106,7 +130,9 @@
         domeLeft: $('btn-colddome-dome-left'), domeRight: $('btn-colddome-dome-right'), picks: $('colddome-picks'), chain: $('colddome-chain'),
         turnL: $('btn-colddome-turn-left'), turnR: $('btn-colddome-turn-right'), fineL: $('btn-colddome-fine-left'), fineR: $('btn-colddome-fine-right'),
         plan: $('btn-colddome-plan'), lamp: $('btn-colddome-lamp'), page: $('btn-colddome-page'), pageRow: $('colddome-page-row'),
-        hint: $('colddome-hint'), victory: $('colddome-victory'), victoryText: $('colddome-victory-text'), relicImg: $('colddome-relic-img'), done: $('btn-colddome-reward')
+        hint: $('colddome-hint'), victory: $('colddome-victory'), victoryText: $('colddome-victory-text'), relicImg: $('colddome-relic-img'), done: $('btn-colddome-reward'),
+        domeHold: $('btn-colddome-dome-hold'), calm: $('btn-colddome-calm'), keepStep: $('colddome-keep-step'), keepFeedback: $('colddome-keep-feedback'),
+        keepTools: $('colddome-keep-tools'), lightTools: $('colddome-light-tools')
       };
 
       // ---- State ----
@@ -116,24 +142,41 @@
       const finds = () => { try { const l = JSON.parse(get(KEYS.finds) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
       const stats = () => { try { const o = JSON.parse(get(KEYS.stats) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
       const bump = (k, n) => { const s = stats(); s[k] = (s[k] || 0) + (n == null ? 1 : n); set(KEYS.stats, JSON.stringify(s)); };
-      let slit = SLIT_START, slitVel = 0, slitMode = 'rest', slitTravel = 0, slitHold = 0;
+      // the act she is in: 1 the dome, 2 the mirrors, 3 the burning-glass, 4 won (a save from before the acts opens in Part II)
+      const actNow = () => (isDone() ? 4 : !slitDone() ? 1 : get(KEYS.act) === '3' ? 3 : 2);
+      const gustDone = () => get(KEYS.gust) === 'true';
+      const calm = () => get(KEYS.calm) === 'true';   // play without the clock: no wind, no smoke, the ring never cools
+      let slit = SLIT_START, slitVel = 0, slitMode = 'rest', slitTravel = 0, slitHold = 0, brake = false;
       const face = {}, aim = {};        // where each glass looks now, and where her hand (or a key) is taking it
-      let sel = 'I', heat = 0, L = null, lastSig = '', lastLit = '', planView = false, winning = false;
+      let sel = 'I', heat = 0, ringFloor = 0, L = null, lastSig = '', lastLit = '', planView = false, winning = false;
       // the night has laid rime on every glass the Ashes turned to the wall (1 white … 0 clear). A glass under rime holds the light
       // and sends none on; the warmth of her hand clears it. It is not kept apart: a mirror she has turned is a mirror she has touched.
-      const frost = {}, melting = {};
+      // In Part III (and after the gust) the rime creeps back: `grow` is how fast, per second, on each glass it is coming back to.
+      const frost = {}, melting = {}, grow = {};
       const FROST_HOLDS = 0.35, MELT_S = 0.6;
+      // the weather of Part I (seconds into its cycle), the gust of Part II (seconds since it began; -1 none), the ladder (paces)
+      let wxT = WX_START, gustT = -1, ladder = LADDER_FROM.slice();
+      // Part III: the clock of its events, what comes next, the puffs of smoke in the air
+      const keep = { t: 0, next: 3, n: 0, last: '', puffs: [], quarter: 0, lostBy: '' };
+      let playClock = 0;
+      const KEEP_PATTERN = ['frost', 'smoke', 'frost', 'frost', 'smoke', 'frost', 'smoke', 'frost'];
+      // the way a won room shows: her own way (its stats), else the first way round the ladder
+      const wonFaces = () => { const w = (stats().way || []).filter((k) => M[k]); const ok = w.length >= 4 && w[0] === 'I' && w[w.length - 1] === D.tube; return ok ? solve(w) : (gustDone() ? DETOURS.VI : SOLUTION); };
       function loadState() {
         let saved = null;
         try { saved = JSON.parse(get(KEYS.faces) || 'null'); } catch (e) { saved = null; }
+        const won = isDone() ? wonFaces() : null;
         NAMES.forEach((k) => {
-          const v = saved && typeof saved[k] === 'number' ? saved[k] : (isDone() && SOLUTION[k] != null ? SOLUTION[k] : START_FACES[k]);
+          const v = saved && typeof saved[k] === 'number' ? saved[k] : (won && won[k] != null ? won[k] : START_FACES[k]);
           face[k] = aim[k] = norm360(v);
           const turned = !!saved && typeof saved[k] === 'number' && Math.abs(angDiff(saved[k], START_FACES[k])) > 0.2;
-          frost[k] = isDone() || turned ? 0 : 1; melting[k] = false;
+          frost[k] = isDone() || turned ? 0 : 1; melting[k] = false; grow[k] = 0;
         });
-        slit = slitDone() ? 0 : SLIT_START; slitVel = 0; slitMode = 'rest'; slitTravel = 0; slitHold = 0;
-        heat = isDone() ? 1 : 0; winning = false;
+        slit = slitDone() ? 0 : SLIT_START; slitVel = 0; slitMode = 'rest'; slitTravel = 0; slitHold = 0; brake = false;
+        ringFloor = actNow() === 3 ? clamp(Math.floor((parseFloat(get(KEYS.ring) || '0') || 0) * 4 + 1e-6) / 4, 0, 0.75) : 0;
+        heat = isDone() ? 1 : ringFloor; winning = false;
+        wxT = WX_START; gustT = -1; ladder = (gustDone() ? LADDER_TO : LADDER_FROM).slice();
+        Object.assign(keep, { t: 0, next: 3, n: 0, last: '', puffs: [], quarter: Math.round(ringFloor * 4), lostBy: '' });
       }
       const saveFaces = () => { const o = {}; NAMES.forEach((k) => { o[k] = r1(norm360(aim[k])); }); set(KEYS.faces, JSON.stringify(o)); };
 
@@ -144,9 +187,11 @@
         const s = Math.sqrt(disc), t1 = -b - s, t2 = -b + s;
         return t1 > 1e-6 ? t1 : (t2 > 1e-6 ? t2 : Infinity);
       }
+      // what stands in the room besides the page's blocks: the observing ladder (where it is now), and the puffs of smoke in the air
+      const liveBlocks = () => { const o = BLOCKS.concat([['rolling_ladder', [ladder[0], ladder[1], LADDER_R]]]); keep.puffs.forEach((p) => { if (p.on) o.push(['puff', [p.x, p.y, PUFF_R]]); }); return o; };
       function cast(p, d, src) {
         let best = { type: 'wall', name: 'wall', t: rayCircle(p, d, [0, 0], D.R) };
-        BLOCKS.forEach((b) => { const t = rayCircle(p, d, b[1], b[1][2]); if (t < best.t) best = { type: 'block', name: b[0], t }; });
+        liveBlocks().forEach((b) => { const t = rayCircle(p, d, b[1], b[1][2]); if (t < best.t) best = { type: 'block', name: b[0], t }; });
         NAMES.forEach((n) => { if (n === src) return; const t = rayCircle(p, d, M[n], STAND_R); if (t < best.t) best = { type: 'stand', name: n, t }; });
         const ts = rayCircle(p, d, D.shelf, TUBE_R);
         if (ts < best.t) {
@@ -183,7 +228,7 @@
         const din = L && L.inc[name];
         if (!din || name === D.cracked) return [];
         const out = [];
-        LINKS[name].forEach((to) => { const f = faceFor(name, din, M[to]); if (f != null) out.push({ to, deg: f }); });
+        (gustDone() && gustT < 0 ? LINKS_CUT : LINKS)[name].forEach((to) => { const f = faceFor(name, din, M[to]); if (f != null) out.push({ to, deg: f }); });
         if (SEES_SHELF.indexOf(name) >= 0) { const f = faceFor(name, din, D.shelf); if (f != null) out.push({ to: 'shelf', deg: f }); }
         return out.filter((d) => { const nr = dirOf(d.deg); return din[0] * nr[0] + din[1] * nr[1] < -0.04; });
       }
@@ -205,25 +250,35 @@
       }
       const compass = (deg) => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(norm360(deg) / 45) % 8];
 
-      // ---- Hints (hub/js/hint-ladder.js): one ladder for the dome, one for the light ----
+      // ---- Hints (hub/js/hint-ladder.js): one ladder for each part: the dome, the light, the burning-glass ----
+      const NO_HINTS = { fail() {}, refresh() {}, level: () => 0 };
       const domeHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's29-dome', station: 'Station 29', title: 'the slit of the dome', group: 'peaks',
         anchor: el.domeFeedback, solved: slitDone,
         texts: [
           'The page “The Cold Dome” is drawn with north at the top, and Mirror I stands on the north side of the room. The brass rose in the floor marks north too.',
-          'The dome is heavy. Push it, let it run, and watch the sky pass in the slit. Polaris is the one bright star that stands alone.',
-          'Bring the slit round until it stands right above Mirror I, on the north side, and let go. With Polaris in it, the dome settles by itself.'
+          'Snow blows in at the west door in squalls. No star shows through the snow, but between two squalls the sky clears for a little while.',
+          'Bring the slit over Mirror I and keep your hand on the dome while the snow blows. When it thins, Polaris comes, and the dome settles by itself.'
         ]
-      }) : { fail() {}, refresh() {}, level: () => 0 };
+      }) : NO_HINTS;
       const lightHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's29-light', station: 'Station 29', title: 'the thread of Polaris', group: 'peaks',
-        anchor: el.lightFeedback, solved: isDone, active: slitDone,
+        anchor: el.lightFeedback, solved: () => actNow() !== 2, active: slitDone,
         texts: [
           'A glass white with frost holds the light. Touch it and the frost clears. The glass of Mirror III is broken: light that reaches it dies in the cracks.',
           'The burning-glass on the shelf looks at one stand only: Mirror V. Light from any other stand only warms the brass of its tube.',
-          'The whole way: Mirror I to Mirror IV, IV to VII, VII to V, and V into the burning-glass. Turn each mirror until its beam rests on the next.'
+          'Mirror I sends the light to Mirror IV, never to III. Once the ladder stands in the way, the light needs one more glass before Mirror VII. And a mirror cannot pass light straight through: VII must still be able to turn it down to Mirror V.'
         ]
-      }) : { fail() {}, refresh() {}, level: () => 0 };
+      }) : NO_HINTS;
+      const keepHints = window.EclipseHints ? window.EclipseHints.define({
+        id: 's29-keep', station: 'Station 29', title: 'the burning-glass', group: 'peaks',
+        anchor: () => el.keepFeedback, solved: isDone, active: () => actNow() === 3,
+        texts: [
+          'Frost comes back to the glasses that carry the light. Watch their numerals, and touch a glass as soon as it starts to whiten.',
+          'Smoke from the braziers drifts through now and then. Nobody can stop it: wait, and the light comes back. The ring keeps what it has won.',
+          'Keep your eyes on the mirrors of the thread, not on the shelf. A touch wipes the frost; do not turn the glass while you wipe it.'
+        ]
+      }) : NO_HINTS;
 
       function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
       function feedbackTo(node, text, kind) {
@@ -233,7 +288,27 @@
         node.classList.toggle('is-ok', kind === 'ok');
       }
       const domeFeedback = (t, k) => feedbackTo(el.domeFeedback, t, k);
-      const lightFeedback = (t, k) => feedbackTo(el.lightFeedback, t, k);
+      const lightFeedback = (t, k) => feedbackTo(actNow() === 3 && el.keepFeedback ? el.keepFeedback : el.lightFeedback, t, k);
+      // ---- Live words from the two of them on the radio (game-radio.js), as in Stations 21 and 28: a key makes a line once a visit ----
+      const saidLive = {};
+      function talk(who, text, key) {
+        if (modal.style.display === 'none' || (key && saidLive[key])) return;
+        if (key) saidLive[key] = true;
+        const entry = { who, text };
+        try {
+          if (key && window.EclipseRadio && window.EclipseRadio.beat) window.EclipseRadio.beat('s29-' + key, entry, { force: true });
+          else if (window.GameRadio && window.GameRadio.say) window.GameRadio.say(entry);
+        } catch (e) {}
+      }
+      // the sky in the slit (Part I): 1 snow, 0 clear, from the clock of the weather
+      function squall(t) {
+        if (slitDone()) return 0;
+        const u = ((t % CYCLE_S) + CYCLE_S) % CYCLE_S;
+        if (u < SQUALL_S) return u < RAMP_S ? u / RAMP_S : 1;
+        return u < SQUALL_S + RAMP_S ? 1 - (u - SQUALL_S) / RAMP_S : 0;
+      }
+      const skyQ = () => squall(wxT);
+      const starOK = () => skyQ() < 0.2;
       function subtitle(text, secs, kind) {
         if (!el.subtitle) return;
         el.subtitle.textContent = text;
@@ -244,10 +319,12 @@
       }
       function statusLine() {
         if (!el.status) return;
+        const q = skyQ();
         const text = isDone() ? '✦ The shelf is open · the chart case'
-          : !slitDone() ? 'The slit looks ' + compass(slit) + (Math.abs(slit) < 12 ? ' · almost' : '')
+          : !slitDone() ? 'The slit looks ' + compass(slit) + (Math.abs(slit) < 12 ? ' · almost' : '') + (q > 0.5 ? ' · ❄ snow in the slit' : q < 0.2 ? ' · ✦ clear sky' : ' · the snow thins')
           : view.homeT < HOME_S + 0.6 ? '✦ Polaris'
-          : heat > 0.02 ? 'The glass is heating · ' + Math.round(clamp(heat, 0, 1) * 100) + '%' : chainText();
+          : actNow() === 3 ? (L && L.end && L.end.type === 'glass' ? 'The glass is heating · ' : 'The glass is cooling · ') + Math.round(clamp(heat, 0, 1) * 100) + '%'
+          : chainText();
         if (el.status.textContent !== text) el.status.textContent = text;   // written only when it changes: the frame of the chapter watches this modal
       }
 
@@ -258,33 +335,86 @@
       const hush = (on) => { try { const a = window.EclipseAmbience; if (a && a.hush) a.hush(!!on); } catch (e) {} };
       function pushDome(dir) {
         if (slitDone() || (cine && cine.active) || slitMode === 'settle') return;   // once the star is in the slit the dome finds its own place
+        brake = false;
         if (reduced()) { slit = norm180(slit + dir * 6); slitVel = 0; slitMode = 'free'; slitTravel += 6; }
         else { slitVel = clamp(slitVel + dir * 26, -120, 120); slitMode = 'free'; }
+        view.domeTouched = true;
         if (get(DOME_KEY) !== 'true') set(DOME_KEY, 'true');
+        paintHold();
       }
+      // ✋ Hold it still (and Space): her weight on the dome without a hand on the scene, for the keys and the panel. A push lets go.
+      function holdDome() {
+        if (slitDone() || (cine && cine.active) || slitMode === 'settle') return;
+        brake = !brake; view.domeTouched = true;
+        if (brake) { slitVel = 0; slitMode = 'rest'; slitTravel = 0; cue('stone', { dur: 0.35 }); haptic(10); }
+        paintHold();
+      }
+      function paintHold() {
+        if (!el.domeHold) return;
+        el.domeHold.setAttribute('aria-pressed', String(brake));
+        el.domeHold.textContent = brake ? '✋ Holding it · let go' : '✋ Hold it still';
+      }
+      // the wind of a squall on the dome (degrees per second, per second): it pushes the slit to the west, in gusts
+      const windOn = () => !calm() && !slitDone() && skyQ() > 0.3 && !!view.domeTouched;   // (the dome waits for her first hand on it)
+      const windAcc = () => -skyQ() * (4 + 2.5 * Math.sin(wxT * 1.7) + 1.5 * Math.sin(wxT * 0.53));
       function stepDome(dt) {
         if (slitDone()) { slit = 0; slitVel = 0; return; }
+        if (paused() && !view.grab) return;   // (a page or a film in front of the room: the wind waits too)
         const g = view.grab && view.grab.kind === 'dome' ? view.grab : null;
-        const before = slit;
+        const before = slit, q = skyQ(), held = !!g || brake;
+        const nearN = Math.abs(slit) < 6;
         if (g) {
           // her hand leads it, and it comes after her hand with the weight of four tons of brass on a ring of rollers
           const w = reduced() ? 30 : 5.5, d = angDiff(g.want, slit);
           slitVel += (d * w * w - 2 * w * slitVel) * dt;
           slitVel = clamp(slitVel, -160, 160);
           slit = norm180(slit + slitVel * dt);
-          slitHold = Math.abs(slit) < 2.5 && Math.abs(slitVel) < 8 ? slitHold + dt : 0;
-          if (slitHold > 0.7) { dropGrab(); slitMode = 'settle'; }
-        } else if (slitMode === 'free') {
+          // (through the snow no star shows, and nothing settles: she holds it there until the sky clears)
+          slitHold = Math.abs(slit) < 2.5 && Math.abs(slitVel) < 8 && starOK() ? slitHold + dt : 0;
+          if (slitHold > STAR_HOLD_S) { dropGrab(); slitMode = 'settle'; }
+        } else if (brake) {
+          slitVel *= Math.exp(-8 * dt);
+          slit = norm180(slit + slitVel * dt);
+          if (Math.abs(slit) < 12 && starOK()) { brake = false; slitMode = 'settle'; paintHold(); }   // (held where the status says "almost", the star finds the slit)
+        } else if (slitMode === 'free' || (slitMode === 'rest' && windOn())) {
+          if (windOn()) { slitVel += windAcc() * dt; slitMode = 'free'; slitTravel = 0; }   // the wind moved it, not her: no miss when it rests
           slitVel *= Math.exp(-1.25 * dt);
           slit = norm180(slit + slitVel * dt);
-          if (Math.abs(slit) < 6 && Math.abs(slitVel) < 34) slitMode = 'settle';
-          else if (Math.abs(slitVel) < 1.6) { slitVel = 0; slitMode = 'rest'; domeRests(); }
-        } else if (slitMode === 'settle') {
+          if (nearN && Math.abs(slitVel) < 34 && starOK()) slitMode = 'settle';
+          else if (Math.abs(slitVel) < 1.6 && !windOn()) { slitVel = 0; slitMode = 'rest'; domeRests(); }
+        }
+        if (slitMode === 'settle') {
           // with the star in it the dome finds its own place, as a heavy door finds its latch
           const w = 3.4;
           slitVel += (-slit * w * w - 2 * w * slitVel) * dt;
           slit = norm180(slit + slitVel * dt);
           if (reduced() || (Math.abs(slit) < 0.12 && Math.abs(slitVel) < 0.6)) { slit = 0; slitVel = 0; slitMode = 'rest'; domeHome(); }
+        }
+        // what the sky does to her (each said once a visit): snow over the north, the wind taking the dome away from it
+        if (!slitDone() && slitMode !== 'settle') {
+          const still = held || slitMode === 'rest';
+          if (q > 0.5 && nearN && still && !view.snowSaid) {
+            view.snowSaid = true;
+            domeFeedback('Snow fills the slit. No star shows through a squall: keep the dome over the north, and wait for the sky.', '');
+            talk('Hermes', 'Snow in the slit. She is up there behind it, Silvia. Hold the dome where it is, and wait for the sky.', 'snow');
+          }
+          if (q < 0.2 && (view.lastQ == null || view.lastQ >= 0.2) && view.lastQ != null) {
+            talk('Aurelia', 'The snow has stopped. The sky is clean, Silvia. Quick, before the next squall.', 'clear');
+            if (!view.clearSaid) { view.clearSaid = true; domeFeedback('The squall has passed: clear sky over the dome, for a little while.', 'ok'); }
+          }
+          if (q > 0.5 && view.lastQ != null && view.lastQ <= 0.5 && view.clearSaid) talk('Hermes', 'Here comes the snow again. Hold on. It passes.', 'again');
+          view.lastQ = q;
+          if (nearN && held) view.heldNorth = true;
+          if (view.heldNorth && !held && windOn() && Math.abs(slit) > 12) {
+            view.heldNorth = false;
+            talk('Hermes', 'The wind took it. Four tons of brass, and a squall pushes it like a stable door. Keep your hand on it.', 'wind');
+          }
+          // without the clock: kept over the north, the snow clears for her
+          if (calm() && q > 0 && still && Math.abs(slit) < 3) {
+            view.calmHold = (view.calmHold || 0) + dt;
+            const u = ((wxT % CYCLE_S) + CYCLE_S) % CYCLE_S;
+            if (view.calmHold > 1.5 && u < SQUALL_S) wxT += SQUALL_S - u;
+          } else view.calmHold = 0;
         }
         const moved = Math.abs(angDiff(slit, before));
         slitTravel += moved;
@@ -310,7 +440,7 @@
         if (slitTravel < 8) { slitTravel = 0; return; }
         slitTravel = 0;
         if (!towerSound('dome_stop', { volume: 0.5 })) cue('thud');
-        domeFeedback('A few cold stars, no more. This is the ' + compass(slit) + ', not the north.', 'error');
+        domeFeedback((skyQ() > 0.5 ? 'Only snow in the slit. And this is the ' : 'A few cold stars, no more. This is the ') + compass(slit) + ', not the north.', 'error');
         domeHints.fail();
         render();
       }
@@ -334,24 +464,22 @@
       }
 
       // ---- Part II · the mirrors ----
-      function select(name, quiet) {
+      // choosing a mirror (its button, or keys 1–7) is reaching for it: a glass under rime is wiped by that hand
+      function select(name, quiet, byHand) {
         if (NAMES.indexOf(name) < 0) return;
         sel = name;
-        if (!quiet) cue('click');
+        if (byHand && slitDone() && !isDone() && frost[name] > 0) wipe(name);
+        else if (!quiet) cue('click');
         paintPicks();
       }
-      // a key or a button turns the chosen mirror by a step; a step that crosses a place where its beam would rest stops there
+      // a key or a button turns the chosen mirror by a step, and no stand catches it: only a step that ends within half a
+      // degree of a place where its beam would rest settles there (the fine step finds it, the coarse one passes it)
       function turnBy(name, step) {
         if (!slitDone() || isDone() || winning || (cine && cine.active)) return false;
         if (NAMES.indexOf(name) < 0) return false;
         wipe(name);
-        const from = aim[name], to = norm360(from + step);
-        let stop = null;
-        detentsFor(name).forEach((d) => {
-          const a = angDiff(d.deg, from), b = angDiff(to, from);
-          if (Math.abs(a) < 0.05) return;                                         // leaving the place it rests in
-          if ((a > 0) === (b > 0) && Math.abs(a) <= Math.abs(b) + Math.abs(step) / 2 && (!stop || Math.abs(a) < Math.abs(angDiff(stop.deg, from)))) stop = d;
-        });
+        const to = norm360(aim[name] + step);
+        const stop = nearDetent(name, to, DETENT / 2);
         aim[name] = stop ? stop.deg : to;
         if (reduced()) face[name] = aim[name];
         view.caught[name] = stop ? stop.to : null;
@@ -384,8 +512,8 @@
       function catchSound() { if (!towerSound('mirror_catch', { volume: 0.5, pan: selPan() })) cue('tick', { f: 1500, v: 0.07 }); haptic(8); }
       // her hand on a glass under rime: the frost gives way from the middle out, in the time of a breath (any turn of a mirror does it too)
       function wipe(name, atOnce) {
-        if (!(frost[name] > 0)) return false;
-        if (atOnce || reduced()) { frost[name] = 0; melting[name] = false; view.judgeT = Math.max(view.judgeT, 0.1); return true; }
+        if (!(frost[name] > 0)) { if (grow[name] > 0) { grow[name] = 0; if (actNow() === 3) bump('wipes'); return true; } return false; }
+        if (atOnce || reduced()) { if (actNow() === 3) bump('wipes'); grow[name] = 0; frost[name] = 0; melting[name] = false; view.judgeT = Math.max(view.judgeT, 0.1); return true; }
         if (melting[name]) return false;
         melting[name] = true;
         const s = W && W.stands ? W.stands[NAMES.indexOf(name)] : null;
@@ -393,14 +521,25 @@
         if (!towerSound('frost_clear', { volume: 0.5, rate: 0.94 + Math.random() * 0.14, pan })) cue('crack', { v: 0.05 });
         haptic(12);
         view.wiped = name; view.wipeT = 0;
+        grow[name] = 0;
+        if (actNow() === 3) bump('wipes');   // (any rime she wipes while the ring fills, early or late)
         return true;
       }
       function stepFrost(dt) {
+        const slow = lampLit() ? 0.6 : 1;   // the founders' lamp warms the air of the room: the rime comes back more slowly
         for (let i = 0; i < NAMES.length; i++) {
           const k = NAMES[i];
-          if (!melting[k]) continue;
-          frost[k] = Math.max(0, frost[k] - dt / MELT_S);
-          if (frost[k] <= 0) { melting[k] = false; if (k === 'I') { view.ghostRuns = 0; view.ghostT = -1; view.openT = performance.now() - 300; } view.flash[k] = Math.max(view.flash[k] || 0, 0.7); cue('bell', { f: 2349.32, v: 0.03, len: 0.7 }); view.judgeT = Math.max(view.judgeT, 0.15); }
+          if (melting[k]) {
+            grow[k] = 0;
+            frost[k] = Math.max(0, frost[k] - dt / MELT_S);
+            if (frost[k] <= 0) { melting[k] = false; if (k === 'I') { view.ghostRuns = 0; view.ghostT = -1; view.openT = performance.now() - 300; } view.flash[k] = Math.max(view.flash[k] || 0, 0.7); cue('bell', { f: 2349.32, v: 0.03, len: 0.7 }); view.judgeT = Math.max(view.judgeT, 0.15); }
+          } else if (grow[k] > 0) {
+            // the rime creeping back over a glass: from the rim in, until it holds the light (and on, to white)
+            const was = frost[k];
+            frost[k] = Math.min(1, frost[k] + dt * grow[k] * slow);
+            if (was <= FROST_HOLDS && frost[k] > FROST_HOLDS) { view.judgeT = Math.max(view.judgeT, 0.05); if (!towerSound('frost_creep', { volume: 0.3 })) cue('tick', { f: 3100, v: 0.02 }); }
+            if (frost[k] >= 1) grow[k] = 0;
+          }
         }
       }
       // her hand on a mirror: its glass follows the hand round its own axis, one for one, and is drawn softly into the places
@@ -443,6 +582,8 @@
             cue('bell', { f: CHORD[step], v: 0.075, len: 2.4 }); cue('bell', { f: CHORD[step] / 2, v: 0.035, len: 2 });
             haptic(14);
             fresh.forEach((n) => { view.flash[n] = 1; });
+            if (actNow() === 2 && fresh.indexOf('IV') >= 0) talk('Aurelia', 'Mirror IV has it. Do you feel the next stand warm as the beam comes near? That is all the help the room gives.', 'four');
+            if (actNow() === 2 && gustDone() && gustT < 0 && fresh.indexOf('VII') >= 0) talk('Hermes', 'Round the ladder, and on to Mirror VII. I would have tried to move it. You were quicker.', 'detour');
             if (L.order.indexOf(D.tube) >= 0 && !view.cedar) { view.cedar = true; subtitle('Aurelia: “Cedar. Under the smoke, the shelf still smells of cedar.”', 4.2, 'act'); }
           }
           lastLit = litNow;
@@ -465,7 +606,8 @@
           lightHints.fail();
         } else if (e.type === 'block') {
           if (/brazier/.test(e.name) && !towerSound('brazier_hiss', { volume: 0.4 })) cue('flame', { dur: 0.5 });
-          lightFeedback(e.name === 'pier' ? 'The beam breaks on the pier.' : e.name === 'fallen_ladder' ? 'The beam breaks on the fallen ladder.' : 'The smoke swallows the beam.', '');
+          if (e.name === 'puff') { render(); return; }   // (a passing puff: Part III says it once, as it comes)
+          lightFeedback(e.name === 'pier' ? 'The beam breaks on the pier.' : e.name === 'fallen_ladder' ? 'The beam breaks on the fallen ladder.' : e.name === 'rolling_ladder' ? 'The beam breaks on the observing ladder. Carry the light round it.' : 'The smoke swallows the beam.', '');
         } else if (e.type === 'back') {
           lightFeedback('Mirror ' + e.name + ' shows the light its brass back. Turn it round.', '');
         } else if (e.type === 'glass') {
@@ -474,17 +616,132 @@
         } else lightFeedback('', '');
         render();
       }
+      // the room waits while a page, a film, the reward or the satchel is in front of it: no weather, no rime, no smoke, no cooling
+      const paused = () => modal.style.display === 'none' || !!(cine && cine.active) || !!(el.howto && !el.howto.hidden) || !!(reward && reward.isOpen()) || !!pageView
+        || !!(window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen());
+      const inGlass = () => !!(L && L.end && L.end.type === 'glass');
+      // ---- Part II, the gust: the first time her light reaches Mirror VII, the west door bangs and the observing ladder rolls ----
+      function startGust() {
+        set(KEYS.gust, 'true');
+        gustT = 0; ladder = LADDER_FROM.slice();
+        if (!towerSound('stone_break', { volume: 0.35, rate: 1.4 })) cue('thud');
+        cue('whoosh', { dur: 1.6 });
+        if (W && W.fx) W.fx.shake.add(0.035);
+        haptic([14, 60, 10]);
+        // the snow that comes in with it lays new rime on the two glasses nearest the door
+        ['II', 'IV'].forEach((k) => { if (!melting[k]) grow[k] = 0.55; });
+        view.gustWind = 1;
+        subtitle('Hermes: “The door!”', 2.4, 'act');
+        talk('Hermes', 'The west door. The wind has it, and the ladder by it is on its wheels. Silvia, it is rolling.', 'gust');
+        lightFeedback('The west door bangs open. The observing ladder rolls across the floor.', '');
+      }
+      function stepGust(dt) {
+        if (actNow() !== 2) return;
+        if (gustT < 0) {
+          if (!gustDone() && L && L.lit.VII && (!W || view.phase === 'room') && view.homeT > HOME_S + 1 && !paused()) startGust();
+          return;
+        }
+        gustT += dt;
+        const u = reduced() ? 1 : clamp((gustT - ROLL_AT) / ROLL_S, 0, 1), k = ease(u);
+        ladder = [LADDER_FROM[0] + (LADDER_TO[0] - LADDER_FROM[0]) * k, LADDER_FROM[1] + (LADDER_TO[1] - LADDER_FROM[1]) * k];
+        if (u > 0 && u < 1 && every(lastRumble, 420)) { lastRumble = performance.now(); cue('stone', { dur: 0.5 }); }
+        if (u >= 1 && gustT >= ROLL_AT) {
+          gustT = -1; ladder = LADDER_TO.slice();
+          cue('thud'); if (W && W.fx) W.fx.shake.add(0.02);
+          view.judgeT = Math.max(view.judgeT, 0.2);
+          const cut = L && L.order.join('>').indexOf('IV>VII') >= 0;   // (L is traced again this frame: the ladder now stands in that span)
+          setTimeout(() => {
+            if (modal.style.display === 'none' || actNow() !== 2) return;
+            if (cut || (L && L.end && L.end.type === 'block' && L.end.name === 'rolling_ladder')) talk('Aurelia', 'It stopped between Mirror IV and Mirror VII. We cannot move it, not with the rime on its wheels. Go round it.', 'ladder');
+            else talk('Aurelia', 'It stopped between Mirror IV and Mirror VII. Your thread was not there, Silvia. Lucky, or wise.', 'ladder');
+          }, 900);
+          render();
+        }
+      }
+      // ---- Part III · keeping the light in the burning-glass ----
+      function startKeep() {
+        set(KEYS.act, '3'); set(KEYS.ring, '0');
+        ringFloor = 0; heat = 0;
+        Object.assign(keep, { t: 0, next: 3.5, n: 0, last: '', puffs: [], quarter: 0, lostBy: '', wasOn: true, lost: 0, calmQ: -1 });
+        if (!towerSound('brazier_hiss', { volume: 0.25, rate: 1.6 })) cue('flame', { dur: 1.8 });
+        hush(true);
+        subtitle('Aurelia: “Now the glass has to drink it. Keep it there.”', 4, 'act');
+        talk('Aurelia', 'It is in the glass. Now it has to drink the light a long while, and the cold will try to take it back.', 'keep');
+        lightFeedback('The light is in the burning-glass. Keep it there until the ring is full.', 'ok');
+        render();
+      }
       function stepHeat(dt) {
         if (isDone() || winning) return;
-        const on = !!(L && L.end && L.end.type === 'glass');
+        const on = inGlass();
+        if (actNow() === 2) { if (on && gustDone() && gustT < 0 && !paused()) startKeep(); return; }
+        if (actNow() !== 3 || paused()) return;
         const before = heat;
-        heat = clamp(heat + (on ? dt / HEAT_S : -dt * 1.6), 0, 1);
-        if (on && before === 0) { if (!towerSound('brazier_hiss', { volume: 0.25, rate: 1.6 })) cue('flame', { dur: 1.8 }); hush(true); }
-        if (!on && before > 0 && heat === 0) hush(false);
-        // while the glass heats the room holds its breath: the music steps out, and one note climbs with the ring
-        const q = Math.floor(heat * 4), qb = Math.floor(before * 4);
-        if (on && q > qb && q < 4) { cue('bell', { f: CHORD[q + 1], v: 0.05, len: 1.2 }); haptic(6); }
-        if (heat >= 1) { winning = true; dropGrab(); completeStation(); }
+        // with light the ring fills; without it the glass cools, slowly, never below the last quarter it reached
+        heat = on ? Math.min(1, heat + dt / HEAT_S) : calm() ? heat : Math.max(ringFloor, heat - dt / COOL_S);
+        if (on && !keep.wasOn) hush(true);
+        if (!on && keep.wasOn) hush(false);
+        const q = Math.floor(heat * 4 + 1e-6);
+        if (q > keep.quarter && q < 4) {
+          keep.quarter = q; ringFloor = q / 4; set(KEYS.ring, String(ringFloor));
+          cue('bell', { f: CHORD[q + 1], v: 0.06, len: 1.6 }); cue('bell', { f: CHORD[q + 1] / 2, v: 0.03, len: 1.6 }); haptic(8);
+          view.ringFlash = 1;
+          if (q === 2) talk('Hermes', 'Half the ring. The lock is warm under my hand. Keep the glasses clean, Silvia.', 'half');
+          if (q === 3) talk('Aurelia', 'Three quarters. I can smell the cedar of the shelf again.', 'three');
+        }
+        if (heat >= 1 && before < 1) { winning = true; dropGrab(); completeStation(); }
+      }
+      // the cold and the smoke of Part III: every few seconds of light, rime creeps over a glass of the thread or a puff of brazier
+      // smoke drifts across one of its spans. The rime is hers to wipe; the smoke she can only wait out.
+      function threadGlasses() { return L ? L.order.filter((k) => k !== D.cracked && frost[k] <= 0.02 && !melting[k] && !(grow[k] > 0)) : []; }
+      function frostOn(k) {
+        grow[k] = FROST_HOLDS / Math.max(1.6, 2.6 - 0.8 * heat);
+        if (!towerSound('breath', { volume: 0.25, rate: 0.8 })) cue('whoosh', { dur: 0.8 });
+        if (!keep.frostSaid) { keep.frostSaid = true; talk('Hermes', 'The rime is coming back, on Mirror ' + k + '. Touch it before it whitens.', 'frost'); }
+      }
+      function puffOn(seg) {
+        // it rises from the brazier nearest the span, and drifts across it from that side
+        const a = seg.a, b = seg.b, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = unit(sub(b, a)), n = [-d[1], d[0]];
+        let near = BLOCKS.filter((x) => /brazier/.test(x[0])).sort((x, y) => Math.hypot(x[1][0] - mid[0], x[1][1] - mid[1]) - Math.hypot(y[1][0] - mid[0], y[1][1] - mid[1]))[0];
+        const side = near && ((near[1][0] - mid[0]) * n[0] + (near[1][1] - mid[1]) * n[1]) < 0 ? -1 : 1;
+        const p = { x: mid[0] + n[0] * PUFF_FROM * side, y: mid[1] + n[1] * PUFF_FROM * side, vx: -n[0] * PUFF_V * side, vy: -n[1] * PUFF_V * side, age: 0, life: 2 * PUFF_FROM / PUFF_V, on: true, from: near ? near[0] : '' };
+        keep.puffs.push(p);
+        if (!towerSound('brazier_hiss', { volume: 0.45 })) cue('flame', { dur: 1.2 });
+        if (W) view.flare = { name: p.from, t: 0 };
+        if (!keep.smokeSaid) { keep.smokeSaid = true; talk('Aurelia', 'Smoke from the brazier. Nothing to do but wait for it to pass. The ring keeps what it has.', 'smoke'); }
+      }
+      function stepKeep(dt) {
+        if (actNow() !== 3 || winning) { keep.puffs.length = 0; return; }
+        if (paused()) return;
+        keep.puffs.forEach((p) => { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; });
+        for (let i = keep.puffs.length - 1; i >= 0; i--) if (keep.puffs[i].age > keep.puffs[i].life) keep.puffs.splice(i, 1);
+        const on = inGlass();
+        // the light lost: to rime she let whiten (a miss), or to smoke (never a miss)
+        if (keep.wasOn && !on && L && L.end) {
+          if (L.end.type === 'frost') {
+            keep.lost = (keep.lost || 0) + 1; bump('lost'); keepHints.fail();
+            lightFeedback('The rime took the light on Mirror ' + L.end.name + '. Touch the glass: the ring keeps what it won.', 'error');
+            if (keep.lost === 1) talk('Hermes', 'Mirror ' + L.end.name + ' has gone white. Wipe it, Silvia. The glass will not forget its warmth that quickly.', 'lost1');
+            if (keep.lost === 3) talk('Aurelia', 'Watch the glasses, not the shelf. The rime always starts at the rim.', 'lost3');
+          } else if (L.end.type === 'block' && L.end.name === 'puff') lightFeedback('A puff of smoke crosses the thread. Wait: it passes.', '');
+        }
+        if (on && !keep.wasOn && keep.quarter > 0) lightFeedback('The light is back in the glass.', 'ok');
+        keep.wasOn = on;
+        if (!on) return;   // the cold comes only while the light is in the glass: she is never pushed while she sets it again
+        if (calm()) {
+          // without the clock: one rime a quarter, and it waits for her (no smoke)
+          if (keep.calmQ !== keep.quarter && heat - keep.quarter / 4 > 0.08) { const g = threadGlasses(); if (g.length) { keep.calmQ = keep.quarter; frostOn(g[Math.floor(Math.random() * g.length)]); } }
+          return;
+        }
+        keep.t += dt;
+        if (keep.t < keep.next) return;
+        keep.t = 0; keep.next = (4 + Math.random() * 2) * (1 - 0.3 * heat);
+        let kind = KEEP_PATTERN[keep.n % KEEP_PATTERN.length]; keep.n++;
+        const g = threadGlasses().filter((k) => k !== keep.last);
+        if (kind === 'frost' && !g.length) kind = 'smoke';
+        if (kind === 'frost') {
+          const k = g[Math.floor(Math.random() * g.length)]; keep.last = k; frostOn(k);
+          if (heat >= 0.75) { const g2 = g.filter((x) => x !== k); if (g2.length) frostOn(g2[Math.floor(Math.random() * g2.length)]); }
+        } else if (L.segs.length) puffOn(L.segs[Math.floor(Math.random() * L.segs.length)]);
       }
 
       // ---- The founders' lamp (hub/js/relic-use.js): an advantage, never a door ----
@@ -493,8 +750,8 @@
       function lightLamp() {
         set(KEYS.lamp, 'lit');
         if (!towerSound('brazier_hiss', { volume: 0.3 })) cue('flame', { dur: 1.4 });
-        say('The founders’ lamp, low by the pier. Look, Silvia: every mote of dust is a small star.');
-        lightFeedback('🪔 The lamp shows the dust, and the whole beam with it.', 'ok');
+        say('The founders’ lamp, low by the pier. Look, Silvia: every mote of dust is a small star. And it takes the edge off the cold.');
+        lightFeedback('🪔 The lamp shows the dust, and the whole beam with it. Its warmth slows the rime on the glasses.', 'ok');
         render();
       }
       function askLamp() {
@@ -511,7 +768,7 @@
           },
           cancel: 'We can follow it without',
           onRight: () => {
-            ru.spend('founders_lamp', { tag: 'LEFT BURNING IN THE COLD DOME', lore: 'Aurelia filled it from the oil the Ashes left by their braziers, and Hermes set it on the floor by the pier of the telescope. Its low flame showed the dust in the air, and the thread of Polaris with it.' }, lightLamp);
+            ru.spend('founders_lamp', { tag: 'LEFT BURNING IN THE COLD DOME', lore: 'Aurelia filled it from the oil the Ashes left by their braziers, and Hermes set it on the floor by the pier of the telescope. Its low flame showed the dust in the air, and the thread of Polaris with it, and kept the rime slow on the glasses.' }, lightLamp);
           }
         });
       }
@@ -542,7 +799,7 @@
         justWon = true;
         if (!towerSound('shelf_unlock', { volume: 0.8 })) { cue('tick', { f: 820, v: 0.12 }); setTimeout(() => cue('tick', { f: 640, v: 0.1 }), 260); setTimeout(() => cue('stone', { dur: 1.5 }), 520); }
         setTimeout(() => { if (!towerSound('case_open', { volume: 0.7 }) && !cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }, 1700);
-        lightFeedback('The lock ticks twice. The shelf is open.', 'ok');
+        lightFeedback('The lock ticks twice. The shelf is open.', 'ok'); feedbackTo(el.keepFeedback, 'The lock ticks twice. The shelf is open.', 'ok');
         say('Fifty-five years, and it ticked like a watch. Aurelia has her chart case in both hands.');
         haptic([18, 240, 18]);
         if (el.subtitle) { clearTimeout(subtitle.t); el.subtitle.classList.remove('is-on'); }   // nothing is said over the lock
@@ -570,6 +827,7 @@
         let s = '<svg viewBox="0 0 120 120" style="width:100%;max-width:300px;display:block;margin:0 auto" role="img" aria-label="The room from above. The light went from the slit to Mirror ' + way.join(', then Mirror ') + ', and into the burning-glass.">';
         s += '<circle cx="60" cy="60" r="51" fill="#0b1226" stroke="#c9a24a" stroke-width="1.4"/><path d="M57 9.500h6" stroke="#dbeafe" stroke-width="2.4"/>';
         BLOCKS.forEach((b) => { s += '<circle cx="' + X(b[1][0]) + '" cy="' + Y(b[1][1]) + '" r="' + (b[1][2] * 5).toFixed(1) + '" fill="' + (b[0] === 'pier' ? '#39415c' : '#3a2a22') + '" stroke="#6b7394" stroke-width="0.6"/>'; });
+        if (gustDone()) s += '<rect x="' + (parseFloat(X(LADDER_TO[0])) - 3.6) + '" y="' + (parseFloat(Y(LADDER_TO[1])) - 1.4) + '" width="7.2" height="2.8" rx="0.6" fill="#5a3d22" stroke="#c9a24a" stroke-width="0.5" transform="rotate(44 ' + X(LADDER_TO[0]) + ' ' + Y(LADDER_TO[1]) + ')"/>';   // the observing ladder, where the gust left it
         s += '<path class="colddome-rw-way" pathLength="1" d="' + pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]) + ' ' + Y(p[1])).join(' ') + '" fill="none" stroke="#dbeafe" stroke-width="1.6" stroke-linejoin="round"/>';
         NAMES.forEach((k) => {
           const on = way.indexOf(k) >= 0;
@@ -584,7 +842,7 @@
         clearTimeout(rewardTimer);
         if (!reward || !isDone() || modal.style.display === 'none') return;
         const num = (k) => parseInt(get(k) || '0', 10) || 0;
-        const s = stats(), turns = s.turns || 0, deaths = s.deaths || 0, notes = domeHints.level() + lightHints.level(), way = (s.way || D.route);
+        const s = stats(), turns = s.turns || 0, deaths = s.deaths || 0, lost = s.lost || 0, wipes = s.wipes || 0, notes = domeHints.level() + lightHints.level() + keepHints.level(), way = (s.way || D.route);
         const got = finds();
         if (window.EclipseGlyphCard) window.EclipseGlyphCard.grant('A', 's29');
         const blocks = [{ label: 'In the shelf', lines: ['A case of tin with brass caps and a leather strap, scorched along one side.', 'Aurelia carried it out of the fire in 1971. Nobody has opened it since.'] }];
@@ -594,8 +852,8 @@
           kicker: 'Station 29 · The Cold Dome', title: 'The Shelf Is Open',
           sub: 'One thread of starlight, carried across a dark room from glass to glass.',
           mapLabel: 'The way of the light', map: rewardMap(),
-          stats: [[way.length, 'mirror carried the light', 'mirrors carried the light'], [turns, 'turn of a mirror', 'turns of the mirrors'], [deaths, 'time the light died in Mirror III', 'times the light died in Mirror III'], [notes, 'note from Hermes', 'notes from Hermes']],
-          flawless: deaths === 0 && notes === 0 && num('order_hint_s29-light_fails') === 0 ? '✦ Not one thread of light lost on the way ✦' : '',
+          stats: [[way.length, 'mirror carried the light', 'mirrors carried the light'], [turns, 'turn of a mirror', 'turns of the mirrors'], [wipes, 'glass wiped of rime while the ring filled', 'glasses wiped of rime while the ring filled'], [notes, 'note from Hermes', 'notes from Hermes']],
+          flawless: deaths === 0 && lost === 0 && notes === 0 && num('order_hint_s29-light_fails') === 0 ? '✦ Not one thread of light lost on the way ✦' : '',
           glyph: window.EclipseGlyphCard && window.EclipseGlyphCard.html && window.EclipseGlyphCard.html('A') ? 'A' : '',
           relics: [{ id: CASE.id, img: relicImgOk ? './' + CASE.image : BLANK_IMG, name: 'The Chart Case', desc: 'Tin and brass, scorched along one side', isNew: justWon }],
           blocks,
@@ -616,7 +874,7 @@
         else { justWon = false; go(); }
       }
       function applyVictory() {
-        if (el.victoryText) el.victoryText.textContent = 'Polaris in the slit, and her thread carried from glass to glass. The shelf Aurelia shut in 1971 is open.';
+        if (el.victoryText) el.victoryText.textContent = 'Polaris caught between two squalls, her thread carried round the ladder and held in the burning-glass. The shelf Aurelia shut in 1971 is open.';
       }
 
       // ---- The printed page, and the photograph of the case: both arrive later, and the room does without them until then ----
@@ -657,6 +915,9 @@
           const k = b.getAttribute('data-mirror'), on = k === sel;
           b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on));
           b.classList.toggle('is-lit', !!(L && L.lit[k]));
+          const white = slitDone() && !isDone() && frost[k] > FROST_HOLDS, creeping = slitDone() && !isDone() && grow[k] > 0 && !white;
+          b.classList.toggle('is-frost', white); b.classList.toggle('is-rime', creeping);
+          b.setAttribute('aria-label', 'Mirror ' + k + (k === D.cracked ? ', its glass is broken' : white ? ', white with frost: press to wipe it' : creeping ? ', frost is creeping over it: press to wipe it' : '') + ' (key ' + (NAMES.indexOf(k) + 1) + ')');
         });
         if (marks) marks.stands.forEach((m) => { m.node.classList.toggle('is-sel', m.name === sel && slitDone() && !isDone()); });
       }
@@ -666,17 +927,26 @@
         marks.finds.forEach((f) => f.node.classList.toggle('is-found', got.indexOf(f.id) >= 0));
       }
       function render() {
-        const done = isDone(), lightOn = slitDone();
-        domeHints.refresh(); lightHints.refresh();
+        const done = isDone(), lightOn = slitDone(), act = actNow();
+        domeHints.refresh(); lightHints.refresh(); keepHints.refresh();
+        // the three steps of the panel: each stays (done) once the next is shown; Part III takes the mirrors' tools with it
         if (el.domeStep) el.domeStep.style.display = done ? 'none' : '';
         if (el.lightStep) el.lightStep.style.display = lightOn && !done ? '' : 'none';
-        [el.domeLeft, el.domeRight].forEach((b) => { if (b) b.disabled = lightOn; });
+        if (el.keepStep) el.keepStep.style.display = act === 3 ? '' : 'none';
+        if (el.lightTools && el.keepTools) {
+          const home = act === 3 ? el.keepTools : el.lightStep;
+          if (el.lightTools.parentNode !== home) { const before = act === 3 ? null : el.lightFeedback; home.insertBefore(el.lightTools, before && before.parentNode === home ? before : null); }
+        }
+        [el.domeLeft, el.domeRight, el.domeHold].forEach((b) => { if (b) b.disabled = lightOn; });
+        paintHold(); paintCalm();
+        if (el.calm) el.calm.hidden = done;
         [el.turnL, el.turnR, el.fineL, el.fineR].forEach((b) => { if (b) b.disabled = done || !lightOn; });
         if (el.lamp) el.lamp.hidden = !(lightOn && !done && hasLamp());
         if (el.plan) { el.plan.hidden = !lightOn; el.plan.setAttribute('aria-pressed', String(planView)); el.plan.textContent = planView ? '◪ Back into the room' : '▽ Look from above'; }
         if (el.chain) el.chain.textContent = lightOn ? chainText() : '';
         if (el.hint) {
-          const hint = done ? '' : lightOn && lightHints.level() >= 2 ? '✦ Aurelia: he set the burning-glass himself, with a plumb line from Mirror V. It has never looked anywhere else.'
+          const hint = done ? '' : act === 3 ? (keepHints.level() >= 2 ? '✦ Aurelia: in the old winters he kept a cloth in his pocket for the glasses, and never once looked at the shelf while the ring filled.' : '')
+            : lightOn && lightHints.level() >= 2 ? '✦ Aurelia: he set the burning-glass himself, with a plumb line from Mirror V. It has never looked anywhere else.'
             : !lightOn && domeHints.level() >= 2 ? '✦ Aurelia: the slit used to stand over the first mirror every night. He would not start without her star.' : '';
           el.hint.style.display = hint ? '' : 'none';
           el.hint.textContent = hint;
@@ -688,7 +958,7 @@
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'colddome-pick'; b.setAttribute('data-mirror', k); b.textContent = k;
         b.setAttribute('aria-label', 'Mirror ' + k + (k === D.cracked ? ', its glass is broken' : '') + ' (key ' + (i + 1) + ')');
-        b.addEventListener('click', () => select(k));
+        b.addEventListener('click', () => select(k, false, true));
         el.picks.appendChild(b);
       });
       const hold = (btn, fn) => {   // a press turns once; a press that is held keeps turning
@@ -702,6 +972,19 @@
       hold(el.turnL, () => turnBy(sel, -2)); hold(el.turnR, () => turnBy(sel, 2));
       hold(el.fineL, () => turnBy(sel, -0.5)); hold(el.fineR, () => turnBy(sel, 0.5));
       hold(el.domeLeft, () => pushDome(-1)); hold(el.domeRight, () => pushDome(1));
+      if (el.domeHold) el.domeHold.addEventListener('click', holdDome);
+      // 🕰 Play without the clock: no wind on the dome (the snow clears for her over the north), no smoke, and a ring that never cools
+      function paintCalm() {
+        if (!el.calm) return;
+        el.calm.setAttribute('aria-pressed', String(calm()));
+        el.calm.textContent = calm() ? '🕰 Without the clock · on' : '🕰 Play without the clock';
+      }
+      if (el.calm) el.calm.addEventListener('click', () => {
+        set(KEYS.calm, calm() ? 'false' : 'true');
+        cue('click');
+        if (calm()) keep.puffs.length = 0;
+        paintCalm(); render();
+      });
       if (el.lamp) el.lamp.addEventListener('click', askLamp);
       const homePitch = () => (W && W.camera.aspect < 1 ? 62 : 48);   // a tall stage looks down more steeply, so the round fills it
       function setPlan(on) {
@@ -1261,6 +1544,38 @@
         const chartPaperMat = paint({ map: chartPaperTex, color: 0xddd2b8, roughness: 0.88, side: T.DoubleSide });
         for (let i = 0; i < 4; i++) { const pp = solid(new T.PlaneGeometry(0.32, 0.44), chartPaperMat, lad.position.x + (rnd() - 0.5) * 1.6, 0.014 + i * 0.002, lad.position.z + (rnd() - 0.5) * 1.6, scene, true); pp.rotation.set(-Math.PI / 2, 0, rnd() * 6); }
 
+        // ---- The observing ladder: a tall library ladder of walnut on an iron carriage with four wheels, that stood by the west
+        // door for the telescope's eyepiece. The gust of Part II rolls it across the floor, between Mirror IV and Mirror VII ----
+        const obs = new T.Group(); obs.rotation.y = -Math.PI / 4; scene.add(obs);
+        const obsBody = new T.Group(); obs.add(obsBody);
+        solid(new T.BoxGeometry(0.86, 0.07, 0.66), iron, 0, 0.17, -0.02, obsBody);
+        [[-0.38, -0.28], [0.38, -0.28], [-0.38, 0.24], [0.38, 0.24]].forEach(([x, z]) => {
+          solid(new T.CylinderGeometry(0.085, 0.085, 0.05, 16), iron, x, 0.086, z, obsBody).rotation.z = Math.PI / 2;
+          solid(new T.CylinderGeometry(0.03, 0.03, 0.064, 8), brass, x, 0.086, z, obsBody, true).rotation.z = Math.PI / 2;
+        });
+        [-0.34, 0.34].forEach((x) => {
+          solid(new T.BoxGeometry(0.065, 2.32, 0.075), wood, x, 1.36, 0.12, obsBody).rotation.x = -0.12;
+          solid(new T.BoxGeometry(0.055, 2.32, 0.06), wood, x, 1.36, -0.16, obsBody).rotation.x = 0.12;
+          solid(new T.CylinderGeometry(0.016, 0.016, 0.42, 8), brass, x, 2.74, -0.1, obsBody, true);
+        });
+        for (let i = 0; i < 7; i++) { const y = 0.44 + i * 0.29; solid(new T.BoxGeometry(0.66, 0.035, 0.13), cedar, 0, y, 0.12 - (y - 1.36) * 0.12, obsBody); }
+        solid(new T.BoxGeometry(0.76, 0.05, 0.32), cedar, 0, 2.5, -0.03, obsBody);
+        solid(new T.BoxGeometry(0.72, 0.03, 0.03), brass, 0, 2.95, -0.1, obsBody, true);
+        [0.7, 1.4].forEach((y) => solid(new T.BoxGeometry(0.62, 0.025, 0.025), iron, 0, y, -0.16 - (y - 1.36) * 0.12, obsBody, true));
+        obs.position.set(wx(LADDER_FROM[0]), 0, wz(LADDER_FROM[1]));
+
+        // ---- The squalls of Part I: snow driven across the slit (a veil just outside the dome, seen only through the slit) ----
+        const squallTex = P.canvasTex(256, 256, (g, w) => {
+          g.fillStyle = 'rgba(150,166,204,0.5)'; g.fillRect(0, 0, w, w);
+          for (let i = 0; i < 900; i++) { const x = rnd() * w, y = rnd() * w, l = 4 + rnd() * 14; g.strokeStyle = 'rgba(240,246,255,' + (0.25 + rnd() * 0.6) + ')'; g.lineWidth = 0.8 + rnd() * 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x - l * 0.6, y + l); g.stroke(); }
+        });
+        squallTex.wrapS = squallTex.wrapT = T.RepeatWrapping; squallTex.repeat.set(7, 3);
+        const squall = new T.Mesh(new T.SphereGeometry(R + 0.22, 48, 16, 0, TAU, 0, Math.PI / 2), new T.MeshBasicMaterial({ map: squallTex, color: 0xdfe6f6, transparent: true, opacity: 0, side: T.BackSide, depthWrite: false, fog: false, toneMapped: false }));
+        squall.position.y = WH; squall.renderOrder = 2; squall.visible = false; scene.add(squall);
+        // a puff of brazier smoke drifting across the thread (Part III): a soft grey cloud, drawn even without motion
+        const puffMat = () => new T.SpriteMaterial({ map: glowTex, color: 0x8d93a6, transparent: true, opacity: 0, depthWrite: false, fog: false });
+        const puffs = [0, 1].map(() => { const s = new T.Sprite(puffMat()); s.scale.set(PUFF_R * U * 3.2, PUFF_R * U * 2.6, 1); s.visible = false; scene.add(s); return s; });
+
         // ---- The seven mirrors: turned Da Vinci brass tripod, yoke cradle, and gleaming physical mirror glass ----
         const mirrorTex = P.canvasTex(128, 128, (g, w) => {
           const gr = g.createLinearGradient(0, 0, w, w);
@@ -1488,6 +1803,7 @@
         return { T, renderer, scene, camera, lowPower, fx, hemi, moon, starShows, threadMotes, threadPos, threadGeo, threadMat, sectors, dome, domeIn, domeOut, cap, lugs, slitMark, outside, sky, starSets, polaris, stands, braziers, shelf, hinge, lens, lensGlow, lapis, chartCase, caseGlow, caseLight,
           legs, lay, thread, deadStar, motes, motePos, moteGeo, moteMat, beamLight, firstLight, lampG, lampFlame, lampLight, stairGlow, stairLight, hermes: HMn && HMn.hermes, H: HMn, aurelia, hermesLight,
           nutAt, shelfPoint, white: new T.Color(0xffffff), warm: new T.Color(0xfff2d0), pin: null, smokeAcc: 0, breathT: 0, doorOpen: 0, threadK: 0, beamK: 0, lampK: 0,
+          obs, obsBody, squall, squallTex, puffs, leaf, westDoor: [dirOf(265)[0] * R * 0.94, -dirOf(265)[1] * R * 0.94], snowAcc: 0, leafK: 0,
           cam: { p: null, l: null, yaw: 0, pitch: 48, tYaw: 0, tPitch: 48, dist: 1, tDist: 1, fov: 45 } };
       }
 
@@ -1616,7 +1932,7 @@
           let g = null;
           if (!slitDone()) {
             const b = domeAt(e.clientX, e.clientY);
-            if (b != null) { g = { kind: 'dome', off: angDiff(slit, b), want: slit }; slitMode = 'held'; slitHold = 0; if (!towerSound('dome_turn_loop', { volume: 0.3 })) cue('groan'); }
+            if (b != null) { g = { kind: 'dome', off: angDiff(slit, b), want: slit }; slitMode = 'held'; slitHold = 0; view.domeTouched = true; if (!towerSound('dome_turn_loop', { volume: 0.3 })) cue('groan'); }
           } else if (!isDone() && !winning) {
             const name = mirrorUnder(e.clientX, e.clientY);
             if (name) { g = { kind: 'mirror', name, off: null, turned: 0, last: aim[name], rest: null }; select(name, true); wipe(name); }
@@ -1666,11 +1982,13 @@
           const v = sub(p, M[g.name]);
           if (Math.hypot(v[0], v[1]) < 0.5) return;                // too near its axis to say which way the hand has gone
           const b = bearing(v[0], v[1]);
+          // a touch that has not yet moved a finger's breadth (10 px) only wipes: the glass does not turn under a tap
+          if (!g.moved) { if (Math.hypot(g.cx - g.sx, g.cy - g.sy) < 10) return; g.moved = true; g.off = null; }
           if (g.off == null) { g.off = angDiff(aim[g.name], b); return; }
           const want = norm360(b + g.off);
-          // how far her hand is from the axis on the screen decides how fine her turn is, and how wide the catch must be
+          // how far her hand is from the axis on the screen decides how fine her turn is (and the pull: a degree at most)
           const c = stagePoint(wx(M[g.name][0]), HM, wz(M[g.name][1])), far = Math.hypot(g.cx - c[2].left - c[0], g.cy - c[2].top - c[1]);
-          g.rest = leadMirror(g.name, want, clamp(Math.atan2(7, Math.max(8, far)) / RAD, DETENT, 6));
+          g.rest = leadMirror(g.name, want, clamp(Math.atan2(3, Math.max(8, far)) / RAD, 0.6, DETENT));
           g.turned += Math.abs(angDiff(aim[g.name], g.last)); g.last = aim[g.name];
         }
       }
@@ -1685,7 +2003,7 @@
           const b = document.createElement('button');
           b.type = 'button'; b.className = 'cd-mark' + (name === D.cracked ? ' is-cracked' : ''); b.textContent = name;
           b.setAttribute('aria-label', 'Mirror ' + name + (name === D.cracked ? ', its glass is broken' : '') + '. Arrow keys turn it; hold Shift for a fine turn.');
-          b.addEventListener('click', () => { select(name); });
+          b.addEventListener('click', () => { select(name, false, true); });
           b.addEventListener('focus', () => { if (slitDone() && !isDone()) select(name, true); });
           box.appendChild(b);
           return { name, node: b, i };
@@ -1726,6 +2044,8 @@
           if (lit !== m.lit) { m.lit = lit; m.node.classList.toggle('is-lit', lit); }
           const fro = frost[m.name] > FROST_HOLDS && !isDone();
           if (fro !== m.fro) { m.fro = fro; m.node.classList.toggle('is-frost', fro); }
+          const rime = !fro && grow[m.name] > 0 && !isDone();   // the rime creeping back: the numeral pales and pulses, a warning
+          if (rime !== m.rime) { m.rime = rime; m.node.classList.toggle('is-rime', rime); }
         });
         // north: on the wall under the ring; while she looks up at the dome, on the brass itself, low over the north
         if (view.phase === 'dome') { const na = (W.camera.aspect < 1 ? 25 : 16) * RAD; put(marks.north, stagePoint(0, WH + Math.sin(na) * R, -Math.cos(na) * R)); if (slitDone()) marks.north.style.visibility = 'hidden'; }   // once her star is in the slit, nothing is written over it
@@ -1832,10 +2152,10 @@
           // where it lands
           const h = s.hit, e = leg.end;
           e.position.set(bx, HM, bz);
-          const big = h.type === 'wall' ? 1.2 : h.type === 'block' ? (/brazier/.test(h.name) ? 1.8 : 1.0) : h.type === 'tube' ? 0.8 : h.type === 'glass' ? (isDone() ? 0.3 : 0.5 + 0.7 * heat) : 0.8;
+          const big = h.type === 'wall' ? 1.2 : h.type === 'block' ? (/brazier|puff/.test(h.name) ? 1.8 : 1.0) : h.type === 'tube' ? 0.8 : h.type === 'glass' ? (isDone() ? 0.3 : 0.5 + 0.7 * heat) : 0.8;
           e.scale.set(big, big, 1);
           e.material.color.setHex(h.type === 'glass' ? 0xfff0c8 : h.type === 'tube' ? 0xffd9a0 : 0xd4e6ff);
-          e.material.opacity = W.beamK * (h.type === 'stand' ? 0.25 : h.type === 'block' && /brazier/.test(h.name) ? 0.42 : 0.6) * (rm ? 1 : 0.9 + 0.1 * Math.sin(t * 13 + i));
+          e.material.opacity = W.beamK * (h.type === 'stand' ? 0.25 : h.type === 'block' && /brazier|puff/.test(h.name) ? 0.42 : 0.6) * (rm ? 1 : 0.9 + 0.1 * Math.sin(t * 13 + i));
         });
         // the dust it catches: a few motes in clean air, a river of them once the lamp is lit
         const n = W.motes.length, pos = W.motePos;
@@ -1867,10 +2187,15 @@
       }
       // the game itself, a frame at a time: it runs whether or not the room can be drawn (without 3D the panel plays it)
       function stepGame(dt) {
+        const hold = paused();
+        if (!hold) playClock += dt;   // (the room's own clock, for the probes: seconds of play, not of a loaded machine)
+        if (!slitDone() && !hold) wxT += dt;   // the weather of Part I runs only while the room is in front of her
         followHand();
         stepDome(dt);
         stepMirrors(dt);
-        stepFrost(dt);
+        if (!hold) stepFrost(dt);
+        stepGust(dt);
+        stepKeep(dt);
         L = trace(face);
         const held = !!(view.grab && view.grab.kind === 'mirror');
         if (view.judgeT > 0) view.judgeT -= dt;
@@ -1883,6 +2208,8 @@
         if (view.winT >= 0) view.winT += dt;
         statusLine();
         if (el.chain && slitDone() && !isDone()) { const c = chainText(); if (el.chain.textContent !== c) { el.chain.textContent = c; paintPicks(); } }
+        const rime = NAMES.map((k) => (frost[k] > FROST_HOLDS ? 2 : grow[k] > 0 ? 1 : 0)).join('');
+        if (rime !== view.rimeSig) { view.rimeSig = rime; paintPicks(); }
       }
       function drawFrame(now, dt) {
         stepGame(dt);
@@ -1893,11 +2220,53 @@
         W.dome.rotation.y = -slit * RAD;
         const near = clamp(1 - Math.abs(slit) / 9, 0, 1);
         const flare = lightOn && !rm ? Math.exp(-view.starT * 1.1) * Math.min(1, view.starT / 0.25) : 0;   // the dome comes home: she flares, and settles
-        W.polaris.material.opacity = 0.75 + 0.25 * near; W.polaris.scale.setScalar(11 + 5 * near + 16 * flare + (rm ? 0 : 0.8 * Math.sin(t * 3.1)));
+        // the squalls: snow across the slit, the stars gone behind it (and the snow blowing in, at the slit and at the west door)
+        const q = view.outside ? 0 : skyQ();
+        W.squall.visible = q > 0.01;
+        W.squall.material.opacity = 0.93 * q;
+        if (!rm) { W.squallTex.offset.x = (W.squallTex.offset.x - dt * (0.035 + 0.03 * q)) % 1; W.squallTex.offset.y = (W.squallTex.offset.y + dt * 0.55) % 1; }
+        W.starSets.forEach((pts, i) => { pts.material.opacity = (i ? 0.95 : 0.75) * (1 - 0.96 * q); });
+        W.polaris.material.opacity = (0.75 + 0.25 * near) * (1 - 0.97 * q); W.polaris.scale.setScalar(11 + 5 * near + 16 * flare + (rm ? 0 : 0.8 * Math.sin(t * 3.1)));
+        if (view.gustWind > 0) view.gustWind = Math.max(0, view.gustWind - dt * 0.28);
+        if (W.fx && W.fx.dust && !rm && !view.outside && (q > 0.25 || view.gustWind > 0.05)) {
+          W.snowAcc += dt * (W.lowPower ? 8 : 16) * Math.max(q, view.gustWind * 2.2);
+          const n = Math.floor(W.snowAcc); W.snowAcc -= n;
+          for (let i = 0; i < n; i++) {
+            if (q > 0.25 && i % 2 === 0) {
+              const b = (slit + (Math.random() - 0.5) * 8) * RAD, a = (38 + Math.random() * 18) * RAD, r = R * 0.9;
+              W.fx.dust.emit({ x: Math.sin(b) * Math.cos(a) * r, y: WH + Math.sin(a) * r, z: -Math.cos(b) * Math.cos(a) * r }, 1, { color: 0xeef4ff, size: [0.03, 0.07], grow: 1, speed: [0.05, 0.25], up: [-0.6, -0.2], gravity: -0.45, drag: 0.35, life: [2.6, 4], alpha: 0.85, fadeIn: 0.1, spread: 1.0, dir: { x: -0.35, z: 0 } });
+            } else {
+              W.fx.dust.emit({ x: W.westDoor[0], y: 0.3 + Math.random() * 1.7, z: W.westDoor[1] }, 1, { color: 0xeef4ff, size: [0.03, 0.06], grow: 1, speed: [0.05, 0.2], up: [-0.1, 0.25], gravity: -0.35, drag: 0.3, life: [1.8, 3.2], alpha: 0.8, fadeIn: 0.1, spread: 0.7, dir: { x: 1.1 + 2.2 * view.gustWind, z: 0.1 } });
+            }
+          }
+        }
+        // the west door: the gust flings it wide, and it swings back to where the snow holds it
+        W.leafK += ((view.gustWind > 0.6 ? 1 : 0) - W.leafK) * Math.min(1, dt * (view.gustWind > 0.6 ? 14 : 1.5));
+        W.leaf.rotation.y = 1.15 + 0.55 * W.leafK + (rm ? 0 : 0.04 * view.gustWind * Math.sin(t * 11));
+        // the observing ladder, where the gust has rolled it (it rocks on its carriage while it rolls)
+        W.obs.position.set(wx(ladder[0]), 0, wz(ladder[1]));
+        const rolling = gustT >= 0 && gustT < ROLL_AT + ROLL_S;
+        W.obsBody.rotation.z = rolling && !rm ? Math.sin(gustT * 8) * 0.035 * (1 - clamp((gustT - ROLL_AT) / ROLL_S, 0, 1)) : 0;
+        if (rolling && W.fx && W.fx.dust && !rm && Math.random() < dt * 14) W.fx.dust.emit({ x: W.obs.position.x, y: 0.05, z: W.obs.position.z }, 2, { color: 0xdfe8ff, size: [0.08, 0.16], grow: 1.8, speed: [0.1, 0.4], up: [0.05, 0.25], gravity: -0.2, drag: 1.2, life: [0.6, 1.2], alpha: 0.45, spread: 0.5 });
+        // the puffs of smoke of Part III
+        W.puffs.forEach((sp, i) => {
+          const p = keep.puffs[i];
+          sp.visible = !!p && !view.outside;
+          if (!p) return;
+          const k = clamp(p.age / 0.6, 0, 1) * clamp((p.life - p.age) / 0.8, 0, 1);
+          sp.position.set(wx(p.x), HM + 0.05, wz(p.y));
+          sp.material.opacity = 0.62 * k;
+          if (W.fx && W.fx.dust && !rm && Math.random() < dt * 16) W.fx.dust.emit({ x: wx(p.x), y: HM - 0.1, z: wz(p.y) }, 1, { color: 0x8a90a2, size: [0.4, 0.75], grow: 1.6, speed: [0, 0.08], up: [0.05, 0.22], gravity: 0, drag: 0.4, life: [1.2, 2.0], alpha: 0.3 * k, fadeIn: 0.3, spread: 0.6 });
+        });
+        if (view.flare) {
+          const b = W.braziers.filter((x) => x.name === view.flare.name)[0];
+          if (b && W.fx && W.fx.sparks && !rm) W.fx.sparks.emit({ x: b.at[0], y: 0.8, z: b.at[1] }, W.lowPower ? 8 : 16, { color: 0xff7a30, size: [0.03, 0.06], speed: [0.1, 0.5], up: [0.6, 1.4], life: [0.5, 1.1], alpha: 0.9, gravity: -0.6, spread: 0.3 });
+          view.flare = null;
+        }
         W.polaris.material.rotation = rm ? 0 : flare * 0.5;
         // intensify cold alpine wind slightly as the slit opens and mirrors clear frost
         const cleared = NAMES.filter((n) => frost[n] <= FROST_HOLDS).length / NAMES.length;
-        const windTarget = 0.36 + (lightOn ? 0.14 : 0) + cleared * 0.22;
+        const windTarget = Math.min(1, 0.36 + (lightOn ? 0.14 : 0) + cleared * 0.22 + 0.28 * q + 0.3 * view.gustWind);
         if (Math.abs(windTarget - (W._envWind || 0)) > 0.05) {
           W._envWind = windTarget;
           try { if (window.EclipseAmbience && window.EclipseAmbience.setEnv) window.EclipseAmbience.setEnv('amb_alpine_wind', windTarget, 1.0); } catch (err) {}
@@ -2058,8 +2427,8 @@
           if (!slitDone()) pushDome(dir); else turnBy(sel, dir * (e.shiftKey ? 0.5 : 2));
           return;
         }
-        if (!slitDone()) return;
-        if (/^[1-7]$/.test(e.key)) { e.preventDefault(); select(NAMES[Number(e.key) - 1]); }
+        if (!slitDone()) { if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); holdDome(); } return; }
+        if (/^[1-7]$/.test(e.key)) { e.preventDefault(); select(NAMES[Number(e.key) - 1], false, true); }
         else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); setPlan(!planView); }
       }
       if (el.stage) el.stage.addEventListener('keydown', keys);
@@ -2108,7 +2477,9 @@
         if (!W && el.stage3d) W = buildWorld();
         if (W) { bindPointer(); buildHud(); }
         view.grab = null; view.hover = null; view.caught = {}; view.flash = {}; view.judgeT = 0;
-        Object.assign(view, { threadT: slitDone() ? 9 : 0, homeT: slitDone() ? 9 : 0, winT: -1, phase: '', openT: performance.now(), ghostT: -1, ghostRuns: 0, outside: false, near: null, starT: 99, wiped: null, wipeT: 99, cedar: false, rimeSaid: false });
+        Object.assign(view, { threadT: slitDone() ? 9 : 0, homeT: slitDone() ? 9 : 0, winT: -1, phase: '', openT: performance.now(), ghostT: -1, ghostRuns: 0, outside: false, near: null, starT: 99, wiped: null, wipeT: 99, cedar: false, rimeSaid: false,
+          snowSaid: false, clearSaid: false, lastQ: null, heldNorth: false, calmHold: 0, gustWind: 0, flare: null, rimeSig: '', ringFlash: 0, domeTouched: false });
+        Object.keys(saidLive).forEach((k) => { delete saidLive[k]; });
         lastNotch = null; starNear = false;
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         planView = false; justWon = false;
@@ -2126,8 +2497,10 @@
         if (el.fade) el.fade.classList.remove('is-on');
         domeFeedback('', ''); lightFeedback('', '');
         if (isDone()) { applyVictory(); say('We keep the watch by the east brazier, the case between us. The lamp on the stair has not moved.'); }
+        else if (actNow() === 3) say('Her light is still in the glass, Silvia. Keep the rime off the mirrors until the ring is full.');
+        else if (gustDone()) say('The ladder is where the wind left it, between Mirror IV and Mirror VII. Carry her thread round it.');
         else if (slitDone()) say('Polaris is still in the slit, Silvia. Carry her thread from glass to glass, to the shelf.');
-        else say('Turn the dome for me, Silvia. It is heavy, and it will not be hurried.');
+        else say('Turn the dome for me, Silvia. It is heavy, and it will not be hurried. And the snow keeps coming in.');
         render();
         const amb = window.EclipseAmbience;
         setTimeout(() => { if (amb && amb.intensity) amb.intensity(isDone() ? 0.5 : 0.3); }, 700);
@@ -2203,7 +2576,7 @@
         };
         if (isDone()) return Object.assign(base, {
           state: 'won', status: 'THE SHELF IS OPEN ✓',
-          note: 'Silvia opened the dome to Polaris and guided a thread of starlight across the mirrors, unsealing the chart shelf locked since 1971.',
+          note: 'Silvia caught Polaris between two snow squalls, carried her thread round the rolling ladder and kept it in the burning-glass until the chart shelf, locked since 1971, opened.',
           rewardsTitle: 'REWARDS EARNED',
           rewards: [{ icon: '🗞', label: 'The Chart Case', desc: 'Tin and brass, sealed since 1971' }, { icon: '🪔', label: 'Terrace Lamp', desc: 'Lit high up the observatory stair' }]
         });
@@ -2220,21 +2593,33 @@
       const r2 = (v) => +(+v).toFixed(2);
       const screenOf = (x, y, z) => { if (!W) return null; W.camera.updateMatrixWorld(); const p = stagePoint(x, y, z); return [Math.round(p[2].left + p[0]), Math.round(p[2].top + p[1])]; };
       window.__colddome = {
-        data: { mirrors: M, blocks: D.blocks, shelf: D.shelf, cracked: D.cracked, tube: D.tube, route: D.route.slice(), links: LINKS, seesShelf: SEES_SHELF.slice(), solution: SOLUTION, start: START_FACES, slitStart: SLIT_START, standR: STAND_R, glassR: GLASS_R, detent: DETENT, heatS: HEAT_S },
+        data: { mirrors: M, blocks: D.blocks, shelf: D.shelf, cracked: D.cracked, tube: D.tube, route: D.route.slice(), links: LINKS, seesShelf: SEES_SHELF.slice(), solution: SOLUTION, start: START_FACES, slitStart: SLIT_START, standR: STAND_R, glassR: GLASS_R, detent: DETENT, heatS: HEAT_S,
+          linksAfter: LINKS_CUT, detours: DETOURS, ladder: { from: LADDER_FROM, to: LADDER_TO, r: LADDER_R, rollS: ROLL_S, rollAt: ROLL_AT }, coolS: COOL_S, squallS: SQUALL_S, clearS: CLEAR_S, wxStart: WX_START, starHold: STAR_HOLD_S },
         state: () => ({ done: isDone(), slitDone: slitDone(), slit: r2(slit), slitVel: r2(slitVel), slitMode, faces: NAMES.reduce((o, k) => { o[k] = r2(face[k]); return o; }, {}), aims: NAMES.reduce((o, k) => { o[k] = r2(aim[k]); return o; }, {}),
           order: L ? L.order.slice() : [], end: L && L.end ? { type: L.end.type, name: L.end.name } : null, chain: chainText(), heat: r2(heat), sel, plan: planView, lamp: lampLit(), finds: finds(), stats: stats(),
           held: view.grab ? view.grab.kind : null, hand: view.ghostOn, handSays: view.ghostOn && ghost ? ghost.lastChild.textContent : '', phase: view.phase,
-          frost: NAMES.reduce((o, k) => { o[k] = r2(frost[k]); return o; }, {}), near: view.near ? { to: view.near.to, k: r2(view.near.k) } : null, howtoSeen: get(HOWTO_KEY) === 'seen', notches: view.notches, note: view.note, homeT: r2(view.homeT) }),
+          frost: NAMES.reduce((o, k) => { o[k] = r2(frost[k]); return o; }, {}), near: view.near ? { to: view.near.to, k: r2(view.near.k) } : null, howtoSeen: get(HOWTO_KEY) === 'seen', notches: view.notches, note: view.note, homeT: r2(view.homeT),
+          act: actNow(), q: r2(skyQ()), wx: r2(wxT), brake, gust: gustDone(), gustT: r2(gustT), ladder: ladder.map(r2), ringFloor: r2(ringFloor), calm: calm(), paused: paused(),
+          grow: NAMES.reduce((o, k) => { o[k] = r2(grow[k] || 0); return o; }, {}), puffs: keep.puffs.map((p) => ({ x: r2(p.x), y: r2(p.y), age: r2(p.age) })), keepN: keep.n, lost: keep.lost || 0, clock: r2(playClock) }),
         trace: (faces) => { const o = trace(Object.assign({}, face, faces || {})); return { order: o.order, end: o.end && { type: o.end.type, name: o.end.name }, segs: o.segs.length }; },
         detents: (name) => detentsFor(name).map((d) => ({ to: d.to, deg: r2(d.deg) })),
-        setDome: (deg) => { if (slitDone()) return; slit = norm180(deg); slitVel = 0; slitMode = 'free'; slitTravel = 99; },
+        setDome: (deg) => { if (slitDone()) return; slit = norm180(deg); slitVel = 0; slitMode = 'free'; slitTravel = 99; view.domeTouched = true; },
         peekDome: (deg) => { if (slitDone()) return; slit = norm180(deg); slitVel = 0; slitMode = 'rest'; slitTravel = 0; },   // for stills: the slit stands there, and nothing is judged
         pushDome, select, turnBy,
         setMirror: (name, deg) => { if (NAMES.indexOf(name) < 0) return; wipe(name, true); aim[name] = face[name] = norm360(deg); saveFaces(); view.judgeT = 0.1; },
         aimAt: (name, to) => { wipe(name, true); L = trace(face); const d = detentsFor(name).filter((x) => x.to === to)[0]; if (!d) return false; aim[name] = face[name] = d.deg; saveFaces(); view.judgeT = 0.1; L = trace(face); return true; },
         frost: () => NAMES.reduce((o, k) => { o[k] = r2(frost[k]); return o; }, {}),
         wipe: (name, atOnce) => wipe(name, atOnce),
-        setPlan, find, askLamp, lightLamp,
+        setPlan, find, askLamp, lightLamp, holdDome,
+        // the weather, the gust, the ring, the cold of Part III, by hand (for probes and stills)
+        sky: (kind) => { const u = ((wxT % CYCLE_S) + CYCLE_S) % CYCLE_S; if (kind === 'clear') { if (u < SQUALL_S + RAMP_S) wxT += SQUALL_S + RAMP_S - u + 0.05; } else if (kind === 'snow') { if (u < RAMP_S || u >= SQUALL_S) wxT += (u < RAMP_S ? RAMP_S - u : CYCLE_S - u + RAMP_S) + 0.05; } else if (typeof kind === 'number') wxT = kind; return r2(skyQ()); },
+        gust: () => { if (actNow() !== 2 || gustDone()) return false; startGust(); return true; },
+        rollNow: () => { if (gustT >= 0) gustT = ROLL_AT + ROLL_S; return true; },
+        ring: (v) => { if (actNow() !== 3) return false; heat = clamp(v, 0, 0.999); keep.quarter = Math.floor(heat * 4 + 1e-6); ringFloor = Math.min(0.75, keep.quarter / 4); set(KEYS.ring, String(ringFloor)); return r2(heat); },
+        frostOn: (name) => { if (NAMES.indexOf(name) < 0) return false; frostOn(name); return true; },
+        puffOn: (i) => { if (!L || !L.segs.length) return false; puffOn(L.segs[clamp(i || 0, 0, L.segs.length - 1)]); return true; },
+        keepNext: (s) => { keep.t = 0; keep.next = s == null ? 0.01 : s; },
+        calm: (on) => { set(KEYS.calm, on ? 'true' : 'false'); paintCalm(); return calm(); },
         gfx: () => W,
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
         showReward: () => showReward(), rewardOpen: () => !!(reward && reward.isOpen()),

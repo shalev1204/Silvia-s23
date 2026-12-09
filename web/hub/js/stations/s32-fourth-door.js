@@ -1141,7 +1141,9 @@
       // the lapis of the ceiling: gold stars; once she has signed, her figure is drawn into it, joined line by line, with her name
       function drawTondo(w, k) {
         const cv = w.tondoCv, g = cv.getContext('2d'), S = cv.width, c = S / 2, r = rngOf(1971);
-        g.setTransform(1, 0, 0, -1, 0, S);   // seen from below: the top of the drawing lies away from the door
+        // seen from below, the canvas as it is already puts the top of the drawing away from the door (a flip here wrote her
+        // name upside down, above the figure, and turned the shield over: frames of 8-12)
+        g.setTransform(1, 0, 0, 1, 0, 0);
         const gr = g.createRadialGradient(c, c * 0.9, 10, c, c, c); gr.addColorStop(0, '#24407e'); gr.addColorStop(0.7, '#142a5c'); gr.addColorStop(1, '#0a1838'); g.fillStyle = gr; g.fillRect(0, 0, S, S);
         for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(' + (r() < 0.5 ? '180,200,255,' : '30,50,110,') + (0.05 + r() * 0.1) + ')'; g.beginPath(); g.arc(r() * S, r() * S, 3 + r() * 16, 0, Math.PI * 2); g.fill(); }
         for (let i = 0; i < 140; i++) { const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * c * 0.95, s = 2 + r() * 5; g.fillStyle = 'rgba(230,196,110,' + (0.4 + r() * 0.5) + ')'; star(g, c + Math.cos(a) * rr, c + Math.sin(a) * rr, s); }
@@ -1716,7 +1718,9 @@
         setTimeout(() => { modal.style.display = 'none'; modal.classList.remove('closing'); lockHubScroll(false); }, 220);
         if (returnFocusTo && typeof returnFocusTo.focus === 'function' && document.contains(returnFocusTo)) returnFocusTo.focus();
         returnFocusTo = null;
-        if (isFinished() && typeof window.switchMapPath === 'function') { try { if (document.documentElement.dataset.mapPath !== 'peaks') window.switchMapPath('peaks', true); } catch (e) {} }
+        // once the door is open, the dome is drawn again (no watch is running any more, so nothing else redraws it): the crown
+        // says Open and the card of the door is the Vault's, not «A lamp is lit below»
+        if (get(KEYS.done) === 'true' && typeof window.switchMapPath === 'function') { try { window.switchMapPath('peaks', true); } catch (e) {} }
       }
       window.openFourthDoorModal = openDoorModal;
       window.closeFourthDoorModal = closeDoorModal;

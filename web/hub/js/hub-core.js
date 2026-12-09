@@ -1282,12 +1282,14 @@
         })));
         // Tower I, the return (Stations 29 to 31 and the Fourth Door) for the tester, as the rooms of Tower III above
         const PEAK_TESTER_ROOMS = [
-          { id: 's29', station: 29, node: 49, label: 'The Cold Dome', flag: 'order_cold_dome_completed', complete: [['order_cold_dome_slit', 'true'], ['order_cold_dome_stats', '{"turns":4,"deaths":0,"way":["I","IV","VII","V"]}'], ['order_glyph_a', 's29']],
-            keys: ['order_cold_dome_slit', 'order_cold_dome_mirrors', 'order_cold_dome_finds', 'order_cold_dome_stats', 'order_cold_dome_lamp', 'order_cold_dome_howto', 'order_cold_dome_cine_intro', 'order_cold_dome_gesture_seen', 'order_cold_dome_dome_pushed', 'order_glyph_a'] },
-          { id: 's30', station: 30, node: 50, label: 'The Burnt Chart', flag: 'order_burnt_chart_completed', complete: [['order_burnt_chart_placed', '["polaris","vega","deneb","altair","arcturus","aldebaran","plough","cass"]'], ['order_burnt_chart_cine_intro', 'seen'], ['order_burnt_chart_howto', 'seen'], ['order_burnt_chart_gesture_seen', 'true'], ['order_glyph_e', 's30']],
-            keys: ['order_burnt_chart_placed', 'order_burnt_chart_wrong_rests', 'order_burnt_chart_spectacles', 'order_burnt_chart_howto', 'order_burnt_chart_cine_intro', 'order_burnt_chart_gesture_seen', 'order_glyph_e'] },
-          { id: 's31', station: 31, node: 51, label: 'The Alignment', flag: 'order_alignment_completed', complete: [['order_alignment_plumb', 'still'], ['order_alignment_dial', 'set'], ['order_alignment_pin_out', 'true'], ['order_alignment_pin', 'middle'], ['order_alignment_first_pin', 'middle'], ['order_alignment_memory', 'seen'], ['order_bridge_memory', 'seen'], ['order_alignment_discs', 'joined'], ['order_alignment_last_move', 'done'], ['order_alignment_cine_intro', 'seen'], ['order_alignment_howto', 'seen'], ['order_alignment_gesture_seen', 'true'], ['order_glyph_o', 's31'], ['order_glyph_t', 's31']],
-            keys: ['order_alignment_plumb', 'order_alignment_dial', 'order_alignment_pin', 'order_alignment_pin_out', 'order_alignment_first_pin', 'order_alignment_memory', 'order_alignment_memory_throws', 'order_alignment_discs', 'order_alignment_last_move', 'order_alignment_moves', 'order_alignment_misses', 'order_alignment_noclock', 'order_alignment_lent', 'order_alignment_lens', 'order_alignment_howto', 'order_alignment_cine_intro', 'order_alignment_gesture_seen', 'order_bridge_memory', 'order_glyph_o', 'order_glyph_t'] },
+          { id: 's29', station: 29, node: 49, label: 'The Cold Dome', flag: 'order_cold_dome_completed', complete: [['order_cold_dome_slit', 'true'], ['order_cold_dome_act', '3'], ['order_cold_dome_gust', 'true'], ['order_cold_dome_ring', '0.75'], ['order_cold_dome_stats', '{"turns":9,"deaths":0,"wipes":4,"lost":0,"way":["I","IV","VI","VII","V"]}'], ['order_glyph_a', 's29']],
+            keys: ['order_cold_dome_slit', 'order_cold_dome_mirrors', 'order_cold_dome_finds', 'order_cold_dome_stats', 'order_cold_dome_lamp', 'order_cold_dome_howto', 'order_cold_dome_cine_intro', 'order_cold_dome_gesture_seen', 'order_cold_dome_dome_pushed', 'order_glyph_a',
+              'order_cold_dome_act', 'order_cold_dome_gust', 'order_cold_dome_ring', 'order_cold_dome_calm'] },
+          { id: 's30', station: 30, node: 50, label: 'The Burnt Chart', flag: 'order_burnt_chart_completed', complete: [['order_burnt_chart_placed', '["polaris","vega","deneb","altair","arcturus","aldebaran","plough","cass"]'], ['order_burnt_chart_act', '4'], ['order_burnt_chart_found', '["Polaris","Vega","Deneb","Altair","Arcturus","Aldebaran"]'], ['order_burnt_chart_cine_intro', 'seen'], ['order_burnt_chart_howto', 'seen'], ['order_burnt_chart_gesture_seen', 'true'], ['order_glyph_e', 's30']],
+            keys: ['order_burnt_chart_placed', 'order_burnt_chart_wrong_rests', 'order_burnt_chart_spectacles', 'order_burnt_chart_howto', 'order_burnt_chart_cine_intro', 'order_burnt_chart_gesture_seen', 'order_glyph_e',
+              'order_burnt_chart_act', 'order_burnt_chart_turn', 'order_burnt_chart_found', 'order_burnt_chart_misses', 'order_hint_s30-stars_fails', 'order_hint_s30-edges_fails', 'order_hint_s30-night_fails', 'order_hint_s30-dome_fails'] },
+          { id: 's31', station: 31, node: 51, label: 'The Alignment', flag: 'order_alignment_completed', complete: [['order_alignment_plumb', 'still'], ['order_alignment_calms', '3'], ['order_alignment_act', '3'], ['order_alignment_frost', '["plumb","stage","sand"]'], ['order_alignment_dial', 'set'], ['order_alignment_pin_out', 'true'], ['order_alignment_pin', 'middle'], ['order_alignment_first_pin', 'middle'], ['order_alignment_memory', 'seen'], ['order_bridge_memory', 'seen'], ['order_alignment_discs', 'joined'], ['order_alignment_last_move', 'done'], ['order_alignment_cine_intro', 'seen'], ['order_alignment_howto', 'seen'], ['order_alignment_gesture_seen', 'true'], ['order_glyph_o', 's31'], ['order_glyph_t', 's31']],
+            keys: ['order_alignment_plumb', 'order_alignment_dial', 'order_alignment_pin', 'order_alignment_pin_out', 'order_alignment_first_pin', 'order_alignment_memory', 'order_alignment_memory_throws', 'order_alignment_discs', 'order_alignment_last_move', 'order_alignment_moves', 'order_alignment_misses', 'order_alignment_noclock', 'order_alignment_lent', 'order_alignment_lens', 'order_alignment_held', 'order_alignment_calms', 'order_alignment_duel', 'order_alignment_frost', 'order_alignment_act', 'order_alignment_howto', 'order_alignment_cine_intro', 'order_alignment_gesture_seen', 'order_bridge_memory', 'order_glyph_o', 'order_glyph_t'] },
           { id: 's32', tag: 'Station 32', station: 32, node: 52, label: 'The Fourth Door', flag: 'order_fourth_door_completed', complete: [['order_fourth_door_called', 'true'], ['order_vault_opened', 'true'], ['order_fourth_door_cine_intro', 'seen'], ['order_fourth_door_cine_open', 'seen'], ['order_fourth_door_howto', 'seen'], ['order_fourth_door_gesture_seen', 'true']],
             keys: ['order_fourth_door_called', 'order_vault_opened', 'order_fourth_door_cine_intro', 'order_fourth_door_cine_open', 'order_fourth_door_howto', 'order_fourth_door_gesture_seen', 'order_fourth_door_rings', 'order_fourth_door_tries', 'order_vault_clasp', 'order_vault_tone', 'order_vault_signature', 'order_game_finished_at'] }
         ];
@@ -7713,7 +7715,10 @@
         { node: 51, station: 31, start: 79, flag: 'order_alignment_completed', name: 'The Alignment', prev: 'The Sky of the Vow Is Mended',
           awaits: 'Open the Peaks on the Quest Map and set the three rings of the Astrolabe. Keep the page “The Burnt Chart” open at the Alignment.' },
         { node: 52, station: 0, start: 83, flag: 'order_fourth_door_completed', name: 'The Fourth Door', prev: 'The Astrolabe Is Yours',
-          awaits: 'Open the Peaks on the Quest Map, knock on the bronze and turn the six rings. Keep the page “The Fourth Door” close.' }
+          awaits: 'Open the Peaks on the Quest Map, knock on the bronze and turn the six rings. Keep the page “The Fourth Door” close.',
+          // the door can be open with the book still unsigned: Hermes's words inside the Vault (step 85) wait for her name
+          ready: 'order_vault_signature', readyName: 'The Book of Seekers Awaits',
+          readyAwaits: 'The Vault is open. Open the Peaks on the Quest Map and sign the last line of the Book of Seekers.' }
       ];
       const WIRE_LAST_STEP = 86;   // the last step of the expedition thread (the Vault of the Grand Eclipse, Tower I)
       if (wireCurrentStep > WIRE_LAST_STEP) wireCurrentStep = WIRE_LAST_STEP;
@@ -12785,6 +12790,7 @@
               showWaypointBar(room.name + (room.station ? ' · Station ' + room.station : '') + ' Awaits', awaits, wireCurrentStep);
               return;
             }
+            if (room.ready && !localStorage.getItem(room.ready)) { showWaypointBar(room.readyName, room.readyAwaits, wireCurrentStep); return; }
             advanceTo(room.start + 2);
           }
         }

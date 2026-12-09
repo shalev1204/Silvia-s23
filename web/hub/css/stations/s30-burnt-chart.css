@@ -98,6 +98,14 @@
 #modal-burnt-chart .burntchart-count i.is-on { background: #fde68a; box-shadow: 0 0 8px rgba(253, 230, 138, 0.8); }
 #modal-burnt-chart .burntchart-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 #modal-burnt-chart .burntchart-key { min-height: 44px; padding: 0 4px; font-size: 0.78rem; white-space: nowrap; touch-action: manipulation; }
+/* II and III: two keys a row; the month at the needle; the star asked for; the ring round the star under the keys on the dome */
+#modal-burnt-chart .burntchart-keys-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#modal-burnt-chart .burntchart-month { margin: 2px 0 4px; text-align: center; font-family: 'EB Garamond', Georgia, serif; font-size: 1.08rem; color: #c8d4ea; }
+#modal-burnt-chart .burntchart-month b { color: #fde68a; font-weight: 600; letter-spacing: 0.04em; }
+#modal-burnt-chart .burntchart-ask { margin: 2px 0 2px; font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 1.06rem; line-height: 1.35; color: #fde68a; }
+#modal-burnt-chart .burntchart-ask:empty { display: none; }
+#modal-burnt-chart .burntchart-reticle { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid rgba(253, 230, 138, 0.85); box-shadow: 0 0 10px rgba(253, 230, 138, 0.45); pointer-events: none; z-index: 4; }
+#modal-burnt-chart .burntchart-reticle[hidden] { display: none; }
 #modal-burnt-chart .burntchart-satchel { width: 100%; min-height: 44px; margin-top: 8px; color: #fde68a; border-color: rgba(253, 230, 138, 0.5); }
 #modal-burnt-chart .monolith-feedback { min-height: 1.2em; margin-top: 8px; font-size: 0.9rem; line-height: 1.4; color: #c8d4ea; }
 #modal-burnt-chart .monolith-feedback:empty { min-height: 0; margin-top: 0; }

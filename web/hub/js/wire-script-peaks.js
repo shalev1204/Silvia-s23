@@ -143,7 +143,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
         { text: "It isn’t your fault.", silviaMsg: "This isn’t your fault, Hermes. They did this, not you.",
           reply: ["They turned the mirrors. I left them to be turned. But thank you.", "Aurelia says the same, in fewer words and with a look."] }
       ] },
-      "The slit still faces north. The star hasn’t moved in fifty-five years. How do we begin?"
+      "The Ashes left the slit off the north, and snow blows in at the west door. Polaris hasn’t moved. How do we begin?"
     ]),
     choices: [
       {
@@ -165,7 +165,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
       {
         text: "Ask Aurelia what she remembers here.",
         silviaMsg: "Ask Aurelia what she remembers in this room, Hermes. Let her walk it first.",
-        onPick: (W) => W.hint('s29-route', 1),
+        onPick: (W) => W.hint('s29-light', 1),
         hermesReply: [
           "She walked the wall, touching every stand. At the third she stopped: ‘This one was always cracked. He never mended it. Light dies in it.’",
           "So the third mirror was broken before the Ashes came. One less thing to blame on them. One more to blame on me.",
@@ -393,8 +393,8 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
         'I threw the case. He caught it. I did not reach him.',
         'He called my name from the edge until dark. I heard every time.'
       ] },
-      "Then she laid her disc over mine on the outer ring. The three windows met over forty-one. And he lifted his hands away.",
-      "The three lines crossed. The rule swung down by itself and pointed into the gorge: under the first arch of the bridge.",
+      "Then she laid her disc over mine. The three windows met over forty-one. He gripped that ring with both hands.",
+      "You held it till he let go, and drew three lines on the frost. The rule swung down into the gorge, under the bridge’s first arch.",
       "And you lifted the Astrolabe off the pedestal. It’s yours, Silvia. Two more letters come with it: O and T.",
       "I caught the case and lost her. I locked it in the cedar shelf and never opened it again.",
       "Fifty-five years. Until tonight I didn’t know she threw it to me."
@@ -434,7 +434,9 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
     ['feather', 'A golden feather at the foot of the mirror frame.'],
     ['intercept', 'A broken line on this wire, signed with ash.'],
     ['note2', 'The second note, in the drawer of the cylinder.'],
-    ['margin_hand', 'A line in the margin of the raiders’ copy, in a slanted hand.'],
+    // (only once seen: the side quest that records it, A-56 «The copyist's hand», has no trigger in the Hub yet, so it is
+    // never listed as one she "walked past")
+    ['margin_hand', 'A line in the margin of the raiders’ copy, in a slanted hand.', 'seen-only'],
     ['chief_walk', 'Their chief on the fly gallery, with a walk I knew.'],
     ['reflection', 'A man in the hall of mirrors who never turned round.'],
     ['note3', 'The third note, on the terrace parapet of the lantern.'],
@@ -446,7 +448,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
   };
   window.PeaksWire = {
     maskNote: () => (MASK_NOTE[tone()] || MASK_NOTE.warm).concat(['You were never only the seeker. You were always the treasure.', '◐ C.']),
-    clues: () => { const c = json('order_ashes_clues') || {}; return CLUES.map((x) => ({ id: x[0], text: x[1], at: typeof c[x[0]] === 'number' ? c[x[0]] : 0 })); },
+    clues: () => { const c = json('order_ashes_clues') || {}; return CLUES.filter((x) => !x[2] || typeof c[x[0]] === 'number').map((x) => ({ id: x[0], text: x[1], at: typeof c[x[0]] === 'number' ? c[x[0]] : 0 })); },
     when: when
   };
 
@@ -518,7 +520,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
     hermesInitial: (W) => clean([
       "It’s warm in here, Silvia. The first warm room since the desert.",
       "The book is signed. The last line of the Book of Seekers isn’t empty any more.",
-      "The letter lies on the lectern, the envelope with our seal beside it. I haven’t touched either. They aren’t mine to touch.",
+      "The letter is on the cedar shelf, the envelope with our seal beside it. I haven’t touched either. They aren’t mine to touch.",
       { from: 'aurelia', say: ['The founders shut this door before either of us was born. It was waiting for someone. It was never us.', 'Three answers brought you here, Silvia. Not the end of the road. The way to this door.', 'The rest is in the envelope, and in his hands.'] },
       "And on the ceiling, a new constellation. It wasn’t there when the founders shut the door. Your name is under it.",
       "I don’t know what to say. Which, you’ll agree, is new."

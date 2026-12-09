@@ -914,145 +914,165 @@
   "title": "Station 29 · The Cold Dome",
   "parts": [
    {
-    "part": "Part I · The slit of the dome",
-    "answer": "Bring the dome round until the slit faces NORTH (over Mirror I, the one at the top of the plan). It starts to the north-west, so push EAST.",
-    "how": "Press 'Push east' (or arrow keys), or drag the dome in a circle. When Polaris is in the slit it settles by itself. Console: __colddome.setDome(0)"
+    "part": "Part I · The slit of the dome, between two squalls",
+    "answer": "Bring the dome round until the slit faces NORTH (over Mirror I, the one at the top of the plan), and keep it there until the snow stops: Polaris shows only in a clear spell. Snow comes in squalls (about 18 s of snow, 12 s clear; the room opens in a squall).",
+    "how": "Drag the dome in a circle (or Push east / arrow keys). The wind pushes it west while it snows: keep your hand on it, or press ✋ Hold it still (Space). Held over Mirror I for about a second in clear sky, it settles by itself. 🕰 Play without the clock: no wind, and the snow clears when the slit is held north. Console: __colddome.sky('clear'); __colddome.setDome(0)"
    },
    {
-    "part": "Part II · Mirror I",
-    "answer": "Turn Mirror I so its glass faces about 281 degrees (west-north-west) and its beam rests on Mirror IV. NOT on Mirror III.",
-    "how": "Select Mirror I (key 1 or the Mirror I button), turn left with the turn buttons or Left arrow. It stops (clicks) on the beam target. Console: __colddome.aimAt('I','IV')"
+    "part": "Part II · Mirror I → Mirror IV",
+    "answer": "Wipe the frost (touch the glass), then turn Mirror I so its glass faces about 281 degrees; the beam goes to Mirror IV. NOT to Mirror III (broken).",
+    "how": "No stand catches the beam any more (one degree at most): turn slowly and watch which stand warms. Fine turn: Shift+arrow or ‹ ›. Console: __colddome.aimAt('I','IV')"
    },
    {
-    "part": "Part II · Mirror IV",
-    "answer": "Mirror IV faces about 33 degrees (north-north-east); beam goes to Mirror VII.",
-    "how": "Select Mirror IV (key 4), turn until the beam catches on VII. Console: __colddome.aimAt('IV','VII')"
+    "part": "Part II · Mirror IV → Mirror VII, and the gust",
+    "answer": "Mirror IV about 33 degrees sends the light to Mirror VII. The first time the light reaches VII, the west door bangs and the observing ladder rolls between IV and VII (cuts that span for good) and new frost covers II and IV.",
+    "how": "Console: __colddome.aimAt('IV','VII'); the gust fires once the camera is over the room (or __colddome.gust(); __colddome.rollNow())"
    },
    {
-    "part": "Part II · Mirror VII",
-    "answer": "Mirror VII faces about 183 degrees (south); beam goes to Mirror V.",
-    "how": "Select Mirror VII (key 7), turn until the beam catches on V. Console: __colddome.aimAt('VII','V')"
+    "part": "Part II · the way round the ladder: I → IV → VI → VII → V",
+    "answer": "Wipe Mirror IV again and turn it to about 46 degrees (beam to Mirror VI). Mirror VI about 256 degrees (to VII). Mirror VII about 111 degrees (to V). Mirror V about 16 degrees (into the burning-glass). The way by Mirror II does not work: VII would have to pass the light straight through.",
+    "how": "Console: __colddome.aimAt('IV','VI'); aimAt('VI','VII'); aimAt('VII','V'); aimAt('V','shelf')"
    },
    {
-    "part": "Part II · Mirror V and the burning-glass",
-    "answer": "Mirror V faces about 16 degrees; beam goes into the burning-glass on the shelf (south-east wall). Hold it there 2 seconds.",
-    "how": "Select Mirror V (key 5), turn until the beam catches on the shelf; heat reaches 100% and the shelf opens. Console: __colddome.aimAt('V','shelf')"
+    "part": "Part III · Keep the light in the burning-glass",
+    "answer": "With the light in the glass the ring fills in 15 seconds of light. Every 4 to 6 seconds frost creeps over one glass of the thread (its numeral pales and pulses: touch it, or press its button / key, within about 2 seconds) or a puff of brazier smoke crosses one span for about 2 seconds (just wait). Without light the ring cools slowly but never below the last quarter reached.",
+    "how": "Do not turn the mirrors: only wipe. In the last quarter two glasses frost at once. 🕰 Play without the clock: no smoke, no cooling, one frost per quarter. Console: __colddome.ring(0.99) then keep the light one second"
    }
   ],
   "extras": [
-   "Route (chain shown in the panel): I > IV > VII > V > burning-glass. Mirror III is broken and kills the light. Mirror V is the only one the burning-glass looks at.",
-   "Longer routes also work (round by II or VI) but the short one is the intended answer.",
-   "Faces are bearings clockwise from north; beams snap within about 2.6 degrees, so close is enough. Mirrors start facing outward.",
+   "Route before the gust: I > IV > VII > V > burning-glass. After it: I > IV > VI > VII > V > burning-glass (the only one). Mirror III is broken and kills the light. Mirror V is the only one the burning-glass looks at.",
+   "Faces are bearings clockwise from north. Mirrors start facing outward, under frost.",
    "Optional finds: click the cracked walnut by the east brazier; the blue thumbprint on the edge of the shelf.",
-   "Optional: the founders' lamp from the satchel shows the whole beam (never needed).",
-   "Reward: glyph A and the Chart Case."
+   "Optional: the founders' lamp from the satchel shows the whole beam and slows the frost in Part III (never needed).",
+   "A reload resumes the act (order_cold_dome_act, _gust, _ring). Reward: glyph A and the Chart Case."
   ],
   "unsure": [
-   "Degree values were computed by running the room's own solution routine (faceFor) outside the browser, not read from a live game. __colddome.data.solution shows the same in the console."
+   "Degree values were computed with the room's own solution routine (faceFor) and match __colddome.data.solution and __colddome.data.detours.VI in the browser."
   ]
  },
  "modal-burnt-chart": {
   "title": "Station 30 · The Burnt Chart",
   "parts": [
    {
-    "part": "Part I · Polaris piece",
-    "answer": "The piece with the 7-star Little Bear hanging from one star: pin-hole on the stud at the very CENTRE of the table.",
-    "how": "Drag the piece so its pin-hole drops onto the stud; it lights at once (any turn). Or Tab / Next to pick it, arrows to slide."
+    "part": "Act I · Polaris piece",
+    "answer": "The piece with the 7-star Little Bear hanging from one star: pin-hole on the stud at the very CENTRE of the table, turned upright.",
+    "how": "Drag the piece so its pin-hole drops onto a stud: ANY stud lights and draws the figure that piece holds, so compare it with the page. It holds only on its own stud, turned true (within 7 degrees), beside a true neighbour."
    },
    {
-    "part": "Part II · Vega piece",
-    "answer": "Piece with a small slanted box of 4 stars: stud just below and right of centre.",
-    "how": "Drop the pin-hole on that stud, then turn the piece (turn buttons or Q/E, or drag its edge) until it is upright, within 6 degrees of its original tilt."
+    "part": "Act I · Vega piece",
+    "answer": "Small slanted box of 4 stars: stud below and right of centre.",
+    "how": "Pin-hole on the stud, then turn (wheel, Q/E, a second finger or its burnt edge) until the drawn rings and hour lines run on into the glass."
    },
    {
-    "part": "Part III · Deneb piece",
-    "answer": "Piece with a great cross of 5 stars, the hole at its head: stud straight below centre, next to Vega's.",
-    "how": "Same as Vega: pin-hole on the stud, then turn until the light comes up."
+    "part": "Act I · Deneb piece",
+    "answer": "Great cross of 5 stars, hole at its head: stud straight below centre, next to Vega's.",
+    "how": "Same. The first two true neighbours (for example Vega + Deneb, or Polaris + Arcturus) hold each other; after that a true piece beside a held one holds at once."
    },
    {
-    "part": "Part IV · Altair piece",
-    "answer": "Piece with 3 stars in a line (bright one in the middle): stud low on the right, near the rim.",
-    "how": "Pin-hole on the stud, turn upright."
+    "part": "Act I · Altair piece",
+    "answer": "3 stars in a line, bright one in the middle: stud low on the right, near the rim.",
+    "how": "Pin-hole on the stud, turned upright."
    },
    {
-    "part": "Part V · Arcturus piece",
-    "answer": "Piece with a kite of 6 stars, hole at its foot: stud on the right of centre, slightly up.",
-    "how": "Pin-hole on the stud, turn upright."
+    "part": "Act I · Arcturus piece",
+    "answer": "Kite of 6 stars, hole at its foot: stud right of centre, slightly up.",
+    "how": "Pin-hole on the stud, turned upright."
    },
    {
-    "part": "Part VI · Aldebaran piece",
-    "answer": "Piece with a V of small stars and one red eye: stud on the left, above centre.",
-    "how": "Pin-hole on the stud, turn upright."
+    "part": "Act I · Aldebaran piece",
+    "answer": "A V of small stars with one red eye: stud on the left, above centre.",
+    "how": "Pin-hole on the stud, turned upright."
    },
    {
-    "part": "Part VII · The two pieces without a star",
-    "answer": "The Plough (7 stars like a ladle, upper right of centre, handle pointing to Arcturus) and the W (5 stars, left of centre). No stud: slide each into its place and turn upright so the lines run on.",
-    "how": "Lay them AFTER the six star pieces; each settles once two neighbours are down. Hint level 3 shows frost outlines of the places."
+    "part": "Act I · The two pieces without a star",
+    "answer": "The Plough (7-star ladle, upper right of centre, handle towards Arcturus) and The W (5 stars, left of centre): no stud, slide each into its place, turned upright.",
+    "how": "Lay them last: each holds once a neighbour holds. Hint level 3 of the edges shows frost outlines."
+   },
+   {
+    "part": "Act II · The night",
+    "answer": "Turn the whole glass until 23 September sits at the brass needle at the foot of the chart (the needle points at the day tick; the line under the panel then says September).",
+    "how": "Drag round the glass, mouse wheel (40 per day), the ↺ A day / A day ↻ buttons, arrows or Q/E (Shift = 10 days). It starts at early May after a spin; it passes when it rests 0.8 s on exactly 23 September. Hint level 3 turns it to 1 September."
+   },
+   {
+    "part": "Act III · The dome",
+    "answer": "Touch, in this order: Polaris (middle of the dome, the Little Bear hangs from it), Vega (lower right of middle, with the small slanted box), Deneb (straight below the middle, head of the cross), Altair (low right, middle of the line of three), Arcturus (right, foot of the kite, at the end of the Plough's handle), Aldebaran (left and up, red eye of the V).",
+    "how": "Drag to look round, ＋ Closer / Wider －, pinch, wheel. Keys: arrows pan, +/- zoom, Tab cycles stars under the ring, Enter chooses. A wrong star costs 2.5 s of dim sky only. After the 3rd find the sky turns slowly. Hint level 3 lights the quarter of the dome where the asked star waits."
    },
    {
     "part": "Result · margin line",
     "answer": "Aurelia's margin note: 'II looks to us at 41 degrees' = the Sandstone Sanctuary bearing 41, needed in Station 31 (outer ring).",
-    "how": "Appears by itself when all 8 are down."
+    "how": "Appears by itself after the six stars are found, in the closing film; then the reward (glyph E, Vow Chart)."
    }
   ],
   "extras": [
-   "A pin-hole on the wrong stud stays dark, with no penalty. Each piece's own stud is the one its star sits on, in the order Polaris, Vega, Deneb, Altair, Arcturus, Aldebaran.",
-   "Console shortcut: ['polaris','vega','deneb','altair','arcturus','aldebaran','plough','cass'].forEach(id=>__burntchart.lay(id)) (run it twice if the last one stays loose).",
-   "Optional: Servant's spectacles from the satchel (button 'satchel') make faint stars plainer.",
-   "Reward: glyph E and the Vow Chart."
+   "A pin-hole on a stud that is not its own still lights and draws its figure: there is no penalty, only the Notes counter 'piece tried on another stud'.",
+   "Console: ['polaris','vega','deneb','altair','arcturus','aldebaran','plough','cass'].forEach(id=>__burntchart.lay(id)); then __burntchart.turnTo(266); then ['Polaris','Vega','Deneb','Altair','Arcturus','Aldebaran'].forEach(n=>__burntchart.find(n)).",
+   "Optional: Servant's spectacles from the satchel (Act I only) make faint stars plainer.",
+   "Reward: glyph E and the Vow Chart. Once won, '✦ Look up at the dome' shows all eight figures on the dome."
   ],
   "unsure": [
-   "Table positions are described from the chart coordinates in the code (centre is 0,0), not seen on screen. The console shortcut was checked against the code, not run live."
+   "Dome positions are given for the start of Act III; from the third star found the sky turns slowly about Polaris, so right/left drift."
   ]
  },
  "modal-alignment": {
   "title": "Station 31 · The Alignment",
   "parts": [
    {
-    "part": "Part I · The plumb line (inner ring)",
-    "answer": "Hang the plumb-bob, then press on it exactly as it swings across the centre. No number.",
-    "how": "Button 'Hang a plumb-bob' (pick the Brass Plumb Bob or 'Use Hermes's own'), then press Space/Enter or click the bob when the centre light wakes. Console: __alignment.hang(true); wait 1 s; __alignment.still(true)"
+    "part": "Act I · The plumb line, three calms (inner ring)",
+    "answer": "Hang the plumb-bob, then press on it as it crosses the centre THREE times. After each calm it dies away, then a gust swings it again, faster, with a narrower centre. A miss jerks it (1.1 s of nothing) and never takes a calm away. No number.",
+    "how": "Button 'Hang a plumb-bob' (the Brass Plumb Bob, or 'Use Hermes's own'), then press Space/Enter or click the bob when the centre light wakes. Console: __alignment.hang(true); then three times __alignment.still(true)"
    },
    {
-    "part": "Part II · Middle ring (the Stage Tower)",
-    "answer": "354 degrees. First seat the Meridian Dial in the middle ring (or Hermes's own).",
-    "how": "Button 'Fill the seat of the middle ring', then pick Middle ring (key 2) and turn: it starts at 118 (needs +236 or -124). Buttons 1 or 5 degrees, arrows, Shift = 5."
+    "part": "Act II · Middle ring (the Stage Tower)",
+    "answer": "354 degrees, with the Meridian Dial (or Hermes's own needle) in its seat. No magnet and no warmth: it clicks true only on the exact degree.",
+    "how": "Button 'Fill the seat of the middle ring', then the Middle row (or key 2 tapped) and turn: it starts at 118 (+236 or -124). Buttons 1 or 5 degrees, arrows, Shift = 5. Console: __alignment.seatDial(true); __alignment.setRing(1,354)"
    },
    {
-    "part": "Part II · Outer ring (the Sandstone Sanctuary)",
-    "answer": "41 degrees (the number Aurelia wrote in the Burnt Chart margin). It starts at 262 (+139).",
-    "how": "Pick Outer ring (key 3) and turn to 41. It only gives light after the discs join (part III)."
+    "part": "Act II · Outer ring (the Sandstone Sanctuary)",
+    "answer": "41 degrees (Aurelia's margin on the mended chart: button 'Read the chart under the rings'). It starts at 262 (+139). It gives light only after the discs join.",
+    "how": "Outer row (key 3) and turn to 41. Console: __alignment.setRing(2,41)"
    },
    {
-    "part": "Part III · The iron pin",
-    "answer": "Pin the MIDDLE ring once it sits on 354. The pin is offered after his first move (about 25 s, or at once with 'Without the clock'). Pinning starts the bridge memory.",
-    "how": "Choose the middle ring, press 'Pin a ring' (or P), or drag the pin on. Console: __alignment.offerPin(); __alignment.pinTo('middle')"
+    "part": "Act II · The duel of the glove",
+    "answer": "When a ring first comes true he turns his sand-glass over (8 s, then 10 s each round). When it runs out and her hands are off the rings, his glove rises and hangs over one ring: press and HOLD that ring until the glove comes down (round 1: 2.6 s to react, round 2: 1.6 s). Round 3 is a feint: the glove hangs over one ring 1.5 s, then goes to the ring her hand is NOT on (1.3 s). Lost round: he turns that ring 20-60 degrees off; set it back. Two holds and the feint played bring Aurelia's pin.",
+    "how": "Hold = press and keep the mouse/finger on the ring, or hold its row button, or hold key 2 / 3. The scorched lens (side quest) adds 2.4 s and Hermes names the ring. Without the clock: no sand, the glove waits; hold the right ring 0.6 s. Console: __alignment.raise(); __alignment.hold(<1|2>, true); __alignment.resolve(true); __alignment.hold(<1|2>, false) (x2), then __alignment.raise(); __alignment.settle(); __alignment.resolve(true)"
    },
    {
-    "part": "Part IV · The bridge memory",
-    "answer": "Action scene, no answer: hold to run, let go at each of 3 tremors, then draw back and throw the case. Any throw that reaches lands.",
-    "how": "Press and hold the mouse or Space to run. Throw button or Space-hold-and-release. No skip on the first play."
+    "part": "Act II · The iron pin",
+    "answer": "Pin the MIDDLE ring while it sits on 354 (the pin bites only a true ring not in his hand). Pinning starts the bridge memory. The pin cannot be pulled after the memory.",
+    "how": "Drag the pin onto the middle ring, or choose the middle ring and press 'Pin a ring' (or P). Console: __alignment.offerPin(); __alignment.pinTo('middle')"
    },
    {
-    "part": "Part V · The last move",
-    "answer": "After the discs join, he moves the free ring (outer) once. Set it back to 41 so all three are true at the same moment.",
-    "how": "Select the outer ring and turn it back to 41. The direction and amount he moves it is random. Console: __alignment.setRing(2,41)"
+    "part": "The bridge memory (s31b)",
+    "answer": "Action scene, no answer: hold to run, let go at each tremor, then draw back and throw the case.",
+    "how": "Press and hold the mouse or Space to run. Throw button or Space-hold-and-release."
    },
    {
-    "part": "Part VI · Lift the Astrolabe",
+    "part": "Act III · His two hands",
+    "answer": "Aurelia lays her disc on his; about 5 s later he grips the free ring (outer) with both hands and tugs it 3-7 degrees away every 1.5-2.6 s. Set it to 41 (the true click), then keep it within 2 degrees while the light (the gold dial top right) fills: 5 s together, it drains over 3 s apart. Holding the ring takes most of each tug; drag against it. Full: he lets go.",
+    "how": "Press and hold the outer ring and nudge it back after each tug, or hold key 3 and tap the arrows. Console: __alignment.setRing(2,41); __alignment.setHold(1)"
+   },
+   {
+    "part": "Act III · The frosted window",
+    "answer": "The glass frosts over; the hook and the two gold marks glow. Draw three straight strokes: hook down to the centre (plumb line), the middle ring's gold mark through the centre (Stage Tower), the outer ring's gold mark through the centre (Sandstone Sanctuary). Without 3D the plumb line is a touch on the centre. Wrong strokes melt back.",
+    "how": "Mouse or finger strokes; keyboard 1/2/3 then Enter. Console: ['plumb','stage','sand'].forEach(id=>__alignment.trace(id))"
+   },
+   {
+    "part": "Lift the Astrolabe",
     "answer": "Hold the lift until the Astrolabe rises.",
-    "how": "Hold the 'Hold to lift the Astrolabe' button, or hold Space or Arrow Up, or drag the Astrolabe up."
+    "how": "Hold 'Hold to lift the Astrolabe', or hold Space or Arrow Up, or drag the Astrolabe up. Console: __alignment.lift(1)"
    }
   ],
   "extras": [
-   "Bearings: inner = plumb line (no number), middle = 354, outer = 41. Everything depends on the plumb being still first.",
-   "'Without the clock' checkbox: he moves a ring only after you set one true (easier).",
-   "Hint ladders on this page give the numbers 354 and 41 at level 3.",
+   "Bearings: inner = plumb line (no number), middle = 354, outer = 41. Nothing turns true before the plumb line is calmed three times.",
+   "'Without the clock': wider plumb centre, no sand, the glove waits for her hand, gentler tugs at the end.",
+   "Hint ladders (s31-plumb, s31-rings, s31-duel, s31-pin, s31-frost) count every second miss and never print 354 or 41.",
+   "Reload keeps the act: calms, duel counts (order_alignment_duel), the pin, the memory, the discs, the light held (last_move = done) and the lines drawn (order_alignment_frost).",
    "Rewards: glyphs O and T, the Astrolabe, the Mask of Ash, the Joined Discs.",
-   "The Bridge Memory (s31b) needs no answer: see Part IV."
+   "Expert time measured by the probe: see scratch/verifications/longer_games/s31/."
   ],
   "unsure": [
-   "Console lines were checked against the code, not run live. Which free ring he moves, and by how much, is random per play."
+   "Which ring his glove picks, how far he turns it and which way each tug goes are random per play."
   ]
  },
  "modal-fourth-door": {

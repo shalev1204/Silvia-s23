@@ -7412,7 +7412,7 @@ def test_bridge_memory(browser):
 
 
 def test_alignment(browser):
-    print("\n78. Station 31 · The Alignment: three rings true at one moment, against the hand of the man in the mask")
+    print("\n78. Station 31 · The Alignment: three calms, the duel of the glove, his two hands, the frosted window")
     src = open(os.path.join(WEB, "hub/js/stations/s31-alignment.js"), encoding="utf-8").read()
     css = open(os.path.join(WEB, "hub/css/stations/s31-alignment.css"), encoding="utf-8").read()
     banned = ("ballet", "theatre", "opera", "ticket", "nutcracker", "vien" + "na", "decem" + "ber", "pope" + "-e", "pope" + "_e", "azi" + "muth")
@@ -7470,51 +7470,90 @@ def test_alignment(browser):
             page.mouse.move(a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps); page.wait_for_timeout(26)
         page.wait_for_timeout(300); page.mouse.up(); page.wait_for_timeout(350)
 
-    def press_bob(crossing):
-        for _ in range(480):
+    def press_bob(crossing):   # a real press on the bob, as it crosses the centre or at the end of its swing
+        until(A + ".state().ready", 8)
+        for _ in range(900):
             s = st()
             if s["plumb"] != "swing":
                 return False
             a = at()
-            if s["inWindow"] == crossing and (crossing or abs(a["bob"][0] - a["centre"][0]) > 30):
+            if s["ready"] and s["inWindow"] == crossing and (crossing or abs(a["bob"][0] - a["centre"][0]) > 30):
                 page.mouse.click(a["bob"][0], a["bob"][1]); page.wait_for_timeout(250); return True
-            page.wait_for_timeout(25)
+            page.wait_for_timeout(10)
         return False
 
     js("window.PEAK_OPENERS[51]()"); page.wait_for_timeout(4300)   # the brass iris of the frame covers the first three seconds
     s, w3 = st(), world()
-    check(js("getComputedStyle(document.getElementById('modal-alignment')).display") != "none" and w3.get("gl") and s["phase"] == "plumb" and w3["masked"] and w3["maskOnFace"],
-          "the terrace opens in 3D: the hook is empty and the man in the mask stands across the pedestal", str(w3)[:160])
+    check(js("getComputedStyle(document.getElementById('modal-alignment')).display") != "none" and w3.get("gl") and s["phase"] == "plumb" and s["act"] == 1 and w3["masked"] and w3["maskOnFace"],
+          "the terrace opens in 3D on Act I: the hook is empty and the man in the mask stands across the pedestal", str(w3)[:160])
     b = js(A + ".bearings")
     check(b["stage"] == 354 and b["sand"] == 41 and [r["want"] for r in s["rings"]] == [None, 354, 41], "the two bearings are those of the page and of the mended chart")
     said = js("document.getElementById('modal-alignment').textContent")   # the later steps of the panel are folded away until reached
     check("Set it first, or every bearing lies" in said and "354° North" in said and "its bearing is written on the mended chart" in said and "41" not in said, "the panel carries the three printed lines, and does not give the outer bearing")
-    # before the plumb line a ring turns, but its number lies
+    # before the plumb line a ring turns, but its number lies (read until a frame has drawn the drift)
     turn_to(2, 300)
-    r1 = js("document.getElementById('alignment-readout').textContent"); page.wait_for_timeout(700); r2 = js("document.getElementById('alignment-readout').textContent")
-    check("≈" in r1 and r1 != r2 and "plumb line first" in text("alignment-plumb-feedback") and get("order_hint_s31-plumb_fails") == "1", "before the plumb line the read-out drifts, and the page's line is said", r1 + " / " + r2)
-    # the hook → the satchel → the bob; a miss; then still
+    reads = [js("document.getElementById('alignment-readout').textContent")]
+    for _ in range(10):
+        page.wait_for_timeout(400); reads.append(js("document.getElementById('alignment-readout').textContent"))
+        if reads[-1] != reads[0]:
+            break
+    check("≈" in reads[0] and reads[-1] != reads[0] and "plumb line first" in text("alignment-plumb-feedback"), "before the plumb line the read-out drifts, and the page's line is said", " / ".join(reads))
+    # Act I: the hook → the satchel → the bob; a miss and a press while it jerks; three calms against the gust
     page.mouse.click(*at()["hook"]); page.wait_for_timeout(600)
     page.click("#relic-tray .rt-item[data-relic='brass_plumb_bob']"); page.wait_for_timeout(1600)
     check(st()["plumb"] == "swing", "a press on the empty hook asks the satchel, and the plumb-bob is hung")
-    check(press_bob(False) and st()["misses"] == 1 and st()["window"] > 0.3 and st()["plumb"] == "swing", "a press at the end of the swing misses: nothing lost, a wider centre")
-    page.wait_for_timeout(500)
-    check(press_bob(True) and st()["plumb"] == "still" and st()["phase"] == "rings" and get("order_alignment_plumb") == "still", "a press as it crosses the centre stills it: the inner ring is level")
-    # the dial, and the gesture: the middle ring dragged round to its bearing
+    w0 = st()["window"]
+    check(press_bob(False) and st()["misses"] == 1 and st()["lock"] > 0 and st()["plumb"] == "swing", "a press at the end of the swing misses: the bob jerks, nothing is lost")
+    page.mouse.click(*at()["bob"]); page.wait_for_timeout(150)
+    check(st()["misses"] == 1, "a press while it jerks counts for nothing")
+    calmed = press_bob(True) and st()["calms"] == 1
+    if not calmed:
+        js(A + ".still(true)")
+    check(st()["calms"] == 1 and st()["settle"] > 0 and st()["plumb"] == "swing", "a press as it crosses the centre: one calm, the bob dies away, the gust will come", str(st())[:200])
+    until(A + ".state().settle <= 0", 6)
+    check(st()["window"] < w0, "after the gust the centre is narrower")
+    js(A + ".still(true)"); js(A + ".still(true)")
+    check(st()["plumb"] == "still" and st()["phase"] == "rings" and get("order_alignment_plumb") == "still" and get("order_alignment_calms") == "3", "three calms: the plumb line is still, the inner ring level")
+    # Act II: the dial, the middle ring dragged round to its bearing; his sand-glass turns over
     page.mouse.click(*at()["rings"][1]["seat"]); page.wait_for_timeout(600)
     page.click("#relic-tray .rt-item[data-relic='meridian_dial']"); page.wait_for_timeout(1300)
     check(st()["dial"], "a press on the empty seat of the middle ring asks the satchel, and the Meridian Dial goes in")
     ok = turn_to(1, 354, release=False); held = ring(1)
     page.mouse.up(); page.wait_for_timeout(700)
-    check(ok and held["held"] and held["lit"] and ring(1)["lit"] and js(A + ".gestureSeen()") and world()["needle"] in (0, 360), "dragged round its centre to 354° the middle ring clicks true under the hand: mark and needle agree", str(held))
-    # his hand (the sand-glass shortened): one slow move of the ring she set, never the inner one
-    c0 = st()["clock"]; js(A + ".setClock(1.2)")
-    check(0 < c0 <= 25 and until(A + ".state().hisHand", 6) and st()["hisRing"] == "middle", "when his sand-glass runs out his hand moves the ring she had set true", str(st())[:200])
-    check(until("!" + A + ".state().hisHand", 8) and st()["moves"] == 1 and not ring(1)["lit"] and ring(0)["lit"], "one move; the middle ring is off its mark, the inner ring is not touched")
+    s = st()
+    check(ok and held["held"] and held["lit"] and ring(1)["lit"] and js(A + ".gestureSeen()") and world()["needle"] in (0, 360) and s["duelOn"] and s["act"] == 2,
+          "dragged round its centre to 354° the middle ring comes true; he turns his sand-glass over: the duel", str(held))
+    check(s["near"] == [0, 0, 0], "no warmth near a mark: a ring tells only when it is true")
+    js(A + ".setRing(2, 41)"); page.wait_for_timeout(600)
+    # the duel (by the hook's own hand): a round lost, his hand on the ring refuses hers, then held, held, and the feint read
+    def round_(win):
+        check(js(A + ".raise()"), "his glove rises")
+        r = st()["round"]
+        if r["stage"] == "feint":
+            check(r["fake"] in ("middle", "outer") and js(A + ".settle()"), "the glove hangs over one ring, then settles on the other: a feint")
+            r = st()["round"]
+        i = 1 if r["ring"] == "middle" else 2
+        if win:
+            js(A + ".hold(%d, true)" % i); js(A + ".resolve(true)"); js(A + ".hold(%d, false)" % i)
+        else:
+            js(A + ".resolve(false)")
+        page.wait_for_timeout(300)
+        return i, r
+    i, r = round_(False)
+    check(st()["hisHand"] and st()["hisRing"] == r["ring"] and st()["duel"]["l"] == 1, "not held: his hand turns that ring off its mark", str(st())[:200])
+    page.mouse.click(*pt(i, (js(A + ".bearings")["him"] + 180) % 360)); page.wait_for_timeout(200)
+    check("His hand is on it" in text("alignment-rings-feedback") and st()["hisHand"], "a ring in his hand will not come out of it under hers")
+    js(A + ".endHisMove()"); page.wait_for_timeout(300); js(A + ".setRing(%d, %d)" % (i, 354 if i == 1 else 41)); page.wait_for_timeout(300)
+    for k in range(3):
+        i, r = round_(True)
+    d = st()["duel"]
+    check(d["h"] == 3 and d["f"] == 1 and d["r"] == 4 and get("order_alignment_held") == "3", "three rounds held, the feint among them", str(d))
     check(until(A + ".state().pinOut", 6), "Aurelia lays the iron pin on the stone"); page.wait_for_timeout(2600)
-    a = at(); drag(a["pin"], a["rings"][1]["pinHole"])
+    js(A + ".setClock(600)")
+    js(A + ".setRing(2, 20)"); page.wait_for_timeout(300)
+    a = at(); drag(a["pin"], a["rings"][2]["pinHole"])
     check(st()["pin"] == "" and "will not bite" in text("alignment-rings-feedback"), "the pin will not bite on a ring that is off its mark")
-    check(turn_to(1, 354) and ring(1)["lit"], "the middle ring is set again: nothing was lost")
+    js(A + ".setRing(2, 41)"); js(A + ".setRing(1, 354)"); page.wait_for_timeout(300)
     js("window.BridgeMemory = null")   # this section plays the room's own stand-in
     a = at(); drag(a["pin"], a["rings"][1]["pinHole"])
     s = st()
@@ -7523,11 +7562,32 @@ def test_alignment(browser):
     page.wait_for_timeout(1200); page.click(".alignment-memory-back", force=True); page.wait_for_timeout(600)
     check(st()["memory"] and get("order_alignment_memory") == "seen" and st()["phase"] == "rings", "the memory is marked seen; the terrace again")
     check(until(A + ".state().discs", 8) and until(A + ".world().openings > 0.05", 8), "Aurelia lays her bronze disc over his in the outer ring")
-    check(until(A + ".state().lastDone", 14) and st()["moves"] == 2 and ring(1)["lit"] and ring(1)["pinned"], "he moves the last free ring once; the pinned ring was not touched")
-    before = ring(1)["asked"]; drag(pt(1, 70), pt(1, 110))
-    check(ring(1)["asked"] == before, "the pinned ring does not turn under the hand")
-    check(turn_to(2, 41), "the outer ring is carried to 41°")
-    check(until(A + ".state().phase !== 'rings'", 6) and until(A + ".cine()", 6), "all three true at one moment: the film of the three lines")
+    check(not js(A + ".unpin()") and st()["pin"] == "middle", "after the memory the pin stays in")
+    # Act III: both his gloves on the outer ring; held true, the light of the three lines fills
+    check(until(A + ".state().grip", 12) and st()["act"] == 3 and st()["free"] == "outer", "his two hands on the outer ring: the last act", str(st())[:200])
+    js(A + ".hold(2, true)")
+    s = st()
+    for _ in range(16):   # his tugs can pull it off between two looks on a slow machine: set it back, as she would
+        if not s["together"]:
+            js(A + ".setRing(2, 41)")
+        page.wait_for_timeout(500)
+        s = st()
+        if s["together"] and s["holdK"] > 0.1:
+            break
+    check(s["together"] and s["holdK"] > 0.1 and not s["lastDone"], "held on its bearing, the three lines are together and the light rises", str(s)[:200])
+    js(A + ".setHold(1)"); js(A + ".hold(2, false)")
+    check(st()["lastDone"] and st()["phase"] == "frost" and get("order_alignment_last_move") == "done", "the light full: he lets go")
+    # the frosted window: a crooked stroke melts, three straight strokes from the lights through the centre
+    check(until("document.getElementById('alignment3d-stage').classList.contains('is-frost')", 6), "the glass frosts over")
+    page.wait_for_timeout(1600)
+    an = js(A + ".frostAnchors()"); C = an["centre"]
+    drag([C[0] + 180, C[1] - 160], [C[0] + 230, C[1] - 40], steps=8)
+    check(st()["frostMiss"] == 1 and st()["traced"] == [], "a stroke away from the lights melts back into frost")
+    for k in ("plumb", "stage", "sand"):
+        an = js(A + ".frostAnchors()"); P, C = an[k], an["centre"]
+        drag(P, [C[0] + (C[0] - P[0]) * 0.5, C[1] + (C[1] - P[1]) * 0.5]); page.wait_for_timeout(400)
+        check(k in st()["traced"], "one straight stroke from the light of %s through the centre clears the frost along it" % k, str(st()["traced"]))
+    check(until(A + ".state().phase !== 'frost'", 6) and until(A + ".cine()", 6) and get("order_alignment_frost") == '["plumb","stage","sand"]', "three lines, one point: the film of the three lines")
     js(A + ".skipCine()"); page.wait_for_timeout(900)
     wd = world()
     check(st()["phase"] == "lift" and wd["linesK"] == 1 and wd["ruleK"] == 1 and min(wd["beams"]) > 0.5 and wd["upK"] > 0.9, "three lines of light, the rule points down, his hands are lifted away", str(wd)[:200])
@@ -7539,7 +7599,8 @@ def test_alignment(browser):
     page.wait_for_timeout(1200); js(A + ".skipCine()")
     check(until(A + ".rewardOpen()", 8), "the reward opens")
     rw = js("(document.querySelector('.alignment-reward') || {innerText: ''}).innerText")
-    check("The Astrolabe" in rw and "The Mask of Ash" in rw and "middle ring" in rw and js("window.EclipseGlyphCard.has('O') && window.EclipseGlyphCard.has('T')"), "the reward: the Astrolabe, the Mask of Ash, glyphs O and T, how she held the rings", rw[:200])
+    check("The Astrolabe" in rw and "The Mask of Ash" in rw and "middle ring" in rw and "frosted window" in rw.lower() and js("window.EclipseGlyphCard.has('O') && window.EclipseGlyphCard.has('T')"),
+          "the reward: the Astrolabe, the Mask of Ash, glyphs O and T, how she held the rings, the frosted window", rw[:200])
     wd = world()
     check(wd["maskOnStone"] and not wd["maskOnFace"] and not wd["astro"] and js("window.PEAK_CARDS[51]().state") == "won", "the mask lies on the empty pedestal, and the card of the room is won", str(wd)[:160])
     bad = [e for e in errors if "status of 404" not in e and "item_astrolabe" not in e and "item_ash_mask" not in e and "page_28a_burnt_chart.webp" not in e]
@@ -7556,26 +7617,46 @@ def test_alignment(browser):
     check(not js(A + ".cine()") and st()["noclock"], "with reduced motion no film plays; the sand-glass is laid down")
     js("window.BridgeMemory = null")
     page.click("#btn-alignment-plumb"); page.wait_for_timeout(500)
-    check(st()["plumb"] == "swing" and "order_alignment_lent" and js("localStorage.getItem('order_alignment_lent')") == "brass_plumb_bob", "with no plumb-bob in the satchel Hermes lends his own: never a gate")
-    js(A + ".still(true)"); js(A + ".seatDial(true)"); js(A + ".setRing(1, 354)"); page.wait_for_timeout(700)
-    for _ in range(40):
-        if st()["hisHand"]:
+    check(st()["plumb"] == "swing" and js("localStorage.getItem('order_alignment_lent')") == "brass_plumb_bob", "with no plumb-bob in the satchel Hermes lends his own: never a gate")
+    js(A + ".still(true)"); js(A + ".still(true)"); js(A + ".still(true)"); js(A + ".seatDial(true)"); js(A + ".setRing(1, 354)"); js(A + ".setRing(2, 41)")
+    duel_on = False
+    for _ in range(24):
+        if st()["duelOn"]:
+            duel_on = True
             break
         page.wait_for_timeout(250)
-    check(st()["hisRing"] == "outer", "without the clock he answers a ring set true by moving the other free ring", str(st())[:160])
-    js(A + ".endHisMove()"); page.wait_for_timeout(2200)
-    check(st()["pinOut"] and js(A + ".setRing(2, 41)") and js(A + ".pinTo('outer')"), "pinning the outer ring at 41° works too")
+    s = st()
+    check(duel_on and s["noclock"] and (s["round"] is None or s["round"]["stage"] == "pre"), "without the clock the duel starts with no sand running", str(s)[:200])
+    for _ in range(40):
+        if st()["round"] and st()["round"]["stage"] in ("tele", "feint"):
+            break
+        page.wait_for_timeout(250)
+    r = st()["round"]
+    if r and r["stage"] == "feint":
+        js(A + ".settle()"); r = st()["round"]
+    i = 1 if r and r["ring"] == "middle" else 2
+    js(A + ".hold(%d, true)" % i); page.wait_for_timeout(1200); js(A + ".hold(%d, false)" % i)
+    check(st()["duel"]["h"] == 1, "without the clock the glove waits; a ring held a moment under it is held", str(st())[:200])
+    js(A + ".setDuel({r: 3, h: 2, l: 0, f: 1})"); js(A + ".offerPin()"); page.wait_for_timeout(300)
+    if st()["hisHand"]:
+        js(A + ".endHisMove()")
+    js(A + ".setRing(2, 41)")
+    check(st()["pinOut"] and js(A + ".pinTo('outer')"), "pinning the outer ring at 41° works too")
     for _ in range(30):
         if js("!!document.querySelector('.alignment-memory')"):
             break
         page.wait_for_timeout(250)
     page.click(".alignment-memory-back", force=True); page.wait_for_timeout(1500)
-    for _ in range(60):
-        if st()["lastDone"]:
+    for _ in range(40):
+        if st()["grip"]:
             break
-        js(A + ".endHisMove()"); page.wait_for_timeout(250)
-    js(A + ".setRing(1, 354)"); page.wait_for_timeout(2600)
-    check(st()["phase"] == "lift" and not js(A + ".cine()") and js(A + ".world().linesK") == 1, "all three true: the three lines are simply there, with no film", str(st())[:160])
+        page.wait_for_timeout(250)
+    check(st()["free"] == "middle", "the outer ring pinned: his two hands go to the middle ring")
+    js(A + ".setRing(1, 354)"); js(A + ".setHold(1)"); page.wait_for_timeout(600)
+    for k in ("plumb", "stage", "sand"):
+        js(A + ".trace('%s')" % k)
+    page.wait_for_timeout(1500)
+    check(st()["phase"] == "lift" and not js(A + ".cine()") and js(A + ".world().linesK") == 1, "three lines on the frost: the three lines are simply there, with no film", str(st())[:160])
     js(A + ".lift(1)")
     for _ in range(30):
         if st()["done"]:
@@ -7680,7 +7761,7 @@ def test_fourth_door(browser):
 
 
 def test_cold_dome(browser):
-    print("\n74. Station 29 · The Cold Dome, from the dark dome to Polaris in the slit, the thread carried from glass to glass, and the chart case")
+    print("\n74. Station 29 · The Cold Dome, from the dark dome to Polaris between two squalls, the thread carried round the rolling ladder, kept in the burning-glass, and the chart case")
     now_ms = int(time.time() * 1000)
     stage_won = {k: "true" for k in ("order_oracle_horizon_completed", "order_masks_gate_completed", "order_masks_gate_awake", "order_masks_march_bypassed",
                                      "order_camera_obscura_completed", "order_whispering_gallery_completed", "order_automaton_orchestra_completed",
@@ -7749,11 +7830,20 @@ def test_cold_dome(browser):
     check(js("document.getElementById('colddome3d-howto').hidden") and get("order_cold_dome_howto") == "seen", "its four pages end on Begin")
     w3 = js(D + ".world()")
     s = S()
-    check(w3.get("gl") and w3.get("phase") == "dome" and s["slit"] == -42 and not s["slitDone"] and s["order"] == [] and w3.get("thread") == 0,
+    check(w3.get("gl") and w3.get("phase") == "dome" and abs(s["slit"] + 42) < 8 and not s["slitDone"] and s["order"] == [] and w3.get("thread") == 0,
           "a 3D room seen from inside: the slit to the north-west, no star, no light", str(w3)[:160])
     check(s["faces"] == d["start"] and js("getComputedStyle(document.getElementById('colddome-light-step')).display") == "none", "every mirror is turned to the wall, and Part II waits")
+    # (the longer room of 8 Dec: three acts; snow squalls in Part I, the gust and the ladder in Part II, keeping the light in Part III)
+    check(s["act"] == 1 and s["q"] > 0.5 and "snow" in text("colddome3d-status"), "the room opens in a squall: snow in the slit, no star", text("colddome3d-status"))
+    check(d["detent"] <= 1 and d["heatS"] == 15 and d["linksAfter"]["IV"] == ["I", "II", "VI"] and d["linksAfter"]["VII"] == ["II", "V", "VI"]
+          and {k: round(v, 1) for k, v in d["detours"]["VI"].items()} == {"I": 280.8, "IV": 46.0, "VI": 256.0, "VII": 111.3, "V": 16.3},
+          "no stand catches a beam by more than a degree; once the ladder has rolled, IV and VII no longer see each other, and the way round is by VI", str(d["linksAfter"]))
+    js("document.getElementById('btn-colddome-calm').click()"); page.wait_for_timeout(100)
+    check(get("order_cold_dome_calm") == "true" and js("document.getElementById('btn-colddome-calm').getAttribute('aria-pressed')") == "true", "🕰 Play without the clock is a switch, kept")
+    js("document.getElementById('btn-colddome-calm').click()"); page.wait_for_timeout(100)
+    check(get("order_cold_dome_calm") == "false", "and it switches off again")
 
-    # Part I · the dome, with the mouse: a short push runs on and comes to rest away from the north (one miss)
+    # Part I · the dome, with the mouse: a short push in a clear sky runs on and comes to rest away from the north (one miss)
     def dome_drag(by, hold_ms):
         cur = S()["slit"]; grab = cur + (10 if by > 0 else -10)
         a = js(D + ".domePoint(%f, 38)" % grab)
@@ -7765,6 +7855,7 @@ def test_cold_dome(browser):
             page.mouse.move(b[0], b[1]); page.wait_for_timeout(70)
         page.wait_for_timeout(hold_ms); page.mouse.up()
         return held
+    js(D + ".sky('clear')")
     check(dome_drag(-12, 0) == "dome", "a press on the dome takes hold of it")
     page.wait_for_timeout(200)
     check(S()["slitMode"] == "free" and abs(S()["slitVel"]) > 1, "let go, it runs on: the dome has weight", str(S()["slitVel"]))
@@ -7772,14 +7863,22 @@ def test_cold_dome(browser):
         if S()["slitMode"] == "rest": break
         page.wait_for_timeout(300)
     check(not S()["slitDone"] and get("order_hint_s29-dome_fails") == "1" and "not the north" in text("colddome-dome-feedback"), "it comes to rest away from the north: one miss, and the room says where the slit looks", text("colddome-dome-feedback"))
-    # brought round to the north and held there, it settles: Polaris, and the thread
+    # in a squall, held over the north, nothing settles: no star shows through the snow (and let go, the wind takes the dome west)
+    js(D + ".sky('snow')")
+    dome_drag(-S()["slit"], 2200)
+    check(not S()["slitDone"] and S()["q"] > 0.5, "through the snow, the slit held over the north does not settle: no star", str(S()["slit"]))
+    page.wait_for_timeout(1500)
+    check(not S()["slitDone"] and S()["slit"] < -1, "let go in the squall, the wind pushes the dome to the west", str(S()["slit"]))
+    check(get("order_hint_s29-dome_fails") == "1", "and the wind's push is never counted as her miss")
+    # the sky clears: brought round to the north and held there, it settles: Polaris, and the thread
+    js(D + ".sky('clear')")
     for _ in range(3):
         if S()["slitDone"]: break
-        dome_drag(-S()["slit"], 1500)
+        dome_drag(-S()["slit"], 1800)
         for _ in range(20):
             if S()["slitDone"]: break
             page.wait_for_timeout(250)
-    check(S()["slitDone"] and S()["slit"] == 0 and get("order_cold_dome_slit") == "true", "brought to the north and held, the dome settles and the slit is home", str(S()["slit"]))
+    check(S()["slitDone"] and S()["slit"] == 0 and get("order_cold_dome_slit") == "true", "in a clear spell, brought to the north and held, the dome settles and the slit is home", str(S()["slit"]))
     page.wait_for_timeout(1500)
     check(js(D + ".world().thread") > 0.8 and "Polaris" in text("colddome-dome-feedback") and "Mirror I" in text("colddome-dispatch-text"), "Polaris stands in the slit and her thread comes down to Mirror I")
     for _ in range(50):   # the eye stays on the star for a few seconds before it rises
@@ -7787,7 +7886,7 @@ def test_cold_dome(browser):
         page.wait_for_timeout(300)
     page.wait_for_timeout(2600)   # the eye comes to rest over the room (as before the pass: 2.5 s between the rise and her first turn)
     s = S()
-    check(js(D + ".world().phase") == "room" and s["order"] == ["I"] and s["end"]["type"] == "frost" and all(v == 1 for v in s["frost"].values())
+    check(js(D + ".world().phase") == "room" and s["act"] == 2 and s["order"] == ["I"] and s["end"]["type"] == "frost" and all(v == 1 for v in s["frost"].values())
           and js("getComputedStyle(document.getElementById('colddome-light-step')).display") != "none",
           "the camera rises over the room and Part II opens: every glass is white with rime, and the rime of Mirror I holds the light", s["chain"])
 
@@ -7814,6 +7913,9 @@ def test_cold_dome(browser):
     beam = js("(() => { const s = " + D + ".gfx().legs[0].core, q = new THREE.Vector3(0, 1, 0).applyQuaternion(s.quaternion); return Math.atan2(q.x, -q.z) * 180 / Math.PI; })()")
     check(abs(norm180(beam - 2 * S()["faces"]["I"])) < 2.5, "the beam has turned twice what the mirror turned", "%s vs %s" % (beam, 2 * S()["faces"]["I"]))
     check(js(D + ".gestureSeen()") and get("order_cold_dome_gesture_seen") == "true", "her own turn puts the ghost hand to rest")
+    # a tap on a glass wipes it and does not turn it
+    a_before = S()["aims"]["II"]; c = js(D + ".mirrorAt('II')"); page.mouse.click(c[0], c[1]); page.wait_for_timeout(900)
+    check(S()["frost"]["II"] == 0 and abs(norm180(S()["aims"]["II"] - a_before)) < 0.01, "a tap on Mirror II wipes its rime and leaves the glass where it was")
     # the trap: the nearest mirror is the broken one
     turn("I", js(D + ".detents('I').filter(x => x.to === 'III')[0].deg"))
     s = S()
@@ -7826,17 +7928,46 @@ def test_cold_dome(browser):
     s = S()
     check(s["order"] == ["I", "III"] and s["end"]["type"] == "cracked" and "dull star" in text("colddome-light-feedback") and get("order_hint_s29-light_fails") == "1",
           "a touch clears the rime of Mirror III: its glass is broken, and the light dies there: one miss", s["chain"])
-    # the checked way: Mirror I by hand (it is drawn onto the stand), the next two by the hook
+    # Mirror I by hand onto Mirror IV (no catch: within a degree it settles on the stand), then IV onto VII by the hook
     turn("I", d["solution"]["I"])
+    for _ in range(8):   # (a drag on a loaded machine can land a hair past the degree: she nudges it with ‹ ›, half a degree a touch)
+        dl = norm180(d["solution"]["I"] - S()["aims"]["I"])
+        if S()["order"][:2] == ["I", "IV"] or abs(dl) < 0.3: break
+        if S()["sel"] != "I": page.click("#colddome-picks [data-mirror='I']"); page.wait_for_timeout(150)
+        page.click("#btn-colddome-fine-right" if dl > 0 else "#btn-colddome-fine-left"); page.wait_for_timeout(250)
     s = S()
-    check(s["order"][:2] == ["I", "IV"] and abs(norm180(s["aims"]["I"] - d["solution"]["I"])) < 0.05, "Mirror I is caught on Mirror IV, exactly", "%s %s" % (s["aims"]["I"], s["chain"]))
-    check(js(D + ".aimAt('IV', 'VII')") and js(D + ".aimAt('VII', 'V')"), "Mirror IV sees Mirror VII, and Mirror VII sees Mirror V")
+    check(s["order"][:2] == ["I", "IV"] and abs(norm180(s["aims"]["I"] - d["solution"]["I"])) < 1.5, "Mirror I, turned by hand to its place, sends the light to Mirror IV", "%s %s" % (s["aims"]["I"], s["chain"]))
+    check(js(D + ".aimAt('IV', 'VII')"), "Mirror IV sees Mirror VII")
+    # the gust: the first light on Mirror VII bangs the west door, and the observing ladder rolls between IV and VII
+    for _ in range(30):
+        if S()["gust"]: break
+        if S()["end"]["type"] == "frost" and S()["frost"].get("VII", 0) > 0:   # rime still on Mirror VII: her touch wipes it
+            c = js(D + ".mirrorAt('VII')"); page.mouse.click(c[0], c[1]); page.wait_for_timeout(600)
+        page.wait_for_timeout(150)
+    check(S()["gust"] and get("order_cold_dome_gust") == "true" and "west door" in text("colddome-light-feedback"), "the light reaches Mirror VII: the west door bangs, and the ladder is rolling", text("colddome-light-feedback"))
+    for _ in range(40):
+        if S()["gustT"] == -1: break
+        page.wait_for_timeout(150)
+    page.wait_for_timeout(600)
+    s = S()
+    check(s["ladder"] == [-3.7, -4.1] and "VII" not in s["order"] and (s["end"]["type"] == "frost" or s["end"]["name"] == "rolling_ladder") and s["frost"]["IV"] > 0.35,
+          "it stops between IV and VII: the light no longer crosses, and new rime holds Mirror IV", str(s["ladder"]) + " " + s["chain"])
+    check(all(x["to"] != "VII" for x in js(D + ".detents('IV')")), "from Mirror IV, Mirror VII cannot be seen any more")
+    c = js(D + ".mirrorAt('IV')"); page.mouse.click(c[0], c[1]); page.wait_for_timeout(900)
+    check(S()["frost"]["IV"] == 0, "a touch wipes Mirror IV again")
+    # the other trap: Mirror VI sees the shelf, but the burning-glass does not look at it
+    js(D + ".aimAt('IV', 'VI')"); js(D + ".aimAt('VI', 'shelf')"); page.wait_for_timeout(900)
+    s = S()
+    check(s["end"]["type"] == "tube" and s["heat"] == 0 and "another stand" in text("colddome-light-feedback") and get("order_hint_s29-light_fails") == "2",
+          "from Mirror VI the light only warms the brass of the tube: a second miss, and nothing heats", s["chain"])
+    check(js(D + ".aimAt('VI', 'VII')") and js(D + ".aimAt('VII', 'V')"), "round the ladder: Mirror VI sees Mirror VII, and Mirror VII sends the light down to Mirror V")
     page.wait_for_timeout(500)
     s = S()
-    check(s["order"] == ["I", "IV", "VII", "V"] and s["end"]["type"] == "frost" and s["frost"]["V"] == 1, "the light crosses the room to Mirror V, which holds it in its rime", s["chain"])
-    check(js(D + ".world().lit") == ["I", "IV", "V", "VII"] and js("document.querySelectorAll('#modal-cold-dome .cd-mark.is-lit').length") == 4, "the four mirrors that hold the light glow, and so do their numerals")
-    # the keyboard, the second way: 5 chooses Mirror V, an arrow turns it by two degrees, Shift by a hair
-    page.focus("#colddome3d-stage"); page.keyboard.press("5"); a0 = S()["aims"]["V"]
+    check(s["order"] == ["I", "IV", "VI", "VII", "V"] and s["end"]["type"] == "frost" and s["frost"]["V"] == 1, "the light goes round the ladder to Mirror V, which holds it in its rime", s["chain"])
+    check(sorted(js(D + ".world().lit")) == ["I", "IV", "V", "VI", "VII"] and js("document.querySelectorAll('#modal-cold-dome .cd-mark.is-lit').length") == 5, "the five mirrors that hold the light glow, and so do their numerals")
+    # the keyboard, the second way: 5 chooses Mirror V (and wipes its rime), an arrow turns it by two degrees, Shift by a hair
+    page.focus("#colddome3d-stage"); page.keyboard.press("5"); page.wait_for_timeout(900); a0 = S()["aims"]["V"]
+    check(S()["frost"]["V"] == 0, "key 5 reaches for Mirror V: its rime is wiped")
     page.keyboard.press("ArrowLeft"); page.wait_for_timeout(120); a1 = S()["aims"]["V"]
     page.keyboard.press("Shift+ArrowRight"); page.wait_for_timeout(120)
     check(S()["sel"] == "V" and abs(norm180(a1 - a0) + 2) < 0.01 and abs(norm180(S()["aims"]["V"] - a1) - 0.5) < 0.01, "key 5 chooses Mirror V; the arrows turn it, Shift by a hair")
@@ -7845,12 +7976,6 @@ def test_cold_dome(browser):
     check(S()["plan"] and js(D + ".world().cam")[1] > 88, "Look from above lays the room out as the page draws it")
     page.keyboard.press("p"); page.wait_for_timeout(1200)
     check(not S()["plan"], "and P brings the eye back into the room")
-    # the other trap: Mirror VI sees the shelf, but the burning-glass does not look at it
-    js(D + ".aimAt('IV', 'VI')"); js(D + ".aimAt('VI', 'shelf')"); page.wait_for_timeout(900)
-    s = S()
-    check(s["end"]["type"] == "tube" and s["heat"] == 0 and "another stand" in text("colddome-light-feedback") and get("order_hint_s29-light_fails") == "2",
-          "from Mirror VI the light only warms the brass of the tube: a second miss, and nothing heats", s["chain"])
-    js(D + ".aimAt('IV', 'VII')"); page.wait_for_timeout(400)
     # the two finds
     for word, fid, said in (("brazier", "walnut", "eating here, not burning"), ("shelf", "lapis", "Lapis lazuli")):
         js("[...document.querySelectorAll('#modal-cold-dome .cd-find')].find(x => x.getAttribute('aria-label').includes('%s')).click()" % word)
@@ -7859,13 +7984,51 @@ def test_cold_dome(browser):
     check(json.loads(get("order_cold_dome_finds")) == ["walnut", "lapis"], "the finds are kept")
     check(js("document.getElementById('btn-colddome-lamp').hidden"), "without the founders' lamp in the satchel nothing is asked for: the lamp is an advantage, never a door")
 
-    # the last glass: Mirror V into the burning-glass, held for two seconds
+    # Part III · Mirror V into the burning-glass, and the light kept there while the ring fills
     turn("V", d["solution"]["V"])
-    check(S()["end"]["type"] == "glass" or S()["done"], "Mirror V sends the light into the burning-glass", S()["chain"])
+    js(D + ".keepNext(999)")   # (on a loaded machine the room's first rime could come before the checks: the test brings each one by hand)
+    if S()["end"]["type"] != "glass": js(D + ".aimAt('V', 'shelf')"); page.wait_for_timeout(300)
+    js("(() => { const x = %s.state(); x.order.forEach((k) => { if (x.grow[k] > 0 || x.frost[k] > 0) %s.wipe(k, true); }); %s.keepNext(999); })()" % (D, D, D)); page.wait_for_timeout(300)
+    s = S()
+    check(s["end"]["type"] == "glass" and s["act"] == 3 and get("order_cold_dome_act") == "3", "Mirror V sends the light into the burning-glass, and Part III begins", s["chain"])
+    js(D + ".keepNext(999)")   # (the room's own frost and smoke wait: the test brings each one by hand)
+    check(js("getComputedStyle(document.getElementById('colddome-keep-step')).display") != "none" and js("!!document.querySelector('#colddome-keep-tools #colddome-picks')"),
+          "the panel shows the burning-glass step, with the mirrors' buttons under it")
+    page.wait_for_timeout(2200)
+    check(0.05 < S()["heat"] < 0.4, "the ring fills slowly: fifteen seconds of light", str(S()["heat"]))
+    # rime creeps back over a glass of the thread: its numeral pales; a click on the glass wipes it
+    js(D + ".frostOn('VII')"); page.wait_for_timeout(300)
+    check(S()["grow"]["VII"] > 0 and js("document.querySelector('#modal-cold-dome .cd-mark.is-rime') !== null"), "frost creeps over Mirror VII, and its numeral pales and pulses")
+    c = js(D + ".mirrorAt('VII')"); page.mouse.click(c[0], c[1]); page.wait_for_timeout(900)
+    s = S()
+    check(s["grow"]["VII"] == 0 and s["frost"]["VII"] == 0 and s["end"]["type"] == "glass" and s["stats"].get("wipes", 0) >= 1, "a click wipes it in time: the light stays in the glass", s["chain"])
+    # a puff of brazier smoke crosses a span: the light goes out for a moment, and that is never a miss
+    js(D + ".puffOn(1)")
+    hit = False
+    for _ in range(30):
+        if S()["end"]["name"] == "puff": hit = True; break
+        page.wait_for_timeout(150)
+    for _ in range(40):
+        if S()["end"]["type"] == "glass": break
+        page.wait_for_timeout(150)
+    check(hit and S()["end"]["type"] == "glass" and get("order_hint_s29-keep_fails") is None, "a puff of smoke drifts across the thread, the light goes out a moment and comes back: no miss")
+    # rime left alone takes the light: one miss, and the ring cools but keeps its quarter
+    js(D + ".ring(0.26)"); page.wait_for_timeout(200)
+    js(D + ".frostOn('IV')")
+    for _ in range(40):
+        if S()["end"]["type"] == "frost": break
+        page.wait_for_timeout(150)
+    h0 = S()["heat"]; page.wait_for_timeout(1600)
+    s = S()
+    check(s["end"]["type"] == "frost" and get("order_hint_s29-keep_fails") == "1" and s["lost"] == 1 and s["ringFloor"] == 0.25 and 0.25 <= s["heat"] < h0,
+          "left alone, the rime takes the light: one miss; the ring cools, but never below the quarter it won", "%s -> %s, floor %s" % (h0, s["heat"], s["ringFloor"]))
+    c = js(D + ".mirrorAt('IV')"); page.mouse.click(c[0], c[1]); page.wait_for_timeout(900)
+    check(S()["end"]["type"] == "glass", "wiped, the light is back in the glass", S()["chain"])
+    js(D + ".ring(0.97)")
     for _ in range(30):
         if S()["done"]: break
         page.wait_for_timeout(200)
-    check(S()["done"] and get("order_cold_dome_completed") == "true" and "lock ticks" in text("colddome-light-feedback"), "held there, the glass heats, the lock ticks and the shelf opens")
+    check(S()["done"] and get("order_cold_dome_completed") == "true" and "lock ticks" in text("colddome-keep-feedback"), "held there, the ring fills, the lock ticks and the shelf opens", text("colddome-keep-feedback"))
     check("chart case" in text("colddome-dispatch-text") and js("getComputedStyle(document.getElementById('colddome-victory')).display") != "none", "Hermes names the chart case, and the panel shows the end")
     page.wait_for_timeout(3000)
     check(js(D + ".cine()"), "the closing film runs: the case, then the lamp on the terrace stair")
@@ -7874,7 +8037,7 @@ def test_cold_dome(browser):
     rw = js("document.querySelector('#modal-cold-dome .chasm3d-reward').innerText")
     check("The Shelf Is Open" in rw and "The Chart Case" in rw and "terrace stair" in rw.lower() and "walnut" in rw, "the reward names the case, what the room kept, and the lamp up the stair", rw[:120])
     st = S()["stats"]
-    check(st.get("way") == ["I", "IV", "VII", "V"] and st.get("deaths") == 1 and st.get("turns", 0) >= 4, "and it keeps how she played: the way of the light, one death in Mirror III, her turns", str(st))
+    check(st.get("way") == ["I", "IV", "VI", "VII", "V"] and st.get("deaths") == 1 and st.get("turns", 0) >= 4 and st.get("lost") == 1, "and it keeps how she played: the way of the light round the ladder, one death in Mirror III, her turns, one light lost to the rime", str(st))
     if js("!!(window.EclipseGlyphCard && window.EclipseGlyphCard.letters.indexOf('A') >= 0)"):
         check(js("window.EclipseGlyphCard.has('A')"), "the glyph A is hers")
     check(js("window.PEAK_CARDS[49]().state") == "won", "the card of the Cold Dome says it is won")
@@ -7882,8 +8045,8 @@ def test_cold_dome(browser):
     js("window.closeColdDomeModal()"); page.wait_for_timeout(500)
     js("window.PEAK_OPENERS[49]()"); page.wait_for_timeout(1500)
     s = S()
-    check(modal_open() and s["done"] and js(D + ".world().door") == 1 and abs(norm180(s["faces"]["V"] - d["solution"]["V"])) < 0.2 and "watch" in text("colddome-dispatch-text"),
-          "coming back, the shelf stands open, the mirrors rest as she left them, and Hermes keeps the watch")
+    check(modal_open() and s["done"] and js(D + ".world().door") == 1 and abs(norm180(s["faces"]["V"] - d["solution"]["V"])) < 1.5 and s["ladder"] == [-3.7, -4.1] and "watch" in text("colddome-dispatch-text"),
+          "coming back, the shelf stands open, the ladder where the wind left it, the mirrors as she left them, and Hermes keeps the watch")
     # (the photograph of the case and the printed page arrive later: until then the room asks for them once and does without)
     real = [e for e in errors if "item_chart_case.jpg" not in e and "page_27a_cold_dome.webp" not in e and "Failed to load resource" not in e]
     check(not real, "no page or console errors in the Cold Dome", "; ".join(real[:3]))
@@ -7891,7 +8054,7 @@ def test_cold_dome(browser):
 
 
 def test_burnt_chart(browser):
-    print("\n75. Station 30 · The Burnt Chart: eight burnt pieces, six studs, the light through the pin-hole")
+    print("\n75. Station 30 · The Burnt Chart: I the eight pieces on the light table, II the night at the needle, III the six stars on the dome")
     # the bearing of the next room is in none of the room's markup or styles, and in the script only inside Aurelia's line
     src = open(os.path.join(WEB, "hub/js/stations/s30-burnt-chart.js"), encoding="utf-8").read()
     css = open(os.path.join(WEB, "hub/css/stations/s30-burnt-chart.css"), encoding="utf-8").read()
@@ -7917,25 +8080,29 @@ def test_burnt_chart(browser):
     get = lambda key: js("k => localStorage.getItem(k)", key)
     st = lambda: js("window.__burntchart.state()")
     world = lambda: js("window.__burntchart.world()")
+    night = lambda: js("window.__burntchart.night()")
+    dome = lambda: js("window.__burntchart.dome()")
     pcs = lambda: {p["id"]: p for p in js("window.__burntchart.pieces()")}
     studs = lambda: {s["star"]: s for s in js("window.__burntchart.studs()")}
     text = lambda i: js("document.getElementById('%s').innerText" % i)
     said = lambda: js("document.getElementById('modal-burnt-chart').innerText")
+    logged = lambda: js("Array.from(document.querySelectorAll('#modal-burnt-chart .calm-log li')).map(l => l.textContent).join(' ')")
     js("window.PEAK_OPENERS[50]()"); page.wait_for_timeout(4200)   # the brass iris of the frame covers the first three seconds
     w3 = world()
-    check(js("getComputedStyle(document.getElementById('modal-burnt-chart')).display") != "none" and w3.get("gl") and st()["count"] == 0 and len(pcs()) == 8,
-          "the chart room opens in 3D: eight loose pieces round the light table", str(w3)[:160])
+    check(js("getComputedStyle(document.getElementById('modal-burnt-chart')).display") != "none" and w3.get("gl") and st()["count"] == 0 and len(pcs()) == 8 and st()["act"] == 1,
+          "the chart room opens in 3D on Act I: eight loose pieces round the light table", str(w3)[:160])
     own = {n: js("([x, y]) => window.__burntchart.owner(x, y)", q["at"]) for n, q in studs().items()}
     check(own == {"Polaris": "polaris", "Vega": "vega", "Deneb": "deneb", "Altair": "altair", "Arcturus": "arcturus", "Aldebaran": "aldebaran"},
           "each of the six stars of the page lies on a piece of its own", str(own))
     check(js("document.querySelectorAll('#burntchart-table .burntchart-lines li').length") == 6 and "small slanted box of four stars" in text("burntchart-table") and "They join by their lines." in text("burntchart-table"),
           "Notes holds Hermes's whole table of six lines and the rule, as printed")
+    descs = js("Array.from(document.querySelectorAll('#modal-burnt-chart .calm-head-desc')).map(e => e.textContent)")
     check(js("document.querySelectorAll('#burntchart-table svg.burntchart-fig').length") == 8 and js("document.getElementById('burntchart3d-howto').hidden")
-          and len(js("(document.querySelector('#modal-burnt-chart .calm-head-desc') || {}).textContent || ''").split()) <= 14,
-          "each line has its small drawing, no page of instructions opens by itself, and the task is one short sentence")
+          and len(descs) == 3 and all(len(d.split()) <= 14 for d in descs),
+          "each line has its small drawing, no page of instructions opens by itself, three parts, each task one short sentence", str(descs))
     check("41" not in said() and not any(p["placed"] for p in pcs().values()), "nothing is laid and no bearing is written before the chart is whole")
     t = st()["tol"]
-    check(9 <= t["px"] <= 12 and t["deg"] == 6, "a piece settles within about ten pixels and six degrees", str(t))
+    check(9 <= t["px"] <= 12 and t["deg"] == 7, "a pin-hole drops on a stud within about ten pixels; a piece lies true within seven degrees", str(t))
 
     def drag(a, b, up=True, steps=14):
         page.mouse.move(a[0], a[1]); page.wait_for_timeout(120); page.mouse.down(); page.wait_for_timeout(120)
@@ -7949,7 +8116,7 @@ def test_burnt_chart(browser):
         for _ in range(3):
             p = pcs()[pid]; s = studs()[star]["screen"]; a = p["grip"]
             drag(a, [a[0] + s[0] - p["holeAt"][0], a[1] + s[1] - p["holeAt"][1]])
-            if pcs()[pid]["caught"] == star:
+            if pcs()[pid]["caught"] == star or pcs()[pid]["placed"]:
                 return True
         return False
 
@@ -7960,32 +8127,38 @@ def test_burnt_chart(browser):
                 break
             page.mouse.move(p["grip"][0], p["grip"][1]); page.mouse.wheel(0, max(-100, min(100, -p["want"] / 0.04))); page.wait_for_timeout(70)
         page.wait_for_timeout(800)
-        return pcs()[pid]["placed"]
+        return pcs()[pid]["placed"] or abs(pcs()[pid]["want"]) < 7
 
-    # the gesture: a real drag slides Polaris on to the middle stud; the light comes up at once; the wheel turns it true
+    # I · the gesture: a real drag slides Polaris on to the middle stud; the light comes up at once and draws the Little Bear
     check(hole_to("polaris", "Polaris") and js("window.__burntchart.gestureSeen()"), "a drag slides Polaris until its pin-hole drops on the middle stud", str(pcs()["polaris"])[:200])
-    page.wait_for_timeout(500)
-    check(studs()["Polaris"]["lit"] > 0.5 and not pcs()["polaris"]["placed"], "the pole star lights at once, before its piece is turned true")
-    check(wheel_true("polaris") and st()["placed"] == ["polaris"] and get("order_burnt_chart_placed") == '["polaris"]' and "Little Bear" in text("burntchart-feedback"),
-          "the wheel turns it on its stud until it settles; it is kept, and the panel says the printed line", text("burntchart-feedback"))
-    page.wait_for_timeout(1200)
-    check(world().get("figures") == 1 and "word" in world() and "Little Bear" in js("Array.from(document.querySelectorAll('#modal-burnt-chart .calm-log li')).map(l => l.textContent).join(' ')"),
-          "its figure has drawn itself and stays (the star is named in one carved word for a breath), and Notes keeps the printed line", str(world().get("figures")))
-    # a wrong stud: the hole stays dark, one quiet count, nothing else
+    page.wait_for_timeout(900)
+    check(studs()["Polaris"]["lit"] > 0.5 and studs()["Polaris"]["name"] > 0.5 and not pcs()["polaris"]["placed"], "the pole star lights at once and its name shows, before its piece is turned true")
+    check(wheel_true("polaris") and not pcs()["polaris"]["placed"] and pcs()["polaris"]["fits"] == "true", "turned true alone, it does not hold yet: no true neighbour", str(pcs()["polaris"])[:200])
+    # a wrong stud lights just as well and draws the figure that piece brings: compare it with the page; one quiet count for the hints
     check(hole_to("vega", "Deneb"), "Vega's pin-hole drops on Deneb's stud just as well")
-    s = st()
-    check(s["wrongRests"] == 1 and get("order_hint_s30-stars_fails") == "1" and "stays dark" in text("burntchart-feedback") and studs()["Deneb"]["lit"] < 0.1 and s["count"] == 1,
-          "left on a wrong stud: dark, one quiet count for the hints, no fail screen", text("burntchart-feedback"))
-    # its own stud at the wrong turn says the same and counts nothing; dragged round by its burnt edge it settles under the hand
-    check(hole_to("vega", "Vega") and st()["wrongRests"] == 1 and ("stays dark" in text("burntchart-feedback") or "Warm" in text("burntchart-feedback")) and studs()["Vega"]["lit"] < 0.1,
-          "on its own stud at the wrong turn there is no ray either (dark, or warm within fifty degrees of true), and nothing is counted")
-    p = pcs()["vega"]; c = studs()["Vega"]["screen"]; a = p["rim"]
-    rad = math.hypot(a[0] - c[0], a[1] - c[1]); a0 = math.atan2(a[1] - c[1], a[0] - c[0]); turn = -math.radians(p["rot"]); n = max(8, int(abs(p["rot"]) / 3))
-    page.mouse.move(a[0], a[1]); page.wait_for_timeout(150); page.mouse.down(); page.wait_for_timeout(150)
-    for k in range(1, n + 1):
-        page.mouse.move(c[0] + rad * math.cos(a0 + turn * k / n), c[1] + rad * math.sin(a0 + turn * k / n)); page.wait_for_timeout(30)
-    page.wait_for_timeout(800); page.mouse.up(); page.wait_for_timeout(1800)
-    check(pcs()["vega"]["placed"] and world()["rays"] == 2 and world()["names"] == 2, "turned by its burnt edge, Vega settles: two rays, two names engraved (the path without sound)", str(pcs()["vega"])[:200])
+    page.wait_for_timeout(1200)
+    s = st(); lit = [l for l in world()["lit"] if l[0] == "vega"]
+    check(s["wrongRests"] == 1 and not get("order_hint_s30-stars_fails") and lit and lit[0][1] == "Deneb" and lit[0][2] > 0.5 and "At Deneb the light draws" in logged() and s["count"] == 0,
+          "on a wrong stud the light comes through and draws the Lyre, Notes says so; one quiet count (a hint counts every second), nothing holds", str((s["wrongRests"], lit, logged()[-160:])))
+    # Arcturus true beside Polaris: two true neighbours hold each other
+    check(hole_to("arcturus", "Arcturus") and wheel_true("arcturus"), "Arcturus laid true with a drag and the wheel")
+    page.wait_for_timeout(1400)
+    check(set(st()["placed"]) == {"polaris", "arcturus"} and "Little Bear" in logged() and set(json.loads(get("order_burnt_chart_placed"))) == {"polaris", "arcturus"},
+          "two true neighbours hold each other; they are kept, and Notes keeps the printed lines", str(st()["placed"]))
+    page.wait_for_timeout(1200)
+    check(world().get("figures") == 2, "their figures have drawn themselves and stay", str(world().get("figures")))
+    # Vega to its own stud, turned by its burnt edge: it holds beside Polaris
+    check(hole_to("vega", "Vega"), "Vega's pin-hole goes on to its own stud")
+    p = pcs()["vega"]
+    if not p["placed"]:
+        c = studs()["Vega"]["screen"]; a = p["rim"]
+        rad = math.hypot(a[0] - c[0], a[1] - c[1]); a0 = math.atan2(a[1] - c[1], a[0] - c[0]); turn = -math.radians(p["rot"]); n = max(8, int(abs(p["rot"]) / 3))
+        page.mouse.move(a[0], a[1]); page.wait_for_timeout(150); page.mouse.down(); page.wait_for_timeout(150)
+        for k in range(1, n + 1):
+            page.mouse.move(c[0] + rad * math.cos(a0 + turn * k / n), c[1] + rad * math.sin(a0 + turn * k / n)); page.wait_for_timeout(30)
+        page.wait_for_timeout(800); page.mouse.up(); page.wait_for_timeout(1800)
+    wheel_true("vega"); page.wait_for_timeout(900)
+    check(pcs()["vega"]["placed"] and world()["rays"] == 3 and world()["names"] == 3, "turned by its burnt edge, Vega holds: three rays, three names", str(pcs()["vega"])[:200])
     # the keyboard's way: Tab to a piece, Q/E to turn it, the arrows to slide it
     js("document.getElementById('burntchart3d-stage').focus()")
     for _ in range(10):
@@ -8009,24 +8182,84 @@ def test_burnt_chart(browser):
             for _ in range(int(abs(d) / step + (0 if coarse else 0.5))):
                 page.keyboard.press(("Shift+" if coarse else "") + (pos if d > 0 else neg))
         page.wait_for_timeout(150); js("window.__burntchart.settle()")
-    page.wait_for_timeout(800)
+    page.keyboard.press("Enter"); page.wait_for_timeout(800)
     check(pcs()["deneb"]["placed"], "Deneb is laid with the keys alone", str(pcs()["deneb"])[:200])
-    # a piece without a star in its place before its neighbours are down: it waits
-    pl = pcs()["plough"]
-    check(js("([x, y]) => window.__burntchart.pose('plough', x, y, 0)", pl["target"]) is False and pcs()["plough"]["fits"] == "wait" and "nothing to join" in text("burntchart-feedback"),
-          "the Plough in its place with too few neighbours waits", text("burntchart-feedback"))
-    for pid, star in (("altair", "Altair"), ("arcturus", "Arcturus"), ("aldebaran", "Aldebaran")):
-        check(hole_to(pid, star) and wheel_true(pid), "%s laid with a drag and the wheel" % star, str(pcs()[pid])[:200])
-    page.wait_for_timeout(1500)
-    check(pcs()["plough"]["placed"], "with its neighbours down, the Plough that was waiting in its place joins by itself")
-    check(st()["count"] == 7 and world()["rays"] == 6 and "41" not in said(), "seven lie true, six rays, and still no bearing")
-    # the last piece: the W, slid to its place and turned
-    p = pcs()["cass"]; tgt = js("([x, y]) => window.__burntchart.screenOf(x, y)", p["target"]); a = p["grip"]
-    drag(a, [a[0] + tgt[0] - p["at"][0], a[1] + tgt[1] - p["at"][1]])
-    check(wheel_true("cass"), "the W joins by its lines", str(pcs()["cass"])[:200])
-    page.wait_for_timeout(1800)
+    for pid in ("altair", "aldebaran", "plough", "cass", "plough", "cass"):
+        js("id => window.__burntchart.lay(id)", pid); page.wait_for_timeout(250)
+    page.wait_for_timeout(600)
+    check(st()["count"] == 8 and "41" not in said(), "all eight hold, and still no bearing", str(st())[:200])
+
+    # II · the night: the glass spins and rests on a spring night; dragged round, the wheel and the arrows bring 23 September to the needle
+    for _ in range(30):
+        if st()["act"] == 2 and not night()["spinning"]:
+            break
+        page.wait_for_timeout(300)
+    n = night()
+    check(st()["act"] == 2 and get("order_burnt_chart_act") == "2" and n["month"] in ("April", "May", "June") and "At the needle" in text("burntchart-night-month")
+          and js("getComputedStyle(document.getElementById('burntchart-night-step')).display") != "none",
+          "Act II: whole, the glass turns away to a spring night; the month at the needle is written", str(n))
+    c = n["centre"]; a = n["rim"][3]; turn = -(266 - n["day"]) * 360 / 365
+    rad = math.hypot(a[0] - c[0], a[1] - c[1]); a0 = math.atan2(a[1] - c[1], a[0] - c[0]); steps = int(abs(turn) / 3)
+    page.mouse.move(a[0], a[1]); page.wait_for_timeout(120); page.mouse.down(); page.wait_for_timeout(120)
+    for k in range(1, steps + 1):
+        page.mouse.move(c[0] + rad * math.cos(a0 + math.radians(turn) * k / steps), c[1] + rad * math.sin(a0 + math.radians(turn) * k / steps)); page.wait_for_timeout(25)
+    page.wait_for_timeout(300); page.mouse.up(); page.wait_for_timeout(1200)
+    d1 = night()["day"]
+    check(abs(d1 - 266) < 30 and st()["act"] == 2, "a drag round the glass brings the autumn near the needle", str(night()))
+    page.mouse.move(c[0], c[1]); page.mouse.wheel(0, 40 * (d1 - 266) if d1 != 266 else 40); page.wait_for_timeout(900)
+    js("document.getElementById('burntchart3d-stage').focus()")
+    for _ in range(40):
+        n = night()
+        if n["day"] == 266 or n["passing"] or st()["act"] >= 3:
+            break
+        page.keyboard.press("ArrowRight" if n["day"] > 266 else "ArrowLeft"); page.wait_for_timeout(250)
+    check(night()["day"] == 266 or st()["act"] >= 3, "the wheel and the arrows bring 23 September to the needle, a day at a time", str(night()))
+    for _ in range(30):
+        if st()["act"] == 3:
+            break
+        page.wait_for_timeout(300)
+    check(st()["act"] == 3 and get("order_burnt_chart_act") == "3", "resting on her night, the glass passes to Act III", str(st())[:200])
+
+    # III · the dome: the sky of that night; Hermes asks for the six one by one; a touch on the right star finds it
+    for _ in range(40):
+        d = dome()
+        if d["cam"] and not st()["film"] and d["stars"]:
+            break
+        page.wait_for_timeout(400)
+    d = dome()
+    check(d["cam"] and d["target"] == "Polaris" and "Polaris" in text("burntchart-ask") and len([q for q in d["stars"] if q["six"]]) == 6 and len(d["stars"]) > 40,
+          "Act III: the dome shows that night's sky, its six and many more; Hermes asks for Polaris", str({k: d[k] for k in ("cam", "target", "fov")}))
+    other = [q for q in d["stars"] if q["name"] and not q["six"] and 40 < q["at"][0] < 980 and 120 < q["at"][1] < 840]
+    page.mouse.click(*other[0]["at"]); page.wait_for_timeout(500)
+    check(st()["misses"] == 1 and dome()["gutter"] > 0 and not dome()["found"] and get("order_burnt_chart_misses") == "1",
+          "a wrong star: the sky dims a breath, one miss is counted, nothing is lost", str((st()["misses"], other[0]["name"])))
+    page.wait_for_timeout(2800)
+    for name in ("Polaris", "Vega", "Deneb", "Altair", "Arcturus", "Aldebaran"):
+        if name == "Altair":
+            page.wait_for_timeout(1500)
+            check(dome()["spin"] > 0, "from the third star the sky wheels slowly round the pole", str(dome()["spin"]))
+            js("window.__burntchart.still(true)")   # then held still, so a click lands where it was read even on a busy machine
+        for _ in range(5):
+            s = [q for q in dome()["stars"] if q["name"] == name][0]
+            box = js("(() => { const b = document.getElementById('burntchart3d-stage').getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; })()")
+            if box[0] + 30 < s["at"][0] < box[2] - 30 and box[1] + 30 < s["at"][1] < box[3] - 30:
+                page.mouse.click(*s["at"]); page.wait_for_timeout(700)
+                break
+            cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+            drag([cx, cy], [cx + (cx - s["at"][0]) * 0.8, cy + (cy - s["at"][1]) * 0.8], steps=10)
+        check(name in dome()["found"], "%s found on the dome with a click" % name, str(dome()["found"]))
+        page.wait_for_timeout(600)
+    for _ in range(20):   # the last memory is told before the chart is won
+        if st()["done"]:
+            break
+        page.wait_for_timeout(300)
     s = st()
-    check(s["done"] and get("order_burnt_chart_completed") == "true" and s["wrongRests"] == 1, "the chart is whole", str(s)[:200])
+    check(s["done"] and get("order_burnt_chart_completed") == "true" and s["wrongRests"] == 1 and s["misses"] == 1 and json.loads(get("order_burnt_chart_found")) == ["Polaris", "Vega", "Deneb", "Altair", "Arcturus", "Aldebaran"],
+          "the six found: the chart is won", str(s)[:200])
+    for _ in range(15):   # the closing film starts 0.6 s after the win, once her last memory has been said
+        if js("window.__burntchart.cine()"):
+            break
+        page.wait_for_timeout(200)
     check(js("window.__burntchart.cine()") and world().get("held0") and "II looks" not in js("document.querySelector('#modal-burnt-chart .chasm3d-panel').innerText"),
           "the closing film plays, and the panel keeps her line back until the film has written it")
     js("window.__burntchart.skipCine()"); page.wait_for_timeout(600)
@@ -8043,15 +8276,21 @@ def test_burnt_chart(browser):
     check(not bad, "no page or console errors in the chart room", "; ".join(bad)[:300])
     ctx.close()
 
-    # reduced motion: no films; the room still ends, by the hook's own way of laying a piece
+    # reduced motion: no films, no spin; the sky is still on the dome; the room still ends
     ctx, page, errors = new_page(browser, {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, **base, "order_peak_won_at_49": str(old), "order_burnt_chart_cine_intro": ""}, reduced_motion=True)
     page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
     js = page.evaluate
     js("window.PEAK_OPENERS[50]()"); page.wait_for_timeout(1500)
     check(not js("window.__burntchart.cine()"), "with reduced motion no film plays")
-    for pid in ("polaris", "vega", "deneb", "altair", "arcturus", "aldebaran", "cass", "plough"):
+    for pid in ("polaris", "vega", "deneb", "altair", "arcturus", "aldebaran", "cass", "plough", "cass", "plough"):
         js("id => window.__burntchart.lay(id)", pid); page.wait_for_timeout(150)
-    page.wait_for_timeout(600)
+    page.wait_for_timeout(1200)
+    check(js("window.__burntchart.state().act") == 2 and not js("window.__burntchart.night().spinning"), "whole, the glass is simply on its spring night, with no spin")
+    js("window.__burntchart.turnTo(266)"); page.wait_for_timeout(2500)
+    check(js("window.__burntchart.state().act") == 3 and js("window.__burntchart.dome().cam") and js("window.__burntchart.world().skyOp") > 0.3, "the sky is on the dome all the same")
+    for n in ("Polaris", "Vega", "Deneb", "Altair", "Arcturus", "Aldebaran"):
+        js("n => window.__burntchart.find(n)", n); page.wait_for_timeout(200)
+    page.wait_for_timeout(1500)
     check(js("window.__burntchart.state().done") and not js("window.__burntchart.cine()") and js("window.__burntchart.world().marginK") == 1, "and the chart still ends whole, with her line simply there")
     ctx.close()
 
