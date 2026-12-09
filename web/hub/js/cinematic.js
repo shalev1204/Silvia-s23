@@ -96,8 +96,11 @@
         card.appendChild(note);
         layer.appendChild(card);
         layer.addEventListener('click', function (e) { if (e.target === layer) shut(false); });
+        // Escape closes the film wherever the focus is (it reaches the close button only a moment after the film opens)
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && layer && !layer.hidden) { e.stopPropagation(); shut(false); }
+        }, true);
         layer.addEventListener('keydown', function (e) {
-          if (e.key === 'Escape') { e.stopPropagation(); shut(false); return; }
           if (e.key !== 'Tab') return;
           var f = [].filter.call(layer.querySelectorAll('button, video'), function (n) { return !n.disabled && n.getClientRects().length; });
           if (!f.length) return;

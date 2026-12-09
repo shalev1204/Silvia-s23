@@ -1932,6 +1932,20 @@ def as_carles(progress):
     return out
 
 
+def booted_step(page):
+    """The Wire step the Hub reached after booting a journey. At a door whose interval is over and that waits for no seal (Station 21
+    since 41b070c), the Hub's own catch-up moves the Wire on to the arrival, so a save taken at the door (her 36) boots one step further."""
+    return page.evaluate("localStorage.getItem('order_field_wire_step')")
+
+
+def hub_step(browser, fx):
+    """The Wire step the Hub reaches when it boots her journey as Carles (see booted_step)."""
+    ctx, page, errors, calls = console_page(browser, dict(as_carles(fx["progress"]), the_eclipse_active_seeker="Carles"))
+    step = booted_step(page)
+    ctx.close()
+    return step
+
+
 def console_jump(page, gid, at):
     """Clicks a jump in the drawer (the page reloads into it)."""
     page.evaluate("TesterConsole.toggle(true)")
@@ -3321,6 +3335,7 @@ def test_cloud_sync(browser):
     # The tester console's Mirror Silvia with the cloud on: it reads her save through the RPC, holds Carles's sync while it swaps,
     # and after the reload Carles's own sync uploads the copy as carles; nothing is ever written as silvia
     fx = silvia_fixture()
+    step = hub_step(browser, fx)
     ctx, page, errors, calls = console_page(browser, {**DESERT_BASE, **ONE_SHOTS, **SYNC_FLAGS, "the_eclipse_active_seeker": "Carles", "eclipse_cloud_ready_carles": "1",
                                                       "eclipse_cloud_sync_carles": "0:0"}, query="?cloud=1")
     page.evaluate("TesterConsole.toggle(true)"); page.click("#tester-console .tc-mirror")
@@ -3328,7 +3343,7 @@ def test_cloud_sync(browser):
     ups = [c["body"] for c in calls if c["path"] == "eclipse_saves"]
     evs = [e for c in calls if c["path"] == "eclipse_events" for e in (c["body"] or [])]
     last = ups[-1]["progress"] if ups else {}
-    hers = as_carles(fx["progress"])
+    hers = dict(as_carles(fx["progress"]), order_field_wire_step=step)   # her journey as the Hub boots it (booted_step)
     off = sorted(k for k in hers if last.get(k) != hers[k] and k not in BOOT_CATCHUP)
     check(ups and ups[-1]["seeker"] == "carles" and not off and not [u for u in ups if u["seeker"] != "carles"] and not [e for e in evs if e.get("seeker") != "carles"],
           "Mirror Silvia with the cloud on: the copy goes up as carles after the reload, and nothing is ever sent as silvia",
@@ -3401,7 +3416,9 @@ def test_tester_console(browser):
         ctx.close()
     ctx, page, errors, calls = console_page(browser, dict(as_carles(fx["progress"]), the_eclipse_active_seeker="Carles"))
     status = page.evaluate("(TesterConsole.toggle(true), document.querySelector('#tester-console .tc-status').textContent)")
-    check("Wire " + fx["progress"]["order_field_wire_step"] in status and "Satchel" in status, "the drawer's status line says where the story stands", status)
+    step = booted_step(page)   # her save's step, or the arrival the Hub's catch-up moved it on to; never behind hers
+    check(int(step) >= int(fx["progress"]["order_field_wire_step"]) and "Wire " + step + " " in status + " " and "Satchel" in status,
+          "the drawer's status line says where the story stands", f"{status} | booted at {step}")
     # a rewind: S29 at the door, then S22 at the door, is the same world as S22 straight away
     console_jump(page, "s29", "door"); s29 = page.evaluate(STATE)
     console_jump(page, "s22", "door"); via = page.evaluate(STATE)
@@ -3444,7 +3461,8 @@ def test_tester_console(browser):
     page.evaluate("TesterConsole.toggle(true)"); page.click("#tester-console .tc-mirror")
     page.wait_for_timeout(1500); page.wait_for_load_state("load"); page.wait_for_timeout(3000)
     mine = page.evaluate("(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!/^(the_eclipse_|hub_sidebar|eclipse_profile_vault_|eclipse_cloud_)/.test(k)) o[k] = localStorage.getItem(k); } return o; })()")
-    diff = sorted(k for k in set(mine) | set(hers) if mine.get(k) != hers.get(k) and k not in BOOT_CATCHUP)
+    hers_booted = dict(hers, order_field_wire_step=step)   # her journey as the Hub boots it (booted_step)
+    diff = sorted(k for k in set(mine) | set(hers_booted) if mine.get(k) != hers_booted.get(k) and k not in BOOT_CATCHUP)
     check(not diff and page.evaluate("localStorage.getItem('eclipse_profile_vault_silvia')") == vault and page.evaluate("localStorage.getItem('the_eclipse_active_seeker')") == "Carles",
           "Mirror Silvia: every journey key is hers (seeker keys mapped), he stays Carles, and her vault is untouched", str(diff[:5]))
     page.evaluate("EclipseProfiles.swap('Carles', 'Silvia'); localStorage.setItem('the_eclipse_active_seeker', 'Silvia')"); page.reload(wait_until="load"); page.wait_for_timeout(2500)
@@ -3452,7 +3470,7 @@ def test_tester_console(browser):
     nothing = page.evaluate("!document.getElementById('tester-console-btn') && !window.TesterConsole && !window.TesterLedger && !testerSkipsWaits()")
     page.evaluate("EclipseProfiles.swap('Silvia', 'Carles'); localStorage.setItem('the_eclipse_active_seeker', 'Carles')"); page.reload(wait_until="load"); page.wait_for_timeout(3000)
     back = page.evaluate("localStorage.getItem('order_field_wire_step')")
-    check(sv == "hers" and nothing and back == fx["progress"]["order_field_wire_step"] and json.loads(page.evaluate("localStorage.getItem('eclipse_profile_vault_silvia')")).get("order_smoke_marker") == "hers",
+    check(sv == "hers" and nothing and back == step and json.loads(page.evaluate("localStorage.getItem('eclipse_profile_vault_silvia')")).get("order_smoke_marker") == "hers",
           "Carles ⇄ Silvia after a Mirror: both journeys intact, and Silvia has no console", f"{sv} {nothing} {back}")
     ctx.close()
     # No network: the RPC fails, so a jump starts from the cached copy of her save; with no copy, from his own progress
@@ -7656,7 +7674,12 @@ def test_alignment(browser):
     js(A + ".setRing(1, 354)"); js(A + ".setHold(1)"); page.wait_for_timeout(600)
     for k in ("plumb", "stage", "sand"):
         js(A + ".trace('%s')" % k)
-    page.wait_for_timeout(1500)
+    # with reduced motion the third line aligns after 0.6 s and the lines hand over to the lift 0.9 s later: exactly the old fixed
+    # 1.5 s wait, so the check raced the room's own timers; it now waits (up to 8 s) for the lift
+    for _ in range(32):
+        if st()["phase"] == "lift":
+            break
+        page.wait_for_timeout(250)
     check(st()["phase"] == "lift" and not js(A + ".cine()") and js(A + ".world().linesK") == 1, "three lines on the frost: the three lines are simply there, with no film", str(st())[:160])
     js(A + ".lift(1)")
     for _ in range(30):
