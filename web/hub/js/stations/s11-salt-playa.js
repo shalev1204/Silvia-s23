@@ -2791,7 +2791,7 @@ float shNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 
           else window.addEventListener('resize', fit);
         }
         if (el.stage) el.stage.classList.toggle('is-flat', !G);
-        if (G && !cine && el.stage) cine = P.cinema(el.stage, { reduced: reducedMotion, onShot: (i, sh) => { if (sh.line) subtitle(sh.line, sh.dur - 0.4); } });
+        if (G && !cine && el.stage) cine = P.cinema(el.stage, { reduced: reducedMotion, onShot: (i, sh) => { if (sh.line) subtitle(sh.line, sh.dur + 30); } });
         fit();
         const firstTime = !get(WALK_KEY);
         view.quiet = true;
@@ -2833,8 +2833,8 @@ float shNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 
       function openingShots() {
         return [
           { from: { p: [-4, 7.5, -9.5], l: [0, 0, 11] }, to: { p: [-3, 4.2, -6.4], l: [0, 0.4, 9] }, dur: 6.5, kicker: 'STATION 11', title: 'THE SALT PLAYA', line: 'A white basin to the horizon, and every slab looks the same.' },
-          { from: { p: [-3, 5.5, -13], l: [0, 0.3, 6] }, to: { p: [-8, 3.4, -8], l: [-9, 0.6, -3] }, dur: 5.5, kicker: 'THE NORTH EDGE', title: "THE SURVEYOR'S TRIPOD", line: 'Someone measured this basin long ago, slab by slab.' },
-          { from: { p: [-9, 1.9, -7.6], l: [-9, 1.0, 6] }, to: { p: [-9, 2.6, -8.6], l: [-9, 0.6, 8] }, dur: 5.5, kicker: 'MEASURED FOOTSTEPS', line: 'Weight without balance always yields to the deep.' }
+          { from: { p: [-1.5, 5.5, -6], l: [2, 0.3, 8] }, to: { p: [-4.8, 3.8, -2.0], l: [-9.5, 0.9, -3.2] }, dur: 5.5, kicker: 'THE NORTH EDGE', title: "THE SURVEYOR'S TRIPOD", line: 'Someone measured this basin long ago, slab by slab.' },
+          { from: { p: [-11.6, 1.9, -5.6], l: [-9, 1.0, 6] }, to: { p: [-12, 2.6, -6.3], l: [-9, 0.6, 8] }, dur: 5.5, kicker: 'MEASURED FOOTSTEPS', line: 'Weight without balance always yields to the deep.' }
         ];
       }
       // The ending: the little brass balance, the salt behind us, the riders on the western rim
@@ -2843,7 +2843,7 @@ float shNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 
         return [
           { from: { p: [x - 3, 1.3, z + 4.5], l: [x, 1.2, z + 0.5] }, to: { p: [x - 1.2, 1.7, z + 2.6], l: [x, 1.2, z + 0.3] }, dur: 5.5, kicker: 'THE SOUTH SHORE', title: "THE SURVEYOR'S BALANCE", line: 'A little brass balance, wrapped in oiled cloth.' },
           { from: { p: [x + 1, 2.4, z + 3], l: [x, 1.6, z - 12] }, to: { p: [x + 1.5, 3.2, z + 4], l: [x, 1.8, z - 28] }, dur: 6.5, line: 'Behind us the salt shines like a frozen lake, and we crossed it.' },
-          { from: { p: [x + 2, 2.2, z - 2.5], l: [-14, 1.2, SHORE_Z + 27] }, to: { p: [x + 0.5, 2.6, z - 1.5], l: [-14, 1.4, SHORE_Z + 27] }, dur: 5.5, kicker: 'ON THE WESTERN RIM', title: 'THE RIDERS WATCH', line: 'Eleven camels and a wagon. They went round the salt while we crossed it.' }
+          { from: { p: [x + 3.4, 2.1, z - 2.6], l: [-14, 1.2, SHORE_Z + 27] }, to: { p: [x + 2.8, 2.4, z - 2.0], l: [-14, 1.4, SHORE_Z + 27] }, dur: 5.5, kicker: 'ON THE WESTERN RIM', title: 'THE RIDERS WATCH', line: 'Eleven camels and a wagon. They went round the salt while we crossed it.' }
         ];
       }
       function focusFirst() {

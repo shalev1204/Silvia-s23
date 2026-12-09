@@ -113,6 +113,7 @@
   #modal-fly-tower .fm-pull.is-hot { width: 26px; height: 26px; }
   #modal-fly-tower .fm-ghost em { font-size: 0.76rem; top: 54px; }
 }
+@media (max-width: 600px) { #modal-fly-tower .chasm3d-stage.is-cine .cine-skip { bottom: auto; } }   /* (on a phone Skip sits in the top bar, as in every film) */
 @media (prefers-reduced-motion: reduce) {
   #modal-fly-tower .fly3d-clock, #modal-fly-tower .fly3d-lines i, #modal-fly-tower .fly-marks, #modal-fly-tower .fm-tag, #modal-fly-tower .fm-dial, #modal-fly-tower .fm-aim { transition: none; }
   #modal-fly-tower .fly3d-clock.is-warn, #modal-fly-tower .fly3d-lines i.is-next { animation: none; }

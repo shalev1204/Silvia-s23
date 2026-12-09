@@ -938,7 +938,7 @@
         return [
           { from: { p: [0, 40, 30], l: [0, 0, -18] }, to: { p: [0, 30, 16], l: [0, 0, -20] }, dur: 6, kicker: 'STATION 16', title: 'CAIRN IV', line: 'Midnight at the southern mouth of the gorge. The night wind comes down between the cliffs.' },
           { from: { p: [3.5, 5, -10], l: [-CW, 3.5, -22] }, to: { p: [2.5, 4.5, -18], l: [-CW, 3.5, -30] }, dur: 5.5, line: 'Sixteen dark fissures in the rock. Each one answers a call, after its own count of beats.' },
-          { from: { p: [0, 9.5, -8], l: [0, 4, 0] }, to: { p: [0.6, 3.6, 7], l: [0, 2, 0] }, dur: 5.5, line: 'Two hollow pillars, taller than three men, and the wind already humming inside them.' }
+          { from: { p: [-1.5, 10, 15], l: [0, 4.2, 0] }, to: { p: [0.6, 3.6, 7], l: [0, 2, 0] }, dur: 5.5, line: 'Two hollow pillars, taller than three men, and the wind already humming inside them.' }
         ];
       }
 
@@ -1512,7 +1512,7 @@
         if (G && !cine && el.stage && P.cinema) {
           cine = P.cinema(el.stage, {
             reduced,
-            onShot: (i, sh) => { if (sh.line) subtitle(sh.line, sh.dur - 0.4); if (i === 0) cue('whoosh', { dur: 1.8 }); }
+            onShot: (i, sh) => { if (sh.line) subtitle(sh.line, sh.dur + 30); if (i === 0) cue('whoosh', { dur: 1.8 }); }
           });
         }
         if (el.stage) el.stage.classList.toggle('is-flat', !G);

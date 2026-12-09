@@ -903,7 +903,8 @@
         carveSky(st);
         const n = dome.found.length;
         if (n === 3) later(2600, () => talk({ who: 'Hermes', text: 'Do you feel it? The sky has begun to wheel, as it did that night. Its stars keep their neighbours.' }, 's30-wheel'));
-        if (n === 6) { render(); later(reduced() ? 900 : 3200, complete); return; }
+        // (the last star's line is read in full before the closing film takes the screen)
+        if (n === 6) { render(); later(reduced() ? 900 : Math.max(3200, (P.readTime ? P.readTime(line.text) : 5.6) * 1000), complete); return; }
         later(3400, ask);
         render();
       }
@@ -991,6 +992,7 @@
           return;
         }
         if (cine && !reduced()) { view.film = 'sky'; view.filmT = 0; view.skyK = 1; cine.start(skyShots(), enterLook, { fade: true }); }
+        else if (P.still && !(stillRun && !stillRun.done)) { enterLook(); stillRun = P.still(el.stage, skyShots().map((s) => s.line), null); }   // reduced motion: the dome at once, and its line
         else enterLook();
       }
       function applyVictory() {
@@ -1097,6 +1099,7 @@
       // world's x, the chart's y (down the page) is the world's z (toward her) ----
       const P = window.EclipsePaint, SC = window.EclipseScenery;
       let W = null, raf = 0, lastT = 0, cine = null, howtoPage = 0;
+      let stillRun = null;   // reduced motion: a film's lines over a still frame (EclipsePaint.still)
       function buildWorld() {
         const T = window.THREE;
         if (!T || !P || !SC || !el.stage3d) return null;
@@ -2092,9 +2095,14 @@
       const SKY_LINE = 'The sky of 23 September 1970. The night he gave her the disc.';
       const CLOSE_AT = [0, 3.2, 6.2, 12.4];   // when each closing shot begins
       // the films act themselves out here: the hands, the cap, the pieces sliding out; the climb of the light; the mark and the line at the end
+      // (on the film's own clock once it runs, as the shots were written: a shot stretched for reading keeps what happens in it)
+      function filmTick(dt) {
+        if (cine && cine.live) view.filmT = (view.filmAt || 0) + cine.clock(); else { view.filmT += dt; view.filmAt = view.filmT; }
+        return view.filmT;
+      }
       function stepFilm(dt) {
         if (view.film === 'open') {
-          const s = view.shot, t = (view.shotT += dt);
+          const s = view.shot, t = (view.shotT = cine && cine.active ? cine.local() : view.shotT + dt);
           // shots: 0 the dome, held · 1 down to the table · 2 the case and the hands · 3 the pieces slide out
           view.fovK = s <= 0 ? 1 : s === 1 ? 1 - smooth(0.2, 2.8, t) : 0; view.domeK = s <= 0 ? 0.6 : s === 1 ? 0.6 * (1 - smooth(1.6, 3.4, t)) : 0;
           view.handsK = s < 1 ? 0 : s < 3 ? Math.min(1, view.handsK + dt * 0.8) : 1 - smooth(2.2, 3.4, t);
@@ -2105,12 +2113,12 @@
         } else if (!view.film && view.restK > 0 && performance.now() > (view.restOff || 0)) {
           view.restK = Math.max(0, view.restK - dt * 0.6);
         } else if (view.film === 'rise') {
-          const before = view.filmT, t = (view.filmT += dt);
+          const before = view.filmT, t = filmTick(dt);
           view.lampK = 1 - 0.65 * smooth(0, 1.6, t); view.tallK = smooth(0.2, 2.4, t);
           view.fovK = fovKFor(dome.fov) * smooth(3.2, 7.4, t); view.domeK = smooth(3.0, 5.6, t); view.skyK = smooth(3.6, 6.6, t);
           if (before < 4.4 && t >= 4.4) { if (!towerSound('chart_whole', { volume: 0.6 })) { cue('shimmer', { deg: 23 }); if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); } }
         } else if (view.film === 'close') {
-          const before = view.filmT, t = (view.filmT += dt), A = CLOSE_AT[1], B = CLOSE_AT[2], C = CLOSE_AT[3], at = (s) => before < s && t >= s;
+          const before = view.filmT, t = filmTick(dt), A = CLOSE_AT[1], B = CLOSE_AT[2], C = CLOSE_AT[3], at = (s) => before < s && t >= s;
           view.fovK = fovKFor(view.closeFov || 60) * (1 - smooth(A, A + 2.6, t));
           view.domeK = 1 - smooth(A + 0.4, A + 2.4, t); view.skyK = 1;
           view.tallK = 1 - smooth(A, A + 2.2, t); view.lampK = 0.35 + 0.65 * smooth(A, A + 2.6, t);
@@ -2120,7 +2128,7 @@
           // what is heard: the sky whole (the chapter's recorded swell, and the music comes back)
           if (at(0.1)) { hush(false); mood(1); if (!towerSound('chart_whole', { volume: 0.75 })) { cue('shimmer', { deg: 23 }); if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); } }
       } else if (view.film === 'sky') {
-          const before = view.filmT, t = (view.filmT += dt);
+          const before = view.filmT, t = filmTick(dt);
           view.lampK = 1 - 0.65 * smooth(0, 1.4, t); view.tallK = smooth(0, 2.4, t); view.fovK = fovKFor(dome.fov) * smooth(0.2, 5.4, t); view.domeK = smooth(0.8, 3.4, t); view.skyK = 1;
           if (before < 3 && t >= 3) { if (!towerSound('chart_whole', { volume: 0.4 })) cue('shimmer', { deg: 23 }); }
         }
@@ -2448,7 +2456,7 @@
             reduced,
             onShot: (i, sh) => {
               view.shot = i; view.shotT = 0;
-              if (sh.line) subtitle(sh.line, sh.dur - 0.4);
+              if (sh.line) subtitle(sh.line, sh.dur + 30);
               if (view.film === 'open' && i === 3) { if (!towerSound('case_open', { volume: 0.6 })) cue('hatchOpen', { v: 0.05 }); }
               if (view.film === 'close' && i === 3) { if (!towerSound('call_glass', { volume: 0.5 })) cue('bell', { v: 0.04 }); }
             }
@@ -2492,6 +2500,7 @@
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         closePage();
         if (cine && cine.active) cine.skip();
+        if (stillRun) { stillRun.drop(); stillRun = null; }
         hush(false);
         if (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen()) window.RelicUse.close();
         dropGrab();
@@ -2521,6 +2530,7 @@
         if (e.key !== 'Escape' || modal.style.display === 'none') return;
         if (pageView) { e.stopImmediatePropagation(); e.preventDefault(); closePage(); return; }
         if (cine && cine.active) { e.stopImmediatePropagation(); e.preventDefault(); cine.skip(); return; }
+        if (stillRun && !stillRun.done) { e.stopImmediatePropagation(); e.preventDefault(); stillRun.end(); return; }
         if (el.howto && !el.howto.hidden) { e.stopImmediatePropagation(); hideHowto(); return; }
         if (reward && reward.isOpen()) { if (reward.escape()) e.stopImmediatePropagation(); return; }
         closeChartModal();

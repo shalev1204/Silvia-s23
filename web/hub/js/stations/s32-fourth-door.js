@@ -512,8 +512,10 @@
         bookFeedback('Your name is the last line of the Book of Seekers.', 'ok');
         set(KEYS.tone, tone());
         view.skyT = performance.now(); view.skyK = reduced() ? 1 : 0;
-        later(reduced() ? 200 : 1400, () => { view.camKey = 'sky'; subtitle('Over the lectern, in the lapis of the ceiling, the stars begin to join.', 5); });
-        later(reduced() ? 400 : 5200, () => { showSky(true); });
+        // the ceiling is held a good while (the stars join over four seconds, then stay) before its card covers it; the line is read in full
+        const SKY_SAY = 'Over the lectern, in the lapis of the ceiling, the stars begin to join.', skyRead = (P.readTime ? P.readTime(SKY_SAY) : 5.6) + 0.5;
+        later(reduced() ? 200 : 1400, () => { view.camKey = 'sky'; subtitle(SKY_SAY, skyRead); });
+        later(reduced() ? 200 + skyRead * 1000 : 1400 + 9000, () => { showSky(true); });
         say('Aurelia says the ink will be dry by morning, and that it has never looked so well on the page. Look up, Silvia. The ceiling.');
         render();
       }
@@ -1562,8 +1564,8 @@
           if (view.shot >= 1) view.doorK = 1;
           if (view.shot === 2) view.lampsK = clamp((view.shotT - 0.8) / 1.4, 0, 3);
           else if (view.shot === 1) view.lampsK = 0;
-          view.shotT += dt;
-        } else if (view.film === 'open') view.shotT += dt;
+          view.shotT = cine && cine.active ? cine.local() : view.shotT + dt;
+        } else if (view.film === 'open') view.shotT = cine && cine.active ? cine.local() : view.shotT + dt;   // (the film's own clock, as the shots were written)
         const scene = view.scene === 'in' ? W.vin : W.out;
         if (view.scene === 'out') {
           // the door, the rings, the boss, the knocks
@@ -1766,7 +1768,7 @@
             reduced,
             onShot: (i, sh) => {
               view.shot = i; view.shotT = 0;
-              if (sh.line) subtitle(sh.line, sh.dur - 0.4);
+              if (sh.line) subtitle(sh.line, sh.dur + 30);
               if (view.film === 'door' && i === 1) { view.scene = 'in'; view.lampsK = 0; }
               if (view.film === 'door' && i === 2) { if (!towerSound('brazier_hiss', { volume: 0.3 })) cue('flame', { dur: 1.4 }); }
               if (view.film === 'open' && i === DESCENT_N + 1) { if (!towerSound('breath', { volume: 0.3 })) cue('whoosh', { dur: 0.6 }); }
@@ -1875,7 +1877,7 @@
         const s = { box };
         s.drop = () => { clearTimeout(s.t); box.remove(); if (still === s) still = null; el.stage.classList.remove('is-cine'); };
         s.end = () => { if (still !== s) return; s.drop(); view.camKey = 'door'; view.snapNext = true; if (onEnd) onEnd(); };
-        s.t = setTimeout(s.end, 7000);
+        s.t = setTimeout(s.end, STILL.reduce((a, t) => a + (P.readTime ? P.readTime(t) : 0.33 * t.split(/\s+/).length + 1), 0.6) * 1000);   // the reading time of both lines
         still = s;
         box.querySelector('.cine-skip').addEventListener('click', (e) => { e.stopPropagation(); s.end(); });
         setTimeout(() => { if (still === s) box.querySelector('.cine-skip').focus({ preventScroll: true }); }, 60);

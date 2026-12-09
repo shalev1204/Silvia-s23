@@ -1002,6 +1002,7 @@
       const SHELF_N = unit(sub(M[D.tube], D.shelf));                 // the way the burning-glass looks (page)
       const STAR = [0, Math.sin(ALT), -Math.cos(ALT)];               // toward Polaris (world)
       let W = null, raf = 0, lastT = 0, cine = null, howtoPage = 0, marks = null, ghost = null;
+      let stillRun = null;   // reduced motion: a film's lines over a still frame (EclipsePaint.still)
       const view = { grab: null, hover: null, caught: {}, flash: {}, findFlash: {}, judgeT: 0, threadT: 9, homeT: 9, winT: -1, phase: '', openT: 0,
         ghostT: -1, ghostRuns: 0, ghostOn: false, outside: false, endTimers: [], domeYaw: 0, swayT: 0, near: null, starT: 99, wiped: null, wipeT: 99, cedar: false, rimeSaid: false, notches: 0, note: 0 };
 
@@ -2487,7 +2488,7 @@
         if (W && !cine && el.stage && P.cinema) {
           cine = P.cinema(el.stage, {
             reduced,
-            onShot: (i, sh) => { view.outside = !!sh.out; if (sh.line) subtitle(sh.line, sh.dur - 0.4); if (i === 0 && sh.out) cue('whoosh', { dur: 2.2 }); }
+            onShot: (i, sh) => { view.outside = !!sh.out; if (sh.line) subtitle(sh.line, sh.dur + 30); if (i === 0 && sh.out) cue('whoosh', { dur: 2.2 }); }
           });
         }
         if (el.stage) el.stage.classList.toggle('is-flat', !W);
@@ -2514,9 +2515,10 @@
         lastT = 0;
         cancelAnimationFrame(raf);
         raf = requestAnimationFrame(frame);
-        if (W && cine && !reduced() && !isDone() && !slitDone() && get(CINE_INTRO) !== 'seen') {
+        if (W && cine && !isDone() && !slitDone() && get(CINE_INTRO) !== 'seen') {
           set(CINE_INTRO, 'seen');
-          cine.start(openingShots(), finishOpen);
+          if (reduced()) stillRun = P.still ? P.still(el.stage, openingShots().map((s) => s.line), finishOpen) : (finishOpen(), null);   // reduced motion: its lines, still
+          else cine.start(openingShots(), finishOpen);
         } else finishOpen();
       }
       function closeDomeModal() {
@@ -2524,6 +2526,7 @@
         if (isDone() && window.EclipseGlyphCard) { try { window.EclipseGlyphCard.grant('A', 's29'); } catch (e) {} }   // (closed during the last film: the glyph is still hers)
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         if (cine && cine.active) cine.skip();
+        if (stillRun) { stillRun.drop(); stillRun = null; }
         closePage();
         if (window.RelicUse && window.RelicUse.isOpen()) window.RelicUse.close();
         view.grab = null; view.near = null;
@@ -2558,6 +2561,7 @@
         if (e.key !== 'Escape' || modal.style.display === 'none') return;
         if (pageView) { e.stopImmediatePropagation(); e.preventDefault(); closePage(); return; }
         if (cine && cine.active) { e.stopImmediatePropagation(); e.preventDefault(); cine.skip(); return; }
+        if (stillRun && !stillRun.done) { e.stopImmediatePropagation(); e.preventDefault(); stillRun.end(); return; }
         if (el.howto && !el.howto.hidden) { e.stopImmediatePropagation(); hideHowto(); return; }
         if (reward && reward.isOpen()) { if (reward.escape()) e.stopImmediatePropagation(); return; }
         closeDomeModal();

@@ -869,7 +869,7 @@
         return [
           { from: { p: [0, 58, 44], l: [0, 0, 0] }, to: { p: [0, 40, 30], l: [0, 0, -2] }, dur: 6, kicker: 'STATION 15', title: 'THE SANDSTONE LABYRINTH', line: 'Night over the Sandstone Labyrinth. Far below, four torches move between the pillars.' },
           { from: { p: [6, 6, 24], l: [3, 1, 10] }, to: { p: [2, 5, 21], l: [3, 1.2, 8] }, dur: 7, line: 'The BC Ashes got here first. They have been camped in the fissures for days, waiting for someone to open the cairn.' },
-          { from: { p: [CAIRN.x + 5, 3.2, CAIRN.z + 7], l: [CAIRN.x, 1, CAIRN.z] }, to: { p: [CAIRN.x + 3, 2.4, CAIRN.z + 5], l: [CAIRN.x, 1.1, CAIRN.z] }, dur: 5, line: 'And at the foot of Cairn III, his lamp turned low, Hermes.' }
+          { from: { p: [CAIRN.x - 3.6, 6.4, CAIRN.z + 3.4], l: [CAIRN.x, 0.9, CAIRN.z] }, to: { p: [CAIRN.x - 2.1, 5.0, CAIRN.z + 1.9], l: [CAIRN.x, 0.7, CAIRN.z - 0.1] }, dur: 5, line: 'And at the foot of Cairn III, his lamp turned low, Hermes.' }
         ];
       }
 
@@ -1548,7 +1548,7 @@
           cine = P.cinema(el.stage, {
             reduced,
             onShot: (i, sh) => {
-              if (sh.line) subtitle(sh.line, sh.dur - 0.4);
+              if (sh.line) subtitle(sh.line, sh.dur + 30);
               if (i === 0) cue('whoosh', { dur: 1.8 });
               // the last shot of the way out: the seal comes out of the scarf and catches the moon
               if (view.outroFilm && i === 2) { view.sealShow = performance.now(); setTimeout(() => cue('bell', { f: 783.99, v: 0.08, len: 2.6 }), 1200); if (G && G.fx) setTimeout(() => G.fx.triumph({ x: CLEFT.x - 0.5, y: 1.3, z: CLEFT.z }, 0.7), 1200); }

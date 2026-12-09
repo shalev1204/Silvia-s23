@@ -553,11 +553,20 @@
     .chasm3d-stage.is-cine .chasm3d-hud, .chasm3d-stage.is-cine .chasm3d-subtitle { opacity: 0.0; }
     .chasm3d-stage.is-cine .chasm3d-subtitle.is-on { opacity: 1; z-index: 8; }
     :is(#modal-salt-playa, #modal-desert-lexicon) .chasm3d-body:has(.is-cine) .chasm3d-controls { visibility: hidden; }
-    /* on a phone the stage is short: the title card goes up under the top bar, and the line of the film rises above Skip */
+    /* while a film plays, the side panel keeps Hermes' voice and nothing to press or read ahead of the film (its buttons, steps,
+       answers and the card of the win would tell what the film is about to show) */
+    .chasm3d-body:has(.chasm3d-stage.is-cine) > .chasm3d-panel :is(.chasm3d-btn, .monolith-feedback, .drw-done, .chasm-victory-card, [data-calm-step], .laby3d-sigil, .laby3d-game, .calm-track, .calm-chip, .chasm3d-where) { visibility: hidden; }
+    /* a film shown still (reduced motion, EclipsePaint.still): its lines one after another, low in the frame */
+    .cine-still-line { position: absolute; left: 50%; bottom: calc(11% + 64px); transform: translateX(-50%); width: max-content; max-width: min(92%, 720px); margin: 0;
+      padding: 7px 14px; border-radius: 10px; background: rgba(10, 6, 3, 0.82); color: #f3e2b8; font-style: italic; font-size: 1rem; line-height: 1.38; text-align: center; }
+    /* on a phone the stage is short: the title card goes up under the top bar, Skip into the top bar, and the line of the film
+       down into the lower bar, as wide as the screen allows (so it takes two or three lines, not five over the subject) */
     @media (max-width: 600px) {
       .cine-title { bottom: auto; top: calc(11% + 8px); }
       .cine-title strong { font-size: 1.2rem; letter-spacing: 0.1em; }
-      .chasm3d-stage.is-cine .chasm3d-subtitle { bottom: calc(11% + 58px); }
+      .cine-skip { bottom: auto; top: 4px; right: 8px; padding: 4px 14px; }
+      .chasm3d-stage.is-cine .chasm3d-subtitle { bottom: 4px; width: max-content; max-width: calc(100% - 16px); padding: 5px 10px; font-size: 0.8rem; line-height: 1.28; }
+      .cine-still-line { bottom: 6px; max-width: calc(100% - 16px); padding: 5px 10px; font-size: 0.84rem; line-height: 1.3; }
     }
     @media (prefers-reduced-motion: reduce) { .cine-bar, .cine-fade { transition: none; } .cine-title.is-on { animation: none; opacity: 1; } }
 

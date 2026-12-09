@@ -1861,7 +1861,9 @@
           { from: { p: [CH_X - 1.7, 1.5, CH_Z + 0.85], l: nar ? [CH_X - 0.1, 0.1, CH_Z + 0.45] : [CH_X, 0.15, CH_Z + 0.4] }, to: { p: [CH_X - 1.25, 1.2, CH_Z + 0.8], l: nar ? [CH_X - 0.1, 0.12, CH_Z + 0.45] : [CH_X + 0.05, 0.2, CH_Z + 0.35] }, dur: 4.8, kicker: 'THE TWENTIETH PACE', title: 'THE CHAMBER', titleTop: true, line: 'Across the threshold lies a feather of gold: the twin of the one in the satchel.' },
           // from inside the doorway, south of Hermes (he is out of the frame, on its left): the fragment on its pedestal, turning,
           // with the great mirror behind it
-          { from: { p: [CH_X + 0.22, 1.66, CH_Z + 0.72], l: [CH_X + 1.45, 1.3, CH_Z] }, to: { p: [CH_X + 0.42, 1.56, CH_Z + 0.6], l: [CH_X + 1.45, 1.34, CH_Z] }, dur: 5, line: 'On a pedestal of white stone, Fragment VII: a roof of green copper, under snow.' },
+          // (a step further back and lower, so the whole pedestal stands in the picture with the fragment above it; the fragment
+          // stops turning and faces the camera for this shot, so it is never seen edge-on)
+          { from: { p: [CH_X + 0.05, 1.5, CH_Z + 0.88], l: [CH_X + 1.45, 1.38, CH_Z - 0.04] }, to: { p: [CH_X + 0.22, 1.47, CH_Z + 0.8], l: [CH_X + 1.45, 1.38, CH_Z - 0.04] }, dur: 5, line: 'On a pedestal of white stone, Fragment VII: a roof of green copper, under snow.' },
           // from the south side of the chamber, past the pedestal, into the great mirror
           { from: { p: [CH_X + 1.2, 1.6, CH_Z + 0.75], l: nar ? [MIRROR_X + 0.75, 1.3, CH_Z + 0.1] : [MIRROR_X, 1.4, CH_Z + 0.05] }, to: { p: [CH_X + 1.6, 1.56, CH_Z + 0.6], l: nar ? [MIRROR_X + 0.75, 1.3, CH_Z + 0.1] : [MIRROR_X, 1.38, CH_Z + 0.05] }, dur: 6, line: 'In the mirror behind it, for a moment, a woman in grey. She draws one straight line on the glass, and she is gone.' }
         ];
@@ -2142,7 +2144,13 @@
         }
         W.spot.intensity += (wantSpot - W.spot.intensity) * Math.min(1, dt * 5);
         // the chamber, the shard, the Mirror Speaker's line
-        W.shard.rotation.y = rm ? 0.5 : t * 0.5;
+        if (rm) W.shard.rotation.y = 0.5;
+        else if (view.film === 'outro' && view.shardFace) {
+          // in the closing film's shot of the fragment it turns to the camera and only sways a little
+          const want = Math.atan2(W.camera.position.x - (CH_X + 1.45), W.camera.position.z - CH_Z) + 0.22 * Math.sin(t * 0.7);
+          W.shard.rotation.y += view.shardSnap ? shortTurn(W.shard.rotation.y, want) : shortTurn(W.shard.rotation.y, want) * Math.min(1, dt * 4);
+          view.shardSnap = false;
+        } else W.shard.rotation.y += dt * 0.5;
         W.shardGlow.material.opacity = 0.35 + (rm ? 0 : 0.12 * Math.sin(t * 2));
         const sp = view.speakerT ? (now - view.speakerT) / 1000 : -1;
         const spOn = sp >= 0 && sp < 7.5;
@@ -2730,11 +2738,12 @@
             reduced,
             onShot: (i, sh) => {
               el.stage.classList.toggle('is-title-top', !!sh.titleTop);   // the title card goes up when the subject lies low in the frame
-              if (sh.line) subtitle(sh.line, sh.dur - 0.4);
+              if (sh.line) subtitle(sh.line, sh.dur + 30);
               filmPlace(sh.bay || null, 'S');
               if (i === 0) cue('whoosh', { dur: 1.8 });
               if (view.film === 'outro' && i === 2) view.speakerT = performance.now() + 500;
               if (view.film === 'outro' && i === 0) react('kneel');
+              view.shardFace = view.film === 'outro' && i === 1; view.shardSnap = view.shardFace;
             }
           });
         }

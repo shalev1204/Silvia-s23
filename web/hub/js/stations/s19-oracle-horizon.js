@@ -609,7 +609,7 @@
             kicker: 'STATION 19', title: 'THE FIRST TRUTH', line: 'Fifty-five years. For a long time, neither of them says a word.' },
           { from: { p: [0.4, 1.4, 3.6], l: [0, 2.2, ALTAR[1]] }, to: { p: [0.2, 2.5, 2.7], l: [0, WALL_H + 2, ALTAR[1]] }, dur: 6,
             line: 'Above the altar the grey light turns to gold. The first truth is told: the eighteenth to the twentieth of December, at the setting of the sun.' },
-          { from: { p: [0, 2.1, -1.4], l: [0, 1.6, RAD] }, to: { p: [0, 2.5, 0.5], l: [0, 1.5, RAD + 2] }, dur: 5.5,
+          { from: { p: [0.5, 2.3, 2.9], l: [0, 2.6, RAD + 6] }, to: { p: [0.15, 1.9, 4.4], l: [0, 3.6, RAD + 10] }, dur: 5.5,
             line: 'At the top of the inner stair the Servant puts out his lamp. In the east, the ruts of the wagons run toward the Stage.' }
         ];
       }
@@ -2070,7 +2070,7 @@
         if (G && !cine && el.stage && P.cinema) {
           cine = P.cinema(el.stage, {
             reduced,
-            onShot: (i, sh) => { if (sh.line) subtitle(sh.line, sh.dur - 0.4); if (i === 0) cue('whoosh', { dur: 1.8 }); }
+            onShot: (i, sh) => { if (sh.line) subtitle(sh.line, sh.dur + 30); if (i === 0) cue('whoosh', { dur: 1.8 }); }
           });
         }
         if (el.stage) el.stage.classList.toggle('is-flat', !G);

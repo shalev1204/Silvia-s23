@@ -6488,7 +6488,7 @@ def test_fly_tower(browser):
     relics = page.evaluate("window.getOwnedRelicIds ? window.getOwnedRelicIds() : JSON.parse(localStorage.getItem('order_inventory_relics') || '[]')")   # derived from the done flag too
     check("mirror_fragment_5" in relics and "brass_plumb_bob" in relics, "Fragment V and the brass plumb-bob are in the satchel")
     check(js("document.getElementById('fly-fragment-svg').childNodes.length") > 2 and "Aurelia" in text("fly-victory"), "the victory card shows Fragment V and Aurelia's tally")
-    for _ in range(60):
+    for _ in range(120):   # the closing film holds each of its four long lines until it can be read (~45 s)
         if js("window.__flytower.rewardOpen()"):
             break
         page.wait_for_timeout(500)
@@ -7736,7 +7736,7 @@ def test_fourth_door(browser):
     if js("window.RelicUse && window.RelicUse.isOpen()"):
         page.click(".relic-tray .rt-cancel"); page.wait_for_timeout(900)
     check(get("order_vault_clasp"), "the clasp of the Book of Seekers opens", get("order_vault_clasp"))
-    page.click("#btn-fourthdoor-sign"); page.wait_for_timeout(600); page.click(".fdp-type"); page.wait_for_timeout(200); page.click(".fdp-ok"); page.wait_for_timeout(6500)
+    page.click("#btn-fourthdoor-sign"); page.wait_for_timeout(600); page.click(".fdp-type"); page.wait_for_timeout(200); page.click(".fdp-ok"); page.wait_for_timeout(11000)   # (the ceiling is held ~9 s before its card)
     sig = get("order_vault_signature") or ""
     check(sig.startswith("data:image/png") and len(sig) < 20000 and st()["card"] == "is-sky", "she signs the last line; her figure of stars is drawn on the ceiling", len(sig))
     page.keyboard.press("Escape"); page.wait_for_timeout(500)
@@ -8261,7 +8261,7 @@ def test_burnt_chart(browser):
             break
         page.keyboard.press("ArrowRight" if n["day"] > 266 else "ArrowLeft"); page.wait_for_timeout(250)
     check(night()["day"] == 266 or st()["act"] >= 3, "the wheel and the arrows bring 23 September to the needle, a day at a time", str(night()))
-    for _ in range(30):
+    for _ in range(60):   # the rise film holds its line until it can be read (~12 s)
         if st()["act"] == 3:
             break
         page.wait_for_timeout(300)

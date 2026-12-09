@@ -3527,7 +3527,7 @@
           cine = P.cinema(el.stage, {
             reduced,
             onShot: (i, sh) => {
-              if (sh.line) subtitle(sh.line, sh.sub || sh.dur - 0.4);
+              if (sh.line) subtitle(sh.line, (sh.sub || sh.dur) + 30);
               if (sh.title) cue('whoosh', { dur: 1.8 });
               if (sh.line && /Aurelia lights its wick/.test(sh.line)) { view.wickT = performance.now() + 1200; setTimeout(() => cue('flame', { dur: 1.4 }), 1200); }
               if (sh.shake) setTimeout(() => { if (cine && cine.active) aureliaDoes('shake'); }, 2200);   // what the subtitle says she does, she does

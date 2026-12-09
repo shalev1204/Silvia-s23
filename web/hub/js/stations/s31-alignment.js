@@ -1199,6 +1199,7 @@
       // ---- The terrace in 3D. The pedestal stands at the origin; +z is north (her side), -x is east; y is up ----
       const P = window.EclipsePaint, SC = window.EclipseScenery;
       let W = null, raf = 0, lastT = 0, cine = null, howtoPage = 0;
+      let stillRun = null;   // reduced motion: a film's lines over a still frame (EclipsePaint.still)
       function buildWorld() {
         const T = window.THREE;
         if (!T || !P || !SC || !el.stage3d) return null;
@@ -2093,16 +2094,22 @@
       function closingShots() {
         const g = dirOf(GORGE);
         return [
-          { from: { p: [0.5, 1.5, 2.7], l: [0, 1.5, 0] }, to: { p: [0.3, 1.7, 2.2], l: [0, 1.75, 0] }, dur: 5, line: 'It is heavy, and it is hers.' },
+          // (the camera stands back and looks up with the Astrolabe as it rises to her, so it stays in the frame while the line is read)
+          { from: { p: [0.6, 1.4, 3.6], l: [0, 1.6, 0.2] }, to: { p: [0.5, 1.45, 4.3], l: [0, 2.6, 1.4] }, dur: 5, line: 'It is heavy, and it is hers.' },
           { from: { p: [-0.5, 1.95, 0.95], l: [0.08, 1.05, -0.2] }, to: { p: [-0.32, 1.78, 0.72], l: [0.07, 1.04, -0.16] }, dur: 7 },   // no word: two gloved hands set the mask down on the empty stone
           { from: { p: [2.1, 2.3, 0.5], l: [g[0] * 4.4, 0.9, g[1] * 4.4] }, to: { p: [1.5, 2.0, 0.1], l: [g[0] * 6.2, 0.3, g[1] * 6.2] }, dur: 8, line: 'He goes down the gorge stair with his lantern. He does not turn.' }
         ];
       }
       const CLOSE_AT = [0, 5, 12];
-      // the films act themselves out here
+      // the films act themselves out here (on the film's own clock once it runs, as the shots were written: a shot stretched
+      // for reading keeps what happens in it)
+      function filmTick(dt) {
+        if (cine && cine.live) view.filmT = (view.filmAt || 0) + cine.clock(); else { view.filmT += dt; view.filmAt = view.filmT; }
+        return view.filmT;
+      }
       function stepFilm(dt) {
         if (view.film === 'lines') {
-          const t = (view.filmT += dt);
+          const t = filmTick(dt);
           him.upK = Math.min(1, him.upK + dt / 1.6); him.backK = smooth(1.6, 4.2, t);
           view.linesK = clamp((t - LINES_AT[1] + 0.6) / 5.2, 0, 1); view.ruleK = clamp((t - LINES_AT[2] - 0.4) / 4.6, 0, 1);
           // each line has its own sound as it runs out: the plumb line, then the two bearings (drawFrame: 0.18 and 0.34 of linesK)
@@ -2110,8 +2117,8 @@
           else if (view.mark === 1 && view.linesK > 0.2) { view.mark = 2; meetCue(1); }
           else if (view.mark === 2 && view.linesK > 0.36) { view.mark = 3; meetCue(2); }
         } else if (view.film === 'close') {
-          const t = (view.filmT += dt);
-          view.goneK = smooth(0.2, 3.6, t);
+          const t = filmTick(dt);
+          view.goneK = smooth(0.3, 4.9, t);   // it rises to her over the whole first shot, and is hers as the shot ends
           view.maskK = clamp((t - CLOSE_AT[1] + 0.8) / 5.6, 0, 1);
           view.walkK = clamp((t - CLOSE_AT[2] + 0.9) / 8, 0, 1);
         } else if (S.phase === 'lift' || S.phase === 'done' || S.phase === 'frost') {
@@ -2945,7 +2952,7 @@
             reduced,
             onShot: (i, sh) => {
               view.shot = i; view.shotT = 0;
-              if (sh.line) subtitle(sh.line, sh.dur - 0.4);
+              if (sh.line) subtitle(sh.line, sh.dur + 30);
               if (view.film === 'lines' && i === 2) { if (!towerSound('ring_turn_loop', { volume: 0.5 })) cue('brassTurn', {}); }
               if (view.film === 'close' && i === 1) { if (!towerSound('mask_down', { volume: 0.7 })) later(3300, () => cue('tick', { f: 420, v: 0.1 })); }
               if (view.film === 'close' && i === 2) { if (!towerSound('call_glass', { volume: 0.5 })) cue('bell', { v: 0.04 }); }
@@ -2981,7 +2988,10 @@
         lastT = 0;
         cancelAnimationFrame(raf);
         if (W || fv.cv) raf = requestAnimationFrame(frame);
-        if (W && cine && !reduced() && !done && S.phase === 'plumb' && get(CINE_INTRO) !== 'seen') {
+        if (W && cine && reduced() && !done && S.phase === 'plumb' && get(CINE_INTRO) !== 'seen' && P.still) {
+          set(CINE_INTRO, 'seen');   // reduced motion: the opening's lines, over the terrace held still
+          stillRun = P.still(el.stage, openingShots().map((s) => s.line), finishOpen);
+        } else if (W && cine && !reduced() && !done && S.phase === 'plumb' && get(CINE_INTRO) !== 'seen') {
           set(CINE_INTRO, 'seen');
           view.film = 'open';
           cine.start(openingShots(), () => { view.openT = performance.now() - 2000; finishOpen(); });   // the ghost hand comes soon after the film
@@ -2992,6 +3002,7 @@
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         closePage();
         if (cine && cine.active) cine.skip();
+        if (stillRun) { stillRun.drop(); stillRun = null; }
         if (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen()) window.RelicUse.close();
         dropGrab();
         clearTimeout(view.restTimer);
@@ -3027,6 +3038,7 @@
         if (pageView) { e.stopImmediatePropagation(); e.preventDefault(); closePage(); return; }
         if (S.phase === 'memory' && !view.standIn) return;   // the memory has its own keys
         if (cine && cine.active) { e.stopImmediatePropagation(); e.preventDefault(); cine.skip(); return; }
+        if (stillRun && !stillRun.done) { e.stopImmediatePropagation(); e.preventDefault(); stillRun.end(); return; }
         if (el.howto && !el.howto.hidden) { e.stopImmediatePropagation(); hideHowto(); return; }
         if (reward && reward.isOpen()) { if (reward.escape()) e.stopImmediatePropagation(); return; }
         if (view.loupe) { e.stopImmediatePropagation(); toggleLoupe(false); return; }

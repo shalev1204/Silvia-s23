@@ -1982,7 +1982,7 @@ float sNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
           else window.addEventListener('resize', fit);
         }
         if (el.stage) el.stage.classList.toggle('is-flat', !G);
-        if (G && !cine && el.stage) cine = P.cinema(el.stage, { reduced: reducedMotion, onShot: (i, sh) => { if (sh.line) subtitle(sh.line, sh.dur - 0.4); } });
+        if (G && !cine && el.stage) cine = P.cinema(el.stage, { reduced: reducedMotion, onShot: (i, sh) => { if (sh.line) subtitle(sh.line, sh.dur + 30); } });
         fit();
         const firstTime = !get(WALK_KEY);
         view.quiet = true;
@@ -2026,7 +2026,7 @@ float sNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
       function openingShots() {
         return [
           { from: { p: [-26, 13, 22], l: [-3, 1.5, -4] }, to: { p: [-15, 7.5, 13], l: [-3, 1.5, -5] }, dur: 6.5, kicker: 'STATION 12', title: 'CAMP VII · MIDNIGHT', line: 'The riders went south at dusk. Two men stayed behind.' },
-          { from: { p: [-14.5, 1.7, -0.5], l: [FIRE.x, 0.9, FIRE.z] }, to: { p: [-5.5, 1.9, -13.5], l: [FIRE.x, 0.9, FIRE.z] }, dur: 6, kicker: 'BY THE FIRE', title: 'THE REARGUARD', line: 'One sleeps with his head on a saddle. One walks a round with a torch.' },
+          { from: { p: [-14.5, 1.7, -0.5], l: [FIRE.x, 0.9, FIRE.z] }, to: { p: [-12, 2.1, -11], l: [FIRE.x, 0.9, FIRE.z] }, dur: 6, kicker: 'BY THE FIRE', title: 'THE REARGUARD', line: 'One sleeps with his head on a saddle. One walks a round with a torch.' },
           { from: { p: [-8.5, 2.7, 7], l: [0.5, 2.4, -0.6] }, to: { p: [2.2, 3.0, 6.4], l: [-0.5, 2.55, -0.6] }, dur: 6, kicker: 'THE STELES', title: 'TEN WORDS IN THE SAND', line: 'Ten words, packed with sand. Brush them clean between his rounds.' }
         ];
       }
@@ -2035,8 +2035,8 @@ float sNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
         const H0 = { x: HEARTH.x, z: HEARTH.z };
         return [
           { from: { p: [H0.x - 0.2, 2.7, H0.z + 2.8], l: [H0.x + 0.5, 0.25, H0.z - 0.2] }, to: { p: [H0.x + 2.2, 1.4, H0.z + 1.6], l: [H0.x, 0.2, H0.z] }, dur: 5, kicker: 'ON THE HEARTH STONE', title: 'THE BC ASHES', line: 'A bird with its wings up, rising out of three flames.' },
-          { from: { p: [H0.x + 2.2, 1.4, H0.z + 1.6], l: [H0.x, 0.2, H0.z] }, to: { p: [H0.x + 9, 9, H0.z + 11], l: [-6, 0.5, -2] }, dur: 6, kicker: 'AND THE NEEDLE POINTS', title: 'THE WAY THEY RODE', line: 'Their name, their sign and their road. And they do not know ours.' },
-          { from: { p: [H0.x + 9, 9, H0.z + 11], l: [-6, 0.5, -2] }, to: { p: [H0.x + 17, 17, H0.z + 25], l: [0, 3, 32] }, dur: 5, line: 'Tower II lies the other way: fourteen degrees north-north-east.' }
+          { from: { p: [H0.x + 2.2, 1.4, H0.z + 1.6], l: [H0.x, 0.2, H0.z] }, to: { p: [H0.x - 1.7, 9, H0.z + 10], l: [-6, 0.5, -2] }, dur: 6, kicker: 'AND THE NEEDLE POINTS', title: 'THE WAY THEY RODE', line: 'Their name, their sign and their road. And they do not know ours.' },
+          { from: { p: [H0.x - 1.7, 9, H0.z + 10], l: [-6, 0.5, -2] }, to: { p: [H0.x + 17, 17, H0.z + 25], l: [0, 3, 32] }, dur: 5, line: 'Tower II lies the other way: fourteen degrees north-north-east.' }
         ];
       }
       function focusFirst() {

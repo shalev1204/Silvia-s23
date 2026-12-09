@@ -2178,7 +2178,9 @@
         // (a narrow window goes further back, as far as the royal box)
         const zEnd = clamp(2.8 + 2.45 / (tv * asp), 10, 12.1), zStart = Math.min(zEnd - 2.2, 2.8 + Math.max(3.6, 2.1 / (tv * asp)));
         return [
-          { from: { p: [0, 3.1, 5.6], l: [0, 3.0, 0] }, to: far, dur: 6, line: 'Far behind the house in the glass, on a mountain road, a small light is climbing.' },
+          // (it opens a step further back and a little lower, so the name in letters of light under the house sits inside the
+          // picture, above the bar and the line of the film)
+          { from: { p: [0, 2.95, 7.0], l: [0, 2.72, 0] }, to: far, dur: 6, line: 'Far behind the house in the glass, on a mountain road, a small light is climbing.' },
           { from: far, to: near, dur: 8, linear: true, line: '' },
           { from: { p: [1.95, 1.72, 2.55], l: [MIRROR_R.x - 0.05, 1.42, MIRROR_R.z] }, to: { p: [2.35, 1.64, 1.85], l: [MIRROR_R.x - 0.05, 1.45, MIRROR_R.z] }, dur: 6, line: '“The glass is whole. Go where it has shown you.” The woman in grey draws her line, and the side mirror is only a mirror again.' },
           // (on a tall window the picture looks a little lower, so the two of them stand above the words of the film)
@@ -2877,7 +2879,7 @@
             reduced,
             onShot: (i, sh) => {
               view.shot = i;
-              if (sh.line) subtitle(sh.line, sh.dur - 0.4);
+              if (sh.line) subtitle(sh.line, sh.dur + 30);
               if (i === 0) cue('whoosh', { dur: 1.8 });
               if (view.film === 'close') showIntercept(i === 1);
               if (view.film === 'open' && i === 2) cue('shimmer', { deg: 30 });

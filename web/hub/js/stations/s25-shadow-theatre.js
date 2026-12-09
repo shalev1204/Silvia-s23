@@ -1964,7 +1964,7 @@
         if (e >= 0) {
           const spin = rm ? 1 : clamp((e - 0.6) / 2.2, 0, 1), lid = rm ? 1 : clamp((e - 2.6) / 1.6, 0, 1);
           W.disc.rotation.z = -ease(spin) * Math.PI * 2;
-          W.hoodPivot.rotation.x = -ease(lid) * 1.25;
+          W.hoodPivot.rotation.x = -ease(lid) * 1.62;   // right back on its hinge (a little past upright), so Fragment VI rises clear of the dome
           W.boxGlow.material.opacity = lid * (0.55 + (rm ? 0 : 0.1 * Math.sin(t * 3)));
           W.boxLight.intensity = lid * 1.2;
           if (W.shard) { W.shard.visible = lid > 0.05; W.shard.position.y = 0.14 + ease(lid) * 0.16; W.shard.rotation.x = -1.2 + ease(lid) * 0.75; W.shard.rotation.z = rm ? 0 : Math.sin(t * 0.8) * 0.12; }
@@ -2688,7 +2688,7 @@
         if (W && !cine && el.stage && P.cinema) {
           cine = P.cinema(el.stage, {
             reduced,
-            onShot: (i, sh) => { if (sh.line) subtitle(sh.line, sh.dur - 0.4); if (sh.disc) handDisc(true); if (i === 0) cue(isDone() ? 'reveal' : 'whoosh', { dur: 1.8 }); }
+            onShot: (i, sh) => { if (sh.line) subtitle(sh.line, sh.dur + 30); if (sh.disc) handDisc(true); if (i === 0) cue(isDone() ? 'reveal' : 'whoosh', { dur: 1.8 }); }
           });
         }
         if (el.stage) el.stage.classList.toggle('is-flat', !W);

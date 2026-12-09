@@ -2550,7 +2550,18 @@
       // The director of the in-engine cinematics of the desert games (the openings and endings of the Salt Playa and the Desert
       // Lexicon): a list of shots, each a camera that glides from one place to another with a soft start and stop, a title card,
       // a line of subtitle, black bars above and below, and a Skip button. The game asks `frame(dt)` for the camera while it
-      // runs and takes over again when it ends. With reduced motion it does not play at all.
+      // runs and takes over again when it ends. With reduced motion it does not play at all (a room may show still() instead).
+      // Reading tempo: a line stays on screen at least max(2.5 s, 0.33 s a word + 1 s). A shot whose line needs longer is
+      // stretched (its camera move slows, with the same easing); the line is hidden on the film's own clock, not the wall's,
+      // so a slow frame never eats it (the rooms show it with a long fallback timer, sh.dur + 30). The clock only starts once the first frame has been drawn (then 0.6 s up from black),
+      // and, in a room of the Stage, once its curtain has risen.
+      const readTime = (line) => Math.max(2.5, 0.33 * (String(line || '').match(/[A-Za-z0-9’'\-]+/g) || []).length + 1);
+      function paced(sh) {
+        if (!sh || !sh.line) return sh;
+        const said = sh.sub || sh.dur - 0.4, hold = Math.max(said, readTime(sh.line) + 0.5);
+        if (hold <= said) return sh;
+        return Object.assign({}, sh, { dur: Math.max(sh.dur, hold + 0.4), dur0: sh.dur }, sh.sub ? { sub: hold } : null);
+      }
       function cinema(stage, hooks) {
         const box = document.createElement('div');
         box.className = 'chasm3d-cine';
@@ -2561,32 +2572,58 @@
         let run = null;
         const ease = (t) => t * t * (3 - 2 * t);
         const mix = (a2, b2, k) => [a2[0] + (b2[0] - a2[0]) * k, a2[1] + (b2[1] - a2[1]) * k, a2[2] + (b2[2] - a2[2]) * k];
-        function shot(i) {
-          const sh = run.shots[i];
-          run.i = i; run.t = 0;
+        const subEl = () => hooks.subtitle || stage.querySelector('.chasm3d-subtitle, [id$="-subtitle"]');
+        const curtain = () => { const m = stage.closest('[id^="modal-"]') || stage.parentNode; return !!(m && m.querySelector('.stage-curtain')); };
+        // the title card and the line of a shot, shown once the film is running
+        function show(sh) {
           small.textContent = sh.kicker || ''; strong.textContent = sh.title || '';
           titleEl.classList.remove('is-on'); void titleEl.offsetWidth;
           if (sh.title || sh.kicker) titleEl.classList.add('is-on');
-          if (hooks.onShot) hooks.onShot(i, sh);
+          run.sub = null; run.line = '';
+          if (sh.line) {
+            const s = subEl();
+            if (s && s.textContent === sh.line) { s.classList.add('is-on'); run.sub = s; run.line = sh.line; run.lineEnd = sh.sub || sh.dur - 0.4; }
+          }
         }
+        function shot(i) {
+          const sh = run.shots[i];
+          run.i = i; run.t = 0;
+          if (hooks.onShot) hooks.onShot(i, sh);
+          if (run.live) show(sh);
+          else if (sh.line) { const s = subEl(); if (s && s.textContent === sh.line) s.classList.remove('is-on'); }   // (held until the clock starts)
+        }
+        function goLive() {
+          run.live = true; run.t = 0;
+          if (run.black) { fade.style.transition = 'opacity 0.6s ease'; fade.classList.remove('is-on'); run.black = false; }
+          show(run.shots[run.i]);
+        }
+        function hideLine(r) { if (r.line && r.sub && r.sub.textContent === r.line) r.sub.classList.remove('is-on'); r.line = ''; }
         function finish() {
           if (!run) return;
           const r = run; run = null;
+          hideLine(r);
           const done = () => {
-            box.hidden = true; box.classList.remove('is-on'); stage.classList.remove('is-cine'); fade.classList.remove('is-on');
+            box.hidden = true; box.classList.remove('is-on'); stage.classList.remove('is-cine'); fade.style.transition = ''; fade.classList.remove('is-on');
             if (r.onEnd) r.onEnd();
           };
-          if (r.fade && !hooks.reduced()) { fade.classList.add('is-on'); setTimeout(done, 380); } else done();
+          if (r.fade && !hooks.reduced()) { fade.style.transition = ''; fade.classList.add('is-on'); setTimeout(done, 380); } else done();
         }
         skipBtn.addEventListener('click', (e) => { e.stopPropagation(); finish(); });
+        // nominal time (as the shots were written, before any stretch for reading): rooms that act a film out on their own
+        // clock read it here, so what they do stays with the camera
+        const nominal = (sh, t) => Math.min(t, sh.dur) * (sh.dur0 || sh.dur) / sh.dur;
         return {
           get active() { return !!run; },
+          get live() { return !!(run && run.live); },
           start(shots, onEnd, opts) {
             if (hooks.reduced()) { if (onEnd) onEnd(); return false; }
             // under the loading card of a Stage or Tower room (hub/js/game-loader.js) the film waits for the card to lift
             const L = window.EclipseLoader;
             if (L && L.holding()) { L.after(() => this.start(shots, onEnd, opts)); return true; }
-            run = { shots, onEnd, fade: !!(opts && opts.fade), i: 0, t: 0 };
+            const o = opts || {};
+            run = { shots: shots.map(paced), onEnd, fade: !!o.fade, i: 0, t: 0, live: false, warm: 0, born: performance.now(),
+              black: o.fadeIn !== undefined ? !!o.fadeIn : o.fade !== false };
+            fade.style.transition = 'none'; fade.classList.toggle('is-on', run.black);
             box.hidden = false; stage.classList.add('is-cine');
             requestAnimationFrame(() => box.classList.add('is-on'));
             shot(0);
@@ -2594,11 +2631,33 @@
             return true;
           },
           skip: finish,
+          clock() {
+            if (!run || !run.live) return 0;
+            let s = 0;
+            for (let k = 0; k < run.i; k++) s += run.shots[k].dur0 || run.shots[k].dur;
+            return s + nominal(run.shots[run.i], run.t);
+          },
+          local() { return run && run.live ? nominal(run.shots[run.i], run.t) : 0; },
           // the camera for this frame: {p, l} (a place and a point to look at), or null when no cinematic is running
           frame(dt) {
             if (!run) return null;
-            const sh = run.shots[run.i];
+            let sh = run.shots[run.i];
+            if (!run.live) {
+              // the first frame is drawn (shaders compile, the curtain is still down) before the clock starts
+              if (!run.warm) {
+                run.warm = 1;
+                if (run.black && curtain()) { fade.classList.remove('is-on'); run.black = false; }   // the curtain is the way in
+                const r = run;
+                requestAnimationFrame(() => { if (run === r) r.warm = 2; });
+              } else if (run.warm === 2 && (!curtain() || performance.now() - run.born > 4500)) goLive();
+              return { p: sh.from.p.slice(), l: sh.from.l.slice() };
+            }
             run.t += dt;
+            if (run.line) {
+              if (run.sub.textContent !== run.line) run.line = '';
+              else if (run.t >= run.lineEnd) hideLine(run);
+              else if (!run.sub.classList.contains('is-on')) run.sub.classList.add('is-on');
+            }
             const k = Math.min(1, run.t / sh.dur), e = sh.linear ? k : ease(k);
             const out = { p: mix(sh.from.p, sh.to.p, e), l: mix(sh.from.l, sh.to.l, e) };
             if (run.t >= sh.dur) { if (run.i + 1 < run.shots.length) shot(run.i + 1); else finish(); }
@@ -2606,9 +2665,39 @@
           }
         };
       }
+      // With reduced motion a room may show its film as a still: the black bars, the lines one after another (each for its
+      // reading time), and Skip. Returns a handle with end() and drop(), or null (onEnd is then called at once).
+      function still(stage, lines, onEnd) {
+        lines = (lines || []).filter(Boolean);
+        if (!stage || !lines.length) { if (onEnd) onEnd(); return null; }
+        const L = window.EclipseLoader;
+        const s = { box: null, t: 0, done: false };
+        s.drop = () => { clearTimeout(s.t); s.done = true; if (s.box) s.box.remove(); stage.classList.remove('is-cine'); };
+        s.end = () => { if (s.done) return; s.drop(); if (onEnd) onEnd(); };
+        const begin = () => {
+          if (s.done) return;
+          const box = s.box = document.createElement('div');
+          box.className = 'chasm3d-cine is-on cine-still';
+          box.innerHTML = '<i class="cine-bar cine-top"></i><i class="cine-bar cine-bottom"></i><p class="cine-still-line" role="status" aria-live="polite"></p><button type="button" class="cine-skip">Skip ▸</button>';
+          stage.appendChild(box); stage.classList.add('is-cine');
+          const p = box.querySelector('.cine-still-line');
+          let n = 0;
+          const next = () => {
+            if (s.done) return;
+            if (n >= lines.length) { s.end(); return; }
+            p.textContent = lines[n];
+            s.t = setTimeout(next, (readTime(lines[n++]) + 0.5) * 1000);
+          };
+          next();
+          box.querySelector('.cine-skip').addEventListener('click', (e) => { e.stopPropagation(); s.end(); });
+          setTimeout(() => { if (!s.done) box.querySelector('.cine-skip').focus({ preventScroll: true }); }, 60);
+        };
+        if (L && L.holding && L.holding()) L.after(begin); else begin();
+        return s;
+      }
 
       // The painted look and Hermes himself, for the other 3D walks (the Salt Playa, s11-salt-playa.js)
-      window.EclipsePaint = { rng, canvasTex, speckle, toon, toonSoft, rim, championLight, worldPainted, buildHermes, fitSpeed, cinema };
+      window.EclipsePaint = { rng, canvasTex, speckle, toon, toonSoft, rim, championLight, worldPainted, buildHermes, fitSpeed, cinema, still, readTime };
 
       // Test hook (scripts/audit/web_smoke.py)
       window.__chasm = {

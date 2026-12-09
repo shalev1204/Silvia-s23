@@ -1175,7 +1175,7 @@
           cine = P.cinema(el.stage, {
             reduced,
             onShot: (i, sh) => {
-              if (sh.line) subtitle(sh.line, sh.dur - 0.4, sh.act ? 'act' : '');
+              if (sh.line) subtitle(sh.line, sh.dur + 30, sh.act ? 'act' : '');
               if (view.ending) {
                 const n = window.__vclock || performance.now();
                 if (i === 0) { view.lidT0 = n; cue('stone', { dur: 3.6 }); }
