@@ -148,7 +148,17 @@
         });
       }
       // one bell of the soundboard rings: the recorded bell, or the room's own
+      // the letter of the struck bell lights on both rims of the unrolled drum, so the note is seen as well as heard
+      function flashBell(r) {
+        if (!el.drum) return;
+        el.drum.querySelectorAll('.orch-letter').forEach((n) => {
+          if (n.textContent !== NOTES[r]) return;
+          n.classList.remove('is-ringing'); void n.offsetWidth; n.classList.add('is-ringing');
+          clearTimeout(n._ringT); n._ringT = setTimeout(() => n.classList.remove('is-ringing'), 1500);
+        });
+      }
       function ring(r, vol) {
+        flashBell(r);
         if (!soundOn()) return;
         if (!snd('bell_' + NOTES[r] + '5', { volume: Math.min(1, (vol || 0.3) * 2.7) })) bell(r, 0, vol);
       }
@@ -452,8 +462,11 @@
             view.gesture = gestureOf(r, false);
             view.musician = now;
             // a pinned measure plucks its bell as the players play it: the song grows as she pins it
-            if (pins[m] === r) { ring(r, 0.22); pluck(r, 0.22); if (W) { const b = W.bellsArr[r]; if (b) b.t = now; const p = W.pinsW[m]; if (p) p.flash = 1; } }
-            else cue('tick', { f: 520, v: 0.035 });   // the wooden click of the clockwork arm, the same for every gesture
+            // every measure rings its own bell as the players play it, and that bell swings and glows: she can hear and see
+            // which note it is (Operator, 10-12: with silent measures the room could not be played); a pinned one also plucks
+            ring(r, pins[m] === r ? 0.24 : 0.2);
+            if (W) { const b = W.bellsArr[r]; if (b) b.t = now; }
+            if (pins[m] === r) { pluck(r, 0.22); if (W) { const p = W.pinsW[m]; if (p) p.flash = 1; } }
             changed = true;
           }
         }
@@ -2310,9 +2323,11 @@
         // the bells swing and glow when struck, their hammers flick
         W.bellsArr.forEach((b) => {
           const a = (now - b.t) / 1000;
-          b.pivot.rotation.x = a >= 0 && a < 1.6 && !rm ? Math.sin(a * 13) * 0.3 * Math.exp(-a * 2.6) : 0;
-          b.halo.material.opacity = a >= 0 && a < 1.2 ? 0.9 * Math.exp(-a * 2.6) : 0;
-          b.ham.rotation.z = a >= 0 && a < 0.35 && !rm ? Math.sin(a / 0.35 * Math.PI) * 0.6 : 0;
+          // the struck bell must be unmistakable: a wide swing (a gentler one with reduced motion), a bright halo that lingers
+          b.pivot.rotation.x = a >= 0 && a < 2.2 ? Math.sin(a * 11) * (rm ? 0.18 : 0.5) * Math.exp(-a * 1.8) : 0;
+          b.halo.material.opacity = a >= 0 && a < 2 ? Math.min(1, 1.2 * Math.exp(-a * 1.5)) : 0;
+          b.halo.scale.setScalar(0.7 * b.s * (a >= 0 && a < 2 ? 1.35 + 0.45 * Math.exp(-a * 2) : 1));
+          b.ham.rotation.z = a >= 0 && a < 0.35 ? Math.sin(a / 0.35 * Math.PI) * (rm ? 0.3 : 0.7) : 0;
         });
         // the bolts: each slides left out of its staple, with a glint, as its note rings true
         W.bolts.forEach((b, k) => {

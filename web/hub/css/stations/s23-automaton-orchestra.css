@@ -137,3 +137,6 @@
     }
     /* after Act I the carriage no longer stops for her: its legend goes */
     #modal-automaton-orchestra #orchestra-listen-step.is-done ~ .orchestra-drum-wrap .orchestra-drum-key span:has(.k-open) { display: none; }
+
+/* the struck bell's letter lights on the unrolled drum (10-12: the note must be seen as well as heard) */
+#modal-automaton-orchestra .orch-letter.is-ringing { color: #1a0f05; background: #fde68a; border-radius: 6px; box-shadow: 0 0 14px 4px rgba(253, 230, 138, 0.85); transform: scale(1.25); transition: transform 0.12s ease-out; }
