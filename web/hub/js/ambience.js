@@ -821,16 +821,21 @@
         } catch (e) {}
         return false;
       }
+      // three levels for the background: full, ducked under a film or a recorded piece, and silent while a game needs every ear
+      // (hush: the music AND the room's ambience go to zero, so only the game's own sound is heard; its effects use fxBus)
+      var busLevel = 'full';
       function updateBusDuck() {
         if (!ctx || !musicBus || !envBus) return;
         var ducked = autoDucked || mediaActive();
-        if (ducked === mediaDucked) return;
         mediaDucked = ducked;
-        var t = ctx.currentTime, tau = ducked ? 0.16 : 0.45;
+        var level = hushed ? 'silent' : ducked ? 'ducked' : 'full';
+        if (level === busLevel) return;
+        busLevel = level;
+        var t = ctx.currentTime, tau = level === 'full' ? 0.45 : 0.16;
         musicBus.gain.cancelScheduledValues(t);
-        musicBus.gain.setTargetAtTime(ducked ? 0.14 : 0.85, t, tau);
+        musicBus.gain.setTargetAtTime(level === 'silent' ? 0 : level === 'ducked' ? 0.14 : 0.85, t, tau);
         envBus.gain.cancelScheduledValues(t);
-        envBus.gain.setTargetAtTime(ducked ? 0.28 : 0.55, t, tau);
+        envBus.gain.setTargetAtTime(level === 'silent' ? 0 : level === 'ducked' ? 0.28 : 0.55, t, tau);
       }
       function updateSongMix(fadeS) {
         if (!ctx || !bed || !bed.song) return;
@@ -865,6 +870,7 @@
         autoDucked = duck;
         // back to neutral only when no station is on screen: a game that set its level as it opened keeps it
         if (!id || id.indexOf('hub:') === 0) { intensity = 0.5; hushed = false; }
+        updateBusDuck();
         var def = bedDef(id, wm, gm);
         if (!def || !audio()) return;
         bed = build(def);
@@ -1006,12 +1012,13 @@
         sfx: sfx,
         // how much is happening in the game (0 calm … 1 the last steps): the drum and the string answer it
         intensity: function (k) { intensity = Math.max(0, Math.min(1, +k || 0)); },
-        // the music steps out (the wind and the room stay) while a game needs every ear, and comes back after
+        // the background (music and room ambience) goes silent while a game needs every ear, and comes back after
         hush: function (on) {
           on = !!on;
           if (on === hushed) return;
           hushed = on;
           updateSongMix(on ? 0.6 : 2.5);
+          updateBusDuck();
         },
         state: function () {
           var d = current ? bedDef(current, currentWireMood, currentGatesMode) : null;
@@ -1027,7 +1034,8 @@
             ducked: autoDucked || mediaDucked,
             notes: notes,
             intensity: intensity,
-            hushed: hushed
+            hushed: hushed,
+            background: busLevel   // 'full' · 'ducked' (a film, a recorded piece) · 'silent' (a game played by ear)
           };
         }
       };

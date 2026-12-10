@@ -1139,11 +1139,13 @@
         statusLine();
         syncWorld();
       }
-      // the stage music leans in as the bolts give, and steps out while the drum turns
+      // the game is played by ear: while it is unsolved the background (music and room) stays silent, so only the
+      // orchestra is heard (Operator, 10-12: the stage music covered the song and the room could not be played).
+      // Once won, the stage music comes back after the last song.
       function mood() {
         const amb = window.EclipseAmbience;
         if (amb && amb.intensity) amb.intensity(isDone() ? 0.6 : heard() ? 0.3 + 0.05 * boltsNow() : 0.25);
-        if (amb && amb.hush) amb.hush(!!playing || (isDone() && view.winT && performance.now() - view.winT < 16000));
+        if (amb && amb.hush) amb.hush(!isDone() || !!playing || (view.winT && performance.now() - view.winT < 16000));
       }
 
       if (el.again) el.again.addEventListener('click', () => turnDrum('old'));

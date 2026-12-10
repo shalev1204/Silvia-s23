@@ -696,6 +696,8 @@
 
       function render() {
         const p = view.phase, fin = isFinished();
+        // the call is knocked back by ear after Aurelia hums it: the background stays silent until the door has heard it
+        try { const amb = window.EclipseAmbience; if (amb && amb.hush && modal.style.display !== 'none') amb.hush(p === 'call' && !isCalled()); } catch (e) {}
         callHints.refresh(); nameHints.refresh();
         const show = (node, on) => { if (node) node.style.display = on ? '' : 'none'; };
         // the calm panel shows one part at a time: a part stays shown once reached, and the panel opens the latest
@@ -1832,6 +1834,7 @@
       function closeDoorModal() {
         if (modal.style.display === 'none') return;
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        try { if (window.EclipseAmbience && window.EclipseAmbience.hush) window.EclipseAmbience.hush(false); } catch (e) {}
         closePage(); closeCard(); closePad(); closeLedger(false);
         if (still) still.drop();
         if (endBox) { endBox.remove(); endBox = null; }

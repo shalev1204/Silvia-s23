@@ -6321,6 +6321,9 @@ def test_automaton_orchestra(browser):
     page.reload(wait_until="load"); page.wait_for_timeout(2500)
     js("window.STAGE_OPENERS[43]()"); page.wait_for_timeout(1200)
     check(modal_open(), "after the pause the music room opens")
+    # the room is played by ear: the background music and room ambience go silent the moment it opens (Operator, 10-12)
+    amb = js("(() => { const a = window.EclipseAmbience.state(); a.ok = !window.EclipseAmbience.ctx() || a.background === 'silent'; return a; })()")
+    check(amb["hushed"] is True and amb["ok"], "the background goes silent while the orchestra must be heard", {k: amb.get(k) for k in ("hushed", "background", "running")})
     w3 = js(O + ".world()")
     check(w3.get("gl") and w3.get("players") == 3 and w3.get("hermes") and w3.get("aurelia") and w3.get("door") == 0,
           "a 3D music room with three clockwork players, Hermes, Aurelia and a shut door", str(w3)[:160])
