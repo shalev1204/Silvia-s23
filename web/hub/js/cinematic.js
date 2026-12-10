@@ -160,6 +160,8 @@
         [].forEach.call(document.querySelectorAll('.cine-btn[data-cinematic="' + id + '"]'), function (b) { b.textContent = label(id, entry(id) || { title: '', length: '' }); });
         if (returnFocus && typeof returnFocus.focus === 'function' && document.contains(returnFocus)) returnFocus.focus();
         returnFocus = null;
+        // whoever opened the film can carry on once it closes, watched or not (the Vault goes on to the thanks)
+        if (id) document.dispatchEvent(new CustomEvent('cinematic:closed', { detail: { id: id, finished: !!finished } }));
       }
 
       load();

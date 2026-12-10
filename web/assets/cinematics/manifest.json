@@ -2,7 +2,7 @@
   "road_of_salt": {
     "available": true,
     "title": "The Road of Salt",
-    "length": "1:45",
+    "length": "1:42",
     "files": {
       "1080": "road_of_salt_720.mp4",
       "720": "road_of_salt_720.mp4",
@@ -13,12 +13,23 @@
   "night_of_steles": {
     "available": true,
     "title": "The Night of the Steles",
-    "length": "0:59",
+    "length": "0:56",
     "files": {
       "1080": "night_of_steles_720.mp4",
       "720": "night_of_steles_720.mp4",
       "poster": "night_of_steles_poster.jpg",
       "vtt": "night_of_steles.en.vtt"
+    }
+  },
+  "the_way_here": {
+    "available": true,
+    "title": "The Way Here",
+    "length": "3:54",
+    "files": {
+      "1080": "the_way_here_720.mp4",
+      "720": "the_way_here_720.mp4",
+      "poster": "the_way_here_poster.jpg",
+      "vtt": "the_way_here.en.vtt"
     }
   }
 }

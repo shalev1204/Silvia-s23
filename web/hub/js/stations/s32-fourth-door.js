@@ -610,7 +610,7 @@
         showCard('wire', '<div class="fdc-kicker">📻 The Field Wire · the last transmission</div><p class="fdc-wire">' + esc(text) + '</p><p class="fdc-sign">◐ The Eclipse Order · 22:22</p>'
           + (isFinished() ? '' : '<button type="button" class="chasm3d-btn is-way fdc-act fdc-thanks">◐ The Order thanks its Keeper</button>'), 'Hermes’s last transmission');
         const tb = card && card.querySelector('.fdc-thanks');
-        if (tb) tb.addEventListener('click', () => { closeCard(); showEnd(); });
+        if (tb) tb.addEventListener('click', () => { closeCard(); thanksAfterFilm(); });
         render();
       }
       // the figure of stars, with her name under it
@@ -622,6 +622,21 @@
         T.lines.forEach((run, n) => { s += '<polyline class="fd-sky-line" style="--t:' + (0.8 + n * 0.3).toFixed(2) + 's" fill="none" stroke="#fde68a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" points="' + run.map((k) => pt(T.stars[k]).join(',')).join(' ') + '"/>'; });
         T.stars.forEach((q, n) => { const p = pt(q); s += '<circle class="fd-sky-star" style="--t:' + (0.2 + n * 0.1).toFixed(2) + 's" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (1.6 + q[2] * 1.1).toFixed(1) + '" fill="#fff3c4"/>'; });
         return s + '<text x="100" y="176" text-anchor="middle" font-family="EB Garamond, Georgia, serif" font-style="italic" font-size="22" fill="#fde68a">Silvia</text></svg>';
+      }
+
+      // The finale film «The Way Here» (Operator, 10-12) plays right after Hermes's last transmission, the first time she goes
+      // on to the thanks; when it closes (watched or not) the thanks follow. While the manifest does not list it as
+      // available, or offline, the thanks come straight away, as before.
+      const FILM = 'the_way_here';
+      function thanksAfterFilm() {
+        const C = window.EclipseCinematic;
+        if (isFinished() || !C || navigator.onLine === false || (C.seen && C.seen(FILM))) { showEnd(); return; }
+        C.ready().then((m) => {
+          if (!(m && m[FILM] && m[FILM].available)) { showEnd(); return; }
+          const done = (e) => { if (!e.detail || e.detail.id !== FILM) return; document.removeEventListener('cinematic:closed', done); showEnd(); };
+          document.addEventListener('cinematic:closed', done);
+          C.open(FILM);
+        }, () => showEnd());
       }
 
       // ---- IV · The end: "The Order thanks its Keeper." ----
@@ -653,6 +668,7 @@
         b.querySelector('.fde-stay').addEventListener('click', hideEnd);
         b.querySelector('.fde-leave').addEventListener('click', () => { hideEnd(); closeDoorModal(); });
         b.querySelectorAll('.fde-glass').forEach((g) => g.addEventListener('click', () => g.classList.toggle('is-read')));
+        if (window.EclipseCinematic) window.EclipseCinematic.attach(b.querySelector('.fde-row'), FILM);  // «Watch again», once the film exists
         setTimeout(() => { const s = b.querySelector('.fde-stay'); if (endBox === b && s) s.focus({ preventScroll: true }); }, 80);
         render();
       }
