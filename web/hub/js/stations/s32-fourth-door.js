@@ -624,7 +624,7 @@
         return s + '<text x="100" y="176" text-anchor="middle" font-family="EB Garamond, Georgia, serif" font-style="italic" font-size="22" fill="#fde68a">Silvia</text></svg>';
       }
 
-      // The finale film «The Way Here» (Operator, 10-12) plays right after Hermes's last transmission, the first time she goes
+      // The finale film «The Way Here» (chosen 10-12) plays right after Hermes's last transmission, the first time she goes
       // on to the thanks; when it closes (watched or not) the thanks follow. While the manifest does not list it as
       // available, or offline, the thanks come straight away, as before.
       const FILM = 'the_way_here';

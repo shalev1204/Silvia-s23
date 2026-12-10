@@ -97,8 +97,9 @@
         layer.appendChild(card);
         layer.addEventListener('click', function (e) { if (e.target === layer) shut(false); });
         // Escape closes the film wherever the focus is (it reaches the close button only a moment after the film opens)
-        document.addEventListener('keydown', function (e) {
-          if (e.key === 'Escape' && layer && !layer.hidden) { e.stopPropagation(); shut(false); }
+        // on the window, in the capture phase, so no room behind the film also takes this Escape as its own
+        window.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && layer && !layer.hidden) { e.stopImmediatePropagation(); e.preventDefault(); shut(false); }
         }, true);
         layer.addEventListener('keydown', function (e) {
           if (e.key !== 'Tab') return;

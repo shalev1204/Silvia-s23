@@ -7773,6 +7773,13 @@ def test_fourth_door(browser):
     page.click("#btn-fourthdoor-transmission"); page.wait_for_timeout(800)
     check("Hermes, out." in js("document.querySelector('.fourthdoor-card').innerText") and get("order_vault_transmission") == "true", "Hermes's last transmission")
     page.click(".fdc-thanks"); page.wait_for_timeout(1500)
+    # the finale film «The Way Here» opens first (when the manifest lists it); the thanks follow once it closes
+    film = js("(() => { const l = document.querySelector('.cine-layer'); return l && !l.hidden ? l.querySelector('.cine-title').textContent : ''; })()")
+    on = (json.load(open(os.path.join(WEB, "assets/cinematics/manifest.json"))).get("the_way_here") or {}).get("available")
+    check(film == ("The Way Here" if on else "") and not js("!!document.querySelector('.fourthdoor-end')") if on else film == "",
+          "the finale film plays after the last transmission, before the thanks", film)
+    if film:
+        page.keyboard.press("Escape"); page.wait_for_timeout(1200)
     end = js("(document.querySelector('.fourthdoor-end') || {innerText: ''}).innerText")
     check("The Order thanks its Keeper." in end and (get("order_game_finished_at") or "").isdigit(), "the end of the game: The Order thanks its Keeper", end[:120])
     check(js("window.PEAK_CARDS[52]().state") == "won", "the card on the dome says won")
