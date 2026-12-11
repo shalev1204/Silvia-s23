@@ -141,46 +141,48 @@
       // ladder counts only every second miss (notes at 6, 12 and 18 misses): a miss here is cheap. None of them prints a bearing
       const noHints = { fail() {}, level: () => 0, refresh() {} };
       const H = window.EclipseHints;
+      // (11-12, clear game) short hints, each still useful: 1 a nudge, 2 the method, 3 nearly the answer (never a bearing)
+      const PLUMB_HINT_TEXTS = [
+          'One ring has no number: the plumb line sets it. Hang the bob first.',
+          'Don’t chase the bob. Press when the small light wakes at the centre.',
+          'Each gust makes the centre smaller. Press a breath before the bob arrives.'
+        ], RINGS_HINT_TEXTS = [
+          'The middle ring is the Stage Tower. Your page gives its bearing.',
+          'Fill the middle ring’s seat, then turn the ring until mark and needle agree.',
+          'The outer bearing is Aurelia’s note on the chart: press “Read the chart under the rings”.'
+        ], DUEL_HINT_TEXTS = [
+          'Watch his glove, not the rings. It rises over the ring he will take.',
+          'Hands off the rings while the sand runs. Then press and hold the glove’s ring.',
+          'Sometimes the glove lies. Wait until it settles, then hold that ring.'
+        ], PIN_HINT_TEXTS = [
+          'Aurelia’s pin holds one ring, and only a ring sitting on its mark.',
+          'Drag the pin onto a ring that reads true. He cannot touch it then.',
+          'Pin the middle ring. The outer ring still waits for something of Aurelia’s.'
+        ], FROST_HINT_TEXTS = [
+          'Your page says: three lines, one point. Where do they all meet?',
+          'Each line starts at a light and runs straight through the centre of the rings.',
+          'The plumb line: from the hook, straight down. The others: from each gold mark, through the centre.'
+        ];
       const halfFail = (ladder) => { ladder.__n = (ladder.__n || 0) + 1; if (ladder.__n % 2 === 0) ladder.fail(); };
       const plumbHints = H ? H.define({
         id: 's31-plumb', station: 'Station 31', title: 'the plumb line', group: 'peaks', anchor: el.fbPlumb, solved: () => isDone() || still(),
-        texts: [
-          'Read the first line of the block “The Alignment” on your page, Silvia. One ring has no number at all: the plumb line sets it.',
-          'Do not chase the bob. Watch the middle of the rings: a small light wakes there each time the bob crosses. Press as the light wakes.',
-          'The wind will swing it again, twice, and each time the centre is narrower. Press a breath before the bob arrives, not after it has passed.'
-        ]
+        texts: PLUMB_HINT_TEXTS
       }) : noHints;
       const ringsHints = H ? H.define({
         id: 's31-rings', station: 'Station 31', title: 'the two bearings', group: 'peaks', anchor: el.fbRings, solved: () => isDone() || S.memory || S.phase === 'lines' || S.phase === 'lift', active: () => still(),
-        texts: [
-          'Each ring has one mark, and the frame round them is cut in degrees, north at your side. The middle ring is the Stage Tower: your page gives its bearing.',
-          'Set the dial in the seat of the middle ring and turn the ring until its mark and the needle agree. The outer ring is the Sandstone Sanctuary: your page says where its bearing is written.',
-          'The outer bearing is in Aurelia’s hand, in the margin of the chart that lies under the rings. Read it with the loupe: the button “Read the chart under the rings”.'
-        ]
+        texts: RINGS_HINT_TEXTS
       }) : noHints;
       const duelHints = H ? H.define({
         id: 's31-duel', station: 'Station 31', title: 'his glove', group: 'peaks', anchor: el.fbRings, solved: () => isDone() || S.pinOut || S.memory, active: () => S.duelOn,
-        texts: [
-          'Watch his glove, not the rings. Before his hand moves a ring, the glove rises and hangs over it.',
-          'Keep your hands off the rings when his sand runs out: he will not lift his glove while you hold one. Then press and hold the ring the glove hangs over.',
-          'Sometimes the glove lies. It rises over one ring, and at the last moment it goes to the other. Wait for where it settles, then hold that one.'
-        ]
+        texts: DUEL_HINT_TEXTS
       }) : noHints;
       const pinHints = H ? H.define({
         id: 's31-pin', station: 'Station 31', title: 'the iron pin', group: 'peaks', anchor: el.fbRings, solved: () => isDone() || S.memory, active: () => S.pinOut,
-        texts: [
-          'Aurelia’s iron pin lies on the stone. It holds one ring, and only a ring that sits on its mark.',
-          'Drag the pin onto a ring that reads true, and that ring is locked: he will not touch it again.',
-          'Pin the middle ring. The outer ring still waits for something of Aurelia’s.'
-        ]
+        texts: PIN_HINT_TEXTS
       }) : noHints;
       const frostHints = H ? H.define({
         id: 's31-frost', station: 'Station 31', title: 'the frosted window', group: 'peaks', anchor: el.fbFrost, solved: () => isDone() || S.phase === 'lines' || S.phase === 'lift', active: () => S.phase === 'frost',
-        texts: [
-          'Read Aurelia’s line under “The Alignment” on your page again: three lines, one point. Where on the instrument do the three meet?',
-          'Each line starts at the light of one ring and runs straight through the middle of the rings, and on.',
-          'The plumb line falls straight down from the hook. The other two run from the gold mark of each ring, through the centre.'
-        ]
+        texts: FROST_HINT_TEXTS
       }) : noHints;
       // live words from the two of them on the room's radio strip (game-radio.js), in a whisper: he hears everything.
       // The room keeps its own once-a-visit memory of a line (the radio's beats are hushed in this room)
@@ -191,7 +193,12 @@
         try { if (window.GameRadio && window.GameRadio.say) window.GameRadio.say(entry); } catch (e) {}
       }
 
-      function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
+      // (11-12, clear game) Hermes's words go on the big Wire over the scene; the panel's line says what to do now (guideTick)
+      const clear = () => !!(window.ClearUI && window.ClearUI.on(modal));
+      function say(text) {
+        if (clear()) { if (text && text !== '…') talk({ who: 'Hermes', text }); return; }
+        if (el.dispatch) el.dispatch.textContent = '"' + text + '"';
+      }
       function feedback(text, kind) {
         const box = S.phase === 'plumb' ? el.fbPlumb : S.phase === 'lift' || S.phase === 'done' ? el.fbLift : S.phase === 'frost' ? el.fbFrost : el.fbRings;
         [el.fbPlumb, el.fbRings, el.fbFrost, el.fbLift].forEach((b) => { if (b && b !== box) b.textContent = ''; });
@@ -234,19 +241,19 @@
         S.plumb = 'swing'; set(KEYS.plumb, 'swing'); bob.ph = Math.PI / 2; bob.amp = 1; bob.win = baseWin(); bob.k = reduced() ? 1 : 0; bob.settle = 0; bob.lock = 0; S.calmMiss = 0;
         if (lent) markLent('brass_plumb_bob');
         if (!towerSound('plumb_swing', { volume: 0.5 })) cue('tick', { f: 700, v: 0.06 });
-        say(lent ? 'Mine, then. Fifty years on my belt. Press on it as it crosses the centre.' : 'The bob from the Fly Tower. Press on it as it crosses the centre.');
+        say(lent ? 'Mine, then. Press it as it crosses the centre.' : 'The bob from the Fly Tower. Press it at the centre.');
         feedback('', '');
         if (!lent) showCard('brass_plumb_bob', 'The plumb-bob');
         render();
         return true;
       }
       const CALM_REACT = [
-        { who: 'Hermes', text: 'Still. Hold your breath… no. Feel that? The wind off the gorge.' },
-        { who: 'Aurelia', text: 'Again, little bird. The wind never gives a bob up at the first try.' }
+        { who: 'Hermes', text: 'Still… no. Feel that wind off the gorge?' },
+        { who: 'Aurelia', text: 'Again, little bird. The wind never gives up at once.' }
       ];
       const GUST_REACT = [
-        { who: 'Hermes', text: 'There it goes. Faster now, and the centre is smaller.' },
-        { who: 'Aurelia', text: 'Last gust, I think. He has not moved. He is watching your hand.' }
+        { who: 'Hermes', text: 'Faster now, and the centre is smaller.' },
+        { who: 'Aurelia', text: 'Last gust. He is watching your hand.' }
       ];
       // she presses on the bob: a calm if it is crossing the centre; a miss jerks it, and costs a moment, never a calm
       function stillBob(force) {
@@ -261,8 +268,8 @@
             // a calm: the bob dies away over the centre, then the gust comes off the gorge and swings it again
             if (!towerSound('plumb_still', { volume: 0.45 })) cue('tick', { f: 520, v: 0.08 });
             bob.settle = reduced() ? 0.9 : 2.1;
-            say(S.calms === 1 ? 'Still… for a breath.' : 'Still again. Wait for it.');
-            feedback('Calmed ' + S.calms + ' of ' + CALMS + '. The wind is rising.', 'ok');
+            if (!clear()) say(S.calms === 1 ? 'Still… for a breath.' : 'Still again. Wait for it.');
+            feedback('Calmed ' + S.calms + ' of ' + CALMS + '!', 'ok');
             later(700, () => talk(CALM_REACT[S.calms - 1], 's31-calm-' + S.calms));
             render();
             return true;
@@ -271,9 +278,9 @@
           if (S.phase === 'plumb') S.phase = 'rings';
           S.clock = CLOCK; saveAct();
           if (!towerSound('plumb_still', { volume: 0.6 })) { cue('tick', { f: 520, v: 0.09 }); cue('bell', { f: 392, v: 0.05, len: 2.2 }); }
-          say('Still. Nobody can move that ring now. Not even him. Now the two bearings.');
-          feedback('The inner ring is level.', 'ok');
-          later(900, () => talk({ who: 'Aurelia', text: 'There. The tower stands straight again. Now he will want to see your bearings.' }, 's31-still'));
+          say('Still. Now the two bearings.');
+          feedback('The inner ring is level!', 'ok');
+          later(900, () => talk({ who: 'Aurelia', text: 'The tower stands straight. Now he wants your bearings.' }, 's31-still'));
           if (W && W.fx) { try { W.fx.shake.add(0.12); } catch (e) {} }
           render();
           return true;
@@ -285,9 +292,9 @@
         halfFail(plumbHints);
         if (!towerSound('plumb_swing', { volume: 0.3, rate: 1.2 })) cue('tick', { f: 900, v: 0.04 });
         if (W && W.fx) { try { W.fx.shake.add(0.05); } catch (e) {} }
-        feedback(Math.sin(bob.ph) * Math.cos(bob.ph) < 0 ? 'Too soon. It jerks away.' : 'Too late. It jerks away.', '');
-        if (S.misses === 1) talk({ who: 'Hermes', text: 'Gently. Every miss sets it swinging again.' });
-        else if (S.misses === 5) talk({ who: 'Aurelia', text: 'Do not chase it. Let it come to your finger.' });
+        feedback(Math.sin(bob.ph) * Math.cos(bob.ph) < 0 ? 'Too soon! It jerks away.' : 'Too late! It jerks away.', '');
+        if (S.misses === 1) talk({ who: 'Hermes', text: 'Gently. A miss sets it swinging.' });
+        else if (S.misses === 5) talk({ who: 'Aurelia', text: 'Don’t chase it. Let it come to you.' });
         render();
         return false;
       }
@@ -298,7 +305,7 @@
         towerSound('breath', { volume: 0.5 });
         view.tremor = Math.max(view.tremor, 0.25);
         if (W && W.fx) { try { for (let k = 0; k < 4; k++) W.fx.dust.emit({ x: 1.4 - Math.random() * 0.4, y: 1.2 + Math.random() * 0.8, z: (Math.random() - 0.5) * 1.6 }, 8, { color: 0xe6eeff, size: [0.03, 0.08], grow: 1.4, speed: [0.8, 1.6], up: [-0.1, 0.2], gravity: 0, drag: 0.2, life: [0.8, 1.4], alpha: 0.5, spread: 0.4 }); } catch (e) {} }
-        feedback('A gust off the gorge swings it again.', '');
+        feedback('A gust swings it again.', '');
         talk(GUST_REACT[S.calms - 1], 's31-gust-' + S.calms);
         render();
       }
@@ -377,13 +384,13 @@
           if (!towerSound('ring_true', { volume: act3 ? 0.4 : 0.6, rate: i === 1 ? 1 : 0.84, pan: i === 1 ? -0.35 : 0.35 })) { cue('tick', { f: 640, v: 0.1 }); cue('bell', { f: i === 1 ? 587.33 : 440, v: 0.06, len: 2.4 }); }
           buzz(18); sceneTrue(i);
           if (act3 && i === freeI()) {
-            if (!S.holdOn) { S.holdOn = true; feedback('True. Now keep it there, against both his hands.', 'ok'); talk({ who: 'Hermes', text: 'There. The three windows over the one bearing. Do not let him take it.' }, 's31-hold-found'); }
-            else feedback('Back on its mark. Hold it.', 'ok');
-          } else feedback(i === 1 ? 'The middle ring is true.' : 'Light through the three openings: the outer ring is true.', 'ok');
+            if (!S.holdOn) { S.holdOn = true; feedback('True! Now hold it there.', 'ok'); talk({ who: 'Hermes', text: 'There. Don’t let him take it.' }, 's31-hold-found'); }
+            else feedback('Back on its mark. Hold it!', 'ok');
+          } else feedback(i === 1 ? 'The middle ring is true!' : 'Light shines through: the outer ring is true!', 'ok');
           if (S.phase === 'rings' && !S.lastDone) him.nod = Math.max(him.nod, 0.6);
         } else {
           if (!towerSound('dial_click', { volume: 0.4, rate: 0.7, pan: i === 1 ? -0.35 : 0.35 })) cue('tick', { f: 900, v: 0.07 });
-          feedback(i === 2 ? 'On its mark, but no light: one disc alone lets nothing through.' : 'On its mark, but its seat is empty.', '');
+          feedback(i === 2 ? 'On its mark. No light yet: one disc is not enough.' : 'On its mark, but its seat is empty.', '');
         }
         if (!S.duelOn && still() && !S.pinOut && !S.discs && S.phase === 'rings') startDuel();
         render();
@@ -395,8 +402,8 @@
         S.dial = true; set(KEYS.dial, 'set'); view.dialK = reduced() ? 1 : 0;
         if (lent) markLent('meridian_dial');
         if (!towerSound('pin_set', { volume: 0.5 })) cue('tick', { f: 1100, v: 0.07 });
-        say(lent ? 'My own needle, set by hand at three five four. Turn the ring to meet it.' : 'The needle remembers. Turn the ring until its mark meets it.');
-        feedback(still() ? '' : 'Its needle wanders: the plumb line is not set.', '');
+        say(lent ? 'My own needle. Turn the ring to meet it.' : 'The needle remembers. Turn the ring to meet it.');
+        feedback(still() ? '' : 'The needle wanders: set the plumb line first.', '');
         if (!lent) showCard('meridian_dial', 'The Meridian Dial');
         render();
         return true;
@@ -420,8 +427,8 @@
         set(KEYS.lens, 'used');
         if (!towerSound('call_glass', { volume: 0.45 })) cue('bell', { f: 659.25, v: 0.05, len: 2 });
         buzz(10);
-        say('The scorched lens. Tonight it watches a glove. I will tell you which ring, and when the glove lies.');
-        feedback('🔍 Hold the ring Hermes names, and his hand cannot take it.', 'ok');
+        say('The scorched lens. I will name his ring, and call his lies.');
+        feedback('🔍 Hold the ring Hermes names.', 'ok');
         showCard('spyglass_lens', 'The scorched lens');
         render();
         return true;
@@ -452,8 +459,8 @@
       function startDuel() {
         S.duelOn = true; S.clock = noClock() ? NC_GAP : FIRST_SAND; S.round = null; view.glassFlip = 1; saveAct();
         if (!towerSound('piece_set', { volume: 0.35, rate: 0.8 })) cue('tick', { f: 640, v: 0.06 });
-        feedback(noClock() ? 'He lays his sand-glass down, and watches your hands.' : 'He turns his sand-glass over.', '');
-        talk({ who: 'Aurelia', text: 'He has seen your first bearing. Now he will try your hands. Watch his glove, little bird, not the rings.' }, 's31-duel-start');
+        feedback(noClock() ? 'He lays his sand-glass down.' : 'He turns his sand-glass over.', '');
+        talk({ who: 'Aurelia', text: 'Now he tests your hands. Watch his glove, little bird.' }, 's31-duel-start');
         render();
       }
       function raiseGlove() {
@@ -467,9 +474,9 @@
         if (kind === 3 && free.length === 2) Object.assign(R, { stage: 'feint', fake: i, at: i, ring: -1, dur: noClock() ? NC_SETTLE : FEINT_FAKE + (lens ? 1.2 : 0) });
         else Object.assign(R, { stage: 'tele', at: i, ring: i, dur: TELE_K[Math.min(2, kind)] + (lens ? LENS_PLUS : 0) });
         if (!towerSound('dial_click', { volume: 0.3, rate: 0.5 })) cue('tick', { f: 320, v: 0.05 });
-        if (lens) { view.glint = i; say(R.stage === 'feint' ? 'His glove is lying. Wait for where it settles.' : 'His glove. The ' + RINGS[i].id + ' ring.'); }
-        if (S.duel.r === 0) talk({ who: 'Hermes', text: 'His glove is up. Over that ring. Put your hand on it before his does.' }, 's31-glove-1');
-        else if (kind === 2) talk({ who: 'Hermes', text: 'Quicker now. He has learnt your hand as you learn his.' }, 's31-glove-2');
+        if (lens) { view.glint = i; say(R.stage === 'feint' ? 'His glove is lying. Wait.' : 'His glove. The ' + RINGS[i].id + ' ring.'); }
+        if (S.duel.r === 0) talk({ who: 'Hermes', text: 'His glove is up! Hold that ring before he does.' }, 's31-glove-1');
+        else if (kind === 2) talk({ who: 'Hermes', text: 'Quicker now. He is learning your hand.' }, 's31-glove-2');
         render();
       }
       // the feint settles: the glove goes to the ring her hand is not on (with no hand on either, to the other one)
@@ -492,7 +499,7 @@
           }
           S.clock = 0;
           if (heldI() > 0) {
-            if (!view.waitSaid) { view.waitSaid = 1; feedback(noClock() ? 'He waits for your hands to leave the rings.' : 'His sand is out. He waits for your hands to leave the rings.', ''); talk({ who: 'Aurelia', text: 'He will not reach past your hand. But he can wait longer than you can.' }, 's31-waits'); }
+            if (!view.waitSaid) { view.waitSaid = 1; feedback('He waits. Let go of the rings.', ''); talk({ who: 'Aurelia', text: 'He won’t reach past your hand. But he can wait.' }, 's31-waits'); }
             return;
           }
           view.waitSaid = 0;
@@ -515,12 +522,12 @@
         if (R.t >= R.dur) resolveRound(heldI() === R.ring);
       }
       const HOLD_SAID = [
-        { who: 'Aurelia', text: 'You held it. He drew his hand back, and bowed his head. He does that when someone is quick.' },
-        { who: 'Hermes', text: 'Twice. He is not smiling under that mask, Silvia. But I think he wants to.' }
+        { who: 'Aurelia', text: 'You held it. He bowed his head. He likes quick hands.' },
+        { who: 'Hermes', text: 'Twice! I think he wants to smile.' }
       ];
-      const LOSS_SAID = { 1: { who: 'Hermes', text: 'He moved it. Set it back: nothing is lost. Watch the glove next time, not the ring.' },
-        2: { who: 'Aurelia', text: 'Again he took it. His glove always tells first. Look at it, and only at it.' },
-        4: { who: 'Hermes', text: 'Breathe. Hands off the rings while the sand runs. When the glove stops, take that ring.' } };
+      const LOSS_SAID = { 1: { who: 'Hermes', text: 'He moved it. Set it back. Watch the glove next time.' },
+        2: { who: 'Aurelia', text: 'His glove always tells first. Look only at it.' },
+        4: { who: 'Hermes', text: 'Breathe. Hands off while the sand runs. Then take his ring.' } };
       function resolveRound(won) {
         const R = S.round;
         if (!R || R.ring < 1) { S.round = null; return; }
@@ -533,16 +540,16 @@
           if (!towerSound('pin_set', { volume: 0.35, rate: 1.5 })) cue('tick', { f: 520, v: 0.08 });
           buzz(16);
           if (W && W.fx) { try { const at = seatAt(i); W.fx.sparks.emit({ x: at[0], y: at[1] + 0.02, z: at[2] }, 10, { color: 0xbcd0ff, size: [0.01, 0.022], speed: [0.03, 0.16], up: [0.15, 0.5], life: [0.5, 1.0], gravity: 0.1, spread: 0.02 }); } catch (e) {} }
-          feedback(feint ? 'Held. His glove lied, and you were not fooled.' : 'Held. His hand goes back.', 'ok');
-          if (feint) talk({ who: 'Aurelia', text: 'He lied with his hand, and you did not believe him. Hermes never managed that.' }, 's31-feint-won');
+          feedback(feint ? 'Held! His glove lied, and you saw it.' : 'Held! His hand goes back.', 'ok');
+          if (feint) talk({ who: 'Aurelia', text: 'He lied, and you saw through it. Hermes never did.' }, 's31-feint-won');
           else if (S.duel.h <= 2) talk(HOLD_SAID[S.duel.h - 1], 's31-held-' + S.duel.h);
           S.clock = sand0(); view.glassFlip = 1;
         } else {
           S.duel.l++;
           halfFail(duelHints);
           hisMove(i);
-          feedback(feint ? 'His glove lied. It went to the other ring.' : 'Too late: his hand is on the ' + RINGS[i].id + ' ring.', '');
-          if (feint) talk({ who: 'Hermes', text: 'He lied with his hand. Next time wait until the glove stops moving.' }, 's31-feint-lost');
+          feedback(feint ? 'His glove lied: it went to the other ring.' : 'Too late: he has the ' + RINGS[i].id + ' ring.', '');
+          if (feint) talk({ who: 'Hermes', text: 'He lied. Next time, wait until the glove stops.' }, 's31-feint-lost');
           else if (LOSS_SAID[S.duel.l]) talk(LOSS_SAID[S.duel.l], 's31-lost-' + S.duel.l);
           if (S.duel.l === 1) later(5200, askLens);
         }
@@ -581,7 +588,7 @@
         r.by = him.move;
         S.moves++; set(KEYS.moves, String(S.moves));
         if (!towerSound('ring_nudged', { volume: 0.55, pan: i === 1 ? -0.35 : 0.35 })) cue('ringGrind', { ring: i });
-        const said = ['He moved it. He is testing you. He has not touched you.', 'Again. Slowly, so that you can see him do it.', 'He does not hurry. Neither should you.', 'His hand again.'];
+        const said = ['He moved it. He is only testing you.', 'Again. Slowly, so you see it.', 'He doesn’t hurry. Neither should you.', 'His hand again.'];
         if (S.moves <= said.length) say(said[S.moves - 1]);
         return true;
       }
@@ -601,10 +608,10 @@
         const hers = owns('aurelia_iron_pin');
         if (!hers) markLent('aurelia_iron_pin');
         if (!towerSound('piece_set', { volume: 0.4 })) cue('tick', { f: 1800, v: 0.06 });
-        subtitle(hers ? 'Aurelia lays her iron pin on the stone: “It holds one ring. Only one.”' : 'Aurelia draws an iron pin from her hair: “It holds one ring. Only one.”', 6, 'act');
+        subtitle(hers ? 'Aurelia lays her iron pin on the stone: “It holds one ring.”' : 'Aurelia draws an iron pin from her hair: “It holds one ring.”', 6, 'act');
         if (hers) showCard('aurelia_iron_pin', 'Aurelia’s iron pin');
-        say('He has two hands. So have you. Take the pin.');
-        talk({ who: 'Aurelia', text: 'You have read his hand three times. Now pin a true ring, before his sand runs out again.' }, 's31-pin-offered');
+        if (!clear()) say('He has two hands. So have you. Take the pin.');
+        talk({ who: 'Aurelia', text: 'Now pin a true ring, before his sand runs out.' }, 's31-pin-offered');
         render();
       }
       function pinInto(i) {
@@ -612,7 +619,7 @@
         if (i === 0) { feedback('The plumb line holds that ring already.', ''); return false; }
         if (S.pin) return false;
         if (!isSet(i)) {
-          feedback(!still() ? 'The pin will not bite: nothing is level yet.' : rings[i].by ? 'The pin will not bite: his hand is on that ring.' : 'The pin will not bite: that ring is off its mark.', '');
+          feedback(!still() ? 'The pin will not bite: nothing is level.' : rings[i].by ? 'The pin will not bite: his hand is on it.' : 'The pin will not bite: that ring is off its mark.', '');
           if (!towerSound('dial_click', { volume: 0.3, rate: 0.6 })) cue('tick', { f: 500, v: 0.05 });
           halfFail(pinHints);
           return false;
@@ -652,8 +659,8 @@
         if (!towerSound('tremor', { volume: 0.9 })) { cue('groan', { v: 0.12 }); cue('thud'); later(500, () => cue('stone', { v: 0.1 })); }
         buzz(180);
         sceneTremor();
-        subtitle('The rock trembles. Aurelia’s hand goes to the rail.', 5, 'act');
-        say('The gorge. It has not moved like that since…');
+        subtitle('The rock trembles. Aurelia grips the rail.', 5, 'act');
+        say('The gorge. Not since…');
         render();
         later(reduced() ? 1600 : 3400, playMemory);
       }
@@ -701,8 +708,8 @@
         S.lastWait = quiet ? 1.5 : 5.2;
         if (quiet) return;
         if (!towerSound('knock_bronze', { volume: 0.6 })) { cue('tick', { f: 760, v: 0.09 }); cue('bell', { f: 329.63, v: 0.05, len: 2.6 }); }
-        subtitle('Aurelia, silent, lays her bronze disc over his.', 5.5, 'act');
-        say('Her disc. Over mine. I never knew she had cast one.');
+        subtitle('Aurelia lays her bronze disc over his.', 5.5, 'act');
+        say('Her disc, over mine. I never knew.');
         feedback('', '');
         showCard('twin_disc', 'Her disc, over his');
         render();
@@ -723,9 +730,9 @@
         if (isSet(freeI()) && rings[freeI()].was) S.holdOn = true;   // already true when his hands come: the light can start at once
         if (!towerSound('ring_nudged', { volume: 0.4, rate: 0.8 })) cue('ringGrind', { ring: freeI() });
         subtitle('He lays both gloves on the ' + RINGS[freeI()].id + ' ring.', 5, 'act');
-        say('Both hands. He has never used both hands.');
-        feedback(S.holdOn ? 'Hold the three lines together until he lets go.' : 'Set the ' + RINGS[freeI()].id + ' ring true, and hold it there until he lets go.', '');
-        talk({ who: 'Aurelia', text: 'Now he tries the last ring with both hands. Hold it with him, little bird, until he lets go.' }, 's31-grip');
+        if (!clear()) say('Both hands. He has never used both hands.');
+        feedback(S.holdOn ? 'Hold it true until he lets go.' : 'Set the ' + RINGS[freeI()].id + ' ring true. Hold it.', '');
+        talk({ who: 'Aurelia', text: 'Both his hands now. Hold it until he lets go.' }, 's31-grip');
         render();
       }
       function stepHold(dt) {
@@ -754,10 +761,10 @@
         const was = S.holdK, tog = together();
         if (tog) S.holdK = Math.min(1, S.holdK + dt / HOLD_S);
         else S.holdK = Math.max(0, S.holdK - dt / 3);
-        if (view.togWas && !tog && S.holdOn) feedback('He pulls it off its bearing. Bring it back, and hold.', '');
+        if (view.togWas && !tog && S.holdOn) feedback('He pulls it off. Bring it back!', '');
         view.togWas = tog;
-        if (was < 0.5 && S.holdK >= 0.5 && S.lightSaid < 1) { S.lightSaid = 1; talk({ who: 'Hermes', text: 'The light is coming up through the rings. Do not let go now.' }, 's31-light-half'); }
-        if (was > 0.3 && S.holdK <= 0.05 && S.lightSaid < 2) { S.lightSaid = 2; feedback('The light sinks back. Bring the ring home and hold it.', ''); talk({ who: 'Aurelia', text: 'He took it from you. Again. He is strong, but he is not quick.' }, 's31-light-lost'); halfFail(duelHints); }
+        if (was < 0.5 && S.holdK >= 0.5 && S.lightSaid < 1) { S.lightSaid = 1; talk({ who: 'Hermes', text: 'The light is rising. Don’t let go now.' }, 's31-light-half'); }
+        if (was > 0.3 && S.holdK <= 0.05 && S.lightSaid < 2) { S.lightSaid = 2; feedback('The light sinks. Bring the ring back and hold.', ''); talk({ who: 'Aurelia', text: 'He is strong, but not quick. Again.' }, 's31-light-lost'); halfFail(duelHints); }
         if (S.holdK >= 1) holdDone();
       }
       function holdDone() {
@@ -769,8 +776,8 @@
         him.upK = 0.001; him.nod = 1;
         if (!towerSound('ring_true', { volume: 0.7, rate: 0.75 })) { cue('tick', { f: 640, v: 0.1 }); cue('bell', { f: 392, v: 0.06, len: 3 }); }
         buzz(30); sceneTrue(i);
-        say('He lets go. He takes his hands away.');
-        subtitle('He lifts both hands from the rings, and waits.', 5, 'act');
+        say('He lets go!');
+        subtitle('He lifts his hands from the rings, and waits.', 5, 'act');
         S.phase = 'frost'; saveAct();
         later(reduced() ? 300 : 1500, () => enterFrost(false));
         render();
@@ -782,9 +789,9 @@
       const LINE_IDS = ['plumb', 'stage', 'sand'];
       const LINE_NAME = { plumb: 'the plumb line', stage: 'the line of the Stage Tower', sand: 'the line of the Sandstone Sanctuary' };
       const LINE_SAID = {
-        plumb: { who: 'Hermes', text: 'The plumb line. Straight down, the way it always was.' },
-        stage: { who: 'Aurelia', text: 'The Stage Tower. You drew it just so, Hermes. With one finger, on the glass.' },
-        sand: { who: 'Aurelia', text: 'And mine. Three lines, one point. I never forgot that window.' }
+        plumb: { who: 'Hermes', text: 'The plumb line. Straight down.' },
+        stage: { who: 'Aurelia', text: 'The Stage Tower. You drew it just so, Hermes.' },
+        sand: { who: 'Aurelia', text: 'And mine. I never forgot that window.' }
       };
       const fr = { cv: null, g: null, w: 0, h: 0, pr: 1, img: null, stroke: null, melts: [], sel: 0, k: 0, ghost: 0 };
       function frostSetup() {
@@ -804,8 +811,8 @@
         fr.k = quiet || reduced() ? 1 : 0; fr.stroke = null; fr.melts = [];
         if (!quiet) {
           if (!towerSound('frost_clear', { volume: 0.5, rate: 0.7 })) cue('shimmer', { deg: 4 });
-          feedback('The glass frosts over. Draw the three lines, one stroke each.', '');
-          talk({ who: 'Hermes', text: 'Look. The glass is frosting. He wants you to show him, the way I showed her.' }, 's31-frost');
+          feedback('Frost! Draw three lines, one stroke each.', '');
+          talk({ who: 'Hermes', text: 'The glass is frosting. Show him, as I showed her.' }, 's31-frost');
         }
         render();
       }
@@ -847,7 +854,7 @@
         S.traced.push(id); set(KEYS.frost, JSON.stringify(S.traced));
         if (!towerSound('ring_true', { volume: 0.55, rate: [1.0, 1.12, 1.26][S.traced.length - 1] })) cue('bell', { f: [523.25, 659.25, 783.99][S.traced.length - 1], v: 0.06, len: 2.4 });
         buzz(14);
-        feedback(S.traced.length < 3 ? 'The frost clears along ' + LINE_NAME[id] + '. ' + S.traced.length + ' of 3.' : 'Three lines, one point.', 'ok');
+        feedback(S.traced.length < 3 ? 'Yes! ' + S.traced.length + ' of 3 lines.' : 'Three lines, one point!', 'ok');
         later(500, () => talk(LINE_SAID[id], 's31-line-' + id));
         render();
         if (S.traced.length >= 3) later(reduced() ? 600 : 1500, () => { if (S.phase === 'frost') aligned(); });
@@ -858,8 +865,8 @@
         halfFail(frostHints);
         if (pts && pts.length > 1) fr.melts.push({ pts, t: 0 });
         if (!cue('chalkScratch', { v: 0.04 })) cue('tick', { f: 900, v: 0.03 });
-        feedback(S.frostMiss === 1 ? 'The frost closes over it again. One straight stroke, from a light, through the middle.' : 'It melts back into frost.', '');
-        if (S.frostMiss === 3) talk({ who: 'Aurelia', text: 'Slowly. Each line begins at a light and runs straight through the middle, and on.' }, 's31-frost-miss');
+        feedback(S.frostMiss === 1 ? 'Not that. One straight stroke, from a light through the centre.' : 'It melts back into frost.', '');
+        if (S.frostMiss === 3) talk({ who: 'Aurelia', text: 'Slowly. From a light, straight through the centre.' }, 's31-frost-miss');
       }
       function bindTrace() {
         const c = fr.cv;
@@ -932,7 +939,7 @@
         rings.forEach((r) => { r.glow = 1; r.v = 0; r.held = false; });
         him.upK = 0.001; view.loupe = false; view.mark = 0; view.glint = -1; view.tele = 0;
         buzz(40);
-        say('All three. At one moment.');
+        say('All three, at one moment.');
         feedback('', '');
         const film = W && cine && !reduced() && modal.style.display !== 'none';
         if (film) {
@@ -959,8 +966,8 @@
         S.phase = 'lift'; view.liftStep = 0;
         if (view.mark < 1) meetCue(0);   // the film was skipped before the lines ran out: their sound is still owed
         view.mark = 3; hush(false);
-        say('Under the first arch of the bridge, Silvia. It always was. Now lift it: it is yours.');
-        subtitle('Aurelia: “Three lines, one point. He drew it for me once on a frosted window.”', 7);
+        say('Under the first arch of the bridge. Now lift it: it is yours.');
+        subtitle('Aurelia: “Three lines, one point.”', 7);
         feedback('', '');
         render();
         if (el.stage && modal.style.display !== 'none') el.stage.focus({ preventScroll: true });
@@ -979,7 +986,7 @@
         // her twin disc now lies on his for good: the satchel keeps the two as one (The Joined Discs)
         if (owns('twin_disc') && window.RelicUse && window.RelicUse.spend) { try { window.RelicUse.spend('twin_disc', { silent: true }); } catch (e) {} }
         if (!towerSound('astrolabe_lift', { volume: 0.9 })) { cue('brassTurn', {}); cue('shimmer', { deg: 16 }); if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }
-        say('It is in your hands. It was waiting for you all along.');
+        say('It is yours. It was waiting for you.');
         applyVictory();
         if (typeof window.updatePathTabsUI === 'function') window.updatePathTabsUI();
         const film = W && cine && !reduced() && modal.style.display !== 'none';
@@ -1127,7 +1134,7 @@
         // the step of the rings says what the last act asks while his two hands are on the free ring
         if (el.stepRings) {
           const wr = el.stepRings.querySelector('.chasm3d-where'), a3 = String(S.discs && !S.lastDone && ph === 'rings');
-          if (wr && wr.dataset.a3 !== a3) { wr.dataset.a3 = a3; wr.innerHTML = a3 === 'true' ? '<strong>Hold the last ring true.</strong> His two hands pull it off its bearing: bring it back each time, until the light is full and he lets go.' : '<strong>Turn each ring to its bearing.</strong> Watch his glove: when it hangs over a ring, hold that ring.'; }
+          if (wr && wr.dataset.a3 !== a3) { wr.dataset.a3 = a3; wr.innerHTML = a3 === 'true' ? '<strong>Hold the last ring true</strong> until the light is full.' : '<strong>Turn each ring to its bearing.</strong> When his glove rises over a ring, hold it.'; }
         }
         if (el.victory) el.victory.style.display = done ? '' : 'none';
         if (el.plumbBtn) { el.plumbBtn.textContent = S.plumb === 'none' ? (owns('brass_plumb_bob') ? '🎒 Hang a plumb-bob on the hook' : 'Hang Hermes’s plumb-bob') : 'Still it at the centre'; el.plumbBtn.disabled = still(); }
@@ -1157,7 +1164,79 @@
         }
         if (el.loupe) el.loupe.hidden = !view.loupe || done;
         statusLine();
+        guideKey = ''; guideTick();
       }
+      // ---- (11-12, clear game: clear-ui.js) what to do now: one line in the panel and in Notes, and a coach mark on the real
+      //      thing to touch while that is what she has to do, or after a while without a touch ----
+      const GOAL = 'Set the three rings of the Astrolabe true, keep them true against his hands, then lift it.';
+      function nowLine() {
+        const ph = S.phase, R = S.round;
+        if (isDone() || ph === 'done') return 'Done! The Astrolabe is yours.';
+        if (ph === 'memory') return 'Aurelia remembers…';
+        if (ph === 'lines') return 'Watch the three lines meet.';
+        if (ph === 'lift') return 'Drag the Astrolabe upward, and keep going.';
+        if (ph === 'frost') return 'Draw line ' + Math.min(3, S.traced.length + 1) + ' of 3: from a light, straight through the centre.';
+        if (S.plumb === 'none') return 'Hang the plumb-bob on the hook.';
+        if (!still()) return 'Press the bob as it crosses the centre. Calmed ' + S.calms + ' of ' + CALMS + '.';
+        if (!S.dial) return 'Fill the seat of the middle ring.';
+        if (him.move) return 'He is turning a ring. Set it back after.';
+        if (S.discs) {
+          if (!gripOn()) return 'Aurelia lays her disc on his. Wait.';
+          return together() ? 'Hold it! The light is filling.' : 'Bring the ' + RINGS[freeI()].id + ' ring back to its bearing, and hold it.';
+        }
+        if (R && R.stage === 'feint') return 'His glove is moving. Wait for it to settle.';
+        if (R && R.stage === 'tele') return 'His glove is up: press and hold the ' + RINGS[R.ring].id + ' ring!';
+        if (S.pinOut && !S.pin) return 'Drag Aurelia’s pin onto a ring that is true.';
+        if (!isSet(1)) return 'Turn the middle ring to 354° North.';
+        if (!isSet(2)) return chartRead ? 'Turn the outer ring to Aurelia’s bearing on the chart.' : 'Read the chart under the rings: the outer bearing is there.';
+        if (S.duelOn && heldI() > 0 && S.clock <= 0) return 'He waits. Let go of the rings.';
+        return S.duelOn ? 'Both rings true. Watch his glove.' : 'Both rings true.';
+      }
+      // a point of the instrument on screen, in 3D or on the plan
+      const ptOf = (p) => { if (W) { const q = screenOf(p[0], p[1], p[2]); return { x: q[0], y: q[1] }; } if (!fv.cv) return null; const q = fClient(p[0], p[2]); return { x: q[0], y: q[1] }; };
+      const spot = (p, r) => { const q = p && ptOf(p); return q ? { x: q.x, y: q.y, r: r || 30 } : null; };
+      const seatSpot = (i) => () => (rings[i] ? spot(ringPoint(i, rings[i].a), 30) : null);
+      let guideKey = '', guideT = 0, idleSince = performance.now(), chartRead = false;
+      function guideTick() {
+        const CU = window.ClearUI;
+        if (!CU || !CU.on(modal) || modal.style.display === 'none') return;
+        try {
+          const line = nowLine();
+          const ladders = [[plumbHints, PLUMB_HINT_TEXTS], [ringsHints, RINGS_HINT_TEXTS], [duelHints, DUEL_HINT_TEXTS], [pinHints, PIN_HINT_TEXTS], [frostHints, FROST_HINT_TEXTS]];
+          const hints = [].concat.apply([], ladders.map(([l, t]) => t.slice(0, l.level ? l.level() : 0)));
+          const key = line + '|' + hints.length;
+          if (key !== guideKey) {
+            guideKey = key;
+            if (el.dispatch) el.dispatch.textContent = line;
+            CU.notes(modal, { goal: GOAL, now: line, hints });
+          }
+          const ph = S.phase, idle = performance.now() - idleSince > 12000, R = S.round;
+          let c = null;
+          if (isDone() || busy() || view.film || (cine && cine.active) || ph === 'memory' || ph === 'lines' || ph === 'done' || view.loupe) c = null;
+          else if (ph === 'lift') { if (S.liftK < 0.02 && !view.grab) c = { id: 'lift', text: 'Drag it upward', side: 'right', target: () => spot([0, ringY(), 0], 70) }; }
+          else if (ph === 'frost') {
+            if (!S.traced.length || idle) {
+              const id = LINE_IDS.find((k) => S.traced.indexOf(k) < 0 && !(fv.cv && !W && k === 'plumb'));
+              if (id) c = { id: 'frost-' + id, text: 'Draw from this light through the centre', side: 'right', target: () => { const an = frostAnchors(); return an && an[id] ? { x: an[id][0], y: an[id][1], r: 24 } : null; } };
+            }
+          }
+          else if (S.plumb === 'none') c = { id: 'hang', text: 'Hang the plumb-bob', side: 'left', target: el.plumbBtn };
+          else if (!still()) { if (S.calms < 1 || idle) c = { id: 'bob', text: 'Press as it crosses the centre', side: 'right', target: () => spot([0, ringY() + 0.02, 0], 36) }; }
+          else if (!S.dial) c = { id: 'dial', text: 'Fill the middle ring’s seat', side: 'left', target: el.dialBtn };
+          else if (him.move) c = null;
+          else if (R && R.stage === 'tele' && R.ring > 0) { if (S.duel.h < 2 || idle) c = { id: 'hold' + R.ring, text: 'Press and hold this ring!', side: 'right', target: seatSpot(R.ring) }; }
+          else if (R) c = null;
+          else if (S.discs) { if (gripOn() && !together()) c = { id: 'grip', text: 'Turn it back to its mark, and hold', side: 'right', target: seatSpot(freeI()) }; }
+          else if (S.pinOut && !S.pin && !S.memory) c = { id: 'pin', text: 'Drag the pin onto a true ring', side: 'right', target: () => (W ? spot(pinAt(), 26) : (() => { const q = fPin(); const p = fClient(q[0], q[1]); return { x: p[0], y: p[1], r: 26 }; })()) };
+          else if (!isSet(1) && !rings[1].held) { if (view.turned < 1 || idle) c = { id: 'turn1', text: 'Drag the middle ring round', side: 'right', target: seatSpot(1) }; }
+          else if (!isSet(2) && !rings[2].held) {
+            if (!chartRead) c = { id: 'chart', text: 'The outer bearing is here', side: 'left', target: el.chartBtn };
+            else if (idle) c = { id: 'turn2', text: 'Drag the outer ring round', side: 'right', target: seatSpot(2) };
+          }
+          if (c) CU.coach(modal, c); else if (CU.coachId(modal)) CU.uncoach(modal);
+        } catch (e) { /* the scene is not drawn yet */ }
+      }
+      ['pointerdown', 'keydown'].forEach((ev) => modal.addEventListener(ev, () => { idleSince = performance.now(); }, { passive: true }));
       function pick(i, quiet) {
         if (S.phase !== 'rings' && S.phase !== 'plumb') return;
         S.sel = clamp(i, 0, 2); view.readKey = '';
@@ -1167,7 +1246,7 @@
       function setNoClock(on) {
         set(KEYS.noclock, on ? 'true' : 'false');
         if (!S.round) S.clock = sand0();
-        feedback(on ? 'Without the clock: no sand. His glove rises a little after each round, and waits for your hand.' : 'With the clock: his glove rises each time the sand runs out.', '');
+        feedback(on ? 'No clock: his glove rises and waits for you.' : 'Clock on: his glove rises when the sand runs out.', '');
         render();
       }
       [el.noclock, el.noclockHow].forEach((c) => { if (c) c.addEventListener('change', () => setNoClock(c.checked)); });
@@ -1192,7 +1271,7 @@
       }
       function toggleLoupe(on) {
         view.loupe = on == null ? !view.loupe : !!on;
-        if (view.loupe) { drawLoupe(); if (sfx && sfx.playPaperRustle) { try { sfx.playPaperRustle(); } catch (e) {} } feedback('A line in Aurelia’s hand.', ''); }
+        if (view.loupe) { chartRead = true; drawLoupe(); if (sfx && sfx.playPaperRustle) { try { sfx.playPaperRustle(); } catch (e) {} } feedback('A note in Aurelia’s hand.', ''); }
         render();
       }
 
@@ -1809,7 +1888,7 @@
           if (i < 0) { if (Math.hypot(u[0], u[1]) < RINGS[0].r0) { e.preventDefault(); toggleLoupe(); } return; }
           e.preventDefault();
           const r = rings[i];
-          if (r.by) { feedback('His hand is on it. Let him finish, then set it again.', ''); view.give[i] = 1; return; }   // a ring in his hand cannot be snatched
+          if (r.by) { feedback('His hand is on it. Wait, then set it again.', ''); view.give[i] = 1; return; }   // a ring in his hand cannot be snatched
           try { c.setPointerCapture(e.pointerId); } catch (err) {}
           if (view.keyHold) holdRing(view.keyHold, false);
           view.grab = { kind: 'ring', i, id: e.pointerId, b: bearingOf(u[0], u[1]), moved: 0, vel: 0, t: performance.now(), sx: e.clientX, sy: e.clientY };
@@ -1848,15 +1927,15 @@
           dropGrab();
           if (g.kind === 'pin') {
             const i = ringAt(g.at[0], g.at[1], 0.02);
-            if (i < 0 || !pinInto(i)) { view.pinFly = null; if (i < 0 && Math.hypot(g.at[0], g.at[1]) < RINGS[0].r0) feedback('The pin wants a ring, not the chart.', ''); }
+            if (i < 0 || !pinInto(i)) { view.pinFly = null; if (i < 0 && Math.hypot(g.at[0], g.at[1]) < RINGS[0].r0) feedback('The pin wants a ring.', ''); }
             render(); return;
           }
-          if (g.kind === 'lift') { if (S.liftK < 0.98 && S.liftK > 0.05) feedback('It sinks back onto the stone. It is heavy: draw it up, and keep drawing.', ''); return; }
+          if (g.kind === 'lift') { if (S.liftK < 0.98 && S.liftK > 0.05) feedback('It sinks back. Draw it up, and keep going.', ''); return; }
           // a press without a turn on the empty seat of the middle ring asks for what belongs there
           if (g.moved < 1.2 && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < 6) {
             if (g.i === 1 && !S.dial && S.phase === 'rings') { askDial(); return; }
-            if (g.i === 0) { feedback(still() ? 'The inner ring is level. Nothing moves it now.' : S.plumb === 'none' ? 'The inner ring rocks on its pivots: nothing holds it level.' : 'The inner ring rocks with the bob. Still the bob.', ''); return; }
-            if (pinned(g.i)) { feedback('The pin holds this ring. Pull the pin out if you want to turn it.', ''); return; }
+            if (g.i === 0) { feedback(still() ? 'The inner ring is level. Nothing moves it now.' : S.plumb === 'none' ? 'The inner ring rocks: hang the plumb-bob first.' : 'The inner ring rocks. Still the bob first.', ''); return; }
+            if (pinned(g.i)) { feedback('The pin holds this ring.', ''); return; }
             if (S.phase === 'plumb') feedback('Set the plumb line first, or every bearing lies.', '');
             return;
           }
@@ -1878,7 +1957,7 @@
       // ---- The second way: the keys, and the buttons of the panel. A ring turned by steps rests after a breath ----
       function stepRing(i, deg) {
         if ((S.phase !== 'rings' && S.phase !== 'plumb') || busy()) return;
-        if (!turnRing(i, deg)) { if (pinned(i)) feedback('The pin holds this ring. Pull the pin out if you want to turn it.', ''); else if (i === 0) feedback(still() ? 'The inner ring is level. Nothing moves it now.' : 'The inner ring does not turn. It rocks until the plumb line is still.', ''); return; }
+        if (!turnRing(i, deg)) { if (pinned(i)) feedback('The pin holds this ring.', ''); else if (i === 0) feedback(still() ? 'The inner ring is level. Nothing moves it now.' : 'The inner ring does not turn. It rocks until the plumb line is still.', ''); return; }
         clearTimeout(view.restTimer);
         view.restTimer = setTimeout(() => { if (modal.style.display !== 'none' && !rings[i].held && !rings[i].by) restRing(i); }, 300);
       }
@@ -2405,6 +2484,7 @@
         const dt = lastT ? Math.min(0.05, (ts - lastT) / 1000) : 0.016;
         lastT = ts;
         if (W) drawFrame(ts, dt); else flatFrame(ts, dt);
+        if (ts - guideT > 250) { guideT = ts; guideTick(); }
         raf = requestAnimationFrame(frame);
       }
       function fit() {
@@ -2750,7 +2830,7 @@
           if (i < 0) { if (d < RINGS[0].r0) { e.preventDefault(); toggleLoupe(); } return; }
           e.preventDefault();
           const r = rings[i];
-          if (r.by) { feedback('His hand is on it. Let him finish, then set it again.', ''); view.give[i] = 1; return; }
+          if (r.by) { feedback('His hand is on it. Wait, then set it again.', ''); view.give[i] = 1; return; }
           try { c.setPointerCapture(e.pointerId); } catch (err) {}
           if (view.keyHold) holdRing(view.keyHold, false);
           view.grab = { kind: 'ring', i, id: e.pointerId, b: bearingOf(u[0], u[1]), moved: 0, vel: 0, t: performance.now(), sx: e.clientX, sy: e.clientY };
@@ -2787,14 +2867,14 @@
           dropGrab(); c.style.cursor = 'default';
           if (g.kind === 'pin') {
             const i = ringAt(g.at[0], g.at[1], 0.02);
-            if (i < 0 || !pinInto(i)) { if (i < 0 && Math.hypot(g.at[0], g.at[1]) < RINGS[0].r0) feedback('The pin wants a ring, not the chart.', ''); }
+            if (i < 0 || !pinInto(i)) { if (i < 0 && Math.hypot(g.at[0], g.at[1]) < RINGS[0].r0) feedback('The pin wants a ring.', ''); }
             render(); return;
           }
-          if (g.kind === 'lift') { if (S.liftK < 0.98 && S.liftK > 0.05) feedback('It sinks back onto the stone. It is heavy: draw it up, and keep drawing.', ''); return; }
+          if (g.kind === 'lift') { if (S.liftK < 0.98 && S.liftK > 0.05) feedback('It sinks back. Draw it up, and keep going.', ''); return; }
           if (g.moved < 1.2 && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < 6) {
             if (g.i === 1 && !S.dial && S.phase === 'rings') { askDial(); return; }
-            if (g.i === 0) { feedback(still() ? 'The inner ring is level. Nothing moves it now.' : S.plumb === 'none' ? 'The inner ring rocks on its pivots: nothing holds it level.' : 'The inner ring rocks with the bob. Still the bob.', ''); return; }
-            if (pinned(g.i)) { feedback('The pin holds this ring. Pull the pin out if you want to turn it.', ''); return; }
+            if (g.i === 0) { feedback(still() ? 'The inner ring is level. Nothing moves it now.' : S.plumb === 'none' ? 'The inner ring rocks: hang the plumb-bob first.' : 'The inner ring rocks. Still the bob first.', ''); return; }
+            if (pinned(g.i)) { feedback('The pin holds this ring.', ''); return; }
             if (S.phase === 'plumb') feedback('Set the plumb line first, or every bearing lies.', '');
             return;
           }
@@ -2826,14 +2906,16 @@
         if (isDone() || tester()) return true;
         return get(PREV) === 'true' && !watch();
       }
+      const howtoPages = () => (el.howto ? el.howto.querySelectorAll('.chasm3d-howto-page').length : 0);
       function showHowto(page) {
         if (!el.howto) return;
         howtoPage = page || 0;
         el.howto.hidden = false;
         el.howto.querySelectorAll('.chasm3d-howto-page').forEach((p) => { p.hidden = Number(p.getAttribute('data-page')) !== howtoPage; });
-        const count = $('alignment3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of 4';
+        const pages = howtoPages();
+        const count = $('alignment3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of ' + pages;
         const dots = $('alignment3d-howto-dots'); if (dots) dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('is-on', n === howtoPage));
-        const next = $('btn-alignment-howto-next'); if (next) next.textContent = howtoPage === 3 ? 'Begin' : 'Next →';
+        const next = $('btn-alignment-howto-next'); if (next) next.textContent = howtoPage === pages - 1 ? 'Begin' : 'Next →';
       }
       const focusTarget = () => (isDone() ? el.done : el.stage);
       function hideHowto() {
@@ -2846,7 +2928,7 @@
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
       const hb = $('btn-alignment-howto-back'), hn = $('btn-alignment-howto-next'), hs = $('btn-alignment-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
-      if (hn) hn.addEventListener('click', () => { if (howtoPage >= 3) hideHowto(); else showHowto(howtoPage + 1); });
+      if (hn) hn.addEventListener('click', () => { if (howtoPage >= howtoPages() - 1) hideHowto(); else showHowto(howtoPage + 1); });
       if (hs) hs.addEventListener('click', hideHowto);
 
       // the printed page, inside the game (the button stays hidden for as long as its picture is missing)
@@ -2964,12 +3046,13 @@
         fit();
         if (el.fade) el.fade.classList.remove('is-on');
         [el.fbPlumb, el.fbRings, el.fbFrost, el.fbLift].forEach((b) => { if (b) b.textContent = ''; });
-        if (done) { applyVictory(); grantGlyphs(); say('Only a mask on the stone now. Aurelia looked at it a long time: “It is not the same man.”'); }
+        if (clear()) { if (done) { applyVictory(); grantGlyphs(); } }   // a clear game: the greeting (game-radio.js) speaks for the room
+        else if (done) { applyVictory(); grantGlyphs(); say('Only a mask on the stone now. Aurelia looked at it a long time: “It is not the same man.”'); }
         else if (S.phase === 'frost') say('The glass is still frosted. Three lines, Silvia, one stroke each.');
         else if (S.phase === 'rings') say(S.discs ? 'Her disc lies on mine. He will try the last ring again, with both hands.' : 'We are as we were. He has not let the rings alone.');
         else if (S.plumb === 'swing') say('The bob still swings in the wind. Calm it three times.');
         else say('He has it, Silvia. There, on the stone. The plumb line is gone: hang one, and still it.');
-        if (!W && fv.cv && !done) later(900, () => subtitle('This browser has its 3D turned off, so the terrace is drawn as a plan, seen from above. Every step still plays.', 6));
+        if (!W && fv.cv && !done) later(900, () => subtitle('3D is off here, so the terrace is drawn from above. Every step still plays.', 6));
         // a visit that was broken off in the middle of something takes it up again
         if (!done && S.pin && !S.memory) later(1800, () => { if (S.phase === 'rings') startMemory(); });
         if (!done && S.memory && !S.discs) joinDiscs(true);

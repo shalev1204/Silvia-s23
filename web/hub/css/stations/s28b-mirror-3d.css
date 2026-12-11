@@ -211,3 +211,8 @@
   #modal-mirror-stage .mstage-dial, #modal-mirror-stage .mstage-sym-again, #modal-mirror-stage .mstage-dial-face { animation: none !important; }
   #modal-mirror-stage .mstage-dial-needle, #modal-mirror-stage .mstage-dial[data-state="sag"] .mstage-dial-needle { transition: none !important; }
 }
+/* (11-12) the Wire of a clear game (clear-ui.css, a slim notification strip): in this room it sits top left, over the dark
+   curtain, clear of the crest of the great frame and of the coach marks that point at the frame, the gaps and the roses */
+@media (min-width: 761px) { #modal-mirror-stage .cu-wire { left: 12px; transform: none; width: min(290px, 31%); } }
+/* while the Meridian Dial is up it holds the right of the glass: the (larger) notices of a clear game stand on the left, under the Wire */
+@media (min-width: 1100px) { #modal-mirror-stage[data-clear-ui] .chasm3d-stage:has(.mstage-dial:not([hidden])) .calm-toast { left: 14px; top: 34%; } }

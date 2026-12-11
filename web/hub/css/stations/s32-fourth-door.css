@@ -304,3 +304,8 @@
 
 /* the Skip of the descent and of the room's film: a 44 px target, as everywhere in the room */
 #modal-fourth-door .cine-skip { min-height: 44px; }
+
+/* (11-12) a clear game (clear-ui.css): the Wire strip takes the top centre, so Aurelia's hummed call and her knocks move to
+   just above the subtitle line, under the door, where she watches while she knocks */
+@media (min-width: 761px) { #modal-fourth-door[data-clear-ui] .fourthdoor-call { top: auto; bottom: 58px; } }
+@media (max-width: 760px) { #modal-fourth-door[data-clear-ui] .fourthdoor-call { top: auto; bottom: 88px; } }

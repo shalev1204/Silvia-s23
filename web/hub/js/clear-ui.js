@@ -89,6 +89,7 @@
         if (entry.kind !== 'hint' && s.line && !s.line.classList.contains('is-gone')) {
           const wait = MIN_READ - (Date.now() - s.lineT);
           if (wait > 0) {
+            if (entry.low && s.next && !s.next.low) return false;   // small talk never pushes out a line the room is waiting to say
             s.next = entry;   // only the newest waiting line is kept: what happens now matters more than what happened
             clearTimeout(s.nextT); s.nextT = setTimeout(() => { const e = s.next; s.next = null; if (e && modal.style.display !== 'none') wire(modal, e); }, wait);
             return true;

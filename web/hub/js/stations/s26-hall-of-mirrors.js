@@ -186,33 +186,34 @@
       }
       const pivotsWrong = () => pivState.filter((s, i) => s !== PIVOTS[i].right).length;
 
-      // ---- Hints: one ladder for each act (hub/js/hint-ladder.js) ----
+      // ---- Hints: one ladder for each act (hub/js/hint-ladder.js). (11-12, clear game) short: 1 a nudge, 2 the method, 3 near the answer ----
+      const WEST_HINT_TEXTS = [
+          'Hold beside Hermes to lift the candle before each step. Glass shows a second flame.',
+          'Only on the true path does a lantern catch. Then his shadow points the way.',
+          'Lift, follow the shadow, step. Ten paces to the silver axis, none off the path.'
+        ], EAST_HINT_TEXTS = [
+          'They built one half, and let the glass build the other.',
+          'Twin is glass: hang it down. Twin is a way: swing it up. Never half-way.',
+          'Fold your page “The Hall of Mirrors” along the silver axis. See what lands on what.'
+        ], CHASE_HINT_TEXTS = [
+          'Stand in his bay. Hold the candle toward his pane before he fades.',
+          'He shows a little further east each time. Then two doors: the glass lies about one.',
+          'Twenty paces: ten by candle in the west, ten the way he walked. The compass knows the door.'
+        ];
       const westHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's26-west', station: 'Station 26', title: 'the west half of the hall', group: 'stage',
         anchor: el.westFeedback, solved: axisOpen,
-        texts: [
-          'The panel cannot read the glass for you here. Lift the candle in every bay before you step (press and hold beside Hermes, or Shift with an arrow key): glass answers with a second flame, an open way lets the light run on.',
-          'Only on the true path does a lantern answer the lifted candle: the lantern of the bay catches behind him, and his shadow falls ahead, down the corridor to take. Where no lantern catches, he has left the path.',
-          'Ten paces from the West gate to the silver axis, every one of them on the true path: one pace into a corner and the lanterns go out, and he must begin again at the gate. Lift, look where the shadow falls, then step.'
-        ]
+        texts: WEST_HINT_TEXTS
       }) : null;
       const eastHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's26-east', station: 'Station 26', title: 'the swinging mirrors', group: 'stage',
         anchor: el.eastFeedback, solved: () => act() >= 3, active: () => act() === 2,
-        texts: [
-          'Aurelia, softly: “They did not build two halves. They built one, and let the glass build the other.” Every swinging mirror of the east half must stand as its twin stands across the silver axis.',
-          'A swinging mirror hangs down where its twin in the west half is glass, and lies up under the cornice where its twin is a way. One left half-way is always wrong. The little plan keeps your trail of the west half.',
-          'Take the page “The Hall of Mirrors” and fold it along the silver axis, the dashed line down the middle of the plan, with the drawing on the outside. Hold it up to the light, and look at what falls on top of what.'
-        ]
+        texts: EAST_HINT_TEXTS
       }) : null;
       const chaseHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's26-chase', station: 'Station 26', title: 'the man in the glass', group: 'stage',
         anchor: el.eastFeedback, solved: isDone, active: () => act() === 3,
-        texts: [
-          'He is seen only in the glass. Bring Hermes into the bay where the pane shows him, and lift the candle toward that pane before he fades.',
-          'Each time he shows a little further east, the way the Order walked. When he is gone, two doors are left, and the glass lies about one of them.',
-          'Twenty paces from the West gate: the ten you read with the candle in the west half, and the ten you followed him through in the east. Where the glass lies, the compass remembers.'
-        ]
+        texts: CHASE_HINT_TEXTS
       }) : null;
       const noHints = { level: () => 0, fail() {}, refresh() {} };
       const WH_ = () => westHints || noHints, EH_ = () => eastHints || noHints, CH_ = () => chaseHints || noHints;
@@ -230,7 +231,11 @@
       let lives = 3, relightUntil = 0, lastTick = 0, wrongDoor = 0;
       const onRoute = () => trail.length <= ROUTE.length && trail.every((p, i) => same(p, ROUTE[i]));
       const best = () => Math.min(PACES - 1, num(KEYS.best));
-      function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
+      // (11-12, clear game) Hermes's words go on the Wire over the scene; the panel's line says what to do now (guideTick)
+      function say(text) {
+        if (window.ClearUI && window.ClearUI.on(modal)) { talk({ who: 'Hermes', text }); return; }
+        if (el.dispatch) el.dispatch.textContent = '"' + text + '"';
+      }
       function feedbackTo(node, text, kind, quiet) {
         if (!node) return;
         // the scene says it in a subtitle: the panel keeps it, the scene shows it once. A line written aloud clears a mark left
@@ -277,15 +282,15 @@
       }
       function readout() {
         const a = act();
-        if (a === 4) return 'Hermes stands in the inner chamber.';
-        const where = same(pos, GATE) ? 'Hermes stands in the West gate.' : westHalf(pos) ? 'Hermes is in the west half.' : 'Hermes is in the east half.';
+        if (a === 4) return 'Hermes is in the inner chamber.';
+        const where = same(pos, GATE) ? 'Hermes is at the West gate.' : westHalf(pos) ? 'Hermes is in the west half.' : 'Hermes is in the east half.';
         const flat = !W && lastRead && lastRead.at === pos.join() ? ' ' + lastRead.text : '';
-        if (a === 1) return where + ' Lift the candle to read the glass round him.' + flat;
+        if (a === 1) return where + ' Lift the candle to read the glass.' + flat;
         if (a === 2) return where + (swingNear().length ? ' A swinging mirror hangs beside him.' : '') + flat;
         const p3 = part3();
-        if (p3 === 'chase') return where + (man.on ? ' The man in the dark cloak is in the glass.' : '') + flat;
-        if (p3 === 'door') return where + ' Two doors at the east end: the bright one, and one a bay lower.' + flat;
-        return where + ' The last count: twenty paces from the West gate.' + flat;
+        if (p3 === 'chase') return where + (man.on ? ' The man is in the glass!' : '') + flat;
+        if (p3 === 'door') return where + ' Two doors at the east end.' + flat;
+        return where + ' The last count: twenty paces.' + flat;
       }
       function statusLine() {
         const a = act(), c = counting();
@@ -406,19 +411,19 @@
         } catch (e) {}
       }
       const HS = (text) => ({ who: 'Hermes', text }), AS = (text) => ({ who: 'Aurelia', text });
-      const BUMP_REACT = [HS('Nose to nose with myself again. He looks as tired as I feel.'), AS('Lift the candle first, Hermes. The glass is honest only to the light.'), HS('My twin and I are getting to know each other far too well, Silvia.')];
-      const CANDLE_REACT = [AS('One candle out. I have two more in my apron, and patience for all three.'), HS('He was gone before my light reached him. Faster, Silvia, or wiser.'), AS('The last one, little bird. Then I must come and light them all again.')];
+      const BUMP_REACT = [HS('Nose to nose with myself again!'), AS('Lift the candle first, Hermes.'), HS('My twin and I are old friends now.')];
+      const CANDLE_REACT = [AS('One candle out. I have two more.'), HS('He faded first. Faster, Silvia!'), AS('The last candle, little bird.')];
       const CATCH_REACT = [
-        HS('There. A hood, a dark cloak, his back. He did not turn. And he is gone.'),
-        AS('By the alcove, as if he knew the Order’s count by heart. He walks it like a man coming home.'),
-        HS('In the dead end, Silvia. He waited for us. A man who waits is not running away.'),
-        AS('Into the bright door. He went into the glass and did not come out.')
+        HS('A hood, a dark cloak. He did not turn.'),
+        AS('He walks the Order’s count like a man coming home.'),
+        HS('He waited for us in the dead end.'),
+        AS('Into the bright door. He did not come out.')
       ];
       const CHASE_WORDS = [
-        'In the glass east of Hermes, a man in a dark cloak, seen from behind. Lift the candle toward him before he fades.',
-        'He shows again, further on: in the mirrored alcove on the north wall.',
-        'Again, far in the north-east corner of the hall, in the glass of a dead end.',
-        'Once more, at the east end: in the bright door by the chamber.'
+        'A man in a dark cloak, in the glass east of Hermes. Light him!',
+        'There again: in the mirrored alcove on the north wall.',
+        'Again: in the glass of the north-east dead end.',
+        'Once more: in the bright door at the east end.'
       ];
 
       // ---- A step ----
@@ -447,8 +452,8 @@
           busyUntil = now + (instant ? 0 : 420);
           sceneBump(dir, 'stone');
           if (!cue('thud', { v: 0.14 }) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
-          feedback(k === 'gate' ? (act() === 2 ? 'Aurelia waves him back from the gate: the swinging mirrors first.' : part3() === 'door' ? 'Aurelia waves him back from the gate: choose the door first.' : 'Aurelia waves him back from the gate: the man in the glass first.')
-            : part3() === 'door' ? 'The door of the chamber. Hermes lays his hand on it and it gives: this one is real. ' : 'The door of the chamber will not open yet: the man in the glass is still ahead of him.', '');
+          feedback(k === 'gate' ? (act() === 2 ? 'Not the gate yet: the mirrors first.' : part3() === 'door' ? 'Not the gate yet: choose a door.' : 'Not the gate yet: the man in the glass first.')
+            : part3() === 'door' ? 'The chamber door gives: this one is real.' : 'The chamber door is shut. The man in the glass first.', '');
           if (k === 'door' && part3() === 'door') { chooseDoor(); return false; }
           render();
           return false;
@@ -458,7 +463,7 @@
           busyUntil = now + (instant ? 0 : 420);
           sceneBump(dir, 'stone');
           if (!cue('thud', { v: 0.18 }) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
-          feedback('Stone. Hermes puts his hand to it and turns back.', '');
+          feedback('Stone. No pace lost.', '');
           render();
           return false;
         }
@@ -471,11 +476,11 @@
           if (!snd('glass_bump', { volume: 0.6, pan: DIRS[dir] ? DIRS[dir][0] * 0.5 : 0 })) { cue('lens', { v: 0.2 }); setTimeout(() => cue('wrong'), 120); }
           if (k !== 'dark' && act() === 1) ghostLater(dir, 1300);   // she found the glass with his nose: show her, once more, how to look first
           const door = k === 'false' && part3() === 'door';
-          feedback(k === 'dark' ? 'Black glass. It gave back no candle at all, and it is not a way: Hermes walks straight into it.'
-            : k === 'false' ? 'The door he saw is a pane in a door’s frame. His twin bumps his nose at the same moment, candle and all.' + (door ? ' A candle gutters out.' : '')
-            : k === 'alcove' ? 'A mirrored alcove: two candles, and a second Hermes who looks just as surprised.'
-            : k === 'tilt' ? 'A swinging mirror hanging half-way. His twin in it leans like a man on a ship’s deck.'
-            : 'Glass. His twin meets him nose to nose, candle and all. No pace lost.', 'error');
+          feedback(k === 'dark' ? 'Black glass! No candle in it, but no way either.'
+            : k === 'false' ? 'Only a pane in a door’s frame!' + (door ? ' A candle goes out.' : '')
+            : k === 'alcove' ? 'A mirrored alcove: glass. No pace lost.'
+            : k === 'tilt' ? 'A mirror hanging half-way: glass.'
+            : 'Glass! No pace lost.', 'error');
           // the ladder of the act climbs slowly: every second pane touched
           if (act() === 1 && bumps % 2 === 0) WH_().fail();
           if (bumps === 1 || bumps === 5 || bumps === 12) talk(BUMP_REACT[bumps === 1 ? 0 : bumps === 5 ? 1 : 2]);
@@ -500,9 +505,9 @@
         if (!free && wasOn && !onRoute() && westHalf(to) && !(opts && opts.replay)) {
           cue('dusk', { v: 0.1 });
           sceneSnuff(from);
-          feedbackTo(el.westFeedback, act() === 1 ? 'The lanterns go out behind him: he has left the true path. The count is broken; the West gate is where it begins again.'
-            : 'The lanterns go out behind him: he has left the true path.', '', true);
-          if (act() === 1) talk(AS('Every lantern out at once. That is the hall saying “not that way”. Back to my lamp, Hermes.'), 's26-detour');
+          feedbackTo(el.westFeedback, act() === 1 ? 'Lanterns out: off the true path. Start again at the West gate.'
+            : 'Lanterns out: off the true path.', '', true);
+          if (act() === 1) talk(AS('Every lantern out. The hall says “not that way”.'), 's26-detour');
         }
         if (same(to, DOOR)) { completeStation(); return true; }
         if (act() === 1 && to[0] === AXIS) {
@@ -528,10 +533,10 @@
           litSet.add(i);
           sceneLantern(i);
           readCount += 1;
-          if (readCount === 1 && act() === 1) talk(HS('Ah. The lantern behind me caught, and my shadow went ahead like a dog that knows the way.'), 's26-first-lantern');
-          if (act() === 1 && i === 5) talk(AS('Halfway to the axis, and not one lantern wasted. Keep your shadow in front of you.'), 's26-halfway');
+          if (readCount === 1 && act() === 1) talk(HS('The lantern caught! My shadow points the way.'), 's26-first-lantern');
+          if (act() === 1 && i === 5) talk(AS('Halfway to the axis. Keep your shadow ahead.'), 's26-halfway');
         } else if (counting() && westHalf(pos) && !onRoute()) {
-          feedbackTo(el.westFeedback, 'No lantern answers the candle here: he has left the true path.', '', true);
+          feedbackTo(el.westFeedback, 'No lantern here: he is off the true path.', '', true);
         }
         if (part3() === 'chase' && !W) tryCatch(dir);   // (in 3D the candle must stay on him a moment: paintLook)
         const words = candleWords();
@@ -552,9 +557,9 @@
         loadPivots();
         cue('reveal', { v: 0.25 });
         // the panel keeps the line, but it is not shown over the scene: the beat has its own (sceneAxis), and two would cover Hermes
-        feedbackTo(el.westFeedback, 'The silver axis. The west half is behind him, every pace of it right.', 'ok', true);
-        say("I am on the silver axis, Silvia, the line down the middle of your page. Beyond it the hall is dark: the stands are bare, every lantern gone. I saw who took them. Not in the corridor: in the glass. Two of the Ashes, walking away with our light.");
-        try { window.EclipseRadio && window.EclipseRadio.beat('s26-axis', { who: 'Aurelia', text: 'Ten paces on the mirror line, Silvia. Beyond here, only shadows and glass.' }); } catch (e) {}
+        feedbackTo(el.westFeedback, 'The silver axis! Ten right paces.', 'ok', true);
+        say('The silver axis! Beyond it, every lantern is gone. The Ashes took them.');
+        try { window.EclipseRadio && window.EclipseRadio.beat('s26-axis', { who: 'Aurelia', text: 'Ten paces. Beyond here, only shadows and glass.' }); } catch (e) {}
         sceneAxis();
         paces = 0; trail = [pos.slice()]; litSet.clear();
         view.endTimers.push(setTimeout(startAct2, reduced() || !W ? 300 : AXIS_BEAT));
@@ -566,8 +571,8 @@
         WH_().fail();
         resetting = true;
         cue('dusk', { v: 0.2 });
-        feedbackTo(el.westFeedback, 'The silver axis, but in ' + paces + ' paces where ten would do. The count would never hold: Aurelia calls him back to the West gate.', 'error');
-        talk(AS('Ten paces, Hermes, not ' + (paces === 11 ? 'eleven' : paces === 12 ? 'twelve' : 'a dozen and more') + '. Come back to my lamp and count again.'));
+        feedbackTo(el.westFeedback, 'The axis in ' + paces + ' paces, not ten. Back to the gate.', 'error');
+        talk(AS('Ten paces, Hermes, not ' + (paces === 11 ? 'eleven' : paces === 12 ? 'twelve' : 'a dozen') + '. Back to my lamp.'));
         setTimeout(() => sceneReset(() => { resetting = false; backToGate(true); }), W && !reduced() ? 900 : 0);
       }
       function countFailed() {
@@ -576,8 +581,8 @@
         if (act() === 3) loseCandle('count'); else WH_().fail();
         setTimeout(() => {
           cue('dusk', { v: 0.2 });
-          feedback('Twenty paces, and Hermes is not in the chamber. He goes back to the West gate to count again.', 'error');
-          say("Twenty paces, and still glass all round me. That is the Order's count, Silvia, and I have spent it. I am going back to the gate to count again.");
+          feedback('Twenty paces, and not in the chamber. Back to the gate.', 'error');
+          say('My twenty paces are spent. Back to the gate.');
           sceneReset(() => { resetting = false; backToGate(true); });
         }, W && !reduced() ? 650 : 0);
         render();
@@ -586,7 +591,7 @@
       function backToGate(forced) {
         pos = GATE.slice(); paces = 0; trail = [GATE.slice()]; lit = 0; litSet.clear(); readAt = -1; facing = 'E'; queued = []; lastRead = null;
         view.snapNext = true;
-        if (!forced && modal.style.display !== 'none') feedback('Back in the West gate. Aurelia lifts her lamp: count again from here.', '');
+        if (!forced && modal.style.display !== 'none') feedback('Back at the West gate. Count again from here.', '');
         syncWorld();
         render();
       }
@@ -616,29 +621,29 @@
       }
       function startAct2() {
         if (modal.style.display === 'none' || act() !== 2) return;
-        subtitle('Aurelia, from the gate: “They did more than steal the light. Three of the swinging mirrors hang wrong.”', 5.5, 'act');
-        say("Silvia, the raiders did more than take the lanterns. The mirrors on brass axles, the swinging ones: three of them hang wrong. Aurelia says the east half must be the west half seen in a mirror. Swing them back, and she will look along the axis.");
-        talk(HS('Five mirrors on brass axles. Three of them swung by the raiders. Tell me which to swing, and which way.'), 's26-act2');
+        subtitle('Aurelia: “Three mirrors hang wrong. The east half must mirror the west.”', 5.5, 'act');
+        talk(HS('The raiders swung three mirrors. Which do I swing back?'), 's26-act2');
         render();
       }
       function swingPivot(i, why) {
         if (act() !== 2 || !canAct() || i == null || !PIVOTS[i]) return false;
         const p = PIVOTS[i];
         const near = swingNear().find((o) => o.i === i);
-        if (!near) { feedback('That swinging mirror is out of his reach: bring Hermes into a bay beside it.', ''); render(); return false; }
+        if (!near) { feedback('Too far. Bring Hermes next to that mirror.', ''); render(); return false; }
         const now = performance.now();
         if (now < swingBusy && why !== 'hook') return false;
         swingBusy = now + (W && !reduced() ? 1250 : 0);
         facing = near.d;
         if (W && W.pivots && W.hermes && pivState[i] === 0) { const pv = W.pivots[i], hp = W.hermes.position; pv.sign = Math.sign(pv.vertical ? hp.x - pv.x : hp.z - pv.z) || 1; }
         pivState[i] = (pivState[i] + 1) % 3;
+        swungNow += 1;
         set(KEYS.pivots, JSON.stringify(pivState));
         if (!snd('mirror_turn', { volume: 0.55 })) cue('lens', { v: 0.16 });
         setTimeout(() => { if (!snd('pin_click', { volume: 0.45 })) cue('tick', { f: 900, v: 0.06 }); }, W && !reduced() ? 1050 : 0);
         react('listen');
         const s = pivState[i];
-        feedback(s === 0 ? 'The mirror swings down on its axle and hangs straight: glass again.' : s === 1 ? 'The mirror swings half-way up and stops there, crooked.' : 'The mirror swings up under the cornice: the way beneath it is open.', '');
-        if (!said.has('swing')) { said.add('swing'); talk(HS('Heavy, and the axle groans like my knees. But it turns.'), 's26-first-swing'); }
+        feedback(s === 0 ? 'Down: the mirror is glass again.' : s === 1 ? 'Half-way: the mirror hangs crooked.' : 'Up: the way beneath is open.', '');
+        if (!said.has('swing')) { said.add('swing'); talk(HS('Heavy, but it turns.'), 's26-first-swing'); }
         render();
         return true;
       }
@@ -648,8 +653,8 @@
         const T = fast ? 60 : W && !reduced() ? 8000 : 900;
         checkUntil = performance.now() + T;
         cue('whoosh', { dur: 0.8, v: 0.06 });
-        subtitle('Aurelia crosses to the silver axis with her lamp held high, and looks along the glass of the east half…', T / 1000, 'act');
-        feedbackTo(el.eastFeedback, 'Aurelia is looking along the axis…', '');
+        subtitle('Aurelia looks along the glass of the east half…', T / 1000, 'act');
+        feedbackTo(el.eastFeedback, 'Aurelia is looking…', '');
         render();
         view.endTimers.push(setTimeout(() => {
           checkUntil = 0;
@@ -663,8 +668,8 @@
           view.endTimers.push(setTimeout(render, (W && !reduced() ? 12000 : 1500) + 60));
           cue('wrong', { v: 0.12 });
           const words = ['one', 'two', 'three', 'four', 'five'][wrong - 1];
-          feedbackTo(el.eastFeedback, 'Aurelia counts on her fingers: ' + words + ' of the five swinging mirrors ' + (wrong === 1 ? 'does' : 'do') + ' not fold onto ' + (wrong === 1 ? 'its twin' : 'their twins') + ' across the axis. She walks back to the gate to think.', 'error');
-          talk(n === 1 ? AS('Not yet. The glass beyond the axis is not the glass behind it. Look at your west half again.') : n === 2 ? HS('She sighed. Aurelia never sighs. Fold it in your head, Silvia: west onto east.') : AS('Patience, little bird. Each mirror has a twin across the line. Ask each one.'));
+          feedbackTo(el.eastFeedback, 'Not yet: ' + words + ' of the five mirrors ' + (wrong === 1 ? 'is' : 'are') + ' wrong.', 'error');
+          talk(n === 1 ? AS('Not yet. Look at your west half again.') : n === 2 ? HS('Fold it in your head, Silvia: west onto east.') : AS('Each mirror has a twin across the line.'));
           render();
         }, T));
         return true;
@@ -675,10 +680,10 @@
         loadPivots();
         cue('reveal', { v: 0.25 });
         // the panel keeps the line; over the scene the beat speaks once, in its subtitle (two layers would cover Hermes)
-        feedbackTo(el.eastFeedback, 'Aurelia lowers her lamp: every swinging mirror folds onto its twin. The east half is the west half again, seen in a mirror.', 'ok', true);
-        subtitle('The east half rings true: in every pane, the hall folds onto itself.', 4.5, 'act');
-        talk(AS('There. One hall, and its reflection. Now the glass will tell the truth, even about him.'), 's26-mirrors-right');
-        say("Aurelia says the east half is right again, Silvia: every mirror where the Order hung it. And now that the glass tells the truth, there is someone in it. Ahead of me. A man in a dark cloak, with his back to me.");
+        feedbackTo(el.eastFeedback, 'Every mirror folds onto its twin!', 'ok', true);
+        subtitle('The east half rings true: the hall folds onto itself.', 4.5, 'act');
+        talk(AS('One hall and its reflection. Now the glass tells the truth.'), 's26-mirrors-right');
+        say('Someone is in the glass ahead of me. A man in a dark cloak.');
         man.k = -1; man.on = false; man.next = performance.now() + (W && !reduced() ? 6500 : 600);
         render();
       }
@@ -705,9 +710,9 @@
         if (lives === 0) {
           relightUntil = Date.now() + (W && !reduced() ? 20000 : 3000);
           man.on = false; man.k = -1;
-          subtitle('The last candle is out. Aurelia comes from the gate with her lamp, and lights all three again, one by one.', 6, 'act');
-          feedbackTo(el.eastFeedback, 'All three candles out. Aurelia is lighting them again: nothing is lost, only a little time.', 'error');
-          talk(AS('Hush. Sit, Hermes. Three wicks, one lamp, and my old hands. It takes the time it takes.'));
+          subtitle('The last candle is out. Aurelia lights all three again.', 6, 'act');
+          feedbackTo(el.eastFeedback, 'All candles out. Aurelia relights them: nothing lost.', 'error');
+          talk(AS('Hush, Hermes. Three wicks, one lamp. It takes a moment.'));
         } else talk(CANDLE_REACT[Math.min(2, 3 - lives - 1)]);
         saveCandles();
         render();
@@ -719,15 +724,15 @@
         if (modal.style.display === 'none' || document.hidden) return;
         if (relightUntil && t >= relightUntil) {
           relightUntil = 0; lives = 3; saveCandles();
-          if (act() === 3) { feedbackTo(el.eastFeedback, 'Three candles burn again in Aurelia’s apron. On you go.', 'ok'); cue('flame', { v: 0.12 }); man.next = now + 1800; }
+          if (act() === 3) { feedbackTo(el.eastFeedback, 'Three candles again. On you go!', 'ok'); cue('flame', { v: 0.12 }); man.next = now + 1800; }
           render();
         }
         if (part3() !== 'chase' || relighting()) { if (man.on) { man.on = false; render(); } return; }
         if (!man.on) {
           if (!man.next || now < man.next || !canAct()) return;
           man.k = chaseN(); man.on = true; man.age = 0; man.fade = 0;
-          if (man.seen !== man.k) { man.seen = man.k; subtitle(CHASE_WORDS[man.k], 5.5, 'act'); if (man.k === 0) talk(HS('Silvia. In the glass. A man in a dark cloak, with his back to me. Light him before he goes.'), 's26-man'); }
-          else subtitle('He is in the glass again, in the same place.', 3, 'act');
+          if (man.seen !== man.k) { man.seen = man.k; subtitle(CHASE_WORDS[man.k], 5.5, 'act'); if (man.k === 0) talk(HS('A man in the glass, Silvia! Light him before he goes.'), 's26-man'); }
+          else subtitle('He is back, in the same pane.', 3, 'act');
           if (!snd('whisper_pass', { volume: 0.35 })) cue('shimmer', { deg: 2, v: 0.12 });
           render();
           return;
@@ -736,7 +741,7 @@
         const life = CHASE[man.k].life;
         if (!noHurry() && man.age > life) {
           man.on = false; man.next = now + 2600;
-          feedbackTo(el.eastFeedback, 'He faded from the glass before the candle reached him. He will show again where he was.', 'error');
+          feedbackTo(el.eastFeedback, 'He faded. He will show again in the same place.', 'error');
           loseCandle('chase');
         }
       }
@@ -754,15 +759,15 @@
         talk(CATCH_REACT[n - 1]);
         if (n < 4) {
           man.next = performance.now() + (W && !reduced() ? 5000 : 600);
-          feedbackTo(el.eastFeedback, 'In the candle’s light, for a moment: a hood, a dark cloak, his back. He does not turn. He is gone, further on.', 'ok');
+          feedbackTo(el.eastFeedback, 'Lit! He is gone, further east.', 'ok');
         } else doorsAppear();
         render();
         return true;
       }
       function doorsAppear() {
-        feedbackTo(el.eastFeedback, 'He stepped into the bright door and was gone. Two doors are left at the east end: the bright one, and one a bay lower.', 'ok');
-        subtitle('Into the bright door he goes, and is gone. Two doors now: the bright one, and one a bay lower.', 5.5, 'act');
-        say("He went into the bright door, Silvia, the way a man walks into a room he knows. Two doors are left at the east end. The bright one, and a plainer one a bay lower. Which?");
+        feedbackTo(el.eastFeedback, 'Two doors now: the bright one, and one a bay lower.', 'ok');
+        subtitle('He is gone into the bright door. Two doors remain.', 5.5, 'act');
+        say('Two doors: the bright one, and a plain one a bay lower. Which?');
         if (W) { W.feather.userData.shown = true; if (W.fx && !reduced()) W.fx.sparks.emit({ x: CH_X, y: 0.3, z: CH_Z + 0.4 }, 26, { color: 0xffd27a, size: [0.05, 0.1], speed: [0.2, 0.7], up: [0.5, 1.4], life: [0.8, 1.6], alpha: 0.9, gravity: -0.8, drag: 0.6, spread: 0.3 }); }
       }
       function wrongDoorChosen() {
@@ -774,10 +779,10 @@
         set(KEYS.door, 'true');
         resetting = true;
         cue('reveal', { v: 0.22 });
-        subtitle('The plain door gives under his hand. But the Order’s count must hold: twenty paces, from the West gate.', 5, 'act');
-        say("The plain door gives under my hand, Silvia. I will not go through it like a thief. The Order's count: twenty paces from the West gate, and the twentieth on this threshold. Walk me.");
-        talk(AS('Back to my lamp, Hermes. Twenty paces, and this time I count them aloud.'), 's26-walk');
-        setTimeout(() => sceneReset(() => { resetting = false; backToGate(true); feedbackTo(el.eastFeedback, 'The last count: twenty paces from the West gate, the twentieth on the threshold of the chamber.', ''); }), W && !reduced() ? 2600 : 0);
+        subtitle('The plain door gives. Now the count: twenty paces from the gate.', 5, 'act');
+        say('The plain door gives! But first, the Order’s twenty paces.');
+        talk(AS('Back to my lamp, Hermes. I will count aloud.'), 's26-walk');
+        setTimeout(() => sceneReset(() => { resetting = false; backToGate(true); feedbackTo(el.eastFeedback, 'The last count: twenty paces from the West gate.', ''); }), W && !reduced() ? 2600 : 0);
         render();
       }
       // the compass from the satchel: the needle does not care what the glass shows
@@ -785,8 +790,8 @@
         if (isDone() || !axisOpen()) return false;
         set(KEYS.compass, 'true');
         cue('tick', { f: 1400, v: 0.08 });
-        say("The needle does not care what the glass shows, Silvia. Near the east end it swings away from the black glass and from the bright door alike, and settles. Aurelia reads it over my shoulder: the real door of the chamber is not the one we see. It is one bay lower.");
-        feedbackTo(el.eastFeedback, 'Where the glass lies, the compass remembers: the true door of the chamber is one bay lower than the door you see.', 'ok');
+        say('The needle ignores the glass. The real door is one bay lower.');
+        feedbackTo(el.eastFeedback, 'The compass: the true door is one bay lower.', 'ok');
         react('listen');
         render();
         return true;
@@ -795,7 +800,7 @@
         const R = window.RelicUse;
         if (!R || !R.ask) return;
         R.ask({
-          who: 'Hermes asks', ask: 'Is there anything in the satchel that cannot be fooled by glass?', want: 'surveyor_compass',
+          who: 'Hermes asks', ask: 'Anything in the satchel that glass cannot fool?', want: 'surveyor_compass',
           onRight: () => useCompass()   // (a wrong relic: the tray's own reply is enough, as in the other rooms)
         });
       }
@@ -811,10 +816,10 @@
         if (typeof window.addRelicToInventory === 'function') { window.addRelicToInventory('mirror_fragment_7'); window.addRelicToInventory('feather_twin'); }
         if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
         // the scene says it (the closing film, or the line under the chamber): the panel keeps it, the scene does not say it twice
-        feedbackTo(el.eastFeedback, 'The twentieth pace, and the threshold of the chamber under his boots.', 'ok', modal.style.display !== 'none');
+        feedbackTo(el.eastFeedback, 'Twenty paces, and the threshold!', 'ok', modal.style.display !== 'none');
         if (window.EclipseNotebook && window.EclipseNotebook.clue) { try { window.EclipseNotebook.clue('reflection'); } catch (e) {} }
         applyVictory();
-        say("Twenty paces, Silvia, and the twentieth on the threshold. There is a feather lying across it, gold, the twin of yours. Someone left it here for us. The man in the glass, I think, though I never once saw his face. In the chamber, on a stone pedestal, Fragment VII: a roof of green copper under snow. And in the mirror behind it, for a moment, a woman in grey drew one straight line on the glass. When I turned round, there was nobody.");
+        say('Twenty paces! A golden feather on the threshold, and Fragment VII.');
         render();
         if (typeof window.updatePathTabsUI === 'function') window.updatePathTabsUI();
         justWon = true;
@@ -932,7 +937,7 @@
         mk('path', { d, fill: 'none', stroke: '#e6ecf4', 'stroke-width': 3 }, el.fragment);
       }
       function applyVictory() {
-        if (el.victoryText) el.victoryText.textContent = 'Silvia read the hall the way the page “The Hall of Mirrors” says: she lifted the candle in every bay of the west half and followed the shadow it threw, swung the raiders’ mirrors back until the east half folded onto the west, lit the man in the glass pane after pane, and chose the door the glass did not lie about. Twenty Venetian paces, and on the twentieth the threshold of the inner chamber.';
+        if (el.victoryText) el.victoryText.textContent = 'Read by candle, the mirrors swung back, the man in the glass lit, the true door found. Twenty paces, and the threshold.';
         drawFragment();
       }
 
@@ -1011,7 +1016,7 @@
         const box = el.plan.closest('.mirrors3d-map');
         cue('whoosh', { dur: 0.6, v: 0.06 });
         hushNotice();   // the offer (or the last line of the hall) gives way: only the fold's subtitle shows
-        if (why === 'hint' || why === 'ask') subtitle('Aurelia folds the little plan along the silver axis, and the west half falls on the east.', 4.5, 'act');
+        if (why === 'hint' || why === 'ask') subtitle('Aurelia folds the little plan along the silver axis.', 4.5, 'act');
         if (reduced()) { g.remove(); land(); folding = false; render(); return true; }
         if (box) box.classList.add('is-folding');
         const T0 = performance.now(), TURN = 1100, FADE = 500;
@@ -1037,6 +1042,112 @@
         return true;
       }
 
+      // ---- (11-12, clear game: clear-ui.js) what to do now: one line in the panel and in Notes, and a coach mark on the real
+      //      thing to touch while that is what she has to do (or after a while with nothing done) ----
+      const GOAL = 'Bring Hermes from the West gate into the inner chamber in exactly twenty paces.';
+      function nowLine() {
+        const a = act(), p3 = part3();
+        if (a === 4) return 'Done! The chamber is open.';
+        if (relighting()) return 'Aurelia is lighting the candles again. Wait a moment.';
+        if (counting()) {
+          const west = westHalf(pos) || same(pos, GATE);
+          if (!onRoute()) return 'Off the true path. Go back to the West gate.';
+          if (west && readAt !== trail.length - 1) return paces === 0 && a === 1 ? 'Hold beside Hermes: he lifts his candle. Watch his shadow.' : 'Lift the candle: hold beside Hermes.';
+          if (shadowDir()) return 'Step where his shadow falls.';
+          return 'On to the chamber: twenty paces in all.';
+        }
+        if (a === 2) {
+          if (performance.now() < checkUntil) return 'Aurelia is looking along the axis…';
+          if (swingNear().length) return 'Tap a swinging mirror beside Hermes to swing it.';
+          return 'Set each swinging mirror like its twin across the axis. Then ask Aurelia.';
+        }
+        if (p3 === 'chase') {
+          if (!man.on) return 'Watch the glass for the man in the dark cloak.';
+          return same(pos, CHASE[man.k].bay) ? 'Hold the candle toward him, now!' : 'He is in the glass! Bring Hermes to his bay.';
+        }
+        if (p3 === 'door') return 'Two doors at the east end. Walk Hermes into the true one.';
+        return 'Twenty paces from the West gate.';
+      }
+      let gv = null;
+      const project = (x, y, z) => {
+        if (!W || !el.stage3d || !W.camera) return null;
+        gv = gv || new W.T.Vector3();
+        const v = gv.set(x, y, z).project(W.camera), b = el.stage3d.getBoundingClientRect();
+        if (v.z > 1) return null;
+        return { x: b.left + (v.x + 1) / 2 * b.width, y: b.top + (1 - v.y) / 2 * b.height };
+      };
+      // a standing thing in the hall: from the floor to y1 metres, at least minW pixels wide
+      const standRect = (x, z, y1, minW) => {
+        const a = project(x, 0, z), b = project(x, y1, z);
+        if (!a || !b) return null;
+        const h = Math.max(34, Math.abs(a.y - b.y));
+        return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: Math.max(minW || 40, h * 0.6), h };
+      };
+      const bayRect = (p) => {
+        const w = worldOf(p), a = project(w[0] - S * 0.4, 0.02, w[1]), b = project(w[0] + S * 0.4, 0.02, w[1]), c = project(w[0], 0.02, w[1]);
+        return a && b && c ? { x: c.x, y: c.y, w: Math.max(44, Math.abs(b.x - a.x)), h: Math.max(30, Math.abs(b.x - a.x) * 0.45) } : null;
+      };
+      const hermesRect = () => (W && W.hermes ? standRect(W.hermes.position.x, W.hermes.position.z, 1.9, 54) : null);
+      const pivotRect = (i) => {
+        if (!W || !W.pivots || !W.pivots[i]) return null;
+        const v = new W.T.Vector3(0, -0.08 - PH / 2, 0);
+        W.pivots[i].hinge.localToWorld(v);
+        const p = project(v.x, v.y, v.z);
+        return p && { x: p.x, y: p.y, w: 70, h: 96 };
+      };
+      const manRect = () => {
+        if (!man.on || man.k < 0) return null;
+        const c = CHASE[man.k], w = worldOf(c.bay), d = DIRS[c.d];
+        return standRect(w[0] + d[0] * S / 2, w[1] + d[1] * S / 2, 2.1, 60);
+      };
+      const shownBtn = (b) => !!b && !b.hidden && b.getClientRects().length > 0;
+      let guideKey = '', idleSince = performance.now(), swungNow = 0;
+      function guideHints() {
+        const a = act();
+        if (a === 1) return WEST_HINT_TEXTS.slice(0, WH_().level());
+        if (a === 2) return EAST_HINT_TEXTS.slice(0, EH_().level());
+        if (a === 3) return CHASE_HINT_TEXTS.slice(0, CH_().level());
+        return [];
+      }
+      function guideTick() {
+        const CU = window.ClearUI;
+        if (!CU || !CU.on(modal) || modal.style.display === 'none') return;
+        const line = nowLine(), hints = guideHints(), key = line + '|' + hints.length + '|' + act();
+        if (key !== guideKey) {
+          guideKey = key;
+          if (el.dispatch) el.dispatch.textContent = line;
+          CU.notes(modal, { goal: GOAL, now: line, hints });
+        }
+        const a = act(), p3 = part3(), idle = performance.now() - idleSince;
+        const ghostOn = !!(ghostEl && !ghostEl.hidden);
+        let c = null;
+        if (isDone() || (cine && cine.active) || view.film || resetting || replaying || ghostOn || !W) c = null;
+        else if (counting()) {
+          const west = westHalf(pos) || same(pos, GATE), i = trail.length - 1;
+          if (!onRoute()) {
+            const b = [el.toGate, el.toGateEast].find(shownBtn);
+            if (b) c = { id: 'gate', text: 'Back to the West gate', side: 'left', target: b };
+          } else if (west && readAt !== i && (!gestureSeen() || readCount < 2 || idle > 12000)) {
+            c = { id: 'lift', text: 'Hold beside Hermes to lift his candle', side: 'top', target: hermesRect };
+          } else if (shadowDir() && (paces < 2 || idle > 12000)) {
+            const to = add(pos, DIRS[shadowDir()]);
+            c = { id: 'step' + to.join(), text: 'Step where his shadow falls', side: 'top', target: () => bayRect(to) };
+          } else if (idle > 12000) c = { id: 'lift-idle', text: 'Lift the candle, then step', side: 'top', target: hermesRect };
+        } else if (a === 2) {
+          const near = swingNear();
+          if (performance.now() < checkUntil) c = null;
+          else if (near.length && (swungNow < 2 || idle > 12000)) { const i = near[0].i; c = { id: 'swing' + i, text: 'Tap the mirror to swing it', side: 'top', target: () => pivotRect(i) }; }
+          else if (swungNow >= 1 && idle > 12000 && shownBtn(el.check) && !el.check.disabled) c = { id: 'check', text: 'Ask Aurelia to check', side: 'left', target: el.check };
+        } else if (p3 === 'chase') {
+          if (man.on && !relighting()) c = { id: 'man' + man.k + (same(pos, CHASE[man.k].bay) ? 'here' : ''), text: same(pos, CHASE[man.k].bay) ? 'Hold the candle toward this pane' : 'He is in this pane! Bring Hermes beside it', side: 'top', target: manRect };
+        } else if (p3 === 'door') {
+          if (wrongDoor > 0 && shownBtn(el.compass)) c = { id: 'compass', text: 'Something in the satchel?', side: 'left', target: el.compass };
+        }
+        if (c) CU.coach(modal, c); else if (CU.coachId(modal)) CU.uncoach(modal);
+      }
+      ['pointerdown', 'keydown'].forEach((ev) => modal.addEventListener(ev, () => { idleSince = performance.now(); }, { passive: true }));
+      setInterval(guideTick, 250);
+
       const SIDE = { N: 'north', E: 'east', S: 'south', W: 'west' };
       function render() {
         const done = isDone(), axis = axisOpen(), a = act(), p3 = part3();
@@ -1044,7 +1155,7 @@
         if (el.east) el.east.classList.toggle('is-locked', !axis);
         if (el.eastWhere) {
           // the calm panel turns the title into a head (part, title, line): only its line changes with the act
-          const desc = a <= 2 ? 'the swinging mirrors the raiders turned' : 'the man in the glass, the two doors, and the twenty paces';
+          const desc = a <= 2 ? 'the swinging mirrors' : 'the man in the glass, the doors, the twenty paces';
           const d = el.eastWhere.querySelector('.calm-head-desc');
           if (d) { const t = desc.charAt(0).toUpperCase() + desc.slice(1); if (d.textContent !== t) d.textContent = t; }
           else if (!el.eastWhere.children.length) el.eastWhere.textContent = 'II · The east half: ' + desc;
@@ -1083,7 +1194,7 @@
               const b = document.createElement('button');
               b.type = 'button'; b.className = 'chasm3d-btn mirrors-swing'; b.dataset.piv = String(o.i);
               const st = pivState[o.i];
-              b.textContent = '↻ Swing the mirror to the ' + SIDE[o.d] + (st === 0 ? ' (it hangs down)' : st === 1 ? ' (it hangs half-way)' : ' (it is up)');
+              b.textContent = '↻ Swing the ' + SIDE[o.d] + ' mirror' + (st === 0 ? ' (down)' : st === 1 ? ' (half-way)' : ' (up)');
               b.disabled = !canAct();
               b.addEventListener('click', () => swingPivot(o.i, 'button'));
               el.swings.appendChild(b);
@@ -1095,12 +1206,12 @@
           el.check.hidden = done || a !== 2;
           const wait = performance.now() < checkBack;
           el.check.disabled = !canAct() || wait;
-          el.check.textContent = performance.now() < checkUntil ? '🏮 Aurelia is looking along the axis…' : wait ? '🏮 Aurelia is walking back to the gate…' : '🏮 Ask Aurelia to look along the axis';
+          el.check.textContent = performance.now() < checkUntil ? '🏮 Aurelia is looking…' : wait ? '🏮 Aurelia is walking back…' : '🏮 Ask Aurelia to check';
         }
         if (el.nohurry) {
           el.nohurry.hidden = done || a !== 3 || p3 !== 'chase';
           el.nohurry.setAttribute('aria-pressed', noHurry() ? 'true' : 'false');
-          el.nohurry.textContent = noHurry() ? '⏳ No hurry: he waits in the glass' : '⏳ No hurry (he waits in the glass)';
+          el.nohurry.textContent = noHurry() ? '⏳ No hurry: on' : '⏳ No hurry';
         }
         if (el.compass) el.compass.hidden = done || !axis || !(window.RelicUse && window.RelicUse.has && window.RelicUse.has('surveyor_compass'));
         if (foldBtn) {
@@ -1113,11 +1224,13 @@
           const hint = done ? '' : a === 1 && WH_().level() >= 2 ? '✦ Aurelia: lift the candle before every step. A lantern answers only on the true path.'
             : a === 2 && EH_().level() >= 2 ? '✦ Aurelia: they built one half, and the glass built the other.'
             : a === 3 && CH_().level() >= 2 ? '✦ Aurelia: he walks the Order’s way, a little further east each time.' : '';
-          el.hint.style.display = hint ? '' : 'none';
+          // (a clear game keeps its hints in Notes and on the Wire: this line would say it twice)
+          el.hint.style.display = hint && !(window.ClearUI && window.ClearUI.on(modal)) ? '' : 'none';
           el.hint.textContent = hint;
         }
         if (el.victory) el.victory.style.display = done ? '' : 'none';
         if (el.pad) el.pad.hidden = done;
+        guideKey = ''; guideTick();
         statusLine();
         paintPlan();
         mood();
@@ -2548,7 +2661,7 @@
         queued = [];   // the keys she pressed on the way are not walked after the beat, by himself
         react('wonder');
         cue('echo', { deg: 6, n: 2, v: 0.05 });
-        subtitle('In the glass ahead, two of the Ashes walk away down a corridor that is not there, each with a lantern of the east half.', 6, 'act');
+        subtitle('In the glass ahead, two of the Ashes carry the lanterns away.', 6, 'act');
         // the man in the glass comes after the raiders' beat, also with reduced motion (then Hermes may walk meanwhile, but the
         // two lines never cut each other short)
       }
@@ -2573,7 +2686,7 @@
             cine.start(closingShots(), finishWin, { fade: true });
           }, 1100));
         } else {
-          subtitle('On the twentieth pace, the threshold. In the chamber mirror, for a moment, a straight line drawn on the glass.', 4.5, 'act');
+          subtitle('The twentieth pace: the threshold. In the mirror, a line drawn on the glass.', 4.5, 'act');
           if (W) view.speakerT = performance.now() + 600;
           view.endTimers.push(setTimeout(finishWin, reduced() || !W ? 900 : 2600));
         }
@@ -2603,9 +2716,10 @@
         howtoPage = page || 0;
         el.howto.hidden = false;
         el.howto.querySelectorAll('.chasm3d-howto-page').forEach((p) => { p.hidden = Number(p.getAttribute('data-page')) !== howtoPage; });
-        const count = $('mirrors3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of 4';
+        const pages = el.howto.querySelectorAll('.chasm3d-howto-page').length;
+        const count = $('mirrors3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of ' + pages;
         const dots = $('mirrors3d-howto-dots'); if (dots) dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('is-on', n === howtoPage));
-        const next = $('btn-mirrors-howto-next'); if (next) next.textContent = howtoPage === 3 ? 'Begin' : 'Next →';
+        const next = $('btn-mirrors-howto-next'); if (next) next.textContent = howtoPage === pages - 1 ? 'Begin' : 'Next →';
       }
       const focusTarget = () => (isDone() ? el.done : el.stage);
       function hideHowto() {
@@ -2619,7 +2733,7 @@
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
       const hb = $('btn-mirrors-howto-back'), hn = $('btn-mirrors-howto-next'), hs = $('btn-mirrors-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
-      if (hn) hn.addEventListener('click', () => { if (howtoPage >= 3) hideHowto(); else showHowto(howtoPage + 1); });
+      if (hn) hn.addEventListener('click', () => { if (howtoPage >= el.howto.querySelectorAll('.chasm3d-howto-page').length - 1) hideHowto(); else showHowto(howtoPage + 1); });
       if (hs) hs.addEventListener('click', hideHowto);
 
       // ---- The pad, the pace bar, the buttons, the keys ----
@@ -2676,7 +2790,7 @@
         const on = !noHurry();
         set(KEYS.nohurry, on ? 'true' : 'false');
         if (on) man.age = 0;
-        feedbackTo(el.eastFeedback, on ? 'No hurry: the man in the glass waits for Hermes, however long.' : 'The man in the glass will fade again if the candle is slow.', '');
+        feedbackTo(el.eastFeedback, on ? 'No hurry: he waits in the glass.' : 'He will fade again if you are slow.', '');
         render();
       });
       window.addEventListener('blur', () => { pressDrop(); if (look.by === 'key' || look.by === 'pad') lookEnd(); });
@@ -2758,7 +2872,7 @@
         pos = isDone() ? DOOR.slice() : freeWalk() ? ROUTE[10].slice() : GATE.slice(); paces = isDone() ? PACES : 0; trail = isDone() ? ROUTE.map((p) => p.slice()) : [pos.slice()]; lit = 0; litSet.clear(); facing = 'E';
         readAt = -1; lastRead = null; checkUntil = 0; checkBack = 0; swingBusy = 0; wrongDoor = 0; readCount = 0;
         man.k = -1; man.on = false; man.age = 0; man.vis = 0; man.seen = -1; man.next = part3() === 'chase' ? performance.now() + (W && !reduced() ? 4200 : 600) : 0;
-        busyUntil = 0; queued = []; tapLater = null; replaying = false; resetting = false; popeSeen = false; offEast = 0; foldClear();
+        busyUntil = 0; queued = []; tapLater = null; replaying = false; resetting = false; popeSeen = false; offEast = 0; foldClear(); swungNow = 0; idleSince = performance.now();
         pressDrop(); ghostHide(); lookEnd(); look.d = null; look.L = 0; look.v = 0; lookReset(); ghostRuns = 0;
         view.filmBay = null; view.filmFace = null;
         view.snapNext = true; view.phase = ''; view.film = ''; view.walk = null; view.bump = null; view.axisT = 0; view.popeT = 0; view.winT = 0; view.speakerT = 0; view.blinkT = 0; view.snuffT = 0;
@@ -2767,12 +2881,8 @@
         if (el.fade) el.fade.classList.remove('is-on');
         if (el.speaker && window.EclipseMirrorSpeaker) window.EclipseMirrorSpeaker.render(NODE, el.speaker);
         feedbackTo(el.westFeedback, '', ''); feedbackTo(el.eastFeedback, '', '');
-        if (isDone()) { applyVictory(); say("We rested in the chamber, Silvia, under the feather's light. Aurelia sat a long time in front of the great mirror. She says the line on the glass is still there if you look at it from the side."); }
-        else if (act() === 2) say("I am on the silver axis again, Silvia. Three of the swinging mirrors still hang the way the raiders left them. The east half must be the west half seen in a mirror. Tell me which to swing, and when to call Aurelia.");
-        else if (part3() === 'chase') say("The east half rings true now, Silvia, and the man in the dark cloak is somewhere in its glass, ahead of me. Watch the panes. When he shows, bring me to him and lift my candle.");
-        else if (part3() === 'door') say("Two doors at the east end, Silvia: the bright one he walked into, and a plainer one a bay lower. The glass lies about one of them.");
-        else if (part3() === 'walk') say("Back at the West gate, Silvia. The Order's count: twenty paces from here, and the twentieth on the threshold of the chamber. The lanterns sleep again; lift the candle where you need it.");
-        else say("Silvia, the gate opens on a hall of glass. Wherever I turn there is another Hermes with another candle, and Aurelia says the Order counted this hall in Venetian paces: twenty from this gate to the inner chamber, and not one more. Open the page “The Hall of Mirrors”, please. Tell me where to step.");
+        // (11-12, clear game) the greeting, for the part she is in, comes from the Wire (game-radio.js OPEN)
+        if (isDone()) applyVictory();
         render();
         syncWorld();
         setTimeout(mood, 700);

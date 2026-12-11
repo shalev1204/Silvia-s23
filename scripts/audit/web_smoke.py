@@ -6270,12 +6270,12 @@ def json_has(raw, key, value):
 
 
 def test_automaton_orchestra(browser):
-    print("\n31. Station 23 · The Automaton Orchestra: the players' old song pinned by watching, the mirror on the crank in three verses, Fragment IV and Pope-E's second note")
+    print("\n31. Station 23 · The Automaton Orchestra: the players' old song pinned by watching, the mirror rehearsed on a wound spring, Fragment IV and Pope-E's second note")
     now_ms = int(time.time() * 1000)
     seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_oracle_horizon_completed": "true", "order_masks_gate_completed": "true",
             "order_masks_gate_awake": "true", "order_masks_carved": "3", "order_masks_march_bypassed": "true",
             "order_camera_obscura_completed": "true", "order_sheet_seal_41": "true", "order_whispering_gallery_completed": "true",
-            "order_orchestra_cine_intro": "seen", "order_orchestra_howto": "seen",
+            "order_orchestra_cine_intro": "seen", "order_orchestra_howto": "seen", "order_s23_restart_v1": "done",
             "order_field_wire_step": "44", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 40), **WIRE_PASSED,
             "order_journal": json.dumps({"s21": {"at": now_ms - 9 * 3600 * 1000, "fails": 0, "notes": 0},
                                          "s22": {"at": now_ms - 3600 * 1000, "fails": 0, "notes": 0}})}
@@ -6297,18 +6297,35 @@ def test_automaton_orchestra(browser):
             page.wait_for_timeout(200)
         return False
 
-    def free():   # the crank is hers: no drum turning, no count-in
-        return until("(c => c && c.free)(%s.crank()) && !%s.playing()" % (O, O)) or until("!%s.playing() && !%s.tempo().counting" % (O, O))
+    def free():   # the crank is hers: the drum is not turning
+        return until("(c => c && c.free)(%s.crank()) && !%s.playing()" % (O, O))
 
-    def step_verse(n=13):   # with No tempo, the button steps the drum one measure at a time
+    def wind_and_listen(how="button", ms=1900):
+        """She winds the spring (holding «Wind», or Space), and the orchestra rehearses her pins once through."""
         free()
-        v0 = js(O + ".verse()")
-        for _ in range(n):
-            if js(O + ".verse()") != v0 or js(O + ".done()"):
-                break
-            page.click("#btn-orchestra-play"); page.wait_for_timeout(380)
+        # Hermes may have asked for the quill after a sour note: she answers «Not now» first (the tray sits over the panel)
+        if js("!!(window.RelicUse && window.RelicUse.isOpen())"):
+            js("window.RelicUse.close()"); page.wait_for_timeout(300)
+        if how == "button":
+            page.locator("#btn-orchestra-play").scroll_into_view_if_needed(); page.wait_for_timeout(200)
+            b = page.locator("#btn-orchestra-play").bounding_box()
+            page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2); page.mouse.down()
+            page.wait_for_timeout(ms); page.mouse.up()
+        else:
+            js("document.activeElement && document.activeElement.blur && document.activeElement.blur()")
+            page.keyboard.down(" "); page.wait_for_timeout(ms); page.keyboard.up(" ")
+        until(O + ".playing()", 3000)
         until("!%s.playing()" % O, 15000)
-        page.wait_for_timeout(300)
+        page.wait_for_timeout(500)
+
+    def pin_on_grid(song):
+        for m, r in enumerate(song):
+            if js(O + ".pins()")[m] != r:
+                js("document.querySelector('#orchestra-drum .orch-cell[data-m=\"%d\"][data-r=\"%d\"]').focus()" % (m, r))
+                page.keyboard.press("Enter")
+
+    coach = lambda: js("window.ClearUI && window.ClearUI.coachId ? window.ClearUI.coachId(document.getElementById('modal-automaton-orchestra')) : ''")
+    fb_text = lambda: text("orchestra-pin-feedback")
 
     # 1 hour into the 3-hour pause after the Whispering Gallery: the door stays shut
     check(js("typeof window.STAGE_OPENERS[43]") == "function" and js("typeof window.STAGE_CARDS[43]") == "function", "Station 23 registers its opener and its card on node 43")
@@ -6360,27 +6377,55 @@ def test_automaton_orchestra(browser):
     js(O + ".reset()"); page.wait_for_timeout(200)
     check(js(O + ".pins()") == ORIGINAL, "Old pins puts the old song back")
 
-    # No tempo: the old song stepped through is refused at the right rim, and no measure is named
-    page.click("#btn-orchestra-tempo"); page.wait_for_timeout(300)
-    check(get("order_orchestra_notempo") == "true" and js("document.getElementById('btn-orchestra-tempo').getAttribute('aria-pressed')") == "true", "No tempo can be chosen")
-    step_verse(7)
-    fb = text("orchestra-pin-feedback")
-    check("old song" in fb and "measure" not in fb.lower().replace("measures", "") and get("order_hint_s23-score_fails") == "1" and js(O + ".bolts()") == 0,
-          "the old song as the gate's song is refused at the right rim, without naming a measure: one miss", fb)
 
-    # the reflection on the panel grid, with the keyboard; then three verses stepped
-    for m, r in enumerate(MIRROR):
-        if js(O + ".pins()")[m] != r:
-            js("document.querySelector('#orchestra-drum .orch-cell[data-m=\"%d\"][data-r=\"%d\"]').focus()" % (m, r))
-            page.keyboard.press("Enter")
+    # (12-12, «The Rehearsal») the rhythm task is gone: no foot gauge, no tempo switch, no candles
+    check(js("!document.getElementById('btn-orchestra-tempo') && !document.getElementById('orchestra3d-tempo') && !document.querySelector('.orch3d-streak')")
+          and js("!!document.getElementById('orchestra3d-wind')"), "no tempo, no count-in, no streak: the spring gauge stands in their place")
+    check("Move the pins" in text("orchestra-dispatch-text"), "with the old pins, the panel says: move the pins", text("orchestra-dispatch-text"))
+
+    # an old save from the verses (one verse turned in time: two bolts) comes in as the bolts of measures I and II
+    js("localStorage.setItem('order_orchestra_verse', '1'); localStorage.removeItem('order_orchestra_bolts')")
+    page.keyboard.press("Escape"); page.wait_for_timeout(700)
+    js("window.STAGE_OPENERS[43]()"); page.wait_for_timeout(1500)
+    check(js(O + ".boltList()") == [0, 1] and get("order_orchestra_bolts") == "[0,1]" and get("order_orchestra_verse") is None,
+          "an old save of one verse loads as the bolts of measures I and II", str(js(O + ".boltList()")) + " " + str(get("order_orchestra_bolts")))
+    js("localStorage.setItem('order_orchestra_bolts', '[]')")
+    page.keyboard.press("Escape"); page.wait_for_timeout(700)
+    js("window.STAGE_OPENERS[43]()"); page.wait_for_timeout(1500)
+    check(js(O + ".bolts()") == 0 and js(O + ".pins()") == ORIGINAL, "a fresh Part II: no bolt open, the old pins in the drum")
+
+    # the old pins rehearsed (the spring wound by holding «Wind»): measure I is out of tune, named by its number, never its letter
+    wind_and_listen("button")
+    fb = fb_text()
+    check(fb.startswith("Measure I is out of tune") and not re.search(r"\b[A-G]\b", fb) and get("order_hint_s23-score_fails") == "1"
+          and js(O + ".bolts()") == 0 and js(O + ".bad()") == 0,
+          "held «Wind», the spring fills and the old pins are rehearsed: measure I is out of tune, one miss, no bolt", fb)
+    check(coach() == "bad0" and js("document.querySelector('#orchestra-drum .orch-grid-head .orch-col.is-bad') !== null"),
+          "a coach ring and a red mark stand on measure I of the chart", coach())
+
+    # the reflection with measure III wrong, set on the grid with the keyboard; the spring wound with Space
+    WRONG3 = MIRROR[:2] + [0] + MIRROR[3:]
+    pin_on_grid(WRONG3)
+    check(js(O + ".pins()") == WRONG3 and js(O + ".bad()") == -1 and "Wind the crank" in text("orchestra-dispatch-text"),
+          "measure I moved: its ring goes, and the panel says: wind the crank", text("orchestra-dispatch-text"))
+    page.wait_for_timeout(400)
+    check(coach() == "wind", "the coach mark now stands on the crank", coach())
+    wind_and_listen("space")
+    fb = fb_text()
+    check(js(O + ".boltList()") == [0, 1] and get("order_orchestra_bolts") == "[0,1]" and fb.startswith("Measure III is out of tune")
+          and js(O + ".bad()") == 2 and get("order_hint_s23-score_fails") == "2",
+          "held Space: measures I and II play true and slide their bolts; measure III is sour and stops the rehearsal", fb)
+    check(js("document.querySelectorAll('#orchestra-drum .orch-grid-head .orch-col.is-sure').length") == 2
+          and js("document.querySelectorAll('#orchestra-verses .ob-bolt.is-open').length") == 2,
+          "the two confirmed measures wear a tick on the chart and in the bolts of the panel")
+
+    # measure III fixed: the whole reflection rehearsed true opens the door
+    pin_on_grid(MIRROR)
     check(js(O + ".pins()") == MIRROR, "the grid and the keyboard set the reflection, E D A C A F", str(js(O + ".pins()")))
-    step_verse()
-    check(js(O + ".verse()") == 1 and js(O + ".bolts()") == 2 and get("order_orchestra_verse") == "1", "a verse, twelve measures: two bolts slide", text("orchestra-pin-feedback"))
-    js(O + ".setPin(0, 0)")
-    check(js(O + ".pins()")[0] == 0 and js(O + ".bolts()") == 2, "between verses the pins are still hers to move, and the bolts stay")
-    js(O + ".setPin(0, 2)")
-    step_verse(); step_verse()
-    check(get("order_automaton_orchestra_completed") == "true" and js(O + ".done()") and js(O + ".bolts()") == 6, "three verses of the song in the mirror open the door of the Orchestra")
+    wind_and_listen("button")
+    until(O + ".done()", 8000)
+    check(get("order_automaton_orchestra_completed") == "true" and js(O + ".done()") and js(O + ".bolts()") == 6, "the song in the mirror rehearsed true slides the last bolts and opens the door of the Orchestra",
+          "%s | wind %s | bolts %s | %s" % (fb_text(), js(O + ".wind()"), js(O + ".boltList()"), str(js(O + ".crank()"))[:160]))
     js(O + ".skipCine()"); page.wait_for_timeout(1500)
     until(O + ".rewardOpen()", 8000)
     check(js(O + ".rewardOpen()"), "the reward opens after the closing film")
@@ -6456,7 +6501,13 @@ def test_fly_tower(browser):
     check(js("!document.getElementById('btn-fly-chief').hidden"), "she holds the survey, so the chief can be shown it")
     page.click("#btn-fly-chief"); page.wait_for_timeout(500)
     page.click(".relic-tray [data-relic='raiders_survey']"); page.wait_for_timeout(500)
-    check(get("order_fly_tower_chief") == "shown" and "that walk" in text("fly-dispatch-text"), "the raiders' own survey slows the knives, and Hermes knows that walk")
+    # (11-12, clear game) Hermes speaks on the Wire over the scene, which waits until the line before it has been read
+    wire = lambda: " | ".join(x["text"] for x in (js("window.__clearWire || []")))
+    for _ in range(80):
+        if "that walk" in wire():
+            break
+        page.wait_for_timeout(250)
+    check(get("order_fly_tower_chief") == "shown" and "that walk" in wire(), "the raiders' own survey slows the knives, and Hermes knows that walk", "chief=%s | %s | pending=%s" % (get("order_fly_tower_chief"), wire()[-200:], js("(() => { const e = document.querySelector('#modal-fly-tower .cu-wire'); return e ? e.innerText : '' })()")))
     js("window.__flytower.calm(true)")
 
     # II · the clouds: no live sum; too heavy leaps and falls back; the right load flies while the rope is held
@@ -6868,7 +6919,8 @@ def test_shadow_theatre(browser):
             "order_masks_gate_completed": "true", "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true",
             "order_automaton_orchestra_completed": "true", "order_fly_tower_completed": "true", "order_active_map_path": "stage",
             "order_sheet_seal_41": "true", "order_sheet_seal_45": "true",
-            "order_shadow_theatre_cine_intro": "seen", "order_shadow_theatre_howto": "seen"}
+            "order_shadow_theatre_cine_intro": "seen", "order_shadow_theatre_howto": "seen",
+            "order_s25_chase_completed": "true"}   # the QR bonus card after the win has its own section (qrchase)
     ctx, page, errors = new_page(browser, seed)
     page.goto(f"{BASE}/index.html", wait_until="load")
     page.wait_for_timeout(2500)
@@ -7846,7 +7898,8 @@ def test_cold_dome(browser):
                                      "order_kaleidoscope_lantern_completed", "order_sheet_seal_41", "order_sheet_seal_45", "order_sheet_seal_49")}
     seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **stage_won, "order_masks_carved": "3", "order_active_map_path": "stage",
             "order_field_wire_step": "68", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 64), **WIRE_PASSED,
-            "order_journal": json.dumps({"s28": {"at": now_ms - 30 * 3600 * 1000, "fails": 0, "notes": 0}})}
+            "order_journal": json.dumps({"s28": {"at": now_ms - 30 * 3600 * 1000, "fails": 0, "notes": 0}}),
+            "order_s29_descent_completed": "true"}   # the QR bonus card after the win has its own section (qrdescent)
     ctx, page, errors = new_page(browser, seed)
     page.goto(f"{BASE}/index.html", wait_until="load")
     page.wait_for_timeout(2500)
@@ -8669,7 +8722,7 @@ def test_fly_tower_gesture(browser):
 
 
 def test_orchestra_gesture(browser):
-    print("\n31b. Station 23 · the crank of the drum: turned by hand with a circular drag, either way round, in time with the lutenist's foot")
+    print("\n31b. Station 23 · the crank of the drum: the spring wound by hand, either way round, at any speed; the crank toy after the win")
     import math
     now_ms = int(time.time() * 1000)
     seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_oracle_horizon_completed": "true", "order_masks_gate_completed": "true",
@@ -8677,6 +8730,7 @@ def test_orchestra_gesture(browser):
             "order_camera_obscura_completed": "true", "order_sheet_seal_41": "true", "order_whispering_gallery_completed": "true",
             "order_orchestra_cine_intro": "seen", "order_orchestra_howto": "seen", "order_orchestra_heard": "true",
             "order_orchestra_feather": "declined",   # Hermes does not ask for the quill after a refused song: this section is about the hand
+            "order_s23_restart_v1": "done",          # (11-12) the once-per-device restart of her Orchestra has already run on this device
             "order_field_wire_step": "44", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 40), **WIRE_PASSED,
             "order_journal": json.dumps({"s21": {"at": now_ms - 12 * 3600 * 1000, "fails": 0, "notes": 0},
                                          "s22": {"at": now_ms - 4 * 3600 * 1000, "fails": 0, "notes": 0}})}
@@ -8703,9 +8757,12 @@ def test_orchestra_gesture(browser):
         a0 = math.atan2(c["gripY"] - c["y"], c["gripX"] - c["x"]); r = max(c["r"], 24)
         page.mouse.move(c["x"] + math.cos(a0) * r, c["y"] + math.sin(a0) * r)
         page.mouse.down()
-        t0, last = time.time(), 0
+        t0, last, done_frac = time.time(), 0, 0.0
         while True:
-            frac = min(abs(turns), (time.time() - t0) / per)
+            # (12-12) never more than a tenth of a turn between two moves: on a loaded machine a move can take long, and the room
+            # rightly ignores a jump across the hub
+            frac = min(abs(turns), (time.time() - t0) / per, done_frac + 0.1)
+            done_frac = frac
             a = a0 + math.copysign(2 * math.pi * frac, turns)
             page.mouse.move(c["x"] + math.cos(a) * r, c["y"] + math.sin(a) * r)
             if frac >= abs(turns):
@@ -8720,58 +8777,49 @@ def test_orchestra_gesture(browser):
         return mid
 
     js("window.STAGE_OPENERS[43]()"); page.wait_for_timeout(4300)   # the curtain of the room parts in three seconds
-    until("(c => c && c.free)(%s.crank()) && !%s.tempo().counting" % (O, O))   # his foot counts four taps before the first verse
+    until("(c => c && c.free)(%s.crank())" % O)
     page.wait_for_timeout(600)
     c = crank()
-    check(js(O + ".act()") == 2 and bool(c) and c["free"] and c["size"] >= 44 and not c["seen"], "an old save that heard the song: Act II, the crank on the scene, free, a target of at least 44 px", str(c)[:200])
+    check(js(O + ".act()") == 2 and bool(c) and c["free"] and c["size"] >= 44 and not c["seen"], "an old save that heard the song: Act II, the crank on the scene, free, a target of at least 44 px",
+          str(c)[:200] + " | " + str(js("({open: getComputedStyle(document.getElementById('modal-automaton-orchestra')).display, howto: document.getElementById('orchestra3d-howto') && !document.getElementById('orchestra3d-howto').hidden, cine: %s.cine(), act: %s.act(), gl: %s.world().gl, btn: !!document.querySelector('#orchestra-crank')})" % (O, O, O))))
     check(bool(c) and c["hint"] and js("!!document.querySelector('#orchestra-crank .orch-crank-ghost')"),
           "the first time, a ghost hand turns the wheel once and an arrow of light stays round it", str(c)[:200])
-    check("crank" in js("document.querySelector('#orchestra3d-howto .chasm3d-howto-page[data-page=\"2\"]').textContent"), "the How to play names the crank")
+    howto = js("document.querySelector('#orchestra3d-howto .chasm3d-howto-page[data-page=\"2\"]').textContent")
+    check("crank" in howto and "Wind and listen" in howto, "the How to play names the crank: 3 · Wind and listen")
     check(js("document.querySelector('#modal-automaton-orchestra .orchestra-fragment').getAttribute('src')").endswith("item_mirror_fragment_4.png"),
           "the fragment at the end is the photograph")
-    check(js("document.getElementById('orchestra3d-tempo').classList.contains('is-on')"), "the lutenist's foot and her speed are shown under the bolts")
+    check(js("document.getElementById('orchestra3d-wind').classList.contains('is-on')") and js(O + ".wind()") == 0, "the spring gauge shows under the bolts, empty")
 
-    # backward (anticlockwise): the drum turns forward all the same (11-12: a wheel that stood still under her hand felt broken);
-    # let go after half a turn, the drum runs down and his foot counts her in again
-    mid = turn(-0.6, 2.4)
-    check(mid["held"] and mid["pos"] > 0.3 and js(O + ".playing()"), "turned anticlockwise, the drum turns all the same and the verse begins", str(mid)[:200])
-    # (11-12) the first verse of a visit begins with a practice pass, not judged: run down in it, no miss is counted
-    check(js(O + ".tempo().turn") < 0 and "practice" in text("orchestra-pin-feedback").lower(), "the first verse begins with a practice pass that is not judged", text("orchestra-pin-feedback"))
-    until("!%s.playing()" % O, 12000)
-    check(json.loads(get("order_orchestra_misses") or "{}").get("tempo", 0) == 0, "run down in the practice pass: no miss is counted", get("order_orchestra_misses"))
-    js(O + ".practiced(true)")
-    until("(c => c && c.free)(%s.crank()) && !%s.tempo().counting" % (O, O))
-
-    # too fast: the hammer misses, the verse begins again after his foot counts four
-    mid = turn(2.2, 0.8)
-    page.wait_for_timeout(400)
-    fb = text("orchestra-pin-feedback")
-    check(("Too fast" in fb or "ran ahead" in fb) and js(O + ".tempo().counting") and json.loads(get("order_orchestra_misses") or "{}").get("tempo") == 1,
-          "turned much faster than his foot, the hammer misses and he counts her in again", fb)
-    check(not crank()["free"], "during the count-in the wheel is not hers")
-    until("(c => c && c.free)(%s.crank()) && !%s.tempo().counting" % (O, O))
-
-    # the song in the mirror, turned in time by hand: twelve turns, two bolts
-    for m, r in enumerate(MIRROR):
+    # the reflection with measure V wrong
+    WRONG5 = MIRROR[:4] + [0] + MIRROR[5:]
+    for m, r in enumerate(WRONG5):
         js(O + ".setPin(%d, %d)" % (m, r))
     page.wait_for_timeout(300)
-    mid = turn(12.4, 2.4, stop="%s.verse() > 0 || !%s.playing() && %s.tempo().counting" % (O, O, O))
-    check(mid["hand"] and js(O + ".tempo().word").startswith(("in time", "turn now", "listen")) or js(O + ".verse()") == 1, "her hand keeps his time", str(mid)[:200])
-    until(O + ".verse() === 1", 6000)
-    check(js(O + ".verse()") == 1 and js(O + ".bolts()") == 2 and get("order_automaton_orchestra_completed") is None,
-          "a verse turned by hand in time with his foot: two bolts slide", text("orchestra-pin-feedback"))
 
-    # let go in the middle of a verse: the drum runs down, the hammer misses, the verse's bolts fall back (the first verse's stay)
-    until("(c => c && c.free)(%s.crank()) && !%s.tempo().counting" % (O, O))
-    turn(3.3, 2.0)
-    until("!%s.playing()" % O, 9000)
-    page.wait_for_timeout(300)
-    check(js(O + ".bolts()") == 2 and js(O + ".verse()") == 1 and ("slow" in text("orchestra-pin-feedback").lower() or "lagged" in text("orchestra-pin-feedback")),
-          "let go mid-verse, the drum runs down: that verse's bolts fall back, the first verse's stay", text("orchestra-pin-feedback"))
+    # anticlockwise winds too; let go part-way and the spring keeps what she wound (nothing to fail)
+    turn(-0.3, 0.8)
+    w1 = js(O + ".wind()")
+    check(0.1 < w1 < 1 and not js(O + ".playing()"), "turned anticlockwise, the spring winds all the same; let go, it keeps what she wound", w1)
+    page.wait_for_timeout(1200)
+    check(js(O + ".wind()") == w1, "the spring never runs back while she rests", js(O + ".wind()"))
+    # quickly clockwise: any speed fills it
+    turn(1.6, 0.6, stop=O + ".playing()")
+    check(until(O + ".playing()", 3000) and js(O + ".rehearsal()") is not None, "the spring is full: the orchestra rehearses her pins")
+    check(js("(() => { const r = %s.rehearsal(), c = %s.crank(); return !r || !c || !c.free; })()" % (O, O)), "while the orchestra rehearses, the wheel is not hers")
+    until("!%s.playing()" % O, 15000); page.wait_for_timeout(400)
+    fb = text("orchestra-pin-feedback")
+    check(js(O + ".boltList()") == [0, 1, 2, 3] and fb.startswith("Measure V is out of tune") and js(O + ".bad()") == 4
+          and json.loads(get("order_orchestra_misses") or "{}").get("song") == 1,
+          "four measures play true and slide their bolts; measure V is sour and stops the rehearsal", fb)
 
-    js(O + ".solveVerse()"); page.wait_for_timeout(300); js(O + ".solveVerse()")
-    until(O + ".done()", 6000)
-    check(get("order_automaton_orchestra_completed") == "true" and js(O + ".done()"), "the third verse opens the door of the Orchestra")
+    # measure V fixed; a hand held still on the wheel winds it as well
+    js(O + ".setPin(4, %d)" % MIRROR[4]); page.wait_for_timeout(300)
+    until("(c => c && c.free)(%s.crank())" % O)
+    c = crank()
+    page.mouse.move(c["gripX"], c["gripY"]); page.mouse.down(); page.wait_for_timeout(2600); page.mouse.up()
+    check(until(O + ".playing() || " + O + ".done()", 4000), "held still on the wheel, the spring fills too")
+    until(O + ".done()", 14000)
+    check(get("order_automaton_orchestra_completed") == "true" and js(O + ".done()") and js(O + ".bolts()") == 6, "the rehearsal plays the song in the mirror true: the door of the Orchestra opens")
     js(O + ".skipCine()"); page.wait_for_timeout(1500)
     until(O + ".rewardOpen()", 8000)
     check(js(O + ".rewardOpen()"), "the reward opens after the closing film")
@@ -8787,7 +8835,7 @@ def test_orchestra_gesture(browser):
     mid = turn(-10, 0.72, stop="(t => t && t.letters.join('') === 'FACADE')((%s.crank() || {}).toy)" % O)
     check(bool(mid["toy"]) and mid["toy"]["dir"] == -1 and mid["toy"]["letters"] == ["F", "A", "C", "A", "D", "E"],
           "won, turned backward: the drum gives the old song back, F A C A D E", str(mid["toy"]))
-    check(js(O + ".pins()") == MIRROR and json.loads(get("order_orchestra_misses") or "{}").get("tempo") == 2, "the toy changes nothing: the pins and the count of misses stay")
+    check(js(O + ".pins()") == MIRROR and json.loads(get("order_orchestra_misses") or "{}").get("song") == 1, "the toy changes nothing: the pins and the count of misses stay")
     ctx.close()
     check(not [e for e in errors if "automaton_orchestra_preview" not in e], "the crank raises no console errors", errors[:3])
 
@@ -8842,7 +8890,7 @@ def test_mirror_stage_gesture(browser):
     # the ghost hand shows the motion (after the curtain), and never from one of the eight pieces
     check(until(M + ".hand().ghost", 12000), "a ghost hand shows on the scene how a piece is carried to the gap that glows", str(hand()))
     check("carry it to the gap that glows" in js("document.querySelector('#modal-mirror-stage .ms-ghost-cap').textContent"), "its one line says what to do")
-    check("pick it up and carry it" in js("document.querySelector('#mstage3d-howto .chasm3d-howto-page[data-page=\"1\"]').textContent"), "How to play has its line about the gesture")
+    check("pick it up and carry it" in js("document.querySelector('#mstage3d-howto').textContent"), "How to play has its line about the gesture")
 
     # 1 · a piece that Gap I does not want, carried there by hand: it is in her hand, large, turned to fit; the glass does not take it
     h, held = carry(3, 0)
@@ -9086,7 +9134,8 @@ def test_shadow_theatre_gesture(browser):
             "order_masks_gate_completed": "true", "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true",
             "order_automaton_orchestra_completed": "true", "order_fly_tower_completed": "true", "order_active_map_path": "stage",
             "order_sheet_seal_41": "true", "order_sheet_seal_45": "true",
-            "order_shadow_theatre_cine_intro": "seen", "order_shadow_theatre_howto": "seen"}
+            "order_shadow_theatre_cine_intro": "seen", "order_shadow_theatre_howto": "seen",
+            "order_s25_chase_completed": "true"}   # the QR bonus card after the win has its own section (qrchase)
     ctx, page, errors = new_page(browser, seed)
     page.goto(f"{BASE}/index.html", wait_until="load")
     page.wait_for_timeout(2500)
@@ -9734,7 +9783,94 @@ def test_camera_gesture(browser):
 # Chromium flags: the 3D rooms are WebGL; in a headless shell they fall back to a CPU renderer unless asked to use the GPU (SMOKE_CHROMIUM_ARGS overrides)
 CHROMIUM_ARGS = os.environ.get("SMOKE_CHROMIUM_ARGS", "--use-angle=metal --enable-gpu-rasterization --ignore-gpu-blocklist --disable-background-timer-throttling --disable-renderer-backgrounding").split()
 
+
+# ---- QR games 2 and 3: the seals of “The Shadow Theatre” and “The Cold Dome” open a bonus game once their room is won ----
+QR_BONUS = {
+    "qrchase": dict(title="The Backstage Chase", code="YCIJNQSR", node=45, room="order_shadow_theatre_completed", api="EclipseS25Chase",
+                    dbg="__chase", key="order_s25_chase", bridge="s25-chase-bridge", modal="modal-shadow-theatre", page="The Shadow Theatre"),
+    "qrdescent": dict(title="The Frozen Descent", code="KKMKJGMV", node=49, room="order_cold_dome_completed", api="EclipseS29Descent",
+                      dbg="__descent", key="order_s29_descent", bridge="s29-descent-bridge", modal="modal-cold-dome", page="The Cold Dome"),
+}
+
+
+def test_qr_bonus(browser, which):
+    q = QR_BONUS[which]
+    print(f"\nQR. {q['title']}: the seal of the page “{q['page']}” is its room's key until the room is won, then a 5-leg chase on the phone")
+    base = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA}
+    P = "window." + q["dbg"]
+    # before the room is won, the seal still turns the key of its door and no game opens
+    ctx, page, errors = new_page(browser, base)
+    page.goto(f"{BASE}/index.html?seal={q['code']}", wait_until="load"); page.wait_for_timeout(3000)
+    js = page.evaluate
+    check(js(f"localStorage.getItem('order_sheet_seal_{q['node']}')") == "true" and "seal" not in js("location.search"),
+          "before its room is won, the seal turns the key of the door and leaves the address", js("location.href"))
+    check(not js(f"!!({P} && {P}.state && {P}.state().open)"), "and no game opens")
+    ctx.close()
+
+    # once the room is won, the same seal opens the game, on a phone
+    ctx, page, errors = new_page(browser, {**base, q["room"]: "true"})
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/index.html?seal={q['code']}", wait_until="load")
+    js = page.evaluate
+    try:
+        page.wait_for_function(f"() => {P} && {P}.state && {P}.state().open && {P}.state().phase === 'title'", timeout=90000)
+    except Exception:
+        pass
+    st = js(f"{P} && {P}.state ? {P}.state() : null")
+    check(bool(st and st["open"] and st["phase"] == "title"), "with the room won, scanning the seal opens the game at its title", str(st and st.get("phase")))
+    check("seal" not in js("location.search"), "and leaves no code in the address")
+    if not (st and st["open"]):
+        ctx.close()
+        return
+    # the card on a laptop, before the reward: play here or skip
+    js(f"window.__skipped = false; window.{q['api']}.showBridge({{ modal: document.getElementById('{q['modal']}'), onSkip: () => {{ window.__skipped = true; }} }})")
+    card = js(f"(b => b && !b.hidden ? b.textContent : '')(document.getElementById('{q['bridge']}'))")
+    check(f"“{q['page']}”" in card and "Sheet" not in card, "the card asks for the seal printed on the page by its title", card[:160])
+    js(f"document.querySelector('#{q['bridge']} [class$=\"-br-skip\"]').click()")
+    check(js("window.__skipped") and js(f"document.getElementById('{q['bridge']}').hidden"), "Skip closes the card and goes on to the reward")
+    # five legs with the auto-pilot (the physics run without the screen)
+    js(f"(() => {{ const p = {P}; p.start(0); p.auto(true, 'late'); }})()")
+    fails, legs = 0, set()
+    for _ in range(400):
+        st = js(f"{P}.sim(2.0)")
+        legs.add(st["leg"])
+        if st["phase"] in ("crash", "fail"):
+            fails += 1
+            js(f"{P}.sim(2)")
+            js(f"(() => {{ const p = {P}; p.retry(); p.go(); }})()")
+            if fails > 12:
+                break
+            continue
+        if st["phase"] in ("win", "end"):
+            break
+    check(st["phase"] in ("win", "end") and legs >= {0, 1, 2, 3, 4}, "the auto-pilot rides all five legs to the catch",
+          f"phase {st['phase']}, legs {sorted(legs)}, fails {fails}")
+    for _ in range(12):
+        if js(f"{P}.state().phase") == "end":
+            break
+        js(f"{P}.sim(1.5)")
+        page.wait_for_timeout(300)
+    keys = js(f"['_completed', '_stats', '_best'].map(k => localStorage.getItem('{q['key']}' + k))")
+    check(keys[0] == "true" and bool(keys[1]) and bool(keys[2]), "the win is kept: completed, best run, best score", str(keys)[:160])
+    check(js(f"window.{q['api']}.isDone() && !!window.{q['api']}.getStats()"), "the game says it is done, with its stats")
+    page.wait_for_timeout(1200)
+    relic = js(f"window.{q['api']}.relic.name")
+    end = js("document.body.innerText")
+    check(relic in end or "Bonus Relic" in end, "the end card names the bonus relic", relic)
+    check(not errors, "no JS errors in the chase", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+
+def test_backstage_chase(browser):
+    test_qr_bonus(browser, "qrchase")
+
+
+def test_frozen_descent(browser):
+    test_qr_bonus(browser, "qrdescent")
+
+
 SECTIONS = {
+    "qrchase": test_backstage_chase, "qrdescent": test_frozen_descent,
     "pages": test_pages, "views": test_hub_views, "wire": test_wire_gating, "ledger": test_ledger_gating,
     "s14": test_sun_monolith, "s15": test_sandstone_labyrinth, "s16": test_cairn_four, "s17": test_solstice_arch,
     "s18": test_polybius_stele, "s19": test_oracle_horizon, "profiles": test_profiles, "storypoint": test_story_point, "answers": test_tester_answers, "testerconsole": test_tester_console, "cloudsync": test_cloud_sync, "tester": test_tester_play,

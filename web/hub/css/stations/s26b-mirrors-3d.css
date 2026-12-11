@@ -140,3 +140,6 @@
 @media (min-width: 761px) {
   #modal-hall-of-mirrors .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { bottom: 78px; }
 }
+/* (11-12) the Wire of a clear game (clear-ui.css, a slim strip at the top): in this hall it sits left of centre, clear of the
+   little plan in the top right corner */
+@media (min-width: 761px) { #modal-hall-of-mirrors .cu-wire { left: 33%; width: min(400px, 46%); } }

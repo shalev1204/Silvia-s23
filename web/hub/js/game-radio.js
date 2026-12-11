@@ -53,42 +53,146 @@
             { who: 'Aurelia', text: 'The players still remember their song. Watch them.' }
           ];
         },
-        'modal-fly-tower': [
-          { who: 'Hermes', text: 'Hempen ropes above us, and counterweights waiting to drop. My hand is on the wheel — call every turn.' },
-          { who: 'Aurelia', text: 'Someone cut the safety knots before we climbed here. Steady hands beat quick hands.' }
-        ],
-        'modal-kaleidoscope-lantern': [
-          { who: 'Hermes', text: 'Thirty paces above the empty boards, and the brass lantern smells of fresh oil. Bring the shards to focus.' },
-          { who: 'Aurelia', text: 'Wait — I painted that prism glass fifty-five winters ago. Turn it slow and look at the floor.' }
-        ],
-        'modal-mirror-stage': [
-          { who: 'Hermes', text: 'Real boards, footlights, and an empty gilt frame waiting for nine pieces. Lay them in the order you won them.' },
-          { who: 'Aurelia', text: 'Nine pieces, one frame. Set them back slowly, and see what stands in the glass.' }
-        ],
+        // (11-12, clear game) the Fly Tower greets her by its part: the beam, the scenery, the curtain, or won
+        'modal-fly-tower': function () {
+          var g = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+          var a = g('order_fly_tower_act'), H = function (t) { return { who: 'Hermes', text: t }; }, A = function (t) { return { who: 'Aurelia', text: t }; };
+          if (g('order_fly_tower_completed') === 'true') return [H('The curtain stays up tonight, Silvia.'), A('My old chalk tally is still on the cradle.')];
+          if (a === '3') return g('order_fly_tower_stage') > '0'
+            ? [H('The curtain hangs on its notch. Keep hauling.'), A('Short pulls, little bird. Keep the bob still.')]
+            : [H('Now the curtain itself. Load its plate, then haul.'), A('Short pulls, little bird. Keep the bob still.')];
+          if (a === '2') return g('order_fly_tower_flown') === '1'
+            ? [H('The clouds are up. Now the painted sky.'), A('Its plate was hiding under the clouds.')]
+            : [H('The brake is off. Now the fallen scenery.'), A('Each piece has a plate. Match it with weights.')];
+          return [H('They are cutting the curtain’s lines! Level the beam, Silvia.'), A('Your page names the mark, little bird. Read it.')];
+        },
+        // (11-12, clear game) the greeting follows the part of the room she is in
+        'modal-kaleidoscope-lantern': function () {
+          var g = function (k) { try { return localStorage.getItem('order_kaleidoscope_lantern_' + k); } catch (e) { return null; } };
+          var w = []; try { w = JSON.parse(g('weights') || '[]') || []; } catch (e) {}
+          if (g('completed') === 'true') return [
+            { who: 'Hermes', text: 'The terrace door is open, Silvia. Stars everywhere.' },
+            { who: 'Aurelia', text: 'You lit our way again, little bird.' }
+          ];
+          if (g('north') === 'true') return (parseInt(g('terrace') || '0', 10) || 0) >= 3 ? [
+            { who: 'Hermes', text: 'Five rays wait on the dial, Silvia.' },
+            { who: 'Aurelia', text: 'Set them on the gold band. Read me the word.' }
+          ] : [
+            { who: 'Hermes', text: 'The night of the fire is still in the glass.' },
+            { who: 'Aurelia', text: 'Light our way across the terrace, little bird.' }
+          ];
+          if (g('pin') === 'true') return w.length >= 4 ? [
+            { who: 'Hermes', text: 'Level now. Which arch is north, Silvia?' },
+            { who: 'Aurelia', text: 'I turned the glass to the northern angle.' }
+          ] : [
+            { who: 'Hermes', text: 'The pin is out, but the lantern hangs crooked.' },
+            { who: 'Aurelia', text: 'Its weights fell. My page shows where they hung.' }
+          ];
+          return [
+            { who: 'Hermes', text: 'A lantern over the void, Silvia. Its ring is jammed.' },
+            { who: 'Aurelia', text: 'Hear the old drum tick? Rock the ring with it.' }
+          ];
+        },
+        // (11-12, clear game) Station 28 greets her where she is: the pieces, her hands, the arches, the dial
+        'modal-mirror-stage': function () {
+          var g = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+          var n = parseInt(g('order_mirror_stage_set') || '0', 10) || 0, arches = 0;
+          try { arches = (JSON.parse(g('order_mirror_stage_arches') || '[]') || []).length; } catch (e) {}
+          var H = function (t) { return { who: 'Hermes', text: t }; }, A = function (t) { return { who: 'Aurelia', text: t }; };
+          if (g('order_mirror_stage_completed') === 'true') return [H('Still on the stage. The house still shines in the glass.'), A('The needle still points north, through the pass.')];
+          if (n >= 9 && arches >= 5) return [H('The glass has spoken. The dial is in her hand.'), A('Set the bearing your page gives. Then let go.')];
+          if (n >= 9) return [H('The mirror is whole. It shows a house in snow.'), A('Your page says what to count. Count with me.')];
+          if (n === 8 && (parseInt(g('order_mirror_stage_sym') || '0', 10) || 0) >= 3) return [H('The ninth piece lies whole on the velvet.'), A('She made it with your hands. Lay it, Silvia.')];
+          if (n === 8) return [H('Eight are in. A woman in grey, in the side mirror.'), A('Watch her hands, little bird. Be her mirror.')];
+          if (n > 0) return [H('The frame waits where we left it.'), A('The next gap glows. Which room does it show?')];
+          return [H('A real stage, Silvia. And the mirror, in nine pieces.'), A('Each glowing gap shows a room. Remember its gift.')];
+        },
         'modal-shadow-theatre': [
           { who: 'Hermes', text: 'Warm lamp oil in an empty room. I will carry the brass figures behind the linen — tell me where they stand.' },
           { who: 'Aurelia', text: 'Watch the edges of the light, Silvia. Shadows tell the truth people refuse to speak aloud.' }
         ],
-        'modal-hall-of-mirrors': [
-          { who: 'Hermes', text: 'A hundred reflections and only one real corridor. Lift the candle, Silvia, and count my paces.' },
-          { who: 'Aurelia', text: 'Twenty paces between silver walls. One pane shows yesterday instead of us.' }
-        ],
+        // (11-12, clear game) the greeting follows the part of the hall she is in
+        'modal-hall-of-mirrors': function () {
+          var g = function (k) { try { return localStorage.getItem('order_hall_of_mirrors_' + k); } catch (e) { return null; } };
+          var L = function (h, a) { return [{ who: 'Hermes', text: h }, { who: 'Aurelia', text: a }]; };
+          if (g('completed') === 'true') return L('We rested in the chamber, under the feather’s light.', 'The line on the great mirror is still there.');
+          if (g('act') === '3') {
+            if (g('door') === 'true') return L('The plain door gave. Now the Order’s count: twenty paces.', 'From my lamp at the gate. I will count aloud.');
+            if ((parseInt(g('chase') || '0', 10) || 0) >= 4) return L('Two doors at the east end. The glass lies about one.', 'Choose slowly, little bird. A wrong door costs a candle.');
+            return L('Someone walks in the glass ahead of me, Silvia.', 'Watch the panes. When he shows, bring the candle.');
+          }
+          if (g('act') === '2' || g('axis') === 'true') return L('Back on the silver axis. Three mirrors still hang wrong.', 'Each mirror has a twin across the axis.');
+          return L('A hall of glass, Silvia. Twenty paces to the chamber.', 'Lift his candle before each step. The glass will answer.');
+        },
         'modal-cold-dome': [
           { who: 'Hermes', text: 'My own observatory, broken open to the wind. Help me turn the mirrors they faced to the wall back toward the sky.' },
           { who: 'Aurelia', text: 'Fifty-five years since I stood under this iron curve. Seven mirrors, and one of them broken.' }
         ],
-        'modal-burnt-chart': [
-          { who: 'Hermes', text: 'Charred parchment over the drawing lamp. Set each piece on its star, then find that night on the glass for me.' },
-          { who: 'Aurelia', text: 'These are my ink lines beside the burn marks. Set them gentle; every degree hides a road.' }
-        ],
-        'modal-alignment': [
-          { who: 'Hermes', text: 'Quiet now, Silvia. He is standing across the terrace from us, and he has not said a word.' },
-          { who: 'Aurelia', text: 'The plumb line first, then the bearings. Not a word louder than the wind.' }
-        ],
-        'modal-fourth-door': [
-          { who: 'Hermes', text: 'Under the first arch: six bronze rings, zero keyholes, and fresh wax warm on the outer rim.' },
-          { who: 'Aurelia', text: 'My hand is flat against the bronze, and something behind it is beating like a clock.' }
-        ]
+        // (11-12, clear game) the greeting follows the part she is in: the pieces, the night, the dome, or the chart won
+        'modal-burnt-chart': function () {
+          var g = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+          var placed = 0; try { placed = (JSON.parse(g('order_burnt_chart_placed') || '[]') || []).length; } catch (e) {}
+          if (g('order_burnt_chart_completed') === 'true') return [
+            { who: 'Hermes', text: 'The chart lies whole. Look up at our sky whenever you like.' },
+            { who: 'Aurelia', text: 'And my line is still there, in the margin.' }
+          ];
+          if (placed >= 8 && g('order_burnt_chart_act') === '3') return [
+            { who: 'Hermes', text: 'Our night is on the dome. Find me its six stars.' },
+            { who: 'Aurelia', text: 'Know each one by its neighbours, Silvia.' }
+          ];
+          if (placed >= 8) return [
+            { who: 'Hermes', text: 'The chart is whole, but the glass shows another night.' },
+            { who: 'Aurelia', text: 'Turn it back to 23 September. Watch the needle.' }
+          ];
+          return [
+            { who: 'Hermes', text: 'Eight burnt pieces of one sky. I never had the heart.' },
+            { who: 'Aurelia', text: 'Lay each pin-hole on a stud. The light will show you.' }
+          ];
+        },
+        // (11-12, clear game) the greeting follows where she is on the terrace
+        'modal-alignment': function () {
+          var g = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+          if (g('order_alignment_completed') === 'true') return [
+            { who: 'Hermes', text: 'Only his mask on the stone now.' },
+            { who: 'Aurelia', text: 'It is not the same man. Not any more.' }
+          ];
+          if (g('order_alignment_last_move') === 'done') return [
+            { who: 'Hermes', text: 'The glass is still frosted, Silvia.' },
+            { who: 'Aurelia', text: 'Three lines, one point. Draw them.' }
+          ];
+          if (g('order_alignment_discs') === 'joined') return [
+            { who: 'Hermes', text: 'Her disc lies on mine. One ring left.' },
+            { who: 'Aurelia', text: 'Hold it true until he lets go.' }
+          ];
+          if (g('order_alignment_plumb') === 'still') return [
+            { who: 'Hermes', text: 'The bob is still. Now the two bearings.' },
+            { who: 'Aurelia', text: 'Watch his glove, little bird, not the rings.' }
+          ];
+          return [
+            { who: 'Hermes', text: 'Quiet, Silvia. He is across the terrace, watching.' },
+            { who: 'Aurelia', text: 'The plumb line first. Then the bearings.' }
+          ];
+        },
+        // (11-12) the greeting follows where she is: the call, the rings, the Vault, or the Vault after the end
+        'modal-fourth-door': function () {
+          var g = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+          if (g('order_game_finished_at')) return [
+            { who: 'Hermes', text: 'The lamps are still lit, Silvia. Welcome back.' },
+            { who: 'Aurelia', text: 'Stay as long as you like. It is yours.' }
+          ];
+          if (g('order_fourth_door_completed') === 'true') return [
+            { who: 'Hermes', text: 'Warm in here, after all that snow.' },
+            { who: 'Aurelia', text: 'Take your time, Silvia. Nothing here will close.' }
+          ];
+          if (g('order_fourth_door_called') === 'true') return [
+            { who: 'Hermes', text: 'The six rings are awake. Not a letter on them.' },
+            { who: 'Aurelia', text: 'The key is the one she answers to.' }
+          ];
+          return [
+            { who: 'Hermes', text: 'A bronze door, six rings, and no keyhole.' },
+            { who: 'Aurelia', text: 'It knows my call. Listen, then knock it back.' }
+          ];
+        }
       };
       var ROOM_MISS = {
         'modal-masks-gate': [
@@ -158,8 +262,8 @@
           { who: 'Aurelia', text: 'Whenever you find the measure, Silvia, I will count time with you.' }
         ],
         'modal-fly-tower': [
-          { who: 'Hermes', text: 'The loft wind smells of snow through the roof slats. Holding the wheel.' },
-          { who: 'Aurelia', text: 'Look carefully at the rig heights before you call the next pull.' }
+          { who: 'Hermes', text: 'Snow on the wind up here. My hand is on the rope.' },
+          { who: 'Aurelia', text: 'Stuck? Read your page again, little bird.' }
         ],
         'modal-kaleidoscope-lantern': [
           { who: 'Hermes', text: 'Dust motes are spinning in the warm lens beam like tiny planets.' },
@@ -269,7 +373,7 @@
           if (!force && now - last < GAP_MS) return false;
           last = now;
           armIdle();
-          return window.ClearUI.wire(cur.modal, { who: who, text: text, kind: entry && entry.kind, n: entry && entry.n });
+          return window.ClearUI.wire(cur.modal, { who: who, text: text, kind: entry && entry.kind, n: entry && entry.n, low: !!(entry && entry.low) });
         }
         if (!force && now - last < GAP_MS) return false;
         if (busy(cur.modal)) return false;
@@ -305,14 +409,16 @@
       }
 
       // ---- what makes him speak
+      // a greeting and an idle line are small talk: on a clear game's Wire they never push out a line the room is waiting to say
+      function low(e) { if (!e) return e; return typeof e === 'object' ? Object.assign({}, e, { low: true }) : { who: 'Hermes', text: e, low: true }; }
       function greet(tries) {
         if (!cur || said[cur.id]) return;
         if (busy(cur.modal) && tries < 12) { openT = setTimeout(function () { greet(tries + 1); }, 2000); return; }
         var lines = OPEN[cur.id] || [];
         if (typeof lines === 'function') lines = lines() || [];
-        if (say(lines[0], true)) {
+        if (say(low(lines[0]), true)) {
           said[cur.id] = true;
-          if (lines[1]) openT = setTimeout(function () { if (cur) say(lines[1], true); }, onFor(lines[0]) + (F ? 200 : 1500));
+          if (lines[1]) openT = setTimeout(function () { if (cur) say(low(lines[1]), true); }, onFor(lines[0]) + (F ? 200 : 1500));
         }
       }
       function armIdle() {
@@ -323,7 +429,7 @@
         idleT = setTimeout(function () {
           if (!cur || cur.idleSaid || document.visibilityState === 'hidden') return;
           if (Date.now() - since() < IDLE_MS - 50) { armIdle(); return; }
-          if (say(pick(ROOM_IDLE[cur.id] || IDLE[path(cur.id)]))) cur.idleSaid = true; else armIdle();
+          if (say(low(pick(ROOM_IDLE[cur.id] || IDLE[path(cur.id)])))) cur.idleSaid = true; else armIdle();
         }, Math.max(200, since() + IDLE_MS - Date.now()));
       }
       function onAct() { if (cur) { cur.lastAct = Date.now(); armIdle(); } }

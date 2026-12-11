@@ -149,23 +149,25 @@
       }
 
       // ---- Hints: the call, then the name (group peaks). They never say a number ----
+      // (11-12, clear game) short enough to read at a glance on the Wire; the same three steps: a nudge, the method, nearly the answer
+      const CALL_HINT_TEXTS = [
+          'Listen to Aurelia’s call, then knock the same rhythm on the door.',
+          'Three short knocks, a pause, then two long. Hold a long one until it hums.',
+          'Tap, tap, tap. Wait a breath. Then press and hold, twice, until the bronze hums.'
+        ], NAME_HINT_TEXTS = [
+          'Not a word. A name. Whose?',
+          'Yours. In the Order’s numbers.',
+          'Open your Cipher Ledger: each ring is one letter of your name, in order.'
+        ];
       const callHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's32-call', station: 'The Fourth Door', title: 'the call on the bronze', group: 'peaks',
         anchor: el.callFeedback, solved: isCalled, active: () => view.phase === 'call',
-        texts: [
-          'Listen to Aurelia hum it, Silvia, and knock it back to the door. It is the call from her letter: the bronze knows it.',
-          'Three short knocks, a pause, then two long ones. A short knock is a tap. A long knock is a knock you hold, until the bronze hums under your hand.',
-          'Press the door and let go quickly, three times. Wait a breath. Then press and hold, until it hums, and let go; and once more. The Space bar knocks the same way, and so does the button in the panel.'
-        ]
+        texts: CALL_HINT_TEXTS
       }) : { fail() {}, level: () => 0, refresh() {} };
       const nameHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's32-name', station: 'The Fourth Door', title: 'the six rings', group: 'peaks',
         anchor: el.ringsFeedback, solved: isDone, active: () => isCalled() && !isDone(),
-        texts: [
-          'Hermes: “Not a word. A name. Whose?”',
-          'Hermes: “Yours. In the Order’s numbers.”',
-          'Open your Cipher Ledger, Silvia. One ring for each letter of your name, from left to right, each turned to the number your own sums gave that letter. Aurelia and I never knew them. You did.'
-        ]
+        texts: NAME_HINT_TEXTS
       }) : { fail() {}, level: () => 0, refresh() {} };
 
       // ---- State of the room ----
@@ -296,14 +298,19 @@
         else knock.timer = setTimeout(() => { if (knock.list.length >= 2) wrongCall(); else clearKnocks(); }, 1800);
       }
       let wrongCalls = 0;
+      const WRONG_CALL_TALK = {
+        1: { who: 'Aurelia', text: 'Listen to my call once more, then answer it.' },
+        4: { who: 'Hermes', text: 'Slowly, Silvia. Watch her marks: dots are taps, dashes are held.' }
+      };
       function wrongCall() {
         clearTimeout(knock.timer);
         wrongCalls++;
         callHints.fail();
         if (el.call) el.call.classList.add('is-fade');
-        const said = wrongCalls === 1 ? 'The bronze swallows the knocks, and nothing moves. Aurelia hums her call again, very softly.'
-          : wrongCalls % 3 === 2 ? 'Not quite. Aurelia: “Three, then wait, then two that last.”' : 'The door keeps still. Aurelia hums it once more.';
+        const said = wrongCalls === 1 ? 'Nothing moves. Listen: Aurelia hums it again.'
+          : wrongCalls % 3 === 2 ? 'Not quite. “Three, then wait, then two that last.”' : 'Still shut. Aurelia hums it once more.';
         callFeedback(said, '');
+        if (WRONG_CALL_TALK[wrongCalls]) talk(WRONG_CALL_TALK[wrongCalls]);
         later(700, () => { clearKnocks(); if (el.call) el.call.classList.remove('is-fade'); });
         later(1300, () => hum());
       }
@@ -312,12 +319,12 @@
         set(KEYS.called, 'true');
         if (el.call) { el.call.classList.add('is-right'); if (el.callWho) el.callWho.textContent = 'It heard you'; }
         if (!towerSound('ring_true', { volume: 0.6 })) { if (!cue('reveal')) tone1(523, 0.12, 1.6); }
-        callFeedback('The bronze answers: a light runs round each of the six rings, one after the other.', 'ok');
+        callFeedback('It heard you! The six rings wake.', 'ok');
         view.wakeT = performance.now();
         if (W && W.fx && W.fx.post && W.fx.post.pulse) { try { W.fx.post.pulse(0.2, 1.0); } catch (e) {} }
         subtitle('It heard her. The six rings wake, one after the other.', 4);
         say('It heard you, Silvia. Six rings, one to twenty-six each, and not a letter on them. The founders wrote that it does not open to a word, a number or a star. It opens to a name.');
-        try { window.EclipseRadio && window.EclipseRadio.beat('s32-call', { who: 'Aurelia', text: 'Six blank rings glowing beneath my palm. It does not want a riddle — it wants a name.' }); } catch (e) {}
+        talk({ who: 'Aurelia', text: 'Six blank rings under my palm. It does not want a riddle. It wants a name.' }, 's32-call');
         later(reduced() ? 600 : 2600, () => {
           view.phase = 'rings'; view.camKey = 'rings'; clearKnocks(); callFeedback('', '');
           if (el.call) el.call.hidden = true;
@@ -365,7 +372,7 @@
         let line;
         if (n === 3) { line = 'The door shivers and stays shut.'; say('Not a word. A name. Whose?'); }
         else if (n === 6) { line = 'The door shivers and stays shut.'; say('Yours. In the Order’s numbers.'); }
-        else line = n === 1 ? 'The bronze shivers, and the door stays shut. Aurelia: “The key is the one she answers to.”' : n % 2 ? 'The door shivers and stays shut. The rings stay where you left them.' : 'Nothing gives. Aurelia lays her palm on the bronze: “The key is the one she answers to.”';
+        else line = n === 1 ? 'Still shut. Aurelia: “The key is the one she answers to.”' : n % 2 ? 'Still shut. Your rings stay as you left them.' : 'Nothing gives. “The key is the one she answers to.”';
         ringsFeedback(line, '');
         subtitle('The door shivers, and stays shut.', 2.6);
       }
@@ -381,7 +388,8 @@
         view.grab = null;
         if (typeof window.updatePathTabsUI === 'function') { try { window.updatePathTabsUI(); } catch (e) {} }
         if (!towerSound('door_opens', { volume: 0.7 })) { cue('altarOpen'); later(500, () => cue('groan', { dur: 2.2 })); }
-        ringsFeedback('Something heavy draws back inside the rock. The door swings in.', 'ok');
+        ringsFeedback('Something heavy draws back. The door swings in!', 'ok');
+        talk({ who: 'Hermes', text: 'It knew you, Silvia! I am going in first, with the lamp.' }, 's32-open');
         say('Silvia. It knew you. Something heavy has drawn back inside the rock, and there is light behind the door. Warm light. I am going in first, with the lamp. Aurelia is right behind me.');
         render();
         const film = W && cine && !reduced() && get(CINE_OPEN) !== 'seen';
@@ -674,7 +682,76 @@
       }
       function hideEnd() { if (!endBox) return; endBox.remove(); endBox = null; render(); const t = isFinished() ? el.end : el.stage; if (t && modal.style.display !== 'none') t.focus({ preventScroll: true }); }
 
+      // Hermes's words in the room (the story of the door and the Vault) stay in his bubble in the panel, word for word
       function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
+      // (11-12, clear game: clear-ui.js) short live words from the two of them on the Wire over the scene; a key makes a line once a visit
+      function talk(entry, key) {
+        if (!entry || modal.style.display === 'none') return;
+        try {
+          if (key && window.EclipseRadio && window.EclipseRadio.beat) window.EclipseRadio.beat(key, entry, { force: true });
+          else if (window.GameRadio && window.GameRadio.say) window.GameRadio.say(entry);
+        } catch (e) {}
+      }
+      // ---- (11-12, clear game) what to do now: one line in Notes, and a coach mark on the real thing to touch while that is
+      //      what she has to do, or after a while without a touch. Nothing over a film, a card, the book or the end ----
+      const GOAL = 'Knock Aurelia’s call on the bronze door, turn its six rings to a name, and enter the Vault.';
+      const THINGS = [[KEYS.sky, 'the sky'], [KEYS.glass, 'the glass'], [KEYS.letter, 'the letter'], [KEYS.envelope, 'the envelope']];
+      function nowLine() {
+        const p = view.phase;
+        if (p === 'call') {
+          if (view.humOn) return 'Listen: Aurelia hums her call.';
+          if (knock.down || knock.list.length) return 'Knock the rhythm she hummed. Tap = short, hold = long.';
+          return 'Knock her call on the door. Tap = short, hold = long.';
+        }
+        if (p === 'rings') return 'Turn the six rings to the name. Then press ◐.';
+        if (p === 'opening') return 'The door swings in.';
+        if (isFinished()) return 'The Vault is yours. Stay as long as you like.';
+        if (!get(KEYS.clasp)) return 'Open the clasp of the book on the lectern.';
+        if (!isSigned()) return 'Sign the last line of the Book of Seekers.';
+        const left = THINGS.filter((t) => !flag(t[0])).map((t) => t[1]);
+        if (left.length) return 'Look at ' + (left.length > 1 ? left.slice(0, -1).join(', ') + ' and ' + left[left.length - 1] : left[0]) + '.';
+        if (!flag(KEYS.heard)) return 'Hear Hermes’s last transmission.';
+        return 'When you are ready: “The Order thanks its Keeper”.';
+      }
+      let guideKey = '', idleSince = performance.now(), knockedOnce = false, guideT = 0;
+      ['pointerdown', 'keydown'].forEach((ev) => modal.addEventListener(ev, () => { idleSince = performance.now(); }, { passive: true }));
+      function doorRect() {
+        if (!W || view.scene !== 'out') return el.knock;
+        const l = screenOf(ringX(0) - RING_R * 1.6, RING_Y, 0.08, W.doorG), r = screenOf(ringX(5) + RING_R * 1.6, RING_Y, 0.08, W.doorG);
+        const t = screenOf(0, BOSS_Y + 0.22, 0.08, W.doorG), d = screenOf(0, RING_Y - RING_R * 2, 0.08, W.doorG);
+        return { x: (l[0] + r[0]) / 2, y: (t[1] + d[1]) / 2, w: Math.abs(r[0] - l[0]), h: Math.abs(d[1] - t[1]) };
+      }
+      function guideTick() {
+        const CU = window.ClearUI;
+        if (!CU || !CU.on(modal) || modal.style.display === 'none') return;
+        const p = view.phase, line = nowLine();
+        const hints = p === 'call' ? CALL_HINT_TEXTS.slice(0, callHints.level()) : p === 'rings' ? NAME_HINT_TEXTS.slice(0, nameHints.level()) : [];
+        const key = line + '|' + hints.length + p;
+        if (key !== guideKey) { guideKey = key; CU.notes(modal, { goal: GOAL, now: line, hints }); }
+        if (knock.down || knock.list.length) knockedOnce = true;
+        const idle = performance.now() - idleSince;
+        let c = null;
+        if ((cine && cine.active) || still || busy() || ledgerOpen() || isFinished()) c = null;
+        else if (p === 'call') {
+          if (!view.humOn && !knock.down && !knock.list.length && (!knockedOnce || idle > 12000)) c = { id: 'knock', text: W ? 'Knock here: tap, or hold' : 'Knock: tap, or hold', side: W ? 'bottom' : 'top', target: doorRect };
+        } else if (p === 'rings' && W && view.scene === 'out') {
+          if (get(GESTURE_KEY) !== 'true') { if (!view.ghostOn) c = { id: 'ring', text: 'Press a ring and carry it round', side: 'bottom', target: () => { const s = ringScreen(selected); return { x: s.c[0], y: s.c[1], r: Math.max(s.R * 1.2, 22) }; } }; }
+          else if (idle > 12000 && !tries()) c = { id: 'boss', text: 'Press ◐ to try the door', side: 'top', target: () => { const q = screenOf(0, BOSS_Y, 0.1, W.doorG); return { x: q[0], y: q[1], r: 26 }; } };
+          else if (idle > 15000 && nameHints.level() >= 3) c = { id: 'ledger', text: 'Your Cipher Ledger', side: 'left', target: el.ledgerBtn };
+        } else if (p === 'vault' && idle > 12000) {
+          let t = null, text = '';
+          if (!get(KEYS.clasp)) { t = el.clasp; text = 'Open the clasp'; }
+          else if (!isSigned()) { t = el.sign; text = 'Sign the last line'; }
+          else {
+            const next = [[KEYS.sky, el.sky], [KEYS.glass, el.glass], [KEYS.letter, el.letter], [KEYS.envelope, el.envelope]].find((x) => !flag(x[0]));
+            if (next) { t = next[1]; text = 'Look at this'; }
+            else if (!flag(KEYS.heard)) { t = el.transmission; text = 'His last transmission'; }
+            else { t = el.thanks; text = 'When you are ready'; }
+          }
+          if (t) c = { id: 'vault-' + (t.id || ''), text, side: 'left', target: t };
+        }
+        if (c) CU.coach(modal, c); else if (CU.coachId(modal)) CU.uncoach(modal);
+      }
       function subtitle(text, secs, kind) {
         if (!el.subtitle) return;
         el.subtitle.textContent = text;
@@ -722,6 +799,7 @@
         if (!outside) closeLedger(false);
         if (fin) applyVictory();
         statusLine();
+        guideKey = ''; guideTick();
       }
       function mood() { const amb = window.EclipseAmbience; if (amb && amb.intensity) { try { amb.intensity(view.phase === 'vault' ? 0.55 : view.phase === 'rings' ? 0.35 : 0.22); } catch (e) {} } }
 
@@ -1658,6 +1736,7 @@
         }
         placeGhost(dt, now, rm);
         placePlates();
+        if (now - guideT > 250) { guideT = now; guideTick(); }
         if (W.fx) { W.fx.frame(dt, W.camera); W.fx.render(scene, W.camera, dt); } else W.renderer.render(scene, W.camera);
         if (W.adapt) W.adapt(dt); else if (P.fitSpeed) W.adapt = P.fitSpeed(W.renderer);
       }
@@ -1682,14 +1761,16 @@
         if (isDone() || tester()) return true;
         return get(PREV) === 'true' && !watch();
       }
+      const howtoPages = () => (el.howto ? el.howto.querySelectorAll('.chasm3d-howto-page').length : 1);
       function showHowto(page) {
         if (!el.howto) return;
         howtoPage = page || 0;
         el.howto.hidden = false;
         el.howto.querySelectorAll('.chasm3d-howto-page').forEach((p) => { p.hidden = Number(p.getAttribute('data-page')) !== howtoPage; });
-        const count = $('fourthdoor3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of 4';
+        const pages = howtoPages();
+        const count = $('fourthdoor3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of ' + pages;
         const dots = $('fourthdoor3d-howto-dots'); if (dots) dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('is-on', n === howtoPage));
-        const next = $('btn-fourthdoor-howto-next'); if (next) next.textContent = howtoPage === 3 ? 'Begin' : 'Next →';
+        const next = $('btn-fourthdoor-howto-next'); if (next) next.textContent = howtoPage === pages - 1 ? 'Begin' : 'Next →';
       }
       const focusTarget = () => (isFinished() && view.phase === 'vault' ? el.end : el.stage);
       function hideHowto() {
@@ -1702,7 +1783,7 @@
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
       const hb = $('btn-fourthdoor-howto-back'), hn = $('btn-fourthdoor-howto-next'), hs = $('btn-fourthdoor-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
-      if (hn) hn.addEventListener('click', () => { if (howtoPage >= 3) hideHowto(); else showHowto(howtoPage + 1); });
+      if (hn) hn.addEventListener('click', () => { if (howtoPage >= howtoPages() - 1) hideHowto(); else showHowto(howtoPage + 1); });
       if (hs) hs.addEventListener('click', hideHowto);
 
       // the printed page, inside the game (the button stays hidden for as long as its picture is missing)
@@ -1777,7 +1858,7 @@
         Object.assign(view, { openT: performance.now(), ringsT: performance.now(), film: '', shot: -1, shotT: 0, snapNext: true, doorK: isDone() ? 1 : 0, lampsK: isDone() ? 3 : 0, wakeT: 0, shiver: 0,
           bookK: get(KEYS.clasp) ? 1 : 0, skyK: isSigned() ? 1 : 0, skyT: 0, humOn: false, ghostT: -1, ghostRuns: 0, grab: null, knockT: 0, knockHeld: false });
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
-        clearKnocks(); wrongCalls = 0;
+        clearKnocks(); wrongCalls = 0; knockedOnce = false; idleSince = performance.now();
         if (el.call) { el.call.hidden = true; el.call.classList.remove('is-hum', 'is-fade', 'is-right'); }
         if (!W && el.stage3d) { try { W = buildWorld(); } catch (e) { W = null; if (window.console) console.warn('The Fourth Door: no 3D', e); } }
         if (W) { bindPointer(); buildHud(); W.cam.p = null; W.skyDrawn = -1; W.drawBook(); }
@@ -1837,6 +1918,7 @@
         try { if (window.EclipseAmbience && window.EclipseAmbience.hush) window.EclipseAmbience.hush(false); } catch (e) {}
         closePage(); closeCard(); closePad(); closeLedger(false);
         if (still) still.drop();
+        if (window.ClearUI && window.ClearUI.on(modal)) window.ClearUI.uncoach(modal);
         if (endBox) { endBox.remove(); endBox = null; }
         if (cine && cine.active) cine.skip();
         if (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen()) window.RelicUse.close();

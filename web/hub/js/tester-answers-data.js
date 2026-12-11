@@ -705,16 +705,16 @@
     "how": "The first loop is watch-only. Then the carriage stops on one measure at a time: watch which player moves and where, and set a pin in that measure's column (grid or 3D hole) on that bell's row (rows run A at the top to C at the bottom). Right: the pin stays and the letter is written. Wrong: the pin pops out and the measure waits for the next loop (costs time only). When all six stand, the drum plays the old song and Part II opens."
    },
    {
-    "part": "II · The mirror, in three verses",
-    "answer": "Pins: measure I = E, II = D, III = A, IV = C, V = A, VI = F (the old song backwards: E D A C A F). Then three verses of 12 turns each, in time with the lutenist's foot: about 4.5 s, 3.6 s and 2.8 s a turn. Each verse frees 2 bolts; 6 bolts win.",
-    "how": "Set the six pins, then turn the crank clockwise one turn per tap of his foot (the gauge under the bolts shows too slow / in time / too fast). Too fast or too slow: that verse's bolts fall back and he counts four beats in again. After 3 tempo misses in a verse, \"No tempo\" lights: with it on, \"Turn one measure\" or Enter steps the drum at any speed."
+    "part": "II · The mirror, rehearsed",
+    "answer": "Pins: measure I = E, II = D, III = A, IV = C, V = A, VI = F (the old song backwards: E D A C A F). Then wind the crank (about 1.5 turns or 1.5 s, any speed): the orchestra rehearses the six measures; each right one slides its bolt. 6 bolts win.",
+    "how": "Set the six pins, then wind: drag the crank round either way, hold Space, or hold \"Hold to wind\". It cannot fail. The rehearsal stops at the first wrong measure with \"Measure N is out of tune\" and a red ring on that column; bolts already open stay open. Fix that pin and wind again."
    }
   ],
   "extras": [
-   "Hints: s23-mime (Part I, every second wrong pin) and s23-score (Part II, every refused song; Wire 45 gives its first level). A wrong song is played through and refused without naming the measure.",
+   "Hints: s23-mime (Part I, every second wrong pin) and s23-score (Part II, every refused song; Wire 45 gives its first level). Each rehearsal stopped by a sour note counts as one fail; it names the measure, never the letter.",
    "Gilded feather (quill): after a refused song Hermes asks for it; the lutenist plucks E for measure I and the cell gets a gold ring.",
-   "Console: __orchestra.skipWatch(); __orchestra.solveMime() ends Part I · __orchestra.solveVerse() frees the current verse · __orchestra.act(), __orchestra.verse(), __orchestra.tempo(), __orchestra.mime().",
-   "Old saves: heard but not won -> Part II with her pins, verse 1; won -> won.",
+   "Console: __orchestra.skipWatch(); __orchestra.solveMime() ends Part I · __orchestra.solveVerse() sets the mirror pins and fills the spring · __orchestra.act(), __orchestra.boltList(), __orchestra.wind(), __orchestra.bad(), __orchestra.mime().",
+   "Old saves: heard but not won -> Part II with her pins; an old verse count becomes the bolts of its measures (1 verse = I and II); won -> won.",
    "Reward: Fragment IV and the Lutenist's Key (the key can be used later in Station 27 to free the gear train)."
   ],
   "unsure": []

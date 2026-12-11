@@ -88,9 +88,9 @@
         { em: 'star', mark: '✦', name: 'an arch with a star' }
       ];
       const WRONG_REST = {
-        cross: 'The amber light lies on the arch of the cross. The ring slips back with a sigh: nothing behind that arch answers.',
-        stair: 'That is the stair we came up, Silvia. The light only runs down it into the dark, and the ring slips back.',
-        star: 'The light lies on an arch with a star over it. Behind it there is only an empty balcony, and the ring slips back.'
+        cross: 'The arch of the cross stays dark.',
+        stair: 'That is the stair we came up. It stays dark.',
+        star: 'An arch with a star stays dark.'
       };
 
       const el = {
@@ -154,57 +154,65 @@
       let rocks = 0, lastRock = 0, sel = 0;
       const aligned = () => prisms.every((v) => v === BAND);
       const has = (id) => !!(window.RelicUse && window.RelicUse.has(id));
+      // (11-12, clear game) the guide: her last touch, and whether she has turned the ring or a prism yet this visit
+      let idleSince = performance.now(), turned = false, prismMoved = false, guideTimer = 0, guideKey = '';
 
       // ---- Hints (hub/js/hint-ladder.js): one ladder for each part ----
       const H = window.EclipseHints;
+      // (11-12, clear game) short hints: 1 a nudge, 2 the method, 3 nearly the answer; Notes keeps the ones unlocked
+      const PIN_HINT_TEXTS = [
+        'The old drum still ticks. The ring gives only on a tick.',
+        'Push one way, then the other, each on its own tick.',
+        'Push as the little pendulum clicks. Three rises, then lift the pin.'
+      ], WEIGHT_HINT_TEXTS = [
+        'Your page “The Kaleidoscope Lantern” draws the ropes. Compare them with these.',
+        'A weight holds only where the page draws a round block. There are four.',
+        'Big drum first, from its highest block down. The small drum last.'
+      ], ANGLE_HINT_TEXTS = [
+        'Aurelia turned the glass to the northern angle. Which arch is north?',
+        'Old wind-roses mark north with a lily, east with a cross. The stair is south.',
+        'Turn the light onto the lily arch, opposite the stair, and let it rest.'
+      ], TERRACE_HINT_TEXTS = [
+        'Light a slab and wait a moment: the light shows its cracks.',
+        'Smoke hides cracks. Wait for it to pass before you trust a stone.',
+        'The way is not always straight. Look to the sides, even back.'
+      ], WORD_HINT_TEXTS = [
+        'Each prism throws one ray. Tilt each one until it sits on the gold band.',
+        'No sound helps here. A ray on the band lights its letter faintly.',
+        'Use ▲ and ▼ under each prism. Then read the five letters, left to right.'
+      ];
       const noHints = { fail() {}, level: () => 0, refresh() {} };
       const pinHints = H ? H.define({
         id: 's27-pin', station: 'Station 27', title: 'the iron pin', group: 'stage',
         anchor: el.pinFeedback, solved: pinOut,
-        texts: [
-          'Listen to the lantern: its old drum still ticks, like a clock. The ring gives only in time with the tick. Pushing against it wedges the pin deeper.',
-          'One way, then the other, each push on its own tick. A push out of time, or the same way twice, and the pin sinks back a stage.',
-          'Watch the little pendulum beside the buttons and push just as it clicks: one way on one tick, the other way on the next. The pin must rise three times before it comes out.'
-        ]
+        texts: PIN_HINT_TEXTS
       }) : noHints;
       const weightHints = H ? H.define({
         id: 's27-weights', station: 'Station 27', title: 'the counterweights', group: 'stage',
         anchor: el.weightsFeedback, solved: weightsDone, active: () => pinOut() && !northSet(),
-        texts: [
-          'Your page “The Kaleidoscope Lantern” draws the rigging over the lantern: the big drum, the small drum and their ropes. Compare it with the ropes here.',
-          'A weight holds only where the page draws a little round block on a rope. Count them on the page: there are four, each at its own height.',
-          'The Order hung them the way riggers do: the big drum first, from its highest block down, and the small drum last.'
-        ]
+        texts: WEIGHT_HINT_TEXTS
       }) : noHints;
       const angleHints = H ? H.define({
         id: 's27-angle', station: 'Station 27', title: 'the northern angle', group: 'stage',
         anchor: el.angleFeedback, solved: northSet, active: () => pinOut() && weightsDone(),
-        texts: [
-          'Aurelia wrote it on the page “The Kaleidoscope Lantern”: she turned the glass to the northern angle. The amber light must go to the north arch of the gallery.',
-          'Look at what is carved over the arches. On the old wind-roses of the sailors, the north wears a lily and the east a cross. And the stair you came up is on the south side.',
-          'The door to the northern terrace stands under the lily, opposite the stair, with a bronze dial on it: the passage dial. Turn the ring until the amber light lies on it, then let the light rest there.'
-        ]
+        texts: ANGLE_HINT_TEXTS
       }) : noHints;
       const terraceHints = H ? H.define({
         id: 's27-terrace', station: 'Station 27', title: 'the terrace in the dark', group: 'stage',
         anchor: el.terraceFeedback, solved: terraceDone, active: () => northSet() && !terraceDone(),
-        texts: [
-          'Light a slab before they step on it, and give the light a moment: in the amber, a cracked slab shows its cracks.',
-          'Smoke hides the cracks. When it drifts over the slab you lit, wait for it to pass before you trust the stone.',
-          'The way across is not always straight ahead. Where the stones ahead are cracked, look to the sides, and sometimes even back.'
-        ]
+        texts: TERRACE_HINT_TEXTS
       }) : noHints;
       const wordHints = H ? H.define({
         id: 's27-word', station: 'Station 27', title: 'the word of the light', group: 'stage',
         anchor: el.wordFeedback, solved: isDone, active: raysOn,
-        texts: [
-          'Each of the five little prisms throws one coloured ray onto the passage dial. Tilt them one by one until every ray sits on the golden band.',
-          'The prisms make no sound. Watch the dial: a ray on the band lights its letter, faintly. When all five sit there, the letters burn.',
-          'The ▲ and ▼ under each prism move its ray up and down its own track. When all five letters burn, read them from left to right and speak the word to the dial.'
-        ]
+        texts: WORD_HINT_TEXTS
       }) : noHints;
 
-      function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
+      // (11-12, clear game) Hermes's words go on the Wire over the scene; the panel's line says what to do now
+      function say(text) {
+        if (window.ClearUI && window.ClearUI.on(modal)) { talk({ who: 'Hermes', text }); return; }
+        if (el.dispatch) el.dispatch.textContent = '"' + text + '"';
+      }
       function feedbackTo(node, text, kind, quiet) {
         if (!node) return;
         if (quiet) node.dataset.calmQuiet = '1';   // the scene says it in a subtitle: the panel keeps it, the scene shows it once
@@ -229,19 +237,19 @@
       const once = (k, entry, key) => { if (said[k]) return; said[k] = true; talk(entry, key); };
       const talkLater = (fn, ms) => { talkTimers.push(setTimeout(fn, ms)); };
       const HERMES = (text) => ({ who: 'Hermes', text }), AURELIA = (text) => ({ who: 'Aurelia', text });
-      const PIN_STAGE_REACT = [null, HERMES('It rose! A finger’s width. The drum ticks a little quicker now. Again, Silvia, with it.'),
-        AURELIA('Two thirds out. The old drum is waking up, little bird. Keep with it.'), HERMES('It stands loose in the teeth! Lift it out, Silvia.')];
-      const PIN_MISS_REACT = { 1: HERMES('It sank back. Out of time, the teeth bite.'), 3: AURELIA('Breathe with the tick, little bird. Not before it, not after.'), 6: HERMES('Slowly. Count the ticks aloud with me. One, and push.') };
-      const HANG_REACT = [HERMES('Clunk. It holds. The rope remembers the weight.'), AURELIA('Good. The lantern breathes easier already.'),
-        HERMES('One more. My arms are counting too, Silvia.'), AURELIA('Level at last. Now the ring will stay where you send it.')];
-      const WEIGHT_MISS_REACT = { 1: HERMES('It slid straight off. That rope wanted nothing there, or not yet.'), 3: AURELIA('Look at my page again, little bird. The blocks are drawn where the weights hung.'),
-        5: HERMES('The big drum first, Aurelia says, from the top down. Riggers never change their habits.') };
-      const SLAB_MISS_REACT = { 1: HERMES('That stone was cracked! They stepped back just in time.'), 3: AURELIA('Light it first, little bird. Let the dust settle in the light. Then look.'),
-        6: HERMES('Sometimes the way turns aside, Silvia. Even back.') };
+      const PIN_STAGE_REACT = [null, HERMES('It rose! Again, Silvia, with the tick.'),
+        AURELIA('Two thirds out. Keep with it, little bird.'), HERMES('It is loose! Lift it out, Silvia.')];
+      const PIN_MISS_REACT = { 1: HERMES('It sank back. Push on the tick.'), 3: AURELIA('Breathe with the tick. Not before, not after.'), 6: HERMES('Slowly. One tick, one push.') };
+      const HANG_REACT = [HERMES('Clunk. It holds!'), AURELIA('Good. The lantern breathes easier.'),
+        HERMES('One more, Silvia.'), AURELIA('Level at last! Now the ring stays put.')];
+      const WEIGHT_MISS_REACT = { 1: HERMES('It slid off. Not there, or not yet.'), 3: AURELIA('Look at my page: the blocks show where.'),
+        5: HERMES('Big drum first, top down. Riggers never change.') };
+      const SLAB_MISS_REACT = { 1: HERMES('Cracked! They stepped back just in time.'), 3: AURELIA('Light it first. Then wait, and look.'),
+        6: HERMES('Sometimes the way turns aside. Even back.') };
       const LEG_REACT = [
-        [AURELIA('Two of ours, carrying the star charts out of the fire. I could not see them. Only where my light fell.'), HERMES('They reached the west stair. Two charts saved.')],
-        [HERMES('Smoke over the terrace now. Wait for it to pass before you trust a stone.'), AURELIA('The last of the charts. All of them safe, that night.')],
-        [AURELIA('That is me. Going out to wait at the parapet.'), null]
+        [AURELIA('Two of ours, carrying the star charts out of the fire.'), HERMES('They reached the west stair. Two charts saved!')],
+        [HERMES('Smoke now. Wait for it to pass.'), AURELIA('The last charts. All safe, that night.')],
+        [AURELIA('That is me, going out to the parapet.'), null]
       ];
       function statusLine() {
         if (!el.status) return;
@@ -286,11 +294,11 @@
       function rock(dir) {
         if (pinOut() || view.whirlT) return;
         dir = dir < 0 ? -1 : 1;
-        if (loose()) { feedbackTo(el.pinFeedback, 'The pin stands loose in the teeth. Lift it out.', ''); return; }
+        if (loose()) { feedbackTo(el.pinFeedback, 'The pin is loose. Lift it out.', ''); return; }
         const now = performance.now();
         sceneRock(dir);
         if (!noTimer() && now < tickT0 - 120) {
-          feedbackTo(el.pinFeedback, 'Wait: the drum is still settling after the pin rose. Listen for the next tick.', '');
+          feedbackTo(el.pinFeedback, 'Wait for the next tick.', '');
           return;
         }
         const P = pinPeriod(), n = Math.round((now - tickT0) / P), off = Math.abs(now - (tickT0 + n * P));
@@ -299,7 +307,7 @@
         lastTickN = n; lastRock = dir; rocks++;
         cue('ringGrind', { ring: 1 });
         if (rocks < PIN_NEED[pinStage()]) {
-          feedbackTo(el.pinFeedback, rocks === 1 ? 'The ring gives a finger’s width, with the tick.' : 'With the tick, the other way: the pin shifts in the teeth.', '');
+          feedbackTo(el.pinFeedback, rocks === 1 ? 'It gives! Now the other way.' : 'Good! Again, the other way.', '');
           render();
           return;
         }
@@ -311,10 +319,9 @@
         setTimeout(() => cue('bell', { f: 262 + st * 66, v: 0.08, len: 1.6 }), 140);
         if (st >= 3) {
           stopTicks();
-          feedbackTo(el.pinFeedback, 'Dust pours out of the teeth, and the iron pin rises all the way by itself. It is loose: lift it out.', 'ok');
-          say('It moved! The dust of fifty-six years is pouring out of the teeth, and the pin is standing up by itself now. Shall I lift it out, Silvia?');
+          feedbackTo(el.pinFeedback, 'The pin is loose! Lift it out.', 'ok');
         } else {
-          feedbackTo(el.pinFeedback, st === 1 ? 'The pin rises a third of the way, and dust trickles from the teeth. Listen: the drum ticks a little quicker now.' : 'Two thirds out. The drum ticks faster still: keep with it.', 'ok');
+          feedbackTo(el.pinFeedback, st === 1 ? 'The pin rises! The tick is quicker now.' : 'Two thirds out! Keep with the tick.', 'ok');
           startTicks(PIN_PAUSE);
         }
         talk(PIN_STAGE_REACT[st]);
@@ -325,8 +332,8 @@
         rocks = 0; lastRock = 0; lastTickN = -99;
         if (sank) set(KEYS.pinStage, String(st - 1));
         if (!cue('groan') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
-        const lead = why === 'same' ? 'Pushed the same way again' : why === 'twice' ? 'Twice on one tick' : 'Out of time with the drum';
-        feedbackTo(el.pinFeedback, lead + ', the pin bites back into the teeth' + (sank ? ' and sinks a stage.' : '. Start again with the tick.'), 'error');
+        const lead = why === 'same' ? 'Same way twice' : why === 'twice' ? 'Twice on one tick' : 'Out of time';
+        feedbackTo(el.pinFeedback, lead + (sank ? ': the pin sinks a stage.' : '. Start again on the tick.'), 'error');
         const n = addMiss('pin');
         if (n % 2 === 0) pinHints.fail();   // her slips climb the ladder at half speed: a rhythm takes a few tries
         if (PIN_MISS_REACT[n]) talk(PIN_MISS_REACT[n]);
@@ -338,14 +345,14 @@
         if (pinOut()) return;
         set(KEYS.notimer, noTimer() ? 'false' : 'true');
         rocks = 0; lastRock = 0;
-        if (noTimer()) { stopTicks(); feedbackTo(el.pinFeedback, 'Without the tick: just rock the ring one way, then the other.', ''); }
-        else { startTicks(600); feedbackTo(el.pinFeedback, 'The tick again: rock the ring in time with it.', ''); }
+        if (noTimer()) { stopTicks(); feedbackTo(el.pinFeedback, 'No tick: rock one way, then the other.', ''); }
+        else { startTicks(600); feedbackTo(el.pinFeedback, 'The tick is back: rock in time.', ''); }
         render();
       }
       function liftPin(withKey) {
         if (pinOut() || view.whirlT) return;
         if (!loose() && !withKey) {
-          feedbackTo(el.pinFeedback, 'Hermes pulls, and the pin does not move. It is wedged in the teeth: work it loose with the ring first.', 'error');
+          feedbackTo(el.pinFeedback, 'Stuck fast. Rock it loose first.', 'error');
           const n = addMiss('pin');
           if (n % 2 === 0) pinHints.fail();
           sceneMiss();
@@ -364,11 +371,9 @@
         ringIdx = ringIdx + 11 + mod8(RING_AFTER_WHIRL - ringIdx - 11);   // one spin and more, to the south-west
         ringHome = ringIdx;
         set(KEYS.ring, String(mod8(ringIdx)));
-        feedbackTo(el.pinFeedback, withKey ? 'The key turns in the gear train, and the pin slides out. The drum unwinds slowly, like a music box let go.' : 'Out. The moment the pin leaves the teeth, the whole drum spins round on its own, like a music box let go.', 'ok', true);
-        say(withKey
-          ? 'Your key fits the gear train, Silvia, as if it had been made for it. I turned it once and Aurelia’s pin slid out by itself. The drum unwound gently and stopped. But the whole lantern hangs crooked: its counterweights lie here on the catwalk, fallen from their ropes.'
-          : 'Aurelia’s pin. She dropped it into these gears in 1970, so that no stranger could turn the glass, and here it still is. The drum spun on its own when it came out, Silvia. And look: the whole lantern hangs crooked. Its counterweights lie here on the catwalk, fallen from their ropes.');
-        talkLater(() => { if (pinOut() && !weightsDone()) { talk(HERMES('The ring turns now, but it will not stay. Feel it slide back?')); talkLater(() => talk(AURELIA('The counterweights. The old ropes let them fall. My page shows where they hung.')), 4200); } }, 3200);
+        feedbackTo(el.pinFeedback, withKey ? 'The key turns, and the pin slides out.' : 'The pin is out! The drum spins free.', 'ok', true);
+        say(withKey ? 'Your key fits the gears! But now the lantern hangs crooked.' : 'Aurelia’s pin, from 1970! But now the lantern hangs crooked.');
+        talkLater(() => { if (pinOut() && !weightsDone()) talk(AURELIA('Its weights fell. My page shows where they hung.')); }, 4600);
         setTimeout(() => { if (pinOut() && !weightsDone() && modal.style.display !== 'none') rigOpen(); }, reduced() ? 300 : 2900);
         render();
       }
@@ -376,12 +381,12 @@
         const ru = window.RelicUse;
         if (!ru || pinOut() || ru.isOpen()) return;
         ru.ask({
-          ask: 'The gears are wound tight, Silvia, and the pin is wedged in them. Is there anything in the satchel that turns little gears?',
+          ask: 'The pin is wedged in little gears. Anything in the satchel for gears?',
           want: 'lutenist_key',
           wrong: {
-            servant_key: 'A key for a door, Silvia. These are gears.',
-            surveyor_compass: 'The needle has its own work in this room. Not this one.',
-            servant_spectacles: 'His spectacles show everything twice. Two jammed pins would be worse.'
+            servant_key: 'A door key, Silvia. These are gears.',
+            surveyor_compass: 'The needle has other work in this room.',
+            servant_spectacles: 'Two jammed pins would be worse!'
           },
           onRight: () => useKey()
         });
@@ -401,7 +406,7 @@
       function hang(h) {
         if (!pinOut() || weightsDone() || view.whirlT || rig.busy) return false;
         const list = hung();
-        if (list.includes(h)) { feedbackTo(el.weightsFeedback, 'A weight already hangs there.', ''); return false; }
+        if (list.includes(h)) { feedbackTo(el.weightsFeedback, 'A weight hangs there already.', ''); return false; }
         const want = HANG[list.length], drawn = HANG.includes(h);
         rig.busy = true;
         setTimeout(() => { rig.busy = false; render(); }, reduced() ? 150 : h === HANG[list.length] ? 700 : 1250);
@@ -412,14 +417,14 @@
           setTimeout(() => { if (!cue('thud') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick(); }, reduced() ? 0 : 420);
           setTimeout(() => cue('groan', { dur: 0.6 }), reduced() ? 0 : 650);
           const k = list.length;
-          feedbackTo(el.weightsFeedback, k < HANG.length ? ['The first weight hangs on its rope. The rope creaks, and holds.', 'Two weights hang. The lantern tips back a little toward level.', 'Three weights hang. One side of the lantern is still light.'][k - 1]
-            : 'All four weights hang. The lantern rights itself on its chain, and the ring sits steady in its track.', 'ok');
+          feedbackTo(el.weightsFeedback, k < HANG.length ? ['One weight hangs! The rope holds.', 'Two weights hang.', 'Three weights hang. One side is still light.'][k - 1]
+            : 'All four hang! The lantern is level.', 'ok');
           talk(HANG_REACT[k - 1]);
           if (k >= HANG.length) {
             clearTimeout(slideT);
             ringHome = ringIdx;
             setTimeout(() => cue('archLock', { lock: false }), reduced() ? 0 : 900);
-            say('Level at last, Silvia. The ring stays now wherever I leave it. Aurelia wrote that she turned the glass to the northern angle. Which arch is north?');
+            say('Level! Now, which arch is north, Silvia?');
             setTimeout(() => { if (rig.open) rigClose(); }, reduced() ? 400 : 2000);
           }
         } else {
@@ -428,9 +433,7 @@
           const n = addMiss('weights');
           weightHints.fail();
           setTimeout(() => slipRing(), reduced() ? 0 : 750);
-          feedbackTo(el.weightsFeedback, drawn
-            ? 'That rope did carry a weight once, but not yet: the lantern tips, the weight slides off and clangs onto the catwalk, and the ring slips round an arch.'
-            : 'The page draws no block there. The weight slides down the bare rope and clangs onto the catwalk, and the ring slips round an arch.', 'error');
+          feedbackTo(el.weightsFeedback, drawn ? 'Right rope, but not yet. The weight falls.' : 'The page draws no block there. The weight falls.', 'error');
           if (WEIGHT_MISS_REACT[n]) talk(WEIGHT_MISS_REACT[n]);
           sceneMiss();
         }
@@ -455,8 +458,8 @@
         if (!snd('prism_turn', { volume: 0.5, rate: 0.6 })) cue('brassTurn', { i: mod8(ringIdx) });
         if (!slideSaid) {
           slideSaid = true;
-          feedbackTo(el.angleFeedback, 'The ring slides back by itself, arch by arch. The lantern hangs crooked: its counterweights lie on the catwalk.', 'error');
-          once('slide', HERMES('It slid back by itself. Something is missing on those ropes, Silvia.'));
+          feedbackTo(el.angleFeedback, 'The ring slides back. Hang the weights first.', 'error');
+          once('slide', HERMES('It slid back by itself. The weights are missing.'));
         }
         render();
         if (ringIdx !== ringHome) slideT = setTimeout(slideBack, 260);
@@ -464,6 +467,7 @@
       function turnRing(d) {
         if (!pinOut() || northSet() || view.whirlT) return;
         ringIdx += d < 0 ? -1 : 1;
+        if (weightsDone()) turned = true;
         set(KEYS.ring, String(mod8(ringIdx)));
         if (!snd('prism_turn', { volume: 0.7, rate: 0.8, pan: Math.sin(mod8(ringIdx) * Math.PI / 4) * 0.55 })) cue('brassTurn', { i: mod8(ringIdx) });
         if (el.angleFeedback && el.angleFeedback.classList.contains('is-error')) { feedbackTo(el.angleFeedback, '', ''); dropMissNotice(); }
@@ -482,7 +486,7 @@
       function rest() {
         if (!pinOut() || northSet() || view.whirlT) return;
         if (!weightsDone()) {
-          feedbackTo(el.angleFeedback, 'The light will not rest: the ring slides back under it. The lantern hangs crooked, and its counterweights lie on the catwalk.', 'error');
+          feedbackTo(el.angleFeedback, 'The light will not rest: hang the weights first.', 'error');
           slideBack();
           return;
         }
@@ -494,11 +498,10 @@
           prisms = loadPrisms();
           cue('archLock', { lock: true });
           setTimeout(() => cue('bell', { f: 196, v: 0.12, len: 2.4 }), 200);
-          feedbackTo(el.angleFeedback, 'The ring catches with a deep note and locks. The amber light rests on the lily door, and runs on through the high archway over it.', 'ok', true);
+          feedbackTo(el.angleFeedback, 'The ring locks on the lily door!', 'ok', true);
           sceneNorth();
-          say('It caught, Silvia! The ring locked with a sound like a church door, and the light runs out through the high archway over the lily door, onto the terrace. Aurelia is staring into the amber glass. She says the night of the fire is still in it.');
-          talkLater(() => talk(AURELIA('Look into the amber glass, Silvia. That night is still in it.')), 1600);
-          talkLater(() => talk(HERMES('Aurelia… is that the terrace? In 1970?')), 5600);
+          say('It caught! The light runs out onto the terrace.');
+          talkLater(() => talk(AURELIA('Look into the amber glass. That night is still in it.')), 1600);
           setTimeout(() => { if (northSet() && !terraceDone() && modal.style.display !== 'none') terraceOpen(); }, reduced() ? 400 : 3200);
           render();
           return;
@@ -514,7 +517,7 @@
       function turnPrism(i, d) {
         if (!raysOn() || isDone() || i < 0 || i > 4) return;
         const v = Math.max(0, Math.min(NOTCHES - 1, prisms[i] + (d < 0 ? -1 : 1)));
-        sel = i;
+        sel = i; prismMoved = true;
         if (v === prisms[i]) { cue('tick', { f: 900, v: 0.04 }); paintPrisms(); return; }
         const was = aligned();
         prisms[i] = v;
@@ -524,8 +527,7 @@
         if (v === BAND) eyeTrue(i);
         if (!was && aligned()) {
           setTimeout(() => cue('starAlign', { count: 5, all: true }), 300);
-          feedbackTo(el.wordFeedback, 'All five rays rest on the golden band, and five letters burn on the dial. Read them from left to right.', 'ok');
-          say('Five letters are burning on the dial, Silvia. Aurelia is reading them with her finger, the way she read the words in the niche. Say the word to the dial.');
+          feedbackTo(el.wordFeedback, 'All five on the band: five letters burn! Read them left to right.', 'ok');
           talk(AURELIA('Five letters. Read them to me, little bird.'));
           sceneAligned();
         } else if (el.wordFeedback && el.wordFeedback.classList.contains('is-error')) { feedbackTo(el.wordFeedback, '', ''); dropMissNotice(); }
@@ -534,15 +536,15 @@
       function speak(raw) {
         if (!raysOn() || isDone()) return;
         const w = String(raw == null ? (el.input ? el.input.value : '') : raw).toUpperCase().replace(/[^A-Z]/g, '');
-        if (!w) { feedbackTo(el.wordFeedback, 'Type the word the light spells on the dial first.', ''); return; }
+        if (!w) { feedbackTo(el.wordFeedback, 'Type the word the light spells first.', ''); return; }
         if (w === WORD && aligned()) { completeStation(); return; }
         if (!cue('wrong') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         // the dial reads only its own light: a word, even the right one, is nothing to it until the five rays sit on the band
         feedbackTo(el.wordFeedback, !aligned()
-          ? 'The dial stays dark under your word: not all five rays sit on the golden band. It takes only the word its own light spells.'
-          : w === SECOND ? 'The dial hears that word and stays still: it is there for eyes that look twice. The door wants the word of the five rays.'
-          : 'The dial stays dark under your word. The bolts do not move.', 'error');
-        if (!aligned() && w === WORD) once('early', HERMES('The dial does not take words from a page, Silvia. Only from its own light.'));
+          ? 'The dial stays dark: not all five rays sit on the band.'
+          : w === SECOND ? 'That word is for eyes that look twice. The door wants the rays’ word.'
+          : 'The dial stays dark. Not that word.', 'error');
+        if (!aligned() && w === WORD) once('early', HERMES('The dial only takes the word of its own light.'));
         wordHints.fail();
         sceneMiss();
         render();
@@ -552,12 +554,12 @@
         const ru = window.RelicUse;
         if (!ru || !raysOn() || ru.isOpen()) return;
         ru.ask({
-          ask: 'Aurelia says there is more on this door than five letters, for eyes that look twice. Do we have anything that sees twice, Silvia?',
+          ask: 'Aurelia says this door has more, for eyes that look twice. Anything that sees twice?',
           want: 'servant_spectacles',
           wrong: {
-            spyglass_lens: 'The lens sees far, Silvia. I need something that sees twice.',
-            surveyor_compass: 'The needle has done its work already. It points at the right door.',
-            signal_mirror: 'A mirror would only throw the light back at us.'
+            spyglass_lens: 'It sees far. I need something that sees twice.',
+            surveyor_compass: 'The needle has done its work already.',
+            signal_mirror: 'A mirror only throws the light back.'
           },
           onRight: () => lookTwice()
         });
@@ -570,10 +572,8 @@
         setTimeout(() => cue('reveal'), 500);
         view.answerT = performance.now();
         react('wonder');
-        say(first
-          ? 'Through the cracked lens every ray splits in two, Silvia. The ghosts of the rays fall lower than the rays, on six little windows in the lintel, and there is a second word there, fainter than the first: ANSWER. Aurelia saw it too. She did not say what it opens. I have written it down.'
-          : 'Through the Servant’s lens the six windows of the lintel light again: ANSWER, fainter than the word of the rays.');
-        if (!isDone()) feedbackTo(el.wordFeedback, 'Through the cracked lens, a second word lights on the lintel: ANSWER. The door still wants the word of the five rays.', 'ok');
+        say(first ? 'Through the cracked lens, a second word on the lintel: ANSWER. I wrote it down.' : 'Through the lens again: ANSWER, on the lintel.');
+        if (!isDone()) feedbackTo(el.wordFeedback, 'A second word on the lintel: ANSWER. The door still wants the rays’ word.', 'ok');
         render();
         return true;
       }
@@ -585,12 +585,12 @@
         cue('reveal');
         setTimeout(() => { if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }, 400);
         // quiet: the closing film (or, without it, the reward at once) tells it; a notice would sit over the reward
-        feedbackTo(el.wordFeedback, 'North. The dial takes the word, the bolts slide back one by one, and the door to the northern terrace swings open.', 'ok', true);
+        feedbackTo(el.wordFeedback, 'North! The door to the terrace swings open.', 'ok', true);
         if (window.EclipseGlyphCard && typeof window.EclipseGlyphCard.grant === 'function') { try { window.EclipseGlyphCard.grant('M', 's27'); } catch (e) {} }
         if (window.EclipseNotebook && typeof window.EclipseNotebook.clue === 'function') { try { window.EclipseNotebook.clue('note3'); } catch (e) {} }
         justWon = true;
         justSet = true;
-        say('North. The dial took the word and the bolts slid back, one, two, three, four, five. The door to the northern terrace is open, Silvia, and the night is coming in, cold and full of stars. And the lantern gave something back: in its base a little drawer slid open, and in it lay Fragment VIII.');
+        say('The door is open, Silvia! And a little drawer held Fragment VIII.');
         applyVictory();
         render();
         sceneWin();
@@ -681,7 +681,7 @@
           else if (window.StageMirror && typeof window.StageMirror.refresh === 'function') window.StageMirror.refresh();
           const wireTab = document.querySelector('[data-view="view-field-wire"]');
           if (wireTab) wireTab.click();
-          if (typeof window.showDesertToast === 'function') window.showDesertToast('✦ Fragment VIII is in the mirror of Tower III ✦ Hermes is waiting for you on the Field Wire.');
+          if (typeof window.showDesertToast === 'function') window.showDesertToast('✦ Fragment VIII is in the mirror ✦ Hermes waits on the Field Wire.');
         };
         const relic = (o) => (window.SATCHEL_RELICS && window.SATCHEL_RELICS[o.id]) || o;
         if (justWon && typeof window.openItemAcquiredModal === 'function') {
@@ -691,7 +691,7 @@
       }
       function applyVictory() {
         if (el.victoryText) {
-          el.victoryText.textContent = 'Silvia rocked Aurelia’s iron pin out of the gears in time with the old drum, hung the counterweights back on their ropes, turned the outer brass ring to the northern angle, lit the way across the terrace of 1970, and tilted the five quartz prisms until the light spelt its word on the passage dial. The door to the northern terrace opened, and the eighth piece of the mirror of Tower III was hers.';
+          el.victoryText.textContent = 'Silvia freed the pin, hung the weights, found the north, lit the terrace of 1970 and read the word of the light. Fragment VIII is hers.';
         }
         if (window.EclipseAureliaLetters && typeof window.EclipseAureliaLetters.render === 'function') { try { window.EclipseAureliaLetters.render(); } catch (e) {} }
       }
@@ -855,7 +855,8 @@
         if (el.victoryTwice) el.victoryTwice.style.display = done && has('servant_spectacles') && !answerSeen() ? '' : 'none';
         if (el.answerNote) el.answerNote.style.display = done && answerSeen() ? '' : 'none';
         if (el.hint) {
-          const hint = done ? '' : !out && pinHints.level() >= 2 ? '✦ Aurelia: “The old drum keeps time, little bird. Push with it, never against it.”'
+          const hint = done || (window.ClearUI && window.ClearUI.on(modal)) ? ''   // a clear game keeps its hints in Notes
+            : done ? '' : !out && pinHints.level() >= 2 ? '✦ Aurelia: “The old drum keeps time, little bird. Push with it, never against it.”'
             : out && !wd && weightHints.level() >= 2 ? '✦ Aurelia: “The weights hung where my page draws the little round blocks.”'
             : out && !north && angleHints.level() >= 2 ? '✦ Aurelia: “The sailors put a lily on the north of their roses, and a cross on the east.”'
             : north && !rays && terraceHints.level() >= 2 ? '✦ Aurelia: “Smoke passes. Cracked stone does not. Wait, and look.”'
@@ -871,7 +872,61 @@
         statusLine();
         mood();
         eyeSync();
+        guideKey = ''; guideTick();
       }
+      // ---- (11-12, clear game: clear-ui.js) what to do now: one line in the panel and in Notes, and a coach mark on the real
+      //      thing to touch while that is what she has to do, or after a while without a touch ----
+      const GOAL = 'Free the lantern, hang its weights, turn its light north, light the terrace, and read the word.';
+      function nowLine() {
+        if (isDone()) return 'Done! The door to the terrace is open.';
+        if (!pinOut()) return loose() ? 'The pin is loose: lift it out.' : noTimer() ? 'Rock the ring: Left, then Right.' : 'Rock the ring on each tick: Left, then Right. ' + pinStage() + ' of 3.';
+        if (!weightsDone()) return 'Hang the four weights where your page draws them. ' + hung().length + ' of 4.';
+        if (!northSet()) return 'Turn the light to the northern angle, then let it rest.';
+        if (!terraceDone()) {
+          if (!terr.open) return 'Look into the amber glass: the terrace of 1970.';
+          if (terr.finale) return 'All across! Go back to the lantern.';
+          return 'Light a slab, wait a moment, then Walk. Crossing ' + (terr.leg + 1) + ' of 3.';
+        }
+        if (!aligned()) return 'Tilt the prisms until all five rays sit on the gold band. ' + prisms.filter((v) => v === BAND).length + ' of 5.';
+        return 'Read the five letters, then speak the word.';
+      }
+      const activeHints = () => (!pinOut() ? [pinHints, PIN_HINT_TEXTS] : !weightsDone() ? [weightHints, WEIGHT_HINT_TEXTS] : !northSet() ? [angleHints, ANGLE_HINT_TEXTS]
+        : !terraceDone() ? [terraceHints, TERRACE_HINT_TEXTS] : [wordHints, WORD_HINT_TEXTS]);
+      function guideTick() {
+        const CU = window.ClearUI;
+        if (!CU || !CU.on(modal) || modal.style.display === 'none') return;
+        const line = nowLine(), [h, t] = activeHints(), lv = Math.max(0, Math.min(3, h.level())), key = line + '|' + lv + '|' + t[0];
+        if (key !== guideKey) {
+          guideKey = key;
+          if (el.dispatch) el.dispatch.textContent = line;
+          CU.notes(modal, { goal: GOAL, now: line, hints: t.slice(0, lv) });
+        }
+        const idle = performance.now() - idleSince > 12000;
+        let c = null;
+        if (isDone() || (cine && cine.active) || E.open || view.whirlT || (window.RelicUse && window.RelicUse.isOpen())) c = null;
+        else if (!pinOut()) {
+          if (loose()) c = { id: 'lift', text: 'Lift the pin out', side: 'left', target: el.lift };
+          else if ((pinStage() === 0 && rocks === 0) || idle) c = { id: 'rock', text: noTimer() ? 'Left, then Right' : 'Press on each tick: Left, then Right', side: 'left', target: () => el.rockL && el.rockL.closest('.lantern-rock-row') };
+        } else if (!weightsDone()) {
+          if (!rig.open) c = { id: 'rig', text: 'Hang the weights', side: 'left', target: el.rigBtn };
+          else if (!hung().length || idle) c = { id: 'page', text: 'Your page shows where they hung', side: 'top', target: () => rig.node && rig.node.querySelector('.lantern-ov-page') };
+        } else if (!northSet()) {
+          if (!turned || idle) c = { id: 'turn', text: 'Turn the light, then let it rest', side: 'left', target: () => el.turnL && el.turnL.closest('.lantern-turn-row') };
+        } else if (!terraceDone()) {
+          if (!terr.open) c = { id: 'glass', text: 'Look into the amber glass', side: 'left', target: el.terraceBtn };
+          else if (terr.finale) c = { id: 'back', text: 'Back to the lantern', side: 'top', target: terr.done };
+          else if (!terr.walking) {
+            const [br, bc] = terr.beam, [ar, ac] = terr.at;
+            const ready = terr.seen[sk(br, bc)] === 'o' && !isBroken(br, bc) && Math.abs(br - ar) + Math.abs(bc - ac) === 1;
+            if (ready) c = { id: 'walk', text: 'Sound stone: Walk', side: 'top', target: terr.btns.walk };
+            else if ((terr.leg === 0 && ar === START[0] && ac === START[1] && !terr.broken.length) || idle) c = { id: 'pad', text: 'Move the light to a slab beside them', side: 'top', target: () => terr.node && terr.node.querySelector('.lantern-ov-pad') };
+          }
+        } else if (!aligned()) {
+          if (!prismMoved || idle) c = { id: 'prisms', text: 'Tilt each ray onto the gold band', side: 'left', target: el.prisms };
+        } else c = { id: 'word', text: 'Type the word, then speak', side: 'left', target: () => el.input && el.input.closest('.lantern-word-row') };
+        if (c) CU.coach(modal, c); else if (CU.coachId(modal)) CU.uncoach(modal);
+      }
+      ['pointerdown', 'keydown'].forEach((ev) => modal.addEventListener(ev, () => { idleSince = performance.now(); }, { passive: true }));
       function mood() {
         const amb = window.EclipseAmbience;
         if (amb && amb.intensity) amb.intensity(isDone() ? 0.6 : raysOn() ? 0.45 : northSet() ? 0.3 : 0.35);
@@ -900,8 +955,8 @@
           if (!open() || !pinOut() || northSet()) return false;
           cue('brassTurn', { i: 0 });
           view.compassT = performance.now();
-          say('For once, Silvia, north is exactly what we need. The needle swings round and settles on the arch with the lily over it, across the gallery from the stair.');
-          feedbackTo(el.angleFeedback, '🧭 The needle of the Surveyor’s Compass points at the arch of the lily.', 'ok');
+          say('For once, north is just what we need! The needle points at the lily.');
+          feedbackTo(el.angleFeedback, '🧭 The compass points at the arch of the lily.', 'ok');
           return true;
         });
       }
@@ -2163,14 +2218,13 @@
         react('flinch');
         puff({ x: 0.08, y: 1.5, z: 0.92 }, 30);
         if (W && W.fx) W.fx.shake.add(0.03);
-        subtitle(withKey ? 'Hermes fits the little winding key into the gear train and turns it once. The pin slides out, and the drum unwinds slowly.'
-          : 'The pin comes out, and the whole drum spins round on its own. Coloured light whirls over the dome.', 4.8, 'act');
+        subtitle(withKey ? 'Hermes turns the little key. The pin slides out.' : 'The pin comes out. The drum spins on its own.', 4.8, 'act');
       }
       function sceneNorth() {
         view.northT = performance.now(); E.pulseT = view.northT;
         react('cheer'); aureliaDoes('nod');
         if (W && W.fx) { W.fx.shake.add(0.02); W.fx.triumph({ x: 0, y: DIAL_Y, z: DIAL_Z + 0.3 }, 0.5); }
-        subtitle('The ring locks. Five thin rays leave the amber glass and fall on the bronze dial, each on its own track.', 5, 'act');
+        subtitle('The ring locks. The amber light runs out onto the terrace.', 5, 'act');
       }
       function sceneAligned() {
         view.alignT = performance.now(); E.bloomT = view.alignT;
@@ -2830,7 +2884,7 @@
         n.className = 'lantern-ov lantern-ov-rig'; n.hidden = true; n.tabIndex = -1;
         n.setAttribute('role', 'group');
         n.setAttribute('aria-label', 'The rigging over the lantern: five ropes with three hooks each. Hang the four weights where your page draws a block.');
-        n.innerHTML = '<div class="lantern-ov-cap"><b>The rigging over the lantern</b><span>Tap a hook to hang the next weight on it.</span></div>'
+        n.innerHTML = '<div class="lantern-ov-cap"><b>The rigging over the lantern</b><span>Tap a hook to hang the next weight.</span></div>'
           + '<div class="lantern-ov-art"></div>'
           + '<div class="lantern-ov-bar"><span class="lantern-ov-count" aria-live="polite"></span>'
           + '<span class="journal-ref-pill lantern-ov-page" role="button" tabindex="0" data-sheet="25A" data-open="page" aria-haspopup="dialog" title="See the printed page The Kaleidoscope Lantern"><span class="pill-icon">📖</span> The Kaleidoscope Lantern</span>'
@@ -2941,7 +2995,7 @@
         el.stage.classList.add('is-ov');
         rigPaint();
         if (!snd('lens_slide', { volume: 0.4, rate: 0.8 })) cue('whoosh', { dur: 0.5 });
-        if (!said.rigSay) { said.rigSay = true; say('Four iron weights on the catwalk, Silvia, and five old ropes over the lantern, three hooks on each. Your page shows where the weights hung.'); }
+        if (!said.rigSay) { said.rigSay = true; say('Four weights, five ropes. Your page shows where they hung.'); }
         const first = rig.node.querySelector('.lr-hook:not(.is-full)');
         if (first) first.focus({ preventScroll: true });
         render();
@@ -3281,12 +3335,12 @@
         if (!terr.open || terr.walking || terr.finale || terraceDone()) return;
         const [br, bc] = terr.beam, [ar, ac] = terr.at;
         if (Math.abs(br - ar) + Math.abs(bc - ac) !== 1) {
-          terrMsg(br === ar && bc === ac ? 'The light is on the stone they stand on. Send it to the next one.' : 'They step only onto a lit slab right beside them: in front, behind, or to one side.', '');
+          terrMsg(br === ar && bc === ac ? 'They stand there. Light the next slab.' : 'They only step onto a lit slab right beside them.', '');
           return;
         }
-        if (isBroken(br, bc)) { terrMsg('That slab has fallen away into the dark. Find another stone.', ''); return; }
+        if (isBroken(br, bc)) { terrMsg('That slab has fallen. Find another.', ''); return; }
         if (!terr.seen[sk(br, bc)]) {
-          terrMsg(smokeAt(br, bc) >= 0.4 ? 'Smoke lies over that stone. They will not step where they cannot see: wait for it to drift on.' : 'Give the light a moment on the stone: they will not step where they cannot see yet.', '');
+          terrMsg(smokeAt(br, bc) >= 0.4 ? 'Smoke hides that stone. Wait for it to pass.' : 'Give the light a moment on the stone.', '');
           return;
         }
         terr.walking = true;
@@ -3304,7 +3358,7 @@
                 terr.walking = false;
                 const n = addMiss('slabs');
                 if (n % 2 === 0) terraceHints.fail();
-                terrMsg('The stone was cracked: it tips under them, they step back, and it falls away into the dark.', 'error');
+                terrMsg('Cracked! It falls away. They stepped back.', 'error');
                 if (SLAB_MISS_REACT[n]) talk(SLAB_MISS_REACT[n]);
                 terrPaint(); render();
               });
@@ -3331,7 +3385,7 @@
         set(KEYS.terrace, String(n));
         cue('bell', { f: 330 + leg * 70, v: 0.09, len: 2 });
         if (LEG_REACT[leg][1]) talk(LEG_REACT[leg][1]);
-        terrMsg(n < 3 ? 'They reach ' + legOf().goalName + ', and the charts with them.' : 'She reaches her place at the parapet.', 'ok');
+        terrMsg(n < 3 ? 'They reach ' + legOf().goalName + '!' : 'She reaches the parapet.', 'ok');
         if (n < 3) {
           set(KEYS.walk, JSON.stringify({ leg: n, at: START, broken: [] }));
           terr.walking = true; terrPaint(); terrText(); render();
@@ -3344,8 +3398,8 @@
           terr.walking = false; terr.finale = true;
           cue('reveal');
           terrPaint(); render();
-          terrTimer(() => talk(HERMES('The lamp in the gorge… that was me. I looked up at this light all night.')), reduced() ? 200 : 1400);
-          terrTimer(() => talk(AURELIA('And now you are standing beside it.')), reduced() ? 400 : 5200);
+          terrTimer(() => talk(HERMES('The lamp in the gorge… that was me, all night.')), reduced() ? 200 : 1400);
+          terrTimer(() => talk(AURELIA('And now you stand beside this light.')), reduced() ? 400 : 5200);
           if (terr.done) terr.done.focus({ preventScroll: true });
         }, reduced() ? 300 : 1900);
         render();
@@ -3355,9 +3409,8 @@
         if (!raysOn() || said.rays) return;
         said.rays = true;
         cue('shimmer', { deg: 10 });
-        feedbackTo(el.wordFeedback, 'Five thin coloured rays leave the prisms and fall on the passage dial. The prisms turn without a sound.', 'ok');
-        say('The night in the glass is gone, Silvia, and five thin rays fall on the passage dial, one from each little prism. Aurelia says they make no sound. Set them on the golden band.');
-        talkLater(() => talk(HERMES('Five thin rays on the dial now… they make no sound.')), 900);
+        feedbackTo(el.wordFeedback, 'Five thin rays fall on the dial. The prisms make no sound.', 'ok');
+        say('Five rays on the dial now. Set them on the gold band.');
         render();
         if (prismBtns[0] && prismBtns[0].up) prismBtns[0].up.focus({ preventScroll: true });
       }
@@ -3401,7 +3454,7 @@
         if (!snd('lens_slide', { volume: 0.4, rate: 0.7 })) cue('whoosh', { dur: 0.7 });
         if (!said.terrSay) {
           said.terrSay = true;
-          say('In the amber glass, Silvia: the terrace, on the night of the fire. Light the way slab by slab. The light shows the cracks if you give it a moment.');
+          say('The terrace, the night of the fire. Light the way, slab by slab.');
           if (legsWalked() === 0 && !get(KEYS.walk)) talkLater(() => talk(LEG_REACT[0][0]), 1200);
         }
         cancelAnimationFrame(terr.raf);
@@ -3441,9 +3494,10 @@
         howtoPage = page || 0;
         el.howto.hidden = false;
         el.howto.querySelectorAll('.chasm3d-howto-page').forEach((p) => { p.hidden = Number(p.getAttribute('data-page')) !== howtoPage; });
-        const count = $('lantern3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of 4';
+        const pages = el.howto.querySelectorAll('.chasm3d-howto-page').length;
+        const count = $('lantern3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of ' + pages;
         const dots = $('lantern3d-howto-dots'); if (dots) dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('is-on', n === howtoPage));
-        const next = $('btn-lantern-howto-next'); if (next) next.textContent = howtoPage === 3 ? 'Begin' : 'Next →';
+        const next = $('btn-lantern-howto-next'); if (next) next.textContent = howtoPage === pages - 1 ? 'Begin' : 'Next →';
       }
       const focusTarget = () => (isDone() ? el.done : raysOn() ? (prismBtns[0] && prismBtns[0].up) : northSet() ? el.terraceBtn : pinOut() ? (weightsDone() ? el.turnR : el.rigBtn) : el.rockL);
       function hideHowto() {
@@ -3459,7 +3513,7 @@
         clearTimeout(resumeT);
         if (modal.style.display === 'none' || isDone() || (cine && cine.active) || (el.howto && !el.howto.hidden)) return;
         if (!pinOut()) {
-          if (!loose()) talkLater(() => once('act1', AURELIA('Hear that? The old drum still ticks. Rock the ring with it, little bird.')), 1400);
+          if (!loose() && !(window.ClearUI && window.ClearUI.on(modal))) talkLater(() => once('act1', AURELIA('Hear that? The old drum still ticks. Rock the ring with it, little bird.')), 1400);
         } else if (!weightsDone()) resumeT = setTimeout(() => rigOpen(), reduced() ? 100 : 600);
         else if (northSet() && !terraceDone()) resumeT = setTimeout(() => terraceOpen(), reduced() ? 100 : 600);
       }
@@ -3476,7 +3530,7 @@
       if (fragImg) fragImg.src = './assets/items/item_mirror_fragment_8.png';
       const hb = $('btn-lantern-howto-back'), hn = $('btn-lantern-howto-next'), hs = $('btn-lantern-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
-      if (hn) hn.addEventListener('click', () => { if (howtoPage >= 3) hideHowto(); else showHowto(howtoPage + 1); });
+      if (hn) hn.addEventListener('click', () => { if (howtoPage >= el.howto.querySelectorAll('.chasm3d-howto-page').length - 1) hideHowto(); else showHowto(howtoPage + 1); });
       if (hs) hs.addEventListener('click', hideHowto);
 
       let returnFocusTo = null, scrollLockY = 0;
@@ -3548,12 +3602,10 @@
         if (W) { W.cam.p = null; W.cam.dist = W.cam.tDist = 1; W.aSpot = null; W.aPath = null; W._envDoor = null; }   // the Hub cleared the wind of the terrace when the room closed: set it again
         if (el.fade) el.fade.classList.remove('is-on');
         if (el.speaker && window.EclipseMirrorSpeaker) window.EclipseMirrorSpeaker.render(NODE, el.speaker);
-        if (isDone()) { applyVictory(); say('We are out on the northern terrace, Silvia, wrapped in our coats. Aurelia has not said a word since she read the note under the stone. She is watching the torches on the far side of the gorge.'); }
-        else if (raysOn()) say('The ring is still locked on the northern angle, Silvia, and the five rays are waiting on the passage dial. Set the prisms, and read me the word.');
-        else if (northSet()) say('The ring is locked on the northern angle, Silvia, and the night of the fire is still in the amber glass. Aurelia wants to see them all across the terrace again.');
-        else if (pinOut() && !weightsDone()) say('The pin is out, Silvia, but the lantern hangs crooked and the ring will not stay where I put it. Its counterweights lie on the catwalk, fallen from their ropes.');
-        else if (pinOut()) say('The ring turns freely now, Silvia, and stays where I leave it. The amber light still lies on the wrong arch. Aurelia wrote that she turned the glass to the northern angle.');
-        else say('Silvia, the last stair came out under a dome: a round gallery of eight arches, thirty paces above the stage, on the south side. Over the void hangs the lantern from Aurelia’s page, “The Kaleidoscope Lantern”, eight sides of glass on a chain. Its outer brass ring will not turn: an iron pin is caught in the little gears on my side. And listen: the old drum inside it still ticks.');
+        // (11-12, clear game) the Wire greets her by part (game-radio.js OPEN); the panel's line is what to do now
+        if (isDone()) applyVictory();
+        idleSince = performance.now(); turned = false; prismMoved = false;
+        clearInterval(guideTimer); guideTimer = setInterval(guideTick, 250);
         render();
         syncWorld();
         setTimeout(mood, 700);
@@ -3579,7 +3631,8 @@
         if (window.RelicUse && window.RelicUse.isOpen()) window.RelicUse.close();
         eyeClose(true);
         rigClose(true); terraceClose(true);
-        stopTicks(); clearTimeout(slideT); clearTimeout(resumeT);
+        stopTicks(); clearTimeout(slideT); clearTimeout(resumeT); clearInterval(guideTimer); guideTimer = 0;
+        if (window.ClearUI) window.ClearUI.uncoach(modal);
         talkTimers.forEach(clearTimeout); talkTimers = [];
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
         clearTimeout(rewardTimer);

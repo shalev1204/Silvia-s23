@@ -136,3 +136,6 @@
   #modal-fly-tower .chasm3d-stage[data-phase="hoist"] .calm-toast { top: auto; bottom: 6px; }
   #modal-fly-tower .chasm3d-stage[data-phase="hoist"]:has(> .game-radio.is-on, .calm-toast.is-on) .chasm3d-status { opacity: 0; }
 }
+/* (11-12) the Wire of a clear game (clear-ui.css, a slim notification strip): in this room it sits in the top right corner,
+   clear of the knives' clock at the top centre, the bob's number and the ropes */
+@media (min-width: 761px) { #modal-fly-tower .cu-wire { left: auto; right: 12px; transform: none; width: min(310px, 34%); } }

@@ -112,7 +112,7 @@
       const ASK = ['Polaris', 'Vega', 'Deneb', 'Altair', 'Arcturus', 'Aldebaran'];   // the order Hermes asks for them
       // found: a memory of that night, in the voice of the one who remembers it
       const FOUND = {
-        Polaris: { who: 'Hermes', text: 'Polaris. The one that never moves. I told her so that night, and she said, “Good. Neither do I.”' },
+        Polaris: { who: 'Hermes', text: 'Polaris, the one that never moves. She said, “Good. Neither do I.”' },
         Vega: { who: 'Aurelia', text: 'Vega. I drew her little box first, before my hands went cold.' },
         Deneb: { who: 'Hermes', text: 'Deneb, at the head of the cross. She made me hold the lamp while she inked it.' },
         Altair: { who: 'Aurelia', text: 'Altair, between his two small guards. He talked the whole time. I drew anyway.' },
@@ -376,42 +376,44 @@
       // Level 3 of the pieces shows the ghost of every piece's place on the glass; it never says which piece is which star.
       const noHints = { fail() {}, level: () => 0, refresh() {} };
       const halfFail = (h) => { let n = 0; return { fail() { n++; if (n % 2 === 0) h.fail(); }, level: () => h.level(), refresh: () => h.refresh() }; };
+      // (11-12, clear game) the hint texts, short: 1 a nudge, 2 the method, 3 the near-answer (the ghost outlines, Aurelia's turn, her lamp)
+      const STARS_HINT_TEXTS = [
+          'Put a pin-hole on a stud. Does the light’s drawing match your page?',
+          'A piece holds only on its own stud, turned true, beside a true neighbour.',
+          'Aurelia breathed on the glass. The frost shows where each piece lay.'
+        ], EDGES_HINT_TEXTS = [
+          'Two pieces hold no star. Lay them last, against pieces that hold.',
+          'Seven stars like a ladle: the Plough, its handle to Arcturus. The W lies across Polaris.',
+          'Slide each of the two into the frost outline of its shape, and turn it.'
+        ], NIGHT_HINT_TEXTS = [
+          'Find SEPTEMBER on the brass ring and bring it down to the needle.',
+          'The longest tick starts a month. Long ticks: the 11th and 21st. Small ones: each day.',
+          'Aurelia turns the glass to 1 September. From there, one click a day.'
+        ], DOME_HINT_TEXTS = [
+          'Know each star by its neighbours, not its brightness. Your page gives each one’s company.',
+          'Polaris never moves. The sky wheels round it, and every star keeps its neighbours.',
+          'Aurelia’s lamp lights the part of the dome where the star waits. Find it there.'
+        ];
       const starsHints = halfFail(window.EclipseHints ? window.EclipseHints.define({
         id: 's30-stars', station: 'Station 30', title: 'the six stars', group: 'peaks',
         anchor: el.feedback, solved: () => isDone() || act >= 2, active: () => act === 1,
-        texts: [
-          'Lay any pin-hole on any stud and read what the light draws. Does it match the line your page gives for that star?',
-          'A piece holds only on its own stud, turned so its rings and lines run on into the glass. Two true neighbours hold each other.',
-          'Aurelia has breathed on the glass. The frost shows where every piece once lay. It names no star: your page does.'
-        ]
+        texts: STARS_HINT_TEXTS
       }) : noHints);
       const edgesHints = halfFail(window.EclipseHints ? window.EclipseHints.define({
         id: 's30-edges', station: 'Station 30', title: 'the two pieces without a star', group: 'peaks',
         anchor: el.feedback, solved: () => isDone() || act >= 2, active: () => act === 1 && pcs.length > 0 && pcs.slice(0, 6).filter((p) => p.placed).length >= 3,
-        texts: [
-          'Two pieces hold none of the six, so no stud holds them. Lay them last, against pieces that already hold.',
-          'Seven stars like a ladle: the Plough, its handle pointing to Arcturus. Five in a W lie across Polaris from it.',
-          'Aurelia has breathed on the glass. Slide each of the two into the frost outline that has its shape, and turn it.'
-        ]
+        texts: EDGES_HINT_TEXTS
       }) : noHints);
       const nightHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's30-night', station: 'Station 30', title: 'the night', group: 'peaks',
         anchor: () => el.feedback2, solved: () => isDone() || act >= 3, active: () => act === 2,
-        texts: [
-          'The brass needle at the foot reads the night. Find SEPTEMBER on the brass ring and bring it down to the needle.',
-          'On the edge of the vellum the longest tick begins each month. The long ones are the 11th and the 21st, and the smallest mark each day.',
-          'Aurelia turns the glass to the first of September for you. From there the glass clicks once for every day.'
-        ],
+        texts: NIGHT_HINT_TEXTS,
         onLevel: (n) => { if (n >= 3 && act === 2) later(400, () => turnTo(MONTH_START[8])); }
       }) : noHints;
       const domeHints = halfFail(window.EclipseHints ? window.EclipseHints.define({
         id: 's30-dome', station: 'Station 30', title: 'the dome', group: 'peaks',
         anchor: () => el.feedback3, solved: () => isDone(), active: () => act === 3,
-        texts: [
-          'Know each star by its neighbours, not by how bright it is. Your page gives every one of the six its company.',
-          'Polaris never moves: the whole sky wheels round it, and every star keeps its neighbours as it goes.',
-          'Aurelia holds her lamp up to the quarter of the dome where the star waits. The star itself is yours to find.'
-        ]
+        texts: DOME_HINT_TEXTS
       }) : noHints);
 
       // ---- The pieces on the table: where each lies (x, y: its middle, in chart units; rot: degrees, clockwise), where the hand
@@ -510,7 +512,7 @@
         if (!towerSound('pin_set', { volume: 0.35 })) cue('tick', { f: 2300, v: 0.05 });
         chime(PIECES[p.caught].hz, 0.06);   // the stud's own note, whichever piece lies on it: the brass rings, not the star
         try { if (navigator.vibrate && !reduced()) navigator.vibrate(8); } catch (e) {}
-        if (!view.saidLight) { view.saidLight = true; later(1100, () => talk({ who: 'Aurelia', text: 'The light comes through and draws whatever that scrap holds. Now look: does it match your page?' }, 's30-first-light')); }
+        if (!view.saidLight) { view.saidLight = true; later(1100, () => talk({ who: 'Aurelia', text: 'The light draws what that piece holds. Does it match your page?' }, 's30-first-light')); }
       }
       // what the light draws, in words (for Notes and for a screen reader; the scene draws it in light)
       const FIG_SAY = { bear: 'a bright star alone, with a small bear hanging from it', lyre: 'a bright star beside a small slanted box of four', cross: 'a bright star at the head of a great cross',
@@ -545,7 +547,7 @@
       function seamsOpen() {
         if (view.saidSeams || !STUDS.every((s, k) => pcs.some((q) => q.caught === k))) return;
         view.saidSeams = true;
-        talk({ who: 'Hermes', text: 'Six lights, and the seams still gape. A piece holds only on its own stud, turned true, beside a true neighbour.' }, 's30-seams');
+        talk({ who: 'Hermes', text: 'Six lights, but the seams still gape. A piece holds only on its own stud.' }, 's30-seams');
       }
       // she lets a piece go (or presses Enter): true if it came to hold. Nothing is said about right or wrong: the light has drawn it
       function letGo(p) {
@@ -593,8 +595,8 @@
         carve(PIECES[p.i].word);
         sceneSettle(p);
         const n = placedCount();
-        if (n <= 2) talk({ who: 'Hermes', text: 'They hold. Two true pieces side by side, and the seam between them closes as if it had never burnt.' }, 's30-first-lock');
-        if (n === 4) talk({ who: 'Aurelia', text: 'Half the sky. I can see my own ink again, curving where I drew it.' }, 's30-half');
+        if (n <= 2) talk({ who: 'Hermes', text: 'They hold! Two true neighbours, and the burnt seam closes.' }, 's30-first-lock');
+        if (n === 4) talk({ who: 'Aurelia', text: 'Half the sky. I can see my own ink again.' }, 's30-half');
         if (selected === p.i) pickNext(1, true);
         if (mate && !mate.placed) { settle(mate); return; }   // its true neighbour holds with it
         if (n === 8) { render(); later(reduced() ? 500 : 1600, startNight); return; }
@@ -643,7 +645,13 @@
         } catch (e) {}
       }
 
-      function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
+      // (11-12, clear game: clear-ui.js) the panel's line says what to do now (guideTick); a line worth hearing (`wire`) goes on the
+      // Wire over the scene instead, and the rest is already said there by talk() or by the greeting
+      const clearOn = () => !!(window.ClearUI && window.ClearUI.on(modal));
+      function say(text, wire) {
+        if (clearOn()) { if (wire) talk({ who: 'Hermes', text }); return; }
+        if (el.dispatch) el.dispatch.textContent = '"' + text + '"';
+      }
       // `quiet`: the line is kept in Notes (and read out), but the scene itself has already said it, so no notice is shown
       // each act writes in its own part of the panel (the hints of that act are drawn under it)
       function feedback(text, kind, quiet) {
@@ -687,7 +695,7 @@
         set(KEYS.worn, on ? 'true' : 'false');
         if (W) dressPieces();
         if (!cue('shimmer', { deg: 6 }) && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
-        feedback(on ? 'Through the cracked lens every faint star stands twice, and the thin lines come up dark.' : 'The spectacles go back into the satchel.', '');
+        feedback(on ? 'Through the cracked lens, faint stars and thin lines show plainly.' : 'The spectacles go back in the satchel.', '');
         view.loupeKey = '';
         render();
         return true;
@@ -717,13 +725,13 @@
         const g0 = glassFor(NIGHT0);
         set(KEYS.turn, g0.toFixed(3));
         selected = -1; dropGrab();
-        night.v = 0; night.aim = null; night.rest = 0; night.passing = false; night.lastDay = dayAt(0);
+        night.v = 0; night.aim = null; night.rest = 0; night.passing = false; night.handled = false; night.lastDay = dayAt(0);
         if (reduced() || !W) { night.g = g0; night.spin = null; }
         else { night.spin = { from: night.g, to: g0 + 720, t: 0, dur: 3.6 }; if (!towerSound('clockwork', { volume: 0.5 })) cue('whoosh', { dur: 1.4, v: 0.05 }); }
-        talk({ who: 'Hermes', text: 'Whole! And there goes the old catch. The clockwork under the glass always spun her chart to some other night.' }, 's30-spin');
-        later(reduced() ? 2200 : 5200, () => talk({ who: 'Aurelia', text: 'Bring it back to our night, Silvia. The needle at the foot reads the date. Count the small ticks.' }, 's30-night'));
+        talk({ who: 'Hermes', text: 'Whole! But the old clockwork has spun it to another night.' }, 's30-spin');
+        later(reduced() ? 2200 : 5200, () => talk({ who: 'Aurelia', text: 'Bring it back to our night. The needle at the foot reads the date.' }, 's30-night'));
         say('Whole, and turning. Bring it back to our night, Silvia.');
-        feedback('The old catch lets go. The glass spins and stops on another night.', '', true);
+        feedback('The glass spins and stops on another night.', '', true);
         render();
       }
       // the glass turned so that `doy` sits at the needle (the nearest way round), gently
@@ -736,7 +744,7 @@
       function nudge(n) {
         if (act !== 2 || night.spin || night.passing) return;
         const base = night.aim != null ? night.aim : Math.round(night.g / DAY_DEG) * DAY_DEG;
-        night.v = 0; night.aim = base + n * DAY_DEG; view.touched = true; seen();
+        night.v = 0; night.aim = base + n * DAY_DEG; view.touched = true; night.handled = true; seen();
       }
       function clickDay(d) {
         const m = monthOf(d), dom = d - MONTH_START[m] + 1, now = performance.now();
@@ -777,8 +785,8 @@
         set(KEYS.turn, '0'); set(KEYS.act, '3');
         PIECES.filter((p) => p.hz).sort((a, b) => a.hz - b.hz).forEach((p, n) => chime(p.hz, 0.16, 0.1 + n * 0.12));
         if (!towerSound('shutter', { volume: 0.5 })) cue('hatchOpen', { v: 0.05 });
-        feedback('23 September 1970. Under the glass a shutter opens, and the light of the six climbs to the dome.', 'ok', true);
-        talk({ who: 'Aurelia', text: 'There. Our night. The shutter is open. Look where the light goes, Silvia.' }, 's30-pass');
+        feedback('23 September 1970. A shutter opens; the light climbs to the dome.', 'ok', true);
+        talk({ who: 'Aurelia', text: 'There. Our night. Look where the light goes, Silvia.' }, 's30-pass');
         render();
         const film = W && cine && !reduced() && modal.style.display !== 'none';
         if (film) { view.film = 'rise'; view.filmT = 0; later(700, () => { if (!cine.active) cine.start(riseShots(), enterDome, { fade: false }); }); }
@@ -823,12 +831,12 @@
         return v.z > 1 ? null : [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
       }
       const ASK_LINE = {
-        Polaris: 'That is our sky, Silvia, the night of the vow. Find me Polaris first. Touch it.',
-        Vega: 'Now Vega. Your page knows the company it keeps.',
-        Deneb: 'Deneb next. Its cross is up there somewhere.',
-        Altair: 'Altair now. Look for the little line of three.',
-        Arcturus: 'Arcturus. Follow the handle if you can.',
-        Aldebaran: 'And the last of them: Aldebaran.'
+        Polaris: 'Our sky, the night of the vow. Find me Polaris first. Touch it.',
+        Vega: 'Now Vega. Your page knows its company.',
+        Deneb: 'Deneb next. Its cross is up there.',
+        Altair: 'Altair now: the little line of three.',
+        Arcturus: 'Arcturus. Follow the handle.',
+        Aldebaran: 'The last one: Aldebaran.'
       };
       function ask() {
         const t = target();
@@ -887,7 +895,7 @@
         subtitle(text, 3.6);
         feedback(text, '', true);
         blip(170, 0.1, 0.35, 'triangle');
-        if (!view.saidGutter) { view.saidGutter = true; later(2900, () => talk({ who: 'Aurelia', text: 'The lamp gutters when we guess. Take your time. The sky is not going anywhere.' }, 's30-gutter')); }
+        if (!view.saidGutter) { view.saidGutter = true; later(2900, () => talk({ who: 'Aurelia', text: 'The lamp gutters when we guess. Take your time.' }, 's30-gutter')); }
         render();
       }
       function foundStar(st) {
@@ -902,7 +910,7 @@
         if (W && W.fx) { try { const w = skyWorld(st.x, st.y); W.fx.sparks.emit({ x: w.x, y: w.y - 0.05, z: w.z }, 18, { color: 0xffe2a8, size: [0.01, 0.025], speed: [0.05, 0.2], up: [-0.3, 0.1], life: [0.8, 1.5], gravity: -0.05, spread: 0.03 }); } catch (e) {} }
         carveSky(st);
         const n = dome.found.length;
-        if (n === 3) later(2600, () => talk({ who: 'Hermes', text: 'Do you feel it? The sky has begun to wheel, as it did that night. Its stars keep their neighbours.' }, 's30-wheel'));
+        if (n === 3) later(2600, () => talk({ who: 'Hermes', text: 'The sky has begun to wheel, as it did that night. Stars keep their neighbours.' }, 's30-wheel'));
         // (the last star's line is read in full before the closing film takes the screen)
         if (n === 6) { render(); later(reduced() ? 900 : Math.max(3200, (P.readTime ? P.readTime(line.text) : 5.6) * 1000), complete); return; }
         later(3400, ask);
@@ -949,13 +957,13 @@
         if (film) {
           // the panel keeps her line back until the film has written it on the vellum
           view.holdVictory = true; hush(true);
-          say('All six. That was our sky, Silvia.');
+          say('All six. That was our sky, Silvia.', true);
           view.film = 'close'; view.filmT = -0.6; view.drawK = 0; view.markK = 0; view.marginK = 0; view.restK = 0;
           view.closeFov = dome.fov;
           later(600, () => { if (cine && !cine.active) { view.domeCam = false; cine.start(closingShots(), endOfClosing, { fade: false }); } });
         } else {
           if (!towerSound('chart_whole', { volume: 0.7 })) { cue('shimmer', { deg: 23 }); if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }
-          say(WHOLE_LINE);
+          say(WHOLE_LINE, true);
           view.domeCam = false; view.snapNext = true;
           Object.assign(view, { drawK: 1, markK: 1, marginK: 1, skyK: 1, domeK: 0, tallK: 0, lampK: 1, fovK: 0, restK: 0 }); view.overlayDirty = true;
         }
@@ -963,13 +971,13 @@
         clearTimeout(rewardTimer);
         if (modal.style.display !== 'none') { if (!film) rewardTimer = setTimeout(showReward, 2600); }
       }
-      const WHOLE_LINE = 'I did check her sums, Silvia. Every one, for fifty-five years. They were always right.';
+      const WHOLE_LINE = 'I did check her sums, Silvia. Every one, for fifty-five years. Always right.';
       function endOfClosing() {
         view.film = ''; view.domeCam = false; view.drawK = view.markK = view.marginK = view.restK = view.skyK = 1; view.overlayDirty = true;
         view.lampK = 1; view.tallK = 0; view.fovK = 0; view.domeK = 0; view.holdVictory = false; view.snapNext = true;
         hush(false); mood();
         view.restOff = performance.now() + 2500;   // his hands stay on the rim a few breaths more, then he takes them away
-        if (isDone()) say(WHOLE_LINE);
+        if (isDone()) say(WHOLE_LINE, true);
         render();
         clearTimeout(rewardTimer);
         rewardTimer = setTimeout(showReward, 900);
@@ -1093,7 +1101,76 @@
         if (W && W.ghost) W.ghost.visible = act === 1 && Math.max(starsHints.level(), edgesHints.level()) >= 3;
         if (el.stage) el.stage.setAttribute('aria-label', ARIA[view.domeCam ? 3 : Math.min(act, 4)]);
         statusLine();
+        guideKey = ''; guideTick();
       }
+
+      // ---- (11-12, clear game: clear-ui.js) what to do now: one line in the panel and in Notes, the hints unlocked so far, and a
+      //      coach mark on the real thing to touch while that is what she has to do (or after a while with nothing done) ----
+      const GOAL = 'Mend the burnt star chart, turn it to 23 September, and find its six stars on the dome.';
+      const litLoose = () => pcs.filter((p) => !p.placed && p.caught >= 0);
+      function nowLine() {
+        if (isDone()) return 'Done! The chart is whole.';
+        if (act === 3) { const t = target(); return t ? 'Find ' + t + ' on the dome and touch it.' : 'All six found.'; }
+        if (act === 2) return 'Turn the glass until 23 September sits at the needle.';
+        const n = placedCount();
+        if (n >= 8) return 'The chart is whole.';
+        if (litLoose().length) return 'Does the light’s drawing match your page? Then turn the piece true.';
+        if (pcs.length && pcs.slice(0, 6).every((p) => p.placed)) return 'Two pieces have no star. Fit them by their lines.';
+        if (!n) return 'Drag a piece until its pin-hole sits on a brass stud.';
+        return n + ' of 8 hold. Put the next pin-hole on a stud.';
+      }
+      function hintsNow() {
+        const take = (h, t) => t.slice(0, h.level());
+        if (act === 1) return take(starsHints, STARS_HINT_TEXTS).concat(take(edgesHints, EDGES_HINT_TEXTS));
+        if (act === 2) return take(nightHints, NIGHT_HINT_TEXTS);
+        if (act === 3) return take(domeHints, DOME_HINT_TEXTS);
+        return [];
+      }
+      const notesTab = () => modal.querySelector('.calm-tab:nth-child(2)');
+      // a piece on the screen: a ring round its middle, about its size
+      const pieceSpot = (p) => () => {
+        if (!W || !p || p.placed) return null;
+        const a = screenOf(p.x, p.y), d = clamp(view.ppu * 0.55, 60, 170);
+        return { x: a[0], y: a[1], w: d, h: d };
+      };
+      const nextLoose = () => (selected >= 0 && pcs[selected] && !pcs[selected].placed ? pcs[selected]
+        : pcs.filter((q) => !q.placed).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0] || null);
+      let guideKey = '', idleSince = performance.now(), notesSeen = false, guideTimer = 0;
+      function guideTick() {
+        const CU = window.ClearUI;
+        if (!CU || !CU.on(modal) || modal.style.display === 'none') return;
+        const line = nowLine(), hints = hintsNow(), key = line + '|' + act + '|' + hints.length;
+        if (key !== guideKey) {
+          guideKey = key;
+          if (el.dispatch) el.dispatch.textContent = line;
+          CU.notes(modal, { goal: GOAL, now: line, hints });
+        }
+        const idle = performance.now() - idleSince, film = (cine && cine.active) || !!view.film;
+        let c = null;
+        if (isDone() || film || busy()) c = null;
+        else if (act === 1 && !view.grab && !view.ghostOn) {
+          const lit = litLoose()[0];
+          if (lit && !notesSeen) c = { id: 'notes', text: 'Your page’s six lines are in Notes', side: 'left', target: notesTab };
+          else if (lit && idle > 12000) c = { id: 'turn' + lit.i, text: 'Turn it: drag its burnt edge, or the wheel', side: 'top', target: pieceSpot(lit) };
+          else if (!lit && W && (idle > 12000 || (!placedCount() && !view.touched && (view.ghostRuns >= 1 || get(GESTURE_KEY) === 'true')))) {
+            const p = nextLoose();
+            if (p) { const on = Math.hypot(p.x, p.y) < GLASS_R; c = { id: (on ? 'slide' : 'drag') + p.i, text: on ? 'Slide its pin-hole onto a brass stud' : 'Drag a piece onto the glass', side: 'top', target: pieceSpot(p) }; }
+          }
+        } else if (act === 2 && !night.spin && !night.passing && !night.dragging) {
+          if (!night.handled) c = W ? { id: 'glass', text: 'Drag the glass round', side: 'top', target: () => { const a = screenOf(0, 0), d = 2 * GLASS_R * view.ppu; return { x: a[0], y: a[1], w: d, h: d }; } }
+            : { id: 'glass', text: 'Turn the glass a day at a time', side: 'top', target: el.nightCw };
+          else if (idle > 12000 && W) c = { id: 'needle', text: 'Bring 23 September to this needle', side: 'top', target: () => { const a = screenOf(0, 1.035); return { x: a[0], y: a[1], r: 26 }; } };
+        } else if (act === 3 && view.domeCam && !dome.look && (!notesSeen || idle > 15000)) {
+          c = { id: 'dome-notes', text: 'Notes: each star’s neighbours', side: 'left', target: notesTab };
+        }
+        if (c) CU.coach(modal, c); else if (CU.coachId(modal)) CU.uncoach(modal);
+      }
+      ['pointerdown', 'keydown', 'wheel'].forEach((ev) => modal.addEventListener(ev, (e) => {
+        idleSince = performance.now();
+        const t = e.target && e.target.closest ? e.target.closest('.calm-tab') : null;
+        if (t && ev === 'pointerdown' && t === notesTab()) notesSeen = true;
+      }, { passive: true }));
+      modal.addEventListener('click', (e) => { const t = e.target && e.target.closest ? e.target.closest('.calm-tab') : null; if (t && t === notesTab()) notesSeen = true; });
 
       // ---- The chart room in 3D. The glass of the table is the plane y = 0; one chart unit is K metres; the chart's x is the
       // world's x, the chart's y (down the page) is the world's z (toward her) ----
@@ -1844,7 +1921,7 @@
         e.preventDefault();
         try { el.stage3d.setPointerCapture(e.pointerId); } catch (err) {}
         night.grab = { id: e.pointerId, ang: Math.atan2(u[1], u[0]) / DEG, t: performance.now(), v: 0 };
-        night.dragging = true; night.v = 0; night.aim = null; view.touched = true;
+        night.dragging = true; night.v = 0; night.aim = null; view.touched = true; night.handled = true;
         el.stage3d.classList.add('is-turning');
         if (!towerSound('piece_lift', { volume: 0.25 })) cue('tick', { f: 700, v: 0.025 });
         if (el.stage) el.stage.focus({ preventScroll: true });
@@ -2336,14 +2413,16 @@
         if (isDone() || tester()) return true;
         return get(PREV) === 'true' && !watch();
       }
+      const howtoPages = () => (el.howto ? el.howto.querySelectorAll('.chasm3d-howto-page').length : 1);
       function showHowto(page) {
         if (!el.howto) return;
         howtoPage = page || 0;
         el.howto.hidden = false;
         el.howto.querySelectorAll('.chasm3d-howto-page').forEach((p) => { p.hidden = Number(p.getAttribute('data-page')) !== howtoPage; });
-        const count = $('burntchart3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of 3';
+        const pages = howtoPages();
+        const count = $('burntchart3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of ' + pages;
         const dots = $('burntchart3d-howto-dots'); if (dots) dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('is-on', n === howtoPage));
-        const next = $('btn-burntchart-howto-next'); if (next) next.textContent = howtoPage === 2 ? 'Begin' : 'Next →';
+        const next = $('btn-burntchart-howto-next'); if (next) next.textContent = howtoPage === pages - 1 ? 'Begin' : 'Next →';
       }
       const focusTarget = () => (isDone() ? el.done : el.stage);
       function hideHowto() {
@@ -2356,7 +2435,7 @@
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
       const hb = $('btn-burntchart-howto-back'), hn = $('btn-burntchart-howto-next'), hs = $('btn-burntchart-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
-      if (hn) hn.addEventListener('click', () => { if (howtoPage >= 2) hideHowto(); else showHowto(howtoPage + 1); });
+      if (hn) hn.addEventListener('click', () => { if (howtoPage >= howtoPages() - 1) hideHowto(); else showHowto(howtoPage + 1); });
       if (hs) hs.addEventListener('click', hideHowto);
 
       // the printed page, inside the game (the button stays hidden for as long as its picture is missing)
@@ -2429,7 +2508,7 @@
         view.domeCam = false; dome.look = false; dome.grab = null; dome.retStar = null; dome.gutter = 0; dome.spin = 0;
         dome.found = act >= 3 ? savedFound() : []; misses = parseInt(get(KEYS.misses) || '0', 10) || 0;
         const tv = parseFloat(get(KEYS.turn));
-        Object.assign(night, { grab: null, dragging: false, spin: null, v: 0, aim: null, passing: false, rest: 0, saved: true, wheel: 0, g: act === 2 ? (isFinite(tv) ? tv : glassFor(NIGHT0)) : 0 });
+        Object.assign(night, { grab: null, dragging: false, spin: null, v: 0, aim: null, passing: false, rest: 0, saved: true, wheel: 0, handled: false, g: act === 2 ? (isFinite(tv) ? tv : glassFor(NIGHT0)) : 0 });
         night.lastDay = dayAt(night.g);
         if (el.nightMonth) { const m = MONTHS[monthOf(night.lastDay)]; el.nightMonth.dataset.m = m; el.nightMonth.innerHTML = 'At the needle: <b>' + m + '</b>'; }
         if (el.ask) el.ask.textContent = '';
@@ -2474,6 +2553,7 @@
         else say('Eight pieces of one sky, Silvia. I never had the heart to mend it.');
         render();
         setTimeout(mood, 700);
+        idleSince = performance.now(); clearInterval(guideTimer); guideTimer = setInterval(guideTick, 300);
         // No page of instructions comes by itself any more: the room shows what to do (the pieces glow, the studs ring, a ghost hand
         // moves a piece). How to play waits behind its button; Notes holds the six stars of the page.
         const finishOpen = () => {
@@ -2513,6 +2593,7 @@
         modal.removeEventListener('wheel', stopHubScroll);
         modal.removeEventListener('touchmove', stopHubScroll);
         cancelAnimationFrame(raf);
+        clearInterval(guideTimer); if (window.ClearUI) window.ClearUI.uncoach(modal);
         setTimeout(() => { modal.style.display = 'none'; modal.classList.remove('closing'); lockHubScroll(false); }, 220);
         if (returnFocusTo && typeof returnFocusTo.focus === 'function' && document.contains(returnFocusTo)) returnFocusTo.focus();
         returnFocusTo = null;

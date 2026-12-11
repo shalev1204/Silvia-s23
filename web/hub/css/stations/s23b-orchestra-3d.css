@@ -240,3 +240,62 @@
 /* (11-12) the Wire of a clear game (clear-ui.css, a slim notification strip at the top): in this room it sits right of
    centre, clear of the door and foot gauges at the top left */
 @media (min-width: 761px) { #modal-automaton-orchestra .cu-wire { left: 58%; width: min(430px, 44%); } }
+/* ---- (12-12) «The Rehearsal»: the spring she winds, the bolts measure by measure, and the column a rehearsal stopped on ---- */
+/* the spring over the scene, under the door's bolts: a brass gauge that fills as she winds and glows when it is full */
+#modal-automaton-orchestra .orch3d-wind {
+  position: absolute; left: 12px; top: 54px; display: flex; align-items: center; gap: 8px; padding: 5px 10px; --wind: 0;
+  background: rgba(10, 7, 9, 0.72); border: 1px solid rgba(201, 154, 59, 0.45); border-radius: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  opacity: 0; transition: opacity 0.35s ease, box-shadow 0.3s ease, border-color 0.3s ease; pointer-events: none;
+}
+#modal-automaton-orchestra .orch3d-wind.is-on { opacity: 1; }
+#modal-automaton-orchestra .ow-label { font-family: 'Cinzel', serif; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #d4a853; }
+#modal-automaton-orchestra .ow-track { position: relative; width: 120px; height: 12px; border-radius: 6px; overflow: hidden; background: #2a1e14; border: 1px solid rgba(201, 154, 59, 0.5); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7); }
+#modal-automaton-orchestra .ow-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform-origin: left center; transform: scaleX(var(--wind)); transition: transform 0.12s linear;
+  background: repeating-linear-gradient(90deg, #fff1c4 0 6px, #e0b04a 6px 8px); box-shadow: 0 0 8px rgba(253, 230, 138, 0.8);
+}
+#modal-automaton-orchestra .ow-word { min-width: 7.5em; font-size: 0.86rem; font-weight: 600; color: #e8dcc0; white-space: nowrap; }
+#modal-automaton-orchestra .orch3d-wind.is-winding { border-color: rgba(253, 230, 138, 0.8); }
+#modal-automaton-orchestra .orch3d-wind.is-winding .ow-track { animation: orch-wind-buzz 0.12s linear infinite; }
+#modal-automaton-orchestra .orch3d-wind.is-full { border-color: #fde68a; box-shadow: 0 0 16px rgba(253, 230, 138, 0.75), 0 4px 14px rgba(0, 0, 0, 0.5); }
+#modal-automaton-orchestra .orch3d-wind.is-full .ow-word { color: #fde68a; }
+@keyframes orch-wind-buzz { 50% { transform: translateX(0.6px); } }
+#modal-automaton-orchestra .chasm3d-stage.is-cine .orch3d-wind { display: none; }
+@media (max-width: 760px) {
+  #modal-automaton-orchestra .orch3d-wind { left: 8px; top: 40px; padding: 4px 7px; gap: 6px; }
+  #modal-automaton-orchestra .ow-label { display: none; }
+  #modal-automaton-orchestra .ow-track { width: 80px; }
+  #modal-automaton-orchestra .ow-word { font-size: 0.76rem; min-width: 0; }
+}
+/* the same spring as a ring of light round the wheel, filling as she winds */
+#modal-automaton-orchestra .orch-crank.is-wind::before {
+  opacity: 1; background: conic-gradient(rgba(253, 230, 138, 0.95) calc(var(--wind, 0) * 360deg), rgba(253, 230, 138, 0.14) 0);
+}
+#modal-automaton-orchestra .orch-crank.is-wind.is-winding::before { filter: drop-shadow(0 0 6px rgba(253, 230, 138, 0.9)); }
+#modal-automaton-orchestra .orch-crank.is-wind.is-full::before { background: rgba(255, 246, 214, 1); filter: drop-shadow(0 0 10px rgba(253, 230, 138, 1)); animation: orch-wind-full 0.9s ease-in-out infinite alternate; }
+@keyframes orch-wind-full { to { filter: drop-shadow(0 0 3px rgba(253, 230, 138, 0.6)); } }
+/* the door's bolts in the panel: one for each measure, with ✓ once a rehearsal has played it true */
+#modal-automaton-orchestra .orchestra-boltrow { display: flex; align-items: center; gap: 5px; margin: 0 0 8px; flex-wrap: wrap; }
+#modal-automaton-orchestra .ob-label { flex: 0 0 100%; font-family: 'Cinzel', serif; font-size: 0.7rem; color: #d4a853; }
+#modal-automaton-orchestra .ob-bolt { display: inline-flex; flex-direction: column; align-items: center; width: 30px; padding: 3px 0; border-radius: 7px; background: rgba(42, 30, 20, 0.8); border: 1px solid rgba(201, 154, 59, 0.4); }
+#modal-automaton-orchestra .ob-bolt b { font-family: 'Cinzel', serif; font-size: 0.68rem; color: #8a7a64; }
+#modal-automaton-orchestra .ob-bolt i { height: 1em; font-style: normal; font-weight: 700; font-size: 0.8rem; color: #10240f; }
+#modal-automaton-orchestra .ob-bolt.is-open { background: radial-gradient(circle at 40% 30%, #eaffdf, #9fd08a 75%); border-color: #bbf7d0; }
+#modal-automaton-orchestra .ob-bolt.is-open b { color: #10240f; }
+#modal-automaton-orchestra .ob-bolt.is-new { animation: orch-boltchip 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+#modal-automaton-orchestra .ob-bolt.is-bad { border-color: #f87171; box-shadow: 0 0 8px rgba(248, 113, 113, 0.7); }
+@keyframes orch-boltchip { 0% { transform: scale(0.6); } 100% { transform: scale(1); } }
+/* the chart: the column a bolt confirmed wears a ✓; the column the rehearsal stopped on, a red ring */
+#modal-automaton-orchestra .orch-grid-head .orch-col.is-sure { color: #10240f; background: #9fd08a; border-radius: 6px; }
+#modal-automaton-orchestra .orch-grid-head .orch-col.is-sure::after { content: ' ✓'; }
+#modal-automaton-orchestra .orch-cell.is-sure { box-shadow: inset 0 0 0 1px rgba(159, 208, 138, 0.55); }
+#modal-automaton-orchestra .orch-cell.is-sure.has-pin { box-shadow: inset 0 0 0 2px #9fd08a, 0 0 10px rgba(159, 208, 138, 0.6); }
+#modal-automaton-orchestra .orch-grid-head .orch-col.is-bad { color: #fff; background: #b91c1c; border-radius: 6px; animation: orch-badcol 1.2s ease-in-out infinite; }
+#modal-automaton-orchestra .orch-cell.is-bad { box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.6); }
+#modal-automaton-orchestra .orch-cell.is-bad.has-pin { box-shadow: inset 0 0 0 2px #f87171, 0 0 10px rgba(248, 113, 113, 0.7); }
+@keyframes orch-badcol { 50% { box-shadow: 0 0 10px rgba(248, 113, 113, 0.9); } }
+@media (prefers-reduced-motion: reduce) {
+  #modal-automaton-orchestra .ow-fill { transition: none; }
+  #modal-automaton-orchestra .orch3d-wind.is-winding .ow-track, #modal-automaton-orchestra .orch-crank.is-wind.is-full::before,
+  #modal-automaton-orchestra .ob-bolt.is-new, #modal-automaton-orchestra .orch-grid-head .orch-col.is-bad { animation: none; }
+}

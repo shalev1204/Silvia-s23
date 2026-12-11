@@ -166,3 +166,12 @@
   #modal-alignment .alignment-card { transition: none; }
   .alignment-reward .alignment-rw-ring, .alignment-reward .alignment-rw-line { animation: none; opacity: 1; stroke-dashoffset: 0; }
 }
+/* (11-12) the clear game (clear-ui.css): the Wire strip sits top left, over the snow wall, so the man in the mask and the
+   rings stay clear; the big right/wrong notice stands on the right of the pedestal, clear of the rings and of the loupe,
+   which steps down below two Wire strips */
+@media (min-width: 761px) {
+  #modal-alignment[data-clear-ui] .cu-wire { left: 14px; transform: none; width: min(400px, 40%); }
+  #modal-alignment[data-clear-ui] .calm-toast { left: auto; right: 14px; max-width: min(28%, 260px); text-align: center; }
+  #modal-alignment[data-clear-ui] .calm-toast.is-on { transform: none; }
+  #modal-alignment[data-clear-ui] .alignment-loupe { top: 168px; }
+}

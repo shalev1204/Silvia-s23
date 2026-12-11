@@ -20,6 +20,11 @@
 /* what is said over the table goes to its top edge: the foot of the chart is where she works */
 #modal-burnt-chart .calm-toast { bottom: auto; top: 12px; max-width: min(62%, 520px); }
 #modal-burnt-chart .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { bottom: 8px; max-width: min(56%, 600px); font-size: 0.96rem; line-height: 1.3; padding: 6px 12px; }
+/* (11-12) the clear game (clear-ui.css): the Wire strip takes the top edge between the status and the loupe, so a notice comes
+   just under it, still above the glass; Notes keeps the six lines of the page (the clear Notes hide the other drawers) */
+#modal-burnt-chart[data-clear-ui] .calm-toast { top: 96px !important; }
+#modal-burnt-chart[data-clear-ui] .calm-notes > details.burntchart-stars { display: block; }
+@media (min-width: 761px) { #modal-burnt-chart .cu-wire { width: min(430px, 46%); } }
 
 /* the loupe: the piece under her hand, larger, in a ring of cold brass */
 #modal-burnt-chart .burntchart-loupe {

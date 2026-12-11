@@ -114,39 +114,47 @@
       const reading = () => S.arc + S.swing;
       const onMark = () => Math.abs(S.rest - MARK) < TOL;
 
-      // Hints climb three levels (hub/js/hint-ladder.js): one ladder for the balance, one for the weight
+      // Hints climb three levels (hub/js/hint-ladder.js): one ladder for the balance, one for the weight, one for the hoist
+      // (11-12, clear game: short, each still a nudge, then the method, then the near-answer; they also fill Notes)
+      const LEVEL_HINT_TEXTS = [
+        'Read the first box of your page “The Fly Tower”: it names the mark.',
+        'Bring the arc to the mark and let go. If the beam drags it, pull it back.',
+        'The mark is written in words, not figures: in the first box, and in the field note.'
+      ];
+      // (7-12-2026: the cradle drawn on the page holds an old load, three sacks and two small iron bobs, that would not make
+      // the plate: the third note says not to copy it, and shows how the old numbers read)
+      const WEIGH_HINT_TEXTS = [
+        'Each plate is a weight in old numbers. The cradle must match it exactly.',
+        'Sandbags are III, ingots V. Make the plate’s number from those two stamps.',
+        'Do not copy the old load drawn on the page. V is five, X ten: VIII is V and III.'
+      ];
+      const HOIST_HINT_TEXTS = [
+        'Haul in short pulls. Let go before the bob leaves its mark.',
+        'When the teeth bite, let go and wait for the bob to hang still.',
+        'If a cut knocks the arc off its mark, fix it with the hand-line first.'
+      ];
       const levelHints = window.EclipseHints.define({
         id: 's24-level', station: 'Station 24', title: 'where the bob must settle', group: 'stage',
         anchor: el.levelFeedback, solved: () => isDone() || act() >= 2,
-        texts: [
-          'Open the page “The Fly Tower”, Silvia, and read the first box, the one about the clinometer and the safety brake. It says on which mark of the bronze arc the plumb-bob must come to rest.',
-          'The hanging curtain drags the beam now and then. Bring the arc to the mark, let go, and watch: if the beam pulls it away, haul it straight back. The ring round the brass star must fill all the way.',
-          'The mark is written out in words in that first box, not in figures, and the field note at the bottom of the page says it again. If a cut jolts the arc, the number over it shows how far it moved: turn back the same number of steps.'
-        ]
+        texts: LEVEL_HINT_TEXTS
       });
-      // the plates of Acts II and III (each wrong try of the hauling rope is a slip)
-      // (7-12-2026: the old third note said to copy the cradle drawn on the page; the drawing holds three sacks and two small iron
-      // bobs, an old load that is not ours and would not make the plate. The note now says so, and shows how the old numbers read.)
       const weighHints = window.EclipseHints.define({
         id: 's24-weigh', station: 'Station 24', title: 'the plates of the scenery and the curtain', group: 'stage',
         anchor: el.weighFeedback, solved: isDone, active: () => act() >= 2 && !(act() === 3 && S.balanced),
-        texts: [
-          'Each fallen piece and the curtain carry a bronze plate with their weight in the old numbers. The cradle must weigh exactly that before the hauling rope will run: no more, and no less.',
-          'Every sandbag is stamped III and every iron ingot V. Write the plate’s number on paper and make it from those two stamps before you load. If the rope will not run, the cradle is too light; if it runs away, too heavy.',
-          'Do not copy the cradle drawn on the page “The Fly Tower”: it holds an old load, three sacks and two little iron bobs, not our ingots. Read the old numbers like this: V is five and X is ten; a smaller numeral after a bigger one is added to it (VIII is V and three more), one before it is taken away (IV).'
-        ]
+        texts: WEIGH_HINT_TEXTS
       });
       const hoistHints = window.EclipseHints.define({
         id: 's24-hoist', station: 'Station 24', title: 'hoisting the curtain', group: 'stage',
         anchor: el.weighFeedback, solved: isDone, active: () => act() === 3 && S.balanced,
-        texts: [
-          'Hauling the curtain shakes the beam, and the longer you haul, the harder it shakes. Haul in short pulls, and let go before the number over the arc leaves its mark.',
-          'When the teeth bite, take your hand off the rope and wait: the bob must hang still on its mark again before the rope will run. Higher up, the pulls must be shorter.',
-          'If a cut knocks the arc itself off its mark, haul the hand-line first, as at the very start, until the bob reads true again. Then the hauling rope, a little at a time.'
-        ]
+        texts: HOIST_HINT_TEXTS
       });
 
-      function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
+      // (11-12, clear game: clear-ui.js) Hermes's words go on the Wire over the scene; the panel's line says what to do now
+      const clear = () => !!(window.ClearUI && window.ClearUI.on(modal));
+      function say(text) {
+        if (clear()) { talk({ who: 'Hermes', text }); return; }
+        if (el.dispatch) el.dispatch.textContent = '"' + text + '"';
+      }
       function feedbackTo(node, text, kind) {
         if (!node) return;
         node.textContent = text;
@@ -173,19 +181,19 @@
         } catch (e) {}
       }
       const R = {
-        drift: { who: 'Hermes', text: 'The beam moved by itself! The curtain swings on its lines and drags the arc. Catch it, Silvia.' },
-        near: { who: 'Aurelia', text: 'Close, little bird. The page names one mark, and the bob must hang on it a long breath.' },
-        act2: { who: 'Aurelia', text: 'The clouds and the painted sky. This tower used to balance them every night. Each one wears its own plate.' },
-        light: { who: 'Hermes', text: 'The rope will not budge. The cloth is heavier than the cradle, Silvia.' },
-        heavy: { who: 'Aurelia', text: 'Too much! It ran away from me. Something has to come out of that cradle.' },
-        clouds: { who: 'Hermes', text: 'The clouds are flying! And the curtain is tied to their line now, where no knife can reach.' },
-        sky: { who: 'Aurelia', text: 'My painted sky, up where it belongs. Two lines the knives cannot touch.' },
-        act3: { who: 'Hermes', text: 'Now the curtain itself. Read its plate, load the cradle, and we haul it up together.' },
-        bite: { who: 'Aurelia', text: 'Gently! Short pulls. The bob must stay on its mark while the iron climbs.' },
-        offMark: { who: 'Hermes', text: 'That cut knocked the arc off its mark. The hand-line first, Silvia, then the curtain.' },
+        drift: { who: 'Hermes', text: 'The beam moved by itself! Catch it, Silvia.' },
+        near: { who: 'Aurelia', text: 'Close, little bird. The page names one mark.' },
+        act2: { who: 'Aurelia', text: 'The clouds and the painted sky. Each has its own plate.' },
+        light: { who: 'Hermes', text: 'It will not budge. The cradle is too light.' },
+        heavy: { who: 'Aurelia', text: 'Too much! Take something out.' },
+        clouds: { who: 'Hermes', text: 'The clouds fly! Now the curtain is tied to their line.' },
+        sky: { who: 'Aurelia', text: 'My painted sky, up where it belongs.' },
+        act3: { who: 'Hermes', text: 'Now the curtain. Read its plate, load, then haul.' },
+        bite: { who: 'Aurelia', text: 'Gently! Short pulls. Keep the bob on its mark.' },
+        offMark: { who: 'Hermes', text: 'The cut knocked the arc off. Hand-line first.' },
         notch: [
-          { who: 'Hermes', text: 'Clack! The first notch. Whatever they cut now, it will not fall below this.' },
-          { who: 'Aurelia', text: 'The second notch. Higher up it shakes more. Shorter pulls, little bird.' }
+          { who: 'Hermes', text: 'Clack! The first notch. It cannot fall below this.' },
+          { who: 'Aurelia', text: 'The second notch! Shorter pulls now.' }
         ]
       };
 
@@ -223,7 +231,7 @@
         if (W) { W.sway = 1; W.wheelTo -= d * 12 * Math.PI / 180; }
         cue('groan', { v: 0.35 });
         if (S.driftN === 1) {
-          if (!reduced()) subtitle('The iron curtain swings on its lines, and the beam above it lurches: the arc slides away under the bob.', 4.5, 'act');
+          if (!reduced()) subtitle('The curtain swings, and the beam lurches: the arc slides away.', 4.5, 'act');
           talk(R.drift, 's24-drift');
         }
       }
@@ -234,11 +242,11 @@
         setTimeout(() => cue('brassTurn'), 220);
         react('cheer'); aureliaDoes('nod');
         if (W) { W.pawlGlow = 1.4; if (W.fx) W.fx.shake.add(0.012); }
-        levelFeedback('The bob hung still on its mark. With a clack the pawl lifts off the drum: the brake is off, and Hermes wedges it there.', 'ok');
-        say('There, Silvia. The pawl jumped off the drum like a cricket, and I have wedged it. But look at the foot of the west cradle: two pieces of old scenery came down with the curtain, the clouds and the painted sky. Their battens lie across it. Each has its own bronze plate. Load the cradle to a plate, and haul the rope.');
-        try { window.EclipseRadio && window.EclipseRadio.beat('s24-brake', { who: 'Aurelia', text: 'Pawl free! Now the scenery: each fallen piece wants its own weight in the cradle.' }); } catch (e) {}
-        if (!reduced()) subtitle('The brass star glows. Inside the drum the iron teeth let go, one after another.', 4, 'act');
-        setTimeout(() => { if (isOpen() && act() === 2 && !flown()) talk(R.act2, 's24-act2'); }, 5200);
+        levelFeedback('Right! The brake is off.', 'ok');
+        say('The brake is off! I have wedged it. Now the fallen scenery.');
+        try { window.EclipseRadio && window.EclipseRadio.beat('s24-brake', { who: 'Aurelia', text: 'Each fallen piece wants its own weight in the cradle.' }); } catch (e) {}
+        if (!reduced()) subtitle('The brass star glows. The iron teeth let go.', 4, 'act');
+        setTimeout(() => { if (isOpen() && act() === 2 && !flown()) talk(R.act2, 's24-act2'); }, clear() ? 9000 : 5200);
         weighFeedback('', '');
         render();
       }
@@ -248,9 +256,9 @@
         if (onMark()) { if (act() === 1) release(); return; }
         const r = S.rest;
         if (W) W.biteFlash = 1;
-        if (!S.herLast) { levelFeedback('The beam has dragged the bob to ' + r + '°. The iron teeth hold the drum. Bring it back.', 'error'); render(); return; }
+        if (!S.herLast) { levelFeedback('The beam dragged it to ' + r + '°. Bring it back.', 'error'); render(); return; }
         cue('wrong');
-        levelFeedback('The bob hangs still on ' + r + '°. The iron teeth hold the drum.', 'error');
+        levelFeedback('Not ' + r + '°. The brake holds.', 'error');
         if (Math.abs(r - MARK) <= 8 && S.lastFail !== r) {
           S.lastFail = r; levelHints.fail(); react('worry'); aureliaDoes('shake');
           if (Math.abs(r - MARK) <= 4) talk(R.near, 's24-near');
@@ -280,9 +288,9 @@
         if (W) { W.cutAt[LINES - S.lines - 1] = performance.now(); W.dropKick = 1; if (W.fx) W.fx.shake.add(0.03); W.dustBurst = 1; }
         react('flinch'); aureliaDoes('startle');
         if (S.lines <= 0) { if (!flown() && a < 3) slam(); else lurch(); return; }
-        subtitle('A knife flashes up in the grid. Another line parts, and the iron curtain drops a hand’s width. ' + S.lines + (S.lines === 1 ? ' line holds it.' : ' lines hold it.') + (flown() ? ' The west line holds too.' : ''), 4.2, 'act');
+        subtitle('A knife flashes: a line parts, and the curtain drops. ' + S.lines + (S.lines === 1 ? ' line left.' : ' lines left.'), 4.2, 'act');
         if (a === 3 && !onMark()) {
-          weighFeedback('The cut knocked the arc off its mark. The rope will not run until the bob reads true again: the hand-line first (or ⟲ and ⟳ under the rope).', 'error');
+          weighFeedback('Arc knocked off its mark. Fix it with the hand-line (or ⟲ ⟳).', 'error');
           talk(R.offMark, 's24-offmark');
         }
         render();
@@ -294,7 +302,7 @@
         S.swingV += 8;
         cue('groan');
         if (W) { W.cutAt = W.cutAt.map(() => 0); W.chiefHand = performance.now(); if (W.fx) W.fx.shake.add(0.04); }
-        subtitle('The last east line parts, but the west line holds: the curtain lurches and hangs. High in the grid their chief lifts a hand, and the Ashes splice new lines, to begin again.', 6, 'act');
+        subtitle('The last east line parts, but the west line holds. The Ashes splice new lines.', 6, 'act');
         render();
       }
       function slam() {
@@ -306,8 +314,8 @@
         if (W && W.fx) W.fx.shake.add(0.06);
         set(KEYS.falls, String(num(KEYS.falls) + 1));
         (a === 1 ? levelHints : weighHints).fail();
-        subtitle('The last line goes. The iron curtain comes down to the boards with a roar, a stride from Hermes. Nobody is hurt.', 5, 'act');
-        say('It came down, Silvia, all the way, with a noise like the end of the world. We are not hurt. Wait. Up in the grid, someone is looking down at us.');
+        subtitle('The last line goes. The curtain crashes down. Nobody is hurt.', 5, 'act');
+        say('It came down! We are not hurt. Someone up there is watching.');
         render();
       }
       function afterSlam() {
@@ -317,13 +325,13 @@
         S.next = GAPS[(++S.gap) % GAPS.length];
         if (W) { W.cutAt = W.cutAt.map(() => 0); W.chiefHand = performance.now(); }
         cue('groan');
-        subtitle('High in the grid, a masked figure raises one hand. The Ashes haul the curtain back up to where it hung, and splice the lines. They want to watch you try again.', 6, 'act');
+        subtitle('A masked figure raises a hand. The Ashes haul the curtain back up.', 6, 'act');
         if (a === 1) {
-          say('Their chief lifted a hand, Silvia, and they hauled it up again and tied new lines, as if it were a game. The beam is knocked back where it started. Again, then.');
-          levelFeedback('The curtain hangs where it hung before, and the beam has swung back. Level it again.', '');
+          say('They hauled it back up, as if it were a game. Again, then.');
+          levelFeedback('The curtain is back up. Level the beam again.', '');
         } else {
-          say('Their chief lifted a hand, Silvia, and they hauled it up again and tied new lines, as if it were a game. My wedge held: the brake is still off, and the cradle is as you left it.');
-          weighFeedback('The curtain hangs where it hung before. The cradle is as you left it.', '');
+          say('They hauled it back up. My wedge held: carry on.');
+          weighFeedback('The curtain is back up. The cradle is as you left it.', '');
         }
         render();
       }
@@ -331,8 +339,8 @@
         set(KEYS.calm, on ? 'true' : 'false');
         S.warn = false;
         cue('click');
-        if (on) say('Aurelia called up into the grid, and the knives went still. Take your time, Silvia: they will wait.');
-        else say('The knives are moving again up there. Quickly and calmly, Silvia.');
+        if (on) say('The knives are still. Take your time, Silvia.');
+        else say('The knives move again. Quick and calm, Silvia.');
         render();
       }
 
@@ -350,14 +358,14 @@
         if (W) W.chiefHand = performance.now();
         react('wonder');
         if (hasSurvey()) {
-          subtitle('Hermes holds the raiders’ own survey up to the light. On the gallery their chief goes still, then slowly lifts one hand: the knives slow.', 6, 'act');
-          say('I held up their own map, Silvia, the one they lost in the desert. Their chief stopped, looked at it a long time, and lifted a hand: the knives are slower now. And the way he walks along that gallery... I would know that walk anywhere. I cannot think where from.');
+          subtitle('Hermes holds up the raiders’ own survey. Their chief lifts a hand: the knives slow.', 6, 'act');
+          say('Their own map stopped him. The knives slow. And that walk… I know that walk.');
         } else {
-          subtitle('Hermes stops hauling and looks straight up at the man in the soot mask. On the gallery the chief goes still, holds his gaze, then slowly lifts one hand: the knives slow.', 6, 'act');
-          say('I looked up at their chief, Silvia, only looked, and he looked back. Then he lifted a hand, and the knives are slower now. And the way he walks along that gallery... I would know that walk anywhere. I cannot think where from.');
+          subtitle('Hermes looks up at the man in the soot mask. The chief lifts a hand: the knives slow.', 6, 'act');
+          say('I only looked at him, and the knives slowed. And that walk… I know that walk.');
         }
         if (window.EclipseNotebook && typeof window.EclipseNotebook.clue === 'function') { try { window.EclipseNotebook.clue('chief_walk'); } catch (e) {} }
-        try { window.EclipseRadio && window.EclipseRadio.beat('s24-chief', { who: 'Aurelia', text: 'Look at that hand on the iron rail... Even Hermes stopped breathing for a beat.' }); } catch (e) {}
+        setTimeout(() => { try { if (isOpen()) window.EclipseRadio && window.EclipseRadio.beat('s24-chief', { who: 'Aurelia', text: 'That hand on the rail… Even Hermes held his breath.' }); } catch (e) {} }, clear() ? 6000 : 0);
         render();
         return true;
       }
@@ -390,33 +398,34 @@
         if (isDone() || (cine && cine.active) || S.slam > 0) return false;
         if (act() === 1) {
           cue('wrong');
-          weighFeedback('Not with the brake on: the hemp would snap. Let the plumb-bob settle on its mark first.', 'error');
-          levelFeedback('Not with the brake on: the hemp would snap. Let the plumb-bob settle on its mark first.', 'error');
+          weighFeedback('Not yet: level the beam first.', 'error');
+          levelFeedback('Not yet: level the beam first.', 'error');
           react('worry');
           return false;
         }
-        if (flying()) { cue('thud'); weighFeedback(piece().Name + ' hangs half-flown on the ratchet. Haul the rope to fly it home first.', ''); return false; }
-        if (act() === 3 && S.balanced) { cue('thud'); weighFeedback('The cradle is balanced against the curtain: leave the load as it is, and haul.', ''); return false; }
-        if (avail(kind) <= 0) { cue('thud'); weighFeedback(kind === 's' ? 'There are no sandbags left on the floor.' : 'There are no iron ingots left on the floor.', ''); return false; }
-        if (S.load.length >= CRADLE_MAX) { cue('thud'); weighFeedback('The cradle is full. Take something out first.', ''); return false; }
+        if (flying()) { cue('thud'); weighFeedback('It hangs half-flown. Haul the rope first.', ''); return false; }
+        if (act() === 3 && S.balanced) { cue('thud'); weighFeedback('Balanced: leave the load, and haul.', ''); return false; }
+        if (avail(kind) <= 0) { cue('thud'); weighFeedback(kind === 's' ? 'No sandbags left.' : 'No ingots left.', ''); return false; }
+        if (S.load.length >= CRADLE_MAX) { cue('thud'); weighFeedback('The cradle is full.', ''); return false; }
         S.load.push(kind);
+        guide.loaded = true;
         if (W) flyWeight(kind, from);
         aureliaDoes('offer');
         if (!snd('counterweight_thud', kind === 's' ? { volume: 0.5, rate: 1.2, pan: -0.42 } : { volume: 0.8, rate: 0.9, pan: -0.32 })) cue(kind === 's' ? 'thud' : 'stone', { dur: 0.25 });
         setTimeout(() => cue('scaleChime'), 260);
-        weighFeedback(kind === 's' ? 'A sandbag thumps into the cradle.' : 'An iron ingot clanks into the cradle.', '');
+        weighFeedback('', '');   // (the weight is seen landing, and its chip shows in the panel: no notice)
         render();
         return true;
       }
       function takeOut(index) {
         if (isDone() || !S.load.length || S.slam > 0) return false;
-        if (act() === 1) { cue('wrong'); weighFeedback('Not with the brake on. Level the curtain first.', 'error'); return false; }
-        if (!canLoad()) { cue('thud'); weighFeedback(flying() ? piece().Name + ' hangs on the ratchet. Haul it home first.' : 'The cradle is balanced against the curtain: leave the load as it is.', ''); return false; }
+        if (act() === 1) { cue('wrong'); weighFeedback('Not yet: level the beam first.', 'error'); return false; }
+        if (!canLoad()) { cue('thud'); weighFeedback(flying() ? 'It hangs half-flown. Haul it home first.' : 'Balanced: leave the load as it is.', ''); return false; }
         const i = index == null ? S.load.length - 1 : index;
         const kind = S.load.splice(i, 1)[0];
         if (W) unloadWeight(kind, i);
         cue('step');
-        weighFeedback(S.load.length ? 'Out it comes, back to the floor.' : 'The cradle is empty again.', '');
+        weighFeedback('', '');
         render();
         return true;
       }
@@ -426,10 +435,11 @@
         if (isDone() || (cine && cine.active) || S.slam > 0 || S.pull) return false;
         if (act() === 1) {
           cue('wrong');
-          levelFeedback('The hauling rope is locked while the brake holds. Settle the bob on its mark first.', 'error');
+          levelFeedback('The rope is locked. Level the beam first.', 'error');
           return false;
         }
         S.pull = true; S.pullDead = false; S.holdT = 0;
+        guide.hauled = true; if (act() === 3 && S.balanced) guide.hoisted = true;
         heldSound.wake();
         if (act() === 3 && S.balanced) {
           if (S.bite || !onMark() || Math.abs(reading() - MARK) > BITE_AT) { bite(!onMark() ? 'arc' : 'swing'); return true; }
@@ -446,10 +456,10 @@
         cue('brassTurn');
         if (act() === 3) {
           S.balanced = true;
-          weighFeedback('The rope runs: the cradle and the curtain balance. Now haul it up in short pulls, and keep the bob on its mark.', 'ok');
-          subtitle('The cradle answers the curtain: the iron wall stirs in its guides. Hermes takes the rope with Silvia.', 4, 'act');
+          weighFeedback('Balanced! Now short pulls, the bob on its mark.', 'ok');
+          subtitle('The iron curtain stirs in its guides.', 4, 'act');
           aureliaDoes('nod');
-        } else weighFeedback('The rope runs: the cradle balances ' + piece().name + '. Hold on, and it flies.', 'ok');
+        } else weighFeedback('Right! Keep holding: it flies.', 'ok');
         render();
         return true;
       }
@@ -458,7 +468,7 @@
         S.pull = false; S.holdT = 0;
         heldSound.stop();
         if (!S.pullDead) pawlDrop(true);
-        if (act() === 2 && S.flyK > 0 && S.flyK < 1 && !S.pullDead) weighFeedback('The ratchet holds ' + piece().name + ' in the air. Press and hold the rope again to fly it home.', '');
+        if (act() === 2 && S.flyK > 0 && S.flyK < 1 && !S.pullDead) weighFeedback('The ratchet holds it. Hold the rope again.', '');
         S.pullDead = false;
         render();
       }
@@ -468,8 +478,7 @@
         weighHints.fail();
         react('worry');
         if (W) W.strain = 1;
-        const what = act() === 3 ? 'the curtain is' : piece().id === 'clouds' ? 'the clouds are' : 'the painted sky is';
-        weighFeedback('The rope will not run: ' + what + ' heavier than the cradle. Nothing moves.', 'error');
+        weighFeedback('Too light: the rope will not run.', 'error');
         talk(R.light, 's24-light');
         render();
       }
@@ -480,8 +489,8 @@
         react('worry'); aureliaDoes('shake');
         if (W) { W.overKick = 1; if (act() === 2 && W.pieces) W.pieces[flown()].jerk = 1; else W.curtJump = 1; if (W.fx) W.fx.shake.add(0.02); }
         if (act() === 3) S.swingV += 8;
-        const jump = act() === 3 ? 'the curtain jumps in its guides and drops back' : piece().id === 'clouds' ? 'the clouds leap a stride into the air and fall back' : 'the painted sky leaps a stride into the air and falls back';
-        weighFeedback('Too heavy: the cradle runs away with the rope, ' + jump + '. Aurelia catches the line.', 'error');
+        const jump = act() === 3 ? 'The curtain jumps and drops back' : piece().id === 'clouds' ? 'The clouds leap and fall back' : 'The painted sky leaps and falls back';
+        weighFeedback('Too heavy! ' + jump + '.', 'error');
         talk(R.heavy, 's24-heavy');
         render();
       }
@@ -522,13 +531,13 @@
         react('cheer'); aureliaDoes('nod');
         if (i === 0) {
           set(KEYS.flown, '1');
-          subtitle('The clouds rise off the boards and climb into the dark of the tower. Hermes ties their line off on the west side, and binds the curtain to it.', 5, 'act');
-          weighFeedback('The clouds are flown, and the curtain is bound to their west line, out of the knives’ reach. Under them lay the painted sky, with a plate of its own.', 'ok');
+          subtitle('The clouds climb into the dark. Hermes binds the curtain to their line.', 5, 'act');
+          weighFeedback('The clouds fly! Next: the painted sky.', 'ok');
           talk(R.clouds, 's24-clouds');
         } else {
-          subtitle('The painted sky goes up after the clouds, stars and all. A second west line holds the curtain now.', 5, 'act');
+          subtitle('The painted sky goes up, stars and all.', 5, 'act');
           // (the last word of Act II, "…it flies", must not stay over the start of Act III)
-          weighFeedback('The painted sky is flown, and a second west line holds the curtain. Now the curtain itself.', 'ok');
+          weighFeedback('The painted sky flies! Now the curtain.', 'ok');
           talk(R.sky, 's24-sky');
           enterAct3();
         }
@@ -542,8 +551,8 @@
         render();
       }
       function act3Words() {
-        say('Both pieces are flown, Silvia, and two west lines hold the curtain now: it cannot fall all the way. Now the curtain itself. Read its plate, load the cradle, then we haul it up together, a notch at a time. The beam will shake as it climbs: keep the bob on its mark.');
-        if (!S.load.length) weighFeedback('Load the cradle to the curtain’s plate, then haul the rope.', '');
+        say('Both pieces flown! The curtain cannot fall all the way now.');
+        if (!S.load.length) weighFeedback('Load the curtain’s plate, then haul.', '');
         talk(R.act3, 's24-act3');
         render();
       }
@@ -556,8 +565,8 @@
         if (W) { W.biteFlash = 1; W.curtJump = -0.6; }
         if (S.bites % 2 === 0) hoistHints.fail();
         react('worry');
-        weighFeedback(why === 'arc' ? 'The arc is off its mark: the iron teeth will not let the rope run. Put it right with the hand-line first (or ⟲ and ⟳ under the rope).'
-          : 'The bob swung off its mark and the iron teeth bit the drum. The rope slips back a little. Let go, and let the bob hang still.', 'error');
+        weighFeedback(why === 'arc' ? 'The arc is off its mark. Fix it with the hand-line (or ⟲ ⟳).'
+          : 'Too long! The bob swung off. Let go and wait.', 'error');
         if (why === 'arc') talk(R.offMark, 's24-offmark'); else talk(R.bite, 's24-bite');
         render();
       }
@@ -571,7 +580,7 @@
         if (W) { W.notchAt[k - 1] = performance.now(); if (W.fx) W.fx.shake.add(0.01); }
         if (k >= STAGES.length) { completeStation(); return; }
         S.swingV += 4;
-        weighFeedback('Clack: the pawl drops into the ' + (k === 1 ? 'first' : 'second') + ' notch. Whatever they cut now, the curtain will not fall below it.', 'ok');
+        weighFeedback('Notch ' + k + ' of 3!', 'ok');
         talk(R.notch[k - 1], 's24-notch' + k);
         if (!calmMode() && S.next > 4) S.next = 3 + k;   // the knives answer: a cut comes soon after each notch
         render();
@@ -730,8 +739,8 @@
         heldSound.stop();
         pawlDrop(true);
         if (quiet === true) return;
-        if (h.u < 0.1) { hoistLower(); weighFeedback('The line only came taut. Press and hold: the rope runs for as long as you hold.', ''); }
-        else weighFeedback('The ratchet holds it in the air. Press and hold again to haul it home.', '');
+        if (h.u < 0.1) { hoistLower(); weighFeedback('Press and hold: it rises while you hold.', ''); }
+        else weighFeedback('The ratchet holds it. Hold again to land it.', '');
       }
       let landing = false;
       function haulStep(dt) { lineStep(dt); hoistStep(dt); }
@@ -747,7 +756,7 @@
         if (typeof window.addRelicToInventory === 'function') { window.addRelicToInventory('mirror_fragment_5'); window.addRelicToInventory('brass_plumb_bob'); }
         cue('win');
         setTimeout(() => cue('stone', { dur: 3 }), 300);
-        weighFeedback('The last notch. The pawl drops home, the ropes sigh, and the iron curtain stands up in the tower.', 'ok');
+        weighFeedback('The curtain is up!', 'ok');
         justWon = true; justSet = true;
         haulStop(); hoistLower();
         sceneWin();
@@ -764,7 +773,8 @@
             else showReward();
           }, film ? 7600 : 900);
         } else showMirror();
-        say('It is up, Silvia, all the way, and your bob never left its mark. The cradle sank into its well as soft as a sigh. Under the sill a slot opened in the stone, and in it, wrapped in grey velvet, lay Fragment V: a stair of white stone, and a lamp above it. And on the oak of the cradle, in chalk gone pale, a tally. Aurelia touched it and said, ‘Nineteen seventy. I counted them out myself.’');
+        say('It is up, Silvia! And under the sill: Fragment V.');
+        setTimeout(() => talk({ who: 'Aurelia', text: 'A chalk tally on the cradle. I counted it out in 1970.' }), 900);
       }
       const reward = window.EclipseReward ? window.EclipseReward.create({
         modal, label: 'Your reward for the Fly Tower', className: 'fly-reward',
@@ -795,7 +805,7 @@
         }
         reward.show({
           kicker: 'Station 24 · The Fly Tower', title: 'The Curtain Rises',
-          sub: 'Silvia read the arc on the page “The Fly Tower”, held the plumb-bob on its mark on a swaying beam, flew the fallen clouds and painted sky, and hauled the iron curtain up by hand, notch by notch, under the knives of the Ashes.',
+          sub: 'Silvia held the bob on its mark, flew the clouds and the painted sky, and hauled the iron curtain up, notch by notch, under the knives.',
           mapLabel: 'The balance and the weight', map: rewardMap(),
           stats: [[bites + overs, 'slip', 'slips'], [falls, 'curtain that fell', 'curtains that fell'], [notes, 'note from Aurelia', 'notes from Aurelia'], [clock(num(KEYS.time)), calmMode() ? 'on the stage' : 'under the knives', calmMode() ? 'on the stage' : 'under the knives']],
           flawless: bites + overs + falls + notes === 0 ? '✦ The balance, the scenery and the curtain at the first try ✦' : '',
@@ -862,7 +872,7 @@
         mk('path', { d, fill: 'none', stroke: '#f7dc8c', 'stroke-width': 3 }, el.fragment);
       }
       function applyVictory() {
-        if (el.victoryText) el.victoryText.textContent = 'Silvia read on the page “The Fly Tower” where the plumb-bob of the clinometer had to rest and held it there on a swaying beam. She flew the fallen clouds and the painted sky, each to its own plate, then loaded the west cradle with three sandbags and an iron ingot and hauled the iron curtain up, notch by notch, the bob steady. The fifth piece of the mirror of Tower III was hers.';
+        if (el.victoryText) el.victoryText.textContent = 'The bob held its mark, the scenery flew, and the iron curtain rose, notch by notch. Fragment V is yours.';
         drawFragment();
       }
 
@@ -913,8 +923,8 @@
           // the card serves Acts II and III; the calm panel turned its line into a head (kicker, title, words): only the texts change
           const n = done || a === 3 ? 'III' : 'II';
           const title = done ? 'The curtain is up' : a === 3 ? 'Raise the curtain' : 'Fly the scenery';
-          const desc = done ? '' : a === 3 ? (S.balanced ? 'Hold the hauling rope in short pulls, three notches, the bob on its mark' : 'Load the cradle to the curtain’s plate, then haul the rope')
-            : 'Piece ' + (f + 1) + ' of 2: load the cradle to the plate of ' + piece().name + ', then haul the rope';
+          const desc = done ? '' : a === 3 ? (S.balanced ? 'Short pulls on the rope, the bob on its mark' : 'Load the curtain’s plate, then haul the rope')
+            : 'Piece ' + (f + 1) + ' of 2: load its plate, then haul the rope';
           const head = el.weighWhere, kick = head.querySelector('.calm-kicker'), tt = head.querySelector('.calm-head-title'), ds = head.querySelector('.calm-head-desc');
           const setT = (node, t) => { if (node && node.textContent !== t) node.textContent = t; };
           if (tt) { setT(kick, 'Part ' + n + ' of III'); setT(tt, title); setT(ds, desc); }
@@ -964,6 +974,74 @@
         txt(el.status, done ? '✦ The curtain is up · Fragment V' : a === 1 ? 'The brake is on · the bob reads ' + r + '°'
           : a === 2 ? 'The brake is off · scenery flown ' + flown() + ' of 2' : 'The curtain · ' + stage() + ' of 3 notches · the bob reads ' + r + '°');
       }
+      // ---- (11-12, clear game: clear-ui.js) what to do now: one line in the panel and in Notes, and a coach mark on the real
+      //      thing to touch while she has not done it yet, or after a while without a touch. Act I never shows whether the bob
+      //      is on the mark (that would give the page's mark away): only the hand-line is pointed at ----
+      const GOAL = 'Level the beam, fly the two fallen pieces of scenery, then raise the iron curtain.';
+      function nowLine() {
+        const a = act();
+        if (isDone()) return 'Done! The curtain is up.';
+        if (S.slam > 0) return 'The curtain fell. They are hauling it back up.';
+        if (a === 1) return 'Turn the arc to your page’s mark. Then let the bob hang still.';
+        if (a === 2) return flying() ? 'Hold the hauling rope: ' + piece().name + ' fly home.'
+          : 'Piece ' + (flown() + 1) + ' of 2: make the cradle weigh ' + ROMAN(piece().plate) + ', then hold the rope.';
+        if (!S.balanced) return 'Make the cradle weigh ' + ROMAN(CURTAIN) + ', then hold the rope.';
+        if (S.bite) return 'Let go. Wait for the bob to hang still.';
+        if (!onMark()) return 'The arc is off its mark: fix it with the hand-line.';
+        return 'Short pulls on the rope, the bob steady. Notch ' + (stage() + 1) + ' of 3.';
+      }
+      // where things are on the screen (viewport px), for the coach marks
+      function scr(x, y, z) {
+        if (!W || !el.canvas) return null;
+        const v = new W.T.Vector3(x, y, z).project(W.camera), b = el.canvas.getBoundingClientRect();
+        if (v.z > 1) return null;
+        return { x: b.left + (v.x + 1) / 2 * b.width, y: b.top + (1 - v.y) / 2 * b.height };
+      }
+      const box = (pts, padX, padY) => {
+        const ok = pts.filter(Boolean);
+        if (!ok.length) return null;
+        const xs = ok.map((p) => p.x), ys = ok.map((p) => p.y);
+        const x0 = Math.min(...xs) - padX, x1 = Math.max(...xs) + padX, y0 = Math.min(...ys) - padY, y1 = Math.max(...ys) + padY;
+        return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+      };
+      const lineBox = () => (W ? box([scr(HLINE.x[0], HLINE.grab + 0.7, HLINE.z), scr(HLINE.x[1], HLINE.grab - 0.7, HLINE.z)], 22, 6) : el.up);
+      const ropeBox = () => (W ? box([scr(PURCH.x, PURCH.grab + 0.8, PURCH.z), scr(PURCH.x, PURCH.grab - 0.8, PURCH.z)], 22, 4) : el.haulBtn);
+      const floorBox = () => {
+        if (!W) return el.sack;
+        const pts = W.weights.filter((w) => w.slot < 0 && w.spent == null && !w.fly).map((w) => scr(w.g.position.x, w.g.position.y + 0.12, w.g.position.z));
+        return box(pts, 18, 16);
+      };
+      const dialBox = () => (marks && marks.dial ? marks.dial : el.readNum);
+      const guide = { loaded: false, hauled: false, hoisted: false, key: '', idleSince: performance.now(), t: 0 };
+      function guideTick() {
+        const CU = window.ClearUI;
+        if (!CU || !CU.on(modal) || !isOpen()) return;
+        const line = nowLine();
+        if (line !== guide.key) {
+          guide.key = line;
+          if (el.dispatch) el.dispatch.textContent = line;
+          const hints = LEVEL_HINT_TEXTS.slice(0, levelHints.level()).concat(WEIGH_HINT_TEXTS.slice(0, weighHints.level()), HOIST_HINT_TEXTS.slice(0, hoistHints.level()));
+          CU.notes(modal, { goal: GOAL, now: line, hints });
+        }
+        const idle = performance.now() - guide.idleSince, p = part();
+        const ghost = !!(marks && marks.ghostOn);   // the pale hand on the scene already shows the gesture
+        let c = null;
+        if (isDone() || (cine && cine.active) || S.slam > 0 || ghost) c = null;
+        else if (p === 'level') {
+          if (S.steps < 4 || idle > 12000) c = { id: 'line', text: 'Hold a rope to turn the arc', side: 'left', target: lineBox };
+        } else if (p === 'weigh') {
+          if (flying()) c = { id: 'fly', text: 'Hold the rope to fly it home', side: 'right', target: ropeBox };
+          else if (!S.load.length) { if (!guide.loaded || idle > 12000) c = { id: 'load', text: 'Hold a weight to load it', side: 'top', target: floorBox }; }
+          else if (!S.pull && ((!guide.hauled && idle > 3000) || idle > 12000)) c = { id: 'rope', text: 'Matches the plate? Hold the rope', side: 'right', target: ropeBox };
+        } else if (p === 'hoist') {
+          if (S.bite) c = { id: 'wait', text: 'Let go. Wait for the bob', side: 'right', target: dialBox };
+          else if (!onMark()) c = { id: 'line3', text: 'Fix the arc: hold a rope', side: 'left', target: lineBox };
+          else if (!S.pull && ((!guide.hoisted && !stage()) || idle > 12000)) c = { id: 'pull', text: 'Short pulls on the rope', side: 'right', target: ropeBox };
+        }
+        if (c) CU.coach(modal, c); else if (CU.coachId(modal)) CU.uncoach(modal);
+      }
+      ['pointerdown', 'keydown'].forEach((ev) => modal.addEventListener(ev, () => { guide.idleSince = performance.now(); }, { passive: true }));
+
       function render() {
         const done = isDone(), a = act();
         levelHints.refresh();
@@ -983,9 +1061,9 @@
         }
         if (el.calm) { el.calm.setAttribute('aria-pressed', calmMode() ? 'true' : 'false'); el.calm.textContent = calmMode() ? '▶ Play with the clock' : '⏸ Without the clock'; }
         if (el.clockCard) el.clockCard.style.display = done ? 'none' : '';
-        if (el.clockText) el.clockText.textContent = calmMode() ? 'No clock: the knives wait up in the grid while you play.'
-          : !S.started ? 'Up in the grid the Ashes wait with their knives.'
-          : 'Every twenty or thirty seconds a line is cut, and the curtain drops a little lower.' + (flown() ? ' Each piece of scenery flown binds it to a west line the knives cannot reach.' : '');
+        if (el.clockText) el.clockText.textContent = calmMode() ? 'No clock: the knives wait.'
+          : !S.started ? 'The Ashes wait with their knives.'
+          : 'Now and then a knife cuts a line, and the curtain drops.' + (flown() ? ' Flown scenery holds it up.' : '');
         if (el.chief) {
           el.chief.hidden = !canShowChief();
           const label = hasSurvey() ? '🎒 Show their chief something from the satchel' : '👁 Look up at their chief';
@@ -995,7 +1073,7 @@
           const h = done ? '' : a === 1 && levelHints.level() >= 2 ? '✦ Aurelia: the bob does not lie, Silvia, but it needs a long moment of stillness to speak.'
             : a === 3 && S.balanced && hoistHints.level() >= 2 ? '✦ Aurelia: short pulls, little bird. Let the bob breathe between them.'
             : a >= 2 && weighHints.level() >= 2 ? '✦ Aurelia: count in the old numbers. The plates and the stamps speak the same tongue.' : '';
-          el.hint.style.display = h ? '' : 'none';
+          el.hint.style.display = h && !clear() ? '' : 'none';   // (a clear game: the hints are on the Wire and in Notes)
           el.hint.textContent = h;
         }
         if (el.victory) el.victory.style.display = done ? '' : 'none';
@@ -1003,6 +1081,7 @@
         paintPlates();
         paintHud();
         mood();
+        guide.key = ''; guideTick();
       }
       function mood() {
         const amb = window.EclipseAmbience;
@@ -1048,7 +1127,7 @@
               S.bite = false; S.biteStill = 0;
               cue('tick', { f: 1700, v: 0.07 });
               if (W) W.pawlGlow = 0.8;
-              weighFeedback('The bob hangs still on its mark. The pawl lifts: haul again.', 'ok');
+              weighFeedback('Steady. Haul again.', 'ok');
               render();
             }
           } else S.biteStill = Math.max(0, S.biteStill - dt * 2);
@@ -1058,7 +1137,7 @@
         // the knives
         if (S.started && !calmMode() && !busy) {
           S.next -= dt / (chiefShown() ? CHIEF_SLOW : 1);
-          if (!S.warn && S.next <= WARN) { S.warn = true; cue('chalkScratch'); subtitle('Up on the east gallery a raider sets his knife to a line.', 3, 'act'); }
+          if (!S.warn && S.next <= WARN) { S.warn = true; cue('chalkScratch'); subtitle('A raider sets his knife to a line.', 3, 'act'); }
           if (S.warn && W && !reduced()) W.saw = 1;
           if (S.next <= 0) cut();
         }
@@ -2420,6 +2499,7 @@
         haulStep(dt);
         sim(dt);
         paintHud();
+        if (ts - guide.t > 250) { guide.t = ts; guideTick(); }
         drawFrame(ts, dt);
         raf = requestAnimationFrame(frame);
       }
@@ -2440,9 +2520,9 @@
         view.winT = performance.now();
         if (W) { W.curtYWin = W.curtY; if (W.fx) { W.fx.shake.add(0.02); setTimeout(() => { if (W && isOpen()) W.fx.triumph({ x: 0, y: 0.4, z: CURT_Z + 0.6 }, 0.8); }, reduced() ? 0 : 6200); } }
         react('wonder'); aureliaDoes('nod');
-        subtitle('The cradle sinks into its well, and the iron curtain rises into the tower like a breath.', 5, 'act');
+        subtitle('The cradle sinks, and the iron curtain rises like a breath.', 5, 'act');
         view.endTimers.forEach(clearTimeout);
-        view.endTimers = [setTimeout(() => { if (isOpen() && !(cine && cine.active)) subtitle('Up on the gallery their chief lifts one hand, and the Ashes melt back into the dark of the grid.', 4.4, 'act'); }, reduced() ? 1500 : 3000)];
+        view.endTimers = [setTimeout(() => { if (isOpen() && !(cine && cine.active)) subtitle('Their chief lifts a hand, and the Ashes melt into the dark.', 4.4, 'act'); }, reduced() ? 1500 : 3000)];
       }
 
       // ---- Open / close ----
@@ -2454,14 +2534,16 @@
         if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return true;
         return get(PREV) === 'true' && !stageBefore() && !pause() && !sealFace();
       }
+      const howtoPages = () => (el.howto ? el.howto.querySelectorAll('.chasm3d-howto-page').length : 1);
       function showHowto(page) {
         if (!el.howto) return;
         howtoPage = page || 0;
         el.howto.hidden = false;
         el.howto.querySelectorAll('.chasm3d-howto-page').forEach((p) => { p.hidden = Number(p.getAttribute('data-page')) !== howtoPage; });
-        const c = $('fly3d-howto-count'); if (c) c.textContent = (howtoPage + 1) + ' of 4';
+        const pages = howtoPages();
+        const c = $('fly3d-howto-count'); if (c) c.textContent = (howtoPage + 1) + ' of ' + pages;
         const dots = $('fly3d-howto-dots'); if (dots) dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('is-on', n === howtoPage));
-        const next = $('btn-fly-howto-next'); if (next) next.textContent = howtoPage === 3 ? 'Begin' : 'Next →';
+        const next = $('btn-fly-howto-next'); if (next) next.textContent = howtoPage === pages - 1 ? 'Begin' : 'Next →';
       }
       const focusTarget = () => (isDone() ? el.done : el.stage);
       function hideHowto() {
@@ -2473,7 +2555,7 @@
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
       const hb = $('btn-fly-howto-back'), hn = $('btn-fly-howto-next'), hs = $('btn-fly-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
-      if (hn) hn.addEventListener('click', () => { if (howtoPage >= 3) hideHowto(); else showHowto(howtoPage + 1); });
+      if (hn) hn.addEventListener('click', () => { if (howtoPage >= howtoPages() - 1) hideHowto(); else showHowto(howtoPage + 1); });
       if (hs) hs.addEventListener('click', hideHowto);
 
       // the turning buttons repeat while held
@@ -2573,11 +2655,10 @@
         if (el.speaker && window.EclipseMirrorSpeaker) window.EclipseMirrorSpeaker.render(NODE, el.speaker);
         levelFeedback('', ''); weighFeedback('', '');
         shown = {}; paintLoad.k = null; paintHud.k = null;
-        if (isDone()) { applyVictory(); say('The curtain stays up tonight, Silvia. Aurelia sat a long while on the edge of the cradle with her hand on the chalk. Up in the grid the ropes still sway a little, though nobody is up there any more.'); }
-        else if (act() === 2) say('The brake is still off, Silvia, wedged as I left it. ' + (flown() ? 'The clouds hang high now; the painted sky still lies across the cradle. Its plate was under the clouds.' : 'The clouds and the painted sky still lie across the foot of the cradle, each with its plate.') + ' Load the cradle, and haul the rope.');
-        else if (act() === 3) say(stage() ? 'The curtain hangs on its notch, Silvia, the cradle balanced. On with the hoist: short pulls, and the bob on its mark.' : 'The scenery is flown, Silvia, and two west lines hold the curtain. Now load the cradle to the curtain’s plate, and we haul it up.');
-        else if (num(KEYS.falls) || get(HOWTO_KEY) === 'seen') say('The curtain hangs where they left it, Silvia, and the knives are still up there in the grid. My hand is on the wheel. Tell me where the bob must settle.');
-        else say('Silvia, we are on the stage of Tower III, under the fly tower. The Ashes have dropped the iron curtain low across the stage, and they are up in the grid with their knives, cutting its last lines one by one. Aurelia says Serlio and Sabbatini built a double lock: the balance first, then the weight. Open the page “The Fly Tower”, please. Tell me where the bob must settle.');
+        if (isDone()) { applyVictory(); if (!clear()) say('The curtain stays up tonight, Silvia.'); }
+        else if (act() === 2 && !clear()) say('The brake is still off. ' + (flown() ? 'Now the painted sky.' : 'Now the fallen scenery.'));
+        else if (act() === 3 && !clear()) say(stage() ? 'On with the hoist: short pulls.' : 'Now load the curtain’s plate, and haul.');
+        else if (!clear()) say('The knives are up in the grid. Where must the bob settle?');   // (a clear game: the radio greets her, by act)
         render();
         syncWorld();
         setTimeout(mood, 700);
@@ -2589,7 +2670,7 @@
         lastT = 0;
         cancelAnimationFrame(raf); clearInterval(flatTimer);
         if (W) raf = requestAnimationFrame(frame);
-        else flatTimer = setInterval(() => { if (!isOpen()) { clearInterval(flatTimer); return; } sim(0.05); paintHud(); }, 50);
+        else flatTimer = setInterval(() => { if (!isOpen()) { clearInterval(flatTimer); return; } sim(0.05); paintHud(); const t = performance.now(); if (t - guide.t > 250) { guide.t = t; guideTick(); } }, 50);
         if (W && cine && !reduced() && !isDone() && get(CINE_INTRO) !== 'seen') {
           set(CINE_INTRO, 'seen');
           cine.start(openingShots(), finishOpen);

@@ -5244,7 +5244,7 @@
               <span class="orch3d-bolts-row"><b></b><b></b><b></b><b></b><b></b><b></b></span>
             </div>
             <div class="orch3d-score" id="orchestra3d-score" aria-hidden="true"></div>
-            <div class="orch3d-tempo" id="orchestra3d-tempo" aria-hidden="true"><span class="ot-label">His foot</span><b class="ot-beat"></b><span class="ot-track"><i class="ot-zone"></i><i class="ot-needle"></i></span><span class="ot-word"></span></div>
+            <div class="orch3d-wind" id="orchestra3d-wind" aria-hidden="true"><span class="ow-label">The spring</span><span class="ow-track"><i class="ow-fill"></i></span><span class="ow-word"></span></div>
             <div class="chasm3d-status">
               <div class="chasm3d-clock" id="orchestra3d-status">The orchestra is silent</div>
             </div>
@@ -5280,18 +5280,17 @@
             <div class="monolith-game-inner">
               <ol class="orchestra-steps">
               <li><b>Move the pins</b> to the song your page asks for.</li>
-              <li><b>Listen:</b> ▶ Hear your pins.</li>
-              <li><b>Turn the crank</b> once on each tap of his foot (or press Space).</li>
+              <li><b>Wind the crank:</b> drag it round, or hold Space.</li>
+              <li><b>Listen:</b> a sour note shows the measure to fix.</li>
             </ol>
               <div class="orchestra-oldsong" id="orchestra-oldsong-ii" aria-label="The old song"></div>
               <p class="orchestra-sound" id="orchestra-sound"></p>
-              <div class="orchestra-verses" id="orchestra-verses"></div>
+              <div class="orchestra-verses orchestra-boltrow" id="orchestra-verses" role="img"></div>
               <div class="pillars-row orchestra-play-row">
-                <button type="button" class="chasm3d-btn is-way" id="btn-orchestra-play">⏭ Turn one measure</button>
+                <button type="button" class="chasm3d-btn is-way" id="btn-orchestra-play" aria-label="Hold to wind the orchestra’s spring">⟳ Hold to wind</button>
                 <button type="button" class="chasm3d-btn" id="btn-orchestra-reset" aria-label="Put every pin back where the old song had it">↺ Old pins</button>
               </div>
               <button type="button" class="chasm3d-btn is-way" id="btn-orchestra-mine">▶ Hear your pins</button>
-              <button type="button" class="chasm3d-btn" id="btn-orchestra-tempo" aria-pressed="false">⏱ No tempo: off</button>
               <button type="button" class="chasm3d-btn" id="btn-orchestra-again">▶ Hear the old song again</button>
               <div class="monolith-feedback" id="orchestra-pin-feedback" role="status" aria-live="polite"></div>
             </div>
@@ -5398,39 +5397,51 @@
             <p>Your page says which song opens the door. Tap a hole: that measure’s pin jumps there. Then listen.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <svg class="cu-art og-3" viewBox="0 0 320 180" role="img" aria-label="The lutenist's foot taps; the crank turns once on every tap, and a ring of light round it closes on the tap">
+            <svg class="cu-art og-3" viewBox="0 0 320 180" role="img" aria-label="The crank winds round and a spring gauge fills; then the six bolts of the door slide back one by one, each with a tick">
               <style>
-                .og-3 .foot { fill: #3a2614; stroke: #d4a853; stroke-width: 1.6; transform-box: fill-box; transform-origin: 10% 90%; animation: og3-foot 1.6s ease-in-out infinite; }
-                .og-3 .tap { fill: none; stroke: #fde68a; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; animation: og3-tap 1.6s ease-out infinite; }
-                .og-3 .wheel { transform-box: fill-box; transform-origin: center; animation: og3-turn 1.6s linear infinite; }
                 .og-3 .w { fill: none; stroke: #d4a853; stroke-width: 3; }
-                .og-3 .ring { fill: none; stroke: #fde68a; stroke-width: 5; stroke-dasharray: 302; stroke-dashoffset: 302; transform: rotate(-90deg); transform-box: fill-box; transform-origin: center; animation: og3-ring 1.6s linear infinite; }
+                .og-3 .wheel { transform-box: fill-box; transform-origin: center; animation: og3-wind 6s ease-in-out infinite; }
+                .og-3 .gauge { fill: #2a1e14; stroke: rgba(212, 168, 83, 0.7); stroke-width: 1.4; }
+                .og-3 .fill { fill: #fde68a; transform-box: fill-box; transform-origin: left center; animation: og3-fill 6s ease-in-out infinite; }
+                .og-3 .glow { fill: none; stroke: #fde68a; stroke-width: 3; opacity: 0; animation: og3-glow 6s ease-in-out infinite; }
+                .og-3 .bolt { fill: #6a5a44; stroke: #d4a853; stroke-width: 1; animation: og3-bolt 6s ease-in-out infinite; }
+                .og-3 .tick { fill: none; stroke: #9fd08a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; animation: og3-tick 6s ease-out infinite; }
                 .og-3 .lab { fill: #d4a853; font: 700 10px Cinzel, serif; text-anchor: middle; }
-                .og-3 .big { fill: #fde68a; font: 700 13px Cinzel, serif; text-anchor: middle; opacity: 0; animation: og3-word 1.6s ease-out infinite; }
-                @keyframes og3-foot { 0%, 70% { transform: rotate(-14deg); } 92% { transform: rotate(0deg); } 100% { transform: rotate(-14deg); } }
-                @keyframes og3-tap { 0%, 90% { opacity: 0; transform: scale(0.4); } 93% { opacity: 1; transform: scale(0.6); } 100% { opacity: 0; transform: scale(1.4); } }
-                @keyframes og3-turn { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-                @keyframes og3-ring { from { stroke-dashoffset: 302; } to { stroke-dashoffset: 0; } }
-                @keyframes og3-word { 0%, 88% { opacity: 0; } 94% { opacity: 1; } 100% { opacity: 0; } }
+                .og-3 .b1, .og-3 .t1 { animation-delay: 0s; } .og-3 .b2, .og-3 .t2 { animation-delay: 0.25s; } .og-3 .b3, .og-3 .t3 { animation-delay: 0.5s; }
+                .og-3 .b4, .og-3 .t4 { animation-delay: 0.75s; } .og-3 .b5, .og-3 .t5 { animation-delay: 1s; } .og-3 .b6, .og-3 .t6 { animation-delay: 1.25s; }
+                @keyframes og3-wind { 0% { transform: rotate(0deg); } 40%, 100% { transform: rotate(540deg); } }
+                @keyframes og3-fill { 0% { transform: scaleX(0); } 40%, 80% { transform: scaleX(1); } 95%, 100% { transform: scaleX(0); } }
+                @keyframes og3-glow { 0%, 38% { opacity: 0; } 44% { opacity: 1; } 60%, 100% { opacity: 0; } }
+                @keyframes og3-bolt { 0%, 48% { transform: translateX(0); fill: #6a5a44; } 56%, 90% { transform: translateX(-8px); fill: #fde68a; } 100% { transform: translateX(0); fill: #6a5a44; } }
+                @keyframes og3-tick { 0%, 52% { opacity: 0; } 58%, 90% { opacity: 1; } 100% { opacity: 0; } }
+                @media (prefers-reduced-motion: reduce) { .og-3 * { animation: none !important; } .og-3 .fill { transform: scaleX(1); } .og-3 .tick { opacity: 1; } }
               </style>
-              <g transform="translate(40 66)">
-                <path class="foot" d="M10 70 L10 30 Q10 20 20 20 L26 20 Q30 20 30 26 L30 52 Q30 58 40 60 L66 66 Q74 68 72 76 L10 76 Z"/>
-                <ellipse class="tap" cx="58" cy="80" rx="26" ry="8"/>
-                <text class="lab" x="40" y="100">HIS FOOT</text>
-              </g>
-              <text class="big" x="160" y="96">TAP</text>
-              <g transform="translate(198 42)">
-                <circle class="ring" cx="48" cy="48" r="48"/>
+              <g transform="translate(22 30)">
                 <g class="wheel">
                   <circle class="w" cx="48" cy="48" r="38"/><circle class="w" cx="48" cy="48" r="6"/>
                   <path class="w" d="M48 10 V86 M10 48 H86 M21 21 L75 75 M75 21 L21 75" style="stroke-width:2"/>
                   <circle cx="48" cy="10" r="7" fill="#fde68a"/>
                 </g>
-                <text class="lab" x="48" y="114">THE CRANK</text>
+                <text class="lab" x="48" y="112">WIND</text>
+              </g>
+              <g transform="translate(130 34)">
+                <rect class="gauge" x="0" y="0" width="160" height="16" rx="8"/>
+                <rect class="fill" x="2" y="2" width="156" height="12" rx="6"/>
+                <rect class="glow" x="-3" y="-3" width="166" height="22" rx="11"/>
+                <text class="lab" x="80" y="32">THE SPRING</text>
+              </g>
+              <g transform="translate(136 86)">
+                <rect class="bolt b1" x="0" y="0" width="18" height="30" rx="3"/><path class="tick t1" d="M3 46 l5 5 l9 -11"/>
+                <rect class="bolt b2" x="26" y="0" width="18" height="30" rx="3"/><path class="tick t2" d="M29 46 l5 5 l9 -11"/>
+                <rect class="bolt b3" x="52" y="0" width="18" height="30" rx="3"/><path class="tick t3" d="M55 46 l5 5 l9 -11"/>
+                <rect class="bolt b4" x="78" y="0" width="18" height="30" rx="3"/><path class="tick t4" d="M81 46 l5 5 l9 -11"/>
+                <rect class="bolt b5" x="104" y="0" width="18" height="30" rx="3"/><path class="tick t5" d="M107 46 l5 5 l9 -11"/>
+                <rect class="bolt b6" x="130" y="0" width="18" height="30" rx="3"/><path class="tick t6" d="M133 46 l5 5 l9 -11"/>
+                <text class="lab" x="74" y="72">THE DOOR’S BOLTS</text>
               </g>
             </svg>
-            <h3>3 · Turn on each tap</h3>
-            <p>Turn the crank once on each tap of his foot. Or press <span class="cu-key">Space</span> on each tap. Three verses open the door.</p>
+            <h3>3 · Wind and listen</h3>
+            <p>Wind the crank, then listen: each measure you pinned right slides a bolt.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-orchestra-howto-back">← Back</button>
@@ -5450,7 +5461,7 @@
        the curtain's plate and hoist it by hand in three notches, the bob steady.
        Script: hub/js/stations/s24-fly-tower.js · styles: s24-fly-tower.css + s24b-fly-3d.css
        =================================================================== -->
-  <div class="chasm-modal-backdrop" id="modal-fly-tower" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="fly-modal-title">
+  <div class="chasm-modal-backdrop" id="modal-fly-tower" data-clear-ui style="display: none;" role="dialog" aria-modal="true" aria-labelledby="fly-modal-title">
     <div class="chasm-workbench-window chasm3d-window fly3d-window">
       <div class="map-frame-corner corner-tl"></div>
       <div class="map-frame-corner corner-tr"></div>
@@ -5493,7 +5504,7 @@
 
           <div class="fly-clock-card" id="fly-clock-card">
             <div class="fly-clock-row">
-              <span class="fly-clock-text" id="fly-clock-text">Up in the grid the Ashes wait with their knives.</span>
+              <span class="fly-clock-text" id="fly-clock-text">The Ashes wait with their knives.</span>
               <button type="button" class="chasm3d-btn fly-calm-btn" id="btn-fly-calm" aria-pressed="false" title="Play without the clock: no line is cut while you play">⏸ Without the clock</button>
             </div>
             <button type="button" class="chasm3d-btn fly-chief-btn" id="btn-fly-chief" hidden>🎒 Show their chief something from the satchel</button>
@@ -5501,7 +5512,7 @@
 
           <div class="laby3d-sigil fly-step" id="fly-level-card">
             <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="22A" data-open="page" aria-haspopup="dialog" title="See the printed page The Fly Tower"><span class="pill-icon">📖</span> The Fly Tower</span></div>
-            <div class="chasm3d-where">I · The clinometer: bring the plumb-bob to the right mark of the bronze arc, and hold it there while the beam sways</div>
+            <div class="chasm3d-where">I · The clinometer: bring the bob to your page’s mark, and let it hang still</div>
             <div class="fly-reading" id="fly-reading" aria-live="off">
               <span class="fly-reading-num" id="fly-reading-num">64°</span>
               <span class="fly-reading-state" id="fly-reading-state">the bob hangs still</span>
@@ -5515,7 +5526,7 @@
 
           <div class="laby3d-game fly-step is-locked" id="fly-weigh-card">
             <div class="monolith-game-inner">
-              <div class="chasm3d-where" id="fly-weigh-where">II · Fly the scenery: load the cradle to the plate of each fallen piece, then haul the rope</div>
+              <div class="chasm3d-where" id="fly-weigh-where">II · Fly the scenery: load each piece’s plate, then haul the rope</div>
               <ul class="fly-plates" id="fly-plates" aria-label="The bronze plates"></ul>
               <div class="fly-load" id="fly-load" role="img" aria-label="The cradle is empty"></div>
               <div class="fly-row fly-row-3">
@@ -5531,7 +5542,7 @@
               </div>
               <div class="monolith-feedback" id="fly-weigh-feedback" role="status" aria-live="polite"></div>
             </div>
-            <div class="monolith-lock-note">Let the plumb-bob settle on its mark first: while the brake holds, the hemp would snap.</div>
+            <div class="monolith-lock-note">Level the beam first: the brake holds the rope.</div>
           </div>
           <div class="laby-hint" id="fly-hint" style="display: none;"></div>
 
@@ -5565,34 +5576,141 @@
       </div>
 
       <div class="chasm3d-howto" id="fly3d-howto" hidden role="region" aria-label="How to play">
-        <div class="chasm3d-howto-card">
-          <div class="chasm3d-howto-count" id="fly3d-howto-count">1 of 4</div>
-          <div class="chasm3d-howto-dots" id="fly3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+        <div class="chasm3d-howto-card cu-guide">
+          <div class="chasm3d-howto-count" id="fly3d-howto-count">1 of 3</div>
+          <div class="chasm3d-howto-dots" id="fly3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
           <section class="chasm3d-howto-page" data-page="0">
-            <h3>What you are doing</h3>
-            <p>Hermes and Aurelia stand on the stage of Tower III, under the <strong>fly tower</strong>: the tall shaft of ropes and pulleys that once flew the painted clouds.</p>
-            <p>The raiders have dropped the <strong>iron curtain</strong> halfway across the stage, and up in the grid they are cutting its last lines, one by one. Raise it before it reaches the boards.</p>
+            <svg class="cu-art flyg-1" viewBox="0 0 320 180" role="img" aria-label="A bronze arc turns under a hanging plumb-bob while a hand holds one rope of the hand-line; the gold mark comes under the bob, a ring round the star fills, and a tick appears">
+              <style>
+                .flyg-1 .st { stroke: #d4a853; stroke-width: 1.6; fill: none; stroke-linecap: round; }
+                .flyg-1 .arc { fill: none; stroke: #b8893a; stroke-width: 7; stroke-linecap: round; }
+                .flyg-1 .tk { stroke: #3a2614; stroke-width: 1.6; }
+                .flyg-1 .mk { stroke: #fde68a; stroke-width: 4; stroke-linecap: round; }
+                .flyg-1 .turn { transform-box: view-box; transform-origin: 120px 36px; animation: flyg1-turn 5s ease-in-out infinite; }
+                .flyg-1 .bob { transform-box: view-box; transform-origin: 120px 36px; animation: flyg1-bob 5s ease-in-out infinite; }
+                .flyg-1 .rope { stroke: #c8b283; stroke-width: 4; stroke-dasharray: 5 4; }
+                .flyg-1 .run { animation: flyg1-run 5s linear infinite; }
+                .flyg-1 .hand { animation: flyg1-hand 5s ease-in-out infinite; }
+                .flyg-1 .ring { fill: none; stroke: #fde68a; stroke-width: 3; stroke-dasharray: 76; stroke-dashoffset: 76; transform: rotate(-90deg); transform-box: fill-box; transform-origin: center; animation: flyg1-ring 5s linear infinite; }
+                .flyg-1 .ok { fill: #8fd18a; font: 700 22px Cinzel, serif; opacity: 0; animation: flyg1-ok 5s ease-in-out infinite; }
+                .flyg-1 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                .flyg-1 .gold { fill: #fde68a; }
+                @keyframes flyg1-turn { 0%, 14% { transform: rotate(26deg); } 52%, 100% { transform: rotate(0deg); } }
+                @keyframes flyg1-bob { 0%, 52% { transform: rotate(0deg); } 58% { transform: rotate(3deg); } 64% { transform: rotate(-2deg); } 70%, 100% { transform: rotate(0deg); } }
+                @keyframes flyg1-run { 0%, 14% { stroke-dashoffset: 0; } 52%, 100% { stroke-dashoffset: -40; } }
+                @keyframes flyg1-hand { 0%, 6% { transform: translate(40px, 34px); opacity: 0; } 14% { transform: translate(0, 0); opacity: 1; } 52% { transform: translate(0, 12px); opacity: 1; } 60%, 100% { transform: translate(40px, 40px); opacity: 0; } }
+                @keyframes flyg1-ring { 0%, 64% { stroke-dashoffset: 76; } 86%, 100% { stroke-dashoffset: 0; } }
+                @keyframes flyg1-ok { 0%, 84% { opacity: 0; } 88%, 98% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <path class="st" d="M44 22 H196" />
+              <g class="turn">
+                <path class="arc" d="M50.7 76 A80 80 0 0 0 189.3 76" />
+                <line class="tk" x1="68.6" y1="97.3" x2="74.1" y2="92.3"/><line class="tk" x1="80.0" y1="105.3" x2="84.0" y2="99.1"/><line class="tk" x1="92.6" y1="111.2" x2="95.2" y2="104.4"/><line class="tk" x1="106.1" y1="114.8" x2="107.4" y2="107.6"/>
+                <line class="tk" x1="133.9" y1="114.8" x2="132.6" y2="107.6"/><line class="tk" x1="147.4" y1="111.2" x2="144.8" y2="104.4"/><line class="tk" x1="160.0" y1="105.3" x2="156.0" y2="99.1"/><line class="tk" x1="171.4" y1="97.3" x2="165.9" y2="92.3"/>
+                <line class="mk" x1="120" y1="120" x2="120" y2="106"/>
+                <text class="lab gold" x="120" y="134">THE MARK</text>
+              </g>
+              <g class="bob">
+                <line x1="120" y1="36" x2="120" y2="100" stroke="#e8e0cc" stroke-width="1.2"/>
+                <path d="M114 98 L126 98 L120 112 Z" fill="#d4a853" stroke="#6a4a1c" stroke-width="1"/>
+              </g>
+              <circle class="ring" cx="120" cy="36" r="12"/>
+              <path d="M120 28 l2.4 5.6 6 .5 -4.6 3.9 1.4 5.9 -5.2 -3.2 -5.2 3.2 1.4 -5.9 -4.6 -3.9 6 -.5 Z" fill="#fde68a"/>
+              <text class="ok" x="136" y="160">✓</text>
+              <line class="rope run" x1="250" y1="14" x2="250" y2="158"/>
+              <line class="rope" x1="274" y1="14" x2="274" y2="158"/>
+              <text class="lab" x="250" y="172">⟲</text><text class="lab" x="274" y="172">⟳</text>
+              <text class="lab" x="262" y="10">HAND-LINE</text>
+              <g class="hand"><path d="M250 92 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/></g>
+            </svg>
+            <h3>1 · Level the beam</h3>
+            <p>Your page names a mark on the arc. Haul the hand-line: press and hold one of its two ropes until the mark sits under the bob. Then let it hang still.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="1" hidden>
-            <h3>I · The live beam</h3>
-            <ol class="chasm3d-howto-steps">
-              <li>Open the page <strong>“The Fly Tower”</strong>: it says on which mark of the bronze arc the plumb-bob must settle.</li>
-              <li><strong>Haul on the hand-line</strong>: press and hold one of its two ropes. One turns the arc back, the other on (the wheel, the two buttons and the arrow keys do too). The number over the arc follows the bob.</li>
-              <li>The hanging curtain <strong>drags the beam</strong> now and then. Keep the bob on its mark until the ring round the star fills: the brake lets go.</li>
-            </ol>
+            <svg class="cu-art flyg-2" viewBox="0 0 320 180" role="img" aria-label="A bronze plate reads VI; a hand holds a sandbag stamped III and it flies into the cradle, then a second one; III and III make VI, and a tick appears">
+              <style>
+                .flyg-2 .plate { fill: #6a4a1c; stroke: #fde68a; stroke-width: 1.6; }
+                .flyg-2 .pt { fill: #fde68a; font: 700 20px Cinzel, serif; text-anchor: middle; }
+                .flyg-2 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                .flyg-2 .cradle { fill: rgba(90, 60, 30, 0.35); stroke: #d4a853; stroke-width: 2; }
+                .flyg-2 .sack path { fill: #c8b283; stroke: #5a4020; stroke-width: 1.2; }
+                .flyg-2 .sack text, .flyg-2 .ing text { font: 700 9px Cinzel, serif; text-anchor: middle; }
+                .flyg-2 .sack text { fill: #3a2410; }
+                .flyg-2 .ing path { fill: #4a4c54; stroke: #9aa0aa; stroke-width: 1.2; }
+                .flyg-2 .ing text { fill: #e8e6e0; }
+                .flyg-2 .sa { animation: flyg2-a 6s ease-in-out infinite; }
+                .flyg-2 .sb { animation: flyg2-b 6s ease-in-out infinite; }
+                .flyg-2 .hand { animation: flyg2-hand 6s ease-in-out infinite; }
+                .flyg-2 .sum { fill: #8fd18a; font: 700 15px Cinzel, serif; text-anchor: middle; opacity: 0; animation: flyg2-ok 6s ease-in-out infinite; }
+                @keyframes flyg2-a { 0%, 12% { transform: translate(0, 0); } 34%, 100% { transform: translate(126px, -58px); } }
+                @keyframes flyg2-b { 0%, 46% { transform: translate(0, 0); } 68%, 100% { transform: translate(112px, -58px); } }
+                @keyframes flyg2-hand { 0% { transform: translate(30px, 30px); opacity: 0; } 6%, 14% { transform: translate(0, 0); opacity: 1; } 22%, 34% { transform: translate(30px, 30px); opacity: 0; } 40%, 48% { transform: translate(28px, 0); opacity: 1; } 56%, 100% { transform: translate(64px, 30px); opacity: 0; } }
+                @keyframes flyg2-ok { 0%, 72% { opacity: 0; } 78%, 96% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <rect class="plate" x="22" y="30" width="64" height="44" rx="6"/>
+              <text class="pt" x="54" y="60">VI</text>
+              <text class="lab" x="54" y="88">THE PLATE</text>
+              <line x1="246" y1="8" x2="246" y2="64" stroke="#c8b283" stroke-width="2"/>
+              <rect class="cradle" x="204" y="64" width="84" height="44" rx="4"/>
+              <text class="lab" x="246" y="122">THE CRADLE</text>
+              <path d="M20 160 H300" stroke="#5a4020" stroke-width="2"/>
+              <g class="ing"><path d="M150 158 l4 -14 h24 l4 14 z"/><text x="166" y="155">V</text></g>
+              <g class="sack sb"><path d="M108 158 q0 -24 13 -26 q13 2 13 26 z"/><text x="121" y="152">III</text></g>
+              <g class="sack sa"><path d="M80 158 q0 -24 13 -26 q13 2 13 26 z"/><text x="93" y="152">III</text></g>
+              <g class="hand"><path d="M93 136 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/></g>
+              <text class="sum" x="246" y="140">III + III = VI ✓</text>
+            </svg>
+            <h3>2 · Load the cradle</h3>
+            <p>Press and hold a weight to haul it into the cradle. Sandbags weigh III, ingots V. Match the plate exactly.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>II · Fly the scenery</h3>
-            <ol class="chasm3d-howto-steps">
-              <li>The clouds and the painted sky lie across the foot of the cradle, each with a <strong>bronze plate</strong> of its weight. Sandbags are stamped III, iron ingots V.</li>
-              <li><strong>Press and hold</strong> a weight on the floor to haul it into the cradle (or the buttons, or the keys 1 and 2). Click one in the cradle to take it out.</li>
-              <li>Then <strong>press and hold the hauling rope</strong> by the cradle (or Space). If the load is right, the piece flies. Nobody adds it up for you.</li>
-            </ol>
-          </section>
-          <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>III · The curtain, and the knives</h3>
-            <p>Load the cradle to the curtain’s plate, then hoist it with the hauling rope in <strong>short pulls</strong>, three notches up. Hauling shakes the beam: if the bob leaves its mark the teeth bite. Let go, let it hang still, haul again.</p>
-            <p>Every twenty or thirty seconds a line is cut. Rather play without the clock? Press <em>⏸ Without the clock</em>. Hints wait under <em>Ask Hermes</em>.</p>
+            <svg class="cu-art flyg-3" viewBox="0 0 320 180" role="img" aria-label="A hand holds the hauling rope and the iron curtain climbs a notch; the hand lets go while the plumb-bob settles on its mark, then hauls again for the next notch">
+              <style>
+                .flyg-3 .rope { stroke: #c8b283; stroke-width: 5; stroke-dasharray: 6 4; animation: flyg3-run 6s linear infinite; }
+                .flyg-3 .hand { animation: flyg3-hand 6s ease-in-out infinite; }
+                .flyg-3 .curt { animation: flyg3-up 6s ease-in-out infinite; }
+                .flyg-3 .iron { fill: #3c3a3e; stroke: #8a8e98; stroke-width: 1.6; }
+                .flyg-3 .rv { fill: #8a8e98; }
+                .flyg-3 .frame { fill: none; stroke: #d4a853; stroke-width: 2; }
+                .flyg-3 .pip { fill: #2a1a10; stroke: #d4a853; stroke-width: 1.4; }
+                .flyg-3 .p1 { animation: flyg3-p1 6s step-end infinite; }
+                .flyg-3 .p2 { animation: flyg3-p2 6s step-end infinite; }
+                .flyg-3 .dial { fill: none; stroke: #b8893a; stroke-width: 4; }
+                .flyg-3 .safe { fill: none; stroke: #8fd18a; stroke-width: 6; }
+                .flyg-3 .needle { transform-box: view-box; transform-origin: 262px 36px; animation: flyg3-sway 6s ease-in-out infinite; }
+                .flyg-3 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                .flyg-3 .word { fill: #fde68a; font: 700 12px Cinzel, serif; text-anchor: middle; opacity: 0; }
+                .flyg-3 .w1 { animation: flyg3-w1 6s ease-in-out infinite; }
+                .flyg-3 .w2 { animation: flyg3-w2 6s ease-in-out infinite; }
+                @keyframes flyg3-run { 0%, 6% { stroke-dashoffset: 0; } 30%, 52% { stroke-dashoffset: 30; } 76%, 100% { stroke-dashoffset: 60; } }
+                @keyframes flyg3-hand { 0% { transform: translate(30px, 20px); opacity: 0; } 6% { transform: translate(0, 0); opacity: 1; } 30% { transform: translate(0, 10px); opacity: 1; } 36%, 46% { transform: translate(30px, 20px); opacity: 0; } 52% { transform: translate(0, 0); opacity: 1; } 76% { transform: translate(0, 10px); opacity: 1; } 84%, 100% { transform: translate(30px, 20px); opacity: 0; } }
+                @keyframes flyg3-up { 0%, 6% { transform: translateY(0); } 30%, 52% { transform: translateY(-22px); } 76%, 100% { transform: translateY(-44px); } }
+                @keyframes flyg3-p1 { 0% { fill: #2a1a10; } 30% { fill: #fde68a; } }
+                @keyframes flyg3-p2 { 0% { fill: #2a1a10; } 76% { fill: #fde68a; } }
+                @keyframes flyg3-sway { 0%, 6% { transform: rotate(0deg); } 18% { transform: rotate(9deg); } 30% { transform: rotate(-11deg); } 40%, 52% { transform: rotate(0deg); } 64% { transform: rotate(10deg); } 76% { transform: rotate(-10deg); } 86%, 100% { transform: rotate(0deg); } }
+                @keyframes flyg3-w1 { 0%, 4% { opacity: 0; } 8%, 28% { opacity: 1; } 32%, 100% { opacity: 0; } }
+                @keyframes flyg3-w2 { 0%, 34% { opacity: 0; } 38%, 48% { opacity: 1; } 52%, 100% { opacity: 0; } }
+              </style>
+              <line class="rope" x1="46" y1="8" x2="46" y2="172"/>
+              <text class="lab" x="46" y="178" style="font-size:8px">HAULING ROPE</text>
+              <g class="hand"><path d="M46 92 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/></g>
+              <rect class="frame" x="96" y="30" width="112" height="138"/>
+              <g class="curt">
+                <rect class="iron" x="100" y="96" width="104" height="70"/>
+                <circle class="rv" cx="110" cy="104" r="2"/><circle class="rv" cx="194" cy="104" r="2"/><circle class="rv" cx="110" cy="156" r="2"/><circle class="rv" cx="194" cy="156" r="2"/>
+                <line x1="100" y1="130" x2="204" y2="130" stroke="#8a8e98" stroke-width="1"/>
+              </g>
+              <circle class="pip p1" cx="232" cy="150" r="6"/><circle class="pip p2" cx="250" cy="150" r="6"/><circle class="pip" cx="268" cy="150" r="6"/>
+              <text class="lab" x="250" y="170">NOTCHES</text>
+              <path class="dial" d="M228 66 A40 40 0 0 0 296 66"/>
+              <path class="safe" d="M255 75.5 A40 40 0 0 0 269 75.5"/>
+              <g class="needle"><line x1="262" y1="36" x2="262" y2="74" stroke="#e8e0cc" stroke-width="1.4"/><path d="M257 72 L267 72 L262 82 Z" fill="#d4a853"/></g>
+              <text class="lab" x="262" y="98">BOB ON ITS MARK</text>
+              <text class="word w1" x="152" y="20">HOLD: IT CLIMBS</text>
+              <text class="word w2" x="152" y="20">LET GO: IT STEADIES</text>
+            </svg>
+            <h3>3 · Haul the rope</h3>
+            <p>Then press and hold the hauling rope: the piece flies. Raise the curtain in short pulls, the bob on its mark. No rush? Press ⏸ Without the clock.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-fly-howto-back">← Back</button>
@@ -5612,7 +5730,7 @@
        Part I: rock the ring to free the pin. Part II: send the amber light to the north arch (the lily).
        Part III: tilt the five prisms until their rays sit on the golden band, and speak the word (NORTH).
        =================================================================== -->
-  <div class="chasm-modal-backdrop" id="modal-kaleidoscope-lantern" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="lantern-modal-title">
+  <div class="chasm-modal-backdrop" id="modal-kaleidoscope-lantern" data-clear-ui style="display: none;" role="dialog" aria-modal="true" aria-labelledby="lantern-modal-title">
     <div class="chasm-workbench-window chasm3d-window lantern3d-window">
       <div class="map-frame-corner corner-tl"></div>
       <div class="map-frame-corner corner-tr"></div>
@@ -5645,15 +5763,15 @@
         </div>
 
         <div class="chasm3d-panel" data-calm="🔩|🧭|🌈">
-          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice-label">◐ Now</div>
           <div class="chasm3d-voice" id="lantern-dispatch-text" role="status" aria-live="polite"></div>
           <div class="lantern-speaker" id="lantern-speaker"></div>
 
           <div class="laby3d-game" id="lantern-pin-step">
             <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="25A" data-open="page" aria-haspopup="dialog" title="See the printed page The Kaleidoscope Lantern"><span class="pill-icon">📖</span> The Kaleidoscope Lantern</span></div>
-            <div class="chasm3d-where">I · The iron pin: free the brass ring from the pin in its gears</div>
+            <div class="chasm3d-where">I · The iron pin</div>
             <div class="monolith-game-inner">
-              <p class="lantern-lead">The outer brass ring will not turn: an old iron pin is wedged in the little gears on Hermes’s side. The drum still ticks. Rock the ring in time with it, one way and then the other, and the pin rises.</p>
+              <p class="lantern-lead">An iron pin jams the ring. <strong>Rock it on each tick</strong>, one way then the other, until the pin rises.</p>
               <div class="lantern-tickrow">
                 <span class="lantern-tick" id="lantern-tick" aria-hidden="true"><i></i></span>
                 <span class="lantern-stages" id="lantern-pin-stages" role="img" aria-label="The pin has risen 0 of 3 stages"></span>
@@ -5671,10 +5789,10 @@
           </div>
 
           <div class="laby3d-game is-locked" id="lantern-angle-step">
-            <div class="chasm3d-where">II · The counterweights and the northern angle</div>
+            <div class="chasm3d-where">II · The weights, then the north</div>
             <div class="monolith-game-inner">
               <div class="lantern-weights" id="lantern-weights" style="display: none;">
-                <p class="lantern-lead">The lantern hangs crooked, and its four iron counterweights lie on the catwalk. Hang them again where your page draws them, or the ring slides back.</p>
+                <p class="lantern-lead">The lantern hangs crooked. <strong>Hang its four weights</strong> where your page draws them.</p>
                 <div class="lantern-weights-row"><span class="lantern-count" id="lantern-weights-count">0 of 4 weights hang</span>
                   <button type="button" class="chasm3d-btn is-way" id="btn-lantern-rig">🪝 Hang the counterweights</button></div>
                 <div class="monolith-feedback" id="lantern-weights-feedback" role="status" aria-live="polite"></div>
@@ -5695,10 +5813,10 @@
           </div>
 
           <div class="laby3d-game is-locked" id="lantern-word-step">
-            <div class="chasm3d-where">III · The terrace of 1970, then the word of the light</div>
+            <div class="chasm3d-where">III · The terrace, then the word</div>
             <div class="monolith-game-inner">
               <div class="lantern-terrace-step" id="lantern-terrace-step" style="display: none;">
-                <p class="lantern-lead">In the amber glass, the night of the fire: the terrace in the dark. Light the way slab by slab, and let them walk only where the light shows sound stone.</p>
+                <p class="lantern-lead">The night of the fire, in the amber glass. <strong>Light the way</strong> slab by slab, over sound stone only.</p>
                 <div class="lantern-weights-row"><span class="lantern-count" id="lantern-terrace-count">0 of 3 crossings lit</span>
                   <button type="button" class="chasm3d-btn is-way" id="btn-lantern-terrace">🏮 Look into the amber glass</button></div>
                 <div class="monolith-feedback" id="lantern-terrace-feedback" role="status" aria-live="polite"></div>
@@ -5751,31 +5869,158 @@
       </div>
 
       <div class="chasm3d-howto" id="lantern3d-howto" hidden role="region" aria-label="How to play">
-        <div class="chasm3d-howto-card">
-          <div class="chasm3d-howto-count" id="lantern3d-howto-count">1 of 4</div>
-          <div class="chasm3d-howto-dots" id="lantern3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+        <div class="chasm3d-howto-card cu-guide">
+          <div class="chasm3d-howto-count" id="lantern3d-howto-count">1 of 3</div>
+          <div class="chasm3d-howto-dots" id="lantern3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
           <section class="chasm3d-howto-page" data-page="0">
-            <h3>What you are doing</h3>
-            <p>Hermes and Aurelia are in a <strong>round gallery</strong> under the dome of Tower III. Over the empty stage, far below, hangs a <strong>lantern</strong> of eight glass sides on a chain.</p>
-            <p>In 1970 Aurelia set its light to show the way, and locked it. You will set it again, and the light will open a door.</p>
+            <svg class="cu-art klg-1" viewBox="0 0 320 180" role="img" aria-label="The little pendulum ticks; a finger presses Left, then Right, on each tick; the ring rocks and the iron pin rises in three steps, then a tick mark">
+              <style>
+                .klg-1 .st { stroke: #d4a853; stroke-width: 1.6; fill: none; stroke-linecap: round; }
+                .klg-1 .pend { transform-box: view-box; transform-origin: 62px 34px; animation: klg1-pend 2.4s ease-in-out infinite; }
+                .klg-1 .tk { fill: #fde68a; font: 700 11px Cinzel, serif; text-anchor: middle; opacity: 0; animation: klg1-tk 1.2s ease-out infinite; }
+                .klg-1 .ring { transform-box: view-box; transform-origin: 196px 86px; animation: klg1-rock 4.8s ease-in-out infinite; }
+                .klg-1 .rim { fill: #3a2614; stroke: #d4a853; stroke-width: 3; }
+                .klg-1 .glass { fill: rgba(253,230,138,0.12); stroke: rgba(212,168,83,0.5); stroke-width: 1; }
+                .klg-1 .pin { fill: #9aa0a8; stroke: #e8eef4; stroke-width: 1; animation: klg1-pin 4.8s ease-in-out infinite; }
+                .klg-1 .klg1-pinring { fill: none; stroke-width: 2; }
+                .klg-1 .btn { fill: rgba(212,168,83,0.14); stroke: #d4a853; stroke-width: 1.4; }
+                .klg-1 .bl { animation: klg1-bl 4.8s linear infinite; } .klg-1 .br { animation: klg1-br 4.8s linear infinite; }
+                .klg-1 .bt { fill: #fde68a; font: 700 11px Cinzel, serif; text-anchor: middle; }
+                .klg-1 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                .klg-1 .hand { animation: klg1-hand 4.8s ease-in-out infinite; }
+                .klg-1 .ok { fill: #8fd18a; font: 700 22px Cinzel, serif; opacity: 0; animation: klg1-ok 4.8s ease-in-out infinite; }
+                @keyframes klg1-pend { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
+                @keyframes klg1-tk { 0% { opacity: 1; } 35%, 100% { opacity: 0; } }
+                @keyframes klg1-rock { 0% { transform: rotate(0deg); } 4%, 22% { transform: rotate(-12deg); } 29%, 47% { transform: rotate(12deg); } 54%, 72% { transform: rotate(-12deg); } 79%, 96% { transform: rotate(12deg); } 100% { transform: rotate(0deg); } }
+                @keyframes klg1-pin { 0%, 4% { transform: translateY(0); } 8%, 29% { transform: translateY(-7px); } 33%, 54% { transform: translateY(-14px); } 58%, 96% { transform: translateY(-22px); } 100% { transform: translateY(0); } }
+                @keyframes klg1-bl { 0%, 6% { fill: rgba(253,230,138,0.55); } 10%, 48% { fill: rgba(212,168,83,0.14); } 50%, 56% { fill: rgba(253,230,138,0.55); } 60%, 100% { fill: rgba(212,168,83,0.14); } }
+                @keyframes klg1-br { 0%, 23% { fill: rgba(212,168,83,0.14); } 25%, 31% { fill: rgba(253,230,138,0.55); } 35%, 73% { fill: rgba(212,168,83,0.14); } 75%, 81% { fill: rgba(253,230,138,0.55); } 85%, 100% { fill: rgba(212,168,83,0.14); } }
+                @keyframes klg1-hand { 0% { transform: translate(141px, 156px); } 3% { transform: translate(141px, 159px); } 12%, 20% { transform: translate(250px, 156px); } 25% { transform: translate(250px, 156px); } 28% { transform: translate(250px, 159px); } 37%, 45% { transform: translate(141px, 156px); } 50% { transform: translate(141px, 156px); } 53% { transform: translate(141px, 159px); } 62%, 70% { transform: translate(250px, 156px); } 75% { transform: translate(250px, 156px); } 78% { transform: translate(250px, 159px); } 87%, 100% { transform: translate(141px, 156px); } }
+                @keyframes klg1-ok { 0%, 82% { opacity: 0; } 86%, 97% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <path class="st" d="M44 30 H80"/>
+              <g class="pend"><line class="st" x1="62" y1="34" x2="62" y2="92" style="stroke-width:2"/><circle cx="62" cy="96" r="7" fill="#c99a3b" stroke="#fde68a" stroke-width="1.2"/></g>
+              <text class="tk" x="62" y="122">TICK</text>
+              <text class="lab" x="62" y="20">THE DRUM</text>
+              <g class="ring">
+                <circle class="rim" cx="196" cy="86" r="44"/>
+                <circle class="glass" cx="196" cy="86" r="34"/>
+                <path class="st" d="M196 42 v-6 M240 86 h6 M196 130 v6 M152 86 h-6 M227 55 l4 -4 M227 117 l4 4 M165 117 l-4 4 M165 55 l-4 -4"/>
+              </g>
+              <rect class="pin" x="192" y="34" width="8" height="22" rx="2"/>
+              <circle cx="196" cy="32" r="5" stroke="#e8eef4" stroke-width="2" class="pin klg1-pinring"/>
+              <text class="ok" x="214" y="30">✓</text>
+              <rect class="btn bl" x="100" y="140" width="82" height="26" rx="13"/><text class="bt" x="141" y="157">⟲ LEFT</text>
+              <rect class="btn br" x="210" y="140" width="82" height="26" rx="13"/><text class="bt" x="251" y="157">RIGHT ⟳</text>
+              <g class="hand"><path transform="translate(-61 -24)" d="M58 32 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/></g>
+            </svg>
+            <h3>1 · Rock on the tick</h3>
+            <p>Press <span class="cu-key">⟲ Left</span>, then <span class="cu-key">Right ⟳</span>, each on a tick. The pin rises. Then lift it out.</p>
+            <p class="lantern-howto-eye"><strong>👁 Look through the lantern</strong> to turn it with your own hand.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="1" hidden>
-            <h3>I · The iron pin</h3>
-            <ol class="chasm3d-howto-steps">
-              <li>The outer brass ring is jammed by an old <strong>iron pin</strong>. The drum inside still <strong>ticks</strong>: watch the little pendulum.</li>
-              <li>Press <strong>⟲ Left</strong> and <strong>Right ⟳</strong> in turn, each one <strong>on a tick</strong> (or the ← and → keys on the scene). Out of time, the pin sinks back a stage.</li>
-              <li>After three stages it stands loose: press <strong>✋ Lift out the iron pin</strong>. <em>🕰 Play without the tick</em> drops the timing.</li>
-            </ol>
+            <svg class="cu-art klg-2" viewBox="0 0 320 180" role="img" aria-label="Your page draws a round block on a rope; a finger taps the same hook on the rigging and a weight swings up onto it. Then the light of the lantern turns round the gallery, rests on an arch, and a tick mark appears">
+              <style>
+                .klg-2 .st { stroke: #d4a853; stroke-width: 1.6; fill: none; stroke-linecap: round; }
+                .klg-2 .rope { stroke: #b8965a; stroke-width: 1.6; }
+                .klg-2 .page { fill: #e9d9b4; stroke: #8a6220; stroke-width: 1.2; }
+                .klg-2 .ink { stroke: #5a3a12; stroke-width: 1.3; }
+                .klg-2 .blk { fill: none; stroke: #5a3a12; stroke-width: 1.6; }
+                .klg-2 .hook { fill: none; stroke: #d4a853; stroke-width: 1.4; }
+                .klg-2 .target { fill: none; stroke: #fde68a; stroke-width: 1.6; animation: klg2-glow 4.8s ease-in-out infinite; }
+                .klg-2 .wt { fill: #4a4f57; stroke: #cfd6de; stroke-width: 1.2; animation: klg2-wt 4.8s ease-in-out infinite; }
+                .klg-2 .hand { animation: klg2-hand 4.8s ease-in-out infinite; }
+                .klg-2 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                .klg-2 .arch { fill: #2a1a10; stroke: #d4a853; stroke-width: 1.2; }
+                .klg-2 .beam { fill: rgba(253,200,110,0.45); transform-box: view-box; transform-origin: 250px 92px; animation: klg2-beam 4.8s ease-in-out infinite; }
+                .klg-2 .lit { fill: #fde68a; opacity: 0; animation: klg2-lit 4.8s ease-in-out infinite; }
+                .klg-2 .ok { fill: #8fd18a; font: 700 18px Cinzel, serif; opacity: 0; }
+                .klg-2 .ok1 { animation: klg2-ok1 4.8s ease-in-out infinite; } .klg-2 .ok2 { animation: klg2-ok2 4.8s ease-in-out infinite; }
+                @keyframes klg2-glow { 0%, 10% { opacity: 0.3; } 18%, 30% { opacity: 1; } 44%, 100% { opacity: 0.3; } }
+                @keyframes klg2-hand { 0%, 8% { transform: translate(130px, 150px); } 22% { transform: translate(112px, 78px); } 26% { transform: translate(112px, 81px); } 36%, 100% { transform: translate(140px, 160px); } }
+                @keyframes klg2-wt { 0%, 26% { transform: translate(0, 0); } 36%, 94% { transform: translate(0, -56px); } 100% { transform: translate(0, 0); } }
+                @keyframes klg2-beam { 0%, 40% { transform: rotate(90deg); } 52% { transform: rotate(45deg); } 62%, 100% { transform: rotate(0deg); } }
+                @keyframes klg2-lit { 0%, 68% { opacity: 0; } 74%, 96% { opacity: 1; } 100% { opacity: 0; } }
+                @keyframes klg2-ok1 { 0%, 34% { opacity: 0; } 38%, 94% { opacity: 1; } 100% { opacity: 0; } }
+                @keyframes klg2-ok2 { 0%, 74% { opacity: 0; } 78%, 96% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <g transform="translate(10 22)">
+                <rect class="page" x="0" y="0" width="54" height="74" rx="3"/>
+                <line class="ink" x1="6" y1="10" x2="48" y2="10"/>
+                <line class="ink" x1="14" y1="10" x2="14" y2="64"/><line class="ink" x1="27" y1="10" x2="27" y2="64"/><line class="ink" x1="40" y1="10" x2="40" y2="64"/>
+                <circle class="blk" cx="27" cy="38" r="4"/>
+                <text class="lab" x="27" y="88">YOUR PAGE</text>
+              </g>
+              <path class="st" d="M76 28 H158" style="stroke-width:3"/>
+              <line class="rope" x1="90" y1="28" x2="90" y2="128"/><line class="rope" x1="112" y1="28" x2="112" y2="128"/><line class="rope" x1="134" y1="28" x2="134" y2="128"/>
+              <path class="hook" d="M90 54 v5 q0 4 4 3 M112 54 v5 q0 4 4 3 M134 54 v5 q0 4 4 3 M90 76 v5 q0 4 4 3 M112 76 v5 q0 4 4 3 M134 76 v5 q0 4 4 3 M90 98 v5 q0 4 4 3 M112 98 v5 q0 4 4 3 M134 98 v5 q0 4 4 3"/>
+              <circle class="target" cx="113" cy="80" r="9"/>
+              <path class="st" d="M76 142 H158" style="stroke-width:3"/>
+              <path class="wt" d="M106 122 h14 l4 18 q-11 3 -22 0 Z"/>
+              <text class="ok ok1" x="124" y="72">✓</text>
+              <g class="hand"><path transform="translate(-61 -24)" d="M58 32 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/></g>
+              <text class="lab" x="117" y="160">HANG THE WEIGHTS</text>
+              <circle cx="250" cy="92" r="58" fill="#1e140c" stroke="#d4a853" stroke-width="1.6"/>
+              <path class="beam" d="M250 92 L238 38 A56 56 0 0 1 262 38 Z"/>
+              <circle class="arch" cx="250" cy="40" r="8"/><circle class="arch" cx="287" cy="55" r="8"/><circle class="arch" cx="302" cy="92" r="8"/><circle class="arch" cx="287" cy="129" r="8"/>
+              <circle class="arch" cx="250" cy="144" r="8"/><circle class="arch" cx="213" cy="129" r="8"/><circle class="arch" cx="198" cy="92" r="8"/><circle class="arch" cx="213" cy="55" r="8"/>
+              <circle class="lit" cx="250" cy="40" r="6"/>
+              <circle cx="250" cy="92" r="9" fill="#c99a3b" stroke="#fde68a" stroke-width="1.2"/>
+              <text class="ok ok2" x="266" y="36">✓</text>
+              <text class="lab" x="250" y="172">TURN, THEN REST</text>
+            </svg>
+            <h3>2 · Weights, then the light</h3>
+            <p>Hang each weight where your page draws a block. Then turn the light to the northern angle and let it rest.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>II · The weights, then the north</h3>
-            <p>Tap a <strong>hook</strong> on the rigging to hang the next iron weight there. Your page <strong>“The Kaleidoscope Lantern”</strong> draws where they belong. A wrong hook drops the weight, and the ring slips.</p>
-            <p>Then turn the ring with <strong>⟲</strong> and <strong>⟳</strong> (or drag the scene, or click an arch) until the amber light lies where the page says, and press <strong>✦ Let the light rest here</strong>.</p>
-          </section>
-          <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>III · The terrace, then the word</h3>
-            <p>Move the light with <strong>⟲ ⟳ ▲ ▼</strong> (or tap a slab), wait a moment for it to show the stone, then <strong>➜ Walk</strong> onto it. Cracked stone gives way; smoke hides the cracks until it drifts on.</p>
-            <p>Then tilt each prism with <strong>▲ ▼</strong> until all five rays sit on the <strong>golden band</strong>, read the word and press <strong>Speak to the dial</strong>. Hints wait under <em>Ask Hermes</em>.</p>
+            <svg class="cu-art klg-3" viewBox="0 0 320 180" role="img" aria-label="On the dark terrace the light rests on a slab, the slab shows it is sound, and a figure walks onto it. Then five coloured rays on a dial slide onto the gold band one by one and glow">
+              <style>
+                .klg-3 .slab { fill: #2a1d12; stroke: rgba(212,168,83,0.35); stroke-width: 0.8; }
+                .klg-3 .beam { fill: rgba(253,214,140,0.0); stroke: #fde68a; stroke-width: 0; animation: klg3-beam 4.8s ease-in-out infinite; }
+                .klg-3 .crack { stroke: #f08f74; stroke-width: 1.4; fill: none; opacity: 0.85; }
+                .klg-3 .sound { fill: #8fd18a; font: 700 12px Cinzel, serif; text-anchor: middle; opacity: 0; animation: klg3-sound 4.8s ease-in-out infinite; }
+                .klg-3 .who { animation: klg3-walk 4.8s ease-in-out infinite; }
+                .klg-3 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                .klg-3 .band { fill: rgba(253,230,138,0.22); stroke: #fde68a; stroke-width: 1; }
+                .klg-3 .trk { stroke: rgba(212,168,83,0.45); stroke-width: 1; }
+                .klg-3 .r1 { animation: klg3-r1 4.8s ease-in-out infinite; } .klg-3 .r2 { animation: klg3-r2 4.8s ease-in-out infinite; } .klg-3 .r3 { animation: klg3-r3 4.8s ease-in-out infinite; }
+                .klg-3 .glow { opacity: 0; animation: klg3-glow 4.8s ease-in-out infinite; }
+                .klg-3 .key { fill: rgba(253,230,138,0.2); stroke: #d4a853; stroke-width: 1.2; }
+                .klg-3 .kt { fill: #fde68a; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                @keyframes klg3-beam { 0%, 6% { fill: rgba(253,214,140,0); stroke-width: 0; } 12%, 60% { fill: rgba(253,214,140,0.45); stroke-width: 1.6; } 70%, 100% { fill: rgba(253,214,140,0); stroke-width: 0; } }
+                @keyframes klg3-sound { 0%, 28% { opacity: 0; } 34%, 60% { opacity: 1; } 68%, 100% { opacity: 0; } }
+                @keyframes klg3-walk { 0%, 38% { transform: translate(0, 0); } 58%, 96% { transform: translate(0, -26px); } 100% { transform: translate(0, 0); } }
+                @keyframes klg3-r1 { 0%, 14% { transform: translateY(-24px); } 26%, 100% { transform: translateY(0); } }
+                @keyframes klg3-r2 { 0%, 30% { transform: translateY(20px); } 42%, 100% { transform: translateY(0); } }
+                @keyframes klg3-r3 { 0%, 46% { transform: translateY(-14px); } 58%, 100% { transform: translateY(0); } }
+                @keyframes klg3-glow { 0%, 62% { opacity: 0; } 68%, 94% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <g transform="translate(16 20)">
+                <rect class="slab" x="0" y="0" width="24" height="24" rx="2"/><rect class="slab" x="26" y="0" width="24" height="24" rx="2"/><rect class="slab" x="52" y="0" width="24" height="24" rx="2"/><rect class="slab" x="78" y="0" width="24" height="24" rx="2"/><rect class="slab" x="104" y="0" width="24" height="24" rx="2"/>
+                <rect class="slab" x="0" y="26" width="24" height="24" rx="2"/><rect class="slab" x="26" y="26" width="24" height="24" rx="2"/><rect class="slab" x="52" y="26" width="24" height="24" rx="2"/><rect class="slab" x="78" y="26" width="24" height="24" rx="2"/><rect class="slab" x="104" y="26" width="24" height="24" rx="2"/>
+                <rect class="slab" x="0" y="52" width="24" height="24" rx="2"/><rect class="slab" x="26" y="52" width="24" height="24" rx="2"/><rect class="slab" x="52" y="52" width="24" height="24" rx="2"/><rect class="slab" x="78" y="52" width="24" height="24" rx="2"/><rect class="slab" x="104" y="52" width="24" height="24" rx="2"/>
+                <rect class="slab" x="0" y="78" width="24" height="24" rx="2"/><rect class="slab" x="26" y="78" width="24" height="24" rx="2"/><rect class="slab" x="52" y="78" width="24" height="24" rx="2"/><rect class="slab" x="78" y="78" width="24" height="24" rx="2"/><rect class="slab" x="104" y="78" width="24" height="24" rx="2"/>
+                <path class="crack" d="M30 60 l6 5 l-3 5 l7 4 M84 34 l5 6 l-4 4 l6 5"/>
+                <rect class="beam" x="52" y="52" width="24" height="24" rx="2"/>
+                <text class="sound" x="64" y="69">✓</text>
+                <g class="who"><circle cx="64" cy="84" r="4" fill="#fde68a"/><path d="M58 100 q6 -12 12 0 Z" fill="#fde68a"/></g>
+                <text class="lab" x="64" y="122">LIGHT · WAIT · WALK</text>
+              </g>
+              <g transform="translate(232 88)">
+                <circle r="62" fill="#3a2614" stroke="#c99a3b" stroke-width="2"/>
+                <rect class="band" x="-56" y="-7" width="112" height="14" rx="4"/>
+                <line class="trk" x1="-40" y1="-44" x2="-40" y2="44"/><line class="trk" x1="-20" y1="-44" x2="-20" y2="44"/><line class="trk" x1="0" y1="-44" x2="0" y2="44"/><line class="trk" x1="20" y1="-44" x2="20" y2="44"/><line class="trk" x1="40" y1="-44" x2="40" y2="44"/>
+                <circle cx="-40" cy="0" r="5" fill="#ff6b5a"/>
+                <circle class="r1" cx="-20" cy="0" r="5" fill="#ffa94d"/>
+                <circle class="r2" cx="0" cy="0" r="5" fill="#ffe066"/>
+                <circle cx="20" cy="0" r="5" fill="#8ce99a"/>
+                <circle class="r3" cx="40" cy="0" r="5" fill="#74c0fc"/>
+                <rect class="glow" x="-58" y="-9" width="116" height="18" rx="5" fill="none" stroke="#fde68a" stroke-width="2.5"/>
+                <rect class="key" x="-34" y="66" width="68" height="18" rx="9"/><text class="kt" x="0" y="78">SPEAK</text>
+              </g>
+            </svg>
+            <h3>3 · Light the way, read the word</h3>
+            <p>Light a slab, wait a moment, then <span class="cu-key">➜ Walk</span>. Then tilt the five prisms onto the gold band, and speak the word.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-lantern-howto-back">← Back</button>
@@ -5798,7 +6043,7 @@
        True Bearing of the page (longer games, 7-12-2026: scratch/verifications/longer_games/s28/DESIGN.md).
        The name is never written in this markup: the station writes it at run time.
        =================================================================== -->
-  <div class="chasm-modal-backdrop" id="modal-mirror-stage" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="mstage-modal-title">
+  <div class="chasm-modal-backdrop" id="modal-mirror-stage" data-clear-ui style="display: none;" role="dialog" aria-modal="true" aria-labelledby="mstage-modal-title">
     <div class="chasm-workbench-window chasm3d-window mstage3d-window">
       <div class="map-frame-corner corner-tl"></div>
       <div class="map-frame-corner corner-tr"></div>
@@ -5843,13 +6088,13 @@
         </div>
 
         <div class="chasm3d-panel" data-calm="🪞|✦|🏛">
-          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice-label">◐ Now</div>
           <div class="chasm3d-voice" id="mstage-dispatch-text" role="status" aria-live="polite"></div>
           <div class="mstage-speaker" id="mstage-speaker"></div>
 
           <div class="laby3d-game" id="mstage-tray-step">
             <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="26A" data-open="page" aria-haspopup="dialog" title="See the printed page The Stage of the Mirror Speaker"><span class="pill-icon">📖</span> The Stage of the Mirror Speaker</span></div>
-            <div class="chasm3d-where">I · The eight pieces: the glowing gap shows a room; lay the piece that room gave you</div>
+            <div class="chasm3d-where">I · The eight pieces</div>
             <div class="monolith-game-inner">
               <p class="mstage-next" id="mstage-next" aria-live="polite"></p>
               <div class="mstage-pieces" id="mstage-pieces" role="group" aria-label="The pieces on the velvet ledge, by the picture each holds"></div>
@@ -5859,7 +6104,7 @@
           </div>
 
           <div class="laby3d-game is-locked" id="mstage-ninth-step">
-            <div class="chasm3d-where">II · Only hands that honour symmetry: answer the Mirror Speaker as her mirror</div>
+            <div class="chasm3d-where">II · Be her mirror</div>
             <div class="monolith-game-inner">
               <p class="mstage-lead" id="mstage-ninth-lead"></p>
               <div class="mstage-roses" id="mstage-roses" role="group" aria-label="The eight roses of the frame, four on each side, at the same heights"></div>
@@ -5875,9 +6120,9 @@
           </div>
 
           <div class="laby3d-game is-locked" id="mstage-arches-step">
-            <div class="chasm3d-where">III · The five arches: count the arches of the loggia in the restored glass</div>
+            <div class="chasm3d-where">III · The five arches</div>
             <div class="monolith-game-inner">
-              <p class="mstage-lead">Your page asks you to count the five arches of the loggia in the restored reflection. Touch each of them in the glass, once, or use the arches below.</p>
+              <p class="mstage-lead">Count the five arches of the loggia: touch each once, in the glass or below.</p>
               <div class="mstage-facade" id="mstage-facade" role="group" aria-label="The front of the house in the glass: the upper row of arches and the doors below them"></div>
               <div class="mstage-count" id="mstage-count" role="img" aria-label="No arch counted yet"><i></i><i></i><i></i><i></i><i></i></div>
               <div class="monolith-feedback" id="mstage-arches-feedback" role="status" aria-live="polite"></div>
@@ -5886,9 +6131,9 @@
           </div>
 
           <div class="laby3d-game is-locked" id="mstage-dial-step">
-            <div class="chasm3d-where">IV · The Meridian Dial: set its needle to the bearing of your page</div>
+            <div class="chasm3d-where">IV · The Meridian Dial</div>
             <div class="monolith-game-inner">
-              <p class="mstage-lead" id="mstage-dial-lead">The brass sun of the crest came loose in Aurelia’s hand: a little dial with one loose needle. Set it as your page, “The Stage of the Mirror Speaker”, tells you, and let it rest.</p>
+              <p class="mstage-lead" id="mstage-dial-lead">Turn the needle to the bearing on your page “The Stage of the Mirror Speaker”. Then let go.</p>
               <div class="monolith-feedback" id="mstage-dial-feedback" role="status" aria-live="polite"></div>
             </div>
             <div class="monolith-lock-note">Count the arches first.</div>
@@ -5930,31 +6175,124 @@
       </div>
 
       <div class="chasm3d-howto" id="mstage3d-howto" hidden role="region" aria-label="How to play">
-        <div class="chasm3d-howto-card">
-          <div class="chasm3d-howto-count" id="mstage3d-howto-count">1 of 4</div>
-          <div class="chasm3d-howto-dots" id="mstage3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+        <div class="chasm3d-howto-card cu-guide">
+          <div class="chasm3d-howto-count" id="mstage3d-howto-count">1 of 3</div>
+          <div class="chasm3d-howto-dots" id="mstage3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
           <section class="chasm3d-howto-page" data-page="0">
-            <h3>What you are doing</h3>
-            <p>Hermes and Aurelia stand on the <strong>stage</strong> at the top of Tower III. Before them, in a great gilt frame, is the mirror of the tower, broken into <strong>nine</strong>.</p>
-            <p>The eight pieces you won, room by room, rest on the velvet ledge of the frame. Put the mirror back together.</p>
+            <svg class="cu-art ms-1" viewBox="0 0 320 180" role="img" aria-label="The broken mirror in its gilt frame, one gap glowing; a hand picks a piece up from the velvet below and carries it into the glowing gap, which fills with gold">
+              <style>
+                .ms-1 .fr { fill: #1a1420; stroke: #d4a853; stroke-width: 3; }
+                .ms-1 .ck { stroke: rgba(233, 211, 255, 0.45); stroke-width: 1.2; fill: none; stroke-linecap: round; }
+                .ms-1 .gap { fill: rgba(253, 230, 138, 0.18); stroke: #fde68a; stroke-width: 1.8; animation: ms1-gap 4.6s ease-in-out infinite; }
+                .ms-1 .pic { fill: #8a2030; stroke: #fde68a; stroke-width: 0.8; }
+                .ms-1 .vel { fill: #6a1424; stroke: #d4a853; stroke-width: 1.4; }
+                .ms-1 .pc { fill: #b9c4d8; stroke: #fff6dc; stroke-width: 1; }
+                .ms-1 .mv { animation: ms1-mv 4.6s ease-in-out infinite; }
+                .ms-1 .hand { animation: ms1-hand 4.6s ease-in-out infinite; }
+                .ms-1 .ok { fill: #8fd18a; font: 700 18px Cinzel, serif; opacity: 0; animation: ms1-ok 4.6s ease-in-out infinite; }
+                .ms-1 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                @keyframes ms1-gap { 0%, 55% { fill: rgba(253, 230, 138, 0.12); } 28% { fill: rgba(253, 230, 138, 0.34); } 64%, 92% { fill: #e8c26a; } 100% { fill: rgba(253, 230, 138, 0.12); } }
+                @keyframes ms1-mv { 0%, 24% { transform: translate(0, 0); opacity: 1; } 58% { transform: translate(60px, -108px); opacity: 1; } 64%, 100% { transform: translate(60px, -108px); opacity: 0; } }
+                @keyframes ms1-hand { 0% { transform: translate(44px, 30px); opacity: 0; } 8% { opacity: 1; } 18%, 24% { transform: translate(0, 0); } 58%, 66% { transform: translate(60px, -108px); opacity: 1; } 86%, 100% { transform: translate(96px, -70px); opacity: 0; } }
+                @keyframes ms1-ok { 0%, 64% { opacity: 0; } 70%, 92% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <path class="fr" d="M112 132 V42 Q112 14 160 14 Q208 14 208 42 V132 Z"/>
+              <polygon class="gap" points="160,70 170,16 198,22 208,40"/>
+              <g transform="translate(184 34)"><rect class="pic" x="-7" y="-5" width="14" height="10" rx="1"/><path d="M-7 -5 L-2 5 M7 -5 L2 5" stroke="#fde68a" stroke-width="0.8"/></g>
+              <path class="ck" d="M160 70 L113 52 M160 70 L146 15 M160 70 L170 16 M160 70 L208 40 M160 70 L207 98 M160 70 L178 131 M160 70 L130 131 M160 70 L113 104"/>
+              <rect class="vel" x="58" y="146" width="204" height="14" rx="4"/>
+              <path class="pc" transform="translate(86 143)" d="M-11 3 L-3 -7 L10 -5 L12 5 L-2 8 Z"/>
+              <path class="pc" transform="translate(196 143)" d="M-10 -4 L4 -8 L12 2 L2 8 L-11 5 Z"/>
+              <path class="pc" transform="translate(236 143)" d="M-12 0 L-2 -8 L11 -3 L8 7 L-6 7 Z"/>
+              <g transform="translate(125 143)"><g class="mv"><path class="pc" d="M-12 4 L-4 -8 L10 -6 L12 6 L-2 10 Z"/></g></g>
+              <text class="ok" x="214" y="34">✓</text>
+              <text class="lab" x="262" y="64">THE GLOWING GAP</text>
+              <text class="lab" x="160" y="174">THE PIECES ON THE VELVET</text>
+              <g transform="translate(125 143)"><g class="hand"><path transform="translate(-58 -32)" d="M58 32 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/></g></g>
+            </svg>
+            <h3>1 · Lay the pieces</h3>
+            <p>The glowing gap shows a room. Find the piece that room gave you, pick it up and carry it to the gap.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="1" hidden>
-            <h3>Lay the pieces</h3>
-            <ol class="chasm3d-howto-steps">
-              <li>One gap <strong>glows gold</strong>: it is the next. It shows the <strong>room</strong> that kept its piece.</li>
-              <li>Each piece on the velvet holds a small <strong>picture</strong>. Remember which one that room gave you, <strong>pick it up and carry it to the gap</strong> with the mouse or your finger. The pieces in the panel, or the arrow keys and Enter, lay it too.</li>
-              <li>A wrong piece slides back. Nothing is lost.</li>
-            </ol>
+            <svg class="cu-art ms-2" viewBox="0 0 320 180" role="img" aria-label="The frame with four roses on each side; her pale hand lights a rose on the left, and your hand touches its twin on the right, at the same height">
+              <style>
+                .ms-2 .fr { fill: #1a1420; stroke: #d4a853; stroke-width: 3; }
+                .ms-2 .ax { stroke: rgba(233, 211, 255, 0.35); stroke-width: 1.2; stroke-dasharray: 3 4; }
+                .ms-2 .rose { fill: #3a2614; stroke: #d4a853; stroke-width: 1.4; }
+                .ms-2 .her { animation: ms2-her 4.8s ease-in-out infinite; }
+                .ms-2 .you { animation: ms2-you 4.8s ease-in-out infinite; }
+                .ms-2 .hh { animation: ms2-hh 4.8s ease-in-out infinite; }
+                .ms-2 .yh { animation: ms2-yh 4.8s ease-in-out infinite; }
+                .ms-2 .link { stroke: #fde68a; stroke-width: 1.6; stroke-dasharray: 4 3; opacity: 0; animation: ms2-link 4.8s ease-in-out infinite; }
+                .ms-2 .ok { fill: #8fd18a; font: 700 18px Cinzel, serif; opacity: 0; animation: ms2-ok 4.8s ease-in-out infinite; }
+                .ms-2 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                @keyframes ms2-her { 0%, 10% { fill: #3a2614; } 16%, 40% { fill: #e9d3ff; } 50%, 100% { fill: #3a2614; } }
+                @keyframes ms2-you { 0%, 58% { fill: #3a2614; } 63%, 90% { fill: #fde68a; } 100% { fill: #3a2614; } }
+                @keyframes ms2-hh { 0% { transform: translate(-56px, 24px); opacity: 0; } 6% { opacity: 0.95; } 15%, 36% { transform: translate(0, 0); opacity: 0.95; } 50%, 100% { transform: translate(-56px, 24px); opacity: 0; } }
+                @keyframes ms2-yh { 0%, 40% { transform: translate(56px, 34px); opacity: 0; } 46% { opacity: 1; } 58%, 72% { transform: translate(0, 0); opacity: 1; } 90%, 100% { transform: translate(56px, 34px); opacity: 0; } }
+                @keyframes ms2-link { 0%, 60% { opacity: 0; } 66%, 90% { opacity: 1; } 100% { opacity: 0; } }
+                @keyframes ms2-ok { 0%, 64% { opacity: 0; } 70%, 92% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <path class="fr" d="M116 162 V44 Q116 16 160 16 Q204 16 204 44 V162 Z"/>
+              <line class="ax" x1="160" y1="22" x2="160" y2="158"/>
+              <circle class="rose" cx="128" cy="46" r="7"/><circle class="rose her" cx="128" cy="76" r="7"/><circle class="rose" cx="128" cy="106" r="7"/><circle class="rose" cx="128" cy="136" r="7"/>
+              <circle class="rose" cx="192" cy="46" r="7"/><circle class="rose you" cx="192" cy="76" r="7"/><circle class="rose" cx="192" cy="106" r="7"/><circle class="rose" cx="192" cy="136" r="7"/>
+              <line class="link" x1="137" y1="76" x2="183" y2="76"/>
+              <text class="ok" x="214" y="70">✓</text>
+              <text class="lab" x="62" y="100">HER SIDE</text>
+              <text class="lab" x="258" y="100">YOUR SIDE</text>
+              <text class="lab" x="160" y="176">SAME HEIGHT · OTHER SIDE</text>
+              <g transform="translate(128 76)"><g class="hh"><path transform="scale(-1 1) translate(-58 -32)" d="M58 32 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#dfe6f5" stroke="#5a6488" stroke-width="1.2"/></g></g>
+              <g transform="translate(192 76)"><g class="yh"><path transform="translate(-58 -32)" d="M58 32 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/></g></g>
+            </svg>
+            <h3>2 · Be her mirror</h3>
+            <p>When the eight are in, she lights roses on one side. Touch their twins on the other side, in her order.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>Her hands, and yours</h3>
-            <p>When the eight are in, the <strong>Mirror Speaker</strong> lights the <strong>roses</strong> of the frame, one after another. Answer her <strong>as her mirror</strong>: the same height, the other side, in her order.</p>
-            <p>Each round you answer makes a third of the <strong>ninth piece</strong>. A wrong rose only makes her show you again, more slowly. Lay the ninth piece last.</p>
-          </section>
-          <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>The whole glass</h3>
-            <p>The whole mirror shows something new. Your page, <strong>“The Stage of the Mirror Speaker”</strong>, says what to count in it.</p>
-            <p>Touch what you count in the glass, or use the buttons in the panel. Then the <strong>Meridian Dial</strong>: turn its needle to the bearing of your page, and let it rest. Hints wait under <em>Ask Hermes</em>.</p>
+            <svg class="cu-art ms-3" viewBox="0 0 320 180" role="img" aria-label="The whole mirror shows a house; five counting marks fill one by one; then a hand turns the needle of a brass dial and it holds">
+              <style>
+                .ms-3 .fr { fill: #141826; stroke: #d4a853; stroke-width: 3; }
+                .ms-3 .hs { fill: none; stroke: #e9dcc0; stroke-width: 1.3; }
+                .ms-3 .sn { fill: rgba(240, 244, 255, 0.5); }
+                .ms-3 .t { fill: none; stroke: #d4a853; stroke-width: 1.4; }
+                .ms-3 .t1 { animation: ms3-t1 6s linear infinite; } .ms-3 .t2 { animation: ms3-t2 6s linear infinite; } .ms-3 .t3 { animation: ms3-t3 6s linear infinite; }
+                .ms-3 .t4 { animation: ms3-t4 6s linear infinite; } .ms-3 .t5 { animation: ms3-t5 6s linear infinite; }
+                .ms-3 .face { fill: #e9d9b4; stroke: #8a6220; stroke-width: 3; }
+                .ms-3 .tk { stroke: #3a2610; stroke-width: 1.2; }
+                .ms-3 .nd { animation: ms3-nd 6s ease-in-out infinite; }
+                .ms-3 .ok { fill: #8fd18a; font: 700 18px Cinzel, serif; opacity: 0; animation: ms3-ok 6s ease-in-out infinite; }
+                .ms-3 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                .ms-3 .n { fill: #3a2610; font: 700 11px Cinzel, serif; text-anchor: middle; }
+                @keyframes ms3-t1 { 0%, 6% { fill: none; } 8%, 94% { fill: #fde68a; } 100% { fill: none; } }
+                @keyframes ms3-t2 { 0%, 12% { fill: none; } 14%, 94% { fill: #fde68a; } 100% { fill: none; } }
+                @keyframes ms3-t3 { 0%, 18% { fill: none; } 20%, 94% { fill: #fde68a; } 100% { fill: none; } }
+                @keyframes ms3-t4 { 0%, 24% { fill: none; } 26%, 94% { fill: #fde68a; } 100% { fill: none; } }
+                @keyframes ms3-t5 { 0%, 30% { fill: none; } 32%, 94% { fill: #fde68a; } 100% { fill: none; } }
+                @keyframes ms3-nd { 0%, 38% { transform: rotate(41deg); } 66%, 100% { transform: rotate(130deg); } }
+                @keyframes ms3-ok { 0%, 72% { opacity: 0; } 78%, 94% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <path class="fr" d="M34 150 V46 Q34 16 92 16 Q150 16 150 46 V150 Z"/>
+              <path class="hs" d="M50 62 L92 40 L134 62 Z M50 62 V132 H134 V62"/>
+              <path class="hs" d="M56 84 V74 Q60 68 64 74 V84 M72 84 V74 Q76 68 80 74 V84 M88 84 V74 Q92 68 96 74 V84 M104 84 V74 Q108 68 112 74 V84 M120 84 V74 Q124 68 128 74 V84"/>
+              <path class="hs" d="M56 132 V112 Q60 105 64 112 V132 M72 132 V112 Q76 105 80 112 V132 M88 132 V112 Q92 105 96 112 V132 M104 132 V112 Q108 105 112 112 V132 M120 132 V112 Q124 105 128 112 V132"/>
+              <path class="sn" d="M36 138 Q92 128 148 138 V148 H36 Z"/>
+              <circle class="t t1" cx="62" cy="164" r="4.5"/><circle class="t t2" cx="77" cy="164" r="4.5"/><circle class="t t3" cx="92" cy="164" r="4.5"/><circle class="t t4" cx="107" cy="164" r="4.5"/><circle class="t t5" cx="122" cy="164" r="4.5"/>
+              <text class="lab" x="92" y="178">COUNT WHAT YOUR PAGE ASKS</text>
+              <g transform="translate(236 82)">
+                <circle class="face" r="50"/>
+                <path class="tk" d="M0 -46 V-38 M23 -39.8 L19 -32.9 M39.8 -23 L32.9 -19 M46 0 H38 M39.8 23 L32.9 19 M23 39.8 L19 32.9 M0 46 V38 M-23 39.8 L-19 32.9 M-39.8 23 L-32.9 19 M-46 0 H-38 M-39.8 -23 L-32.9 -19 M-23 -39.8 L-19 -32.9"/>
+                <text class="n" x="0" y="-24">N</text>
+                <g class="nd">
+                  <path d="M0 -40 L4 -6 L2 12 L-2 12 L-4 -6 Z" fill="#2a1a0c" stroke="#f3d98c" stroke-width="0.8"/><path d="M0 -40 L4 -6 L0 -8 Z" fill="#8a1c1c"/>
+                  <path transform="translate(0 -36) scale(0.8) translate(-58 -32)" d="M58 32 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/>
+                </g>
+                <circle r="5" fill="#c99a45" stroke="#3a2610"/>
+              </g>
+              <text class="ok" x="292" y="40">✓</text>
+              <text class="lab" x="236" y="152">TURN THE NEEDLE, LET GO</text>
+            </svg>
+            <h3>3 · Count, then set the dial</h3>
+            <p>In the whole glass, count what your page asks. Then turn the dial’s needle to your page’s bearing, and let go.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-mstage-howto-back">← Back</button>
@@ -6135,7 +6473,7 @@
     </div>
   </div>
 
-  <div class="chasm-modal-backdrop" id="modal-hall-of-mirrors" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="mirrors-modal-title">
+  <div class="chasm-modal-backdrop" id="modal-hall-of-mirrors" data-clear-ui style="display: none;" role="dialog" aria-modal="true" aria-labelledby="mirrors-modal-title">
     <div class="chasm-workbench-window chasm3d-window mirrors3d-window">
       <div class="map-frame-corner corner-tl"></div>
       <div class="map-frame-corner corner-tr"></div>
@@ -6183,13 +6521,13 @@
         </div>
 
         <div class="chasm3d-panel" data-calm="🕯|🪞">
-          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice-label">◐ Now</div>
           <div class="chasm3d-voice" id="mirrors-dispatch-text" role="status" aria-live="polite"></div>
           <div class="mirrors-speaker" id="mirrors-speaker"></div>
 
           <div class="laby3d-sigil mirrors-part" id="mirrors-west">
             <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="24A" data-open="page" aria-haspopup="dialog" title="See the printed page The Hall of Mirrors"><span class="pill-icon">📖</span> The Hall of Mirrors</span></div>
-            <div class="chasm3d-where">I · The west half: from the West gate to the silver axis, by the lifted candle</div>
+            <div class="chasm3d-where">I · The west half, by candle</div>
             <p class="mirrors-read" id="mirrors-read-west" aria-live="polite"></p>
             <div class="mirrors-actions">
               <button type="button" class="chasm3d-btn mirrors-lift" id="btn-mirrors-lift" hidden>🕯 Lift the candle</button>
@@ -6200,7 +6538,7 @@
           </div>
 
           <div class="laby3d-game mirrors-part is-locked" id="mirrors-east">
-            <div class="chasm3d-where" id="mirrors-east-where">II · The east half: the swinging mirrors the raiders turned</div>
+            <div class="chasm3d-where" id="mirrors-east-where">II · The east half: the swinging mirrors</div>
             <p class="mirrors-read" id="mirrors-read-east" aria-live="polite"></p>
             <div class="mirrors-actions">
               <span class="mirrors-swings" id="mirrors-swings" hidden></span>
@@ -6242,31 +6580,113 @@
       </div>
 
       <div class="chasm3d-howto" id="mirrors3d-howto" hidden role="region" aria-label="How to play">
-        <div class="chasm3d-howto-card">
-          <div class="chasm3d-howto-count" id="mirrors3d-howto-count">1 of 4</div>
-          <div class="chasm3d-howto-dots" id="mirrors3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+        <div class="chasm3d-howto-card cu-guide">
+          <div class="chasm3d-howto-count" id="mirrors3d-howto-count">1 of 3</div>
+          <div class="chasm3d-howto-dots" id="mirrors3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
           <section class="chasm3d-howto-page" data-page="0">
-            <h3>What you are doing</h3>
-            <p>Hermes and Aurelia stand in the West gate of a <strong>hall of mirrors</strong>: corridors of stone and silvered glass.</p>
-            <p>Bring Hermes to the <strong>inner chamber</strong> on the east side in exactly <strong>twenty paces</strong>, the Order's count.</p>
+            <svg class="cu-art mg-1" viewBox="0 0 320 180" role="img" aria-label="A finger presses and holds beside Hermes; he lifts his candle; in the pane of glass beside him a second candle answers, and a cross marks it as glass">
+              <style>
+                .mg-1 .fig { fill: #3a2614; stroke: #d4a853; stroke-width: 1.4; }
+                .mg-1 .twin { fill: #1d2433; stroke: #9fb4d8; stroke-width: 1.2; opacity: 0.75; }
+                .mg-1 .pane { fill: rgba(160, 190, 235, 0.13); stroke: #c9d6f0; stroke-width: 1.6; }
+                .mg-1 .floor { stroke: #d4a853; stroke-width: 1.4; }
+                .mg-1 .arm { transform-box: view-box; animation: mg1-up 4.6s ease-in-out infinite; }
+                .mg-1 .flame { fill: #ffd27a; }
+                .mg-1 .glow { fill: rgba(255, 210, 122, 0.25); }
+                .mg-1 .tw { opacity: 0; animation: mg1-twin 4.6s ease-in-out infinite; }
+                .mg-1 .hand { animation: mg1-hand 4.6s ease-in-out infinite; }
+                .mg-1 .hold { fill: none; stroke: #fde68a; stroke-width: 2.2; opacity: 0; transform-box: fill-box; transform-origin: center; animation: mg1-hold 4.6s ease-out infinite; }
+                .mg-1 .no { fill: #f08f74; font: 700 15px Cinzel, serif; text-anchor: middle; opacity: 0; animation: mg1-no 4.6s ease-in-out infinite; }
+                .mg-1 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                @keyframes mg1-hand { 0%, 12% { transform: translate(60px, 40px); opacity: 0; } 24% { transform: translate(0, 0); opacity: 1; } 80% { transform: translate(0, 0); opacity: 1; } 92%, 100% { transform: translate(40px, 30px); opacity: 0; } }
+                @keyframes mg1-hold { 0%, 26% { opacity: 0; transform: scale(0.3); } 30% { opacity: 1; } 44% { opacity: 0.9; transform: scale(1.4); } 50%, 100% { opacity: 0; transform: scale(1.4); } }
+                @keyframes mg1-up { 0%, 34% { transform: translateY(26px); } 46%, 84% { transform: translateY(0); } 96%, 100% { transform: translateY(26px); } }
+                @keyframes mg1-twin { 0%, 50% { opacity: 0; } 60%, 84% { opacity: 1; } 96%, 100% { opacity: 0; } }
+                @keyframes mg1-no { 0%, 62% { opacity: 0; } 68%, 84% { opacity: 1; } 96%, 100% { opacity: 0; } }
+              </style>
+              <line class="floor" x1="16" y1="150" x2="304" y2="150"/>
+              <g><circle class="fig" cx="92" cy="62" r="11"/><path class="fig" d="M76 150 Q78 84 92 76 Q106 84 108 150 Z"/></g>
+              <g class="arm"><path d="M104 104 L124 92" stroke="#d4a853" stroke-width="4" stroke-linecap="round"/><rect x="121" y="80" width="6" height="12" rx="1.5" fill="#f4ead2"/><circle class="glow" cx="124" cy="74" r="12"/><path class="flame" d="M124 68 Q129 76 124 80 Q119 76 124 68 Z"/></g>
+              <rect class="pane" x="176" y="30" width="16" height="120" rx="2"/>
+              <text class="lab" x="184" y="166">GLASS</text>
+              <g class="tw">
+                <circle class="twin" cx="244" cy="62" r="11"/><path class="twin" d="M228 150 Q230 84 244 76 Q258 84 260 150 Z"/>
+                <path d="M232 104 L212 92" stroke="#9fb4d8" stroke-width="4" stroke-linecap="round"/><rect x="209" y="80" width="6" height="12" rx="1.5" fill="#c9d6f0"/><circle class="glow" cx="212" cy="74" r="12"/><path class="flame" d="M212 68 Q217 76 212 80 Q207 76 212 68 Z"/>
+              </g>
+              <text class="no" x="184" y="22">✗ a second flame</text>
+              <circle class="hold" cx="146" cy="138" r="14"/>
+              <g class="hand"><path d="M146 138 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/></g>
+            </svg>
+            <h3>1 · Lift the candle</h3>
+            <p class="mirrors-howto-look">To look before a step, press and hold beside Hermes (or <span class="cu-key">Shift</span> + an arrow). A second flame means glass.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="1" hidden>
-            <h3>Walking</h3>
-            <ol class="chasm3d-howto-steps">
-              <li>Use the <strong>arrow keys</strong>, the pad in the corner, or tap a <strong>ring of light</strong> next to Hermes. Up is north, as on the page.</li>
-              <li>Each step from one bay to the next is a pace. Bumping into glass or stone costs no pace.</li>
-              <li>From the West gate to the <strong>silver axis</strong> is ten paces. One pace off the true path and the count is broken: Hermes goes back to the gate.</li>
-            </ol>
+            <svg class="cu-art mg-2" viewBox="0 0 320 180" role="img" aria-label="The hall from above: a lantern catches behind Hermes, his shadow stretches into the next bay, a finger taps that bay and he walks there; the pace counter reads one">
+              <style>
+                .mg-2 .cell { fill: #2a1a10; stroke: rgba(212,168,83,0.35); stroke-width: 0.8; }
+                .mg-2 .wall { stroke: #c9d6f0; stroke-width: 2.4; stroke-linecap: round; opacity: 0.8; }
+                .mg-2 .lamp { fill: #ffd27a; animation: mg2-lamp 5s ease-in-out infinite; }
+                .mg-2 .halo { fill: rgba(255, 210, 122, 0.3); opacity: 0; transform-box: fill-box; transform-origin: center; animation: mg2-halo 5s ease-in-out infinite; }
+                .mg-2 .shadow { fill: rgba(0, 0, 0, 0.75); transform-box: fill-box; transform-origin: 0% 50%; transform: scaleX(0); animation: mg2-shadow 5s ease-in-out infinite; }
+                .mg-2 .her { fill: #fde68a; stroke: #4a2e0e; stroke-width: 1.4; animation: mg2-walk 5s ease-in-out infinite; }
+                .mg-2 .hand { animation: mg2-hand 5s ease-in-out infinite; }
+                .mg-2 .ok { fill: #8fd18a; font: 700 13px Cinzel, serif; opacity: 0; animation: mg2-ok 5s ease-in-out infinite; }
+                .mg-2 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                @keyframes mg2-lamp { 0%, 8% { opacity: 0.25; } 18%, 92% { opacity: 1; } 100% { opacity: 0.25; } }
+                @keyframes mg2-halo { 0%, 8% { opacity: 0; transform: scale(0.4); } 20%, 90% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+                @keyframes mg2-shadow { 0%, 20% { transform: scaleX(0); } 38%, 62% { transform: scaleX(1); } 72%, 100% { transform: scaleX(0); } }
+                @keyframes mg2-hand { 0%, 36% { transform: translate(50px, 50px); opacity: 0; } 48% { transform: translate(0, 0); opacity: 1; } 54% { transform: translate(0, 3px); } 66%, 100% { transform: translate(40px, 40px); opacity: 0; } }
+                @keyframes mg2-walk { 0%, 56% { transform: translateX(0); } 70%, 94% { transform: translateX(60px); } 100% { transform: translateX(0); } }
+                @keyframes mg2-ok { 0%, 70% { opacity: 0; } 76%, 94% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <g transform="translate(40 24)">
+                <rect class="cell" x="0" y="0" width="58" height="40" rx="3"/><rect class="cell" x="60" y="0" width="58" height="40" rx="3"/><rect class="cell" x="120" y="0" width="58" height="40" rx="3"/><rect class="cell" x="180" y="0" width="58" height="40" rx="3"/>
+                <rect class="cell" x="0" y="42" width="58" height="40" rx="3"/><rect class="cell" x="60" y="42" width="58" height="40" rx="3"/><rect class="cell" x="120" y="42" width="58" height="40" rx="3"/><rect class="cell" x="180" y="42" width="58" height="40" rx="3"/>
+                <rect class="cell" x="0" y="84" width="58" height="40" rx="3"/><rect class="cell" x="60" y="84" width="58" height="40" rx="3"/><rect class="cell" x="120" y="84" width="58" height="40" rx="3"/><rect class="cell" x="180" y="84" width="58" height="40" rx="3"/>
+                <line class="wall" x1="2" y1="41" x2="56" y2="41"/><line class="wall" x1="2" y1="83" x2="56" y2="83"/><line class="wall" x1="119" y1="44" x2="119" y2="80"/>
+                <circle class="halo" cx="12" cy="62" r="16"/><circle class="lamp" cx="12" cy="62" r="5"/>
+                <rect class="shadow" x="36" y="56" width="62" height="12" rx="6"/>
+                <circle class="her" cx="30" cy="62" r="8"/>
+                <g class="hand" transform="translate(0 0)"><g transform="translate(-58 -32)"><path d="M146 90 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/></g></g>
+                <text class="lab" x="12" y="140">LANTERN</text><text class="lab" x="90" y="140">HIS SHADOW</text>
+              </g>
+              <rect x="196" y="150" width="112" height="22" rx="11" fill="rgba(212,168,83,0.15)" stroke="#d4a853" stroke-width="1.2"/>
+              <text class="lab" x="244" y="165" style="font-size:10px">PACE 1 OF 20</text>
+              <text class="ok" x="294" y="165">✓</text>
+            </svg>
+            <h3>2 · Follow your shadow</h3>
+            <p>On the true path a lantern catches behind him, and his shadow points the way. Tap that bay, or use the arrows.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>Reading the glass</h3>
-            <p>Glass gives back a <strong>second Hermes with a second candle</strong>: that way is shut. An open way gives back nothing.</p>
-            <p>The lanterns of the west half are asleep. <strong>Lift the candle</strong> in a bay of the true path and its lantern catches <strong>behind</strong> Hermes, and his <strong>shadow</strong> falls ahead. Where no lantern answers, he has left the path.</p>
-          </section>
-          <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>The page</h3>
-            <p>The page <strong>“The Hall of Mirrors”</strong> has the plan of the hall, its silver axis down the middle, and the Order's rules. The little plan in the corner draws the same walls, and the trail of every pace.</p>
-            <p>Beyond the axis, the raiders have been at work, and someone walks in the glass ahead of Hermes. Hints wait under <em>Ask Hermes</em>.</p>
+            <svg class="cu-art mg-3" viewBox="0 0 320 180" role="img" aria-label="The plan of the hall with the silver axis down the middle: the west half folds over onto the east, and a swinging mirror of the east half turns to match its twin">
+              <style>
+                .mg-3 .floor { fill: rgba(255, 240, 210, 0.04); stroke: #d4a853; stroke-width: 2; }
+                .mg-3 .axis { stroke: #e4eaf4; stroke-width: 1.6; stroke-dasharray: 6 5; }
+                .mg-3 .w { stroke: #d4a853; stroke-width: 3; stroke-linecap: round; }
+                .mg-3 .flap { transform-box: view-box; transform-origin: 160px 90px; animation: mg3-flip 5.4s ease-in-out infinite; }
+                .mg-3 .flap rect { fill: rgba(201, 214, 240, 0.12); stroke: rgba(201, 214, 240, 0.5); stroke-width: 1; }
+                .mg-3 .flap .w { stroke: #9fb4d8; }
+                .mg-3 .piv { stroke: #fde68a; stroke-width: 4; stroke-linecap: round; transform-box: view-box; transform-origin: 220px 60px; animation: mg3-swing 5.4s ease-in-out infinite; }
+                .mg-3 .ok { fill: #8fd18a; font: 700 18px Cinzel, serif; text-anchor: middle; opacity: 0; animation: mg3-ok 5.4s ease-in-out infinite; }
+                .mg-3 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                @keyframes mg3-flip { 0%, 10% { transform: scaleX(1); opacity: 1; } 34%, 70% { transform: scaleX(-1); opacity: 1; } 84%, 100% { transform: scaleX(-1); opacity: 0; } }
+                @keyframes mg3-swing { 0%, 40% { transform: rotate(90deg); } 56%, 100% { transform: rotate(0deg); } }
+                @keyframes mg3-ok { 0%, 58% { opacity: 0; } 64%, 86% { opacity: 1; } 96%, 100% { opacity: 0; } }
+              </style>
+              <rect class="floor" x="40" y="30" width="240" height="120" rx="3"/>
+              <line class="w" x1="100" y1="60" x2="140" y2="60"/><line class="w" x1="80" y1="100" x2="80" y2="150"/>
+              <line class="w" x1="240" y1="100" x2="240" y2="150"/>
+              <line class="piv" x1="180" y1="60" x2="220" y2="60"/>
+              <g class="flap">
+                <rect x="40" y="30" width="120" height="120"/>
+                <line class="w" x1="100" y1="60" x2="140" y2="60"/><line class="w" x1="80" y1="100" x2="80" y2="150"/>
+              </g>
+              <line class="axis" x1="160" y1="20" x2="160" y2="160"/>
+              <text class="lab" x="160" y="174">SILVER AXIS</text><text class="lab" x="100" y="22">WEST</text><text class="lab" x="220" y="22">EAST</text>
+              <text class="ok" x="250" y="52">✓</text>
+            </svg>
+            <h3>3 · Mirror the hall</h3>
+            <p>Past the silver axis, the east half must mirror the west. Swing its mirrors, then follow the man in the glass. Twenty paces in all.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-mirrors-howto-back">← Back</button>
@@ -6423,7 +6843,7 @@
        until the light of its brass stud comes up through the pin-hole burnt through its star; two pieces hold no great star
        and join by their lines. Nothing here names a bearing before the chart is whole: the station writes it at the end.
        =================================================================== -->
-  <div class="chasm-modal-backdrop is-peak-room" id="modal-burnt-chart" data-peak-node="50" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="burntchart-modal-title">
+  <div class="chasm-modal-backdrop is-peak-room" id="modal-burnt-chart" data-peak-node="50" data-clear-ui style="display: none;" role="dialog" aria-modal="true" aria-labelledby="burntchart-modal-title">
     <div class="chasm-workbench-window chasm3d-window burntchart3d-window">
       <div class="map-frame-corner corner-tl"></div>
       <div class="map-frame-corner corner-tr"></div>
@@ -6543,27 +6963,144 @@
       </div>
 
       <div class="chasm3d-howto" id="burntchart3d-howto" hidden role="region" aria-label="How to play">
-        <div class="chasm3d-howto-card">
+        <div class="chasm3d-howto-card cu-guide">
           <div class="chasm3d-howto-count" id="burntchart3d-howto-count">1 of 3</div>
           <div class="chasm3d-howto-dots" id="burntchart3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
           <section class="chasm3d-howto-page" data-page="0">
-            <h3>Mend the sky</h3>
-            <img class="burntchart-howto-art" src="./assets/items/item_chart_case.png" alt="The tin chart case from the shelf, scorched on one side" loading="lazy" width="220" height="220">
-            <p>Out of the case come <strong>eight burnt pieces</strong> of one round star chart. Put that night’s sky back together, turn it to its night, and find its stars on the dome.</p>
+            <svg class="cu-art bc-1" viewBox="0 0 320 180" role="img" aria-label="A hand slides a burnt piece of the chart onto a brass stud of the light table; light comes up through its pin-hole and draws a small figure of stars">
+              <defs><radialGradient id="bc1-glow"><stop offset="0" stop-color="#fff6d0"/><stop offset="0.45" stop-color="#fde68a" stop-opacity="0.7"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient></defs>
+              <style>
+                .bc-1 .glass { fill: rgba(120, 150, 210, 0.1); stroke: #b08d3c; stroke-width: 2.4; }
+                .bc-1 .ring { fill: none; stroke: rgba(176, 141, 60, 0.45); stroke-width: 1; stroke-dasharray: 2 4; }
+                .bc-1 .stud { fill: #d4a853; stroke: #5a3a10; stroke-width: 1; }
+                .bc-1 .slide { animation: bc1-slide 4.6s ease-in-out infinite; }
+                .bc-1 .vellum { fill: #e6d3a8; stroke: #2a1608; stroke-width: 3; stroke-linejoin: round; }
+                .bc-1 .ink { fill: none; stroke: rgba(90, 58, 18, 0.5); stroke-width: 0.8; }
+                .bc-1 .hole { fill: #140c06; }
+                .bc-1 .glow { opacity: 0; transform-box: fill-box; transform-origin: center; animation: bc1-glow 4.6s ease-in-out infinite; }
+                .bc-1 .fig { fill: none; stroke: #fde68a; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 70; stroke-dashoffset: 70; animation: bc1-fig 4.6s ease-in-out infinite; }
+                .bc-1 .dot { fill: #fff6d0; opacity: 0; animation: bc1-dot 4.6s ease-in-out infinite; }
+                .bc-1 .hand { animation: bc1-hand 4.6s ease-in-out infinite; }
+                .bc-1 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                @keyframes bc1-slide { 0%, 14% { transform: translate(112px, 22px); } 46%, 90% { transform: translate(0, 0); } 100% { transform: translate(112px, 22px); } }
+                @keyframes bc1-glow { 0%, 46% { opacity: 0; transform: scale(0.3); } 52%, 88% { opacity: 1; transform: scale(1); } 96%, 100% { opacity: 0; transform: scale(0.3); } }
+                @keyframes bc1-fig { 0%, 52% { stroke-dashoffset: 70; opacity: 1; } 74%, 88% { stroke-dashoffset: 0; opacity: 1; } 96%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+                @keyframes bc1-dot { 0%, 52% { opacity: 0; } 62%, 88% { opacity: 1; } 96%, 100% { opacity: 0; } }
+                @keyframes bc1-hand { 0%, 6% { opacity: 0; } 12%, 50% { opacity: 1; } 60%, 100% { opacity: 0; } }
+              </style>
+              <circle class="glass" cx="118" cy="92" r="74"/><circle class="ring" cx="118" cy="92" r="64"/>
+              <circle class="stud" cx="118" cy="92" r="3.4"/><circle class="stud" cx="86" cy="124" r="3.4"/><circle class="stud" cx="150" cy="120" r="3.4"/>
+              <circle class="stud" cx="160" cy="62" r="3.4"/>
+              <text class="lab" x="118" y="178">THE LIGHT TABLE</text>
+              <text class="lab" x="160" y="44">A STUD</text>
+              <g transform="translate(160 62)">
+                <g class="slide">
+                  <path class="vellum" d="M-28 -18 L-6 -30 L22 -24 L32 -2 L26 22 L4 32 L-22 26 L-34 6 Z"/>
+                  <path class="ink" d="M-30 0 Q0 -8 30 4 M-10 -28 Q-2 0 -8 30"/>
+                  <circle class="glow" cx="0" cy="0" r="22" fill="url(#bc1-glow)"/>
+                  <polyline class="fig" points="0,0 5,8 17,4 21,14 9,18 5,8"/>
+                  <circle class="dot" cx="5" cy="8" r="1.8"/><circle class="dot" cx="17" cy="4" r="1.8"/><circle class="dot" cx="21" cy="14" r="1.8"/><circle class="dot" cx="9" cy="18" r="1.8"/>
+                  <circle class="hole" cx="0" cy="0" r="2.6"/>
+                  <g class="hand"><path d="M8 10 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/></g>
+                </g>
+              </g>
+              <text class="lab" x="278" y="128">A BURNT PIECE</text>
+            </svg>
+            <h3>1 · A pin-hole on a stud</h3>
+            <p>Drag a burnt piece until its pin-hole sits on a brass stud. The light draws what the piece holds.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="1" hidden>
-            <h3>The pieces</h3>
-            <ol class="chasm3d-howto-steps">
-              <li><strong>Slide a piece</strong> and <strong>turn it</strong> (wheel, a second finger, or its burnt edge). Keys: <strong>Tab</strong> · <strong>arrows</strong> · <strong>Q</strong> <strong>E</strong>.</li>
-              <li>Any <strong>pin-hole</strong> lights on any <strong>stud</strong>. The light draws what that piece holds: does it match your page for that star?</li>
-              <li>A piece <strong>holds</strong> on its own stud, turned true, beside a true neighbour.</li>
-            </ol>
+            <svg class="cu-art bc-2" viewBox="0 0 320 180" role="img" aria-label="Your page shows a star beside a small box of four; the piece on the stud draws the same figure in light, turns until it lies true beside its neighbour, and a tick appears">
+              <style>
+                .bc-2 .page { fill: #e9d9b4; stroke: #8a6220; stroke-width: 1.2; }
+                .bc-2 .ln { stroke: #5a3a12; stroke-width: 1.4; stroke-linecap: round; }
+                .bc-2 .pfig { fill: none; stroke: #5a3a12; stroke-width: 1.3; }
+                .bc-2 .pdot { fill: #5a3a12; }
+                .bc-2 .hi { fill: rgba(253, 230, 138, 0.35); animation: bc2-hi 4.8s ease-in-out infinite; }
+                .bc-2 .vellum { fill: #e6d3a8; stroke: #2a1608; stroke-width: 3; stroke-linejoin: round; }
+                .bc-2 .ink { fill: none; stroke: rgba(90, 58, 18, 0.55); stroke-width: 1; }
+                .bc-2 .fig { fill: none; stroke: #fde68a; stroke-width: 1.8; stroke-linecap: round; }
+                .bc-2 .dot { fill: #fff6d0; }
+                .bc-2 .turn { transform-box: view-box; transform-origin: 228px 92px; animation: bc2-turn 4.8s ease-in-out infinite; }
+                .bc-2 .arc { fill: none; stroke: #fde68a; stroke-width: 2.4; stroke-linecap: round; animation: bc2-arc 4.8s ease-in-out infinite; }
+                .bc-2 .seam { fill: none; stroke: #fde68a; stroke-width: 3; opacity: 0; animation: bc2-seam 4.8s ease-in-out infinite; }
+                .bc-2 .ok { fill: #8fd18a; font: 700 22px Cinzel, serif; opacity: 0; animation: bc2-ok 4.8s ease-in-out infinite; }
+                .bc-2 .eq { fill: #fde68a; font: 700 20px Cinzel, serif; text-anchor: middle; }
+                .bc-2 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                @keyframes bc2-hi { 0%, 100% { opacity: 0.3; } 20%, 40% { opacity: 1; } }
+                @keyframes bc2-turn { 0%, 30% { transform: rotate(38deg); } 66%, 92% { transform: rotate(0deg); } 100% { transform: rotate(38deg); } }
+                @keyframes bc2-arc { 0%, 28% { opacity: 0; } 34%, 62% { opacity: 1; } 70%, 100% { opacity: 0; } }
+                @keyframes bc2-seam { 0%, 66% { opacity: 0; } 72%, 90% { opacity: 1; } 96%, 100% { opacity: 0; } }
+                @keyframes bc2-ok { 0%, 70% { opacity: 0; } 76%, 92% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <g transform="translate(16 24)">
+                <rect class="page" x="0" y="0" width="92" height="118" rx="3"/>
+                <rect class="hi" x="4" y="38" width="84" height="30" rx="3"/>
+                <line class="ln" x1="10" y1="16" x2="78" y2="16"/><line class="ln" x1="10" y1="28" x2="66" y2="28"/>
+                <polyline class="pfig" points="22,46 27,52 37,49 40,58 30,61 27,52"/><circle class="pdot" cx="22" cy="46" r="2.6"/>
+                <line class="ln" x1="48" y1="50" x2="80" y2="50"/><line class="ln" x1="48" y1="58" x2="72" y2="58"/>
+                <line class="ln" x1="10" y1="82" x2="76" y2="82"/><line class="ln" x1="10" y1="94" x2="70" y2="94"/><line class="ln" x1="10" y1="106" x2="60" y2="106"/>
+                <text class="lab" x="46" y="136">YOUR PAGE</text>
+              </g>
+              <text class="eq" x="140" y="98">=</text>
+              <path d="M150 30 L196 22 L206 56 L188 100 L158 92 L146 60 Z" class="vellum"/>
+              <path class="ink" d="M150 50 Q176 46 200 40"/>
+              <path class="seam" d="M206 56 L188 100"/>
+              <g class="turn">
+                <path class="vellum" d="M206 56 L238 50 L266 70 L262 112 L232 128 L200 118 L188 100 Z"/>
+                <path class="ink" d="M196 82 Q230 70 264 86"/>
+                <polyline class="fig" points="228,92 234,100 247,96 251,107 238,111 234,100"/>
+                <circle class="dot" cx="228" cy="92" r="3"/><circle class="dot" cx="247" cy="96" r="1.8"/><circle class="dot" cx="251" cy="107" r="1.8"/><circle class="dot" cx="238" cy="111" r="1.8"/>
+              </g>
+              <path class="arc" d="M276 66 A52 52 0 0 1 280 118"/><path class="arc" d="M273 112 L280 120 L286 111"/>
+              <text class="ok" x="276" y="44">✓</text>
+              <text class="lab" x="228" y="160">TURN IT TRUE, BESIDE A NEIGHBOUR</text>
+            </svg>
+            <h3>2 · Match your page, turn it true</h3>
+            <p>Same figure as your page? Turn the piece until its lines run on. Beside a true neighbour, it holds.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>The night and the dome</h3>
-            <p>Whole, the glass turns. <strong>Turn it back</strong> (drag round, the wheel, ↺ ↻, the arrows) until <strong>23 September</strong> sits at the brass needle.</p>
-            <p>Then the sky of that night is on the dome. Hermes asks for a star: <strong>touch it</strong>. Drag to look round, <strong>＋ －</strong> to come closer.</p>
-            <p>Which star is which? <strong>Notes</strong> holds the six lines of your page “The Burnt Chart”.</p>
+            <svg class="cu-art bc-3" viewBox="0 0 320 180" role="img" aria-label="The whole glass turns until September comes down to the brass needle; then on the dome a finger touches a star and a tick appears">
+              <style>
+                .bc-3 .disc { fill: rgba(120, 150, 210, 0.1); stroke: #b08d3c; stroke-width: 2.4; }
+                .bc-3 .wheel { transform-box: view-box; transform-origin: 82px 86px; animation: bc3-wheel 5s ease-in-out infinite; }
+                .bc-3 .tick { stroke: #d4a853; stroke-width: 1.2; }
+                .bc-3 .mo { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                .bc-3 .sep { fill: #fde68a; font: 700 11px Cinzel, serif; text-anchor: middle; }
+                .bc-3 .needle { fill: #fde68a; stroke: #5a3a10; stroke-width: 1; }
+                .bc-3 .dome { fill: rgba(30, 40, 80, 0.55); stroke: #b08d3c; stroke-width: 2; }
+                .bc-3 .star { fill: #fff6d0; }
+                .bc-3 .ring { fill: none; stroke: #fde68a; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; animation: bc3-ring 5s ease-out infinite; }
+                .bc-3 .hand { animation: bc3-hand 5s ease-in-out infinite; }
+                .bc-3 .ok { fill: #8fd18a; font: 700 18px Cinzel, serif; opacity: 0; animation: bc3-ok 5s ease-in-out infinite; }
+                .bc-3 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                .bc-3 .arrow { fill: none; stroke: #d4a853; stroke-width: 2; stroke-linecap: round; }
+                @keyframes bc3-wheel { 0%, 8% { transform: rotate(-100deg); } 42%, 100% { transform: rotate(0deg); } }
+                @keyframes bc3-hand { 0%, 50% { transform: translate(40px, 50px); opacity: 0; } 58% { opacity: 1; } 72% { transform: translate(0, 0); } 76% { transform: translate(0, 3px); } 90% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(30px, 40px); opacity: 0; } }
+                @keyframes bc3-ring { 0%, 74% { opacity: 0; transform: scale(0.4); } 78% { opacity: 1; transform: scale(0.8); } 96%, 100% { opacity: 0; transform: scale(1.6); } }
+                @keyframes bc3-ok { 0%, 76% { opacity: 0; } 82%, 96% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <circle class="disc" cx="82" cy="86" r="62"/>
+              <g class="wheel">
+                <path class="tick" d="M82 30 V36 M82 136 V142 M26 86 H32 M132 86 H138 M42 46 L46 50 M122 126 L118 122 M42 126 L46 122 M122 46 L118 50"/>
+                <text class="sep" x="82" y="132">SEP</text><text class="mo" x="38" y="114">AUG</text><text class="mo" x="34" y="70">JUL</text><text class="mo" x="62" y="44">JUN</text>
+                <text class="mo" x="106" y="44">MAY</text><text class="mo" x="130" y="70">APR</text><text class="mo" x="126" y="114">OCT</text>
+                <circle cx="82" cy="86" r="4" fill="#d4a853"/>
+              </g>
+              <path class="needle" d="M82 146 L76 160 L88 160 Z"/>
+              <text class="lab" x="82" y="174">THE NEEDLE · 23 SEPT</text>
+              <path class="arrow" d="M154 90 H176 M170 84 L177 90 L170 96"/>
+              <path class="dome" d="M186 150 A68 68 0 0 1 314 150 Z"/>
+              <circle class="star" cx="214" cy="120" r="1.6"/><circle class="star" cx="232" cy="104" r="2.2"/><circle class="star" cx="262" cy="98" r="1.4"/>
+              <circle class="star" cx="284" cy="118" r="2"/><circle class="star" cx="270" cy="132" r="1.4"/><circle class="star" cx="240" cy="134" r="1.6"/><circle class="star" cx="294" cy="136" r="1.3"/>
+              <circle class="star" cx="252" cy="116" r="3.2"/>
+              <circle class="ring" cx="252" cy="116" r="12"/>
+              <text class="ok" x="264" y="106">✓</text>
+              <g class="hand" transform="translate(0 0)"><g transform="translate(246 114)"><path d="M6 2 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/></g></g>
+              <text class="lab" x="250" y="168">THE DOME · TOUCH IT</text>
+            </svg>
+            <h3>3 · The night, then the dome</h3>
+            <p>Turn the glass until 23 September sits at the needle. Then touch each star Hermes asks for.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-burntchart-howto-back">← Back</button>
@@ -6582,7 +7119,7 @@
        rings. She stills the plumb line, turns the rings with her hand, holds one with Aurelia's iron pin while his hand
        moves the other, and lifts the Astrolabe when the three lines have met. He never speaks and no face is drawn.
        =================================================================== -->
-  <div class="chasm-modal-backdrop is-peak-room" id="modal-alignment" data-peak-node="51" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="alignment-modal-title">
+  <div class="chasm-modal-backdrop is-peak-room" id="modal-alignment" data-peak-node="51" data-clear-ui style="display: none;" role="dialog" aria-modal="true" aria-labelledby="alignment-modal-title">
     <div class="chasm-workbench-window chasm3d-window alignment3d-window">
       <div class="map-frame-corner corner-tl"></div>
       <div class="map-frame-corner corner-tr"></div>
@@ -6620,18 +7157,18 @@
         </div>
 
         <div class="chasm3d-panel" data-calm="⏚|◎|❄|✦">
-          <div class="chasm3d-voice-label">📻 Hermes, in a whisper</div>
+          <div class="chasm3d-voice-label">◐ Now</div>
           <div class="chasm3d-voice" id="alignment-dispatch-text" role="status" aria-live="polite"></div>
 
           <div class="alignment-step" id="alignment-plumb-step" data-calm-step data-calm-title="The plumb line">
             <div class="station-page-pill" id="alignment-page-pill" hidden>Your page: <button type="button" class="journal-ref-pill alignment-page-btn" id="btn-alignment-page" aria-haspopup="dialog" title="See the printed page The Burnt Chart"><span class="pill-icon">📖</span> The Burnt Chart</button></div>
-            <div class="chasm3d-where"><strong>Hang the plumb-bob</strong>, then press on it as it crosses the centre. The wind will swing it again: calm it three times.</div>
+            <div class="chasm3d-where"><strong>Hang the plumb-bob.</strong> Press it as it crosses the centre, three times.</div>
             <button type="button" class="chasm3d-btn is-way alignment-wide" id="btn-alignment-plumb">Hang a plumb-bob on the hook</button>
             <div class="monolith-feedback" id="alignment-plumb-feedback" role="status" aria-live="polite"></div>
           </div>
 
           <div class="alignment-step" id="alignment-rings-step" data-calm-step data-calm-title="The rings" style="display: none;">
-            <div class="chasm3d-where"><strong>Turn each ring to its bearing.</strong> Watch his glove: when it hangs over a ring, hold that ring.</div>
+            <div class="chasm3d-where"><strong>Turn each ring to its bearing.</strong> When his glove rises over a ring, hold it.</div>
             <div class="alignment-table" role="group" aria-label="The three rings, as your page gives them. Choose one to turn it with the buttons below.">
               <button type="button" class="alignment-row" id="btn-alignment-ring-0" aria-pressed="false"><b>Inner</b><span>the plumb line</span><em class="alignment-row-state"></em></button>
               <button type="button" class="alignment-row" id="btn-alignment-ring-1" aria-pressed="false"><b>Middle</b><span>354° North</span><em class="alignment-row-state"></em></button>
@@ -6651,12 +7188,12 @@
           </div>
 
           <div class="alignment-step" id="alignment-frost-step" data-calm-step data-calm-title="The frosted window" style="display: none;">
-            <div class="chasm3d-where"><strong>Draw the three lines on the frost</strong>, one straight stroke each, from a light through the middle of the rings.</div>
+            <div class="chasm3d-where"><strong>Draw three lines on the frost:</strong> from each light, straight through the centre.</div>
             <div class="monolith-feedback" id="alignment-frost-feedback" role="status" aria-live="polite"></div>
           </div>
 
           <div class="alignment-step" id="alignment-lift-step" data-calm-step data-calm-title="The Astrolabe" style="display: none;">
-            <div class="chasm3d-where"><strong>Draw the Astrolabe upward</strong>, and keep drawing. It is heavy.</div>
+            <div class="chasm3d-where"><strong>Drag the Astrolabe upward</strong>, and keep going. It is heavy.</div>
             <button type="button" class="chasm3d-btn is-way alignment-wide" id="btn-alignment-lift">Hold to lift the Astrolabe</button>
             <div class="monolith-feedback" id="alignment-lift-feedback" role="status" aria-live="polite"></div>
           </div>
@@ -6685,34 +7222,108 @@
       </div>
 
       <div class="chasm3d-howto" id="alignment3d-howto" hidden role="region" aria-label="How to play">
-        <div class="chasm3d-howto-card">
-          <div class="chasm3d-howto-count" id="alignment3d-howto-count">1 of 4</div>
-          <div class="chasm3d-howto-dots" id="alignment3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+        <div class="chasm3d-howto-card cu-guide">
+          <div class="chasm3d-howto-count" id="alignment3d-howto-count">1 of 3</div>
+          <div class="chasm3d-howto-dots" id="alignment3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
           <section class="chasm3d-howto-page" data-page="0">
-            <h3>What you are doing</h3>
-            <p>The <strong>Astrolabe</strong> stands on the pedestal. Set its <strong>three rings true</strong>, keep them true against his hands, and <strong>draw the three lines</strong>: it is yours.</p>
-            <p>The man in the mask will not speak and will not touch you. He only tests you, three ways: the wind on the plumb line, his glove on the rings, his two hands at the end.</p>
+            <svg class="cu-art al-1" viewBox="0 0 320 180" role="img" aria-label="A plumb-bob swings over three brass rings; as it crosses the centre a light wakes there, a finger presses it, and a tick appears">
+              <style>
+                .al-1 .st { stroke: #d4a853; stroke-width: 1.6; fill: none; stroke-linecap: round; }
+                .al-1 .rg { fill: none; stroke: #d4a853; stroke-width: 2.4; opacity: 0.85; }
+                .al-1 .sw { transform-box: view-box; transform-origin: 160px 18px; animation: al1-sw 4s ease-in-out infinite; }
+                .al-1 .bob { fill: #fde68a; stroke: #8a6220; stroke-width: 1.2; }
+                .al-1 .glow { fill: #fde68a; opacity: 0; animation: al1-glow 4s linear infinite; }
+                .al-1 .hand { animation: al1-hand 4s ease-in-out infinite; }
+                .al-1 .ok { fill: #8fd18a; font: 700 15px Cinzel, serif; opacity: 0; animation: al1-ok 4s ease-in-out infinite; }
+                .al-1 .lab { fill: #d4a853; font: 700 10px Cinzel, serif; text-anchor: middle; }
+                @keyframes al1-sw { 0% { transform: rotate(28deg); } 50% { transform: rotate(-28deg); } 100% { transform: rotate(28deg); } }
+                @keyframes al1-glow { 0%, 18% { opacity: 0; } 25% { opacity: 0.85; } 33%, 67% { opacity: 0; } 75% { opacity: 0.95; } 83%, 100% { opacity: 0; } }
+                @keyframes al1-hand { 0%, 50% { transform: translate(60px, 50px); opacity: 0; } 62% { transform: translate(8px, 6px); opacity: 1; } 75% { transform: translate(0, 0); opacity: 1; } 90% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(60px, 50px); opacity: 0; } }
+                @keyframes al1-ok { 0%, 74% { opacity: 0; } 78%, 94% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <path class="st" d="M140 12 H180 M160 12 V18"/>
+              <ellipse class="rg" cx="160" cy="132" rx="76" ry="24"/><ellipse class="rg" cx="160" cy="132" rx="56" ry="17"/><ellipse class="rg" cx="160" cy="132" rx="36" ry="11"/>
+              <circle class="glow" cx="160" cy="104" r="12"/>
+              <g class="sw"><line class="st" x1="160" y1="18" x2="160" y2="96"/><path class="bob" d="M152 96 H168 L160 112 Z"/></g>
+              <g class="hand"><g transform="translate(142 101) scale(0.78)"><path d="M19 31V9a4 4 0 0 1 8 0v14l2.2-.5a3.6 3.6 0 0 1 4.4 2.4l.4 1.2 1.7-.3a3.4 3.4 0 0 1 3.9 2.6l.3 1.5h1a3.2 3.2 0 0 1 3.1 3.5l-.6 9.1C42.9 49.5 37.8 54 30.8 54h-3c-4.4 0-7.6-1.6-10.4-5.2L8.5 37.2a3.4 3.4 0 0 1 5.2-4.3L19 38z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.4"/></g></g>
+              <text class="ok" x="196" y="96">✓ Calm</text>
+              <text class="lab" x="60" y="40">PRESS AT</text><text class="lab" x="60" y="54">THE CENTRE</text><text class="lab" x="60" y="74" style="font-size:16px;fill:#fde68a">× 3</text>
+            </svg>
+            <h3>1 · Still the plumb line</h3>
+            <p>Hang the plumb-bob. Press it just as it crosses the centre, three times.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="1" hidden>
-            <h3>The plumb line first</h3>
-            <ol class="chasm3d-howto-steps">
-              <li><strong>Hang a plumb-bob</strong> on the empty hook over the rings.</li>
-              <li><strong>Press on it as it crosses the centre</strong>: a light and a knock, each time.</li>
-              <li>The wind swings it again, faster: <strong>calm it three times</strong>. A miss jerks it, and costs a moment.</li>
-            </ol>
+            <svg class="cu-art al-2" viewBox="0 0 320 180" role="img" aria-label="Seen from above, a hand drags the middle ring round until its gold mark reaches the notch; then a dark glove hangs over the outer ring, a finger holds that ring, and the glove draws back">
+              <style>
+                .al-2 .rg { fill: none; stroke: #d4a853; stroke-width: 7; opacity: 0.55; }
+                .al-2 .rm { fill: none; stroke: #e8c26a; stroke-width: 7; }
+                .al-2 .mk { fill: #fff3c4; stroke: #8a6220; stroke-width: 1; }
+                .al-2 .notch { fill: #fde68a; }
+                .al-2 .lab { fill: #d4a853; font: 700 10px Cinzel, serif; text-anchor: middle; }
+                .al-2 .mr { transform-box: view-box; transform-origin: 120px 96px; animation: al2-mr 7s ease-in-out infinite; }
+                .al-2 .drag { animation: al2-drag 7s linear infinite; }
+                .al-2 .ok1 { fill: #8fd18a; font: 700 13px Cinzel, serif; opacity: 0; animation: al2-ok1 7s ease-in-out infinite; }
+                .al-2 .glove { animation: al2-glove 7s ease-in-out infinite; }
+                .al-2 .press { animation: al2-press 7s ease-in-out infinite; }
+                .al-2 .hold { fill: none; stroke: #fde68a; stroke-width: 3; opacity: 0; animation: al2-hold 7s ease-in-out infinite; }
+                .al-2 .ok2 { fill: #8fd18a; font: 700 13px Cinzel, serif; opacity: 0; animation: al2-ok2 7s ease-in-out infinite; }
+                @keyframes al2-mr { 0%, 6% { transform: rotate(110deg); } 36%, 100% { transform: rotate(0deg); } }
+                @keyframes al2-drag { 0%, 3% { opacity: 0; } 6%, 36% { opacity: 1; } 40%, 100% { opacity: 0; } }
+                @keyframes al2-ok1 { 0%, 36% { opacity: 0; } 39%, 52% { opacity: 1; } 56%, 100% { opacity: 0; } }
+                @keyframes al2-glove { 0%, 50% { transform: translate(0, -40px); opacity: 0; } 58%, 76% { transform: translate(0, 0); opacity: 1; } 86%, 100% { transform: translate(0, -46px); opacity: 0; } }
+                @keyframes al2-press { 0%, 60% { transform: translate(60px, 60px); opacity: 0; } 68% { transform: translate(0, 0); opacity: 1; } 88% { transform: translate(0, 0); opacity: 1; } 96%, 100% { transform: translate(60px, 60px); opacity: 0; } }
+                @keyframes al2-hold { 0%, 67% { opacity: 0; } 70%, 88% { opacity: 1; } 92%, 100% { opacity: 0; } }
+                @keyframes al2-ok2 { 0%, 80% { opacity: 0; } 84%, 97% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <path class="notch" d="M114 22 H126 L120 31 Z"/><text class="lab" x="148" y="26">354°</text>
+              <circle class="rg" cx="120" cy="96" r="26"/><circle class="rg" cx="120" cy="96" r="62"/>
+              <g class="mr"><circle class="rm" cx="120" cy="96" r="44"/><circle class="mk" cx="120" cy="52" r="5"/>
+                <g class="drag"><g transform="translate(103 50) scale(0.72)"><path d="M19 31V9a4 4 0 0 1 8 0v14l2.2-.5a3.6 3.6 0 0 1 4.4 2.4l.4 1.2 1.7-.3a3.4 3.4 0 0 1 3.9 2.6l.3 1.5h1a3.2 3.2 0 0 1 3.1 3.5l-.6 9.1C42.9 49.5 37.8 54 30.8 54h-3c-4.4 0-7.6-1.6-10.4-5.2L8.5 37.2a3.4 3.4 0 0 1 5.2-4.3L19 38z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.4"/></g></g></g>
+              <text class="ok1" x="132" y="46">✓ True</text>
+              <circle class="hold" cx="182" cy="96" r="12"/>
+              <g class="glove"><g transform="translate(166 40) scale(0.7)"><path d="M19 31V9a4 4 0 0 1 8 0v14l2.2-.5a3.6 3.6 0 0 1 4.4 2.4l.4 1.2 1.7-.3a3.4 3.4 0 0 1 3.9 2.6l.3 1.5h1a3.2 3.2 0 0 1 3.1 3.5l-.6 9.1C42.9 49.5 37.8 54 30.8 54h-3c-4.4 0-7.6-1.6-10.4-5.2L8.5 37.2a3.4 3.4 0 0 1 5.2-4.3L19 38z" fill="#2a2433" stroke="#b8c2d8" stroke-width="1.4" transform="rotate(180 24 29)"/></g></g>
+              <g class="press"><g transform="translate(166 92) scale(0.72)"><path d="M19 31V9a4 4 0 0 1 8 0v14l2.2-.5a3.6 3.6 0 0 1 4.4 2.4l.4 1.2 1.7-.3a3.4 3.4 0 0 1 3.9 2.6l.3 1.5h1a3.2 3.2 0 0 1 3.1 3.5l-.6 9.1C42.9 49.5 37.8 54 30.8 54h-3c-4.4 0-7.6-1.6-10.4-5.2L8.5 37.2a3.4 3.4 0 0 1 5.2-4.3L19 38z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.4"/></g></g>
+              <text class="ok2" x="204" y="100">✓ Held</text>
+              <text class="lab" x="262" y="146">HIS GLOVE?</text><text class="lab" x="262" y="160">HOLD THAT RING</text>
+            </svg>
+            <h3>2 · Turn the rings, guard them</h3>
+            <p>Drag each ring to the bearing on your page. When his glove rises over a ring, press and hold it.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>Turn the rings</h3>
-            <ol class="chasm3d-howto-steps">
-              <li><strong>Press a ring and turn it round its centre.</strong> It clicks once, loudly, when it rests true on its degree.</li>
-              <li>Keys: <strong>1, 2, 3</strong> choose a ring, the <strong>arrows</strong> turn it one degree (<strong>Shift</strong>: five).</li>
-              <li>The bearings are on your page, <strong>“The Burnt Chart”</strong>, in the block “The Alignment”.</li>
-            </ol>
-          </section>
-          <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>His glove, the pin, the frost</h3>
-            <p>When <strong>his sand-glass</strong> runs out, his glove rises and hangs over one ring. <strong>Press and hold that ring</strong> (or hold its button, or key 2 or 3), and he draws back. Sometimes the glove lies: wait for where it settles.</p>
-            <p>Aurelia’s <strong>iron pin</strong> holds one ring. Drag it onto a ring that sits on its mark. At the end, <strong>hold the last ring true</strong> until the light is full, then draw the three lines on the frosted window.</p>
+            <svg class="cu-art al-3" viewBox="0 0 320 180" role="img" aria-label="On the left the iron pin is dragged onto a true ring; on the right, on a frosted window, three lines are drawn from three lights through one centre">
+              <style>
+                .al-3 .rg { fill: none; stroke: #d4a853; stroke-width: 5; opacity: 0.6; }
+                .al-3 .lit { fill: none; stroke: #fde68a; stroke-width: 5; opacity: 0; animation: al3-lit 8s ease-in-out infinite; }
+                .al-3 .pin { animation: al3-pin 8s ease-in-out infinite; }
+                .al-3 .frost { fill: rgba(214, 226, 244, 0.32); stroke: rgba(214, 226, 244, 0.7); stroke-width: 1.4; }
+                .al-3 .light { fill: #fff3c4; }
+                .al-3 .ln { stroke: #fff3c4; stroke-width: 3; stroke-linecap: round; fill: none; }
+                .al-3 .l1 { stroke-dasharray: 60; stroke-dashoffset: 60; animation: al3-l1 8s linear infinite; }
+                .al-3 .l2 { stroke-dasharray: 110; stroke-dashoffset: 110; animation: al3-l2 8s linear infinite; }
+                .al-3 .l3 { stroke-dasharray: 100; stroke-dashoffset: 100; animation: al3-l3 8s linear infinite; }
+                .al-3 .meet { fill: #fde68a; opacity: 0; animation: al3-meet 8s ease-in-out infinite; }
+                .al-3 .lab { fill: #d4a853; font: 700 10px Cinzel, serif; text-anchor: middle; }
+                @keyframes al3-pin { 0%, 5% { transform: translate(-30px, 40px); } 30%, 100% { transform: translate(0, 0); } }
+                @keyframes al3-lit { 0%, 30% { opacity: 0; } 34%, 100% { opacity: 0.9; } }
+                @keyframes al3-l1 { 0%, 40% { stroke-dashoffset: 60; } 52%, 100% { stroke-dashoffset: 0; } }
+                @keyframes al3-l2 { 0%, 54% { stroke-dashoffset: 110; } 68%, 100% { stroke-dashoffset: 0; } }
+                @keyframes al3-l3 { 0%, 70% { stroke-dashoffset: 100; } 84%, 100% { stroke-dashoffset: 0; } }
+                @keyframes al3-meet { 0%, 84% { opacity: 0; } 88%, 98% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <circle class="rg" cx="75" cy="88" r="22"/><circle class="rg" cx="75" cy="88" r="36"/><circle class="rg" cx="75" cy="88" r="50"/>
+              <circle class="lit" cx="75" cy="88" r="36"/>
+              <g class="pin"><line x1="40" y1="64" x2="58" y2="76" stroke="#c9d2e2" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="64" r="5" fill="#8d96a8" stroke="#dfe8ff" stroke-width="1.2"/></g>
+              <text class="lab" x="75" y="160">1 · PIN</text>
+              <rect class="frost" x="172" y="18" width="136" height="136" rx="10"/>
+              <line class="ln l1" x1="240" y1="32" x2="240" y2="90"/>
+              <line class="ln l2" x1="184" y1="130" x2="268" y2="70"/>
+              <line class="ln l3" x1="296" y1="118" x2="212" y2="78"/>
+              <circle class="light" cx="240" cy="32" r="5"/><circle class="light" cx="184" cy="130" r="5"/><circle class="light" cx="296" cy="118" r="5"/>
+              <circle class="meet" cx="240" cy="90" r="7"/>
+              <text class="lab" x="240" y="170">2 · DRAW</text>
+            </svg>
+            <h3>3 · Pin, hold, draw</h3>
+            <p>Drag Aurelia’s pin onto a true ring. Hold the last ring until the light fills. Then draw three lines through the centre.</p>
             <label class="alignment-switch"><input type="checkbox" id="alignment-noclock-howto"> <span>Play without the clock</span></label>
           </section>
           <div class="chasm3d-howto-nav">
@@ -6733,7 +7344,7 @@
        her own Ledger. Inside: the Book of Seekers, a letter, a sealed envelope, a new constellation, and the end of the
        journey: "The Order thanks its Keeper." (hub/js/stations/s32-fourth-door.js)
        =================================================================== -->
-  <div class="chasm-modal-backdrop is-peak-room" id="modal-fourth-door" data-peak-node="52" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="fourthdoor-modal-title">
+  <div class="chasm-modal-backdrop is-peak-room" id="modal-fourth-door" data-peak-node="52" data-clear-ui style="display: none;" role="dialog" aria-modal="true" aria-labelledby="fourthdoor-modal-title">
     <div class="chasm-workbench-window chasm3d-window fourthdoor3d-window">
       <div class="map-frame-corner corner-tl"></div>
       <div class="map-frame-corner corner-tr"></div>
@@ -6782,7 +7393,7 @@
 
           <div class="fourthdoor-step" id="fourthdoor-call-step" data-calm-step data-calm-title="The call">
             <div class="station-page-pill" id="fourthdoor-page-pill" hidden>Your page: <button type="button" class="journal-ref-pill fourthdoor-page-btn" id="btn-fourthdoor-page" aria-haspopup="dialog" title="See the printed page The Fourth Door"><span class="pill-icon">📖</span> The Fourth Door</button></div>
-            <div class="chasm3d-where">I · <strong>Knock on the bronze</strong> and answer Aurelia’s call. A short knock is a tap. A long knock is a knock you <strong>hold</strong> until the bronze hums.</div>
+            <div class="chasm3d-where">I · <strong>Knock Aurelia’s call</strong> on the door. A tap is short. <strong>Hold</strong> until it hums for long.</div>
             <div class="fourthdoor-knocks" id="fourthdoor-knocks" role="img" aria-label="No knock yet"></div>
             <button type="button" class="chasm3d-btn is-way fourthdoor-wide" id="btn-fourthdoor-knock">✊ Knock · hold it for a long knock</button>
             <button type="button" class="chasm3d-btn fourthdoor-wide" id="btn-fourthdoor-hum">Ask Aurelia to hum it again</button>
@@ -6790,7 +7401,7 @@
           </div>
 
           <div class="fourthdoor-step" id="fourthdoor-rings-step" data-calm-step data-calm-title="The six rings" style="display: none;">
-            <div class="chasm3d-where">II · <strong>Press a ring and carry it round</strong>: it follows your hand and clicks at every number, from 1 to 26. Then press the <strong>◐</strong> above the rings to try the door.</div>
+            <div class="chasm3d-where">II · <strong>Carry a ring round</strong> to turn it, 1 to 26. Then press <strong>◐</strong> above the rings to try the door.</div>
             <div class="fourthdoor-aurelia">Aurelia: “The key is the one she answers to.”</div>
             <div class="fourthdoor-picker" id="fourthdoor-picker" role="group" aria-label="The six rings. Choose one to turn it with the buttons below.">
               <button type="button" class="fourthdoor-pick" data-ring="0" aria-pressed="true"><small>I</small><b>·</b></button>
@@ -6858,34 +7469,110 @@
       </div>
 
       <div class="chasm3d-howto" id="fourthdoor3d-howto" hidden role="region" aria-label="How to play">
-        <div class="chasm3d-howto-card">
-          <div class="chasm3d-howto-count" id="fourthdoor3d-howto-count">1 of 4</div>
-          <div class="chasm3d-howto-dots" id="fourthdoor3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+        <div class="chasm3d-howto-card cu-guide">
+          <div class="chasm3d-howto-count" id="fourthdoor3d-howto-count">1 of 3</div>
+          <div class="chasm3d-howto-dots" id="fourthdoor3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
           <section class="chasm3d-howto-page" data-page="0">
-            <h3>What you are doing</h3>
-            <p>At the foot of the gorge, under the bridge, a <strong>door of bronze</strong> with six rings and no keyhole.</p>
-            <p>First it must hear the right knock. Then it must be told a name.</p>
+            <svg class="cu-art fdg-1" viewBox="0 0 320 180" role="img" aria-label="Aurelia hums a rhythm of dots and a dash; a hand knocks the same on the bronze door, two taps and one long press, and a tick appears">
+              <style>
+                .fdg-1 .door { fill: #2a2414; stroke: #b08d3c; stroke-width: 2; }
+                .fdg-1 .ring { fill: none; stroke: #b08d3c; stroke-width: 2; }
+                .fdg-1 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; letter-spacing: 1px; }
+                .fdg-1 .am { fill: #c8d6ff; opacity: 0.15; }
+                .fdg-1 .ym { fill: #fde68a; opacity: 0.15; }
+                .fdg-1 .a1 { animation: fdg1-a1 5s linear infinite; } .fdg-1 .a2 { animation: fdg1-a2 5s linear infinite; } .fdg-1 .a3 { animation: fdg1-a3 5s linear infinite; }
+                .fdg-1 .y1 { animation: fdg1-y1 5s linear infinite; } .fdg-1 .y2 { animation: fdg1-y2 5s linear infinite; }
+                .fdg-1 .y3 { opacity: 1; transform-box: fill-box; transform-origin: 0% 50%; animation: fdg1-y3 5s linear infinite; }
+                .fdg-1 .hand { animation: fdg1-hand 5s ease-in-out infinite; }
+                .fdg-1 .hum { fill: none; stroke: #fde68a; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; animation: fdg1-hum 5s ease-out infinite; }
+                .fdg-1 .ok { fill: #8fd18a; font: 700 22px Cinzel, serif; opacity: 0; animation: fdg1-ok 5s ease-in-out infinite; }
+                @keyframes fdg1-a1 { 0%, 3% { opacity: 0.15; } 5%, 96% { opacity: 1; } 100% { opacity: 0.15; } }
+                @keyframes fdg1-a2 { 0%, 10% { opacity: 0.15; } 12%, 96% { opacity: 1; } 100% { opacity: 0.15; } }
+                @keyframes fdg1-a3 { 0%, 18% { opacity: 0.15; } 20%, 96% { opacity: 1; } 100% { opacity: 0.15; } }
+                @keyframes fdg1-y1 { 0%, 37% { opacity: 0.15; } 39%, 96% { opacity: 1; } 100% { opacity: 0.15; } }
+                @keyframes fdg1-y2 { 0%, 49% { opacity: 0.15; } 51%, 96% { opacity: 1; } 100% { opacity: 0.15; } }
+                @keyframes fdg1-y3 { 0%, 60% { transform: scaleX(0); } 76%, 96% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+                @keyframes fdg1-hand { 0%, 34% { transform: translateY(-12px); } 38% { transform: translateY(0); } 43% { transform: translateY(-12px); } 50% { transform: translateY(0); } 55% { transform: translateY(-12px); } 60%, 76% { transform: translateY(0); } 81%, 100% { transform: translateY(-12px); } }
+                @keyframes fdg1-hum { 0%, 61% { opacity: 0; transform: scale(0.5); } 66% { opacity: 0.9; transform: scale(0.9); } 71% { opacity: 0.6; transform: scale(1.2); } 76% { opacity: 0.9; transform: scale(1); } 80%, 100% { opacity: 0; transform: scale(1.4); } }
+                @keyframes fdg1-ok { 0%, 80% { opacity: 0; } 84%, 96% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <rect class="door" x="22" y="14" width="104" height="156" rx="8"/>
+              <circle class="ring" cx="44" cy="70" r="7"/><circle class="ring" cx="62" cy="70" r="7"/><circle class="ring" cx="80" cy="70" r="7"/><circle class="ring" cx="98" cy="70" r="7"/>
+              <ellipse class="hum" cx="74" cy="112" rx="24" ry="16"/>
+              <g class="hand"><g transform="translate(18 88)"><path d="M58 32 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" transform="translate(-56 -24) scale(1.5)" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1"/></g></g>
+              <text class="lab" x="150" y="44">AURELIA HUMS</text>
+              <circle class="am a1" cx="160" cy="60" r="6"/><circle class="am a2" cx="180" cy="60" r="6"/><rect class="am a3" x="196" y="55" width="34" height="10" rx="5"/>
+              <text class="lab" x="150" y="104">YOU KNOCK</text>
+              <circle class="ym y1" cx="160" cy="120" r="6"/><circle class="ym y2" cx="180" cy="120" r="6"/><rect class="ym y3" x="196" y="115" width="34" height="10" rx="5"/>
+              <text class="lab" x="154" y="146">TAP</text><text class="lab" x="198" y="146">HOLD</text>
+              <text class="ok" x="250" y="128">✓</text>
+            </svg>
+            <h3>1 · Knock her call</h3>
+            <p>Aurelia hums a call. Knock the same rhythm on the door: a <span class="cu-key">tap</span> is short, <span class="cu-key">hold</span> until it hums is long.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="1" hidden>
-            <h3>The call</h3>
-            <ol class="chasm3d-howto-steps">
-              <li><strong>Knock on the bronze</strong> with your hand: a tap is a short knock.</li>
-              <li><strong>Press and hold</strong> for a long knock: the bronze hums while you hold it.</li>
-              <li>Answer the call Aurelia hums. <strong>Space</strong> knocks too, and so does the button in the panel.</li>
-            </ol>
+            <svg class="cu-art fdg-2" viewBox="0 0 320 180" role="img" aria-label="A bronze door with six rings: a hand carries the third ring round and its number goes up; then the hand presses the half-dark disc above the rings">
+              <style>
+                .fdg-2 .door { fill: #2a2414; stroke: #b08d3c; stroke-width: 2; }
+                .fdg-2 .ring { fill: none; stroke: #b08d3c; stroke-width: 3; }
+                .fdg-2 .sel { stroke: #fde68a; }
+                .fdg-2 .num { fill: #f6dc9a; font: 700 11px Cinzel, serif; text-anchor: middle; }
+                .fdg-2 .spin, .fdg-2 .orbit { transform-box: view-box; transform-origin: 146px 104px; animation: fdg2-spin 5s ease-in-out infinite; }
+                .fdg-2 .orbit { animation-name: fdg2-orbit; }
+                .fdg-2 .n0 { animation: fdg2-n0 5s linear infinite; } .fdg-2 .n1 { opacity: 0; animation: fdg2-n1 5s linear infinite; } .fdg-2 .n2 { opacity: 0; animation: fdg2-n2 5s linear infinite; } .fdg-2 .n3 { opacity: 0; animation: fdg2-n3 5s linear infinite; }
+                .fdg-2 .tap { opacity: 0; animation: fdg2-tap 5s ease-in-out infinite; }
+                .fdg-2 .glow { fill: none; stroke: #fde68a; stroke-width: 3; opacity: 0; animation: fdg2-glow 5s ease-out infinite; }
+                .fdg-2 .lab { fill: #fde68a; font: 700 10px Cinzel, serif; opacity: 0; animation: fdg2-glow 5s ease-out infinite; }
+                @keyframes fdg2-spin { 0%, 12% { transform: rotate(0deg); } 52%, 100% { transform: rotate(124deg); } }
+                @keyframes fdg2-orbit { 0%, 12% { transform: rotate(0deg); opacity: 1; } 52% { transform: rotate(124deg); opacity: 1; } 58%, 100% { transform: rotate(124deg); opacity: 0; } }
+                @keyframes fdg2-n0 { 0%, 22% { opacity: 1; } 23%, 100% { opacity: 0; } }
+                @keyframes fdg2-n1 { 0%, 22% { opacity: 0; } 23%, 33% { opacity: 1; } 34%, 100% { opacity: 0; } }
+                @keyframes fdg2-n2 { 0%, 33% { opacity: 0; } 34%, 44% { opacity: 1; } 45%, 100% { opacity: 0; } }
+                @keyframes fdg2-n3 { 0%, 44% { opacity: 0; } 45%, 96% { opacity: 1; } 100% { opacity: 0; } }
+                @keyframes fdg2-tap { 0%, 58% { opacity: 0; transform: translate(30px, 40px); } 66% { opacity: 1; transform: translate(0, 0); } 70% { transform: translate(0, 3px); } 76% { opacity: 1; transform: translate(0, 0); } 86%, 100% { opacity: 0; transform: translate(30px, 30px); } }
+                @keyframes fdg2-glow { 0%, 69% { opacity: 0; } 73%, 92% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <rect class="door" x="56" y="10" width="208" height="164" rx="10"/>
+              <circle cx="160" cy="46" r="13" fill="#3a2e14" stroke="#b08d3c" stroke-width="2"/><path d="M160 33 a13 13 0 0 1 0 26 Z" fill="#fde68a"/>
+              <circle class="glow" cx="160" cy="46" r="20"/><text class="lab" x="186" y="42">TRY</text>
+              <circle class="ring" cx="90" cy="104" r="11"/><circle class="ring" cx="118" cy="104" r="11"/>
+              <g class="spin"><circle class="ring sel" cx="146" cy="104" r="11"/><circle cx="146" cy="93" r="2.6" fill="#fde68a"/></g>
+              <circle class="ring" cx="174" cy="104" r="11"/><circle class="ring" cx="202" cy="104" r="11"/><circle class="ring" cx="230" cy="104" r="11"/>
+              <text class="num" x="90" y="134">5</text><text class="num" x="118" y="134">21</text>
+              <text class="num n0" x="146" y="134">17</text><text class="num n1" x="146" y="134">18</text><text class="num n2" x="146" y="134">19</text><text class="num n3" x="146" y="134">20</text>
+              <text class="num" x="174" y="134">3</text><text class="num" x="202" y="134">24</text><text class="num" x="230" y="134">15</text>
+              <g class="orbit"><g transform="translate(146 92)"><path d="M58 32 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" transform="translate(-56 -24) scale(1.3)" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1"/></g></g>
+              <g class="tap"><g transform="translate(160 48)"><path d="M58 32 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" transform="translate(-56 -24) scale(1.3)" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1"/></g></g>
+            </svg>
+            <h3>2 · Turn the rings to a name</h3>
+            <p>Press a ring and carry it round: it clicks from 1 to 26. Then press <span class="cu-key">◐</span> to try the door.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>The six rings</h3>
-            <ol class="chasm3d-howto-steps">
-              <li><strong>Press a ring and carry it round</strong>, as you would turn a heavy dial. It clicks at every number.</li>
-              <li>The number under the small gold mark at its top is the one it gives. It is written again just below the ring.</li>
-              <li>Keys: <strong>← →</strong> choose a ring, <strong>↑ ↓</strong> turn it, <strong>Enter</strong> tries the door. Or press the <strong>◐</strong> above the rings.</li>
-            </ol>
-          </section>
-          <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>Inside</h3>
-            <p>Whatever is inside is yours to look at. There is a <strong>book</strong> that asks for a signature: sign it with your finger or the mouse.</p>
-            <p>Take your time. Nothing in the Vault will close behind you.</p>
+            <svg class="cu-art fdg-3" viewBox="0 0 320 180" role="img" aria-label="An open book on a lectern by lamplight: two old lines of writing, and on the last line, after a small half-dark disc, a signature writes itself">
+              <style>
+                .fdg-3 .page { fill: #e9d9b4; stroke: #8a6220; stroke-width: 1.4; }
+                .fdg-3 .old { fill: none; stroke: #8a6a2a; stroke-width: 1.6; stroke-linecap: round; }
+                .fdg-3 .sig { fill: none; stroke: #2a1a08; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 160; stroke-dashoffset: 160; animation: fdg3-sig 5s ease-in-out infinite; }
+                .fdg-3 .quill { animation: fdg3-quill 5s ease-in-out infinite; }
+                .fdg-3 .flame { fill: #fde68a; transform-box: fill-box; transform-origin: 50% 100%; animation: fdg3-flame 1.2s ease-in-out infinite alternate; }
+                .fdg-3 .ok { fill: #8fd18a; font: 700 20px Cinzel, serif; opacity: 0; animation: fdg3-ok 5s ease-in-out infinite; }
+                @keyframes fdg3-sig { 0%, 18% { stroke-dashoffset: 160; } 70%, 94% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 160; } }
+                @keyframes fdg3-quill { 0%, 18% { transform: translate(0, 0); opacity: 1; } 70% { transform: translate(62px, 0); opacity: 1; } 78%, 100% { transform: translate(70px, -14px); opacity: 0; } }
+                @keyframes fdg3-flame { from { transform: scale(0.9, 0.85); } to { transform: scale(1.05, 1.1); } }
+                @keyframes fdg3-ok { 0%, 72% { opacity: 0; } 78%, 94% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <path class="flame" d="M60 30 q-6 -10 0 -20 q6 10 0 20 Z"/><path class="flame" d="M160 22 q-6 -10 0 -20 q6 10 0 20 Z" style="animation-delay: 0.4s"/><path class="flame" d="M260 30 q-6 -10 0 -20 q6 10 0 20 Z" style="animation-delay: 0.8s"/>
+              <path d="M130 132 L190 132 L204 176 L116 176 Z" fill="#4a2e14" stroke="#b08d3c" stroke-width="1.4"/>
+              <path class="page" d="M160 42 Q120 34 72 40 L72 132 Q120 126 160 134 Z"/><path class="page" d="M160 42 Q200 34 248 40 L248 132 Q200 126 160 134 Z"/>
+              <path class="old" d="M84 62 q8 -8 16 0 t16 0 t16 0 t12 -2"/><path class="old" d="M84 84 q8 -8 16 0 t16 0 t14 0"/>
+              <path class="old" d="M172 62 q8 -8 16 0 t16 0 t16 0 t14 0"/><path class="old" d="M172 84 q8 -8 16 0 t16 0 t18 -2"/>
+              <circle cx="176" cy="106" r="5" fill="none" stroke="#5a3a12" stroke-width="1.4"/><path d="M176 101 a5 5 0 0 1 0 10 Z" fill="#5a3a12"/>
+              <path class="sig" d="M186 110 q4 -14 10 -4 q4 8 8 -2 q3 -8 6 0 q3 6 7 -3 q4 -7 6 2 q2 6 8 -1"/>
+              <g class="quill"><path d="M186 110 l18 -34 q6 -6 4 4 l-20 32 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1"/></g>
+              <text class="ok" x="234" y="116">✓</text>
+            </svg>
+            <h3>3 · Sign the book</h3>
+            <p>Inside, a book waits for your name. Sign it with your finger or the mouse. Take your time: nothing closes behind you.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-fourthdoor-howto-back">← Back</button>
