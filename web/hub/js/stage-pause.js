@@ -7,7 +7,7 @@
     // (order_stage_pause_skipped_<node>). Loaded before hub-core.js, which asks it when it draws a card.
     window.EclipseStagePause = (function () {
       'use strict';
-      var HOURS = { 41: 3, 42: 6, 43: 3, 44: 4, 45: 5, 46: 4, 47: 6, 48: 8 };   // 43–48: the Operator's choice of 22 Nov 2026 (D-21)
+      var HOURS = { 41: 3, 42: 6, 43: 3, 44: 0, 45: 5, 46: 4, 47: 6, 48: 8 };   // 43–48: the Operator's choice of 22 Nov 2026 (D-21); 44 (S24) opens at once after S23 (the Operator, 11-12-2026)
 
       // Rooms held back by the Operator while they are rebuilt longer and harder (S21 held 6-12 and released 7-12-2026; S22 released 7-12-2026; S23–S28 from 7-12-2026, one by
       // one, S23–S27 released together 7-12-2026, S28 and with it Tower I released 8-12-2026). For Silvia the door stays shut "for
