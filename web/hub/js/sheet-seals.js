@@ -9,7 +9,12 @@
       'use strict';
       // 49: the seal printed on “The Cold Dome”, the first room of Tower I (journal/tower_seals.json)
       var SEALS = { 41: null, 42: null, 43: null, 44: null, 45: '77d1d1fa', 46: null, 47: null, 48: null, 49: '99a901a7' };   // 41 opens The Rooftop Pursuit directly; 45: Shadow Theatre; 49: Cold Dome
-      var BONUS_SEALS = { '9682e2b4': { id: 's21_pursuit', node: 41, title: 'The Rooftop Pursuit', script: './hub/js/stations/s21-rooftop-pursuit.js' } };
+      // `after`: the seal is still the key of its room's door until that room is won; from then on it opens the bonus game
+      var BONUS_SEALS = {
+        '9682e2b4': { id: 's21_pursuit', node: 41, title: 'The Rooftop Pursuit', api: 'EclipseS21Pursuit', script: './hub/js/stations/s21-rooftop-pursuit.js' },
+        '77d1d1fa': { id: 's25_chase', node: 45, title: 'The Backstage Chase', api: 'EclipseS25Chase', script: './hub/js/stations/s25-backstage-chase.js', after: 'order_shadow_theatre_completed' },
+        '99a901a7': { id: 's29_descent', node: 49, title: 'The Frozen Descent', api: 'EclipseS29Descent', script: './hub/js/stations/s29-frozen-descent.js', after: 'order_cold_dome_completed' }
+      };
       var BONUS_PENDING_KEY = 'eclipse_pending_bonus_seal';
       var FACE = { 41: '20A', 42: '20B', 43: '21B', 44: '22A', 45: '23A', 46: '24A', 47: '25A', 48: '26A', 49: '27A' };
       // The printed title of each face: the player never sees sheet numbers, only titles
@@ -57,9 +62,12 @@
       }
 
       function norm(code) { return String(code || '').toUpperCase().replace(/[^A-Z]/g, ''); }
-      function isBonus(code) { var c = norm(code); return c ? (BONUS_SEALS[hash(c)] || null) : null; }
+      // a code that can open a bonus game (whether or not its room is won yet)
+      function bonusOf(code) { var c = norm(code); return c ? (BONUS_SEALS[hash(c)] || null) : null; }
+      // a code that opens its bonus game now: its room, if it has one to wait for, is won
+      function isBonus(code) { var b = bonusOf(code); return b && (!b.after || get(b.after) === 'true') ? b : null; }
       function loadBonus(bonus, cb) {
-        if (bonus.id === 's21_pursuit' && window.EclipseS21Pursuit) { cb(); return; }
+        if (bonus.api && window[bonus.api]) { cb(); return; }
         var sc = document.createElement('script');
         sc.src = bonus.script;
         sc.onload = function () { cb(); };
@@ -71,7 +79,7 @@
         try {
           var p = new URLSearchParams(window.location.search);
           var raw = p.get('seal');
-          if (raw && isBonus(raw)) sessionStorage.setItem(BONUS_PENDING_KEY, norm(raw));
+          if (raw && bonusOf(raw)) sessionStorage.setItem(BONUS_PENDING_KEY, norm(raw));
         } catch (e) {}
       })();
 
@@ -83,10 +91,13 @@
           code = params.get('seal');
           pendingBonus = sessionStorage.getItem(BONUS_PENDING_KEY);
         } catch (e) {}
+        var restoring = !!(window.EclipseCloud && window.EclipseCloud.state && window.EclipseCloud.state.restoring);
+        // a recovered save may be the one where the room is won: wait for the post-recovery reload (BONUS_PENDING_KEY keeps the code)
+        if (restoring && ((code !== null && bonusOf(code)) || (pendingBonus && bonusOf(pendingBonus)))) return;
         var bonus = (code !== null && isBonus(code)) || (pendingBonus && isBonus(pendingBonus));
+        if (!bonus && code === null && pendingBonus && bonusOf(pendingBonus)) code = pendingBonus;   // its room is not won: it turns the door's key
+        if (!bonus) { try { sessionStorage.removeItem(BONUS_PENDING_KEY); } catch (e) {} }
         if (bonus) {
-          var restoring = !!(window.EclipseCloud && window.EclipseCloud.state && window.EclipseCloud.state.restoring);
-          if (restoring) return;   // wait for the post-recovery reload; BONUS_PENDING_KEY preserves it
           if (code !== null && params) {
             params.delete('seal');
             try {
@@ -95,7 +106,7 @@
             } catch (e) {}
           }
           loadBonus(bonus, function () {
-            if (bonus.id === 's21_pursuit' && window.EclipseS21Pursuit) window.EclipseS21Pursuit.open({ fromQR: true });
+            if (bonus.api && window[bonus.api]) window[bonus.api].open({ fromQR: true });
           });
           return;
         }

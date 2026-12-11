@@ -2508,7 +2508,7 @@
         justWon = true;
         if (modal.style.display !== 'none') {
           justSet = true;
-          const after = () => { busy = false; view.winT = 0; handDisc(true); render(); if (el.done) el.done.focus({ preventScroll: true }); clearTimeout(rewardTimer); rewardTimer = setTimeout(showReward, 700); };
+          const after = () => { busy = false; view.winT = 0; handDisc(true); render(); if (el.done) el.done.focus({ preventScroll: true }); clearTimeout(rewardTimer); rewardTimer = setTimeout(rewardOrBonus, 700); };
           if (W && cine && !reduced()) {
             const shots = fitShots(closingShots());
             view.endTimers.push(setTimeout(() => { if (modal.style.display !== 'none') cine.start(shots, after); }, 400));
@@ -2528,6 +2528,20 @@
         return '<svg class="shadow-rw-scenes" viewBox="0 0 170 124" style="width:100%;max-width:340px;display:block;margin:0 auto" role="img" aria-label="The three scenes of the play: A L above the tower, W A in its windows, Y S in its door. Together: ALWAYS.">'
           + SCENES.map((sc, i) => panel(6 + i * 56, sc)).join('')
           + '<text x="85" y="119" text-anchor="middle" font-size="10" font-family="Cinzel, serif" font-weight="700" fill="currentColor" letter-spacing="4">ALWAYS</text></svg>';
+      }
+      // after the win: the bonus game of the QR on the page “The Shadow Theatre” (a card in the window; the reward waits behind it)
+      function rewardOrBonus() {
+        const go = () => {
+          if (modal.style.display === 'none') return;
+          const api = window.EclipseS25Chase;
+          if (!api || api.isDone()) { showReward(); return; }
+          api.showBridge({ modal, onSkip: showReward, onDone: showReward });
+        };
+        if (window.EclipseS25Chase) { go(); return; }
+        const sc = document.createElement('script');
+        sc.src = './hub/js/stations/s25-backstage-chase.js';
+        sc.onload = go; sc.onerror = showReward;
+        (document.body || document.head).appendChild(sc);
       }
       function showReward() {
         clearTimeout(rewardTimer);

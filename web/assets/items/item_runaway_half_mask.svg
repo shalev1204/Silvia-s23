@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="The Runaway’s Brass Half-Mask">
+  <defs>
+    <radialGradient id="hm-bg" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#3b1220"/>
+      <stop offset="68%" stop-color="#1b060e"/>
+      <stop offset="100%" stop-color="#0b0206"/>
+    </radialGradient>
+    <radialGradient id="hm-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f7d889" stop-opacity="0.32"/>
+      <stop offset="60%" stop-color="#d89b44" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#d89b44" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hm-brass-hi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0c0"/>
+      <stop offset="28%" stop-color="#e4be6c"/>
+      <stop offset="65%" stop-color="#a8792c"/>
+      <stop offset="100%" stop-color="#5e3e12"/>
+    </linearGradient>
+    <linearGradient id="hm-plate" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fbe7ae"/>
+      <stop offset="30%" stop-color="#d9ad54"/>
+      <stop offset="70%" stop-color="#9a6a22"/>
+      <stop offset="100%" stop-color="#5a3a10"/>
+    </linearGradient>
+    <linearGradient id="hm-ribbon" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7a1c26"/>
+      <stop offset="100%" stop-color="#3a0a12"/>
+    </linearGradient>
+    <pattern id="hm-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="4" stroke="#3a2408" stroke-width="0.8" stroke-opacity="0.55"/>
+    </pattern>
+    <clipPath id="hm-clip">
+      <path d="M48 112 C52 88 78 78 104 86 C112 89 116 94 120 98 C124 94 128 89 136 86 C162 78 188 88 192 112 C194 128 184 140 168 146 C152 151 138 146 130 136 C126 131 124 128 120 128 C116 128 114 131 110 136 C102 146 88 151 72 146 C56 140 46 128 48 112 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Outer medallion and velvet dial -->
+  <circle cx="120" cy="120" r="110" fill="url(#hm-bg)"/>
+  <circle cx="120" cy="120" r="100" fill="url(#hm-glow)"/>
+  <circle cx="120" cy="120" r="106" fill="none" stroke="url(#hm-brass-hi)" stroke-width="2.4"/>
+  <circle cx="120" cy="120" r="97" fill="none" stroke="#d8b46a" stroke-opacity="0.4" stroke-width="1" stroke-dasharray="2.5 5.5"/>
+  <circle cx="120" cy="120" r="88" fill="none" stroke="#d8b46a" stroke-opacity="0.22" stroke-width="0.9"/>
+
+  <!-- Etched footlights along the lower rim, a curtain swag above -->
+  <g fill="#d8b46a" fill-opacity="0.22">
+    <rect x="62" y="184" width="10" height="5" rx="1"/><rect x="84" y="188" width="10" height="5" rx="1"/>
+    <rect x="106" y="190" width="10" height="5" rx="1"/><rect x="128" y="190" width="10" height="5" rx="1"/>
+    <rect x="150" y="188" width="10" height="5" rx="1"/><rect x="172" y="184" width="10" height="5" rx="1"/>
+  </g>
+  <path d="M40 56 C70 74 96 62 120 50 C144 62 170 74 200 56" fill="none" stroke="#d8b46a" stroke-opacity="0.18" stroke-width="1.2"/>
+  <path d="M46 64 C72 80 98 70 120 58 C142 70 168 80 194 64" fill="none" stroke="#d8b46a" stroke-opacity="0.1" stroke-width="1"/>
+
+  <!-- The ribbon ties, trailing from both temples -->
+  <path d="M50 116 C36 122 30 140 26 160 C34 150 40 144 46 140 C44 150 44 160 46 170 C52 150 56 136 58 124 Z" fill="url(#hm-ribbon)" stroke="#1a0408" stroke-width="0.8"/>
+  <path d="M190 116 C204 122 210 140 214 160 C206 150 200 144 194 140 C196 150 196 160 194 170 C188 150 184 136 182 124 Z" fill="url(#hm-ribbon)" stroke="#1a0408" stroke-width="0.8"/>
+
+  <!-- The half-mask: a brass plate over the brows and cheeks, the eyes cut out -->
+  <path d="M48 112 C52 88 78 78 104 86 C112 89 116 94 120 98 C124 94 128 89 136 86 C162 78 188 88 192 112 C194 128 184 140 168 146 C152 151 138 146 130 136 C126 131 124 128 120 128 C116 128 114 131 110 136 C102 146 88 151 72 146 C56 140 46 128 48 112 Z" fill="url(#hm-plate)" stroke="#3a2408" stroke-width="1.6"/>
+  <!-- engraved shading on the lower half (cross-hatching) -->
+  <g clip-path="url(#hm-clip)">
+    <rect x="40" y="122" width="160" height="40" fill="url(#hm-hatch)"/>
+    <path d="M60 100 C80 92 96 94 108 100" fill="none" stroke="#fff3cc" stroke-opacity="0.6" stroke-width="2"/>
+    <path d="M132 100 C144 94 160 92 180 100" fill="none" stroke="#fff3cc" stroke-opacity="0.5" stroke-width="2"/>
+  </g>
+  <!-- the eye holes with their raised rims -->
+  <path d="M66 114 C72 102 92 100 104 112 C96 122 76 124 66 114 Z" fill="#120608" stroke="#f0d080" stroke-width="2"/>
+  <path d="M136 112 C148 100 168 102 174 114 C164 124 144 122 136 112 Z" fill="#120608" stroke="#f0d080" stroke-width="2"/>
+  <!-- the ridge of the nose, the brow scrolls, small rivets -->
+  <path d="M120 98 L120 126" stroke="#fff0c0" stroke-opacity="0.7" stroke-width="1.6"/>
+  <path d="M70 96 C78 90 88 90 94 94" fill="none" stroke="#5a3a10" stroke-width="1.2"/>
+  <path d="M146 94 C152 90 162 90 170 96" fill="none" stroke="#5a3a10" stroke-width="1.2"/>
+  <g fill="#fff0c0" fill-opacity="0.85">
+    <circle cx="56" cy="114" r="1.8"/><circle cx="184" cy="114" r="1.8"/>
+    <circle cx="86" cy="138" r="1.5"/><circle cx="154" cy="138" r="1.5"/>
+  </g>
+  <!-- a little half-lit disc stamped on the brow -->
+  <circle cx="120" cy="90" r="5.2" fill="#2a1406" stroke="#f0d080" stroke-width="1"/>
+  <path d="M120 84.8 A5.2 5.2 0 0 1 120 95.2 Z" fill="#f8e2a0"/>
+
+  <!-- A wisp of pine smoke rising from the lining -->
+  <path d="M120 64 C112 56 128 50 120 42 C114 36 122 30 118 24" fill="none" stroke="#e8d8b8" stroke-opacity="0.22" stroke-width="1.6" stroke-linecap="round"/>
+
+  <!-- the glint -->
+  <path d="M172 92 L174 86 L176 92 L182 94 L176 96 L174 102 L172 96 L166 94 Z" fill="#fffbe8" fill-opacity="0.9"/>
+</svg>

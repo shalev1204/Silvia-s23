@@ -810,7 +810,7 @@
         if (typeof window.updatePathTabsUI === 'function') window.updatePathTabsUI();
         if (modal.style.display !== 'none') {
           clearTimeout(rewardTimer);
-          if (reduced() || !W || !cine) rewardTimer = setTimeout(showReward, 2600);
+          if (reduced() || !W || !cine) rewardTimer = setTimeout(rewardOrBonus, 2600);
         }
       }
       const reward = window.EclipseReward ? window.EclipseReward.create({
@@ -837,6 +837,20 @@
         s += '<rect x="' + (parseFloat(X(D.shelf[0])) - 3) + '" y="' + (parseFloat(Y(D.shelf[1])) - 3) + '" width="6" height="6" fill="#fde68a" stroke="#7a5a1c" stroke-width="0.8"/>';
         s += '<text x="60" y="6.500" text-anchor="middle" font-size="5" font-family="Cinzel, serif" fill="#dbeafe">N</text></svg>';
         return s;
+      }
+      // after the win: the bonus game of the QR on the page “The Cold Dome” (a card in the window; the reward waits behind it)
+      function rewardOrBonus() {
+        const go = () => {
+          if (modal.style.display === 'none') return;
+          const api = window.EclipseS29Descent;
+          if (!api || api.isDone()) { showReward(); return; }
+          api.showBridge({ modal, onSkip: showReward, onDone: showReward });
+        };
+        if (window.EclipseS29Descent) { go(); return; }
+        const sc = document.createElement('script');
+        sc.src = './hub/js/stations/s29-frozen-descent.js';
+        sc.onload = go; sc.onerror = showReward;
+        (document.body || document.head).appendChild(sc);
       }
       function showReward() {
         clearTimeout(rewardTimer);
@@ -2381,7 +2395,7 @@
         if (!reduced() && W && cine) {
           view.endTimers.push(setTimeout(() => {
             if (modal.style.display === 'none' || !isDone()) return;
-            cine.start(endingShots(), () => { view.winT = 99; if (W) W.cam.p = null; showReward(); }, { fade: true });
+            cine.start(endingShots(), () => { view.winT = 99; if (W) W.cam.p = null; rewardOrBonus(); }, { fade: true });
           }, 2400));
         }
       }
