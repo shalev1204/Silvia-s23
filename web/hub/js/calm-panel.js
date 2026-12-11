@@ -171,7 +171,9 @@
             if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) radio.classList.remove('is-on');
           }
           clearTimeout(notice.t);
-          notice.t = setTimeout(function () { toast.classList.remove('is-on'); }, Math.max(4500, Math.min(11000, 2600 + text.length * 60)));
+          // a clear game (clear-ui.js): short words, left up long enough to read them twice
+          var clear = modal && modal.hasAttribute('data-clear-ui');
+          notice.t = setTimeout(function () { toast.classList.remove('is-on'); }, clear ? Math.max(7000, Math.min(14000, 4000 + text.length * 90)) : Math.max(4500, Math.min(11000, 2600 + text.length * 60)));
         }
         feeds.forEach(function (f) {
           f.classList.add('calm-sr');

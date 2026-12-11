@@ -6339,7 +6339,7 @@ def test_automaton_orchestra(browser):
     g = js(O + ".mime().gesture")
     check(not letters(), "no letter of the old song is written before its pin stands", text("orchestra-oldsong"))
     js(O + ".setPin(0, 2)"); page.wait_for_timeout(1400)
-    check(js(O + ".pins()")[0] == -1 and "springs out" in text("orchestra-listen-feedback") and json.loads(get("order_orchestra_misses") or "{}").get("pin") == 1,
+    check(js(O + ".pins()")[0] == -1 and "Not their gesture" in text("orchestra-listen-feedback") and json.loads(get("order_orchestra_misses") or "{}").get("pin") == 1,
           "a pin whose player answers with another gesture springs out (a miss, no progress lost)", text("orchestra-listen-feedback"))
     check(js(O + ".setPin(0, 3)") is False, "that measure stays closed until the players come round again")
     check(until("%s.mime().open === 1" % O), "the carriage moves on to measure II")
@@ -8726,7 +8726,7 @@ def test_orchestra_gesture(browser):
     check(js(O + ".act()") == 2 and bool(c) and c["free"] and c["size"] >= 44 and not c["seen"], "an old save that heard the song: Act II, the crank on the scene, free, a target of at least 44 px", str(c)[:200])
     check(bool(c) and c["hint"] and js("!!document.querySelector('#orchestra-crank .orch-crank-ghost')"),
           "the first time, a ghost hand turns the wheel once and an arrow of light stays round it", str(c)[:200])
-    check("crank" in js("document.querySelector('#orchestra3d-howto .chasm3d-howto-page[data-page=\"3\"]').textContent"), "the How to play names the crank")
+    check("crank" in js("document.querySelector('#orchestra3d-howto .chasm3d-howto-page[data-page=\"2\"]').textContent"), "the How to play names the crank")
     check(js("document.querySelector('#modal-automaton-orchestra .orchestra-fragment').getAttribute('src')").endswith("item_mirror_fragment_4.png"),
           "the fragment at the end is the photograph")
     check(js("document.getElementById('orchestra3d-tempo').classList.contains('is-on')"), "the lutenist's foot and her speed are shown under the bolts")

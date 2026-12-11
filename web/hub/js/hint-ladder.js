@@ -21,7 +21,7 @@
       function level(id) { return Math.max(0, Math.min(3, num(key(id, 'level')))); }
       // every miss and every new note is announced ('eclipse-hint'), for Hermes's voice on the radio (game-radio.js)
       function announce(d, kind, n) {
-        try { window.dispatchEvent(new CustomEvent('eclipse-hint', { detail: { id: d.id, station: d.station, kind: kind, n: n } })); } catch (e) {}
+        try { window.dispatchEvent(new CustomEvent('eclipse-hint', { detail: { id: d.id, station: d.station, kind: kind, n: n, text: kind === 'level' && d.texts ? d.texts[n - 1] : '' } })); } catch (e) {}
       }
       function due(d) {
         var f = num(key(d.id, 'fails')), s = num(key(d.id, 'secs')) + d.unsaved, n = 0;

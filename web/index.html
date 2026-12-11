@@ -127,6 +127,7 @@
   <link rel="stylesheet" href="./hub/css/stations/desert-reward.css">
   <link rel="stylesheet" href="./hub/css/relic-use.css">
   <link rel="stylesheet" href="./hub/css/game-radio.css">
+  <link rel="stylesheet" href="./hub/css/clear-ui.css">
   <link rel="stylesheet" href="./hub/css/game-toolbar.css">
   <link rel="stylesheet" href="./hub/css/desert-farewell.css">
   <link rel="stylesheet" href="./hub/css/stage-frame.css">
@@ -5215,7 +5216,7 @@
        six measures, six rows (the bells C D E F G A), the old pins and the rust rings where they stood.
        Part I: the drum plays as it is. Part II: Silvia moves one pin in each measure until it plays the reflection.
        =================================================================== -->
-  <div class="chasm-modal-backdrop" id="modal-automaton-orchestra" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="orchestra-modal-title">
+  <div class="chasm-modal-backdrop" id="modal-automaton-orchestra" data-clear-ui style="display: none;" role="dialog" aria-modal="true" aria-labelledby="orchestra-modal-title">
     <div class="chasm-workbench-window chasm3d-window orchestra3d-window">
       <div class="map-frame-corner corner-tl"></div>
       <div class="map-frame-corner corner-tr"></div>
@@ -5253,15 +5254,15 @@
         </div>
 
         <div class="chasm3d-panel" data-calm="🎼|📍">
-          <div class="chasm3d-voice-label">📻 Hermes, on the Field Wire</div>
+          <div class="chasm3d-voice-label">◐ Now</div>
           <div class="chasm3d-voice" id="orchestra-dispatch-text" role="status" aria-live="polite"></div>
           <div class="orchestra-speaker" id="orchestra-speaker"></div>
 
           <div class="laby3d-game" id="orchestra-listen-step">
             <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="21B" data-open="page" aria-haspopup="dialog" title="See the printed page The Automaton Orchestra"><span class="pill-icon">📖</span> The Automaton Orchestra</span></div>
-            <div class="chasm3d-where">I · The old song: watch the three players, and pin what they remember</div>
+            <div class="chasm3d-where">I · Watch, then copy</div>
             <div class="monolith-game-inner">
-              <p class="orchestra-lead">The raiders emptied the drum, but the players have not forgotten. They <strong>mime their old song</strong> on a loop, one measure at a time, while the carriage stops over it. Each player is tied to <strong>two bells</strong>. Pin each measure under the carriage on the bell its gesture rings.</p>
+              <p class="orchestra-lead">The players act out their old song. In the <strong>lit measure</strong>, tap the bell they play.</p>
               <p class="orchestra-watch" id="orchestra-watch" role="status" aria-live="polite"></p>
               <div class="orchestra-oldsong" id="orchestra-oldsong" aria-label="The old song, as you have pinned it"></div>
               <div class="monolith-feedback" id="orchestra-listen-feedback" role="status" aria-live="polite"></div>
@@ -5275,13 +5276,13 @@
           </div>
 
           <div class="laby3d-game is-locked" id="orchestra-pin-step">
-            <div class="chasm3d-where">II · The mirror: pin the song that opens the gate, then turn the crank in time with the lutenist’s foot</div>
+            <div class="chasm3d-where">II · The door’s song</div>
             <div class="monolith-game-inner">
               <ol class="orchestra-steps">
-                <li><b>Move the pins.</b> Click a hole on the drum chart above (or on the drum itself): that measure’s pin jumps to that bell. Your page “The Automaton Orchestra” says which song opens the door.</li>
-                <li><b>Listen.</b> “▶ Hear your pins” plays what you pinned.</li>
-                <li><b>Turn the crank</b> round, one whole turn on each tap of his foot (either way round): the ring of light round the wheel closes on each tap. Or tap the stage, press the space bar or “⏭ Turn one measure”, once on each tap. The song twice through frees two bolts; three verses open the door. The first time, a practice pass lets you find his beat.</li>
-              </ol>
+              <li><b>Move the pins</b> to the song your page asks for.</li>
+              <li><b>Listen:</b> ▶ Hear your pins.</li>
+              <li><b>Turn the crank</b> once on each tap of his foot (or press Space).</li>
+            </ol>
               <div class="orchestra-oldsong" id="orchestra-oldsong-ii" aria-label="The old song"></div>
               <p class="orchestra-sound" id="orchestra-sound"></p>
               <div class="orchestra-verses" id="orchestra-verses"></div>
@@ -5326,30 +5327,110 @@
       </div>
 
       <div class="chasm3d-howto" id="orchestra3d-howto" hidden role="region" aria-label="How to play">
-        <div class="chasm3d-howto-card">
-          <div class="chasm3d-howto-count" id="orchestra3d-howto-count">1 of 4</div>
-          <div class="chasm3d-howto-dots" id="orchestra3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+        <div class="chasm3d-howto-card cu-guide">
+          <div class="chasm3d-howto-count" id="orchestra3d-howto-count">1 of 3</div>
+          <div class="chasm3d-howto-dots" id="orchestra3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
           <section class="chasm3d-howto-page" data-page="0">
-            <h3>What you are doing</h3>
-            <p>Hermes and Aurelia are in the <strong>music room</strong> of Tower III. Three clockwork players sit on a little stage, and under it a <strong>bronze drum</strong> of iron pins tells them what to play. The raiders pulled every pin out.</p>
-            <p>You will pin the players’ old song back, then the song that opens the door at the back, and turn it in time.</p>
+            <svg class="cu-art og-1" viewBox="0 0 320 180" role="img" aria-label="Three players on a stage; under them the drum chart, with measure three lit, and a finger tapping one of its holes">
+              <style>
+                .og-1 .st { stroke: #d4a853; stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+                .og-1 .fig { fill: #3a2614; stroke: #d4a853; stroke-width: 1.4; }
+                .og-1 .arm { stroke: #fde68a; stroke-width: 3; stroke-linecap: round; transform-box: fill-box; transform-origin: 0% 0%; animation: og1-arm 4s ease-in-out infinite; }
+                .og-1 .cell { fill: #2a1a10; stroke: rgba(212,168,83,0.35); stroke-width: 0.8; }
+                .og-1 .col3 { fill: rgba(253,230,138,0.16); stroke: #fde68a; stroke-width: 1.6; animation: og1-col 4s ease-in-out infinite; }
+                .og-1 .pin { fill: #fde68a; opacity: 0; transform-box: fill-box; transform-origin: center; animation: og1-pin 4s ease-in-out infinite; }
+                .og-1 .hand { animation: og1-hand 4s ease-in-out infinite; }
+                .og-1 .ok { fill: #8fd18a; font: 700 15px Cinzel, serif; opacity: 0; animation: og1-ok 4s ease-in-out infinite; }
+                .og-1 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                @keyframes og1-arm { 0%, 15% { transform: rotate(0deg); } 30%, 55% { transform: rotate(-55deg); } 70%, 100% { transform: rotate(0deg); } }
+                @keyframes og1-col { 0%, 100% { opacity: 0.5; } 30% { opacity: 1; } }
+                @keyframes og1-hand { 0%, 40% { transform: translate(60px, 40px); } 62% { transform: translate(0, 0); } 70% { transform: translate(0, 3px); } 85%, 100% { transform: translate(40px, 30px); } }
+                @keyframes og1-pin { 0%, 66% { opacity: 0; transform: scale(0.3); } 72%, 92% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+                @keyframes og1-ok { 0%, 70% { opacity: 0; } 76%, 92% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <path class="st" d="M20 70 H300"/>
+              <g><circle class="fig" cx="70" cy="34" r="9"/><path class="fig" d="M58 70 Q60 46 70 44 Q80 46 82 70 Z"/><ellipse class="fig" cx="60" cy="58" rx="9" ry="7"/></g>
+              <g><circle class="fig" cx="160" cy="34" r="9"/><path class="fig" d="M148 70 Q150 46 160 44 Q170 46 172 70 Z"/><line class="arm" x1="166" y1="50" x2="186" y2="40"/></g>
+              <g><circle class="fig" cx="250" cy="34" r="9"/><path class="fig" d="M238 70 Q240 46 250 44 Q260 46 262 70 Z"/><rect class="fig" x="236" y="58" width="28" height="7" rx="2"/></g>
+              <text class="lab" x="70" y="84">LUTE</text><text class="lab" x="160" y="84">FLUTE</text><text class="lab" x="250" y="84">DULCIMER</text>
+              <g transform="translate(88 92)">
+                <rect class="col3" x="46" y="-2" width="24" height="76" rx="4"/>
+                <g><rect class="cell" x="2" y="0.0" width="20" height="10" rx="2"/><rect class="cell" x="25" y="0.0" width="20" height="10" rx="2"/><rect class="cell" x="48" y="0.0" width="20" height="10" rx="2"/><rect class="cell" x="71" y="0.0" width="20" height="10" rx="2"/><rect class="cell" x="94" y="0.0" width="20" height="10" rx="2"/><rect class="cell" x="117" y="0.0" width="20" height="10" rx="2"/><rect class="cell" x="2" y="12.5" width="20" height="10" rx="2"/><rect class="cell" x="25" y="12.5" width="20" height="10" rx="2"/><rect class="cell" x="48" y="12.5" width="20" height="10" rx="2"/><rect class="cell" x="71" y="12.5" width="20" height="10" rx="2"/><rect class="cell" x="94" y="12.5" width="20" height="10" rx="2"/><rect class="cell" x="117" y="12.5" width="20" height="10" rx="2"/><rect class="cell" x="2" y="25.0" width="20" height="10" rx="2"/><rect class="cell" x="25" y="25.0" width="20" height="10" rx="2"/><rect class="cell" x="48" y="25.0" width="20" height="10" rx="2"/><rect class="cell" x="71" y="25.0" width="20" height="10" rx="2"/><rect class="cell" x="94" y="25.0" width="20" height="10" rx="2"/><rect class="cell" x="117" y="25.0" width="20" height="10" rx="2"/><rect class="cell" x="2" y="37.5" width="20" height="10" rx="2"/><rect class="cell" x="25" y="37.5" width="20" height="10" rx="2"/><rect class="cell" x="48" y="37.5" width="20" height="10" rx="2"/><rect class="cell" x="71" y="37.5" width="20" height="10" rx="2"/><rect class="cell" x="94" y="37.5" width="20" height="10" rx="2"/><rect class="cell" x="117" y="37.5" width="20" height="10" rx="2"/><rect class="cell" x="2" y="50.0" width="20" height="10" rx="2"/><rect class="cell" x="25" y="50.0" width="20" height="10" rx="2"/><rect class="cell" x="48" y="50.0" width="20" height="10" rx="2"/><rect class="cell" x="71" y="50.0" width="20" height="10" rx="2"/><rect class="cell" x="94" y="50.0" width="20" height="10" rx="2"/><rect class="cell" x="117" y="50.0" width="20" height="10" rx="2"/><rect class="cell" x="2" y="62.5" width="20" height="10" rx="2"/><rect class="cell" x="25" y="62.5" width="20" height="10" rx="2"/><rect class="cell" x="48" y="62.5" width="20" height="10" rx="2"/><rect class="cell" x="71" y="62.5" width="20" height="10" rx="2"/><rect class="cell" x="94" y="62.5" width="20" height="10" rx="2"/><rect class="cell" x="117" y="62.5" width="20" height="10" rx="2"/></g>
+                <text class="lab" x="12" y="84">I</text><text class="lab" x="35" y="84">II</text><text class="lab" x="58" y="84" style="fill:#fde68a">III</text><text class="lab" x="81" y="84">IV</text><text class="lab" x="104" y="84">V</text><text class="lab" x="127" y="84">VI</text>
+                <circle class="pin" cx="58" cy="30" r="6"/>
+                <text class="ok" x="74" y="34">✓</text>
+                <g class="hand"><path d="M58 32 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/></g>
+              </g>
+            </svg>
+            <h3>1 · Watch, then copy</h3>
+            <p>The players act out their song, one measure at a time. In the lit measure, tap the bell they play.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="1" hidden>
-            <h3>I · Watch the players</h3>
-            <ol class="chasm3d-howto-steps">
-              <li>The drum has <strong>six measures</strong>, I to VI from the left rim, and <strong>six rows</strong>, one for each bell, C at the bottom to A at the top.</li>
-              <li>The players remember their old song. They <strong>mime it</strong>, one measure at a time, while the brass carriage stops over that measure. Watch them once all the way through.</li>
-              <li>Then click or tap a hole of the measure under the carriage. The pin makes its own player answer, and its bell rings. If his gesture matches theirs, the pin stays and its letter is written. If not, it springs out: wait for them to come round again.</li>
-            </ol>
+            <svg class="cu-art og-2" viewBox="0 0 320 180" role="img" aria-label="The drum chart with six pins; a finger taps a hole and that measure's pin jumps there">
+              <style>
+                .og-2 .cell { fill: #2a1a10; stroke: rgba(212,168,83,0.35); stroke-width: 0.8; }
+                .og-2 .pin { fill: #fde68a; }
+                .og-2 .mv { animation: og2-mv 4s ease-in-out infinite; }
+                .og-2 .hand { animation: og2-hand 4s ease-in-out infinite; }
+                .og-2 .lab { fill: #d4a853; font: 700 10px Cinzel, serif; text-anchor: middle; }
+                .og-2 .btn { fill: rgba(212,168,83,0.15); stroke: #d4a853; stroke-width: 1.4; }
+                .og-2 .bt { fill: #fde68a; font: 700 11px Cinzel, serif; text-anchor: middle; }
+                .og-2 .page { fill: #e9d9b4; stroke: #8a6220; stroke-width: 1.2; }
+                .og-2 .ink { stroke: #5a3a12; stroke-width: 1.4; stroke-linecap: round; }
+                @keyframes og2-mv { 0%, 45% { transform: translateY(0); } 60%, 100% { transform: translateY(-44px); } }
+                @keyframes og2-hand { 0%, 25% { transform: translate(50px, 50px); } 45% { transform: translate(0, 0); } 52% { transform: translate(0, 3px); } 70%, 100% { transform: translate(40px, 40px); } }
+              </style>
+              <g transform="translate(22 30)">
+                <rect class="page" x="0" y="0" width="70" height="92" rx="3"/>
+                <line class="ink" x1="10" y1="16" x2="60" y2="16"/><line class="ink" x1="10" y1="28" x2="52" y2="28"/><line class="ink" x1="10" y1="40" x2="58" y2="40"/>
+                <circle cx="35" cy="66" r="14" fill="none" stroke="#5a3a12" stroke-width="1.4"/><path d="M35 52 V80" stroke="#5a3a12" stroke-width="1.2"/>
+                <text class="lab" x="35" y="110">YOUR PAGE</text>
+              </g>
+              <g transform="translate(120 22)"><rect class="cell" x="2" y="0" width="20" height="16" rx="3"/><rect class="cell" x="25" y="0" width="20" height="16" rx="3"/><rect class="cell" x="48" y="0" width="20" height="16" rx="3"/><rect class="cell" x="71" y="0" width="20" height="16" rx="3"/><rect class="cell" x="94" y="0" width="20" height="16" rx="3"/><rect class="cell" x="117" y="0" width="20" height="16" rx="3"/><rect class="cell" x="2" y="22" width="20" height="16" rx="3"/><rect class="cell" x="25" y="22" width="20" height="16" rx="3"/><rect class="cell" x="48" y="22" width="20" height="16" rx="3"/><rect class="cell" x="71" y="22" width="20" height="16" rx="3"/><rect class="cell" x="94" y="22" width="20" height="16" rx="3"/><rect class="cell" x="117" y="22" width="20" height="16" rx="3"/><rect class="cell" x="2" y="44" width="20" height="16" rx="3"/><rect class="cell" x="25" y="44" width="20" height="16" rx="3"/><rect class="cell" x="48" y="44" width="20" height="16" rx="3"/><rect class="cell" x="71" y="44" width="20" height="16" rx="3"/><rect class="cell" x="94" y="44" width="20" height="16" rx="3"/><rect class="cell" x="117" y="44" width="20" height="16" rx="3"/><rect class="cell" x="2" y="66" width="20" height="16" rx="3"/><rect class="cell" x="25" y="66" width="20" height="16" rx="3"/><rect class="cell" x="48" y="66" width="20" height="16" rx="3"/><rect class="cell" x="71" y="66" width="20" height="16" rx="3"/><rect class="cell" x="94" y="66" width="20" height="16" rx="3"/><rect class="cell" x="117" y="66" width="20" height="16" rx="3"/><rect class="cell" x="2" y="88" width="20" height="16" rx="3"/><rect class="cell" x="25" y="88" width="20" height="16" rx="3"/><rect class="cell" x="48" y="88" width="20" height="16" rx="3"/><rect class="cell" x="71" y="88" width="20" height="16" rx="3"/><rect class="cell" x="94" y="88" width="20" height="16" rx="3"/><rect class="cell" x="117" y="88" width="20" height="16" rx="3"/><rect class="cell" x="2" y="110" width="20" height="16" rx="3"/><rect class="cell" x="25" y="110" width="20" height="16" rx="3"/><rect class="cell" x="48" y="110" width="20" height="16" rx="3"/><rect class="cell" x="71" y="110" width="20" height="16" rx="3"/><rect class="cell" x="94" y="110" width="20" height="16" rx="3"/><rect class="cell" x="117" y="110" width="20" height="16" rx="3"/>
+                <text class="lab" x="12" y="-6">I</text><text class="lab" x="35" y="-6">II</text><text class="lab" x="58" y="-6">III</text><text class="lab" x="81" y="-6">IV</text><text class="lab" x="104" y="-6">V</text><text class="lab" x="127" y="-6">VI</text>
+                <circle class="pin" cx="12" cy="52" r="6"/><circle class="pin" cx="35" cy="96" r="6"/><circle class="pin mv" cx="58" cy="74" r="6"/>
+                <circle class="pin" cx="81" cy="30" r="6"/><circle class="pin" cx="104" cy="8" r="6"/><circle class="pin" cx="127" cy="52" r="6"/>
+                <g class="hand"><path d="M58 32 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/></g>
+              </g>
+              <rect class="btn" x="178" y="154" width="122" height="22" rx="11"/><text class="bt" x="239" y="169">▶ HEAR YOUR PINS</text>
+            </svg>
+            <h3>2 · Pin the door’s song</h3>
+            <p>Your page says which song opens the door. Tap a hole: that measure’s pin jumps there. Then listen.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>II · The song in the mirror</h3>
-            <p>The old song does not open the door. Your page <strong>“The Automaton Orchestra”</strong> says which song does. Click a hole on the drum chart in the panel (or on the drum itself) and that measure’s pin jumps to that bell. Then press <strong>▶ Hear your pins</strong> to listen to what you pinned.</p>
-          </section>
-          <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>Turn the crank in time</h3>
-            <p>Drag the <strong>crank</strong> round and round, either way: one turn, one measure. Keep time with the <strong>lutenist’s foot</strong>: one turn for each tap (a little early or late still counts), or tap the stage (or press the space bar, or <strong>⏭ Turn one measure</strong>) once on each tap. The ring of light round the wheel closes on every tap. A slip after a verse’s first bolt only costs the second half. “His foot”, top left, counts you in and tells you if you are too slow or too fast. A verse is the song twice, and frees two bolts; three verses, each faster.</p>
-            <p>Out of time, the hammer misses and that verse begins again. <strong>⏱ No tempo</strong> lets you step the drum one measure at a time instead. Hints wait under <em>Ask Hermes</em>.</p>
+            <svg class="cu-art og-3" viewBox="0 0 320 180" role="img" aria-label="The lutenist's foot taps; the crank turns once on every tap, and a ring of light round it closes on the tap">
+              <style>
+                .og-3 .foot { fill: #3a2614; stroke: #d4a853; stroke-width: 1.6; transform-box: fill-box; transform-origin: 10% 90%; animation: og3-foot 1.6s ease-in-out infinite; }
+                .og-3 .tap { fill: none; stroke: #fde68a; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; animation: og3-tap 1.6s ease-out infinite; }
+                .og-3 .wheel { transform-box: fill-box; transform-origin: center; animation: og3-turn 1.6s linear infinite; }
+                .og-3 .w { fill: none; stroke: #d4a853; stroke-width: 3; }
+                .og-3 .ring { fill: none; stroke: #fde68a; stroke-width: 5; stroke-dasharray: 302; stroke-dashoffset: 302; transform: rotate(-90deg); transform-box: fill-box; transform-origin: center; animation: og3-ring 1.6s linear infinite; }
+                .og-3 .lab { fill: #d4a853; font: 700 10px Cinzel, serif; text-anchor: middle; }
+                .og-3 .big { fill: #fde68a; font: 700 13px Cinzel, serif; text-anchor: middle; opacity: 0; animation: og3-word 1.6s ease-out infinite; }
+                @keyframes og3-foot { 0%, 70% { transform: rotate(-14deg); } 92% { transform: rotate(0deg); } 100% { transform: rotate(-14deg); } }
+                @keyframes og3-tap { 0%, 90% { opacity: 0; transform: scale(0.4); } 93% { opacity: 1; transform: scale(0.6); } 100% { opacity: 0; transform: scale(1.4); } }
+                @keyframes og3-turn { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+                @keyframes og3-ring { from { stroke-dashoffset: 302; } to { stroke-dashoffset: 0; } }
+                @keyframes og3-word { 0%, 88% { opacity: 0; } 94% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <g transform="translate(40 66)">
+                <path class="foot" d="M10 70 L10 30 Q10 20 20 20 L26 20 Q30 20 30 26 L30 52 Q30 58 40 60 L66 66 Q74 68 72 76 L10 76 Z"/>
+                <ellipse class="tap" cx="58" cy="80" rx="26" ry="8"/>
+                <text class="lab" x="40" y="100">HIS FOOT</text>
+              </g>
+              <text class="big" x="160" y="96">TAP</text>
+              <g transform="translate(198 42)">
+                <circle class="ring" cx="48" cy="48" r="48"/>
+                <g class="wheel">
+                  <circle class="w" cx="48" cy="48" r="38"/><circle class="w" cx="48" cy="48" r="6"/>
+                  <path class="w" d="M48 10 V86 M10 48 H86 M21 21 L75 75 M75 21 L21 75" style="stroke-width:2"/>
+                  <circle cx="48" cy="10" r="7" fill="#fde68a"/>
+                </g>
+                <text class="lab" x="48" y="114">THE CRANK</text>
+              </g>
+            </svg>
+            <h3>3 · Turn on each tap</h3>
+            <p>Turn the crank once on each tap of his foot. Or press <span class="cu-key">Space</span> on each tap. Three verses open the door.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-orchestra-howto-back">← Back</button>
@@ -6886,6 +6967,7 @@
   <script src="./hub/js/music-composer.js"></script>
   <script src="./hub/js/ambience.js"></script>
   <script src="./hub/js/game-frame.js"></script>
+  <script src="./hub/js/clear-ui.js"></script>
   <script src="./hub/js/game-radio.js"></script>
   <script src="./hub/js/game-toolbar.js"></script>
   <script src="./hub/js/cinematic.js"></script>

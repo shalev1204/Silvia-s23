@@ -237,3 +237,9 @@
 @keyframes orch-candle { 0% { transform: scale(0.4); } 100% { transform: scale(1); } }
 @media (max-width: 760px) { #modal-automaton-orchestra .orch3d-streak { bottom: 8px; gap: 4px; padding: 4px 8px; } #modal-automaton-orchestra .orch3d-streak i { width: 7px; height: 12px; } }
 @media (prefers-reduced-motion: reduce) { #modal-automaton-orchestra .orch3d-streak i.is-new { animation: none; } }
+/* (11-12) the Wire of a clear game (clear-ui.css) speaks from the lower left, over Aurelia's corner: the players across the top
+   of the stage, the drum and the crank stay clear */
+#modal-automaton-orchestra .cu-wire { top: auto; bottom: 56px; left: 14px; right: auto; width: min(380px, 36%); flex-direction: column-reverse; align-items: flex-start; }
+#modal-automaton-orchestra .cu-msg { transform: translateX(-24px) scale(0.96); border-radius: 18px 18px 18px 6px; }
+#modal-automaton-orchestra .cu-msg.is-on { transform: none; }
+#modal-automaton-orchestra .cu-msg.is-gone { transform: translateX(-18px); }

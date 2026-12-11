@@ -95,23 +95,24 @@
 
       // Two ladders: Act I (watching the players) and Act II (the song in the mirror; the Wire 45 gift gives its first note)
       const NOOP_HINTS = { fail() {}, level: () => 0, refresh() {} };
+      const MIME_HINT_TEXTS = [
+          'Watch who moves on the lit measure, and where the hand goes.',
+          'Each player rings two bells side by side: the lute the lowest two, the flute the middle two, the dulcimer the highest two.',
+          'A low hand rings the lower bell of the pair. Measure I is the flute: which hole?'
+        ], PIN_HINT_TEXTS = [
+          'The door’s song is not the old song. Read your page again.',
+          'A mirror plays a song from its other end.',
+          'The old song ends on E. So measure I of the door’s song is E.'
+        ];
       const mimeHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's23-mime', station: 'Station 23', title: 'the players’ old song', group: 'stage',
         anchor: () => el.listenFeedback, solved: () => act() >= 2, active: () => act() === 1,
-        texts: [
-          'Watch who moves when the carriage stops over a measure, and where the hand goes. Set a pin, and the player tied to that bell answers you: compare the two gestures.',
-          'Look at the bells on your page “The Automaton Orchestra”: their cords hang in pairs. Each player is tied to two neighbouring bells, the lute to the deepest two, the flute to the middle two, the dulcimer to the highest two.',
-          'In each pair a low hand rings the lower bell: the thick string by the bowl, the hole nearer the foot of the flute, the long bar on the left. Measure I is the flute: watch which hole.'
-        ]
+        texts: MIME_HINT_TEXTS
       }) : NOOP_HINTS;
       const pinHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's23-score', station: 'Station 23', title: 'the song in the mirror', group: 'stage',
         anchor: () => el.pinFeedback, solved: isDone, active: () => act() === 2,
-        texts: [
-          'Read your page “The Automaton Orchestra” once more, Silvia: the song that opens the gate is not the old song the players remember. It is its reflection.',
-          'A mirror gives a song back from its other end. The last note struck is the first to unlock.',
-          'Let us set the first pin together. The old song ends on E, in measure VI. So the pin of measure I goes on the row of E. The others follow the same way, towards the right rim.'
-        ]
+        texts: PIN_HINT_TEXTS
       }) : NOOP_HINTS;
 
       // ---- sound: the bells under the soundboard, and the three players at the end ----
@@ -224,7 +225,11 @@
       }
 
       // ---- the voice and the status ----
-      function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
+      // (11-12, clear game) Hermes's words go on the big Wire over the scene; the panel's line says what to do now
+      function say(text) {
+        if (window.ClearUI && window.ClearUI.on(modal)) { talk({ who: 'Hermes', text }); return; }
+        if (el.dispatch) el.dispatch.textContent = '"' + text + '"';
+      }
       // live words from the two of them on the radio strip of the room (game-radio.js); a key makes a line once a visit
       function talk(entry, key) {
         if (!entry || modal.style.display === 'none') return;
@@ -404,7 +409,7 @@
         pins = ORIGINAL.slice();
         set(KEYS.pins, JSON.stringify(pins));
         cue('brassTurn');
-        pinFeedback('Every pin back where the players’ old song had it.', '');
+        pinFeedback('Pins back to the old song.', '');
         paintScore('', []);
         render();
       }
@@ -452,7 +457,7 @@
         let changed = false;
         if (loops !== mime.loops) {
           mime.loops = loops; changed = true;
-          if (loops === 1 && !mime.said.loop) { mime.said.loop = true; talk({ who: 'Aurelia', text: 'There, the whole of it. Now, as each measure comes round under the carriage, give it its pin.' }); }
+          if (loops === 1 && !mime.said.loop) { mime.said.loop = true; talk({ who: 'Aurelia', text: 'That was their whole song. Now pin each measure.' }); }
         }
         if (m !== mime.m) {
           mime.m = m; mime.stroke = -1; changed = true;
@@ -481,24 +486,24 @@
         if (changed) { watchLine(); paintOldSong(); paintGrid(); statusLine(); }
       }
       const MIME_RIGHT = [
-        { who: 'Hermes', text: 'It stayed! The pin sits, and the old fellow nods. One measure of their song back where it lived.' },
-        { who: 'Aurelia', text: 'Two. You read their hands better than I do, little bird.' },
-        { who: 'Hermes', text: 'Half the song stands in the drum. Listen to it growing as they play.' },
-        { who: 'Aurelia', text: 'Four. The lutenist has stopped frowning, I swear it.' },
-        { who: 'Hermes', text: 'One more, Silvia. They are waiting for it.' }
+        { who: 'Hermes', text: 'It stayed! One measure back.' },
+        { who: 'Aurelia', text: 'Two! You read their hands well.' },
+        { who: 'Hermes', text: 'Half the song is back.' },
+        { who: 'Aurelia', text: 'Four! The lutenist is smiling.' },
+        { who: 'Hermes', text: 'One more, Silvia!' }
       ];
       const MIME_WRONG = {
-        1: { who: 'Hermes', text: 'Out it springs. Did you see who answered your pin? Not the one who moved for that measure.' },
-        3: { who: 'Aurelia', text: 'Each of them answers two bells, no more. Find which two, and the rest is watching.' },
-        6: { who: 'Hermes', text: 'Slowly. Watch the whole loop with your hands in your lap, then choose.' }
+        1: { who: 'Hermes', text: 'Who moved for that measure? Copy them.' },
+        3: { who: 'Aurelia', text: 'Each player rings just two bells.' },
+        6: { who: 'Hermes', text: 'Slowly. Watch a whole round, then choose.' }
       };
       function mimeTry(m, r) {
         if (mime.busy) return false;
-        if (mime.loops < 1) { listenFeedback('Watch them once all the way through first, Silvia. Then pin each measure as it comes round.', ''); return false; }
+        if (mime.loops < 1) { listenFeedback('Watch them once through first.', ''); return false; }
         if (pins[m] >= 0) { scenePinNudge(m); return false; }
         if (m !== mime.m || mime.closed[m]) {
-          listenFeedback(mime.closed[m] && m === mime.m ? 'That measure has passed you by this time. Wait for the players to come round to it again.'
-            : 'Only the measure under the carriage takes a pin' + (mime.m >= 0 ? ': now it is measure ' + ROMAN[mime.m] + '.' : '. The players are resting.'), '');
+          listenFeedback(mime.closed[m] && m === mime.m ? 'Missed it. Wait for it to come round.'
+            : mime.m >= 0 ? 'Only the lit measure: ' + ROMAN[mime.m] + '.' : 'Wait: the players are resting.', '');
           scenePinNudge(m);
           return false;
         }
@@ -509,7 +514,7 @@
         ring(r, 0.26); pluck(r, 0.28);
         if (W) { const b = W.bellsArr[r]; if (b) b.t = performance.now(); }
         view.gesture = gestureOf(r, true);   // the pin makes its own player answer
-        listenFeedback('The pin goes in, and the ' + ['lutenist', 'flautist', 'dulcimer player'][PLAYER_OF(r)] + ' answers…', '');
+        listenFeedback('The ' + ['lutenist', 'flautist', 'dulcimer player'][PLAYER_OF(r)] + ' answers…', '');
         paintGrid(m);
         playTimers.push(setTimeout(() => {
           mime.busy = false;
@@ -519,8 +524,9 @@
             set(KEYS.mime, JSON.stringify(list));
             cue('archLock', { step: list.length }) || cue('click');
             if (W && W.fx && W.fx.sparks && !reduced()) { const v = W.radial(m, r, 0.05, new W.T.Vector3()); W.spin.localToWorld(v); W.fx.sparks.emit({ x: v.x, y: v.y, z: v.z }, 14, { color: 0xffe0a0, size: [0.01, 0.026], speed: [0.1, 0.35], up: [0.15, 0.35], life: [0.4, 0.9], alpha: 0.9, gravity: -0.4, spread: 0.05 }); }
-            listenFeedback('His hand moved as theirs did. The pin stays, and measure ' + ROMAN[m] + ' of the old song is ' + NOTES[r] + '.', 'ok');
+            listenFeedback('Right! Measure ' + ROMAN[m] + ' is ' + NOTES[r] + '.', 'ok');
             paintOldSong(m);
+            mimeWins++;
             if (list.length < 6) talk(MIME_RIGHT[list.length - 1]);
             if (list.length >= 6) { mimeDone(); return; }
           } else {
@@ -531,7 +537,7 @@
             if (W && W.fx && W.fx.gait) W.fx.gait.react('flinch');
             const n = addMiss('pin');
             if (n % 2 === 0) mimeHints.fail();
-            listenFeedback('His gesture is not theirs for measure ' + ROMAN[m] + '. The pin springs out. Wait for the players to come round to it again.', 'error');
+            listenFeedback('Not their gesture. Try again next round.', 'error');
             if (MIME_WRONG[n]) talk(MIME_WRONG[n]);
           }
           paintGrid(); statusLine(); watchLine(); render();
@@ -546,7 +552,7 @@
         set(KEYS.act, '2');
         set(KEYS.heard, 'true');
         mimeHints.refresh();
-        talk({ who: 'Hermes', text: 'Six pins, their whole song. Stand back, Silvia. I am winding the key.' }, 's23-act1-done');
+        talk({ who: 'Hermes', text: 'Six pins! I am winding the key.' }, 's23-act1-done');
         render();
         oldPending = true;   // his foot waits until the old song has played
         playTimers.push(setTimeout(() => { oldPending = false; if (modal.style.display !== 'none') turnDrum('old', true); }, 1800));
@@ -582,8 +588,8 @@
         if (!snd('clockwork_wind', { volume: 0.55 })) cue('brassTurn');
         sceneWind(mode);
         paintScore(mode === 'pins' ? 'Your pins' : 'The old song', []);
-        if (mode === 'pins') pinFeedback('The drum plays your pins once, slowly: listen, and read the letters over the scene.', '');
-        else pinFeedback(first ? 'Hermes winds the key. The drum rolls, and the players play their old song, measure by measure.' : 'Hermes turns the key once more: the players’ old song.', '');
+        if (mode === 'pins') pinFeedback('Listen: your pins.', '');
+        else pinFeedback(first ? 'Their old song, at last.' : 'Their old song again.', '');
         mood();
         render();
         for (let m = 0; m < 6; m++) playTimers.push(setTimeout(() => { if (playing && playing.mode === mode) { strike(m); pluck(song[m], 0.28); } }, 900 + m * ms));
@@ -595,17 +601,17 @@
         playing = null;
         sceneStill();
         if (first) {
-          say('Their old song, Silvia, for the first time in fifty years. The players lifted their hands, and the door at the back did not even creak. Your page says the gate wants its reflection. And listen: the lutenist is tapping his foot.');
-          pinFeedback('The old song played, and not one bolt stirred. Now move the pins on the drum chart to the song your page asks for, then turn the crank on his taps.', '');
-          talk({ who: 'Aurelia', text: 'He keeps time with his foot, see? Whatever we play, we play it at his pace.' }, 's23-act2');
+          say('Their song, after fifty years! But the door did not move.');
+          pinFeedback('The old song does not open the door.', '');
+          talk({ who: 'Aurelia', text: 'Your page knows the door’s song. And hear his foot? We play at his pace.' }, 's23-act2');
           startTempo(0);
           const focusFirst = () => { if (modal.style.display !== 'none' && !(el.howto && !el.howto.hidden)) { showPinStep(); focusCell(true); } };
           setTimeout(focusFirst, 400);
         } else if (wasPins) {
           const L = heardPins.map((r) => NOTES[r]).join(' ');
-          if (heardPins.join() === ORIGINAL.join()) pinFeedback('Your pins play ' + L + ': still the players’ old song. Your page says the door wants something else of it.', '');
-          else if (heardPins.join() === MIRROR.join()) { pinFeedback('Your pins play ' + L + '. Aurelia looks at the door: “It is listening.” Now turn the crank, one turn on each tap of his foot.', 'ok'); talk({ who: 'Aurelia', text: 'That one. The door is listening, I swear it. Now the crank, little bird, on his taps.' }); }
-          else pinFeedback('Your pins play ' + L + '. The old song was ' + ORIGINAL.map((r) => NOTES[r]).join(' ') + '. Is yours the one your page asks for?', '');
+          if (heardPins.join() === ORIGINAL.join()) pinFeedback('Still the old song: ' + L + '.', '');
+          else if (heardPins.join() === MIRROR.join()) { pinFeedback('Your pins: ' + L + '. The door listens!', 'ok'); talk({ who: 'Aurelia', text: 'That one! Now the crank, little bird.' }); }
+          else pinFeedback('Your pins: ' + L + '.', '');
         } else pinFeedback('', '');
         mood();
         render();
@@ -652,8 +658,7 @@
           W.fx.sparks.emit({ x: at.x, y: at.y, z: at.z }, 14, { color: 0xffd890, size: [0.012, 0.03], speed: [0.1, 0.35], up: [0.1, 0.3], life: [0.5, 1.1], alpha: 0.9, gravity: -0.3, spread: 0.2 });
         }
         subtitle('Hermes slips the gilded feather between the lutenist’s pearwood fingers. A quill again, as old lutes were played.', 5, 'act');
-        say((get('order_masks_feather') === 'declined' ? 'The feather you kept at the masks, Silvia! ' : 'The gilded feather of my last pigeon, Silvia. ')
-          + 'In his fingers it is a quill again. Listen: he plucks E, the note the old song ends on, and then gives it to measure I. The rest is yours. The feather goes back in the satchel after.');
+        say('My feather, in his fingers: a quill again. Listen to measure I.');
         render();
         quillTimers.push(setTimeout(() => quillPluck(5, ''), 1100));
         quillTimers.push(setTimeout(() => {
@@ -662,7 +667,7 @@
           paintGrid();
           const c = cellAt(0, MIRROR[0]);
           if (c) { c.classList.remove('is-quill-new'); void c.offsetWidth; c.classList.add('is-quill-new'); }
-          pinFeedback('The quill rang E twice: once where the old song ends, at measure VI, and once for measure I. A gold ring marks that hole on the drum.', 'ok');
+          pinFeedback('The quill rang E for measure I. A gold ring marks it.', 'ok');
           render();
         }, QUILL_RING_MS));
         quillTimers.push(setTimeout(() => subtitle('Hermes takes the feather back from the lutenist and slips it into the satchel.', 4, 'act'), QUILL_HOLD_S * 1000 - 600));
@@ -686,7 +691,7 @@
           onRight: () => { useQuill(); },
           onCancel: () => {
             set(KEYS.feather, get(KEYS.feather) === 'asked' ? 'declined' : 'asked');
-            say('Bare fingers, then. If you think of a quill, hand it to me from the satchel.');
+            say('Bare fingers, then. Maybe later.');
           }
         });
       }
@@ -810,8 +815,8 @@
         if (!snd('clockwork_wind', { volume: 0.45 })) cue('brassTurn');
         sceneWind('mine');
         paintScore(practice ? 'Practice · find his beat' : 'Verse ' + (playing.v + 1) + (resume ? ' · again' : ''), []);
-        pinFeedback(practice ? 'A practice pass: this time round nothing is judged. Find his beat, one turn on each tap.' : resume ? 'The first bolt of this verse held: turn the song once more.' : '', '');
-        if (!view.saidVerse) { view.saidVerse = true; talk({ who: 'Hermes', text: 'That is it. One turn for each tap of his foot. Not faster, not slower. Breathe with him.' }); }
+        pinFeedback(practice ? 'Practice round: nothing counts yet.' : resume ? 'First bolt kept. Turn the rest.' : '', '');
+        if (!view.saidVerse) { view.saidVerse = true; talk({ who: 'Hermes', text: 'One turn on each tap of his foot.' }); }
         mood();
         render();
       }
@@ -835,8 +840,8 @@
           tempo.okT = now; tempo.okWord = fine ? 'practice · in time' : d < P ? 'practice · a little fast' : 'practice · a little slow';
           if (k === -1) {
             view.practiced = true;
-            pinFeedback('Practice done. From the next turn on, every turn counts: keep his time.', 'ok');
-            talk({ who: 'Aurelia', text: 'You have his beat. Now it counts, little bird. Keep going, just like that.' });
+            pinFeedback('Practice done. Now it counts!', 'ok');
+            talk({ who: 'Aurelia', text: 'You have his beat. Keep going!' });
           }
           return true;
         }
@@ -853,7 +858,7 @@
           paintBolts(pl.released, true);
           sceneBolt(pl.released - 1);
           playTimers.push(setTimeout(() => cue('archLock', { step: pl.released }) || cue('click'), 200));
-          if (k === 5) talk(pl.v === 0 ? { who: 'Aurelia', text: 'A bolt! Did you hear it slide? Again, the same, all the way round.' } : null);
+          if (k === 5) talk(pl.v === 0 ? { who: 'Aurelia', text: 'A bolt! Did you hear it slide?' } : null);
           if (k === 11) { verseDone(pl); return false; }
         }
         return true;
@@ -870,12 +875,12 @@
         return pl;
       }
       const TEMPO_FAST = [
-        'Too fast: the hammer swung before the bell came round, and this verse’s bolts dropped back. One turn for each tap of his foot.',
-        'Your hand ran ahead of his foot. The hammer struck air, and the verse begins again.'
+        'Too fast! Follow his foot.',
+        'Too fast! The verse starts again.'
       ];
       const TEMPO_SLOW = [
-        'Too slow: the drum ran down between his taps, and the hammer missed. This verse’s bolts dropped back. Keep the wheel turning.',
-        'The drum lagged behind his foot, and the hammer missed its bell. The verse begins again.'
+        'Too slow! Keep the wheel turning.',
+        'Too slow! The verse starts again.'
       ];
       function tempoMiss(kind) {
         const keep = playing && playing.hand && playing.released >= 2 * playing.v + 1;
@@ -888,20 +893,20 @@
         const n = addMiss('tempo');
         tempo.verseMisses++;
         const list = kind === 'fast' ? TEMPO_FAST : TEMPO_SLOW;
-        pinFeedback(keep ? (kind === 'fast' ? 'A little too fast, and the hammer struck air. But the first bolt of this verse holds: turn the song once more.' : 'A little too slow, and the hammer missed. But the first bolt of this verse holds: turn the song once more.') : list[(n - 1) % list.length], 'error');
-        if (tempo.verseMisses === 1) talk(kind === 'fast' ? { who: 'Hermes', text: 'Easy, Silvia! Not a race. Watch his foot, and let the wheel come round with it.' } : { who: 'Aurelia', text: 'Do not let it stop, little bird. A drum that rests forgets its song.' });
+        pinFeedback(keep ? (kind === 'fast' ? 'Too fast! First bolt kept.' : 'Too slow! First bolt kept.') : list[(n - 1) % list.length], 'error');
+        if (tempo.verseMisses === 1) talk(kind === 'fast' ? { who: 'Hermes', text: 'Easy, Silvia! Not a race.' } : { who: 'Aurelia', text: 'Keep the wheel moving, little bird.' });
         if (tempo.verseMisses >= 3 && !tempo.offered && !noTempo()) {
           tempo.offered = true;
           if (el.tempo) el.tempo.classList.add('is-offer');
-          talk({ who: 'Hermes', text: 'My old hands hate his tempo too. Press “No tempo”, and we will step the drum one measure at a time.' });
+          talk({ who: 'Hermes', text: 'His tempo too hard? Try “⏱ No tempo”.' });
         }
         countIn(pl ? pl.v : verse(), true);
         render();
       }
       const SONG_NO = [
-        'The drum played your song through to the right rim. The bolts did not stir: the door does not know that song.',
-        'Your song rang out to the last measure, and the door stayed as it was.',
-        'The players played it gladly. The door did not answer.'
+        'Wrong song. The door stays shut.',
+        'The door does not know that song.',
+        'Not that song.'
       ];
       function songRefused() {
         tempo.resume = null;
@@ -911,20 +916,20 @@
         const n = addMiss('song');
         pinHints.fail();
         const same = pl.song.join() === ORIGINAL.join();
-        let line = same ? 'That was the players’ old song, note for note. The door knows it by heart and does not care for it.' : SONG_NO[(n - 1) % SONG_NO.length];
+        let line = same ? 'The old song. The door ignores it.' : SONG_NO[(n - 1) % SONG_NO.length];
         if (!same && pinHints.level() >= 2) {
           const bad = pl.song.findIndex((r, m) => r !== MIRROR[m]);
-          line += bad < 3 ? ' Aurelia frowns: “Something in the first half.”' : ' Aurelia tilts her head: “The start is right. Something in the second half.”';
+          line += bad < 3 ? ' Check the first half.' : ' The start is right.';
         }
         pinFeedback(line, 'error');
-        say(same ? 'The old song again, Silvia. The players liked it. The door did not move an inch.' : n % 2 ? 'It is a song, and a pretty one. Not the one the door wants. Your page says how to read the old one.' : 'Not that one either. Mirror, Silvia. The last note struck is the first to unlock.');
+        say(same ? 'The old song again. The door did not budge.' : n % 2 ? 'Pretty, but not the door’s song.' : 'Not that one either. Check your page.');
         quillAskSoon();
         countIn(pl.v, true);
         render();
       }
       const VERSE_DONE = [
-        { who: 'Hermes', text: 'Two bolts! The first verse, clean. Listen: his foot is quicker now. He wants it again, livelier.' },
-        { who: 'Aurelia', text: 'Four bolts. One verse left, the fastest. Do not think, Silvia. Just keep his time.' }
+        { who: 'Hermes', text: 'Two bolts! Now he wants it faster.' },
+        { who: 'Aurelia', text: 'Four bolts! One verse left.' }
       ];
       function verseDone(pl) {
         tempo.resume = null;
@@ -936,7 +941,7 @@
         if (v >= 3) { completeStation(); return; }
         if (!cue('shimmer', { deg: 23 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
         if (!reduced()) view.peekT = performance.now();
-        pinFeedback('Verse ' + v + ' of 3, in time: two more bolts slid back. The lutenist’s foot quickens for the next.', 'ok');
+        pinFeedback('Verse ' + v + ' done! Two bolts open.', 'ok');
         talk(VERSE_DONE[v - 1]);
         countIn(v);
         render();
@@ -952,7 +957,9 @@
         crank.lockUntil = Math.max(crank.lockUntil, now + 600);
       }
       // every frame (or every tick without the 3D room): the foot, its tick, and the gauge of her speed against his
+      let guideT = 0;
       function tempoTick(now) {
+        if (now - guideT > 250) { guideT = now; guideTick(); }
         if (act() !== 2 || oldPending || modal.style.display === 'none') { if (el.gauge) el.gauge.classList.remove('is-on'); return; }
         const P = per() * 1000;
         if (!tempo.beat0) startTempo(verse());
@@ -1089,7 +1096,7 @@
           if (!noTempo() && now - pl.lastCross > lim + 150) {
             if (pl.turn < 0) {   // the drum ran down in the practice pass: no harm, he counts her in again
               endVerse();
-              pinFeedback('The drum ran down in the practice pass. No harm done: his foot counts you in again.', '');
+              pinFeedback('The wheel stopped. No harm: again.', '');
               countIn(pl.v, true);
               render();
             } else tempoMiss('slow');
@@ -1110,13 +1117,13 @@
         pins = MIRROR.slice();
         if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
         set(KEYS.verse, '3');
-        pinFeedback('The third verse, in time: the sixth bolt slides back. The drum stops, and the three players lift their heads.', 'ok');
+        pinFeedback('All six bolts open!', 'ok');
         try { if (window.EclipseNotebook && window.EclipseNotebook.clue) window.EclipseNotebook.clue('note2'); } catch (e) {}
         justWon = true; rewardShown = false;
         applyVictory();
         render();
         if (typeof window.updatePathTabsUI === 'function') window.updatePathTabsUI();
-        say("Listen to them, Silvia. Pearwood and brass, and they play as if they had waited fifty years for someone to ask. The six bolts slid back and the door opened on a stair going up. Then the drum turned once more by itself, and a drawer opened in its end: Fragment IV, a winged horse in bronze, and a note in a slanted hand.");
+        say('They play! The door opens on a stair. And look: Fragment IV.');
         if (modal.style.display !== 'none') {
           justSet = true;
           sceneWin();
@@ -1217,9 +1224,67 @@
         const wrap = el.drum && el.drum.closest('.orchestra-drum-wrap');
         if (wrap) wrap.classList.toggle('is-invite', act() === 2 && !isDone() && !playing && pins.join() === ORIGINAL.join());
       }
+      // ---- (11-12, clear game: clear-ui.js) what to do now: one line in the panel and in Notes, and a coach mark on the real
+      //      thing to touch while that is what she has to do (the guide no longer fades from memory when it closes) ----
+      const GOAL = 'Pin the players’ old song. Then pin the song that opens the door, and turn the crank in time.';
+      function nowLine() {
+        const a = act();
+        if (isDone()) return 'Done! The door is open.';
+        if (a === 1) {
+          if (mime.loops < 1) return 'Watch the three players play their song once.';
+          if (mime.m < 0) return 'The players rest. Wait for measure I.';
+          return pins[mime.m] >= 0 ? 'Measure ' + ROMAN[mime.m] + ' is pinned. Wait for the next one.' : 'Measure ' + ROMAN[mime.m] + ' is lit: tap the bell the players play.';
+        }
+        if (playing && playing.hand) return playing.turn < 0 ? 'Practice: one turn on each tap of his foot.' : 'Verse ' + (playing.v + 1) + ' of 3: one turn on each tap.';
+        if (playing) return 'Listen.';
+        if (pins.join() === ORIGINAL.join()) return 'Move the pins to the song your page asks for.';
+        if (performance.now() < tempo.countUntil && !noTempo()) return 'Get ready: his foot counts you in.';
+        return 'Turn the crank on each tap of his foot. Verse ' + (verse() + 1) + ' of 3.';
+      }
+      const project = (x, y, z) => {
+        if (!W || !el.canvas) return null;
+        const v = W.tmpV2.set(x, y, z).project(W.camera), b = el.canvas.getBoundingClientRect();
+        return { x: b.left + (v.x + 1) / 2 * b.width, y: b.top + (1 - v.y) / 2 * b.height };
+      };
+      function columnRect(m) {
+        const cs = cells.filter((c) => +c.dataset.m === m);
+        if (!cs.length) return null;
+        const a = cs[0].getBoundingClientRect(), b = cs[cs.length - 1].getBoundingClientRect();
+        if (!a.width) return null;
+        const top = Math.min(a.top, b.top), bot = Math.max(a.bottom, b.bottom);
+        return { x: a.left + a.width / 2, y: (top + bot) / 2, w: a.width, h: bot - top };
+      }
+      let guideKey = '', idleSince = performance.now(), mimeWins = 0;
+      function guideTick() {
+        const CU = window.ClearUI;
+        if (!CU || !CU.on(modal) || modal.style.display === 'none') return;
+        const line = nowLine();
+        if (line !== guideKey) {
+          guideKey = line;
+          if (el.dispatch) el.dispatch.textContent = line;
+          CU.notes(modal, { goal: GOAL, now: line, hints: (act() === 1 ? mimeHints : pinHints).level ? (act() === 1 ? MIME_HINT_TEXTS : PIN_HINT_TEXTS).slice(0, (act() === 1 ? mimeHints : pinHints).level()) : [] });
+        }
+        const a = act(), now = performance.now(), idle = now - idleSince;
+        let c = null;
+        if (isDone() || (cine && cine.active)) c = null;
+        else if (a === 1) {
+          if (mime.loops < 1) c = { id: 'watch', text: 'Watch the three players', side: 'bottom', target: () => {
+            const l = project(-3.0, STAGE_Y + 0.8, -2.4), r = project(2.75, STAGE_Y + 0.8, -2.4), t = project(-0.2, STAGE_Y + 1.75, -2.6), d = project(-0.2, STAGE_Y + 0.05, -2.6);
+            return l && r && t && d && { x: (l.x + r.x) / 2, y: (t.y + d.y) / 2, w: Math.abs(r.x - l.x), h: Math.abs(d.y - t.y) };
+          } };
+          else if (openMeasure() >= 0 && (mimeWins < 2 || idle > 12000)) { const m = openMeasure(); c = { id: 'pin' + m, text: 'Measure ' + ROMAN[m] + ': tap the bell they play', side: 'left', target: () => columnRect(m) }; }
+        } else if (!playing) {
+          if (pins.join() === ORIGINAL.join()) c = { id: 'move', text: 'Move the pins: tap a hole', side: 'left', target: el.drum };
+          else if (now >= tempo.countUntil || noTempo()) c = { id: 'crank', text: noTempo() ? 'Turn the crank' : 'Turn on each tap', side: 'top', target: () => crank.ui && crank.ui.btn };
+        }
+        if (c) CU.coach(modal, c); else if (CU.coachId(modal)) CU.uncoach(modal);
+      }
+      ['pointerdown', 'keydown'].forEach((ev) => modal.addEventListener(ev, () => { idleSince = performance.now(); }, { passive: true }));
+
       function render() {
         const done = isDone(), h = heard(), a = act(), hand = !!(playing && playing.hand);
         pinHints.refresh(); mimeHints.refresh();
+        guideKey = ''; guideTick();
         if (el.listenStep) el.listenStep.classList.toggle('is-done', a >= 2);
         if (el.pinStep) el.pinStep.classList.toggle('is-locked', a < 2);
         if (el.stage) el.stage.classList.toggle('is-act1', a === 1 && !done);   // (the radio and the notices sit elsewhere on a phone in Act I)
@@ -1290,9 +1355,9 @@
         set(KEYS.notempo, noTempo() ? 'false' : 'true');
         el.tempo.classList.remove('is-offer');
         tempo.verseMisses = 0;
-        if (noTempo()) { tempo.countUntil = 0; crank.lockUntil = 0; talk({ who: 'Hermes', text: 'No tempo, then. Step the drum one measure at a time, as slowly as you like. The door will not mind.' }); }
+        if (noTempo()) { tempo.countUntil = 0; crank.lockUntil = 0; talk({ who: 'Hermes', text: 'No tempo. Take all the time you need.' }); }
         else countIn(verse());
-        pinFeedback(noTempo() ? 'No tempo: turn the crank at any speed, or press “Turn one measure”, one measure at a time.' : 'His tempo again: one turn for each tap of his foot.', '');
+        pinFeedback(noTempo() ? 'No tempo: turn at any speed.' : 'His tempo is back.', '');
         render();
       });
 
@@ -2643,9 +2708,10 @@
         howtoPage = page || 0;
         el.howto.hidden = false;
         el.howto.querySelectorAll('.chasm3d-howto-page').forEach((p) => { p.hidden = Number(p.getAttribute('data-page')) !== howtoPage; });
-        const count = $('orchestra3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of 4';
+        const count = $('orchestra3d-howto-count'); const pages = el.howto.querySelectorAll('.chasm3d-howto-page').length;
+        if (count) count.textContent = (howtoPage + 1) + ' of ' + pages;
         const dots = $('orchestra3d-howto-dots'); if (dots) dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('is-on', n === howtoPage));
-        const next = $('btn-orchestra-howto-next'); if (next) next.textContent = howtoPage === 3 ? 'Begin' : 'Next →';
+        const next = $('btn-orchestra-howto-next'); if (next) next.textContent = howtoPage === pages - 1 ? 'Begin' : 'Next →';
       }
       const focusTarget = () => (isDone() ? el.done : act() === 2 ? cellAt(cursor.m, cursor.r) : el.drum ? cellAt(0, 2) : null);
       function hideHowto() {
@@ -2658,7 +2724,7 @@
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
       const hb = $('btn-orchestra-howto-back'), hn = $('btn-orchestra-howto-next'), hs = $('btn-orchestra-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
-      if (hn) hn.addEventListener('click', () => { if (howtoPage >= 3) hideHowto(); else showHowto(howtoPage + 1); });
+      if (hn) hn.addEventListener('click', () => { if (howtoPage >= el.howto.querySelectorAll('.chasm3d-howto-page').length - 1) hideHowto(); else showHowto(howtoPage + 1); });
       if (hs) hs.addEventListener('click', hideHowto);
 
       let returnFocusTo = null, scrollLockY = 0, flatTimer = 0;
@@ -2732,16 +2798,14 @@
         if (isDone()) {
           applyVictory();
           try { if (window.EclipseNotebook && window.EclipseNotebook.clue) window.EclipseNotebook.clue('note2'); } catch (e) {}
-          say("We rested an hour in the music room, Silvia. Aurelia sat beside the lutenist and hummed his song to him under her breath, as if he could still hear it.");
+          say('We rested an hour here. Aurelia hummed his song.');
         } else if (act() === 2) {
-          say(verse() ? 'Back at the crank, Silvia. ' + (2 * verse()) + ' bolts are still drawn. The lutenist is tapping already: the next verse, at his pace.'
-            : "The drum is waiting, Silvia, and the lutenist is tapping his foot. Set the pins for the song in the mirror, then turn the crank with him: one turn for every tap.");
+          say(verse() ? 'Back at the crank. ' + (2 * verse()) + ' bolts are open.'
+              : 'The drum is waiting, Silvia.');
           startTempo(verse());
         } else {
-          say(mimeRight().length ? 'The players are at it again, Silvia, miming their song. ' + mimeRight().length + ' of its pins still stand. Watch them once through, then pin the rest as it comes round.'
-            : "Silvia, the stair ended in a music room. Three clockwork players sit on a little stage, a lute, a flute and a dulcimer, all pearwood and brass. Under the boards lies a bronze drum, and the raiders pulled out every pin and scrubbed it clean. We found the pins in a sack by the back door. But look: the players remember. They are miming their old song with empty hands. Watch them, and tell me where each pin goes.");
+          if (mimeRight().length) say('They are playing again. ' + mimeRight().length + ' pins still stand.');   // (the first time, the radio greets her)
           mimeStart();
-          if (!mimeRight().length) setTimeout(() => talk({ who: 'Aurelia', text: 'They play from memory, Hermes, like old dancers. Watch the hands, not the faces.' }, 's23-act1'), 5200);
         }
         render();
         syncWorld();

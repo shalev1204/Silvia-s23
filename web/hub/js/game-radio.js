@@ -42,10 +42,17 @@
           { who: 'Hermes', text: 'Every breath slides round the stone rim and meets its own echo halfway. Watch which ring answers.' },
           { who: 'Aurelia', text: 'Stone remembers voices longer than paper. Catch the note before it crosses mine.' }
         ],
-        'modal-automaton-orchestra': [
-          { who: 'Hermes', text: 'Three pearwood players and one empty drum. Give me the first bar, Silvia.' },
-          { who: 'Aurelia', text: 'Three machines, one stolen tune. When the pins catch, you will hear what froze this house.' }
-        ],
+        // (11-12) a list, or a function that picks the lines for where she is in the game
+        'modal-automaton-orchestra': function () {
+          var act2 = false; try { act2 = localStorage.getItem('order_orchestra_act') === '2'; } catch (e) {}
+          return act2 ? [
+            { who: 'Hermes', text: 'Their song is pinned. Now the door wants its own.' },
+            { who: 'Aurelia', text: 'Your page knows which one. Read it again.' }
+          ] : [
+            { who: 'Hermes', text: 'A music room, Silvia. And an empty drum.' },
+            { who: 'Aurelia', text: 'The players still remember their song. Watch them.' }
+          ];
+        },
         'modal-fly-tower': [
           { who: 'Hermes', text: 'Hempen ropes above us, and counterweights waiting to drop. My hand is on the wheel — call every turn.' },
           { who: 'Aurelia', text: 'Someone cut the safety knots before we climbed here. Steady hands beat quick hands.' }
@@ -257,6 +264,13 @@
         }
         if (!cur || !text || quiet()) return false;
         var now = Date.now();
+        // a clear game (clear-ui.js): the line goes to the big Wire over the scene, which keeps its own pace and queue
+        if (window.ClearUI && window.ClearUI.on(cur.modal)) {
+          if (!force && now - last < GAP_MS) return false;
+          last = now;
+          armIdle();
+          return window.ClearUI.wire(cur.modal, { who: who, text: text, kind: entry && entry.kind, n: entry && entry.n });
+        }
         if (!force && now - last < GAP_MS) return false;
         if (busy(cur.modal)) return false;
         // a subtitle is on: a line that must be said waits for it, any other is let go
@@ -295,6 +309,7 @@
         if (!cur || said[cur.id]) return;
         if (busy(cur.modal) && tries < 12) { openT = setTimeout(function () { greet(tries + 1); }, 2000); return; }
         var lines = OPEN[cur.id] || [];
+        if (typeof lines === 'function') lines = lines() || [];
         if (say(lines[0], true)) {
           said[cur.id] = true;
           if (lines[1]) openT = setTimeout(function () { if (cur) say(lines[1], true); }, onFor(lines[0]) + (F ? 200 : 1500));
@@ -315,6 +330,11 @@
       window.addEventListener('eclipse-hint', function (e) {
         var d = e.detail || {};
         if (!cur) return;
+        // a clear game: the hint itself goes on the Wire, sealed in gold (clear-ui.js); its station's own lines answer the misses
+        if (window.ClearUI && window.ClearUI.on(cur.modal)) {
+          if (d.kind === 'level' && d.text) { clearTimeout(openT); window.ClearUI.wire(cur.modal, { who: 'Hermes', text: d.text, kind: 'hint', n: d.n }); }
+          return;
+        }
         if (d.kind === 'level' && NOTE[d.n]) { clearTimeout(openT); say(NOTE[d.n], true); return; }
         if (d.kind === 'fail' && !HUSHED[cur.id]) {
           cur.misses++;
@@ -335,6 +355,7 @@
       function closed(modal) {
         if (!cur || cur.modal !== modal) return;
         hush();
+        if (window.ClearUI && window.ClearUI.on(modal)) window.ClearUI.clearWire(modal);
         cur = null;
       }
       function isOpen(modal) { return getComputedStyle(modal).display !== 'none'; }
