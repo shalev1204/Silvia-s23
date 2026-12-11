@@ -148,3 +148,5 @@
 #modal-automaton-orchestra .orchestra-drum-wrap.is-invite { animation: orch-invite 2.2s ease-in-out infinite; }
 @keyframes orch-invite { 0%, 100% { box-shadow: 0 0 0 1px rgba(253, 230, 138, 0.25); } 50% { box-shadow: 0 0 0 2px rgba(253, 230, 138, 0.8), 0 0 22px rgba(253, 230, 138, 0.35); } }
 @media (prefers-reduced-motion: reduce) { #modal-automaton-orchestra .orchestra-drum-wrap.is-invite { animation: none; box-shadow: 0 0 0 2px rgba(253, 230, 138, 0.7); } }
+/* (11-12) Act I: only the number of the measure being played lights, never the bell's letter */
+#modal-automaton-orchestra .orch-grid-head .orch-col.is-now { color: #1a1208; background: #fde68a; border-radius: 6px; box-shadow: 0 0 10px rgba(253, 230, 138, 0.7); transition: background 0.2s ease, color 0.2s ease; }

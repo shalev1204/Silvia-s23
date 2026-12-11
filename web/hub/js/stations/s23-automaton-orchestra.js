@@ -149,8 +149,10 @@
       }
       // one bell of the soundboard rings: the recorded bell, or the room's own
       // the letter of the struck bell lights on both rims of the unrolled drum, so the note is seen as well as heard
+      // (11-12, the Operator) never in Act I: there the bell's letter lit beside the chart was the answer itself; Act I shows only
+      // the number of the measure being played (the column over the chart), and she reads the note from the players' hands
       function flashBell(r) {
-        if (!el.drum) return;
+        if (!el.drum || act() === 1) return;
         el.drum.querySelectorAll('.orch-letter').forEach((n) => {
           if (n.textContent !== NOTES[r]) return;
           n.classList.remove('is-ringing'); void n.offsetWidth; n.classList.add('is-ringing');
@@ -359,6 +361,7 @@
       const openMeasure = () => (act() === 1 && mime.loops >= 1 && mime.m >= 0 && !mime.closed[mime.m] && pins[mime.m] < 0 ? mime.m : -1);
       function paintGrid(justM) {
         const a = act(), open = openMeasure();
+        if (el.drum) el.drum.querySelectorAll('.orch-grid-head .orch-col').forEach((n, k) => n.classList.toggle('is-now', a === 1 && !isDone() && mime.m === k));
         const lockedOut = isDone() || !!playing || (a === 1 && (mime.loops < 1 || mime.busy));
         cells.forEach((c) => {
           const m = +c.dataset.m, r = +c.dataset.r, pin = pins[m] === r;
