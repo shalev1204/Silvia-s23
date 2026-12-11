@@ -248,3 +248,7 @@
 /* (11-12) the Wire of a clear game (clear-ui.css) is a slim strip at the top centre of the scene: over the rigging and the
    terrace it would cover their caption (the goal's name), so there the drawing makes room for it under the strip */
 @media (min-width: 761px) { #modal-kaleidoscope-lantern .lantern-ov { padding-top: 76px; } }
+
+/* (11-12) the word card moves up when the dial's answer shows; a button that lifts on hover could then flicker under a
+   resting pointer at its edge (lift, lose the hover, drop, hover again): here the buttons stay put under the hand */
+#modal-kaleidoscope-lantern .chasm3d-btn:hover:not(:disabled) { transform: none; }
