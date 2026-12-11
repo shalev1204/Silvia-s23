@@ -8735,14 +8735,18 @@ def test_orchestra_gesture(browser):
     # let go after half a turn, the drum runs down and his foot counts her in again
     mid = turn(-0.6, 2.4)
     check(mid["held"] and mid["pos"] > 0.3 and js(O + ".playing()"), "turned anticlockwise, the drum turns all the same and the verse begins", str(mid)[:200])
+    # (11-12) the first verse of a visit begins with a practice pass, not judged: run down in it, no miss is counted
+    check(js(O + ".tempo().turn") < 0 and "practice" in text("orchestra-pin-feedback").lower(), "the first verse begins with a practice pass that is not judged", text("orchestra-pin-feedback"))
     until("!%s.playing()" % O, 12000)
+    check(json.loads(get("order_orchestra_misses") or "{}").get("tempo", 0) == 0, "run down in the practice pass: no miss is counted", get("order_orchestra_misses"))
+    js(O + ".practiced(true)")
     until("(c => c && c.free)(%s.crank()) && !%s.tempo().counting" % (O, O))
 
     # too fast: the hammer misses, the verse begins again after his foot counts four
     mid = turn(2.2, 0.8)
     page.wait_for_timeout(400)
     fb = text("orchestra-pin-feedback")
-    check(("Too fast" in fb or "ran ahead" in fb) and js(O + ".tempo().counting") and json.loads(get("order_orchestra_misses") or "{}").get("tempo") == 2,
+    check(("Too fast" in fb or "ran ahead" in fb) and js(O + ".tempo().counting") and json.loads(get("order_orchestra_misses") or "{}").get("tempo") == 1,
           "turned much faster than his foot, the hammer misses and he counts her in again", fb)
     check(not crank()["free"], "during the count-in the wheel is not hers")
     until("(c => c && c.free)(%s.crank()) && !%s.tempo().counting" % (O, O))
@@ -8783,7 +8787,7 @@ def test_orchestra_gesture(browser):
     mid = turn(-10, 0.72, stop="(t => t && t.letters.join('') === 'FACADE')((%s.crank() || {}).toy)" % O)
     check(bool(mid["toy"]) and mid["toy"]["dir"] == -1 and mid["toy"]["letters"] == ["F", "A", "C", "A", "D", "E"],
           "won, turned backward: the drum gives the old song back, F A C A D E", str(mid["toy"]))
-    check(js(O + ".pins()") == MIRROR and json.loads(get("order_orchestra_misses") or "{}").get("tempo") == 3, "the toy changes nothing: the pins and the count of misses stay")
+    check(js(O + ".pins()") == MIRROR and json.loads(get("order_orchestra_misses") or "{}").get("tempo") == 2, "the toy changes nothing: the pins and the count of misses stay")
     ctx.close()
     check(not [e for e in errors if "automaton_orchestra_preview" not in e], "the crank raises no console errors", errors[:3])
 

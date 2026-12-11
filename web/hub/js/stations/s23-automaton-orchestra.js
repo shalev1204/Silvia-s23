@@ -296,7 +296,7 @@
         boltPips.forEach((b, k) => { b.classList.toggle('is-on', k < n); b.classList.toggle('is-new', !!glowLast && k === n - 1); });
         el.bolts.setAttribute('data-n', String(n));
       }
-      const boltsNow = () => (isDone() ? 6 : playing && playing.mode === 'mine' ? playing.released : act() === 2 ? 2 * verse() : 0);
+      const boltsNow = () => (isDone() ? 6 : playing && playing.mode === 'mine' ? playing.released : act() === 2 ? 2 * verse() + (tempo.resume && tempo.resume.v === verse() ? 1 : 0) : 0);
 
       // ---- the drum, unrolled, in the panel: six measures across, the six bells down (A at the top), letters on both rims ----
       let cells = [], cursor = { m: 0, r: 2 };
@@ -559,10 +559,10 @@
         ring(r, 0.3);
         sceneBell(m, r);
         view.gesture = gestureOf(r, true);
-        const at = k == null ? m : k % 6;
-        if (k != null && k === 6) playing.letters = [];
+        const at = k == null ? m : ((k % 6) + 6) % 6;
+        if (k != null && (k === 6 || (k === 0 && playing.base < 0))) playing.letters = [];
         playing.letters[at] = NOTES[r];
-        paintScore(playing.mode === 'old' ? 'The old song' : playing.mode === 'pins' ? 'Your pins' : 'Verse ' + (playing.v + 1) + (k >= 6 ? ' · again' : ''), playing.letters, null);
+        paintScore(playing.mode === 'old' ? 'The old song' : playing.mode === 'pins' ? 'Your pins' : k < 0 ? 'Practice · find his beat' : 'Verse ' + (playing.v + 1) + (k >= 6 ? ' · again' : ''), playing.letters, null);
         paintGrid();
         statusLine();
       }
@@ -708,7 +708,7 @@
       const crankBusy = () => !!(playing && !playing.hand);
       const crankFree = () => modal.style.display !== 'none' && act() >= 2 && !(cine && cine.active) && !(el.howto && !el.howto.hidden) && !crankBusy()
         && !(reward && reward.isOpen()) && performance.now() >= crank.lockUntil && (isDone() || performance.now() >= tempo.countUntil);
-      const crankCap = () => (isDone() ? Infinity : 12);   // a verse: the song twice round the drum
+      const crankCap = () => (isDone() ? Infinity : playing && playing.hand ? 12 - playing.base : 12);   // a verse: the song twice round the drum (and a practice pass before, or only the second half on a retry)
       function crankNotch() {   // the notch the wheel falls into: on this side of the pin, so no note rings by itself
         const c = crank, m = Math.floor(c.pos + 1e-6);
         if (playing && playing.hand) return Math.abs(c.pos - Math.round(c.pos)) < 0.01 ? Math.round(c.pos) : m;   // let go in a verse, the wheel settles back: it never runs on into the next turn by itself (that would be judged as her hand)
@@ -796,20 +796,28 @@
       function handBegin() {
         if (playing || isDone() || act() !== 2) return;
         const now = performance.now();
-        playing = { mode: 'mine', m: -1, released: 2 * verse(), hand: true, next: 0, v: verse(), song: pins.slice(), letters: [], marks: [], lastCross: now, turn: 0 };
+        // (11-12, the Operator's choice) a slip after the verse's first bolt costs only the second half: she turns the song once
+        // more from there; and the very first verse of a visit begins with a practice pass that is not judged, to find his beat
+        const resume = tempo.resume && tempo.resume.v === verse() ? tempo.resume : null;
+        tempo.resume = null;
+        const practice = !resume && verse() === 0 && !view.practiced && !noTempo();
+        const base = resume ? 6 : practice ? -6 : 0;
+        playing = { mode: 'mine', m: -1, released: 2 * verse() + (resume ? 1 : 0), hand: true, next: base, base, practice, v: verse(), song: pins.slice(), letters: [], marks: [], lastCross: now, turn: base };
         clearNotice();
         if (!snd('clockwork_wind', { volume: 0.45 })) cue('brassTurn');
         sceneWind('mine');
-        paintScore('Verse ' + (playing.v + 1), []);
-        pinFeedback('', '');
+        paintScore(practice ? 'Practice · find his beat' : 'Verse ' + (playing.v + 1) + (resume ? ' · again' : ''), []);
+        pinFeedback(practice ? 'A practice pass: this time round nothing is judged. Find his beat, one turn on each tap.' : resume ? 'The first bolt of this verse held: turn the song once more.' : '', '');
         if (!view.saidVerse) { view.saidVerse = true; talk({ who: 'Hermes', text: 'That is it. One turn for each tap of his foot. Not faster, not slower. Breathe with him.' }); }
         mood();
         render();
       }
       function handStrike(k) {
-        const pl = playing;
-        strike(k % 6, k);
-        pluck(pl.song[k % 6], 0.3);
+        const pl = playing, m = ((k % 6) + 6) % 6, r = pl.song[m];
+        strike(m, k);
+        // (11-12) the orchestra grows with her: the bells alone in the first verse, the lute joins in the second, the flute in the third
+        if (pl.v >= 1 && k >= 0) pluck(r, 0.3);
+        if (pl.v >= 2 && k >= 0 && soundOn()) { const a = ensureAudio(); if (a) voice('pipe', HZ[r], a.ctx.currentTime + 0.02, Math.min(0.9, PER[pl.v] * 0.45), 0.07, 0.45); }
         crankSeen();
       }
       // the drum has finished turn k (it crossed into k+1): was it in time, and at the right rim, was it the right song?
@@ -818,9 +826,20 @@
         const d = (now - pl.lastCross) / 1000, P = PER[pl.v];
         pl.lastCross = now;
         pl.lastDur = d;
+        if (k < 0) {   // the practice pass: the gauge tells her, nothing else
+          tempo.ratio = P / Math.max(0.05, d);
+          const fine = k === pl.base || (d / P >= 1 - TOL_FAST[pl.v] && d / P <= 1 + TOL_SLOW[pl.v]);
+          tempo.okT = now; tempo.okWord = fine ? 'practice · in time' : d < P ? 'practice · a little fast' : 'practice · a little slow';
+          if (k === -1) {
+            view.practiced = true;
+            pinFeedback('Practice done. From the next turn on, every turn counts: keep his time.', 'ok');
+            talk({ who: 'Aurelia', text: 'You have his beat. Now it counts, little bird. Keep going, just like that.' });
+          }
+          return true;
+        }
         if (!noTempo()) {
           tempo.ratio = P / Math.max(0.05, d);
-          const ok = k === 0 ? d <= P * 2.2 :   // the first turn starts the clock: it cannot be early (a press turned it in 0.4 s and was called too fast)
+          const ok = k === Math.max(0, pl.base) ? d <= P * 2.2 :   // the first turn starts the clock: it cannot be early (a press turned it in 0.4 s and was called too fast)
             d / P >= 1 - TOL_FAST[pl.v] && d / P <= 1 + TOL_SLOW[pl.v];
           if (ok) { tempo.okT = now; tempo.okWord = d / P < 0.85 ? 'in time · a touch quick' : d / P > 1.2 ? 'in time · a touch slow' : 'in time ✓'; }
           if (!ok) { tempoMiss(d < P ? 'fast' : 'slow'); return false; }
@@ -856,6 +875,8 @@
         'The drum lagged behind his foot, and the hammer missed its bell. The verse begins again.'
       ];
       function tempoMiss(kind) {
+        const keep = playing && playing.hand && playing.released >= 2 * playing.v + 1;
+        if (keep) tempo.resume = { v: playing.v };
         const pl = endVerse();
         view.missT = performance.now();
         sceneJam();
@@ -864,7 +885,7 @@
         const n = addMiss('tempo');
         tempo.verseMisses++;
         const list = kind === 'fast' ? TEMPO_FAST : TEMPO_SLOW;
-        pinFeedback(list[(n - 1) % list.length], 'error');
+        pinFeedback(keep ? (kind === 'fast' ? 'A little too fast, and the hammer struck air. But the first bolt of this verse holds: turn the song once more.' : 'A little too slow, and the hammer missed. But the first bolt of this verse holds: turn the song once more.') : list[(n - 1) % list.length], 'error');
         if (tempo.verseMisses === 1) talk(kind === 'fast' ? { who: 'Hermes', text: 'Easy, Silvia! Not a race. Watch his foot, and let the wheel come round with it.' } : { who: 'Aurelia', text: 'Do not let it stop, little bird. A drum that rests forgets its song.' });
         if (tempo.verseMisses >= 3 && !tempo.offered && !noTempo()) {
           tempo.offered = true;
@@ -880,6 +901,7 @@
         'The players played it gladly. The door did not answer.'
       ];
       function songRefused() {
+        tempo.resume = null;
         const pl = endVerse();
         cue('wrong');
         sceneJam();
@@ -902,6 +924,7 @@
         { who: 'Aurelia', text: 'Four bolts. One verse left, the fastest. Do not think, Silvia. Just keep his time.' }
       ];
       function verseDone(pl) {
+        tempo.resume = null;
         endVerse();
         const v = pl.v + 1;
         set(KEYS.verse, String(v));
@@ -909,6 +932,7 @@
         paintBolts(2 * v, true);
         if (v >= 3) { completeStation(); return; }
         if (!cue('shimmer', { deg: 23 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
+        if (!reduced()) view.peekT = performance.now();
         pinFeedback('Verse ' + v + ' of 3, in time: two more bolts slid back. The lutenist’s foot quickens for the next.', 'ok');
         talk(VERSE_DONE[v - 1]);
         countIn(v);
@@ -936,8 +960,16 @@
           view.footT = now;
           if (now < tempo.countUntil + P * 0.6) statusLine();
         }
+        // (11-12) his beat on the crank itself: a ring of light fills over each tap and flashes on it; close the turn as it closes
+        const u = crank.ui;
+        if (u) {
+          const beatOn = !isDone() && !noTempo() && !(playing && !playing.hand) && n >= 0;
+          if (beatOn !== !!u.beatOn) { u.beatOn = beatOn; u.btn.classList.toggle('is-beat', beatOn); }
+          if (beatOn) { u.btn.style.setProperty('--beat', ph.toFixed(3)); u.btn.classList.toggle('is-tap', ph < 0.14); }
+        }
+        paintStreak();
         if (!el.gauge) return;
-        el.gauge.classList.toggle('is-on', !noTempo() && !(playing && playing.mode === 'old'));
+        el.gauge.classList.toggle('is-on', !noTempo() && !(playing && !playing.hand));
         el.gauge.classList.toggle('is-tap', n >= 0 && ph < 0.18);
         const counting = now < tempo.countUntil;
         if (counting !== !!tempo.wasCounting) { tempo.wasCounting = counting; if (!counting) { render(); statusLine(); if (!playing) crankTeach(false); } }   // the wheel and its button are hers again
@@ -947,7 +979,7 @@
         const vv = Math.min(2, verse()), lo = 1 / (1 + TOL_SLOW[vv]), hi = 1 / (1 - TOL_FAST[vv]);
         let r = 0;
         if (playing && playing.hand) {
-          const pl = playing, el2 = (now - pl.lastCross) / 1000, frac = crank.pos - pl.turn;
+          const pl = playing, el2 = (now - pl.lastCross) / 1000, frac = crank.pos + pl.base - pl.turn;
           const est = frac > 0.25 ? el2 / frac : pl.lastDur ? Math.max(pl.lastDur, el2) : Math.max(per(), el2);
           r = per() / Math.max(0.05, est);
         }
@@ -962,8 +994,28 @@
         if (word !== tempo.lastWord) {
           tempo.lastWord = word;
           const w = el.gauge.querySelector('.ot-word'); if (w) w.textContent = word;
-          el.gauge.setAttribute('data-word', word.indexOf('in time') === 0 ? 'intime' : word.indexOf('turn now') === 0 ? 'turnnow' : word.replace(/[^a-z]/g, ''));
+          el.gauge.setAttribute('data-word', word.indexOf('in time') >= 0 ? 'intime' : word.indexOf('turn now') === 0 ? 'turnnow' : word.replace(/[^a-z]/g, ''));
         }
+      }
+      // (11-12) the streak: a candle over the scene for every turn of this verse in time, twelve in all
+      let streakEl = null, streakN = -1;
+      function paintStreak() {
+        if (!streakEl) {
+          const hud = el.stage && el.stage.querySelector('.chasm3d-hud');
+          if (!hud) return;
+          streakEl = document.createElement('div');
+          streakEl.className = 'orch3d-streak'; streakEl.setAttribute('aria-hidden', 'true');
+          streakEl.innerHTML = Array.from({ length: 12 }, (_, i) => '<i' + (i === 6 ? ' class="is-half"' : '') + '></i>').join('');
+          hud.appendChild(streakEl);
+        }
+        const on = act() === 2 && !isDone() && !!(playing && playing.hand);
+        const lit = on ? Math.max(0, Math.min(12, playing.turn)) : 0;
+        streakEl.classList.toggle('is-on', on && playing.turn >= 0);
+        if (lit === streakN) return;
+        const grew = lit > streakN;
+        streakN = lit;
+        streakEl.querySelectorAll('i').forEach((c, i) => { c.classList.toggle('is-lit', i < lit); c.classList.toggle('is-new', grew && i === lit - 1); });
+        view.streak = lit;
       }
       function toyStrike(m, dir, now) {
         const c = crank, r = MIRROR[m];
@@ -999,8 +1051,9 @@
           if (!playing && cur > 0.03 && now >= c.lockUntil && now >= tempo.countUntil) handBegin();
           const pl = playing;
           if (!pl || !pl.hand) return;
-          while (pl.next < 12 && cur >= pl.next + strikeAt(pl.song[pl.next % 6])) { handStrike(pl.next); pl.next++; }
-          while (playing === pl && pl.turn < 12 && cur >= pl.turn + 1 - 1e-6) { const k = pl.turn++; if (!judgeTurn(k, now)) return; }
+          const kk = cur + pl.base;   // the turn of the song she is on (a practice pass counts -6..-1, a second-half retry starts at 6)
+          while (pl.next < 12 && kk >= pl.next + strikeAt(pl.song[((pl.next % 6) + 6) % 6])) { handStrike(pl.next); pl.next++; }
+          while (playing === pl && pl.turn < 12 && kk >= pl.turn + 1 - 1e-6) { const k = pl.turn++; if (!judgeTurn(k, now)) return; }
           return;
         }
         for (let m = 0; m < 6; m++) {
@@ -1029,8 +1082,15 @@
         const rest = !c.held && Math.abs(c.want - c.pos) < 0.0005;
         if (playing && playing.hand) {
           // his foot does not wait: a wheel that stops (or crawls) between two taps lets the hammer miss
-          const pl = playing, lim = (pl.turn === 0 ? PER[pl.v] * 2.2 : PER[pl.v] * (1 + TOL_SLOW[pl.v])) * 1000;
-          if (!noTempo() && now - pl.lastCross > lim + 150) tempoMiss('slow');
+          const pl = playing, lim = (pl.turn === pl.base ? PER[pl.v] * 2.2 : PER[pl.v] * (1 + TOL_SLOW[pl.v])) * 1000;
+          if (!noTempo() && now - pl.lastCross > lim + 150) {
+            if (pl.turn < 0) {   // the drum ran down in the practice pass: no harm, he counts her in again
+              endVerse();
+              pinFeedback('The drum ran down in the practice pass. No harm done: his foot counts you in again.', '');
+              countIn(pl.v, true);
+              render();
+            } else tempoMiss('slow');
+          }
         } else if (!isDone()) {
           if (rest && c.pos !== 0 && Math.abs(c.pos - Math.round(c.pos)) < 0.001) c.pos = c.want = 0;   // the same face of the drum, counted afresh
         } else {
@@ -1203,12 +1263,23 @@
       // the second way to turn: one press, one measure (in time with his foot, or at any speed with no tempo)
       // (a second press within half a tap of the first is a slip of the finger, not a turn: it is let go)
       let lastPress = 0;
-      if (el.play) el.play.addEventListener('click', () => {
-        if (!crankFree()) return;
+      function pressTurn() {
+        if (!crankFree()) return false;
         const now = performance.now();
-        if (playing && playing.hand && !noTempo() && now - lastPress < per() * 500) return;
+        if (playing && playing.hand && !noTempo() && now - lastPress < per() * 500) return false;
         lastPress = now;
         crankKey(1); crankSeen();
+        return true;
+      }
+      if (el.play) el.play.addEventListener('click', pressTurn);
+      // (11-12) the space bar turns one measure on his tap, wherever she is in the room (not while a hole of the chart has the key)
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== ' ' || e.repeat || modal.style.display === 'none' || act() !== 2 || isDone()) return;
+        const t = e.target;
+        if (t && (t.closest && (t.closest('#orchestra-drum') || t.closest('button') || t.closest('input, textarea, [contenteditable]')))) return;
+        if (!modal.contains(t) && t !== document.body) return;
+        e.preventDefault();
+        pressTurn();
       });
       if (el.reset) el.reset.addEventListener('click', resetPins);
       if (el.tempo) el.tempo.addEventListener('click', () => {
@@ -2147,6 +2218,12 @@
           const s = shotFor(ph);
           p = s.p.slice(); l = s.l.slice();
           for (let i = 0; i < 3; i++) p[i] = l[i] + (p[i] - l[i]) * c.dist;
+          // a verse done: the camera glances at the door, where the bolts just slid, and comes back before his count-in ends
+          const pk = view.peekT ? (now - view.peekT) / 2800 : 1;
+          if (pk >= 0 && pk < 1 && ph === 'drum') {
+            const w = Math.sin(Math.PI * pk), dp = [DOOR_X + 0.4, 2.7, 1.9], dl = [DOOR_X, DOOR_Y + 1.1, BACK_Z];
+            for (let i = 0; i < 3; i++) { p[i] += (dp[i] - p[i]) * w * 0.85; l[i] += (dl[i] - l[i]) * w * 0.85; }
+          }
           if (!reduced()) { const t = now / 1000; p[0] += Math.sin(t * 0.17) * 0.04; p[1] += Math.sin(t * 0.21) * 0.025; }
         }
         if (!c.p || snap) { c.p = p.slice(); c.l = l.slice(); }
@@ -2184,9 +2261,10 @@
         });
         c.addEventListener('pointerleave', () => { view.hover = [-1, -1]; });
         c.addEventListener('pointerdown', (e) => {
-          if (!W || !canPin()) return;
-          const h = pick(e);
-          if (!h) return;
+          if (!W) return;
+          const h = canPin() ? pick(e) : null;
+          // (11-12) Act II: a tap on the stage away from the drum's holes turns one measure, like the button (his tap, her tap)
+          if (!h) { if (act() === 2 && !isDone() && (!playing || playing.hand) && (e.button == null || e.button === 0)) { if (pressTurn()) e.preventDefault(); } return; }
           e.preventDefault();
           cursor = { m: h[0], r: h[1] };
           view.hover = h;
@@ -2487,7 +2565,8 @@
         }
         // candles breathe
         if (!rm) {
-          W.footFlames.forEach((f) => { f.material.opacity = 0.78 + 0.18 * Math.sin(t * 9 + f.userData.ph) * Math.sin(t * 3.7 + f.userData.ph); });
+          const sk = (view.streak || 0) / 12;
+          W.footFlames.forEach((f) => { f.material.opacity = 0.78 + 0.18 * Math.sin(t * 9 + f.userData.ph) * Math.sin(t * 3.7 + f.userData.ph); f.scale.set(0.09 * (1 + 0.8 * sk), 0.16 * (1 + 1.2 * sk), 1); });
           W.chFlames.forEach((f) => { f.material.opacity = 0.8 + 0.15 * Math.sin(t * 8 + f.userData.ph); });
           W.sconceFlames.forEach((f) => { f.material.opacity = 0.8 + 0.15 * Math.sin(t * 7 + f.userData.ph) * Math.sin(t * 2.9); });
           W.chand.intensity = 1.75 + 0.1 * Math.sin(t * 6.1) * Math.sin(t * 2.3);
@@ -2769,7 +2848,7 @@
       window.__orchestra = {
         pins: () => pins.slice(), setPin, listen: () => turnDrum('old'), reset: resetPins,
         playing: () => !!playing, heard, done: isDone, original: ORIGINAL.slice(), mirror: MIRROR.slice(), notes: NOTES.slice(),
-        bolts: boltsNow, act, verse, noTempo, misses: missCount,
+        bolts: boltsNow, act, verse, noTempo, misses: missCount, practiced: (on) => { if (on != null) view.practiced = !!on; return !!view.practiced; },
         // Act I: the players' loop, the measure under the carriage, and the gesture now (player 0 lute, 1 flute, 2 dulcimer; high)
         mime: () => ({ m: mime.m, loops: mime.loops, open: openMeasure(), busy: mime.busy, right: mimeRight(), clock: +mime.clock.toFixed(2),
           gesture: view.gesture && performance.now() - view.gesture.t < GEST_S * 1000 ? { p: view.gesture.p, high: view.gesture.high, answer: view.gesture.answer } : null }),

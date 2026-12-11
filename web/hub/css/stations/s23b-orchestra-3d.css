@@ -213,3 +213,27 @@
 #modal-automaton-orchestra .orch3d-tempo .ot-word { font-size: 0.86rem; min-width: 7.5em; }
 #modal-automaton-orchestra .orch3d-tempo .ot-beat { width: 14px; height: 14px; }
 #modal-automaton-orchestra .orch3d-tempo[data-word="turnnow"] .ot-word { color: #fde68a; }
+/* (11-12) his beat on the crank: a ring of light round the wheel fills over each tap and flashes on it */
+#modal-automaton-orchestra .orch-crank::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: calc(var(--r) * 2 + 22px); height: calc(var(--r) * 2 + 22px);
+  transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.3s ease;
+  background: conic-gradient(rgba(253, 230, 138, 0.95) calc(var(--beat, 0) * 360deg), rgba(253, 230, 138, 0.12) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+}
+#modal-automaton-orchestra .orch-crank.is-beat::before { opacity: 1; }
+#modal-automaton-orchestra .orch-crank.is-beat.is-tap::before { background: rgba(255, 246, 214, 1); filter: drop-shadow(0 0 8px rgba(253, 230, 138, 1)); }
+/* (11-12) the streak: twelve candles, one for each turn of the verse in time; the seventh starts the second half */
+#modal-automaton-orchestra .orch3d-streak {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 7px; padding: 6px 12px;
+  background: rgba(10, 7, 9, 0.7); border: 1px solid rgba(201, 154, 59, 0.4); border-radius: 12px; pointer-events: none;
+  opacity: 0; transition: opacity 0.35s ease;
+}
+#modal-automaton-orchestra .orch3d-streak.is-on { opacity: 1; }
+#modal-automaton-orchestra .orch3d-streak i { width: 9px; height: 16px; border-radius: 50% 50% 40% 40% / 65% 65% 35% 35%; background: #3a2a1c; border: 1px solid rgba(201, 154, 59, 0.35); transition: background 0.25s ease, box-shadow 0.25s ease; }
+#modal-automaton-orchestra .orch3d-streak i.is-half { margin-left: 8px; }
+#modal-automaton-orchestra .orch3d-streak i.is-lit { background: radial-gradient(circle at 50% 70%, #fff6d6, #fbbf24 60%, #b45309); box-shadow: 0 0 10px rgba(251, 191, 36, 0.85); border-color: rgba(253, 230, 138, 0.9); }
+#modal-automaton-orchestra .orch3d-streak i.is-new { animation: orch-candle 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes orch-candle { 0% { transform: scale(0.4); } 100% { transform: scale(1); } }
+@media (max-width: 760px) { #modal-automaton-orchestra .orch3d-streak { bottom: 8px; gap: 4px; padding: 4px 8px; } #modal-automaton-orchestra .orch3d-streak i { width: 7px; height: 12px; } }
+@media (prefers-reduced-motion: reduce) { #modal-automaton-orchestra .orch3d-streak i.is-new { animation: none; } }
