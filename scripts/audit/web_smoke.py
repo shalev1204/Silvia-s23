@@ -6321,9 +6321,9 @@ def test_automaton_orchestra(browser):
     page.reload(wait_until="load"); page.wait_for_timeout(2500)
     js("window.STAGE_OPENERS[43]()"); page.wait_for_timeout(1200)
     check(modal_open(), "after the pause the music room opens")
-    # the room is played by ear: the background music and room ambience go silent the moment it opens (Operator, 10-12)
-    amb = js("(() => { const a = window.EclipseAmbience.state(); a.ok = !window.EclipseAmbience.ctx() || a.background === 'silent'; return a; })()")
-    check(amb["hushed"] is True and amb["ok"], "the background goes silent while the orchestra must be heard", {k: amb.get(k) for k in ("hushed", "background", "running")})
+    # the game's music and the background take turns (Operator, 11-12): while the room waits, the background is very soft
+    amb = js("(() => { const a = window.EclipseAmbience.state(); a.ok = !window.EclipseAmbience.ctx() || a.background === 'soft' || a.background === 'silent'; return a; })()")
+    check(amb["ok"], "the background is soft or silent while the orchestra must be heard", {k: amb.get(k) for k in ("hushed", "background", "running")})
     w3 = js(O + ".world()")
     check(w3.get("gl") and w3.get("players") == 3 and w3.get("hermes") and w3.get("aurelia") and w3.get("door") == 0,
           "a 3D music room with three clockwork players, Hermes, Aurelia and a shut door", str(w3)[:160])
@@ -8669,7 +8669,7 @@ def test_fly_tower_gesture(browser):
 
 
 def test_orchestra_gesture(browser):
-    print("\n31b. Station 23 · the crank of the drum: turned by hand with a circular drag, forward only, in time with the lutenist's foot")
+    print("\n31b. Station 23 · the crank of the drum: turned by hand with a circular drag, either way round, in time with the lutenist's foot")
     import math
     now_ms = int(time.time() * 1000)
     seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_oracle_horizon_completed": "true", "order_masks_gate_completed": "true",
@@ -8731,15 +8731,18 @@ def test_orchestra_gesture(browser):
           "the fragment at the end is the photograph")
     check(js("document.getElementById('orchestra3d-tempo').classList.contains('is-on')"), "the lutenist's foot and her speed are shown under the bolts")
 
-    # backward: the pawl holds
-    mid = turn(-1.2, 0.8)
-    check(mid["held"] and mid["pos"] < 0.02 and not js(O + ".playing()"), "turned backward, the wheel does not move and nothing plays", str(mid)[:200])
+    # backward (anticlockwise): the drum turns forward all the same (11-12: a wheel that stood still under her hand felt broken);
+    # let go after half a turn, the drum runs down and his foot counts her in again
+    mid = turn(-0.6, 2.4)
+    check(mid["held"] and mid["pos"] > 0.3 and js(O + ".playing()"), "turned anticlockwise, the drum turns all the same and the verse begins", str(mid)[:200])
+    until("!%s.playing()" % O, 12000)
+    until("(c => c && c.free)(%s.crank()) && !%s.tempo().counting" % (O, O))
 
     # too fast: the hammer misses, the verse begins again after his foot counts four
     mid = turn(2.2, 0.8)
     page.wait_for_timeout(400)
     fb = text("orchestra-pin-feedback")
-    check(("Too fast" in fb or "ran ahead" in fb) and js(O + ".tempo().counting") and json.loads(get("order_orchestra_misses") or "{}").get("tempo") == 1,
+    check(("Too fast" in fb or "ran ahead" in fb) and js(O + ".tempo().counting") and json.loads(get("order_orchestra_misses") or "{}").get("tempo") == 2,
           "turned much faster than his foot, the hammer misses and he counts her in again", fb)
     check(not crank()["free"], "during the count-in the wheel is not hers")
     until("(c => c && c.free)(%s.crank()) && !%s.tempo().counting" % (O, O))
@@ -8748,15 +8751,15 @@ def test_orchestra_gesture(browser):
     for m, r in enumerate(MIRROR):
         js(O + ".setPin(%d, %d)" % (m, r))
     page.wait_for_timeout(300)
-    mid = turn(12.4, 4.5, stop="%s.verse() > 0 || !%s.playing() && %s.tempo().counting" % (O, O, O))
-    check(mid["hand"] and js(O + ".tempo().word") in ("in time", "his tempo", "listen…") or js(O + ".verse()") == 1, "her hand keeps his time", str(mid)[:200])
+    mid = turn(12.4, 2.4, stop="%s.verse() > 0 || !%s.playing() && %s.tempo().counting" % (O, O, O))
+    check(mid["hand"] and js(O + ".tempo().word").startswith(("in time", "turn now", "listen")) or js(O + ".verse()") == 1, "her hand keeps his time", str(mid)[:200])
     until(O + ".verse() === 1", 6000)
     check(js(O + ".verse()") == 1 and js(O + ".bolts()") == 2 and get("order_automaton_orchestra_completed") is None,
           "a verse turned by hand in time with his foot: two bolts slide", text("orchestra-pin-feedback"))
 
     # let go in the middle of a verse: the drum runs down, the hammer misses, the verse's bolts fall back (the first verse's stay)
     until("(c => c && c.free)(%s.crank()) && !%s.tempo().counting" % (O, O))
-    turn(3.3, 3.6)
+    turn(3.3, 2.0)
     until("!%s.playing()" % O, 9000)
     page.wait_for_timeout(300)
     check(js(O + ".bolts()") == 2 and js(O + ".verse()") == 1 and ("slow" in text("orchestra-pin-feedback").lower() or "lagged" in text("orchestra-pin-feedback")),
@@ -8780,7 +8783,7 @@ def test_orchestra_gesture(browser):
     mid = turn(-10, 0.72, stop="(t => t && t.letters.join('') === 'FACADE')((%s.crank() || {}).toy)" % O)
     check(bool(mid["toy"]) and mid["toy"]["dir"] == -1 and mid["toy"]["letters"] == ["F", "A", "C", "A", "D", "E"],
           "won, turned backward: the drum gives the old song back, F A C A D E", str(mid["toy"]))
-    check(js(O + ".pins()") == MIRROR and json.loads(get("order_orchestra_misses") or "{}").get("tempo") == 2, "the toy changes nothing: the pins and the count of misses stay")
+    check(js(O + ".pins()") == MIRROR and json.loads(get("order_orchestra_misses") or "{}").get("tempo") == 3, "the toy changes nothing: the pins and the count of misses stay")
     ctx.close()
     check(not [e for e in errors if "automaton_orchestra_preview" not in e], "the crank raises no console errors", errors[:3])
 

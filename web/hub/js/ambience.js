@@ -108,7 +108,7 @@
 
       var ctx = null, comp = null, master = null, musicBus = null, envBus = null, noise = null, verb = null, fxBus = null, fxVerbSend = null, roomWetNode = null;
       var current = null, currentWireMood = null, currentGatesMode = null, bed = null, currentRoom = 'opera_stage', stingPlaying = 0;
-      var muted = false, intensity = 0.5, notes = 0, hushed = false, autoDucked = false, mediaDucked = false;
+      var muted = false, intensity = 0.5, notes = 0, hushed = false, soft = false, autoDucked = false, mediaDucked = false;
       var ROOM_PROFILES = {
         small_room:  { len: 0.65, decay: 4.5, preDelay: 0.008, lp: 2600, wet: 0.22 },
         opera_stage: { len: 1.65, decay: 3.4, preDelay: 0.018, lp: 3100, wet: 0.34 },
@@ -828,14 +828,14 @@
         if (!ctx || !musicBus || !envBus) return;
         var ducked = autoDucked || mediaActive();
         mediaDucked = ducked;
-        var level = hushed ? 'silent' : ducked ? 'ducked' : 'full';
+        var level = hushed ? 'silent' : ducked ? 'ducked' : soft ? 'soft' : 'full';
         if (level === busLevel) return;
         busLevel = level;
-        var t = ctx.currentTime, tau = level === 'full' ? 0.45 : 0.16;
+        var t = ctx.currentTime, tau = level === 'full' || level === 'soft' ? 0.45 : 0.16;
         musicBus.gain.cancelScheduledValues(t);
-        musicBus.gain.setTargetAtTime(level === 'silent' ? 0 : level === 'ducked' ? 0.14 : 0.85, t, tau);
+        musicBus.gain.setTargetAtTime(level === 'silent' ? 0 : level === 'ducked' ? 0.14 : level === 'soft' ? 0.24 : 0.85, t, tau);
         envBus.gain.cancelScheduledValues(t);
-        envBus.gain.setTargetAtTime(level === 'silent' ? 0 : level === 'ducked' ? 0.28 : 0.55, t, tau);
+        envBus.gain.setTargetAtTime(level === 'silent' ? 0 : level === 'ducked' ? 0.28 : level === 'soft' ? 0.3 : 0.55, t, tau);
       }
       function updateSongMix(fadeS) {
         if (!ctx || !bed || !bed.song) return;
@@ -869,7 +869,7 @@
         currentGatesMode = gm;
         autoDucked = duck;
         // back to neutral only when no station is on screen: a game that set its level as it opened keeps it
-        if (!id || id.indexOf('hub:') === 0) { intensity = 0.5; hushed = false; }
+        if (!id || id.indexOf('hub:') === 0) { intensity = 0.5; hushed = false; soft = false; }
         updateBusDuck();
         var def = bedDef(id, wm, gm);
         if (!def || !audio()) return;
@@ -1013,11 +1013,14 @@
         // how much is happening in the game (0 calm … 1 the last steps): the drum and the string answer it
         intensity: function (k) { intensity = Math.max(0, Math.min(1, +k || 0)); },
         // the background (music and room ambience) goes silent while a game needs every ear, and comes back after
+        // hush('soft'): the background stays, very low under a game that waits for the player (the game's song is not playing)
         hush: function (on) {
-          on = !!on;
-          if (on === hushed) return;
-          hushed = on;
-          updateSongMix(on ? 0.6 : 2.5);
+          var s = on === 'soft';
+          on = !!on && !s;
+          if (on === hushed && s === soft) return;
+          var changed = on !== hushed;
+          hushed = on; soft = s;
+          if (changed) updateSongMix(on ? 0.6 : 2.5);
           updateBusDuck();
         },
         state: function () {

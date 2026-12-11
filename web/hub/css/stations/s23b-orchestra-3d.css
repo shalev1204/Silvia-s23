@@ -209,3 +209,7 @@
 /* the opening film: its title card stands higher, clear of a three-line subtitle */
 @media (min-width: 601px) { #modal-automaton-orchestra .cine-title { bottom: 23%; } }
 @media (prefers-reduced-motion: reduce) { #modal-automaton-orchestra .orch-closeup, #modal-automaton-orchestra .chasm3d-stage .chasm3d-status { transition: none; } }
+/* his foot: larger and plainer, the word says what to do now */
+#modal-automaton-orchestra .orch3d-tempo .ot-word { font-size: 0.86rem; min-width: 7.5em; }
+#modal-automaton-orchestra .orch3d-tempo .ot-beat { width: 14px; height: 14px; }
+#modal-automaton-orchestra .orch3d-tempo[data-word="turnnow"] .ot-word { color: #fde68a; }

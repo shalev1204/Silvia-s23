@@ -5277,12 +5277,19 @@
           <div class="laby3d-game is-locked" id="orchestra-pin-step">
             <div class="chasm3d-where">II · The mirror: pin the song that opens the gate, then turn the crank in time with the lutenist’s foot</div>
             <div class="monolith-game-inner">
+              <ol class="orchestra-steps">
+                <li><b>Move the pins.</b> Click a hole on the drum chart above (or on the drum itself): that measure’s pin jumps to that bell. Your page “The Automaton Orchestra” says which song opens the door.</li>
+                <li><b>Listen.</b> “▶ Hear your pins” plays what you pinned.</li>
+                <li><b>Turn the crank</b> round, one whole turn on each tap of his foot (either way round), or press “⏭ Turn one measure” on each tap. The song twice through frees two bolts; three verses open the door.</li>
+              </ol>
+              <div class="orchestra-oldsong" id="orchestra-oldsong-ii" aria-label="The old song"></div>
               <p class="orchestra-sound" id="orchestra-sound"></p>
               <div class="orchestra-verses" id="orchestra-verses"></div>
               <div class="pillars-row orchestra-play-row">
                 <button type="button" class="chasm3d-btn is-way" id="btn-orchestra-play">⏭ Turn one measure</button>
                 <button type="button" class="chasm3d-btn" id="btn-orchestra-reset" aria-label="Put every pin back where the old song had it">↺ Old pins</button>
               </div>
+              <button type="button" class="chasm3d-btn is-way" id="btn-orchestra-mine">▶ Hear your pins</button>
               <button type="button" class="chasm3d-btn" id="btn-orchestra-tempo" aria-pressed="false">⏱ No tempo: off</button>
               <button type="button" class="chasm3d-btn" id="btn-orchestra-again">▶ Hear the old song again</button>
               <div class="monolith-feedback" id="orchestra-pin-feedback" role="status" aria-live="polite"></div>
@@ -5337,11 +5344,11 @@
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
             <h3>II · The song in the mirror</h3>
-            <p>The old song does not open the door. Your page <strong>“The Automaton Orchestra”</strong> says which song does. Move the pins on the drum itself, or on the flat chart of it in the panel: any measure, any time the drum rests.</p>
+            <p>The old song does not open the door. Your page <strong>“The Automaton Orchestra”</strong> says which song does. Click a hole on the drum chart in the panel (or on the drum itself) and that measure’s pin jumps to that bell. Then press <strong>▶ Hear your pins</strong> to listen to what you pinned.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="3" hidden>
             <h3>Turn the crank in time</h3>
-            <p>Drag the <strong>crank</strong> round, clockwise: one turn, one measure. Keep time with the <strong>lutenist’s foot</strong>: one turn for each tap. The gauge under the bolts shows if you are too slow or too fast. A verse is the song twice, and frees two bolts; three verses, each faster.</p>
+            <p>Drag the <strong>crank</strong> round and round, either way: one turn, one measure. Keep time with the <strong>lutenist’s foot</strong>: one turn for each tap (a little early or late still counts), or press <strong>⏭ Turn one measure</strong> on each tap. “His foot”, top left, counts you in and tells you if you are too slow or too fast. A verse is the song twice, and frees two bolts; three verses, each faster.</p>
             <p>Out of time, the hammer misses and that verse begins again. <strong>⏱ No tempo</strong> lets you step the drum one measure at a time instead. Hints wait under <em>Ask Hermes</em>.</p>
           </section>
           <div class="chasm3d-howto-nav">

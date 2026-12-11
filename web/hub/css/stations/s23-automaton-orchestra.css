@@ -140,3 +140,11 @@
 
 /* the struck bell's letter lights on the unrolled drum (10-12: the note must be seen as well as heard) */
 #modal-automaton-orchestra .orch-letter.is-ringing { color: #1a0f05; background: #fde68a; border-radius: 6px; box-shadow: 0 0 14px 4px rgba(253, 230, 138, 0.85); transform: scale(1.25); transition: transform 0.12s ease-out; }
+/* Part II, step by step (11-12: Silvia could not tell what to do) */
+#modal-automaton-orchestra .orchestra-steps { margin: 0 0 10px; padding-left: 1.3em; font-size: 0.84rem; line-height: 1.45; color: #e8dcc0; }
+#modal-automaton-orchestra .orchestra-steps li { margin: 0 0 6px; }
+#modal-automaton-orchestra .orchestra-steps b { color: #f3d48a; }
+/* while her pins are still the old song, the chart glows: move them */
+#modal-automaton-orchestra .orchestra-drum-wrap.is-invite { animation: orch-invite 2.2s ease-in-out infinite; }
+@keyframes orch-invite { 0%, 100% { box-shadow: 0 0 0 1px rgba(253, 230, 138, 0.25); } 50% { box-shadow: 0 0 0 2px rgba(253, 230, 138, 0.8), 0 0 22px rgba(253, 230, 138, 0.35); } }
+@media (prefers-reduced-motion: reduce) { #modal-automaton-orchestra .orchestra-drum-wrap.is-invite { animation: none; box-shadow: 0 0 0 2px rgba(253, 230, 138, 0.7); } }
