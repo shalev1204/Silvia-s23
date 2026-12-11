@@ -7,7 +7,7 @@
 // - The cloud save (Supabase) and anything else outside the site are never touched.
 'use strict';
 // <offline-list> written by scripts/web/offline_list.py; do not edit by hand
-var VERSION = '5cccc623b41a';  // 488 files, 91.6 MB
+var VERSION = 'eb902cf7f73d';  // 490 files, 91.6 MB
 var PRECACHE = [
   "./",
   "./assets/audio/ambience/amb_alpine_wind.mp3",
@@ -330,6 +330,7 @@ var PRECACHE = [
   "./hub/css/calm-panel.css",
   "./hub/css/camp-messenger.css",
   "./hub/css/cinematic.css",
+  "./hub/css/clear-ui.css",
   "./hub/css/desert-farewell.css",
   "./hub/css/desert-map.css",
   "./hub/css/field-journal.css",
@@ -410,6 +411,7 @@ var PRECACHE = [
   "./hub/js/aurelia-letters.js",
   "./hub/js/calm-panel.js",
   "./hub/js/cinematic.js",
+  "./hub/js/clear-ui.js",
   "./hub/js/cloud-config.js",
   "./hub/js/cloud-save.js",
   "./hub/js/dawn-map-layer.js",
