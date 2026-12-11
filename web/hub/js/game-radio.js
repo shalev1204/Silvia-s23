@@ -107,10 +107,17 @@
           if (n > 0) return [H('The frame waits where we left it.'), A('The next gap glows. Which room does it show?')];
           return [H('A real stage, Silvia. And the mirror, in nine pieces.'), A('Each glowing gap shows a room. Remember its gift.')];
         },
-        'modal-shadow-theatre': [
-          { who: 'Hermes', text: 'Warm lamp oil in an empty room. I will carry the brass figures behind the linen — tell me where they stand.' },
-          { who: 'Aurelia', text: 'Watch the edges of the light, Silvia. Shadows tell the truth people refuse to speak aloud.' }
-        ],
+        // (11-12, clear game) the Shadow Theatre greets her by its part: the stage, the play, the memories, the word, or won
+        'modal-shadow-theatre': function () {
+          var g = function (k) { try { return localStorage.getItem('order_shadow_theatre_' + k); } catch (e) { return null; } };
+          var L = function (h, a) { return [{ who: 'Hermes', text: h }, { who: 'Aurelia', text: a }]; };
+          var k = parseInt(g('scenes') || '0', 10) || 0, t = parseInt(g('tableaux') || '0', 10) || 0;
+          if (g('completed') === 'true') return L('We stayed until the lamps burned low, Silvia.', 'I keep the disc in my lap. Light them once more.');
+          if (k >= 3 && t >= 3) return L('Six letters, Silvia. Say them as one word.', 'Two from each scene, in the play’s order.');
+          if (k >= 3) return L('Her memory is on the linen again.', 'Lay the shadows on my drawing, little bird.');
+          if (g('set') === 'true') return L('The book is open at Scene ' + ['I', 'II', 'III'][k] + '.', 'Set each line, then ring. Read the letters fast.');
+          return L('A little shadow theatre, Silvia. Three cold lamps.', 'Your page draws the stage. Set it as it was.');
+        },
         // (11-12, clear game) the greeting follows the part of the hall she is in
         'modal-hall-of-mirrors': function () {
           var g = function (k) { try { return localStorage.getItem('order_hall_of_mirrors_' + k); } catch (e) { return null; } };
@@ -124,10 +131,15 @@
           if (g('act') === '2' || g('axis') === 'true') return L('Back on the silver axis. Three mirrors still hang wrong.', 'Each mirror has a twin across the axis.');
           return L('A hall of glass, Silvia. Twenty paces to the chamber.', 'Lift his candle before each step. The glass will answer.');
         },
-        'modal-cold-dome': [
-          { who: 'Hermes', text: 'My own observatory, broken open to the wind. Help me turn the mirrors they faced to the wall back toward the sky.' },
-          { who: 'Aurelia', text: 'Fifty-five years since I stood under this iron curve. Seven mirrors, and one of them broken.' }
-        ],
+        // (11-12, clear game) the greeting follows the part she is in: the dome, the mirrors, the burning-glass, or the shelf open
+        'modal-cold-dome': function () {
+          var g = function (k) { try { return localStorage.getItem('order_cold_dome_' + k); } catch (e) { return null; } };
+          var L = function (h, a) { return [{ who: 'Hermes', text: h }, { who: 'Aurelia', text: a }]; };
+          if (g('completed') === 'true') return L('The shelf stands open. The case is safe.', 'And the lamp on the stair still burns.');
+          if (g('act') === '3' && g('slit') === 'true') return L('Her light is in the glass. Keep it there.', 'Watch the mirrors, little bird. The frost comes back.');
+          if (g('slit') === 'true') return L('Polaris is still in the slit, Silvia.', 'Carry her thread from glass to glass, to the shelf.');
+          return L('My own observatory, open to the wind. Turn the dome north.', 'Fifty-five years since I stood under this iron curve.');
+        },
         // (11-12, clear game) the greeting follows the part she is in: the pieces, the night, the dome, or the chart won
         'modal-burnt-chart': function () {
           var g = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };

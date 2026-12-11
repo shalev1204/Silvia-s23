@@ -7955,9 +7955,11 @@ def test_cold_dome(browser):
           "Escape skips it, and the room is hers at once: no pages in the way")
     js("document.getElementById('btn-colddome-howto').click()"); page.wait_for_timeout(200)
     check(not js("document.getElementById('colddome3d-howto').hidden"), "the How to play opens from its button")
-    for _ in range(4):
+    # (11-12, clear game: three animated cards; the count follows the pages)
+    check(text("colddome3d-howto-count") == "1 of 3" and js("document.querySelectorAll('#colddome3d-howto .cu-art').length") == 3, "three animated cards", text("colddome3d-howto-count"))
+    for _ in range(3):
         page.click("#btn-colddome-howto-next"); page.wait_for_timeout(120)
-    check(js("document.getElementById('colddome3d-howto').hidden") and get("order_cold_dome_howto") == "seen", "its four pages end on Begin")
+    check(js("document.getElementById('colddome3d-howto').hidden") and get("order_cold_dome_howto") == "seen", "its three pages end on Begin")
     w3 = js(D + ".world()")
     s = S()
     check(w3.get("gl") and w3.get("phase") == "dome" and abs(s["slit"] + 42) < 8 and not s["slitDone"] and s["order"] == [] and w3.get("thread") == 0,
@@ -8056,7 +8058,7 @@ def test_cold_dome(browser):
         page.wait_for_timeout(150)
     page.wait_for_timeout(900)
     s = S()
-    check(s["order"] == ["I", "III"] and s["end"]["type"] == "cracked" and "dull star" in text("colddome-light-feedback") and get("order_hint_s29-light_fails") == "1",
+    check(s["order"] == ["I", "III"] and s["end"]["type"] == "cracked" and "cracks" in text("colddome-light-feedback") and get("order_hint_s29-light_fails") == "1",
           "a touch clears the rime of Mirror III: its glass is broken, and the light dies there: one miss", s["chain"])
     # Mirror I by hand onto Mirror IV (no catch: within a degree it settles on the stand), then IV onto VII by the hook
     turn("I", d["solution"]["I"])
@@ -8178,8 +8180,8 @@ def test_cold_dome(browser):
     js("window.closeColdDomeModal()"); page.wait_for_timeout(500)
     js("window.PEAK_OPENERS[49]()"); page.wait_for_timeout(1500)
     s = S()
-    check(modal_open() and s["done"] and js(D + ".world().door") == 1 and abs(norm180(s["faces"]["V"] - d["solution"]["V"])) < 1.5 and s["ladder"] == [-3.7, -4.1] and "watch" in text("colddome-dispatch-text"),
-          "coming back, the shelf stands open, the ladder where the wind left it, the mirrors as she left them, and Hermes keeps the watch")
+    check(modal_open() and s["done"] and js(D + ".world().door") == 1 and abs(norm180(s["faces"]["V"] - d["solution"]["V"])) < 1.5 and s["ladder"] == [-3.7, -4.1] and "shelf is open" in text("colddome-dispatch-text"),
+          "coming back, the shelf stands open, the ladder where the wind left it, the mirrors as she left them, and the panel says it is done")
     # (the photograph of the case and the printed page arrive later: until then the room asks for them once and does without)
     real = [e for e in errors if "item_chart_case.jpg" not in e and "page_27a_cold_dome.webp" not in e and "Failed to load resource" not in e]
     check(not real, "no page or console errors in the Cold Dome", "; ".join(real[:3]))

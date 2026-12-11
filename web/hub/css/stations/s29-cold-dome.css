@@ -21,6 +21,10 @@
 
 /* what happens is said at the top of the scene, and a hand goes through it to the mirrors */
 #modal-cold-dome .calm-toast { top: 14px; bottom: auto; pointer-events: none; max-width: min(64%, 520px); background: rgba(6, 10, 24, 0.86); }
+/* (11-12) the clear game (clear-ui.css): Mirror I and its coach mark stand at the top centre of the room, and the slit fills the
+   middle of the dome, so the Wire strip takes the top-left corner and a notice comes low, just above the status line */
+#modal-cold-dome[data-clear-ui] .calm-toast { top: auto !important; bottom: 58px !important; }
+@media (min-width: 761px) { #modal-cold-dome .cu-wire { left: 12px; transform: none; width: min(300px, 33%); } }
 
 /* ---- over the scene: the numerals of the stands, north, the burning-glass and its ring, the two finds ---- */
 #modal-cold-dome .colddome-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; }

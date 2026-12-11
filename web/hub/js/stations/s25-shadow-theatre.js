@@ -53,34 +53,35 @@
         } catch (e) {}
       }
       const misses = { set: 0, play: 0, word: 0 }, replayed = {};
+      // (11-12, clear game: clear-ui.js) every line on the Wire is short: one breath, then the room speaks again
       const MISS_SET = {
-        1: { who: 'Hermes', text: 'Not quite, Silvia. The linen knows the engraving better than I do. Look at the page again.' },
-        3: { who: 'Aurelia', text: 'Measure the rail with your finger on the paper, little bird. Then the boards under it.' },
-        6: { who: 'Hermes', text: 'Slowly. One lamp, then one figure. The bell is patient, even if I am not.' }
+        1: { who: 'Hermes', text: 'Not quite. The linen knows your page better than I do.' },
+        3: { who: 'Aurelia', text: 'Measure the page with your finger, little bird. Rail, then boards.' },
+        6: { who: 'Hermes', text: 'Slowly. One lamp, then one figure.' }
       };
       const MISS_PLAY = {
-        1: { who: 'Hermes', text: 'The prompter keeps his book shut. Read the four lines again, one at a time.' },
-        3: { who: 'Aurelia', text: 'Watch the shadows, not the brass. The linen shows what the hall will see.' },
-        6: { who: 'Hermes', text: 'The little drawing in the margin, Silvia. Aurelia says that is where the moon must sit.' }
+        1: { who: 'Hermes', text: 'The book stays shut. Read its four lines again.' },
+        3: { who: 'Aurelia', text: 'Watch the shadows, not the brass.' },
+        6: { who: 'Hermes', text: 'The little drawing in the margin shows where the moon sits.' }
       };
       const SCENE_REACT = [
-        { who: 'Aurelia', text: 'Above the tower, inside the moon. Did you catch them, little bird? They do not stay.' },
-        { who: 'Aurelia', text: 'I knew those two windows. One final scene, Silvia, and the boards give back the vow.' },
-        { who: 'Hermes', text: 'In the doorway, and gone again. Aurelia is crying, Silvia, and smiling. I do not know which to answer.' }
+        { who: 'Aurelia', text: 'Did you catch them, little bird? They do not stay.' },
+        { who: 'Aurelia', text: 'I knew those two windows. One scene more.' },
+        { who: 'Hermes', text: 'Aurelia is crying, Silvia, and smiling.' }
       ];
       const REPLAY_REACT = [
-        { who: 'Hermes', text: 'Once more for the lady in the first row. The stagehands are faster than I am.' },
+        { who: 'Hermes', text: 'Once more, for the lady in the first row.' },
         { who: 'Aurelia', text: 'Again? Good. I could watch it a hundred times.' }
       ];
       const TAB_START = [
-        { who: 'Aurelia', text: 'Give me back what I saw here, Silvia. One flame, the tower, and the young moon.' },
-        { who: 'Aurelia', text: 'Two lights now. Everything stands twice on the linen. Count before you move.' },
-        { who: 'Hermes', text: 'She gave me her hand candle. It burns low, behind everything. Its shadows will be giants.' }
+        { who: 'Aurelia', text: 'Give me back what I saw here. One flame, the tower, the moon.' },
+        { who: 'Aurelia', text: 'Two lights now. Count the shadows before you move.' },
+        { who: 'Hermes', text: 'Her hand candle burns low. Its shadows will be giants.' }
       ];
       const TAB_TAKEN = [
-        { who: 'Hermes', text: 'I remember that moon. I thought she had come for the telescope.' },
+        { who: 'Hermes', text: 'I remember that moon.' },
         { who: 'Aurelia', text: 'Two discs, one sky. Thank you, little bird.' },
-        { who: 'Hermes', text: 'As tall as a tower? She says I was. I will not argue with her tonight.' }
+        { who: 'Hermes', text: 'As tall as a tower? I will not argue tonight.' }
       ];
       const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
@@ -165,43 +166,45 @@
       let sel = 'lamp0';
       let busy = false;                       // while a scene burns in or the film runs, the stage hands wait
 
-      // ---- Hints (hub/js/hint-ladder.js): one ladder for each part ----
+      // ---- Hints (hub/js/hint-ladder.js): one ladder for each part. (11-12, clear game) short: 1 a nudge, 2 the method,
+      //      3 near the answer; they arrive on the Wire as gold strips and stay in Notes ----
+      const SET_HINT_TEXTS = [
+          'Your page “The Shadow Theatre” shows where each lamp hangs and each figure stands.',
+          'Measure the page with a finger: seven hooks on the rail, seven marks on the boards. Mind the moon’s height.',
+          'Hold the page to a lamp, “The Disc and the Vow” facing you: its openings mark the hooks.'
+        ], PLAY_HINT_TEXTS = [
+          'Set every line of the scene. Put out each lamp the scene does not want.',
+          'The moon’s shadow is big and fast. Watch the linen, not the brass, and use ▲ ▼.',
+          'The dotted circle in the book’s margin shows where the moon’s shadow must sit.'
+        ], TAB_HINT_TEXTS = [
+          'The pale drawing is her memory. Which figures made it? Send the others to the wings.',
+          'Count one figure’s shadows: one shadow, one flame. Two shadows, two flames.',
+          'Set the tower first, then the moon and its height. The low candle casts tall shadows.'
+        ], WORD_HINT_TEXTS = [
+          'Two letters from each scene, in the play’s order. Missed one? See that scene again.',
+          'Six letters, one word. Hermes once engraved it in a promise to Aurelia.',
+          'Put the three pairs one after another, with no spaces, and say them as one word.'
+        ];
       const setHints = window.EclipseHints.define({
         id: 's25-set', station: 'Station 25', title: 'how the stage was set', group: 'stage',
         anchor: el.setFeedback, solved: isSet,
-        texts: [
-          'Open the page “The Shadow Theatre”, Silvia. The engraving shows the stage as it was before the raiders came: where each lamp hangs on the rail, and where each brass figure stands.',
-          'Lay the page beside the stage. The paper has no numbers: measure along its rail with your finger, from one end to the other, to the small collars where the three lamps hang; then along the boards, to where each figure stands on its rod. Here the rail has seven hooks and the boards seven marks: find the same places. Even the moon’s height is drawn.',
-          'If you want to be sure of the hooks, try the page itself. In a dark room, hold the sheet up against a lamp, with the disc of “The Disc and the Vow” facing you: each small opening in the disc falls where a flame burns. Count along the rail to the hooks under them.'
-        ]
+        texts: SET_HINT_TEXTS
       });
       const playHints = window.EclipseHints.define({
         id: 's25-play', station: 'Station 25', title: 'the play in three scenes', group: 'stage',
         anchor: el.playFeedback, solved: () => scenesDone() >= 3, active: isSet,
-        texts: [
-          'Read each line of the scene and set it before you touch the moon. Put out the lamps the scene does not want: two flames make two shadows of everything, and the linen gets crowded.',
-          'The moon stands close to the lamps, so its shadow is big and moves fast: one notch of the moon moves its shadow more than two notches of the tower. Watch the shadows on the linen, not the figures, and use the winch to raise or lower it.',
-          'Look at the little drawing in the margin of the book: the dotted circle shows which part of the tower the crescent must cover. Move the moon until its shadow sits exactly there, then ring.'
-        ]
+        texts: PLAY_HINT_TEXTS
       });
       const wordHints = window.EclipseHints.define({
         id: 's25-word', station: 'Station 25', title: 'the word of the play', group: 'stage',
         anchor: el.wordFeedback, solved: isDone, active: wordOpen,
-        texts: [
-          'Read the letters in the order of the play: two from the first scene, two from the second, two from the third. If one went out before you read it, play that scene again.',
-          'Six letters, and one word. Hermes once engraved it in a promise to Aurelia.',
-          'Put the pairs one after another, without a space, and say them as one word.'
-        ]
+        texts: WORD_HINT_TEXTS
       });
 
       const tabHints = window.EclipseHints.define({
         id: 's25-tableau', station: 'Station 25', title: 'Aurelia’s three memories', group: 'stage',
         anchor: () => el.tabFeedback, solved: () => tabsDone() >= 3, active: () => scenesDone() >= 3 && !isDone(),
-        texts: [
-          'The pale drawing on the linen is Aurelia’s memory: the shadows as she saw them. First tell which figures made them, and send every other figure into the wings.',
-          'Count the shadows of one figure: one shadow, one flame; two shadows, two flames. Then move a lamp and watch: every shadow it throws slides the other way, and the moon’s slides fastest.',
-          'Set the tower first: its shadow barely grows. Then the moon, then its height. In the last memory the little candle stands low behind the figures, so its shadows are tall and lean away from it.'
-        ]
+        texts: TAB_HINT_TEXTS
       });
 
       // ---- The figures as silhouettes: brass plates cut in profile. Local x across the plate, y up (metres) ----
@@ -361,7 +364,7 @@
       }
       function bellStill() {
         cue('tick', { f: 520, v: 0.04 });
-        feedback('The bell is still trembling from the last ring. Wait for it to fall quiet.', '');
+        feedback('The bell still trembles. Wait a moment.', '');
       }
 
       // ---- The stage hands ----
@@ -398,7 +401,7 @@
         if (id === 'candle') {
           if (!candleOn()) return false;
           const n = S.candle.n + dir;
-          if (n < 1 || n > 13) { bump('The candle’s stand goes no further along the groove.'); return false; }
+          if (n < 1 || n > 13) { bump('The candle goes no further.'); return false; }
           S.candle.n = n;
           cue('tick', { f: 1100 + n * 30, v: 0.05 });
           return changed(id);
@@ -406,7 +409,7 @@
         if (id.indexOf('lamp') === 0) {
           const i = +id[4], l = S.lamps[i], h = l.h + dir;
           if (h < 0 || h > 6) { bump('The rail ends there.'); return false; }
-          if ((i > 0 && h <= S.lamps[i - 1].h) || (i < 2 && h >= S.lamps[i + 1].h)) { bump('Another lamp hangs there, and the lamps cannot pass each other on the rail.'); return false; }
+          if ((i > 0 && h <= S.lamps[i - 1].h) || (i < 2 && h >= S.lamps[i + 1].h)) { bump('Another lamp hangs there. Lamps cannot pass each other.'); return false; }
           l.h = h;
           cue('click', { v: 0.05 });
           return changed(id);
@@ -414,8 +417,8 @@
         const f = S[id];
         if (!f.up) { raise(id); return true; }
         const n = f.n + dir;
-        if (n < 0 || n > 14) { bump('Further than the wings it will not go.'); return false; }
-        if ((id === 'tower' && n >= S.mask.n) || (id === 'mask' && n <= S.tower.n)) { bump('The tower and the stranger share one groove: they cannot pass each other.'); return false; }
+        if (n < 0 || n > 14) { bump('No further than the wings.'); return false; }
+        if ((id === 'tower' && n >= S.mask.n) || (id === 'mask' && n <= S.tower.n)) { bump('The tower and the stranger share a groove. They cannot pass.'); return false; }
         f.n = n;
         cue('tick', { f: 900 + n * 40, v: 0.05 });
         return changed(id);
@@ -453,7 +456,7 @@
         if (!isPlayable() || S[id].up) return false;
         S[id].up = true;
         if (!snd('brass_figure_set', { volume: 0.6 })) cue('stone', { dur: 0.5, v: 0.05 });
-        feedback(FIG_NAME[id].charAt(0).toUpperCase() + FIG_NAME[id].slice(1) + ' stands up again in its groove.', '');
+        feedback(FIG_NAME[id].charAt(0).toUpperCase() + FIG_NAME[id].slice(1) + ' stands up again.', '');
         return changed(id);
       }
       function lightCandle(on) {
@@ -473,6 +476,7 @@
       function changed(id) {
         save();
         linenDirty = true;
+        stepMoves++;
         // (the linen and the scenes wait for the bell; only Aurelia's memories take by themselves, when the shadows lie on them)
         if (isSet() && !isDone() && !view.lock && !view.replay) {
           const sc = currentScene();
@@ -497,7 +501,7 @@
         setHints.fail();
         if (!snd('prompter_bell', { volume: 0.5 })) cue('bell', { v: 0.04 });
         const rail = railRight(), grooves = groovesRight();
-        feedback('The linen does not stir. Aurelia, from the first bench: “' + (!rail && !grooves ? 'The rail is wrong, little bird, and the grooves too.' : !rail ? 'Something is wrong on the rail.' : 'Something is wrong in the grooves.') + '”', 'error');
+        feedback('The linen does not stir. Aurelia: “' + (!rail && !grooves ? 'The rail is wrong, and the grooves too.' : !rail ? 'Something is wrong on the rail.' : 'Something is wrong in the grooves.') + '”', 'error');
         const n = ++misses.set;
         if (MISS_SET[n]) talk(MISS_SET[n]);
         bellTremble();
@@ -510,12 +514,12 @@
         cue('whoosh', { dur: 2.2, v: 0.05 });
         if (!cue('reveal')) { if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }
         if (!snd('prompter_bell', { volume: 0.6 })) cue('bell', { v: 0.05 });
-        feedback('The bell rings true: the stage stands as the engraving draws it.', 'ok');   // the subtitle tells of the linen, so the two never say it twice
-        subtitle('With a dry whisper of cloth the linen unrolls by itself, and the three shadows spring onto it.', 4.6, 'act');
+        feedback('The bell rings true: the stage is set!', 'ok');   // the subtitle tells of the linen, so the two never say it twice
+        subtitle('The linen unrolls by itself, and the shadows spring onto it.', 4.6, 'act');
         react('wonder');
         aureliaDoes('nod');
-        say('The linen came down at the bell, Silvia, as if it had been waiting for us. And Aurelia has found something in the prompter’s box: a little book, a play in three scenes, called “The Vow”. Read me each scene, set it, and ring when you think it is right. The letters will not wait for us, so read them quickly.');
-        talk({ who: 'Aurelia', text: 'The engraving, exactly. Whoever drew that page sat where I am sitting now.' }, 's25-linen');
+        say('The linen came down! Aurelia found a little book: a play in three scenes.');
+        talk({ who: 'Aurelia', text: 'The engraving, exactly. Whoever drew it sat right here.' }, 's25-linen');
         setTimeout(() => { busy = false; render(); }, reduced() ? 300 : 2800);
         render();
       }
@@ -532,20 +536,21 @@
         setTimeout(() => cue('reveal'), 350);
         const sc = SCENES[k];
         // (the letters are never written in the panel: they burn on the linen for a few seconds, and she reads them there)
-        feedback('Scene ' + sc.roman + ' plays. The crescent’s shadow slides onto the tower’s, and two letters burn there. Read them before the flame gutters.', 'ok');
+        // (11-12, clear game) no notice over the linen while the letters burn: the coach mark rings them instead
+        feedback('Scene ' + sc.roman + ' plays! Read the two letters on the linen.', 'ok', null, true);
         react('wonder');
         if (k === 2) aureliaDoes('offer'); else aureliaDoes('nod');
         const lines = [
-          'Two letters, burning above the tower, inside the moon. Did you catch them? Aurelia has gone very quiet. Turn the page, Silvia: Scene II.',
-          'One letter in each window. Aurelia says, without looking at me, that she has seen this play before. The last scene, Silvia.',
-          'Two more, in the doorway. Six letters, and the play is over. Aurelia stands up and comes to the edge of the stage.'
+          'Two letters above the tower. Did you catch them? Scene II next.',
+          'One letter in each window. Aurelia has seen this play before.'
         ];
-        say(lines[k]);
-        talk(SCENE_REACT[k], 's25-scene-' + k);
         view.endTimers.push(setTimeout(() => {
           view.lock = null; busy = false;
           if (W) W.cam.p && (W.cam.snapSoft = 1);
-          if (k < 2) feedback('The letters go out. The prompter’s book turns its page: Scene ' + SCENES[k + 1].roman + ', “' + SCENES[k + 1].title + '”.', '');
+          // (the two of them speak once the letters have gone: nothing on the Wire covers the linen while they burn)
+          if (k < 2) say(lines[k]);
+          talk(SCENE_REACT[k], 's25-scene-' + k);
+          if (k < 2) feedback('The letters go out. Next: Scene ' + SCENES[k + 1].roman + ', “' + SCENES[k + 1].title + '”.', '', null, true);   // (the panel line says it already)
           else { set(KEYS.tableaux, get(KEYS.tableaux) || '0'); startTableau(true); }
           render();
         }, (reduced() ? 4 : BURN_S) * 1000));
@@ -556,14 +561,14 @@
       function replayScene(k) {
         if (!(k >= 0 && k < scenesDone()) || isDone() || busy || view.lock || view.replay || (cine && cine.active)) return false;
         const left = Math.ceil((view.replayNext - performance.now()) / 1000);
-        if (left > 0) { cue('tick', { f: 520, v: 0.04 }); feedback('The lamps are still warm from the last time. Ask again in ' + left + ' seconds.', ''); return false; }
+        if (left > 0) { cue('tick', { f: 520, v: 0.04 }); feedback('The lamps are still warm. Again in ' + left + ' seconds.', ''); return false; }
         const sc = SCENES[k], keep = JSON.parse(JSON.stringify(S)), T = SCENE_STAGE(sc, keep);
         view.replay = { keep, k };
         busy = true; specs.moves = 0;
         S.lamps = T.lamps; S.moon = T.moon; S.tower = T.tower; S.mask = T.mask; S.candle = T.candle;
         linenDirty = true;
         cue('whoosh', { dur: 1.2, v: 0.04 });
-        feedback('The stagehands set Scene ' + sc.roman + ' again for you, “' + sc.title + '”. Watch the linen.', '');
+        feedback('The stagehands set Scene ' + sc.roman + ' again. Watch the linen.', '');
         if (!replayed[k]) { replayed[k] = true; talk(REPLAY_REACT[k % REPLAY_REACT.length]); }
         render();
         const glide = reduced() ? 300 : 2600;
@@ -586,7 +591,7 @@
         view.replayNext = performance.now() + REPLAY_REST * 1000;
         linenDirty = true;
         setTimeout(() => { busy = false; render(); }, reduced() ? 100 : 1800);
-        feedback('The letters go out, and the stagehands put everything back as you left it.', '');
+        feedback('The letters go out. Your stage is back as you left it.', '');
         render();
       }
       // the stage of a played scene: its flame alone, the tower and the stranger where it puts them, the moon where it burns its letters
@@ -603,7 +608,7 @@
         if (st.every(Boolean)) { lockScene(); return; }
         playHints.fail();
         if (!snd('prompter_bell', { volume: 0.5, rate: 0.9 })) cue('bell', { v: 0.04, deg: -2 });
-        feedback('The prompter’s bell rings into the dark, and nothing happens. The stage is not yet as the book writes Scene ' + sc.roman + '.', 'error');
+        feedback('Nothing happens: the stage is not yet as Scene ' + sc.roman + ' wants.', 'error');
         const n = ++misses.play;
         if (MISS_PLAY[n]) talk(MISS_PLAY[n]);
         bellTremble();
@@ -654,17 +659,17 @@
         linenDirty = true;
         if (i === 2 && first !== 'quiet') {
           if (!snd('brass_figure_set', { volume: 0.5 })) cue('stone', { dur: 0.4, v: 0.05 });
-          subtitle('Aurelia climbs onto the stage and gives Hermes her hand candle. He sets it on a little iron stand in the back groove, behind the moon.', 6, 'act');
+          subtitle('Aurelia gives Hermes her hand candle. He sets it low, behind the moon.', 6, 'act');
           if (sel !== 'candle') select('candle', true);
-        } else if (first !== 'quiet') subtitle('A pale drawing gathers on the linen, faint as breath on glass: Aurelia’s memory, “' + tb.title + '”.', 5.5, 'act');
+        } else if (first !== 'quiet') subtitle('A pale drawing gathers on the linen: Aurelia’s memory, “' + tb.title + '”.', 5.5, 'act');
         if (!cue('shimmer', { deg: 8 + i * 3 }) && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
         if (first !== 'quiet') {
-          say(i === 0 ? 'The play is over, Silvia, but Aurelia will not let the lamps go out. “Give me back what I saw here,” she says, and a pale drawing comes up on the linen. Help me put the shadows on it.'
-            : i === 1 ? 'Another memory on the linen, Silvia. Two of everything this time: count the shadows before you count the lamps.'
-              : 'The last memory. Her hand candle stands low behind the figures, so its shadows grow tall. Bring them onto her drawing.');
+          say(i === 0 ? 'The play is over, but Aurelia wants her memories back.'
+            : i === 1 ? 'Another memory. Two of everything: count the shadows first.'
+              : 'The last memory. Bring the candle’s tall shadows onto her drawing.');
           talk(TAB_START[i], 's25-tab-' + i);
         }
-        feedback('Memory ' + ROMAN[i] + ' of III · “' + tb.title + '”. Move the lamps and the figures until their shadows lie on the pale drawing.', '', el.tabFeedback);
+        feedback('Memory ' + ROMAN[i] + ' of III · “' + tb.title + '”. Lay the shadows on the pale drawing.', '', el.tabFeedback);
         paintMemory();
       }
       function takeTableau() {
@@ -678,7 +683,7 @@
         if (!cue('reveal') && sfx && sfx.playCelestialChime) sfx.playCelestialChime();
         setTimeout(() => cue('shimmer', { deg: 12 }), 400);
         react('wonder'); aureliaDoes(i === 2 ? 'offer' : 'nod');
-        feedback('The shadows lie on her drawing, and it turns to gold: “' + tb.title + '”.', 'ok', el.tabFeedback);
+        feedback('Her memory turns to gold!', 'ok', el.tabFeedback);
         subtitle('Aurelia: “' + tb.taken + '”', 5.5, 'act');
         talk(TAB_TAKEN[i]);
         paintMemory();
@@ -687,8 +692,8 @@
           if (i < 2) startTableau(true);
           else {
             S.candle.lit = false; save();
-            feedback('The three memories are back on the linen, one after another. Now say the word of the play.', 'ok', el.tabFeedback);
-            say('She has all three back, Silvia. She is holding my hand and not looking at me. Now the play: six letters, two in each scene. Say them for me as one word.');
+            feedback('All three memories are back. Now say the word of the play.', 'ok', el.tabFeedback);
+            say('She is holding my hand, Silvia. Now say the six letters as one word.');
             setTimeout(() => { if (el.input && modal.style.display !== 'none') el.input.focus({ preventScroll: true }); }, 120);
           }
           render();
@@ -725,9 +730,9 @@
         setTimeout(() => cue('tick', { f: 1700, v: 0.04 }), reduced() ? 0 : 1600);
         react('wonder');
         aureliaDoes('nod');
-        subtitle('Hermes settles the Servant’s cracked spectacles on his nose. On the linen the crescent’s shadow splits in two, and its faint twin drifts away across the cloth, and waits.', 6, 'act');
-        say('Through the Servant’s cracked lens every shadow stands twice, Silvia. And the twin of the crescent will not stay with ours: it has drifted to where this scene wants the moon, and it waits there, faint. Bring ours over its twin. Only for this scene, mind: my eyes will not bear two of everything for long.');
-        feedback('👓 Through the Servant’s spectacles a faint twin of the crescent’s shadow waits on the linen, where Scene ' + sc.roman + ' wants the moon.', 'ok');
+        subtitle('Through the Servant’s cracked spectacles, a faint twin of the moon’s shadow drifts away, and waits.', 6, 'act');
+        say('The moon’s faint twin waits where this scene wants it. Bring ours over it. Only this scene!');
+        feedback('👓 A faint twin of the moon’s shadow waits where Scene ' + sc.roman + ' wants it.', 'ok');
         render();
         return true;
       }
@@ -737,7 +742,7 @@
         specs.asked = true; specs.asks++;
         ru.ask({
           who: 'Hermes asks',
-          ask: 'The crescent will not sit where the play wants it, Silvia, and from back here I cannot judge how far it is. The Servant said that in a theatre a man should look twice at everything. Have we anything that sees twice?',
+          ask: 'The moon will not sit where the play wants it. Have we anything that sees twice?',
           want: 'servant_spectacles',
           wrong: {
             spyglass_lens: 'The lens sees far, Silvia. This is near: I need to see it twice.',
@@ -781,18 +786,24 @@
         wordHints.fail();
         cue('wrong');
         const n = ++misses.word;
-        if (n === 1) talk({ who: 'Aurelia', text: 'Not that one. Two from each scene, in the order the play gave them.' });
-        else if (n === 3) talk({ who: 'Hermes', text: 'If a letter went out before you read it, Silvia, ask the stagehands for the scene again.' });
+        if (n === 1) talk({ who: 'Aurelia', text: 'Not that one. Two from each scene, in the play’s order.' });
+        else if (n === 3) talk({ who: 'Hermes', text: 'Missed a letter? Ask the stagehands for that scene again.' });
         if (el.input) { el.input.classList.remove('is-shake'); void el.input.offsetWidth; el.input.classList.add('is-shake'); }
         const same = v.length === 6 && v.split('').sort().join() === WORD.split('').sort().join();
-        feedback(same ? 'The right letters, but the linen stays still. Say them in the order the play gave them.' : 'The linen stays still. Say the six letters of the play, in their order, as one word.', 'error', el.wordFeedback);
+        feedback(same ? 'The right letters, but not in the play’s order.' : 'The linen stays still. The six letters, in their order, as one word.', 'error', el.wordFeedback);
       }
 
       // ---- Words in the panel, on the scene, in the voice ----
-      function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
-      function feedback(text, kind, node) {
+      // (11-12, clear game) Hermes's words go on the Wire over the scene; the panel's line says what to do now (guideTick)
+      function say(text) {
+        if (window.ClearUI && window.ClearUI.on(modal)) { talk({ who: 'Hermes', text }); return; }
+        if (el.dispatch) el.dispatch.textContent = '"' + text + '"';
+      }
+      // quiet: kept in the panel, not shown over the scene (calm-panel.js, data-calm-quiet)
+      function feedback(text, kind, node, quiet) {
         node = node || (wordOpen() ? el.wordFeedback : scenesDone() >= 3 && !view.replay ? el.tabFeedback : isSet() ? el.playFeedback : el.setFeedback);
         if (!node) return;
+        if (quiet && node.textContent !== text) node.dataset.calmQuiet = '1';
         node.textContent = text;
         node.classList.toggle('is-ok', kind === 'ok');
         node.classList.toggle('is-error', kind === 'error');
@@ -941,7 +952,8 @@
             : setOK && k < 3 && playHints.level() >= 2 ? '✦ Aurelia: the little drawing in the book knows where the crescent sits.'
               : k >= 3 && !word && tabHints.level() >= 2 ? '✦ Aurelia: one shadow, one flame. Two shadows, two flames.'
                 : word && wordHints.level() >= 2 ? '✦ Aurelia: you were always… I know the rest by heart.' : '';
-          el.hint.style.display = hint ? '' : 'none';
+          // (a clear game keeps its hints in Notes and on the Wire: this line would say it twice)
+          el.hint.style.display = hint && !(window.ClearUI && window.ClearUI.on(modal)) ? '' : 'none';
           el.hint.textContent = hint;
         }
         if (el.victory) el.victory.style.display = done ? '' : 'none';
@@ -958,6 +970,7 @@
         statusLine();
         drawMarksText();   // the tag over what she has chosen says what it is from the first frame
         linenDirty = true;
+        guideKey = ''; guideTick();
       }
 
       // =========================================================================
@@ -2179,15 +2192,6 @@
         TP.el = mk('shadow-taper', '<i class="st-glow"></i><i class="st-grip"></i><i class="st-stick"></i>' + flame('shadow-taper-g'));
         TP.flame = TP.el.querySelector('.st-flame');
       }
-      // one line in the How to play (the page of Part I), written here because the markup of the modal is not this file's
-      function howtoLine() {
-        const list = el.howto && el.howto.querySelector('.chasm3d-howto-page[data-page="1"] .chasm3d-howto-steps');
-        if (!list || list.querySelector('.shadow-howto-flame')) return;
-        const li = document.createElement('li');
-        li.className = 'shadow-howto-flame';
-        li.innerHTML = '<strong>Carry the flame.</strong> In the theatre your pointer is a lit taper: hold it to a lamp’s wick and the lamp takes. One quick press on a burning lamp pinches it out.';
-        list.appendChild(li);
-      }
       function taperAt(e) {
         const r = el.stage.getBoundingClientRect();
         TP.clientX = e.clientX; TP.clientY = e.clientY; TP.cx = e.clientX - r.left; TP.cy = e.clientY - r.top;
@@ -2496,13 +2500,13 @@
         view.user = 'front';
         cue('stone', { dur: 1.4 });
         setTimeout(() => { if (!cue('win') && sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }, 600);
-        feedback('ALWAYS. Behind the linen the six letters burn together, and in the lid of the prompter’s box the bronze disc turns.', 'ok', el.wordFeedback);
+        feedback('ALWAYS! The six letters burn, and the disc in the prompter’s box turns.', 'ok', el.wordFeedback);
         react('wonder');
         aureliaDoes('offer');
         if (W && W.fx) setTimeout(() => { if (W && modal.style.display !== 'none') W.fx.triumph({ x: 0, y: STAGE_Y + 0.35, z: 0.42 }, 0.6); }, reduced() ? 0 : 3200);
         if (window.EclipseGlyphCard && typeof window.EclipseGlyphCard.grant === 'function') { try { window.EclipseGlyphCard.grant('L', 's25'); } catch (e) {} }
         applyVictory();
-        say('ALWAYS. The disc in the lid of the prompter’s box turned once, Silvia, and the lid lifted. Fragment VI was inside, on old linen: a fountain with snow on its rim. And the disc came free in Aurelia’s hand. On its back, scratched small: “A. · Autumn 1970”. It is the twin of the one I engraved for her. She cast it in bronze, and she never told me.');
+        say('The disc turned! Fragment VI was inside. And the disc is the twin of mine.');
         render();
         if (typeof window.updatePathTabsUI === 'function') window.updatePathTabsUI();
         justWon = true;
@@ -2610,10 +2614,109 @@
         mkSvg('path', { d, fill: 'none', stroke: '#f7dc8c', 'stroke-width': 3 }, el.fragment);
       }
       function applyVictory() {
-        if (el.victoryText) el.victoryText.textContent = 'Silvia set the stage as the page “The Shadow Theatre” draws it, played the three scenes of “The Vow” until the shadows of the tower and the crescent aligned, rebuilt three of Aurelia’s memories in shadow, and said the word the play gave: ALWAYS. The disc in the prompter’s lid turned, and the sixth piece of the mirror of Tower III was hers.';
+        if (el.victoryText) el.victoryText.textContent = 'The stage set, the three scenes played, three memories given back, and the word said: ALWAYS. The disc turned, and Fragment VI was hers.';
         drawFragment();
         if (window.EclipseAureliaLetters && typeof window.EclipseAureliaLetters.render === 'function') { try { window.EclipseAureliaLetters.render(); } catch (e) {} }
       }
+
+      // ---- (11-12, clear game: clear-ui.js) what to do now: one line in the panel and in Notes, and a coach mark on the real
+      //      thing to touch while that is what she has to do (or after a while with nothing done) ----
+      const GOAL = 'Set the little stage, play its three scenes, give Aurelia her memories, and say the word.';
+      const fallen = () => ['moon', 'tower', 'mask'].filter((f) => !S[f].up);
+      function nowLine() {
+        if (isDone()) return 'Done! The vow is spoken.';
+        if (!isSet()) {
+          if (!S.lamps.some((l) => l.lit)) return 'Light a lamp: hold your flame on its wick.';
+          if (fallen().length) return 'Stand the fallen figures up: tap each one.';
+          return bellCalm() ? 'Set lamps and figures as your page “The Shadow Theatre” draws them. Then ring 🔔.' : 'The bell still trembles. Check your page, then ring again.';
+        }
+        if (view.lock) return 'Read the two letters on the linen, now!';
+        if (view.replay) return 'The stagehands set the scene again. Watch the linen.';
+        const k = scenesDone();
+        if (k < 3) return 'Scene ' + SCENES[k].roman + ': set the stage as the book’s four lines say. Then ring 🔔.';
+        if (!wordOpen()) {
+          if (view.tabWon) return 'Her memory turns to gold!';
+          const i = tabsDone();
+          if (i === 2 && !S.candle.lit) return 'Light Aurelia’s candle 🕯, then lay the shadows on her drawing.';
+          return 'Memory ' + ROMAN[i] + ' of III: lay the shadows on her pale drawing.';
+        }
+        return 'Type the six letters as one word, then ✦ Speak the word.';
+      }
+      function guideHints() {
+        if (isDone()) return [];
+        if (!isSet()) return SET_HINT_TEXTS.slice(0, setHints.level());
+        if (scenesDone() < 3) return PLAY_HINT_TEXTS.slice(0, playHints.level());
+        if (!wordOpen()) return TAB_HINT_TEXTS.slice(0, tabHints.level());
+        return WORD_HINT_TEXTS.slice(0, wordHints.level());
+      }
+      // where a point of the theatre is on the page (viewport pixels)
+      const vp = (x, y, z) => {
+        if (!W || !el.stage) return null;
+        const b = el.stage.getBoundingClientRect(), p = proj(x, y, z, { width: b.width, height: b.height });
+        return p.ok ? { x: b.left + p.x, y: b.top + p.y } : null;
+      };
+      const wickRect = (i) => { const p = vp(A.lamps[i].x, FLAME_Y, hallNow() ? 0 : LAMP_Z); return p && { x: p.x, y: p.y, w: 46, h: 46 }; };
+      const figRect = (f) => {
+        if (!W) return null;
+        let v;
+        if (A[f].up < 0.5) { const q = W.figs[f].mesh.getWorldPosition(new W.T.Vector3()); v = [q.x, q.y, q.z]; }
+        else v = f === 'moon' ? [A.moon.x, A.moon.y, Z.moon] : [A[f].x, 1.3, Z[f]];
+        const p = vp(v[0], v[1], v[2]);
+        return p && { x: p.x, y: p.y, w: 72, h: 60 };
+      };
+      // the two letters burning on the linen
+      const lettersRect = () => {
+        if (!view.lock) return null;
+        const sp = letterSpots(SCENES[view.lock.k]), a = vp(sp[0][0], sp[0][1], 0), b = vp(sp[1][0], sp[1][1], 0);
+        if (!a || !b) return null;
+        const d = Math.abs(b.x - a.x);
+        return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: d * 2 + 30, h: d * 1.4 + 30 };
+      };
+      const linenRect = () => {
+        const a = vp(SCR.x0, SCR.y1, 0), b = vp(SCR.x1, SCR.y0, 0);
+        return a && b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: Math.abs(b.x - a.x) * 0.92, h: Math.abs(b.y - a.y) * 0.9 } : null;
+      };
+      const shownBtn = (b) => !!b && !b.hidden && b.getClientRects().length > 0;
+      let guideKey = '', partKey = '', idleSince = performance.now(), stepMoves = 0;
+      function guideTick() {
+        const CU = window.ClearUI;
+        if (!CU || !CU.on(modal) || modal.style.display === 'none') return;
+        const part = isDone() ? 'done' : !isSet() ? 'set' : scenesDone() < 3 ? 'play' + scenesDone() : !wordOpen() ? 'tab' + tabsDone() : 'word';
+        if (part !== partKey) { partKey = part; stepMoves = 0; idleSince = performance.now(); }
+        const line = nowLine(), hints = guideHints(), key = line + '|' + hints.length;
+        if (key !== guideKey) {
+          guideKey = key;
+          if (el.dispatch) el.dispatch.textContent = line;
+          CU.notes(modal, { goal: GOAL, now: line, hints });
+        }
+        const long = performance.now() - idleSince > 12000;
+        let c = null;
+        if (isDone() || (cine && cine.active) || view.winT || drag || GH.t0) c = null;
+        else if (!isSet()) {
+          const down = fallen(), pill = el.setCard && el.setCard.querySelector('.journal-ref-pill');
+          if (busy) c = null;
+          else if (!S.lamps.some((l) => l.lit)) { if (W) c = { id: 'wick', text: 'Hold your flame on this wick', side: 'bottom', target: () => wickRect(0) }; }
+          else if (down.length && W) c = { id: 'stand-' + down[0], text: 'Tap it to stand it up', side: 'top', target: () => figRect(down[0]) };
+          else if (long && S.lamps.every((l) => l.lit) && bellCalm() && shownBtn(el.check) && !el.check.disabled) c = { id: 'ring', text: 'Ring when it matches your page', side: 'left', target: el.check };
+          else if (long && shownBtn(pill)) c = { id: 'page', text: 'Your page draws the stage', side: 'left', target: pill };
+        } else if (view.lock) c = { id: 'letters' + view.lock.k, text: 'Read these two letters!', side: 'top', target: lettersRect };
+        else if (view.replay || busy) c = null;
+        else if (scenesDone() < 3) {
+          if (stepMoves === 0 && shownBtn(el.book)) c = { id: 'book', text: 'Set the stage as these lines say', side: 'left', target: el.book };
+          else if (long && bellCalm() && shownBtn(el.prompt) && !el.prompt.disabled) c = { id: 'prompt', text: 'Ring when the scene is set', side: 'left', target: el.prompt };
+        } else if (!wordOpen()) {
+          const chip = el.chips && el.chips.querySelector('[data-id="candle"]');
+          if (tabsDone() === 2 && !S.candle.lit && candleOn()) c = sel === 'candle' && shownBtn(el.act) ? { id: 'candle-act', text: 'Light Aurelia’s candle', side: 'left', target: el.act } : { id: 'candle', text: 'Choose Aurelia’s candle', side: 'left', target: chip };
+          else if ((stepMoves === 0 || long) && W) c = { id: 'memory' + tabsDone(), text: 'Lay the shadows on this pale drawing', side: 'bottom', target: linenRect };
+        } else {
+          const typed = !!(el.input && el.input.value.trim());
+          if (!typed) c = { id: 'type', text: 'Type the six letters here', side: 'left', target: el.input };
+          else if (long) c = { id: 'speak', text: 'Then speak the word', side: 'left', target: el.speak };
+        }
+        if (c) CU.coach(modal, c); else if (CU.coachId(modal)) CU.uncoach(modal);
+      }
+      ['pointerdown', 'keydown'].forEach((ev) => modal.addEventListener(ev, () => { idleSince = performance.now(); }, { passive: true }));
+      setInterval(guideTick, 250);
 
       // ---- Open / close ----
       const pause = () => (window.EclipseStagePause ? window.EclipseStagePause.remaining(NODE) : 0);
@@ -2696,7 +2799,6 @@
         linenInit();
         if (!W && el.canvas) W = buildWorld();
         if (W) { bindPointer(); buildMarks(); buildTaper(); }
-        howtoLine();
         TP.want = false; TP.on = 0; TP.near = -1; TP.dwell = 0; TP.block = -1; TP.openT = performance.now(); TP.catchT = 0; drag = null;
         GH.plays = 0; GH.next = 0; ghostHide();
         if (W && !cine && el.stage && P.cinema) {
@@ -2712,12 +2814,11 @@
         if (W) { W.cam.p = null; W.hermesSnap = true; handDisc(isDone()); }
         if (el.fade) el.fade.classList.remove('is-on');
         if (el.speaker && window.EclipseMirrorSpeaker) window.EclipseMirrorSpeaker.render(NODE, el.speaker);
+        // (11-12, clear game) the greeting, for the part she is in, comes from the Wire (game-radio.js OPEN)
         const k = scenesDone();
-        if (isDone()) { applyVictory(); say('We stayed in the theatre until the lamps burned low, Silvia. Aurelia sat in the first row with the disc in her lap and asked me to light the lamps once more, one at a time. She did not say why, and I did not ask.'); }
-        else if (k >= 3 && wordOpen()) say('Aurelia has her three memories back, Silvia. Now the play: six letters, two in each scene. Say them for me as one word.');
-        else if (k >= 3) { say('Aurelia is still on the edge of the stage, Silvia, with her memories. The pale drawing is on the linen again: help me put the shadows on it.'); startTableau('quiet'); }
-        else if (isSet()) say('The linen is still down, Silvia, and the prompter’s book is open at Scene ' + SCENES[k].roman + ', “' + SCENES[k].title + '”. Read me the lines, and I will move the figures.');
-        else say('Silvia, the third stair ends in a little theatre: a few benches, a linen screen rolled up under the arch, and an iron rail with three cold lamps. The raiders left the brass figures lying on the boards. Open the page “The Shadow Theatre” and set the stage as the engraving draws it. I will be your stagehand.');
+        if (isDone()) applyVictory();
+        else if (k >= 3 && !wordOpen()) startTableau('quiet');
+        partKey = ''; idleSince = performance.now();
         render();
         drawLinen(performance.now() / 1000);
         const amb = window.EclipseAmbience;

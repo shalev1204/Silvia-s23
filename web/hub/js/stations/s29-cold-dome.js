@@ -252,35 +252,43 @@
 
       // ---- Hints (hub/js/hint-ladder.js): one ladder for each part: the dome, the light, the burning-glass ----
       const NO_HINTS = { fail() {}, refresh() {}, level: () => 0 };
+      // (11-12, clear game) the hint texts, short: 1 a nudge, 2 the method, 3 the near-answer
+      const DOME_HINT_TEXTS = [
+          'Your page draws north at the top. Mirror I stands on the north side.',
+          'No star shows through snow. Between two squalls the sky clears for a while.',
+          'Hold the slit over Mirror I through the snow. When it clears, Polaris comes.'
+        ], LIGHT_HINT_TEXTS = [
+          'Touch a white glass to clear it. Light that reaches broken Mirror III dies.',
+          'The burning-glass looks at one stand only: Mirror V.',
+          'Mirror I to Mirror IV. Round the ladder, one more glass before VII, then down to V.'
+        ], KEEP_HINT_TEXTS = [
+          'Frost comes back on the glasses of the thread. Touch one as it whitens.',
+          'Smoke drifts through now and then. Wait: the ring keeps what it has won.',
+          'Watch the mirrors of the thread, not the shelf. Touch to wipe; do not turn.'
+        ];
       const domeHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's29-dome', station: 'Station 29', title: 'the slit of the dome', group: 'peaks',
         anchor: el.domeFeedback, solved: slitDone,
-        texts: [
-          'The page “The Cold Dome” is drawn with north at the top, and Mirror I stands on the north side of the room. The brass rose in the floor marks north too.',
-          'Snow blows in at the west door in squalls. No star shows through the snow, but between two squalls the sky clears for a little while.',
-          'Bring the slit over Mirror I and keep your hand on the dome while the snow blows. When it thins, Polaris comes, and the dome settles by itself.'
-        ]
+        texts: DOME_HINT_TEXTS
       }) : NO_HINTS;
       const lightHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's29-light', station: 'Station 29', title: 'the thread of Polaris', group: 'peaks',
         anchor: el.lightFeedback, solved: () => actNow() !== 2, active: slitDone,
-        texts: [
-          'A glass white with frost holds the light. Touch it and the frost clears. The glass of Mirror III is broken: light that reaches it dies in the cracks.',
-          'The burning-glass on the shelf looks at one stand only: Mirror V. Light from any other stand only warms the brass of its tube.',
-          'Mirror I sends the light to Mirror IV, never to III. Once the ladder stands in the way, the light needs one more glass before Mirror VII. And a mirror cannot pass light straight through: VII must still be able to turn it down to Mirror V.'
-        ]
+        texts: LIGHT_HINT_TEXTS
       }) : NO_HINTS;
       const keepHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's29-keep', station: 'Station 29', title: 'the burning-glass', group: 'peaks',
         anchor: () => el.keepFeedback, solved: isDone, active: () => actNow() === 3,
-        texts: [
-          'Frost comes back to the glasses that carry the light. Watch their numerals, and touch a glass as soon as it starts to whiten.',
-          'Smoke from the braziers drifts through now and then. Nobody can stop it: wait, and the light comes back. The ring keeps what it has won.',
-          'Keep your eyes on the mirrors of the thread, not on the shelf. A touch wipes the frost; do not turn the glass while you wipe it.'
-        ]
+        texts: KEEP_HINT_TEXTS
       }) : NO_HINTS;
 
-      function say(text) { if (el.dispatch) el.dispatch.textContent = '"' + text + '"'; }
+      // (11-12, clear game: clear-ui.js) the panel's line says what to do now (guideTick); a line worth hearing (`wire`) goes on the
+      // Wire over the scene instead, and the rest is already said there by talk() or by the greeting
+      const clearOn = () => !!(window.ClearUI && window.ClearUI.on(modal));
+      function say(text, wire) {
+        if (clearOn()) { if (wire) talk('Hermes', text); return; }
+        if (el.dispatch) el.dispatch.textContent = '"' + text + '"';
+      }
       function feedbackTo(node, text, kind) {
         if (!node) return;
         node.textContent = text;
@@ -395,19 +403,19 @@
           const still = held || slitMode === 'rest';
           if (q > 0.5 && nearN && still && !view.snowSaid) {
             view.snowSaid = true;
-            domeFeedback('Snow fills the slit. No star shows through a squall: keep the dome over the north, and wait for the sky.', '');
-            talk('Hermes', 'Snow in the slit. She is up there behind it, Silvia. Hold the dome where it is, and wait for the sky.', 'snow');
+            domeFeedback('Snow fills the slit. Hold the dome over the north, and wait.', '');
+            talk('Hermes', 'Snow in the slit. She is up there behind it. Hold the dome, and wait.', 'snow');
           }
           if (q < 0.2 && (view.lastQ == null || view.lastQ >= 0.2) && view.lastQ != null) {
-            talk('Aurelia', 'The snow has stopped. The sky is clean, Silvia. Quick, before the next squall.', 'clear');
-            if (!view.clearSaid) { view.clearSaid = true; domeFeedback('The squall has passed: clear sky over the dome, for a little while.', 'ok'); }
+            talk('Aurelia', 'The snow has stopped. Quick, Silvia, before the next squall.', 'clear');
+            if (!view.clearSaid) { view.clearSaid = true; domeFeedback('Clear sky over the dome, for a little while.', 'ok'); }
           }
           if (q > 0.5 && view.lastQ != null && view.lastQ <= 0.5 && view.clearSaid) talk('Hermes', 'Here comes the snow again. Hold on. It passes.', 'again');
           view.lastQ = q;
           if (nearN && held) view.heldNorth = true;
           if (view.heldNorth && !held && windOn() && Math.abs(slit) > 12) {
             view.heldNorth = false;
-            talk('Hermes', 'The wind took it. Four tons of brass, and a squall pushes it like a stable door. Keep your hand on it.', 'wind');
+            talk('Hermes', 'The wind took it. Four tons of brass! Keep your hand on it.', 'wind');
           }
           // without the clock: kept over the north, the snow clears for her
           if (calm() && q > 0 && still && Math.abs(slit) < 3) {
@@ -440,7 +448,7 @@
         if (slitTravel < 8) { slitTravel = 0; return; }
         slitTravel = 0;
         if (!towerSound('dome_stop', { volume: 0.5 })) cue('thud');
-        domeFeedback((skyQ() > 0.5 ? 'Only snow in the slit. And this is the ' : 'A few cold stars, no more. This is the ') + compass(slit) + ', not the north.', 'error');
+        domeFeedback((skyQ() > 0.5 ? 'Only snow. And this is the ' : 'A few cold stars. This is the ') + compass(slit) + ', not the north.', 'error');
         domeHints.fail();
         render();
       }
@@ -452,7 +460,7 @@
         setTimeout(() => { if (!cue('reveal') && sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }, 350);
         domeFeedback('Polaris stands in the slit.', 'ok');
         say('There she is. Polaris. Her thread is on Mirror I: carry it across the room, Silvia.');
-        try { window.EclipseRadio && window.EclipseRadio.beat('s29-polaris', { who: 'Hermes', text: 'Polaris caught in the slit! Warm the frost off the mirrors and carry her thread home.' }); } catch (e) {}
+        try { window.EclipseRadio && window.EclipseRadio.beat('s29-polaris', { who: 'Hermes', text: 'Polaris, in the slit! Clear the frost and carry her thread home.' }); } catch (e) {}
         // the moment of the room: the dome stops, the music steps out, and for a breath there is only the star and her thread coming down
         hush(true); haptic(22);
         clearTimeout(domeHome.t); domeHome.t = setTimeout(() => hush(false), 3200);
@@ -582,8 +590,8 @@
             cue('bell', { f: CHORD[step], v: 0.075, len: 2.4 }); cue('bell', { f: CHORD[step] / 2, v: 0.035, len: 2 });
             haptic(14);
             fresh.forEach((n) => { view.flash[n] = 1; });
-            if (actNow() === 2 && fresh.indexOf('IV') >= 0) talk('Aurelia', 'Mirror IV has it. Do you feel the next stand warm as the beam comes near? That is all the help the room gives.', 'four');
-            if (actNow() === 2 && gustDone() && gustT < 0 && fresh.indexOf('VII') >= 0) talk('Hermes', 'Round the ladder, and on to Mirror VII. I would have tried to move it. You were quicker.', 'detour');
+            if (actNow() === 2 && fresh.indexOf('IV') >= 0) talk('Aurelia', 'Mirror IV has it! The next stand warms as the beam comes near.', 'four');
+            if (actNow() === 2 && gustDone() && gustT < 0 && fresh.indexOf('VII') >= 0) talk('Hermes', 'Round the ladder, on to Mirror VII. You were quicker than me.', 'detour');
             if (L.order.indexOf(D.tube) >= 0 && !view.cedar) { view.cedar = true; subtitle('Aurelia: “Cedar. Under the smoke, the shelf still smells of cedar.”', 4.2, 'act'); }
           }
           lastLit = litNow;
@@ -597,12 +605,12 @@
         } else if (e.type === 'cracked') {
           if (!towerSound('light_dies', { volume: 0.6 })) cue('crack');
           bump('deaths');
-          lightFeedback('The light breaks into a dull star in the cracks of Mirror III.', 'error');
-          say('Mirror III. They put a hammer through it. I ground that glass myself.');
+          lightFeedback('The light dies in the cracks of Mirror III.', 'error');
+          say('Mirror III. They put a hammer through it. I ground that glass myself.', true);
           lightHints.fail();
         } else if (e.type === 'tube') {
-          lightFeedback('On the brass of the tube, not in its glass. It looks at another stand.', 'error');
-          say('On the side of the tube, Silvia. The glass was set to look at one stand only.');
+          lightFeedback('On the brass of the tube. Its glass looks at another stand.', 'error');
+          say('On the side of the tube. That glass looks at one stand only.', true);
           lightHints.fail();
         } else if (e.type === 'block') {
           if (/brazier/.test(e.name) && !towerSound('brazier_hiss', { volume: 0.4 })) cue('flame', { dur: 0.5 });
@@ -632,8 +640,8 @@
         ['II', 'IV'].forEach((k) => { if (!melting[k]) grow[k] = 0.55; });
         view.gustWind = 1;
         subtitle('Hermes: “The door!”', 2.4, 'act');
-        talk('Hermes', 'The west door. The wind has it, and the ladder by it is on its wheels. Silvia, it is rolling.', 'gust');
-        lightFeedback('The west door bangs open. The observing ladder rolls across the floor.', '');
+        talk('Hermes', 'The west door! The ladder is on its wheels, Silvia. It is rolling!', 'gust');
+        lightFeedback('The west door bangs open. The ladder rolls across the floor.', '');
       }
       function stepGust(dt) {
         if (actNow() !== 2) return;
@@ -652,8 +660,8 @@
           const cut = L && L.order.join('>').indexOf('IV>VII') >= 0;   // (L is traced again this frame: the ladder now stands in that span)
           setTimeout(() => {
             if (modal.style.display === 'none' || actNow() !== 2) return;
-            if (cut || (L && L.end && L.end.type === 'block' && L.end.name === 'rolling_ladder')) talk('Aurelia', 'It stopped between Mirror IV and Mirror VII. We cannot move it, not with the rime on its wheels. Go round it.', 'ladder');
-            else talk('Aurelia', 'It stopped between Mirror IV and Mirror VII. Your thread was not there, Silvia. Lucky, or wise.', 'ladder');
+            if (cut || (L && L.end && L.end.type === 'block' && L.end.name === 'rolling_ladder')) talk('Aurelia', 'It stopped between Mirror IV and Mirror VII. We cannot move it. Go round it.', 'ladder');
+            else talk('Aurelia', 'It stopped between Mirror IV and Mirror VII. Your thread was not there. Lucky, or wise.', 'ladder');
           }, 900);
           render();
         }
@@ -666,8 +674,8 @@
         if (!towerSound('brazier_hiss', { volume: 0.25, rate: 1.6 })) cue('flame', { dur: 1.8 });
         hush(true);
         subtitle('Aurelia: “Now the glass has to drink it. Keep it there.”', 4, 'act');
-        talk('Aurelia', 'It is in the glass. Now it has to drink the light a long while, and the cold will try to take it back.', 'keep');
-        lightFeedback('The light is in the burning-glass. Keep it there until the ring is full.', 'ok');
+        talk('Aurelia', 'In the glass! Now it must drink the light, and the cold will fight it.', 'keep');
+        lightFeedback('In the burning-glass! Keep it there until the ring is full.', 'ok');
         render();
       }
       function stepHeat(dt) {
@@ -685,7 +693,7 @@
           keep.quarter = q; ringFloor = q / 4; set(KEYS.ring, String(ringFloor));
           cue('bell', { f: CHORD[q + 1], v: 0.06, len: 1.6 }); cue('bell', { f: CHORD[q + 1] / 2, v: 0.03, len: 1.6 }); haptic(8);
           view.ringFlash = 1;
-          if (q === 2) talk('Hermes', 'Half the ring. The lock is warm under my hand. Keep the glasses clean, Silvia.', 'half');
+          if (q === 2) talk('Hermes', 'Half the ring. The lock is warm. Keep the glasses clean, Silvia.', 'half');
           if (q === 3) talk('Aurelia', 'Three quarters. I can smell the cedar of the shelf again.', 'three');
         }
         if (heat >= 1 && before < 1) { winning = true; dropGrab(); completeStation(); }
@@ -707,7 +715,7 @@
         keep.puffs.push(p);
         if (!towerSound('brazier_hiss', { volume: 0.45 })) cue('flame', { dur: 1.2 });
         if (W) view.flare = { name: p.from, t: 0 };
-        if (!keep.smokeSaid) { keep.smokeSaid = true; talk('Aurelia', 'Smoke from the brazier. Nothing to do but wait for it to pass. The ring keeps what it has.', 'smoke'); }
+        if (!keep.smokeSaid) { keep.smokeSaid = true; talk('Aurelia', 'Smoke from the brazier. Just wait: the ring keeps what it has.', 'smoke'); }
       }
       function stepKeep(dt) {
         if (actNow() !== 3 || winning) { keep.puffs.length = 0; return; }
@@ -719,8 +727,8 @@
         if (keep.wasOn && !on && L && L.end) {
           if (L.end.type === 'frost') {
             keep.lost = (keep.lost || 0) + 1; bump('lost'); keepHints.fail();
-            lightFeedback('The rime took the light on Mirror ' + L.end.name + '. Touch the glass: the ring keeps what it won.', 'error');
-            if (keep.lost === 1) talk('Hermes', 'Mirror ' + L.end.name + ' has gone white. Wipe it, Silvia. The glass will not forget its warmth that quickly.', 'lost1');
+            lightFeedback('Frost took the light on Mirror ' + L.end.name + '. Touch the glass.', 'error');
+            if (keep.lost === 1) talk('Hermes', 'Mirror ' + L.end.name + ' has gone white. Wipe it, Silvia. The ring keeps its warmth.', 'lost1');
             if (keep.lost === 3) talk('Aurelia', 'Watch the glasses, not the shelf. The rime always starts at the rim.', 'lost3');
           } else if (L.end.type === 'block' && L.end.name === 'puff') lightFeedback('A puff of smoke crosses the thread. Wait: it passes.', '');
         }
@@ -750,8 +758,8 @@
       function lightLamp() {
         set(KEYS.lamp, 'lit');
         if (!towerSound('brazier_hiss', { volume: 0.3 })) cue('flame', { dur: 1.4 });
-        say('The founders’ lamp, low by the pier. Look, Silvia: every mote of dust is a small star. And it takes the edge off the cold.');
-        lightFeedback('🪔 The lamp shows the dust, and the whole beam with it. Its warmth slows the rime on the glasses.', 'ok');
+        say('The founders’ lamp. Look, Silvia: every mote of dust is a small star.', true);
+        lightFeedback('🪔 The lamp shows the whole beam, and its warmth slows the rime.', 'ok');
         render();
       }
       function askLamp() {
@@ -959,15 +967,95 @@
         if (el.plan) { el.plan.hidden = !lightOn; el.plan.setAttribute('aria-pressed', String(planView)); el.plan.textContent = planView ? '◪ Back into the room' : '▽ Look from above'; }
         if (el.chain) el.chain.textContent = lightOn ? chainText() : '';
         if (el.hint) {
-          const hint = done ? '' : act === 3 ? (keepHints.level() >= 2 ? '✦ Aurelia: in the old winters he kept a cloth in his pocket for the glasses, and never once looked at the shelf while the ring filled.' : '')
-            : lightOn && lightHints.level() >= 2 ? '✦ Aurelia: he set the burning-glass himself, with a plumb line from Mirror V. It has never looked anywhere else.'
-            : !lightOn && domeHints.level() >= 2 ? '✦ Aurelia: the slit used to stand over the first mirror every night. He would not start without her star.' : '';
+          const hint = done ? '' : act === 3 ? (keepHints.level() >= 2 ? '✦ Aurelia: he kept a cloth for the glasses, and never watched the shelf.' : '')
+            : lightOn && lightHints.level() >= 2 ? '✦ Aurelia: he set the burning-glass on Mirror V. It looks nowhere else.'
+            : !lightOn && domeHints.level() >= 2 ? '✦ Aurelia: every night the slit stood over the first mirror.' : '';
           el.hint.style.display = hint ? '' : 'none';
           el.hint.textContent = hint;
         }
         if (el.victory) el.victory.style.display = done ? '' : 'none';
         paintPicks(); paintFinds(); statusLine();
+        guideKey = ''; guideTick();
       }
+
+      // ---- (11-12, clear game: clear-ui.js) what to do now: one line in the panel and in Notes, the hints unlocked so far, and a
+      //      coach mark on the real thing to touch while that is what she has to do (or after a while with nothing done). The ghost
+      //      hand keeps its first turn: no coach mark while it shows. ----
+      const GOAL = 'Turn the dome to Polaris, carry her light from mirror to mirror into the burning-glass, and keep it there.';
+      const lastGlass = () => { if (!L || !L.order.length) return 'I'; const o = L.order.filter((k) => k !== D.cracked); return o[o.length - 1] || 'I'; };
+      // a glass of the thread the rime is coming back to (or has taken): the one to touch now
+      const rimeGlass = () => { if (!L) return ''; const o = L.order.filter((k) => k !== D.cracked); for (let i = 0; i < o.length; i++) if (frost[o[i]] > FROST_HOLDS || grow[o[i]] > 0) return o[i]; return ''; };
+      function nowLine() {
+        if (isDone()) return 'Done! The shelf is open: the chart case is yours.';
+        const a = actNow();
+        if (a === 1) {
+          if (get(DOME_KEY) !== 'true') return 'Press on the dome and push it round, toward the north.';
+          if (Math.abs(slit) < 12) return skyQ() > 0.5 ? 'Snow in the slit. Hold the dome over the north, and wait.' : 'Clear sky! Hold the slit over the north.';
+          return 'Push the dome until its slit faces north (N).';
+        }
+        const e = L && L.end, k = lastGlass();
+        if (a === 3) {
+          const r = rimeGlass();
+          if (inGlass()) return r ? 'Frost on Mirror ' + r + '! Touch it.' : 'Keep the light in the burning-glass until the ring is full.';
+          if (e && e.type === 'block' && e.name === 'puff') return 'Smoke crosses the thread. Wait: it passes.';
+          if (r) return 'Touch Mirror ' + r + ' to wipe the frost.';
+          return 'Bring the light back into the burning-glass.';
+        }
+        if (!e) return 'Turn Mirror I to send the light on.';
+        if (e.type === 'frost') return 'Touch Mirror ' + e.name + ' to clear its frost.';
+        if (e.type === 'cracked') return 'Mirror III is broken. Send the light another way.';
+        if (e.type === 'back') return 'Turn Mirror ' + e.name + ' round: the light hits its back.';
+        if (e.type === 'tube') return 'Wrong stand for the burning-glass. Try another way.';
+        if (e.type === 'glass') return 'Hold it there.';
+        if (e.type === 'block' && e.name === 'rolling_ladder') return 'The ladder blocks the light. Go round it.';
+        if (e.type === 'block') return 'Something blocks the beam. Turn Mirror ' + k + ' another way.';
+        return 'Turn Mirror ' + k + ' until the next stand warms.';
+      }
+      function hintsNow() {
+        const take = (h, t) => t.slice(0, h.level());
+        return take(domeHints, DOME_HINT_TEXTS).concat(take(lightHints, LIGHT_HINT_TEXTS), take(keepHints, KEEP_HINT_TEXTS));
+      }
+      // a point of the room on the screen (viewport px), or null when it is off the stage
+      const spotAt = (x, y, z, r) => { if (!W) return null; const p = stagePoint(x, y, z); return p[3] ? { x: p[2].left + p[0], y: p[2].top + p[1], r } : null; };
+      const mirrorSpot = (k) => () => { const s = W && W.stands[NAMES.indexOf(k)]; return s ? spotAt(s.g.position.x, HM, s.g.position.z, 32) : null; };
+      const domeSpot = () => { const a = 34 * RAD, b = slit * RAD; return spotAt(Math.sin(b) * Math.cos(a) * R, WH + Math.sin(a) * R, -Math.cos(b) * Math.cos(a) * R, 46); };
+      let guideKey = '', idleSince = performance.now(), guideTimer = 0;
+      function guideTick() {
+        const CU = window.ClearUI;
+        if (!CU || !CU.on(modal) || modal.style.display === 'none') return;
+        const line = nowLine(), hints = hintsNow(), key = line + '|' + actNow() + '|' + hints.length;
+        if (key !== guideKey) {
+          guideKey = key;
+          if (el.dispatch) el.dispatch.textContent = line;
+          CU.notes(modal, { goal: GOAL, now: line, hints });
+        }
+        const idle = performance.now() - idleSince, a = actNow();
+        let c = null;
+        if (isDone() || winning || paused() || view.ghostOn || view.grab || view.phase === 'shelf') c = null;
+        else if (a === 1) {
+          const pushed = get(DOME_KEY) === 'true';
+          if (!W) { if (!pushed) c = { id: 'dome-btn', text: 'Push the dome round', side: 'top', target: el.domeRight }; }
+          else if (!pushed) { if (view.ghostRuns >= 1 || idle > 12000) c = { id: 'dome-push', text: 'Press on the dome and push it round', side: 'bottom', target: domeSpot }; }
+          else if (Math.abs(slit) < 12 && skyQ() > 0.5 && !brake) c = { id: 'dome-hold', text: 'Hold it here until the snow passes', side: 'bottom', target: domeSpot };
+          else if (Math.abs(slit) >= 12 && idle > 12000 && marks) c = { id: 'dome-north', text: 'Bring the slit round to N', side: 'bottom', target: marks.north };
+        } else if (W && view.phase === 'room' && view.homeT > HOME_S + 2.2) {
+          const e = L && L.end, k = lastGlass();
+          if (a === 3) {
+            const r = rimeGlass();
+            if (r) c = { id: 'rime' + r, text: frost[r] > FROST_HOLDS ? 'Touch it to wipe the frost' : 'Touch it before it whitens', side: 'top', target: mirrorSpot(r) };
+            else if (!inGlass() && !(e && e.type === 'block' && e.name === 'puff') && idle > 8000) c = { id: 'back' + k, text: 'Turn it back to the burning-glass', side: 'top', target: mirrorSpot(k) };
+          } else if (e && e.type === 'frost') {
+            // the ghost hand shows the first touch on Mirror I three times before the ring takes over
+            if (e.name !== 'I' || view.ghostRuns >= 3 || idle > 12000) c = { id: 'frost' + e.name, text: 'Touch the glass to clear the frost', side: 'top', target: mirrorSpot(e.name) };
+          } else if (get(GESTURE_KEY) !== 'true' && k === 'I') {
+            if (view.ghostRuns >= 3 || idle > 12000) c = { id: 'turnI', text: 'Press on the mirror and turn it', side: 'top', target: mirrorSpot('I') };
+          } else if (e && e.type !== 'glass' && (idle > 12000 || (e.type !== 'stand' && e.type !== 'lost' && idle > 8000))) {
+            c = { id: 'turn' + k, text: e.type === 'block' && e.name === 'rolling_ladder' ? 'Send the light round the ladder' : 'Turn Mirror ' + k + ': the next stand warms', side: 'top', target: mirrorSpot(k) };
+          }
+        }
+        if (c) CU.coach(modal, c); else if (CU.coachId(modal)) CU.uncoach(modal);
+      }
+      ['pointerdown', 'keydown', 'wheel'].forEach((ev) => modal.addEventListener(ev, () => { idleSince = performance.now(); }, { passive: true }));
       if (el.picks) NAMES.forEach((k, i) => {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'colddome-pick'; b.setAttribute('data-mirror', k); b.textContent = k;
@@ -2410,14 +2498,16 @@
         if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return true;
         return get('order_mirror_stage_completed') === 'true' && !notSetOut() && !watch() && !sealFace();
       }
+      const howtoPages = () => (el.howto ? el.howto.querySelectorAll('.chasm3d-howto-page').length : 1);
       function showHowto(page) {
         if (!el.howto) return;
         howtoPage = page || 0;
         el.howto.hidden = false;
         el.howto.querySelectorAll('.chasm3d-howto-page').forEach((p) => { p.hidden = Number(p.getAttribute('data-page')) !== howtoPage; });
-        const count = $('colddome3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of 4';
+        const pages = howtoPages();
+        const count = $('colddome3d-howto-count'); if (count) count.textContent = (howtoPage + 1) + ' of ' + pages;
         const dots = $('colddome3d-howto-dots'); if (dots) dots.querySelectorAll('i').forEach((d, n) => d.classList.toggle('is-on', n === howtoPage));
-        const next = $('btn-colddome-howto-next'); if (next) next.textContent = howtoPage === 3 ? 'Begin' : 'Next →';
+        const next = $('btn-colddome-howto-next'); if (next) next.textContent = howtoPage === pages - 1 ? 'Begin' : 'Next →';
       }
       const focusTarget = () => (isDone() ? el.done : el.stage);
       function hideHowto() {
@@ -2430,7 +2520,7 @@
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
       const hb = $('btn-colddome-howto-back'), hn = $('btn-colddome-howto-next'), hs = $('btn-colddome-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
-      if (hn) hn.addEventListener('click', () => { if (howtoPage >= 3) hideHowto(); else showHowto(howtoPage + 1); });
+      if (hn) hn.addEventListener('click', () => { if (howtoPage >= howtoPages() - 1) hideHowto(); else showHowto(howtoPage + 1); });
       if (hs) hs.addEventListener('click', hideHowto);
 
       // the keys of the room: the arrows push the dome, then turn the chosen mirror; 1 to 7 choose one; P looks from above
@@ -2516,7 +2606,9 @@
         else if (gustDone()) say('The ladder is where the wind left it, between Mirror IV and Mirror VII. Carry her thread round it.');
         else if (slitDone()) say('Polaris is still in the slit, Silvia. Carry her thread from glass to glass, to the shelf.');
         else say('Turn the dome for me, Silvia. It is heavy, and it will not be hurried. And the snow keeps coming in.');
+        idleSince = performance.now();
         render();
+        clearInterval(guideTimer); guideTimer = setInterval(guideTick, 300);
         const amb = window.EclipseAmbience;
         setTimeout(() => { if (amb && amb.intensity) amb.intensity(isDone() ? 0.5 : 0.3); }, 700);
         const finishOpen = () => {
@@ -2554,6 +2646,7 @@
         modal.removeEventListener('wheel', stopHubScroll);
         modal.removeEventListener('touchmove', stopHubScroll);
         cancelAnimationFrame(raf);
+        clearInterval(guideTimer); if (window.ClearUI) window.ClearUI.uncoach(modal);
         setTimeout(() => { modal.style.display = 'none'; modal.classList.remove('closing'); lockHubScroll(false); }, 220);
         if (returnFocusTo && typeof returnFocusTo.focus === 'function' && document.contains(returnFocusTo)) returnFocusTo.focus();
         returnFocusTo = null;

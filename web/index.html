@@ -6311,7 +6311,7 @@
        played right, makes the shadows of the tower and the crescent align and burn two letters into the linen.
        Part III: the six letters, said as one word. Reward: Fragment VI and the Twin Disc (hub/js/stations/s25-shadow-theatre.js).
        =================================================================== -->
-  <div class="chasm-modal-backdrop" id="modal-shadow-theatre" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="shadow-modal-title">
+  <div class="chasm-modal-backdrop" id="modal-shadow-theatre" data-clear-ui style="display: none;" role="dialog" aria-modal="true" aria-labelledby="shadow-modal-title">
     <div class="chasm-workbench-window chasm3d-window shadow3d-window">
       <div class="map-frame-corner corner-tl"></div>
       <div class="map-frame-corner corner-tr"></div>
@@ -6352,7 +6352,7 @@
 
           <div class="laby3d-sigil" id="shadow-set-card">
             <div class="station-page-pill">Your page: <span class="journal-ref-pill" role="button" tabindex="0" data-sheet="23A" data-open="page" aria-haspopup="dialog" title="See the printed page The Shadow Theatre"><span class="pill-icon">📖</span> The Shadow Theatre</span></div>
-            <div class="chasm3d-where">I · Set the stage: hang and light the three lamps, stand the brass figures where the engraving draws them, then ring for the linen</div>
+            <div class="chasm3d-where">I · Set the stage: lamps and figures as your page draws them, then ring</div>
             <div class="shadow-hands" id="shadow-hands" role="group" aria-label="The stagehand: choose a lamp or a figure, then move it">
               <div class="shadow-chips" id="shadow-chips" role="radiogroup" aria-label="What to move"></div>
               <div class="shadow-pad">
@@ -6370,7 +6370,7 @@
 
           <div class="laby3d-game is-locked" id="shadow-play-game">
             <div class="monolith-game-inner">
-              <div class="chasm3d-where">II · The play in three scenes: set each scene from the prompter's book, ring to play it, and read its two letters on the linen before they go out</div>
+              <div class="chasm3d-where">II · The play: set each scene from the book, ring, and read its two letters</div>
               <div class="shadow-book" id="shadow-book" aria-live="polite"></div>
               <div class="shadow-strip" id="shadow-strip" role="img" aria-label="No letters yet"></div>
               <button type="button" class="chasm3d-btn" id="btn-shadow-prompt">🔔 Play the scene</button>
@@ -6382,7 +6382,7 @@
 
           <div class="laby3d-game is-locked" id="shadow-tab-game">
             <div class="monolith-game-inner">
-              <div class="chasm3d-where">III · Aurelia's memories: move the lamps and the figures until their shadows lie on the pale drawing on the linen</div>
+              <div class="chasm3d-where">III · Aurelia’s memories: lay the shadows on her pale drawing</div>
               <div class="shadow-memory" id="shadow-memory" aria-live="polite"></div>
               <div class="monolith-feedback" id="shadow-tab-feedback" role="status" aria-live="polite"></div>
             </div>
@@ -6391,7 +6391,7 @@
 
           <div class="laby3d-game is-locked" id="shadow-word-game">
             <div class="monolith-game-inner">
-              <div class="chasm3d-where">IV · The word: say the six letters of the play as one word</div>
+              <div class="chasm3d-where">IV · The word: the six letters of the play, as one word</div>
               <div class="shadow-strip" id="shadow-word-strip" role="img" aria-label="The letters of the play"></div>
               <div class="shadow-replay" id="shadow-replay-word" role="group" aria-label="See a scene again" hidden></div>
               <label class="monolith-sr-only" for="shadow-word-input">The word the shadows spelled</label>
@@ -6431,37 +6431,103 @@
       </div>
 
       <div class="chasm3d-howto" id="shadow3d-howto" hidden role="region" aria-label="How to play">
-        <div class="chasm3d-howto-card">
-          <div class="chasm3d-howto-count" id="shadow3d-howto-count">1 of 5</div>
-          <div class="chasm3d-howto-dots" id="shadow3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i><i></i></div>
+        <div class="chasm3d-howto-card cu-guide">
+          <div class="chasm3d-howto-count" id="shadow3d-howto-count">1 of 3</div>
+          <div class="chasm3d-howto-dots" id="shadow3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
           <section class="chasm3d-howto-page" data-page="0">
-            <h3>What you are doing</h3>
-            <p>Hermes and Aurelia are in a little <strong>shadow theatre</strong>: lamps behind a linen screen, and brass figures between them. Each lamp throws the figures' shadows onto the linen.</p>
-            <p>Part I sets the stage as your journal draws it. Part II plays a short play, scene by scene. Part III gives Aurelia back three memories, in shadow. Then you say the word the play gave.</p>
+            <svg class="cu-art sg-1" viewBox="0 0 320 180" role="img" aria-label="A little flame glides to the wick of a cold lamp on the rail; a ring fills round the wick, and the lamp lights">
+              <style>
+                .sg-1 .rail { stroke: #8a6a3a; stroke-width: 3; stroke-linecap: round; }
+                .sg-1 .hook { fill: #2c1a0b; stroke: #d4a853; stroke-width: 1.2; }
+                .sg-1 .lamp { fill: #6b4418; stroke: #d4a853; stroke-width: 1.4; }
+                .sg-1 .lf { fill: #ffd27a; opacity: 0; animation: sg1-lit 5s ease-in-out infinite; }
+                .sg-1 .halo { fill: rgba(255, 210, 122, 0.28); opacity: 0; transform-box: fill-box; transform-origin: center; animation: sg1-halo 5s ease-in-out infinite; }
+                .sg-1 .hold { fill: none; stroke: #fde68a; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; animation: sg1-hold 5s linear infinite; }
+                .sg-1 .taper { animation: sg1-taper 5s ease-in-out infinite; }
+                .sg-1 .tf { fill: #ffd27a; }
+                .sg-1 .ok { fill: #8fd18a; font: 700 14px Cinzel, serif; text-anchor: middle; opacity: 0; animation: sg1-ok 5s ease-in-out infinite; }
+                .sg-1 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                @keyframes sg1-taper { 0%, 6% { transform: translate(250px, 150px); opacity: 0; } 12% { opacity: 1; } 26% { transform: translate(160px, 62px); } 56% { transform: translate(160px, 62px); opacity: 1; } 74% { transform: translate(236px, 140px); opacity: 1; } 84%, 100% { transform: translate(250px, 150px); opacity: 0; } }
+                @keyframes sg1-hold { 0%, 26% { stroke-dashoffset: 100; opacity: 0; } 28% { opacity: 1; } 50% { stroke-dashoffset: 0; opacity: 1; } 58%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+                @keyframes sg1-lit { 0%, 50% { opacity: 0; } 54%, 92% { opacity: 1; } 100% { opacity: 0; } }
+                @keyframes sg1-halo { 0%, 50% { opacity: 0; transform: scale(0.4); } 58%, 90% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+                @keyframes sg1-ok { 0%, 56% { opacity: 0; } 62%, 90% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <line class="rail" x1="30" y1="30" x2="290" y2="30"/>
+              <circle class="hook" cx="52" cy="30" r="4"/><circle class="hook" cx="88" cy="30" r="4"/><circle class="hook" cx="124" cy="30" r="4"/><circle class="hook" cx="160" cy="30" r="4"/><circle class="hook" cx="196" cy="30" r="4"/><circle class="hook" cx="232" cy="30" r="4"/><circle class="hook" cx="268" cy="30" r="4"/>
+              <line x1="160" y1="34" x2="160" y2="50" stroke="#8a6a3a" stroke-width="1.6"/>
+              <circle class="halo" cx="160" cy="62" r="34"/>
+              <path class="lamp" d="M142 76 Q160 94 178 76 L172 66 L148 66 Z"/>
+              <path class="lamp" d="M154 66 L156 50 L164 50 L166 66 Z"/>
+              <path class="lf" d="M160 44 Q168 56 160 64 Q152 56 160 44 Z"/>
+              <circle class="hold" cx="160" cy="58" r="18" pathLength="100" transform="rotate(-90 160 58)"/>
+              <g class="taper"><path d="M0 2 L10 30" stroke="#f4ead2" stroke-width="4" stroke-linecap="round"/><path class="tf" d="M0 -16 Q7 -5 0 3 Q-7 -5 0 -16 Z"/></g>
+              <text class="ok" x="160" y="118">✓ LIT</text>
+              <text class="lab" x="160" y="168">HOLD YOUR FLAME ON A WICK</text>
+            </svg>
+            <h3>1 · Carry the flame</h3>
+            <p>Hold your flame on a wick: the lamp lights. Tap a burning lamp to put it out.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="1" hidden>
-            <h3>I · Set the stage</h3>
-            <ol class="chasm3d-howto-steps">
-              <li>Open the page <strong>“The Shadow Theatre”</strong>. It shows where each lamp hangs on the rail and where each figure stands.</li>
-              <li><strong>Choose</strong> a lamp or a figure: click or tap it in the theatre, or use its button in the panel. A figure lying on the boards stands up when you choose it.</li>
-              <li><strong>Move</strong> it: drag it, or use ◀ ▶ (the arrow keys work too). <strong>🔥</strong> (or a second tap) lights a lamp or puts it out.</li>
-              <li>When it looks like the engraving, <strong>🔔 Ring for the linen</strong>. If something is wrong, Aurelia says where, and the bell trembles a while before it rings again.</li>
-            </ol>
+            <svg class="cu-art sg-2" viewBox="0 0 320 180" role="img" aria-label="A finger drags the brass tower along the boards; its big shadow slides across the linen">
+              <style>
+                .sg-2 .board { stroke: #d4a853; stroke-width: 1.6; }
+                .sg-2 .linen { fill: #f1e2bf; stroke: #a8875a; stroke-width: 1.4; }
+                .sg-2 .lf { fill: #ffd27a; }
+                .sg-2 .halo { fill: rgba(255, 210, 122, 0.3); }
+                .sg-2 .fig { fill: #b98a3c; stroke: #fde68a; stroke-width: 1; }
+                .sg-2 .shade { fill: #1a0f07; opacity: 0.85; }
+                .sg-2 .mv { animation: sg2-mv 5s ease-in-out infinite; }
+                .sg-2 .mvs { animation: sg2-mvs 5s ease-in-out infinite; }
+                .sg-2 .hand { animation: sg2-hand 5s ease-in-out infinite; }
+                .sg-2 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                @keyframes sg2-mv { 0%, 22% { transform: translateX(0); } 62%, 82% { transform: translateX(34px); } 96%, 100% { transform: translateX(0); } }
+                @keyframes sg2-mvs { 0%, 22% { transform: translateX(0); } 62%, 82% { transform: translateX(44px); } 96%, 100% { transform: translateX(0); } }
+                @keyframes sg2-hand { 0%, 8% { transform: translate(30px, 30px); opacity: 0; } 18% { transform: translate(0, 0); opacity: 1; } 62% { transform: translate(0, 0); opacity: 1; } 72%, 100% { transform: translate(30px, 30px); opacity: 0; } }
+              </style>
+              <line x1="34" y1="14" x2="34" y2="30" stroke="#8a6a3a" stroke-width="1.6"/>
+              <circle class="halo" cx="34" cy="40" r="18"/><path class="lf" d="M34 30 Q40 39 34 46 Q28 39 34 30 Z"/>
+              <rect class="linen" x="176" y="16" width="130" height="124" rx="3"/>
+              <g class="mvs"><path class="shade" d="M206 138 V64 H202 V50 H212 V58 H220 V50 H230 V58 H238 V50 H248 V64 H244 V138 Z"/></g>
+              <line class="board" x1="16" y1="150" x2="170" y2="150"/>
+              <g class="mv"><path class="fig" d="M92 150 V120 H90 V112 H95 V116 H99 V112 H103 V116 H107 V112 H112 V120 H110 V150 Z"/>
+                <g class="hand"><path d="M101 124 l-5 18 q-1 6 5 7 l10 0 q5 -1 5 -6 l0 -10 q0 -3 -3 -3 l-2 0 l0 -2 q0 -3 -3 -3 l-2 0 l1 -6 q0 -3 -3 -3 q-3 0 -3 3 Z" fill="#fff6dc" stroke="#4a2e0e" stroke-width="1.2"/></g></g>
+              <text class="lab" x="100" y="168">DRAG A FIGURE</text>
+              <text class="lab" x="241" y="158">ITS SHADOW</text>
+            </svg>
+            <h3>2 · Move the figures</h3>
+            <p>Drag a lamp or a figure, or use <span class="cu-key">◀</span> <span class="cu-key">▶</span>. <span class="cu-key">▲</span> <span class="cu-key">▼</span> raise the moon. Watch the shadows on the linen.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>II · The play</h3>
-            <p>The prompter's book gives each scene in four lines. Hooks are counted on the rail, marks on the boards, from left to right. The moon also goes up and down: <strong>▲ ▼</strong>, or drag it.</p>
-            <p>When you think the scene is set, <strong>🔔 Play the scene</strong>. If it is right, two letters burn on the linen for a few seconds and go out: <strong>read them and keep them</strong>, on paper if you like. <strong>↺</strong> sets a scene again for you, but it takes time. <strong>🔦 Behind the linen</strong> thins the screen so you can see the figures themselves.</p>
-          </section>
-          <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>III · Aurelia's memories</h3>
-            <p>After the play, a pale drawing comes up on the linen: the shadows as Aurelia remembers them. Move the lamps, the figures and the moon until their shadows lie exactly on it. Nothing to ring: it takes by itself.</p>
-            <p>Count each figure's shadows: one flame makes one, two flames make two. In the last memory her <strong>🕯 hand candle</strong> joins in.</p>
-          </section>
-          <section class="chasm3d-howto-page" data-page="4" hidden>
-            <h3>The word</h3>
-            <p>Each scene gave two letters. Type the six letters as one word, in the order of the play, and press <strong>✦ Speak the word</strong>.</p>
-            <p>Hints wait under <em>Ask Hermes</em>.</p>
+            <svg class="cu-art sg-3" viewBox="0 0 320 180" role="img" aria-label="The prompter's book with four lines; the bell rings, every line takes a tick, and two letters burn on the tower's shadow, then fade">
+              <style>
+                .sg-3 .book { fill: #f1e2bf; stroke: #8a6a3a; stroke-width: 1.4; }
+                .sg-3 .ln { fill: #8a6a3a; opacity: 0.55; }
+                .sg-3 .tk { fill: #3f8a3a; font: 700 12px Cinzel, serif; opacity: 0; animation: sg3-tk 5.4s ease-in-out infinite; }
+                .sg-3 .bell { transform-box: fill-box; transform-origin: 50% 0; animation: sg3-bell 5.4s ease-in-out infinite; }
+                .sg-3 .linen { fill: #f1e2bf; stroke: #a8875a; stroke-width: 1.4; }
+                .sg-3 .shade { fill: #1a0f07; opacity: 0.85; }
+                .sg-3 .let { fill: #ffe7a8; font: 700 22px Cinzel, serif; text-anchor: middle; opacity: 0; animation: sg3-let 5.4s ease-in-out infinite; }
+                .sg-3 .glow { fill: rgba(255, 214, 120, 0.4); opacity: 0; animation: sg3-let 5.4s ease-in-out infinite; }
+                .sg-3 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                @keyframes sg3-bell { 0%, 10% { transform: rotate(0); } 14% { transform: rotate(18deg); } 18% { transform: rotate(-16deg); } 22% { transform: rotate(10deg); } 26%, 100% { transform: rotate(0); } }
+                @keyframes sg3-tk { 0%, 28% { opacity: 0; } 32%, 92% { opacity: 1; } 100% { opacity: 0; } }
+                @keyframes sg3-let { 0%, 36% { opacity: 0; } 44%, 72% { opacity: 1; } 86%, 100% { opacity: 0; } }
+              </style>
+              <rect class="book" x="18" y="26" width="108" height="122" rx="6"/>
+              <rect class="ln" x="40" y="48" width="72" height="5" rx="2"/><rect class="ln" x="40" y="74" width="64" height="5" rx="2"/><rect class="ln" x="40" y="100" width="70" height="5" rx="2"/><rect class="ln" x="40" y="126" width="58" height="5" rx="2"/>
+              <text class="tk" x="27" y="55">✓</text><text class="tk" x="27" y="81">✓</text><text class="tk" x="27" y="107">✓</text><text class="tk" x="27" y="133">✓</text>
+              <g class="bell"><path d="M150 30 Q150 18 158 16 Q166 18 166 30 L170 42 L146 42 Z" fill="#d4a853" stroke="#fde68a" stroke-width="1"/><circle cx="158" cy="45" r="3" fill="#fde68a"/></g>
+              <rect class="linen" x="180" y="16" width="124" height="128" rx="3"/>
+              <path class="shade" d="M226 142 V66 H222 V52 H232 V60 H238 V52 H248 V60 H254 V52 H264 V66 H260 V142 Z"/>
+              <rect class="glow" x="214" y="80" width="58" height="34" rx="12"/>
+              <text class="let" x="232" y="106">?</text><text class="let" x="254" y="106">?</text>
+              <text class="lab" x="72" y="166">THE BOOK</text>
+              <text class="lab" x="242" y="162">READ THE LETTERS</text>
+            </svg>
+            <h3>3 · Ring, and read</h3>
+            <p>Set it as your page or the book says, then ring 🔔. Two letters burn: read them!</p>
+            <p>Later, lay the shadows on Aurelia’s pale drawings, and type the six letters as one word.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-shadow-howto-back">← Back</button>
@@ -6704,7 +6770,7 @@
        Part II: turn the seven mirrors by hand and carry her thread of light to the burning-glass of the chart shelf.
        The room is the plan of the printed page “The Cold Dome” (hub/js/stations/s29-cold-dome.js).
        =================================================================== -->
-  <div class="chasm-modal-backdrop is-peak-room" id="modal-cold-dome" data-peak-node="49" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="colddome-modal-title">
+  <div class="chasm-modal-backdrop is-peak-room" id="modal-cold-dome" data-peak-node="49" data-clear-ui style="display: none;" role="dialog" aria-modal="true" aria-labelledby="colddome-modal-title">
     <div class="chasm-workbench-window chasm3d-window colddome3d-window">
       <div class="map-frame-corner corner-tl"></div>
       <div class="map-frame-corner corner-tr"></div>
@@ -6742,7 +6808,7 @@
 
           <div class="colddome-step" id="colddome-dome-step" data-calm-step data-calm-title="The dome">
             <div class="colddome-page-row" id="colddome-page-row" hidden>Your page: <button type="button" class="colddome-page-btn" id="btn-colddome-page" aria-haspopup="dialog"><span aria-hidden="true">📖</span> The Cold Dome</button></div>
-            <div class="chasm3d-where"><strong>Push the dome round</strong> until the star stands in the slit. Snow blows in by squalls: <strong>hold it there</strong> until the sky clears.</div>
+            <div class="chasm3d-where"><strong>Push the dome round</strong> until its slit faces north. Snow? <strong>Hold it there</strong> until the sky clears.</div>
             <div class="pillars-row colddome-row">
               <button type="button" class="chasm3d-btn" id="btn-colddome-dome-left" aria-label="Push the dome so the slit moves to the left, toward the west">⟲ Push west</button>
               <button type="button" class="chasm3d-btn colddome-hold" id="btn-colddome-dome-hold" aria-pressed="false" aria-label="Hold the dome still against the wind (Space)">✋ Hold it still</button>
@@ -6768,7 +6834,7 @@
           </div>
 
           <div class="colddome-step" id="colddome-keep-step" data-calm-step data-calm-title="The burning-glass" style="display: none;">
-            <div class="chasm3d-where"><strong>Keep the light in the glass</strong> until its ring is full. Frost creeps back over the mirrors: <strong>touch a glass</strong> to wipe it. Smoke passes; wait for it.</div>
+            <div class="chasm3d-where"><strong>Keep the light in the glass</strong> until its ring is full. Frost creeps back: <strong>touch the glass</strong>. Smoke passes: wait.</div>
             <div class="colddome-keep-tools" id="colddome-keep-tools"></div>
             <div class="monolith-feedback" id="colddome-keep-feedback" role="status" aria-live="polite"></div>
           </div>
@@ -6803,28 +6869,120 @@
       </div>
 
       <div class="chasm3d-howto" id="colddome3d-howto" hidden role="region" aria-label="How to play">
-        <div class="chasm3d-howto-card">
-          <div class="chasm3d-howto-count" id="colddome3d-howto-count">1 of 4</div>
-          <div class="chasm3d-howto-dots" id="colddome3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+        <div class="chasm3d-howto-card cu-guide">
+          <div class="chasm3d-howto-count" id="colddome3d-howto-count">1 of 3</div>
+          <div class="chasm3d-howto-dots" id="colddome3d-howto-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
           <section class="chasm3d-howto-page" data-page="0">
-            <h3>What you are doing</h3>
-            <p>The charts are locked in a shelf that opens only to light, and the room is dark.</p>
-            <p>One star is enough. Let her light in, and carry it across the room. The page <strong>“The Cold Dome”</strong> shows the room from above.</p>
+            <svg class="cu-art cd-1" viewBox="0 0 320 180" role="img" aria-label="A hand pushes the dome round until its slit faces north; snow blows through the slit, then clears, and the star shines in it">
+              <defs><radialGradient id="cd1-glow"><stop offset="0" stop-color="#ffffff"/><stop offset="0.4" stop-color="#cfe1ff" stop-opacity="0.8"/><stop offset="1" stop-color="#cfe1ff" stop-opacity="0"/></radialGradient></defs>
+              <style>
+                .cd-1 .dome { fill: #18223f; stroke: #b9974a; stroke-width: 2.4; }
+                .cd-1 .floor { stroke: #b9974a; stroke-width: 2; }
+                .cd-1 .rib { fill: none; stroke: rgba(185, 151, 74, 0.35); stroke-width: 1; }
+                .cd-1 .turn { transform-box: view-box; transform-origin: 160px 160px; animation: cd1-turn 6s ease-in-out infinite; }
+                .cd-1 .slit { fill: #03050c; stroke: #d4b46a; stroke-width: 1.2; }
+                .cd-1 .snow { fill: #eef4ff; opacity: 0; animation: cd1-snow 6s linear infinite; }
+                .cd-1 .star { opacity: 0; transform-box: fill-box; transform-origin: center; animation: cd1-star 6s ease-in-out infinite; }
+                .cd-1 .n { fill: #ffe2a0; font: 700 13px Cinzel, serif; text-anchor: middle; }
+                .cd-1 .hand { animation: cd1-hand 6s ease-in-out infinite; }
+                .cd-1 .ok { fill: #8fd18a; font: 700 22px Cinzel, serif; opacity: 0; animation: cd1-ok 6s ease-in-out infinite; }
+                .cd-1 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                .cd-1 .lab2 { fill: #cfe1ff; font: 700 9px Cinzel, serif; text-anchor: middle; opacity: 0; animation: cd1-lab2 6s ease-in-out infinite; }
+                @keyframes cd1-turn { 0%, 10% { transform: rotate(-55deg); } 44%, 100% { transform: rotate(0deg); } }
+                @keyframes cd1-hand { 0% { transform: translate(78px, 104px); opacity: 0; } 8% { transform: translate(78px, 104px); opacity: 1; } 26% { transform: translate(110px, 72px); } 44%, 70% { transform: translate(150px, 62px); opacity: 1; } 78%, 100% { transform: translate(150px, 62px); opacity: 0; } }
+                @keyframes cd1-snow { 0%, 46% { opacity: 0; } 50%, 64% { opacity: 0.95; } 72%, 100% { opacity: 0; } }
+                @keyframes cd1-star { 0%, 70% { opacity: 0; transform: scale(0.3); } 78%, 94% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.6); } }
+                @keyframes cd1-ok { 0%, 78% { opacity: 0; } 84%, 96% { opacity: 1; } 100% { opacity: 0; } }
+                @keyframes cd1-lab2 { 0%, 46% { opacity: 0; } 50%, 68% { opacity: 1; } 74%, 100% { opacity: 0; } }
+              </style>
+              <path class="dome" d="M60 160 A100 100 0 0 1 260 160 Z"/>
+              <path class="rib" d="M95 160 A65 100 0 0 1 225 160 M128 160 A32 100 0 0 1 192 160"/>
+              <line class="floor" x1="40" y1="160" x2="280" y2="160"/>
+              <text class="n" x="160" y="44">N</text>
+              <g class="turn">
+                <path class="slit" d="M152 62 L168 62 L168 132 L152 132 Z"/>
+                <circle class="snow" cx="157" cy="78" r="1.8"/><circle class="snow" cx="163" cy="92" r="1.5"/><circle class="snow" cx="158" cy="106" r="1.8"/><circle class="snow" cx="164" cy="120" r="1.4"/><circle class="snow" cx="156" cy="124" r="1.2"/>
+              </g>
+              <circle class="star" cx="160" cy="76" r="14" fill="url(#cd1-glow)"/>
+              <text class="ok" x="186" y="84">✓</text>
+              <g class="hand"><g transform="scale(0.72) translate(-23 -5)"><path d="M19 31V9a4 4 0 0 1 8 0v14l2.2-.5a3.6 3.6 0 0 1 4.4 2.4l.4 1.2 1.7-.3a3.4 3.4 0 0 1 3.9 2.6l.3 1.5h1a3.2 3.2 0 0 1 3.1 3.5l-.6 9.1C42.9 49.5 37.8 54 30.8 54h-3c-4.4 0-7.6-1.6-10.4-5.2L8.5 37.2a3.4 3.4 0 0 1 5.2-4.3L19 38z" fill="#f0f6ff" stroke="#0a1024" stroke-width="1.6"/></g></g>
+              <text class="lab" x="160" y="176">PUSH THE DOME ROUND TO THE NORTH</text>
+              <text class="lab2" x="250" y="52">SNOW? HOLD IT</text>
+            </svg>
+            <h3>1 · Turn the dome to the north</h3>
+            <p>Press on the dome and push it round until its slit faces north. Snow? Hold it there until the sky clears.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="1" hidden>
-            <h3>I · The dome and the snow</h3>
-            <p><strong>Press on the dome and push it round.</strong> It is heavy: it follows your hand slowly and runs on when you let go.</p>
-            <p>When the slit faces <strong>north</strong>, the star stands in it, but only in a clear sky. Snow comes in squalls, and the wind pushes the dome: <strong>keep your hand on it</strong> (or <strong>✋ Hold it still</strong>, Space) and wait for the snow to pass. Keys: the arrows.</p>
+            <svg class="cu-art cd-2" viewBox="0 0 320 180" role="img" aria-label="Seen from above: a hand touches a mirror white with frost and the frost clears; the hand turns the mirror, the beam runs on to the next stand, and that stand lights up">
+              <style>
+                .cd-2 .room { fill: rgba(24, 34, 63, 0.6); stroke: #b9974a; stroke-width: 2; }
+                .cd-2 .thread { stroke: #eaf2ff; stroke-width: 2.4; stroke-linecap: round; }
+                .cd-2 .stand { fill: #232a44; stroke: #c9a24a; stroke-width: 1.4; }
+                .cd-2 .glass { stroke: #dbe6ff; stroke-width: 4; stroke-linecap: round; }
+                .cd-2 .turn { transform-box: view-box; transform-origin: 150px 54px; animation: cd2-turn 6s ease-in-out infinite; }
+                .cd-2 .frost { fill: #eef4ff; animation: cd2-frost 6s ease-in-out infinite; }
+                .cd-2 .beam { stroke: #fff6d0; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 110; stroke-dashoffset: 110; animation: cd2-beam 6s ease-in-out infinite; }
+                .cd-2 .warm { fill: #fde68a; opacity: 0; transform-box: fill-box; transform-origin: center; animation: cd2-warm 6s ease-in-out infinite; }
+                .cd-2 .hand { animation: cd2-hand 6s ease-in-out infinite; }
+                .cd-2 .ok { fill: #8fd18a; font: 700 22px Cinzel, serif; opacity: 0; animation: cd2-ok 6s ease-in-out infinite; }
+                .cd-2 .num { fill: #f1dca4; font: 700 10px Cinzel, serif; text-anchor: middle; }
+                .cd-2 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                @keyframes cd2-frost { 0%, 18% { opacity: 0.92; } 30%, 100% { opacity: 0; } }
+                @keyframes cd2-turn { 0%, 36% { transform: rotate(0deg); } 58%, 100% { transform: rotate(-24deg); } }
+                @keyframes cd2-beam { 0%, 54% { stroke-dashoffset: 110; opacity: 1; } 70%, 92% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+                @keyframes cd2-warm { 0%, 66% { opacity: 0; transform: scale(0.4); } 74%, 92% { opacity: 0.85; transform: scale(1); } 100% { opacity: 0; } }
+                @keyframes cd2-hand { 0% { transform: translate(176px, 68px); opacity: 0; } 6% { opacity: 1; } 12% { transform: translate(154px, 58px); } 16% { transform: translate(154px, 61px); } 30% { transform: translate(154px, 58px); } 38% { transform: translate(172px, 46px); } 58% { transform: translate(176px, 70px); opacity: 1; } 66%, 100% { transform: translate(176px, 70px); opacity: 0; } }
+                @keyframes cd2-ok { 0%, 74% { opacity: 0; } 80%, 94% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <circle class="room" cx="160" cy="98" r="78"/>
+              <line class="thread" x1="150" y1="4" x2="150" y2="54"/>
+              <circle class="warm" cx="92" cy="136" r="16"/>
+              <circle class="stand" cx="92" cy="136" r="8"/><text class="num" x="92" y="160">IV</text>
+              <circle class="stand" cx="236" cy="112" r="8"/><text class="num" x="236" y="136">VI</text>
+              <line class="beam" x1="150" y1="54" x2="92" y2="136"/>
+              <circle class="stand" cx="150" cy="54" r="8"/><text class="num" x="134" y="44">I</text>
+              <g class="turn"><line class="glass" x1="138" y1="54" x2="162" y2="54"/><circle class="frost" cx="150" cy="54" r="13"/></g>
+              <text class="ok" x="64" y="126">✓</text>
+              <g class="hand"><g transform="scale(0.72) translate(-23 -5)"><path d="M19 31V9a4 4 0 0 1 8 0v14l2.2-.5a3.6 3.6 0 0 1 4.4 2.4l.4 1.2 1.7-.3a3.4 3.4 0 0 1 3.9 2.6l.3 1.5h1a3.2 3.2 0 0 1 3.1 3.5l-.6 9.1C42.9 49.5 37.8 54 30.8 54h-3c-4.4 0-7.6-1.6-10.4-5.2L8.5 37.2a3.4 3.4 0 0 1 5.2-4.3L19 38z" fill="#f0f6ff" stroke="#0a1024" stroke-width="1.6"/></g></g>
+              <text class="lab" x="272" y="30">TOUCH: THE</text><text class="lab" x="272" y="42">FROST CLEARS</text>
+              <text class="lab" x="272" y="160">TURN: THE NEXT</text><text class="lab" x="272" y="172">STAND WARMS</text>
+            </svg>
+            <h3>2 · Clear the frost, turn the mirror</h3>
+            <p>Touch a white glass to clear it. Then press on the mirror and turn it: the next stand warms as the beam comes near.</p>
           </section>
           <section class="chasm3d-howto-page" data-page="2" hidden>
-            <h3>II · Turn the mirrors</h3>
-            <p><strong>Touch a glass</strong> that is white with frost, and it clears. Then <strong>press on the mirror and turn it</strong>: its beam moves <strong>twice as fast as the glass</strong>. Nothing catches it for you; only the stand it is about to reach <strong>warms</strong>.</p>
-            <p>Something in the room may move. Then find another way round. Drag the floor to look round, or press <strong>Look from above</strong>. Keys: 1 to 7 choose a mirror, the arrows turn it, Shift turns it a hair.</p>
-          </section>
-          <section class="chasm3d-howto-page" data-page="3" hidden>
-            <h3>III · Keep the light</h3>
-            <p>Bring the light into the <strong>burning-glass</strong> and <strong>keep it there</strong> until its ring is full. Frost creeps back over the mirrors: <strong>touch a glass</strong> as its numeral pales. Smoke drifts past: wait.</p>
-            <p>Without light the ring cools a little, but never loses a quarter it has won. <strong>🕰 Play without the clock</strong> takes away the wind, the smoke and the cooling.</p>
+            <svg class="cu-art cd-3" viewBox="0 0 320 180" role="img" aria-label="The beam runs from a mirror into the burning-glass and its ring fills; frost creeps over the mirror and the beam dims; a hand touches the mirror, the frost clears, and the ring fills to the end">
+              <style>
+                .cd-3 .stand { fill: #232a44; stroke: #c9a24a; stroke-width: 1.4; }
+                .cd-3 .glass { stroke: #dbe6ff; stroke-width: 4; stroke-linecap: round; }
+                .cd-3 .frost { fill: #eef4ff; opacity: 0; animation: cd3-frost 6.4s ease-in-out infinite; }
+                .cd-3 .beam { stroke: #fff6d0; stroke-width: 3; stroke-linecap: round; animation: cd3-beam 6.4s ease-in-out infinite; }
+                .cd-3 .tube { fill: #3a2a16; stroke: #b9974a; stroke-width: 1.6; }
+                .cd-3 .rbg { fill: none; stroke: rgba(255, 226, 160, 0.4); stroke-width: 2; stroke-dasharray: 3 4; }
+                .cd-3 .ring { fill: none; stroke: #fff2c8; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: cd3-ring 6.4s linear infinite; }
+                .cd-3 .hand { animation: cd3-hand 6.4s ease-in-out infinite; }
+                .cd-3 .ok { fill: #8fd18a; font: 700 24px Cinzel, serif; opacity: 0; animation: cd3-ok 6.4s ease-in-out infinite; }
+                .cd-3 .lab { fill: #d4a853; font: 700 9px Cinzel, serif; text-anchor: middle; }
+                @keyframes cd3-ring { 0% { stroke-dashoffset: 1; } 30% { stroke-dashoffset: 0.55; } 52% { stroke-dashoffset: 0.5; } 84%, 96% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+                @keyframes cd3-frost { 0%, 28% { opacity: 0; } 44%, 54% { opacity: 0.9; } 62%, 100% { opacity: 0; } }
+                @keyframes cd3-beam { 0%, 36% { opacity: 1; } 44%, 56% { opacity: 0.12; } 62%, 100% { opacity: 1; } }
+                @keyframes cd3-hand { 0%, 36% { transform: translate(110px, 140px); opacity: 0; } 42% { opacity: 1; } 50% { transform: translate(84px, 96px); } 53% { transform: translate(84px, 99px); } 60% { transform: translate(84px, 96px); opacity: 1; } 68%, 100% { transform: translate(110px, 140px); opacity: 0; } }
+                @keyframes cd3-ok { 0%, 84% { opacity: 0; } 88%, 97% { opacity: 1; } 100% { opacity: 0; } }
+              </style>
+              <line class="beam" x1="84" y1="92" x2="236" y2="92"/>
+              <circle class="stand" cx="84" cy="92" r="9"/>
+              <line class="glass" x1="76" y1="80" x2="92" y2="104"/>
+              <circle class="frost" cx="84" cy="92" r="15"/>
+              <rect class="tube" x="236" y="80" width="30" height="24" rx="4"/>
+              <g transform="rotate(-90 251 92)"><circle class="rbg" cx="251" cy="92" r="32"/><circle class="ring" cx="251" cy="92" r="32" pathLength="1"/></g>
+              <text class="ok" x="243" y="48">✓</text>
+              <g class="hand"><g transform="scale(0.72) translate(-23 -5)"><path d="M19 31V9a4 4 0 0 1 8 0v14l2.2-.5a3.6 3.6 0 0 1 4.4 2.4l.4 1.2 1.7-.3a3.4 3.4 0 0 1 3.9 2.6l.3 1.5h1a3.2 3.2 0 0 1 3.1 3.5l-.6 9.1C42.9 49.5 37.8 54 30.8 54h-3c-4.4 0-7.6-1.6-10.4-5.2L8.5 37.2a3.4 3.4 0 0 1 5.2-4.3L19 38z" fill="#f0f6ff" stroke="#0a1024" stroke-width="1.6"/></g></g>
+              <text class="lab" x="84" y="58">FROST? TOUCH IT</text>
+              <text class="lab" x="251" y="146">THE BURNING-GLASS</text>
+              <text class="lab" x="160" y="176">KEEP THE LIGHT IN UNTIL THE RING IS FULL</text>
+            </svg>
+            <h3>3 · Keep the light in the glass</h3>
+            <p>Keep the light in the burning-glass until its ring is full. Touch a mirror as frost creeps back. Smoke passes: wait.</p>
           </section>
           <div class="chasm3d-howto-nav">
             <button type="button" class="chasm3d-btn" id="btn-colddome-howto-back">← Back</button>
