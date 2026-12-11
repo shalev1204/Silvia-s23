@@ -1587,6 +1587,22 @@
           localStorage.setItem('order_silvia_inquiries_reset_v1', 'done');
         }
 
+        // 11 Dec 2026, the Operator's order: Silvia starts Station 23 again from the door, with its new How to play and Wire
+        // (she was in Part II, not won). Once per device, only on her profile: every Orchestra key and its hint counters go.
+        // Runs after cloud-save.js, so the removals are sent as her next save and no device pulls the old room back.
+        if (String(localStorage.getItem('the_eclipse_active_seeker') || '').toLowerCase() === 'silvia'
+            && localStorage.getItem('order_s23_restart_v1') !== 'done') {
+          if (localStorage.getItem('order_automaton_orchestra_completed') !== 'true') {
+            const drop = [];
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i);
+              if (k && (k.indexOf('order_orchestra_') === 0 || k.indexOf('order_hint_s23-') === 0)) drop.push(k);
+            }
+            drop.forEach((k) => localStorage.removeItem(k));
+          }
+          localStorage.setItem('order_s23_restart_v1', 'done');
+        }
+
         // Canon: Silvia already deduced O = 23 and A = 7 (Stations 06→07 + Zodiacal Differential).
         // Seed The Cipher Ledger so those two equations open as resolved / balanced.
         if (localStorage.getItem('order_silvia_oa_ledger_v1') !== 'done') {
