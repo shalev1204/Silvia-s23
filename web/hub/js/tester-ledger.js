@@ -105,7 +105,7 @@ window.TesterLedger = (function () {
       playKeys: ['order_fly_tower_act', 'order_fly_tower_flown', 'order_fly_tower_stage'],
       relics: function () { return { play: [['gain', 'mirror_fragment_5'], ['gain', 'brass_plumb_bob']] }; } },
     s25: { label: 'S25 · The Shadow Theatre', node: 45, floor: 55, glyphs: ['l'], fragment: 6, seal: 45, pause: 45, letter: 'II',
-      playKeys: ['order_shadow_theatre_tableaux'],
+      playKeys: ['order_shadow_theatre_tableaux', 'order_shadow_theatre_bell', 'order_shadow_theatre_word_misses'],
       relics: function () { return { play: [['has', 'twin_disc']] }; } },
     s26: { label: 'S26 · The Hall of Mirrors', node: 46, floor: 59, glyphs: ['h'], fragment: 7, pause: 46, clues: ['reflection'],
       playKeys: ['order_hall_of_mirrors_act', 'order_hall_of_mirrors_pivots', 'order_hall_of_mirrors_checks', 'order_hall_of_mirrors_chase', 'order_hall_of_mirrors_door', 'order_hall_of_mirrors_candles', 'order_hall_of_mirrors_snuffed', 'order_hall_of_mirrors_nohurry'],

@@ -22,9 +22,10 @@
     //   I   the west half is read only with the lifted candle: on the true path the lantern of the bay catches and his shadow
     //       falls ahead; ten paces to the silver axis without a detour, or back to the gate;
     //   II  the raiders swung three of the five swinging mirrors of the east half: she swings them back so the east half is
-    //       the west half folded, and Aurelia checks from the axis (how many stand wrong, never which);
+    //       the west half folded, and Aurelia checks from the axis (12-12: only yes or no, and a wrong ask costs a candle);
     //   III the man in the glass, pane after pane (stand there and lift the candle toward him before he fades), the two
-    //       doors (the bright one lies), then the proof: twenty paces from the West gate. Three candles as lives.
+    //       doors (the bright one lies), then the proof: twenty paces from the West gate. Three candles as lives
+    //       (12-12: all three out sends Hermes back to the axis and the act starts again; "No hurry" only with reduced motion).
     // =========================================================================
     (function initHallOfMirrors() {
       const modal = document.getElementById('modal-hall-of-mirrors');
@@ -307,7 +308,7 @@
       function paintCandles() {
         const c = el.candles;
         if (!c) return;
-        const show = act() === 3 && !isDone();
+        const show = (act() === 2 || act() === 3) && !isDone();
         c.hidden = !show;
         if (!show) return;
         const re = relighting();
@@ -578,7 +579,8 @@
       function countFailed() {
         resetting = true;
         set(KEYS.resets, String(num(KEYS.resets) + 1));
-        if (act() === 3) loseCandle('count'); else WH_().fail();
+        if (act() === 3 && loseCandle('count')) return;   // the last candle: back to the axis, the chase begins again
+        if (act() !== 3) WH_().fail();
         setTimeout(() => {
           cue('dusk', { v: 0.2 });
           feedback('Twenty paces, and not in the chamber. Back to the gate.', 'error');
@@ -631,7 +633,9 @@
         const near = swingNear().find((o) => o.i === i);
         if (!near) { feedback('Too far. Bring Hermes next to that mirror.', ''); render(); return false; }
         const now = performance.now();
-        if (now < swingBusy && why !== 'hook') return false;
+        // (12-12) a tap, a click or a key that comes while the mirror is still turning is kept and played when it has settled
+        // (it used to be dropped, so a quick second tap on the glass seemed to do nothing)
+        if (now < swingBusy && why !== 'hook') { swingLater(i, swingBusy - now); return true; }
         swingBusy = now + (W && !reduced() ? 1250 : 0);
         facing = near.d;
         if (W && W.pivots && W.hermes && pivState[i] === 0) { const pv = W.pivots[i], hp = W.hermes.position; pv.sign = Math.sign(pv.vertical ? hp.x - pv.x : hp.z - pv.z) || 1; }
@@ -647,6 +651,22 @@
         render();
         return true;
       }
+      let swingQ = null;   // { i, n, timer }: the swings asked for while the mirror was still turning
+      function swingLater(i, wait) {
+        if (swingQ && swingQ.i === i) swingQ.n = Math.min(2, swingQ.n + 1);
+        else { swingClear(); swingQ = { i, n: 1, timer: 0 }; }
+        clearTimeout(swingQ.timer);
+        swingQ.timer = setTimeout(swingRun, Math.max(0, wait) + 30);
+      }
+      function swingClear() { if (swingQ) clearTimeout(swingQ.timer); swingQ = null; }
+      function swingRun() {
+        const q = swingQ;
+        swingQ = null;
+        if (!q || modal.style.display === 'none' || act() !== 2 || !swingNear().some((o) => o.i === q.i)) return;
+        if (!canAct()) return;
+        swingPivot(q.i, 'later');
+        if (q.n > 1) { swingLater(q.i, swingBusy - performance.now()); swingQ.n = q.n - 1; }
+      }
       const said = new Set();
       function askAurelia(fast) {
         if (act() !== 2 || !canAct() || performance.now() < checkBack) return false;
@@ -661,15 +681,15 @@
           if (modal.style.display === 'none') return;
           const wrong = pivotsWrong();
           if (!wrong) { mirrorsRight(); return; }
+          // (12-12) only yes or no, never how many; and the look costs a candle of the three, so the page must do the work
           const n = num(KEYS.checks) + 1;
           set(KEYS.checks, String(n));
           EH_().fail();
           checkBack = performance.now() + (W && !reduced() ? 12000 : 1500);
           view.endTimers.push(setTimeout(render, (W && !reduced() ? 12000 : 1500) + 60));
           cue('wrong', { v: 0.12 });
-          const words = ['one', 'two', 'three', 'four', 'five'][wrong - 1];
-          feedbackTo(el.eastFeedback, 'Not yet: ' + words + ' of the five mirrors ' + (wrong === 1 ? 'is' : 'are') + ' wrong.', 'error');
-          talk(n === 1 ? AS('Not yet. Look at your west half again.') : n === 2 ? HS('Fold it in your head, Silvia: west onto east.') : AS('Each mirror has a twin across the line.'));
+          feedbackTo(el.eastFeedback, 'Not yet. A candle goes out.', 'error');
+          loseCandle('ask');
           render();
         }, T));
         return true;
@@ -678,6 +698,7 @@
         set(KEYS.act, '3');
         set(KEYS.chase, '0');
         loadPivots();
+        lives = 3; relightUntil = 0; saveCandles();   // the glass tells the truth now: three fresh candles for the man in the glass
         cue('reveal', { v: 0.25 });
         // the panel keeps the line; over the scene the beat speaks once, in its subtitle (two layers would cover Hermes)
         feedbackTo(el.eastFeedback, 'Every mirror folds onto its twin!', 'ok', true);
@@ -690,7 +711,8 @@
 
       // ---- Act III: the man in the glass. Four panes, one after the other, each further east ----
       const CHASE = [{ bay: [7, 1], d: 'E', life: 14 }, { bay: [9, 0], d: 'N', life: 12 }, { bay: [11, 0], d: 'W', life: 18 }, { bay: [11, 2], d: 'E', life: 11 }];
-      const noHurry = () => get(KEYS.nohurry) === 'true';
+      // (12-12) the fading is the act's clock: "No hurry" stops it only for whoever asked the system for reduced motion
+      const noHurry = () => reduced() && get(KEYS.nohurry) === 'true';
       const CATCH_HOLD = 1.2;   // seconds the lifted candle must stay on his pane
       function loadCandles() {
         let c = null;
@@ -700,22 +722,45 @@
         if (lives === 0 && !relighting()) lives = 3;
       }
       function saveCandles() { set(KEYS.candles, JSON.stringify({ n: lives, until: relightUntil })); }
+      // (12-12) a candle out has a cost: the three are the lives of the east half. All three out sends Hermes back to the silver
+      // axis, and what the act had won is lost: in Act II the raiders' mirrors hang as they left them, in Act III the man in the
+      // glass starts again from his first pane (the doors and the last walk with him). Aurelia relights the candles there
+      const ASK_REACT = [AS('Not yet. One candle spent on looking.'), AS('Not yet. One candle left: read your page before you call me.')];
       function loseCandle(why) {
-        if (act() !== 3 || isDone()) return;
+        const a = act();
+        if ((a !== 2 && a !== 3) || isDone()) return false;
         lives = Math.max(0, lives - 1);
         set(KEYS.snuffed, String(num(KEYS.snuffed) + 1));
-        CH_().fail();
+        if (a === 3) CH_().fail();
         if (!snd('candle_snuff', { volume: 0.55 })) cue('whoosh', { dur: 0.3, v: 0.06 });
         sceneCandleOut();
         if (lives === 0) {
-          relightUntil = Date.now() + (W && !reduced() ? 20000 : 3000);
-          man.on = false; man.k = -1;
-          subtitle('The last candle is out. Aurelia lights all three again.', 6, 'act');
-          feedbackTo(el.eastFeedback, 'All candles out. Aurelia relights them: nothing lost.', 'error');
-          talk(AS('Hush, Hermes. Three wicks, one lamp. It takes a moment.'));
-        } else talk(CANDLE_REACT[Math.min(2, 3 - lives - 1)]);
+          relightUntil = Date.now() + (W && !reduced() ? 7000 : 1500);
+          man.on = false; man.k = -1; man.seen = -1;
+          if (a === 2) {
+            pivState = PIVOTS.map((p) => p.raided);
+            set(KEYS.pivots, JSON.stringify(pivState));
+            subtitle('The last candle is out. In the dark the raiders’ mirrors swing back.', 6, 'act');
+            feedbackTo(el.eastFeedback, 'All candles out. The mirrors hang as the raiders left them. Back to the axis.', 'error');
+            talk(AS('Dark, and they swung them back. Read the page first, Hermes.'));
+          } else {
+            set(KEYS.chase, '0'); set(KEYS.door, 'false'); wrongDoor = 0;
+            if (W) W.feather.userData.shown = false;
+            subtitle('The last candle is out. The man in the glass is gone. Back to the axis.', 6, 'act');
+            feedbackTo(el.eastFeedback, 'All candles out. The chase starts again from the axis.', 'error');
+            talk(AS('Back to the axis, Hermes. He will show in the first pane again.'));
+          }
+          saveCandles();
+          // the act starts again where it began: on the silver axis (the caller's own walk back is let go)
+          resetting = true; queued = [];
+          setTimeout(() => sceneReset(() => { resetting = false; toAxis(); }), W && !reduced() ? 900 : 0);
+          render();
+          return true;
+        }
+        talk(why === 'ask' ? ASK_REACT[Math.min(1, 2 - lives)] : CANDLE_REACT[Math.min(2, 3 - lives - 1)]);
         saveCandles();
         render();
+        return false;
       }
       function man3Tick() {
         const now = performance.now(), t = Date.now();
@@ -724,7 +769,7 @@
         if (modal.style.display === 'none' || document.hidden) return;
         if (relightUntil && t >= relightUntil) {
           relightUntil = 0; lives = 3; saveCandles();
-          if (act() === 3) { feedbackTo(el.eastFeedback, 'Three candles again. On you go!', 'ok'); cue('flame', { v: 0.12 }); man.next = now + 1800; }
+          if (act() === 2 || act() === 3) { feedbackTo(el.eastFeedback, 'Aurelia relit three candles. On you go!', 'ok'); cue('flame', { v: 0.12 }); man.next = now + 1800; }
           render();
         }
         if (part3() !== 'chase' || relighting()) { if (man.on) { man.on = false; render(); } return; }
@@ -1059,7 +1104,7 @@
         if (a === 2) {
           if (performance.now() < checkUntil) return 'Aurelia is looking along the axis…';
           if (swingNear().length) return 'Tap a swinging mirror beside Hermes to swing it.';
-          return 'Set each swinging mirror like its twin across the axis. Then ask Aurelia.';
+          return 'Set each swinging mirror like its twin across the axis. A wrong ask costs a candle.';
         }
         if (p3 === 'chase') {
           if (!man.on) return 'Watch the glass for the man in the dark cloak.';
@@ -1207,9 +1252,10 @@
           const wait = performance.now() < checkBack;
           el.check.disabled = !canAct() || wait;
           el.check.textContent = performance.now() < checkUntil ? '🏮 Aurelia is looking…' : wait ? '🏮 Aurelia is walking back…' : '🏮 Ask Aurelia to check';
+          el.check.title = 'She answers yes or no. A wrong ask costs a candle.';
         }
         if (el.nohurry) {
-          el.nohurry.hidden = done || a !== 3 || p3 !== 'chase';
+          el.nohurry.hidden = done || a !== 3 || p3 !== 'chase' || !reduced();   // (12-12) an aid for reduced motion only
           el.nohurry.setAttribute('aria-pressed', noHurry() ? 'true' : 'false');
           el.nohurry.textContent = noHurry() ? '⏳ No hurry: on' : '⏳ No hurry';
         }
@@ -2041,7 +2087,9 @@
           // a mirror sunk to a kerb between the camera and Hermes can still be tapped when it hangs beside him
           const near = new Set(swingNear().map((o) => o.i));
           const objs = []; W.pivots.forEach((pv, i) => { if (pv.h > 0.5 || near.has(i)) objs.push(pv.pane, pv.fr); });
-          const hit = ray.intersectObjects(objs, false)[0];
+          // (12-12) the first glass the ray meets may be another mirror further on: the one beside Hermes wins
+          const hits = ray.intersectObjects(objs, false);
+          const hit = hits.find((h) => near.has(h.object.userData.piv)) || hits[0];
           return hit ? hit.object.userData.piv : null;
         };
         // where her hand is from Hermes, on the floor: one of the four ways (it keeps the one it has until the other clearly
@@ -2060,10 +2108,14 @@
           if (!f) return;
           e.preventDefault();
           ghostHide();
-          const a = aim(f, null);
-          press = { id: e.pointerId, t0: e.timeStamp, x: e.clientX, y: e.clientY, tapDir: dirTo(bayOf(f)), piv: pivotAt(e), d: a ? a.d : null, want: a ? a.want : 0, looking: false, timer: 0 };
+          const a = aim(f, null), piv = pivotAt(e);
+          // (12-12) a press on the glass of a swinging mirror beside Hermes is a swing, however long the finger stays: it never
+          // turns into a look (on a busy frame a quick tap could be timed as a hold, and the mirror did not turn)
+          const swingTap = piv != null && swingNear().some((o) => o.i === piv);
+          press = { id: e.pointerId, t0: e.timeStamp, x: e.clientX, y: e.clientY, tapDir: dirTo(bayOf(f)), piv, swingTap, d: a ? a.d : null, want: a ? a.want : 0, looking: false, timer: 0 };
           try { c.setPointerCapture(e.pointerId); } catch (err) {}
           if (el.stage) el.stage.focus({ preventScroll: true });
+          if (swingTap) return;
           if (a) lookPre(a.d, a.want);
           press.timer = setTimeout(() => { if (!press) return; press.looking = true; if (press.d) lookStart(press.d, 'hand', press.want); }, HOLD_MS);
         });
@@ -2071,6 +2123,7 @@
           if (!W) return;
           if (press && e.pointerId === press.id) {
             if (e.pointerType === 'mouse' && e.buttons === 0) { pressDrop(); return; }   // the button came up where the page never heard it
+            if (press.swingTap) return;
             const a = aim(floorAt(e), press.d);
             press.d = a ? a.d : null; press.want = a ? a.want : 0;
             if (press.looking) { if (a) lookStart(a.d, 'hand', a.want); else lookEnd(); }
@@ -2086,6 +2139,12 @@
           // run before the lift is handled, and a quick tap must stay a step
           const quick = e.timeStamp - p.t0 < HOLD_MS;
           pressDrop();
+          // (12-12) a press on the glass of a swinging mirror beside him swings it if the finger stays near (26 px): a finger is
+          // slower and less still than a mouse, and the mirror must turn every time
+          if (p.swingTap && act() === 2 && far < 26) {
+            if (tapWaits() && !isDone()) { tapLater = { piv: p.piv, dir: null, pos: pos.slice(), t: performance.now() }; return; }
+            swingPivot(p.piv, 'tap'); return;
+          }
           if (p.looking && !quick) return;                                 // she looked: no step
           if (far < 12 && (p.piv != null || p.tapDir) && tapWaits() && !isDone()) { tapLater = { piv: p.piv, dir: p.tapDir, pos: pos.slice(), t: performance.now() }; return; }
           if (far < 12 && p.piv != null) { swingPivot(p.piv, 'tap'); return; }
@@ -2787,6 +2846,7 @@
       if (el.lift) el.lift.addEventListener('click', () => readBay(null));
       if (el.check) el.check.addEventListener('click', () => askAurelia(false));
       if (el.nohurry) el.nohurry.addEventListener('click', () => {
+        if (!reduced()) return;
         const on = !noHurry();
         set(KEYS.nohurry, on ? 'true' : 'false');
         if (on) man.age = 0;
@@ -2803,6 +2863,9 @@
           li.innerHTML = 'To look before a step, <strong>press and hold</strong> beside Hermes (or hold Shift with an arrow key): he <strong>lifts his candle</strong> that way. Glass answers with a second flame. It costs no pace, and on the true path it wakes the lantern of the bay.';
           ol.insertBefore(li, ol.children[1] || null);
         }
+        // (12-12) the third page says what the east half costs
+        const p3 = el.howto && el.howto.querySelector('.chasm3d-howto-page[data-page="2"] p');
+        if (p3) p3.textContent = 'Past the silver axis, swing the mirrors so the east half mirrors the west, then ask Aurelia: she says only yes or no. Then light the man in the glass before he fades. A wrong ask, a fade or a false door puts out a candle; all three out, and you start that part again from the axis.';
         if (el.stage) el.stage.setAttribute('aria-label', 'The Hall of Mirrors. The arrow keys move Hermes one bay north, east, south or west. Hold Shift with an arrow key and he lifts his candle that way.');
       })();
 
@@ -2872,7 +2935,7 @@
         pos = isDone() ? DOOR.slice() : freeWalk() ? ROUTE[10].slice() : GATE.slice(); paces = isDone() ? PACES : 0; trail = isDone() ? ROUTE.map((p) => p.slice()) : [pos.slice()]; lit = 0; litSet.clear(); facing = 'E';
         readAt = -1; lastRead = null; checkUntil = 0; checkBack = 0; swingBusy = 0; wrongDoor = 0; readCount = 0;
         man.k = -1; man.on = false; man.age = 0; man.vis = 0; man.seen = -1; man.next = part3() === 'chase' ? performance.now() + (W && !reduced() ? 4200 : 600) : 0;
-        busyUntil = 0; queued = []; tapLater = null; replaying = false; resetting = false; popeSeen = false; offEast = 0; foldClear(); swungNow = 0; idleSince = performance.now();
+        busyUntil = 0; queued = []; tapLater = null; swingClear(); replaying = false; resetting = false; popeSeen = false; offEast = 0; foldClear(); swungNow = 0; idleSince = performance.now();
         pressDrop(); ghostHide(); lookEnd(); look.d = null; look.L = 0; look.v = 0; lookReset(); ghostRuns = 0;
         view.filmBay = null; view.filmFace = null;
         view.snapNext = true; view.phase = ''; view.film = ''; view.walk = null; view.bump = null; view.axisT = 0; view.popeT = 0; view.winT = 0; view.speakerT = 0; view.blinkT = 0; view.snuffT = 0;

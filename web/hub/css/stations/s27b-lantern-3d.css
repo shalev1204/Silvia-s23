@@ -249,6 +249,28 @@
    terrace it would cover their caption (the goal's name), so there the drawing makes room for it under the strip */
 @media (min-width: 761px) { #modal-kaleidoscope-lantern .lantern-ov { padding-top: 76px; } }
 
+/* (12-12) a phone held upright, Act I: Left, the pendulum and Right (later the lift) dock at the foot of the scene, so the drum and
+   the buttons are on one screen; the scene's notices, its status line and its subtitles step up over them */
+#modal-kaleidoscope-lantern .lantern-dock {
+  position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 4; padding: 6px; border-radius: 14px;
+  background: rgba(14, 9, 5, 0.78); border: 1px solid rgba(201, 154, 59, 0.45); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+#modal-kaleidoscope-lantern .lantern-dock .lantern-rock-row { margin: 0; flex-wrap: nowrap; }
+#modal-kaleidoscope-lantern .lantern-dock-help { display: none; gap: 6px; margin-bottom: 6px; }
+#modal-kaleidoscope-lantern .lantern-dock-help.is-on { display: flex; }
+#modal-kaleidoscope-lantern .lantern-dock-help .chasm3d-btn { flex: 1 1 0; min-width: 0; min-height: 50px; margin: 0; padding: 3px 6px; font-size: 0.72rem; line-height: 1.1; letter-spacing: 0.02em; }
+#modal-kaleidoscope-lantern .lantern-dock .lantern-rock-row .chasm3d-btn { min-height: 48px; }
+#modal-kaleidoscope-lantern .lantern-dock #btn-lantern-lift { display: none; margin: 0; }
+#modal-kaleidoscope-lantern .lantern-dock.is-loose .lantern-rock-row { display: none; }
+#modal-kaleidoscope-lantern .lantern-dock.is-loose #btn-lantern-lift { display: block; min-height: 48px; }
+#modal-kaleidoscope-lantern .lantern-eye.is-open ~ .lantern-dock, #modal-kaleidoscope-lantern .chasm3d-stage.is-cine .lantern-dock { display: none; }
+#modal-kaleidoscope-lantern .chasm3d-stage.is-docked .chasm3d-status { bottom: 76px; }
+#modal-kaleidoscope-lantern .chasm3d-stage.is-docked .chasm3d-subtitle { bottom: 116px; }
+#modal-kaleidoscope-lantern .chasm3d-stage.is-docked .calm-toast { bottom: 76px !important; }
+#modal-kaleidoscope-lantern .chasm3d-stage.is-dock-help .chasm3d-status { bottom: 126px; }
+#modal-kaleidoscope-lantern .chasm3d-stage.is-dock-help .chasm3d-subtitle { bottom: 166px; }
+#modal-kaleidoscope-lantern .chasm3d-stage.is-dock-help .calm-toast { bottom: 126px !important; }
+
 /* (11-12) the word card moves up when the dial's answer shows; a button that lifts on hover could then flicker under a
    resting pointer at its edge (lift, lose the hover, drop, hover again): here the buttons stay put under the hand */
 #modal-kaleidoscope-lantern .chasm3d-btn:hover:not(:disabled) { transform: none; }

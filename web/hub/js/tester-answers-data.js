@@ -777,7 +777,7 @@
     "how": "Takes by itself when exact: the silver drawing turns gold. No bell."
    },
    {
-    "part": "III · Memory 2 · Two Lights, Two Discs",
+    "part": "III · Memory 2 · Two Lights, Two Towers",
     "answer": "Hooks III and V lit, nothing else. Tower between marks III and IV. Moon between marks IV and V, winch halfway. Stranger away.",
     "how": "Every figure casts two shadows. Takes by itself when exact."
    },

@@ -126,6 +126,17 @@
 #modal-cold-dome .colddome-pick:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
 #modal-cold-dome .colddome-pick.is-frost { color: #eef4ff; border-style: dotted; border-color: rgba(214, 230, 255, 0.9); background: linear-gradient(160deg, rgba(92, 118, 170, 0.9), rgba(30, 44, 84, 0.9)); }
 #modal-cold-dome .colddome-pick.is-rime { color: #eef4ff; border-color: #dbe8ff; animation: colddome-rime 0.7s ease-in-out infinite; }
+/* (12-12) Part III · a cold gust: the glasses it has marked wear a white rim that flickers while it comes and holds while it blows;
+   the ring of the burning-glass turns white with it, and goes ice-blue and shakes when a glass of the thread froze */
+#modal-cold-dome .cd-mark.is-gust, #modal-cold-dome .colddome-pick.is-gust { border-color: #ffffff; animation: colddome-gust 0.5s ease-in-out infinite alternate; }
+@keyframes colddome-gust { from { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.95), 0 0 20px rgba(232, 242, 255, 0.95); } to { box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.18), 0 0 6px rgba(232, 242, 255, 0.35); } }
+#modal-cold-dome .cd-glass.is-gust .cd-ring-bg { stroke: #ffffff; stroke-width: 3; stroke-dasharray: none; animation: colddome-gust-ring 0.5s ease-in-out infinite alternate; }
+@keyframes colddome-gust-ring { from { opacity: 1; } to { opacity: 0.35; } }
+#modal-cold-dome .cd-glass.is-blow .cd-ring-bg { animation: none; opacity: 1; filter: drop-shadow(0 0 6px rgba(240, 246, 255, 1)); }
+#modal-cold-dome .cd-glass.is-blow .cd-ring { stroke: #e4eeff; filter: drop-shadow(0 0 6px rgba(220, 234, 255, 1)); }
+#modal-cold-dome .cd-glass.is-frozen .cd-ring, #modal-cold-dome .cd-glass.is-frozen .cd-ring-bg { stroke: #9fc2ff; filter: drop-shadow(0 0 8px rgba(159, 194, 255, 1)); }
+#modal-cold-dome .cd-glass.is-frozen svg { animation: colddome-frozen 0.32s ease-in-out 4; }
+@keyframes colddome-frozen { 0%, 100% { transform: rotate(-90deg) translateY(0); } 25% { transform: rotate(-90deg) translateY(-3px); } 75% { transform: rotate(-90deg) translateY(3px); } }
 #modal-cold-dome .colddome-tools, #modal-cold-dome .colddome-keep-tools { display: flex; flex-direction: column; gap: 9px; container-type: inline-size; }
 /* seven glasses a finger wide: when the panel is too narrow for one row of 44 px, two rows (I–IV, V–VII) */
 @container (max-width: 340px) { #modal-cold-dome .colddome-picks { grid-template-columns: repeat(4, minmax(44px, 1fr)); } }
@@ -160,5 +171,7 @@
   #modal-cold-dome .cd-find i { animation: none; opacity: 0.7; }
   #modal-cold-dome .cd-mark.is-frost.is-lit { animation: none; }
   #modal-cold-dome .cd-mark.is-rime, #modal-cold-dome .colddome-pick.is-rime { animation: none; box-shadow: 0 0 0 4px rgba(220, 234, 255, 0.6); }
+  #modal-cold-dome .cd-mark.is-gust, #modal-cold-dome .colddome-pick.is-gust { animation: none; box-shadow: 0 0 0 4px #ffffff, 0 0 14px rgba(232, 242, 255, 0.9); }
+  #modal-cold-dome .cd-glass.is-gust .cd-ring-bg, #modal-cold-dome .cd-glass.is-frozen svg { animation: none; }
   .colddome-reward .colddome-rw-way { animation: none; stroke-dashoffset: 0; }
 }

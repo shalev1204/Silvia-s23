@@ -20,9 +20,9 @@
   inset: -3%;
   background: radial-gradient(ellipse 74% 72% at 50% 47%, rgba(40, 16, 8, 0) 52%, rgba(46, 18, 8, 0.5) 80%, rgba(26, 10, 5, 0.92) 100%);
 }
-.bm-root.is-tremor .bm-edge { animation: bm-quake 0.11s steps(2, end) infinite; background: radial-gradient(ellipse 70% 68% at 50% 47%, rgba(40, 16, 8, 0) 46%, rgba(60, 22, 8, 0.6) 78%, rgba(26, 10, 5, 0.96) 100%); }
-.bm-root.is-tremor .bm-soft { animation: bm-quake 0.13s steps(2, end) infinite reverse; }
-@keyframes bm-quake { 0% { transform: translate(-0.7%, 0.5%) scale(1.012); } 50% { transform: translate(0.8%, -0.4%) scale(1.0); } 100% { transform: translate(-0.3%, -0.6%) scale(1.016); } }
+/* a tremor: the picture never moves (no camera shake); the dark at its edges closes in and breathes with the rumble */
+.bm-root.is-tremor .bm-edge { animation: bm-quake 0.9s ease-in-out infinite alternate; background: radial-gradient(ellipse 70% 68% at 50% 47%, rgba(40, 16, 8, 0) 46%, rgba(60, 22, 8, 0.6) 78%, rgba(26, 10, 5, 0.96) 100%); }
+@keyframes bm-quake { 0% { opacity: 0.75; } 100% { opacity: 1; } }
 /* the memory steadies itself: the whole picture breathes once */
 .bm-root.is-steady .bm-canvas { filter: blur(calc(var(--bm-breath, 0) * 4px)) brightness(calc(1 + var(--bm-breath, 0) * 0.35)); transform: scale(calc(1 + var(--bm-breath, 0) * 0.02)); }
 .bm-root.is-steady .bm-edge { opacity: calc(1 - var(--bm-breath, 0) * 0.35); }
@@ -94,7 +94,7 @@
 .bm-sr { width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bm-root.is-tremor .bm-edge, .bm-root.is-tremor .bm-soft { animation: none; }
+  .bm-root.is-tremor .bm-edge { animation: none; }
   .bm-soft { display: none; }
 }
 @media (max-width: 520px) {

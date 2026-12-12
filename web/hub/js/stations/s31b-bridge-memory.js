@@ -19,6 +19,8 @@
 // everything, removes itself whole (listeners, the frame loop, the WebGL context, the sounds) and calls
 // onDone({ throws, skipped }). With reduced motion, or without WebGL, it is four still plates and one button.
 // Nothing here names a city, a gift or the man in the mask. Styles: hub/css/stations/s31b-bridge-memory.css.
+// The look (12-12): the people wear the kit's cloth in folds and have hands (EclipseScenery.foldedLathe, EclipseFigure.hand);
+// in the run the camera rides out over the gorge so the arches and the drop are in the picture; the camera never shakes.
 // One unit is one metre. The deck runs from z = 0 (the observatory's crag) to z = -40 (the far side); +y is up and the
 // paving is at y = 0. `s` is the distance along the bridge from her end (z = -s).
 // =========================================================================
@@ -38,7 +40,7 @@ window.BridgeMemory = (function () {
   var U0 = 0.06, UB = (-HIM[2] - 3 * STRIDE) / L; // where she starts; where the keystone breaks: three strides from him
   var WAVES = [0.17, 0.29, 0.41];            // the three tremors, by how far she has come
   var DOME = [-7, 3.4, 9];                    // the observatory, up on its crag behind her
-  var LOOKY = 0.5;                           // where her eyes rest in the frozen instant: on him, at the broken edge
+  var LOOKY = 0.45;                          // where her eyes rest in the frozen instant: on him, the gap at his feet below
   var LINES = [
     { who: 'aurelia', text: 'I went back into the fire for his charts. I would go back again.' },
     { who: 'aurelia', text: 'He called my name from the edge until dark. I heard every time. I could not make a sound.' },
@@ -86,11 +88,17 @@ window.BridgeMemory = (function () {
   // a stone of the middle bay once the keystone has gone: it sinks most at the keystone, opens a gap at both piers, tilts
   // with the slump and, in the fall, drops at its own pace (r < 0: the line she stands on, with no tumble of its own)
   function slump(s, r, o) {
-    var b = S.breakK, e = (s - KEY_S) / HALF, w = 1 - 0.4 * e * e, own = r < 0 ? 1 : lerp(0.55, 1.25, r);
-    o.dy = -3.6 * b * w - S.dropAll * own - (r < 0 ? 0 : 0.4 * b * r);
+    var b = S.breakK, e = (s - KEY_S) / HALF, w = 1 - 0.4 * e * e, own = r < 0 ? 1 : lerp(1.15, 1.7, r);   // her own stone falls with her; the others fall faster, out from above her
+    o.dy = -1.5 * b * w - S.dropAll * own - (r < 0 ? 0 : 0.4 * b * r);
     o.dz = 0.5 * b * e;
     o.rx = Math.atan(0.9 * b * e);
     return o;
+  }
+  // the stones between her and him go first: when the keystone breaks they drop out of the deck and hang in the slowed
+  // air, so the gap she has to throw across, and the depth under it, are in the picture
+  function gapAt(s, r) {
+    if (!(S.breakK > 0) || s < S.ub * L + 0.45 || s > BAY1) return 0;
+    return smooth(0.02, 0.3, S.breakK) * (5 + 7 * r) + 14 * clamp((S.breakK - 0.3) / 0.7, 0, 1) * (0.6 + 0.4 * r);
   }
   function inBay(s) { return s > BAY0 + 0.01 && s < BAY1 - 0.01; }
   function bridgeAt(u, o) {
@@ -343,7 +351,7 @@ window.BridgeMemory = (function () {
     var blockTex = tex(64, 64, function (g, w, h) {
       var im = g.createImageData(w, h), d = im.data;
       for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-        var e = Math.min(x, y, w - 1 - x, h - 1 - y), edge = e < 2 ? 0.55 : (e < 4 ? 0.82 : 1), v = (200 + (NZ.hash2(x, y, 3) - 0.5) * 34 + (NZ.fbm(x / 14, y / 14, 9, 3, 0, 0) - 0.5) * 60) * edge, o = (y * w + x) * 4;
+        var e = Math.min(x, y, w - 1 - x, h - 1 - y), edge = e < 2 ? 0.7 : (e < 4 ? 0.9 : 1), v = (200 + (NZ.hash2(x, y, 3) - 0.5) * 34 + (NZ.fbm(x / 14, y / 14, 9, 3, 0, 0) - 0.5) * 60) * edge, o = (y * w + x) * 4;
         d[o] = v; d[o + 1] = v * 0.9; d[o + 2] = v * 0.78; d[o + 3] = 255;
       }
       g.putImageData(im, 0, 0);
@@ -351,20 +359,23 @@ window.BridgeMemory = (function () {
     var blockMat = paint({ map: blockTex, bumpMap: masKit.bump, bumpScale: 0.45, roughness: 0.82, color: 0xf0d2a8 }, 0xffcf98, 0.05);
     var RL = 0.8, R0 = -4, NR = 63;              // rows of 0.8 m from s = -3.2 to 47.2
     var pave = new T.InstancedMesh(new T.BoxGeometry(1.58, 0.5, RL - 0.025), blockMat, NR * 2);
-    var para = new T.InstancedMesh(new T.BoxGeometry(0.32, PAR_H, RL - 0.025), blockMat, NR * 2);
-    [pave, para].forEach(function (m) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); });
+    var para = new T.InstancedMesh(new T.BoxGeometry(0.32, PAR_H - 0.1, RL - 0.025), blockMat, NR * 2);
+    var capGeo = new T.CylinderGeometry(0.17, 0.21, RL - 0.01, 6, 1); capGeo.rotateX(Math.PI / 2); capGeo.scale(1, 0.62, 1);   // the coping: a rounded, chamfered stone on top
+    var cap = new T.InstancedMesh(capGeo, blockMat, NR * 2);
+    [pave, para, cap].forEach(function (m) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); });
     var deck = [], D0 = new T.Object3D(), pc = new T.Color();
     for (var ri = 0; ri < NR; ri++) {
       var s0 = (R0 + ri + 0.5) * RL, moving = inBay(s0);
       for (var side = 0; side < 2; side++) {
         var sx = side ? 1 : -1, j = ri * 2 + side, tone = 0.86 + 0.18 * hash1(j * 3.1);
         var b0 = { mesh: pave, j: j, x: sx * 0.8, y: -0.25, s: s0, r: hash1(j * 7.3), sp: [hash1(j * 1.9) - 0.5, hash1(j * 5.3) - 0.5, hash1(j * 9.1) - 0.5], moving: moving };
-        var b1 = { mesh: para, j: j, x: sx * (W2 - 0.16), y: PAR_H / 2, s: s0, r: hash1(j * 4.7), sp: [hash1(j * 2.9) - 0.5, hash1(j * 6.1) - 0.5, hash1(j * 8.3) - 0.5], moving: moving };
-        pave.setColorAt(j, pc.setRGB(tone, tone * 0.97, tone * 0.93)); para.setColorAt(j, pc.setRGB(tone * 1.02, tone, tone * 0.95));
-        [b0, b1].forEach(function (b) { D0.position.set(b.x, b.y, -b.s); D0.rotation.set(0, 0, 0); D0.updateMatrix(); b.mesh.setMatrixAt(b.j, D0.matrix); if (b.moving) deck.push(b); });
+        var b1 = { mesh: para, j: j, x: sx * (W2 - 0.16), y: (PAR_H - 0.1) / 2, s: s0, r: hash1(j * 4.7), sp: [hash1(j * 2.9) - 0.5, hash1(j * 6.1) - 0.5, hash1(j * 8.3) - 0.5], moving: moving };
+        var b2 = { mesh: cap, j: j, x: sx * (W2 - 0.16), y: PAR_H - 0.1 + 0.06, s: s0, r: b1.r, sp: b1.sp, moving: moving };
+        pave.setColorAt(j, pc.setRGB(tone, tone * 0.97, tone * 0.93)); para.setColorAt(j, pc.setRGB(tone * 1.02, tone, tone * 0.95)); cap.setColorAt(j, pc.setRGB(tone * 1.06, tone * 1.03, tone * 0.98));
+        [b0, b1, b2].forEach(function (b) { D0.position.set(b.x, b.y, -b.s); D0.rotation.set(0, 0, 0); D0.updateMatrix(); b.mesh.setMatrixAt(b.j, D0.matrix); if (b.moving) deck.push(b); });
       }
     }
-    pave.instanceMatrix.needsUpdate = true; para.instanceMatrix.needsUpdate = true;
+    pave.instanceMatrix.needsUpdate = true; para.instanceMatrix.needsUpdate = true; cap.instanceMatrix.needsUpdate = true;
 
     // ---- the observatory on its crag: ashlar buttresses, cornice, patinated copper dome & burning turret ----
     var towerMap = masKit.map.clone(), towerBump = masKit.bump.clone();
@@ -438,81 +449,106 @@ window.BridgeMemory = (function () {
     var discMats = [brass, discMatFace, discMatFace];
     var makeDisc = function (r) { return new T.Mesh(new T.CylinderGeometry(r, r, r * 0.08, 44, 1), discMats); };
 
-    // ---- Aurelia, from behind: hair, a shoulder, an arm. She has no face in this scene ----
-    var woolTex = tex(64, 64, function (g, w, h) {
-      var im = g.createImageData(w, h), d = im.data;
-      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var v = 200 + (NZ.hash2(x, y, 5) - 0.5) * 60 + (NZ.fbm(x / 9, y / 9, 3, 3, 0, 0) - 0.5) * 50, o = (y * w + x) * 4; d[o] = v; d[o + 1] = v * 0.97; d[o + 2] = v * 0.95; d[o + 3] = 255; }
-      g.putImageData(im, 0, 0);
-    });
-    woolTex.wrapS = woolTex.wrapT = T.RepeatWrapping; woolTex.repeat.set(5, 5);
+    // ---- the people of the memory are dressed like the people of the other rooms: woven cloth in folds (the kit's
+    // foldedLathe and cloth), hands with fingers (EclipseFigure). In a red sandstorm everyone is wrapped up ----
+    var FIG = window.EclipseFigure;
+    var lin = function (h) { return new T.Color(h).convertSRGBToLinear(); };   // the kit's people take their colours in linear light
+    var cloth = function (a, b, seed, rx, ry) { var t = SC.tex.cloth(a, b, 3, seed).clone(); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; own.push(t); return t; };
+    var pleats = function (k, n) { return function (th, t) { return { r: 1 + k * Math.sin(th * n + t * 2) * (1 - t * 0.7) + 0.02 * Math.sin(th * 4 + 1), y: t < 0.05 ? 0.014 * Math.sin(th * n) : 0 }; }; };
+    var folded = function (profile, mat, parent, k, n, segs) { var m = new T.Mesh(SC.foldedLathe(profile, segs || 40, pleats(k, n)), mat); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
+    // a hand: its wrist at the origin, the fingers down -y (a ball only if the figure kit is missing)
+    var handOf = function (mat, size, curl, side, parent) {
+      var h;
+      if (FIG && FIG.hand) { h = FIG.hand({ mat: mat, size: size, curl: curl, side: side }); h.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); }
+      else { h = new T.Group(); var b = new T.Mesh(ball, mat); b.scale.set(0.04 * size, 0.05 * size, 0.03 * size); b.position.y = -0.05 * size; h.add(b); }
+      parent.add(h); return h;
+    };
+    var sleeveGeo = new T.CylinderGeometry(0.8, 1, 1, 14, 1, true);
+
     var hairTex = tex(128, 128, function (g, w, h) {
       g.fillStyle = '#8a8480'; g.fillRect(0, 0, w, h);
       var r = NZ.rng(9);
       for (var i = 0; i < 420; i++) { var x = r() * w, y = r() * h, l = 18 + r() * 60; g.strokeStyle = r() < 0.4 ? 'rgba(255,240,220,0.22)' : 'rgba(20,10,6,0.5)'; g.lineWidth = 0.6 + r() * 1.4; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (r() - 0.5) * 8, y + l / 2, x + (r() - 0.5) * 10, y + l); g.stroke(); }
     });
     hairTex.wrapS = hairTex.wrapT = T.RepeatWrapping; hairTex.repeat.set(3, 1.5);
+    // ---- Aurelia, from behind: a long travelling coat, the blue scarf, her braid. She has no face in this scene ----
     var her = (function () {
       var g = new T.Group(), body = new T.Group(); g.add(body); scene.add(g);
-      var coat = paint({ map: woolTex, color: 0x4a3c36 }, 0xffc890, 0.12);
-      var hair = paint({ map: hairTex, color: 0x5a3622 }, 0xffc080, 0.3), skin = paint({ color: 0xd8a685 }, 0xffc090, 0.2);
+      var coat = paint({ map: cloth(0x6a4a34, 0x7c5a40, 81, 3, 3), color: 0xc8b8a8, roughness: 0.86, side: T.DoubleSide }, 0xffc890, 0.16);
+      var hair = paint({ map: hairTex, color: 0x5a3622 }, 0xffc080, 0.3), skin = paint({ color: lin(0xc89070), roughness: 0.66 }, 0xffc090, 0.2);
       var blue = paint({ color: 0x23469c, emissive: 0x10286a, emissiveIntensity: 0.4, side: T.DoubleSide }), dark = paint({ color: 0x2e2622 }, 0xffb070, 0.08);
-      var lathe = function (pts, mat, sx, sz) { var m = mesh(new T.LatheGeometry(pts.map(function (p) { return new T.Vector2(p[0], p[1]); }), 24), mat, 0, 0, 0, body); m.scale.set(sx, 1, sz); return m; };
-      lathe([[0.26, 0.48], [0.22, 0.72], [0.168, 0.93], [0.16, 1.1], [0.182, 1.28], [0.176, 1.39], [0.12, 1.445], [0.06, 1.47], [0, 1.475]], coat, 1.16, 0.8).material.side = T.DoubleSide;
-      [-1, 1].forEach(function (s) { var m = mesh(ball, coat, s * 0.195, 1.385, 0, body); m.scale.set(0.085, 0.075, 0.088); });
-      lathe([[0.07, 1.44], [0.088, 1.49], [0.098, 1.545]], coat, 1.05, 1.05);                       // the collar, turned up against the sand
+      // the coat: a fitted body, and a skirt cut in pleats that swings from the waist
+      folded([[0.215, 0.93], [0.17, 1.0], [0.168, 1.1], [0.186, 1.27], [0.18, 1.385], [0.125, 1.445], [0.065, 1.47], [0, 1.475]], coat, body, 0.025, 7).scale.set(1.16, 1, 0.82);
+      var skirt = new T.Group(); skirt.position.y = 0.96; body.add(skirt);
+      folded([[0.34, -0.66], [0.31, -0.55], [0.26, -0.3], [0.205, -0.06], [0.2, 0.02]], coat, skirt, 0.07, 9).scale.set(1.12, 1, 0.86);
+      mesh(new T.TorusGeometry(0.19, 0.018, 6, 28), leather, 0, 0.965, 0, body).scale.set(1.12, 0.82, 1);       // the belt
+      [-1, 1].forEach(function (s) { var m = mesh(ball, coat, s * 0.195, 1.385, 0, body); m.scale.set(0.088, 0.078, 0.09); });
+      folded([[0.072, 1.43], [0.09, 1.49], [0.1, 1.55]], coat, body, 0.04, 6, 24);                              // the collar, turned up against the sand
       mesh(new T.CylinderGeometry(0.043, 0.048, 0.1, 10), skin, 0, 1.5, 0, body);
       var head = mesh(new T.SphereGeometry(1, 24, 18), hair, 0, 1.635, 0.002, body); head.scale.set(0.1, 0.12, 0.11);
-      var scarf = mesh(new T.TorusGeometry(0.086, 0.03, 8, 20), blue, 0, 1.512, 0, body); scarf.rotation.x = Math.PI / 2; scarf.scale.set(1.1, 0.9, 1);
+      var bun = mesh(ball, hair, 0, 1.6, 0.085, body); bun.scale.set(0.06, 0.055, 0.045);
+      var scarf = mesh(new T.TorusGeometry(0.086, 0.032, 8, 20), blue, 0, 1.512, 0, body); scarf.rotation.x = Math.PI / 2; scarf.scale.set(1.12, 0.9, 1);
       var tailGeo = new T.PlaneGeometry(0.1, 0.5, 1, 8), tail = new T.Mesh(tailGeo, blue); tail.castShadow = true; tail.frustumCulled = false; body.add(tail);
       var NB = 12, braid = [];
       for (var i = 0; i < NB; i++) { var b = mesh(ball, i === NB - 2 ? blue : hair, 0, 0, 0, body); var br = i === NB - 1 ? 0.016 : (i === NB - 2 ? 0.014 : 0.027 - i * 0.0011); b.scale.set(br, br * 1.35, br * 0.85); braid.push(b); }
       var wisps = [-1, 1, 0.3].map(function (s) { var w = new T.Mesh(new T.PlaneGeometry(0.016, 0.2, 1, 5), hair); w.material.side = T.DoubleSide; w.userData.s = s; w.frustumCulled = false; body.add(w); return w; });
       var legs = [-1, 1].map(function (s) {
         var lg = new T.Group(); lg.position.set(s * 0.085, 0.9, 0); body.add(lg);
-        mesh(new T.CylinderGeometry(0.07, 0.05, 0.78, 10), dark, 0, -0.39, 0, lg);
-        var boot = mesh(ball, dark, 0, -0.82, -0.04, lg); boot.scale.set(0.058, 0.06, 0.12);
+        mesh(new T.CylinderGeometry(0.068, 0.05, 0.6, 10), dark, 0, -0.3, 0, lg);
+        mesh(new T.CylinderGeometry(0.056, 0.05, 0.26, 10), leather, 0, -0.7, 0, lg);                        // a riding boot
+        var boot = mesh(ball, leather, 0, -0.84, -0.04, lg); boot.scale.set(0.056, 0.05, 0.12);
         return lg;
       });
       var arms = [-1, 1].map(function (s) {
-        var hand = mesh(ball, skin, 0, 0, 0, body); hand.scale.set(0.036, 0.046, 0.04);
-        return { s: s, up: limb(coat, body), fore: limb(coat, body), hand: hand, sh: new T.Vector3(s * 0.205, 1.38, 0), el: new T.Vector3(), tg: new T.Vector3(), pole: new T.Vector3(s * 0.5, -0.6, 0.85) };
+        return { s: s, up: limb(coat, body), fore: limb(coat, body), hand: handOf(skin, 0.85, s < 0 ? 0.7 : 0.45, s, body), sh: new T.Vector3(s * 0.205, 1.38, 0), el: new T.Vector3(), tg: new T.Vector3(), pole: new T.Vector3(s * 0.5, -0.6, 0.85) };
       });
       var caseG = new T.Group(); caseG.position.set(0.02, 1.19, 0.19); body.add(caseG);   // on her back
       caseG.add(makeCase());
       var strap = mesh(new T.TorusGeometry(0.2, 0.012, 5, 28), leather, 0, 1.2, 0.01, body); strap.scale.set(0.95, 1.25, 0.72); strap.rotation.z = -0.62; strap.rotation.y = 0.1;
       var disc = makeDisc(0.12); disc.position.set(-0.02, 1.16, -0.2); disc.rotation.x = Math.PI / 2 - 0.25; disc.castShadow = true; body.add(disc);   // at her chest
-      return { g: g, body: body, legs: legs, arms: arms, caseG: caseG, braid: braid, tail: tail, wisps: wisps, br: 0, brV: 0 };
+      return { g: g, body: body, skirt: skirt, legs: legs, arms: arms, caseG: caseG, braid: braid, tail: tail, wisps: wisps, br: 0, brV: 0 };
     })();
 
-    // ---- Hermes at twenty-something, out on the far pier of the middle arch: a man in the dust. Never a face ----
+    // ---- Hermes at twenty-something, out on the far pier of the middle arch: a hooded travelling cloak, a scarf over his
+    // mouth against the sand. Never a face: the hood keeps it in shadow ----
     var him = (function () {
       var g = new T.Group(); g.position.set(HIM[0], HIM[1], HIM[2]); scene.add(g);
-      var coat = paint({ color: 0x3a2e28 }, 0xffc890, 0.12), skin = paint({ color: 0xb07e5c }, 0xffc890, 0.1), hair = paint({ color: 0x1c120c }, 0xffb060, 0.1), dark = paint({ color: 0x241c18 }, 0xffb060, 0.08);
-      [-1, 1].forEach(function (s) { mesh(new T.CylinderGeometry(0.075, 0.065, 0.9, 8), dark, s * 0.095, 0.45, 0, g); });
-      var c = mesh(new T.LatheGeometry([[0.22, 0.6], [0.18, 0.95], [0.2, 1.36], [0.09, 1.46], [0, 1.47]].map(function (p) { return new T.Vector2(p[0], p[1]); }), 14), coat, 0, 0, 0, g); c.scale.z = 0.76; c.material.side = T.DoubleSide;
-      var head = mesh(ball, skin, 0, 1.61, 0, g); head.scale.set(0.095, 0.11, 0.1);
-      var cap = mesh(new T.SphereGeometry(1, 14, 10, 0, TAU, 0, Math.PI * 0.58), hair, 0, 1.625, -0.012, g); cap.scale.set(0.102, 0.116, 0.108); cap.rotation.x = -0.35;
+      var cloak = paint({ map: cloth(0x4a3a2e, 0x5a4636, 83, 3, 3), color: 0xb8aca0, roughness: 0.9, side: T.DoubleSide }, 0xffc890, 0.16);
+      var mantle = paint({ map: cloth(0x6e4c32, 0x8a6444, 85, 4, 4), color: 0xc0b0a0, roughness: 0.88, side: T.DoubleSide }, 0xffc890, 0.2);
+      var skin = paint({ color: lin(0x9a6848), roughness: 0.66 }, 0xffc890, 0.12), dark = paint({ color: 0x241c18 }, 0xffb060, 0.08);
+      [-1, 1].forEach(function (s) {
+        mesh(new T.CylinderGeometry(0.062, 0.056, 0.3, 10), dark, s * 0.1, 0.2, 0, g);
+        var bt = mesh(ball, dark, s * 0.1, 0.05, 0.05, g); bt.scale.set(0.058, 0.055, 0.125);
+      });
+      folded([[0.3, 0.12], [0.295, 0.18], [0.27, 0.45], [0.245, 0.8], [0.232, 1.05], [0.25, 1.26], [0.27, 1.38], [0.2, 1.47], [0.1, 1.52], [0.075, 1.54]], cloak, g, 0.07, 9).scale.z = 0.8;
+      mesh(new T.TorusGeometry(0.236, 0.02, 6, 28), leather, 0, 1.02, 0, g).scale.set(1, 0.8, 1);                   // his belt
+      folded([[0.1, 1.55], [0.19, 1.52], [0.26, 1.46], [0.29, 1.36], [0.29, 1.2], [0.285, 1.1]], mantle, g, 0.06, 7).scale.z = 0.84;   // the cape over his shoulders
+      var headG = new T.Group(); headG.position.set(0, 1.64, 0); g.add(headG);
+      var hood = mesh(new T.SphereGeometry(0.15, 28, 18, Math.PI / 2 + 0.8, TAU - 1.6, 0, Math.PI * 0.84), mantle, 0, 0, -0.02, headG); hood.scale.set(1, 1.12, 1.12);
+      var rim = mesh(new T.TorusGeometry(0.118, 0.026, 8, 28), mantle, 0, -0.004, 0.08, headG); rim.scale.set(1, 1.2, 1);
+      mesh(new T.CircleGeometry(0.125, 20), new T.MeshBasicMaterial({ color: 0x0c0705 }), 0, -0.004, 0.066, headG, false).scale.y = 1.2;   // the shadow inside the hood
+      var wrap = mesh(new T.SphereGeometry(0.11, 20, 12, 0, TAU, Math.PI * 0.52, Math.PI * 0.4), cloak, 0, -0.03, 0.02, headG); wrap.scale.set(1, 1.1, 1.05);   // the scarf over his mouth
       var arms = [-1, 1].map(function (s) {
-        var hand = mesh(ball, skin, 0, 0, 0, g); hand.scale.setScalar(0.046);
-        return { s: s, up: limb(coat, g), fore: limb(coat, g), hand: hand, sh: new T.Vector3(s * 0.21, 1.4, 0), el: new T.Vector3(), tg: new T.Vector3(), pole: new T.Vector3(s * 0.35, -1, -0.25) };
+        return { s: s, up: limb(cloak, g), fore: limb(cloak, g), hand: handOf(skin, 1, 0.3, s, g), sh: new T.Vector3(s * 0.22, 1.4, 0), el: new T.Vector3(), tg: new T.Vector3(), pole: new T.Vector3(s * 0.35, -1, -0.25) };
       });
       var held = makeCase(); held.visible = false; held.rotation.z = Math.PI / 2 - 0.25; held.position.set(0, 1.25, 0.22); g.add(held);
-      return { g: g, arms: arms, held: held };
+      return { g: g, arms: arms, held: held, head: headG };
     })();
 
     // ---- her hands, as she sees them in the frozen instant (they belong to the camera): the case, and the disc ----
     var fp = (function () {
       var g = new T.Group(); camera.add(g); g.visible = false;
-      var coat = paint({ map: woolTex, color: 0x5a4a42 }, 0xffc890, 0.1), skin = paint({ color: 0xb4846a });
+      var coat = paint({ map: cloth(0x6a4a34, 0x7c5a40, 81, 2, 2), color: 0xc8b8a8, roughness: 0.86 }, 0xffc890, 0.12), skin = paint({ color: lin(0xb88264), roughness: 0.66 }, 0xffc090, 0.12);
       var arms = [-1, 1].map(function (s) {
-        var hand = new T.Mesh(ball, skin); hand.frustumCulled = false; g.add(hand);
-        var cuff = new T.Mesh(ball, coat); cuff.frustumCulled = false; g.add(cuff);
-        var sl = new T.Mesh(new T.CylinderGeometry(0.62, 1, 1, 10, 1), coat); sl.matrixAutoUpdate = false; sl.frustumCulled = false; g.add(sl);   // a sleeve that narrows to the wrist
-        return { s: s, up: sl, hand: hand, cuff: cuff, a: new T.Vector3(), b: new T.Vector3() };
+        var shut = handOf(skin, 0.8, s > 0 ? 0.8 : 0.55, s, g), open = handOf(skin, 0.8, 0.05, s, g); open.visible = false;
+        var cuff = new T.Mesh(new T.CylinderGeometry(0.034, 0.03, 0.05, 14), coat); cuff.frustumCulled = false; g.add(cuff);
+        var sl = new T.Mesh(sleeveGeo, coat); sl.matrixAutoUpdate = false; sl.frustumCulled = false; g.add(sl);   // a sleeve that narrows to the wrist
+        return { s: s, up: sl, hand: shut, open: open, cuff: cuff, a: new T.Vector3(), b: new T.Vector3() };
       });
       var cs = makeCase(); g.add(cs);
       cs.traverse(function (o) { o.frustumCulled = false; o.castShadow = false; });
       var dsc = makeDisc(0.13); dsc.frustumCulled = false; dsc.castShadow = false; g.add(dsc);
+      g.traverse(function (o) { o.castShadow = false; o.frustumCulled = false; });
       return { g: g, arms: arms, cs: cs, disc: dsc, k: 0 };
     })();
     var flying = makeCase(); flying.visible = false; scene.add(flying);
@@ -565,18 +601,24 @@ window.BridgeMemory = (function () {
       vsp.scale.set(30 + rnd() * 40, 16 + rnd() * 20, 1); vsp.position.set(-60 + rnd() * 120, -30 + rnd() * 42, -60 + rnd() * 80); vsp.material.rotation = (rnd() - 0.5) * 0.4;
       vsp.userData.v = 2 + rnd() * 3; scene.add(vsp); veils.push(vsp);
     }
+    // the smoke of the fire, carried out over the gorge by the storm: a dark pall high over the bridge
+    for (var pk = 0; pk < (lowPower ? 4 : 7); pk++) {
+      var psp = new T.Sprite(new T.SpriteMaterial({ map: veilTex, color: 0x4a2c1e, transparent: true, opacity: 0.4 + rnd() * 0.25, depthWrite: false, fog: false }));
+      psp.scale.set(36 + rnd() * 40, 12 + rnd() * 12, 1); psp.position.set(-50 + rnd() * 100, 14 + rnd() * 22, -8 - rnd() * 50); psp.material.rotation = (rnd() - 0.5) * 0.3;
+      psp.userData.v = 3 + rnd() * 2; scene.add(psp); veils.push(psp);
+    }
 
     var post = null;
     try {
       post = FX && FX.post ? FX.post(renderer, { bloom: 0.45, threshold: 0.82, knee: 0.3, spread: 1.1, vignette: 0.5, grain: 0.085, ca: 0.45, sat: 0.94, contrast: 1.06, gain: [1.05, 0.99, 0.92], lift: [0.04, 0.02, 0.01], shade: 0.22, shadeColor: [0.62, 0.4, 0.3] }) : null;
     } catch (e) { post = null; }
-    var shake = FX && FX.shaker ? FX.shaker({ maxAngle: 0.035, idle: 0.0035 }) : null;
+    var shake = null;   // never a camera shake (a house rule): the tremor lives in the stones, the dust and the people
 
     return { T: T, renderer: renderer, scene: scene, camera: camera, lowPower: lowPower, own: own, post: post, shake: shake, fire: fire, halo: halo, flames: flames, sunDisc: sunDisc,
-      bay: bay, key: key, deck: deck, pave: pave, para: para, riverbed: riverbed, her: her, him: him, fp: fp, flying: flying, trail: trail, arc: arc, arcPos: arcPos, arcCol: arcCol, ARC: ARC, reachGlow: reachGlow, sheets: sheets,
+      bay: bay, key: key, deck: deck, pave: pave, para: para, cap: cap, riverbed: riverbed, her: her, him: him, fp: fp, flying: flying, trail: trail, arc: arc, arcPos: arcPos, arcCol: arcCol, ARC: ARC, reachGlow: reachGlow, sheets: sheets,
       sparks: sparks, smoke: smoke, dust: dust, sand: sand, sandPos: sandPos, sandSeed: sandSeed, NSAND: NSAND, veils: veils, TUR: TUR, seg: seg, layLimb: layLimb,
       o: {}, sl: {}, sl2: {}, dummy: new T.Object3D(), v1: new T.Vector3(), v2: new T.Vector3(), v3: new T.Vector3(), cam: { p: new T.Vector3(), l: new T.Vector3(), fov: 54, roll: 0, set: false },
-      tp: new T.Vector3(), tl: new T.Vector3(), emitA: 0, emitC: 0, ft: 0, fallEye: new T.Vector3(), handAt: new T.Vector3() };
+      tp: new T.Vector3(), tl: new T.Vector3(), q1: new T.Quaternion(), qFlip: new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI), dn: new T.Vector3(0, -1, 0), emitA: 0, emitC: 0, ft: 0, fallEye: new T.Vector3(), handAt: new T.Vector3() };
   }
 
   function disposeWorld(W) {
@@ -593,6 +635,11 @@ window.BridgeMemory = (function () {
     } catch (e) {}
   }
 
+  // a hand at the end of its forearm: the wrist on `to`, the fingers on along the line from `from`
+  function aimHand(W, h, from, to) {
+    var d = W.v3.subVectors(to, from); if (d.lengthSq() < 1e-8) d.set(0, -1, 0); d.normalize();
+    W.q1.setFromUnitVectors(W.dn, d); h.quaternion.copy(W.q1); h.position.copy(to);
+  }
   // two bones from a shoulder to a hand: where the elbow goes
   function elbow(sh, tg, a, b, pole, out, tmp) {
     tmp.subVectors(tg, sh); var dist = tmp.length() || 1e-4; tmp.multiplyScalar(1 / dist);
@@ -606,14 +653,17 @@ window.BridgeMemory = (function () {
   // the camera's own numbers, by the shape of the screen
   function rig() {
     var a = S.vw / Math.max(1, S.vh);
-    if (a < 0.8) return { rx: -0.2, hy: 1.74, bz: 2.1, fov: 66, fp: 80, narrow: true };
-    return { rx: -0.32, hy: 1.63, bz: 1.6, fov: 54, fp: 70, narrow: false };
+    if (a < 0.8) return { cs: 2.5, ch: 3.6, cb: 6.6, cl: 2.8, lx: -0.2, c0: 0.35, fov: 66, fp: 84, narrow: true };
+    return { cs: 5.2, ch: 3.0, cb: 5.6, cl: 2.6, lx: -1.8, c0: 0.75, fov: 56, fp: 74, narrow: false };
   }
 
   // ---- one frame of the world: dtS is the time the memory itself feels (slowed at the break), dt the real one ----
   function drawWorld(dtS, dt) {
     var W = S.w, i, R = rig();
     W.ft += dtS;
+    // on the bridge the storm closes in: the far wall of the gorge goes soft in the blown sand
+    var fallFog = S.stage === 'fall' ? smooth(1.2, 3.4, S.t) : 0;   // in the fall the red dust closes over the stones; the sky and his figure stay
+    W.scene.fog.near = S.shotB ? lerp(4, 1.5, fallFog) : 12; W.scene.fog.far = S.shotB ? lerp(64, 26, fallFog) : 150;
     var ft = W.ft, flick = 0.82 + 0.12 * Math.sin(ft * 11.3) + 0.08 * Math.sin(ft * 23.7 + 1) + 0.05 * Math.sin(ft * 5.1);
 
     // the fire in the turret
@@ -631,22 +681,22 @@ window.BridgeMemory = (function () {
     for (i = 0; i < W.bay.length; i++) {
       var p = W.bay[i], m = p.m, extra = p === W.key ? 0.9 * b : 0;
       if (b <= 0) { m.position.set(p.x, p.y, -p.s); m.rotation.set(0, 0, 0); continue; }
-      slump(p.s, p.r, sl);
-      m.position.set(p.x + p.sp[2] * b * 0.6, p.y + sl.dy - extra, -p.s + sl.dz);
-      m.rotation.set(sl.rx + p.sp[0] * (b * 0.5 + fk * 3), p.sp[1] * fk * 2, p.sp[2] * (b * 0.4 + fk * 2.6));
+      slump(p.s, p.r, sl); var gp = gapAt(p.s, p.r);
+      m.position.set(p.x + p.sp[2] * (b * 0.6 + gp * 0.5), p.y + sl.dy - extra - gp, -p.s + sl.dz);
+      m.rotation.set(sl.rx + p.sp[0] * (b * 0.5 + fk * 3 + gp * 0.3), p.sp[1] * (fk * 2 + gp * 0.2), p.sp[2] * (b * 0.4 + fk * 2.6 + gp * 0.25));
     }
     var any = b > 0 || tr > 0.01;
     if (any || !W.deckSet) {
       for (i = 0; i < W.deck.length; i++) {
         var q = W.deck[i];
         if (b > 0) {
-          slump(q.s, q.r, sl);
-          D.position.set(q.x * (1 + 0.04 * b) + q.sp[2] * b * 0.3, q.y + sl.dy, -q.s + sl.dz);
-          D.rotation.set(sl.rx + q.sp[0] * (b * 0.35 + fk * 2.6), q.sp[1] * (b * 0.2 + fk * 1.8), q.sp[2] * (b * 0.3 + fk * 2.2));
+          slump(q.s, q.r, sl); var gq = gapAt(q.s, q.r);
+          D.position.set(q.x * (1 + 0.04 * b) + q.sp[2] * (b * 0.3 + gq * 0.4), q.y + sl.dy - gq, -q.s + sl.dz);
+          D.rotation.set(sl.rx + q.sp[0] * (b * 0.35 + fk * 2.6 + gq * 0.35), q.sp[1] * (b * 0.2 + fk * 1.8 + gq * 0.2), q.sp[2] * (b * 0.3 + fk * 2.2 + gq * 0.3));
         } else { D.position.set(q.x, q.y + tr * 0.012 * Math.sin(S.bt * 37 + q.j), -q.s); D.rotation.set(0, 0, 0); }
         D.updateMatrix(); q.mesh.setMatrixAt(q.j, D.matrix);
       }
-      W.pave.instanceMatrix.needsUpdate = true; W.para.instanceMatrix.needsUpdate = true; W.deckSet = b <= 0 && tr <= 0.01;
+      W.pave.instanceMatrix.needsUpdate = true; W.para.instanceMatrix.needsUpdate = true; W.cap.instanceMatrix.needsUpdate = true; W.deckSet = b <= 0 && tr <= 0.01;
     }
 
     poseHer(W, R, dt);
@@ -661,7 +711,6 @@ window.BridgeMemory = (function () {
     if (pp2) {
       pp2.bloom = 0.45 + S.bloomUp * 0.8; pp2.sat = 0.94 - 0.55 * S.breath; pp2.vignette = 0.5 + 0.16 * S.trem - 0.2 * S.bloomUp; pp2.ca = 0.45 + 1.2 * S.trem + 1.5 * S.breath;
     }
-    if (W.shake) W.shake.apply(W.camera, dt);
     if (W.post) W.post.render(W.scene, W.camera, dt); else W.renderer.render(W.scene, W.camera);
   }
 
@@ -673,6 +722,8 @@ window.BridgeMemory = (function () {
     if (!S.shotB) { bridgeAt(U0, o); H.g.position.set(LANE, 0.02, o.z); H.g.rotation.set(0, Math.PI, 0); }   // out of the smoke, looking back at the turret
     else { bridgeAt(S.u, o); H.g.position.set(o.x + LANE + 0.17 * gr, o.y + 0.03, o.z); H.g.rotation.set(0, 0, o.roll * 0.5); }
     H.body.rotation.x = -(0.11 * run + 0.5 * st + 0.08 * S.grip);
+    H.skirt.rotation.x = -(0.2 * run + 0.05 * Math.abs(Math.sin(ph)) * run + 0.035 * (1 + Math.sin(t * 2.3)));   // the coat's skirt streams back in the wind
+    H.skirt.rotation.z = 0.04 * Math.sin(t * 1.7) + 0.03 * Math.sin(ph) * run;
     H.body.rotation.z = 0.045 * Math.sin(ph) * run - 0.17 * gr;        // leaning onto the parapet
     H.body.position.y = -0.3 * st - 0.1 * gr + 0.028 * Math.abs(Math.sin(ph)) * run;
     H.legs[0].rotation.x = 0.75 * Math.sin(ph) * run + 0.5 * st; H.legs[1].rotation.x = -0.75 * Math.sin(ph) * run + 0.2 * st;
@@ -710,8 +761,8 @@ window.BridgeMemory = (function () {
         }
       }
       elbow(A.sh, A.tg, 0.3, 0.28, A.pole, A.el, tmp);
-      W.layLimb(A.up, A.sh, A.el, 0.052); W.layLimb(A.fore, A.el, A.tg, 0.043);
-      A.hand.position.copy(A.tg);
+      W.layLimb(A.up, A.sh, A.el, 0.066); W.layLimb(A.fore, A.el, A.tg, 0.054);
+      aimHand(W, A.hand, A.el, A.tg);
     });
   }
 
@@ -729,8 +780,8 @@ window.BridgeMemory = (function () {
       if (dive > 0 && A.s > 0) { tmp.set(0.12, 1.55, 0.95); A.tg.lerp(tmp, dive); }  // down over the edge, after her coat
       if (call > 0 && A.s > 0) { tmp.set(0.18, 1.7, 0.75); A.tg.lerp(tmp, call * 0.4); }
       elbow(A.sh, A.tg, 0.31, 0.29, A.pole, A.el, tmp);
-      W.layLimb(A.up, A.sh, A.el, 0.058); W.layLimb(A.fore, A.el, A.tg, 0.048);
-      A.hand.position.copy(A.tg);
+      W.layLimb(A.up, A.sh, A.el, 0.078); W.layLimb(A.fore, A.el, A.tg, 0.064);
+      aimHand(W, A.hand, A.el, A.tg);
     });
     M.held.visible = hug > 0.5;
     W.reachGlow.material.opacity = S.reachHint * (0.32 + 0.1 * Math.sin(S.clock * 5));
@@ -751,15 +802,16 @@ window.BridgeMemory = (function () {
         if (R.narrow) { tp.set(84 - 5 * push, 2 + 1.5 * push, -12); tl.set(0, -5, -12); fov = 84; }
         else { tp.set(52 - 5 * push, 1 + 1.5 * push, -9); tl.set(0, -4, -12); fov = 60; }
       } else {
-        bridgeAt(S.u, o);
-        var bob = 0.03 * Math.abs(Math.sin(S.step * Math.PI)) * S.vK - 0.3 * S.down;
-        var rx = R.rx * lerp(0.5, 1, smooth(0.06, 0.25, S.u)), hx = o.x + LANE;
-        tp.set(hx + rx, o.y + R.hy + bob, o.z + R.bz);
-        tl.set(lerp(hx + rx * 0.6, HIM[0], 0.4), lerp(o.y + 1.15, 1.5, 0.55) - 0.9 * S.down, lerp(o.z - 9, HIM[2], 0.55));
-        fov = R.fov + 3 * S.vK; roll = o.roll * 0.7 + 0.012 * S.trem * Math.sin(S.bt * 17);
+        // the camera rides out over the gorge, above and behind her right shoulder: the side of the bridge, its arches and
+        // the drop to the riverbed are in the picture. It follows the calm line of the deck: it never trembles with it
+        var trem0 = S.trem; S.trem = 0; bridgeAt(S.u, o); S.trem = trem0;
+        var hx = o.x + LANE, lean = smooth(0.06, 0.22, S.u);
+        tp.set(hx + R.cs * lerp(R.c0, 1, lean), o.y + R.ch, Math.min(o.z + R.cb, 0.4));   // never back over the crag
+        tl.set(hx + R.lx, o.y - R.cl, o.z - 9);
+        fov = R.fov + 2 * S.vK; roll = 0;
         if (S.fpK > 0) {
           var e = S.fpK;
-          tp.set(lerp(tp.x, hx + 0.02, e), lerp(tp.y, o.y + 1.6, e), lerp(tp.z, o.z - 0.14, e));
+          tp.set(lerp(tp.x, hx + 0.02, e), lerp(tp.y, o.y + 1.6, e), lerp(tp.z, o.z + 0.45, e));   // her eyes, a half step back: the gap is in the picture
           tl.set(lerp(tl.x, HIM[0] + 0.15, e), lerp(tl.y, LOOKY, e), lerp(tl.z, HIM[2], e));
           fov = lerp(fov, R.fp, e); roll *= 1 - 0.6 * e;
         }
@@ -796,9 +848,9 @@ window.BridgeMemory = (function () {
       A.b.set(wx, wy, wz);
       W.layLimb(A.up, A.a, A.b, 0.042);
       var open = A.s > 0 ? th : 0;
-      A.hand.position.set(wx - A.s * 0.006, wy + 0.035 - 0.02 * open, wz - 0.03 - 0.05 * open); A.hand.scale.set(0.034 + 0.006 * open, 0.026 - 0.011 * open, 0.05 + 0.016 * open);
-      A.hand.rotation.set(0.25 * open, 0, -A.s * 0.25 * open);
-      A.cuff.position.set(wx, wy - 0.012, wz + 0.02); A.cuff.scale.set(0.031, 0.028, 0.031);
+      A.hand.visible = open < 0.5; A.open.visible = open >= 0.5;
+      aimHand(W, open < 0.5 ? A.hand : A.open, A.a, A.b);
+      A.cuff.position.copy(A.b); A.cuff.quaternion.copy(W.q1).multiply(W.qFlip);
     });
     // where the case leaves her hand, in the world
     W.handAt.set(cx, cy + 0.02, cz).applyMatrix4(W.camera.matrixWorld);
@@ -863,6 +915,15 @@ window.BridgeMemory = (function () {
         W.emitA -= 1;
         W.sparks.emit({ x: TU[0] + (Math.random() - 0.5) * 1.4, y: TU[1] + 5.4 + Math.random() * 1.5, z: TU[2] + (Math.random() - 0.5) * 1.4 }, 1,
           { color: Math.random() < 0.3 ? 0xffd27a : 0xff8a30, size: [0.06, 0.16], grow: 0.5, spread: 0.4, speed: [0.3, 1.6], up: [1, 3.6], life: [1.6, 3.4], alpha: 0.9, gravity: 0.25, drag: 0.4, fadeIn: 0.05, evenReduced: still });
+      }
+      // embers of the turret, carried on the wind across the bridge and past her (a few, never a swarm)
+      if (S.shotB && S.stage !== 'fall') {
+        W.emitE = (W.emitE || 0) + dtS * (W.lowPower ? 3 : 5);
+        while (W.emitE >= 1) {
+          W.emitE -= 1;
+          W.sparks.emit({ x: cam.x - 9 + Math.random() * 6, y: cam.y - 2 + Math.random() * 5, z: cam.z - 2 - Math.random() * 14 }, 1,
+            { color: Math.random() < 0.4 ? 0xffc060 : 0xff7a28, size: [0.03, 0.07], grow: 0, spread: 0.2, speed: [0.2, 0.6], dir: { x: 3.5, z: -0.6 }, up: [-0.2, 0.6], life: [2.2, 3.6], alpha: 0.95, gravity: -0.05, drag: 0.05, fadeIn: 0.15, evenReduced: still });
+        }
       }
       W.sparks.update(dtS, W.camera, W.renderer);
     }
@@ -1117,7 +1178,7 @@ window.BridgeMemory = (function () {
       S.shotB = true; S.slow = 0.05; S.fpK = 1; S.fpShow = 1; S.fpThrown = 1; S.caseAway = true; S.reachK = 1; S.breakK = Math.max(S.breakK, 0.3); S.sub = ''; S.flight = null; S.power = 0;
       ghost('');
       if (S.w) {
-        bridgeAt(S.u, S.w.o); S.w.fallEye.set(S.w.o.x + LANE + 0.02, S.w.o.y + 1.6, S.w.o.z - 0.14);
+        bridgeAt(S.u, S.w.o); S.w.fallEye.set(S.w.o.x + LANE + 0.02, S.w.o.y + 1.6, S.w.o.z + 0.45);
         S.pitch0 = Math.atan2(LOOKY - S.w.fallEye.y, Math.abs(HIM[2] - S.w.fallEye.z));
         if (S.w.dust) S.w.dust.emit({ x: HIM[0], y: 1.3, z: HIM[2] + 0.3 }, 10, { color: 0xd8a878, size: [0.15, 0.4], grow: 0.8, spread: 0.3, speed: [0.3, 1.0], up: [0.2, 0.8], life: [0.6, 1.2], alpha: 0.6, gravity: 0, drag: 0.8, evenReduced: true });
         if (S.w.post) S.w.post.flash(0xffe6b8, 0.14, 0.5);
@@ -1346,7 +1407,7 @@ window.BridgeMemory = (function () {
     else if (n === 2) { S.shotB = true; S.onBridge = 1; S.u = 0.3; S.trem = 0.8; S.warnK = 1; S.grip = 1; S.step = 0.3; }
     else if (n === 3) { S.shotB = true; S.onBridge = 1; S.u = UB; S.ub = UB; S.breakK = 0.3; S.fpK = 1; S.fpShow = 1; S.reachK = 1; }
     else { S.shotB = true; S.onBridge = 1; S.u = UB; S.ub = UB; S.breakK = 1; S.fpK = 1; S.fpShow = 0; S.reachK = 1; S.hugK = 1; S.diveK = 1; S.callK = 1; S.stage = 'fall'; S.t = 4.6; S.gone = true; S.dropAll = fallDrop(4.6);
-      var b0 = S.breakK; S.breakK = 0.3; S.dropAll = 0; bridgeAt(S.u, W.o); W.fallEye.set(W.o.x + LANE + 0.02, W.o.y + 1.6, W.o.z - 0.14); S.breakK = b0; S.dropAll = fallDrop(4.6); S.pitch0 = 0.1; }
+      var b0 = S.breakK; S.breakK = 0.3; S.dropAll = 0; bridgeAt(S.u, W.o); W.fallEye.set(W.o.x + LANE + 0.02, W.o.y + 1.6, W.o.z + 0.45); S.breakK = b0; S.dropAll = fallDrop(4.6); S.pitch0 = 0.1; }
     // let the air fill before the plate is taken: smoke over the turret, sand on the wind
     W.cam.set = false;
     for (var i = 0; i < 46; i++) { S.bt += 1 / 15; if (i === 44) S.bt = n * 3.7; poseCamera(W, rig(), 0.016); air(W, 1 / 15, 1 / 15); }

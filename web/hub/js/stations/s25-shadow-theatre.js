@@ -36,12 +36,14 @@
         scenes: 'order_shadow_theatre_scenes',
         stage: 'order_shadow_theatre_stage',
         specs: 'order_shadow_theatre_spectacles',  // 'used:<scene>' once the Servant's spectacles lent their twin (never spent)
-        tableaux: 'order_shadow_theatre_tableaux'   // '0'..'3': Aurelia's memories rebuilt in shadow (Part III)
+        tableaux: 'order_shadow_theatre_tableaux',  // '0'..'3': Aurelia's memories rebuilt in shadow (Part III)
+        bell: 'order_shadow_theatre_bell',          // '<part>:1' after a wrong ring in that part (set, scene0..2): the next wrong one puts the flames out
+        word: 'order_shadow_theatre_word_misses'    // '0'..'2': wrong words said; the third darkens the linen and memory III is to be drawn again
       };
       const HOWTO_KEY = 'order_shadow_theatre_howto', CINE_INTRO = 'order_shadow_theatre_cine_intro', GESTURE_KEY = 'order_shadow_theatre_gesture_seen';
       // a recorded effect of the Stage Path (stage-frame.js); false while it is not loaded, so the room's synth cue answers instead
       const snd = (name, o) => { try { const f = window.StageFrame; return !!(f && typeof f.sound === 'function' && f.sound(name, o)); } catch (e) { return false; } };
-      const WORD = 'ALWAYS';
+      const WORD = 'ALWAYS', WORD_TRIES = 3;
       const BURN_S = 6.5, REPLAY_REST = 20;   // how long two letters burn before the flame gutters; how long the lamps rest after a replay
 
       // ---- Live words from the two of them on the radio (game-radio.js): a key makes a line once a visit ----
@@ -141,6 +143,7 @@
       // Part III: how many of Aurelia's tableaux she has rebuilt (an old save at the word starts them from the first)
       const tabsDone = () => (isDone() ? 3 : scenesDone() < 3 ? 0 : clamp(parseInt(get(KEYS.tableaux) || '0', 10) || 0, 0, 3));
       const wordOpen = () => isDone() || (scenesDone() >= 3 && tabsDone() >= 3);
+      const wordMisses = () => clamp(parseInt(get(KEYS.word) || '0', 10) || 0, 0, 2);   // wrong words said since memory III was drawn
 
       // ---- What stands on the stage (saved, so she finds it as she left it) ----
       // (the candle is Aurelia's hand candle, on a little iron stand in the back groove behind the moon: only the last tableau uses it)
@@ -282,7 +285,7 @@
         const go = (o, key, to, kk) => { const d = to - o[key]; if (Math.abs(d) > 1e-4) { o[key] += d * kk; moving = true; } else o[key] = to; };
         S.lamps.forEach((l, i) => {
           const a = A.lamps[i], before = a.x;
-          go(a, 'x', hookX(l.h), k); go(a, 'lit', l.lit ? 1 : 0, kl);
+          go(a, 'x', hookX(l.h), k); go(a, 'lit', l.lit ? 1 : 0, view.gutter && !rm ? 1 - Math.exp(-dt * 1.9) : kl);   // a guttering flame takes its time to die
           a.swing += (before - a.x) * 2.2; a.swing *= Math.exp(-dt * 2.2);
         });
         ['moon', 'tower', 'mask'].forEach((f) => { go(A[f], 'x', notchX(S[f].n), k); go(A[f], 'up', S[f].up ? 1 : 0, rm ? 1 : 1 - Math.exp(-dt * 4)); });
@@ -296,6 +299,7 @@
         if (A.k !== ki && A.c <= 0.01) A.k = ki;
         // the twin of the crescent gliding to its place (the Servant's spectacles)
         if (view.specT) { if (performance.now() - view.specT < 1900) moving = true; else view.specT = 0; }
+        if (view.gutter) { if (performance.now() - view.gutter < GUTTER_MS) moving = true; else view.gutter = 0; }
         // (the letters burn in only when the whole scene locks: no glow that grows as the moon nears, so it is read off the page,
         // not found notch by notch; the Operator, 3-12)
         const want = A.k !== ki ? 0 : view.lock ? 1 : 0;
@@ -307,12 +311,13 @@
 
       // ---- The play: which scene is on, which of its lines are set, and how close the moon is ----
       const view = { lock: null, lockT: 0, unrollT: 0, winT: 0, user: 'front', phase: '', endTimers: [], hover: null, flash: 0, specT: 0,
-        replay: null, replayNext: 0, tabT: 0, tabWon: null };
+        replay: null, replayNext: 0, tabT: 0, tabWon: null, gutter: 0 };
       // The taper (the gesture of this room): inside the scene her pointer is a small flame. Where it is on the screen (cx, cy,
       // in the stage's own pixels), where that puts it in the theatre (x, y, z), which wick it is held to and for how long.
       const TP = { want: false, touch: false, on: 0, cx: 0, cy: 0, clientX: 0, clientY: 0, x: 0, y: 1.8, z: LAMP_Z, hall: false,
         near: -1, dwell: 0, block: -1, lean: 0, leanV: 0, pcx: null, lit: 0, snuffed: 0, openT: 0, catchT: 0, dirty: false,
         el: null, flame: null, ring: null, fill: null, puff: null };
+      const GUTTER_MS = 1300;                  // how long the flames sputter as a draught puts them out (a wrong ring too many, a word too many)
       const DWELL = 0.62;                      // seconds the flame must stay at a wick before the lamp takes
       const TAPER_Y = 1.5, TAPER_FRONT = 2.2;  // pointed lower than the lamps, the flame is carried a metre over the boards, and as far forward as the first bench
       const WALL_Z = -4.84;                    // the brick wall at the back of the stage, where the figures' shadows fall when the flame is in front of them
@@ -365,6 +370,44 @@
       function bellStill() {
         cue('tick', { f: 520, v: 0.04 });
         feedback('The bell still trembles. Wait a moment.', '');
+      }
+      // (12-12, every failure costs something) a wrong ring warns once; a second wrong ring in the same part (the setting, or one
+      // scene) puts every flame out and the stage goes back to how that part began, so she sets it again. Saved, so a reload keeps it.
+      const BELL_WARN = ' One more wrong ring and the flames go out.';
+      const bellPart = () => (!isSet() ? 'set' : 'scene' + scenesDone());
+      const strikes = () => { const m = /^(\w+):(\d)$/.exec(get(KEYS.bell) || ''); return m && m[1] === bellPart() ? +m[2] : 0; };
+      const clearStrikes = () => set(KEYS.bell, '');
+      // how the part began: Part I as she found it (lamps on V, VI, VII, figures lying down); a scene from the stage the last one
+      // left (the engraving's stage for Scene I); every flame dark, the candle where it was
+      function partStart() {
+        const T = !isSet() ? START() : scenesDone() === 0 ? SOLVED() : SCENE_STAGE(SCENES[scenesDone() - 1], S);
+        T.lamps.forEach((l) => { l.lit = false; });
+        T.candle = { n: S.candle.n, lit: false };
+        return T;
+      }
+      // the flames gutter (they sputter and shrink as they die), a draught and the snuff, and the figures slide back to their places
+      function gutterTo(T) {
+        busy = true;
+        view.gutter = reduced() ? 0 : performance.now();
+        if (TP.near >= 0) TP.block = TP.near;
+        if (!snd('candle_snuff', { volume: 0.9 })) cue('drop', { v: 0.06 });
+        cue('whoosh', { dur: 1.6, v: 0.05 });
+        setTimeout(() => { if (!snd('candle_snuff', { volume: 0.6, rate: 0.85 })) cue('drop', { v: 0.04 }); }, reduced() ? 0 : 380);
+        S.lamps = T.lamps; S.moon = T.moon; S.tower = T.tower; S.mask = T.mask; S.candle = T.candle;
+        save();
+        linenDirty = true;
+        setTimeout(() => { busy = false; render(); }, reduced() ? 300 : 1700);
+        render();
+      }
+      function lampsOut() {
+        clearStrikes();
+        bellWait.until = 0; clearTimeout(bellWait.t); [el.check, el.prompt].forEach((b) => b && b.classList.remove('is-waiting'));
+        gutterTo(partStart());
+        subtitle('A draught runs through the theatre. The flames gutter and go out.', 4.5, 'act');
+        aureliaDoes('nod');
+        feedback(!isSet() ? 'The flames go out, and the figures fall. Set the stage again from your page.' : 'The flames go out. Set Scene ' + SCENES[scenesDone()].roman + ' again from the book.', 'error');
+        talk(!isSet() ? { who: 'Aurelia', text: 'Too many rings, little bird. The lamps have had enough. Again, from the page.' }
+          : { who: 'Hermes', text: 'The draught took every flame. Read the book again before you ring.' });
       }
 
       // ---- The stage hands ----
@@ -500,13 +543,16 @@
         if (stageRight()) { stageSet(); return; }
         setHints.fail();
         if (!snd('prompter_bell', { volume: 0.5 })) cue('bell', { v: 0.04 });
+        if (strikes() >= 1) { lampsOut(); return; }
+        set(KEYS.bell, bellPart() + ':1');
         const rail = railRight(), grooves = groovesRight();
-        feedback('The linen does not stir. Aurelia: “' + (!rail && !grooves ? 'The rail is wrong, and the grooves too.' : !rail ? 'Something is wrong on the rail.' : 'Something is wrong in the grooves.') + '”', 'error');
+        feedback('The linen does not stir. Aurelia: “' + (!rail && !grooves ? 'The rail is wrong, and the grooves too.' : !rail ? 'Something is wrong on the rail.' : 'Something is wrong in the grooves.') + '”' + BELL_WARN, 'error');
         const n = ++misses.set;
         if (MISS_SET[n]) talk(MISS_SET[n]);
         bellTremble();
       }
       function stageSet() {
+        clearStrikes();
         set(KEYS.set, 'true');
         busy = true;
         view.unrollT = performance.now();
@@ -514,7 +560,9 @@
         cue('whoosh', { dur: 2.2, v: 0.05 });
         if (!cue('reveal')) { if (sfx && sfx.playCelestialChime) sfx.playCelestialChime(); }
         if (!snd('prompter_bell', { volume: 0.6 })) cue('bell', { v: 0.05 });
-        feedback('The bell rings true: the stage is set!', 'ok');   // the subtitle tells of the linen, so the two never say it twice
+        // the subtitle tells of the linen, so the two never say it twice; (12-12) the line is Part I's own, so the last thing said
+        // there is not an old “The tower stands up again.”
+        feedback('The bell rings true: the stage is set!', 'ok', el.setFeedback);
         subtitle('The linen unrolls by itself, and the shadows spring onto it.', 4.6, 'act');
         react('wonder');
         aureliaDoes('nod');
@@ -530,6 +578,7 @@
         if (k >= 3) return;
         busy = true;
         specs.moves = 0;
+        clearStrikes();
         view.lock = { k, t: performance.now() };
         set(KEYS.scenes, String(k + 1));
         if (!snd('prompter_bell', { volume: 0.6, rate: 1.12 })) cue('bell', { deg: 3 });
@@ -608,7 +657,9 @@
         if (st.every(Boolean)) { lockScene(); return; }
         playHints.fail();
         if (!snd('prompter_bell', { volume: 0.5, rate: 0.9 })) cue('bell', { v: 0.04, deg: -2 });
-        feedback('Nothing happens: the stage is not yet as Scene ' + sc.roman + ' wants.', 'error');
+        if (strikes() >= 1) { lampsOut(); return; }
+        set(KEYS.bell, bellPart() + ':1');
+        feedback('Nothing happens: the stage is not yet as Scene ' + sc.roman + ' wants.' + BELL_WARN, 'error');
         const n = ++misses.play;
         if (MISS_PLAY[n]) talk(MISS_PLAY[n]);
         bellTremble();
@@ -624,9 +675,9 @@
         { title: 'The Moon on the Tower’s Shoulder', when: 'Early 1970', lamps: [4], tower: 5, moon: [8, 4],
           memory: 'The first night I climbed to the Observatory, the young moon sat on the shoulder of the tower, as if it had climbed up to look in.',
           taken: 'Yes. Exactly so. I stood at the door with my hands cold, and he had not even looked up from his charts.' },
-        { title: 'Two Lights, Two Discs', when: 'Winter 1970', lamps: [2, 4], tower: 6, moon: [8, 2],
-          memory: 'Two candles on his table, and everything stood twice on the wall: two towers, two moons. Like his disc, and the twin I cast for it.',
-          taken: 'Two of everything. He never knew there were two discs. Now he does.' },
+        { title: 'Two Lights, Two Towers', when: 'Summer 1970', lamps: [2, 4], tower: 6, moon: [8, 2],
+          memory: 'Two candles on his table, and everything stood twice on the wall: two towers, two moons. I thought: one day, two of everything.',
+          taken: 'Two of everything. That autumn I cast a twin for his disc. He never knew. Now he does.' },
         { title: 'The Vow', when: 'Autumn 1970', lamps: [6], candle: 4, tower: 7, mask: 9,
           memory: 'He held a candle low so I could read what he had engraved, and his shadow stood as tall as the tower. In my plays the stranger was always there.',
           taken: 'There he is. As tall as the tower, with his little candle. That is how I keep him.' }
@@ -669,7 +720,8 @@
               : 'The last memory. Bring the candle’s tall shadows onto her drawing.');
           talk(TAB_START[i], 's25-tab-' + i);
         }
-        feedback('Memory ' + ROMAN[i] + ' of III · “' + tb.title + '”. Lay the shadows on the pale drawing.', '', el.tabFeedback);
+        // (quiet: the subtitle and the panel's line say it; a notice over the linen hid the pale drawing on a phone, 12-12)
+        feedback('Memory ' + ROMAN[i] + ' of III · “' + tb.title + '”. Lay the shadows on the pale drawing.', '', el.tabFeedback, true);
         paintMemory();
       }
       function takeTableau() {
@@ -782,15 +834,35 @@
         if (isDone() || !wordOpen()) return;
         const v = String(el.input && el.input.value || '').toUpperCase().replace(/[^A-Z]/g, '');
         if (!v) { feedback('Type the six letters the shadows gave, as one word.', 'error', el.wordFeedback); return; }
-        if (v === WORD) { completeStation(); return; }
+        if (v === WORD) { set(KEYS.word, '0'); completeStation(); return; }
+        if (busy) return;
         wordHints.fail();
         cue('wrong');
-        const n = ++misses.word;
-        if (n === 1) talk({ who: 'Aurelia', text: 'Not that one. Two from each scene, in the play’s order.' });
-        else if (n === 3) talk({ who: 'Hermes', text: 'Missed a letter? Ask the stagehands for that scene again.' });
         if (el.input) { el.input.classList.remove('is-shake'); void el.input.offsetWidth; el.input.classList.add('is-shake'); }
-        const same = v.length === 6 && v.split('').sort().join() === WORD.split('').sort().join();
-        feedback(same ? 'The right letters, but not in the play’s order.' : 'The linen stays still. The six letters, in their order, as one word.', 'error', el.wordFeedback);
+        // (12-12, every failure costs something) three words: a wrong one spends a try; the third darkens the linen
+        const n = wordMisses() + 1;
+        if (n >= WORD_TRIES) { linenDark(); return; }
+        set(KEYS.word, String(n));
+        if (n === 1) talk({ who: 'Aurelia', text: 'Not that one. Two from each scene, in the play’s order.' });
+        else talk({ who: 'Hermes', text: 'One word left before the linen goes dark. Missed a letter? See that scene again.' });
+        feedback('Not that word. ' + (WORD_TRIES - n === 1 ? 'One try left.' : 'Two tries left.'), 'error', el.wordFeedback);
+      }
+      // the third wrong word: the flames gutter out, the linen goes dark, and her last memory (the candle) fades from it. The stage
+      // goes back to her second memory, every flame out, the candle on its stand; she draws memory III again, then has three words.
+      function linenDark() {
+        set(KEYS.word, '0');
+        set(KEYS.tableaux, '2');
+        if (el.input) el.input.value = '';
+        const tb = TABLEAUX[1];
+        gutterTo({ lamps: [{ h: tb.lamps[0], lit: false }, { h: tb.lamps[1], lit: false }, { h: tb.lamps[1] + 1, lit: false }],
+          moon: { n: tb.moon[0], up: true, lv: tb.moon[1] }, tower: { n: tb.tower, up: true }, mask: { n: 14, up: true }, candle: { n: 13, lit: false } });
+        if (!cue('wrong', { deg: -5 })) cue('drop', { v: 0.05 });
+        feedback('Not that word. The flames go out, and the linen goes dark.', 'error', el.wordFeedback);
+        subtitle('The flames gutter out. Her last memory fades from the dark linen.', 5, 'act');
+        aureliaDoes('nod');
+        talk({ who: 'Aurelia', text: 'Gone dark. Draw my candle memory again, little bird, then say it slowly.' });
+        view.endTimers.push(setTimeout(() => { if (!isDone() && tabsDone() === 2) startTableau('quiet'); render(); }, reduced() ? 300 : 1800));
+        render();
       }
 
       // ---- Words in the panel, on the scene, in the voice ----
@@ -1914,9 +1986,11 @@
           const a = A.lamps[i];
           L.g.position.x = a.x;
           L.swing.rotation.z = rm ? 0 : clamp(a.swing * 0.6, -0.4, 0.4) + Math.sin(t * 0.9 + i) * 0.01;
-          const fl = rm ? 1 : 0.9 + 0.07 * Math.sin(t * 7.3 + i * 2) + 0.05 * Math.sin(t * 17 + i);
+          // (guttering: the flame sputters, bows and shrinks as it dies)
+          const gu = view.gutter && !rm ? clamp((now - view.gutter) / GUTTER_MS, 0, 1) : 1, gut = gu < 1 ? (0.3 + 0.7 * Math.abs(Math.sin(t * 29 + i * 5) * Math.sin(t * 11 + i))) * (1 - 0.6 * gu) : 1;
+          const fl = (rm ? 1 : 0.9 + 0.07 * Math.sin(t * 7.3 + i * 2) + 0.05 * Math.sin(t * 17 + i)) * gut;
           L.flame.material.opacity = a.lit; L.flame.visible = a.lit > 0.02;
-          L.flame.scale.set(0.07, 0.15 * (0.92 + 0.08 * fl), 1);
+          L.flame.scale.set(0.07 * (gu < 1 ? 1.25 - 0.25 * gut : 1), 0.15 * (0.92 + 0.08 * fl) * (gu < 1 ? 0.55 + 0.45 * gut : 1), 1);
           W.flare[i] *= Math.exp(-dt * 3);
           L.halo.material.opacity = a.lit * 0.7 * fl + Math.max(0, W.flare[i]) * 0.5;
           L.light.intensity = a.lit * 1.0 * fl;
@@ -2628,19 +2702,21 @@
         if (!isSet()) {
           if (!S.lamps.some((l) => l.lit)) return 'Light a lamp: hold your flame on its wick.';
           if (fallen().length) return 'Stand the fallen figures up: tap each one.';
-          return bellCalm() ? 'Set lamps and figures as your page “The Shadow Theatre” draws them. Then ring 🔔.' : 'The bell still trembles. Check your page, then ring again.';
+          if (!bellCalm()) return 'The bell still trembles. Check your page, then ring again.';
+          return strikes() ? 'Check your page well: one more wrong ring puts the flames out.' : 'Set lamps and figures as your page “The Shadow Theatre” draws them. Then ring 🔔.';
         }
         if (view.lock) return 'Read the two letters on the linen, now!';
         if (view.replay) return 'The stagehands set the scene again. Watch the linen.';
         const k = scenesDone();
-        if (k < 3) return 'Scene ' + SCENES[k].roman + ': set the stage as the book’s four lines say. Then ring 🔔.';
+        if (k < 3) return 'Scene ' + SCENES[k].roman + ': set the stage as the book’s four lines say. ' + (strikes() ? 'One more wrong ring puts the flames out.' : 'Then ring 🔔.');
         if (!wordOpen()) {
           if (view.tabWon) return 'Her memory turns to gold!';
           const i = tabsDone();
           if (i === 2 && !S.candle.lit) return 'Light Aurelia’s candle 🕯, then lay the shadows on her drawing.';
           return 'Memory ' + ROMAN[i] + ' of III: lay the shadows on her pale drawing.';
         }
-        return 'Type the six letters as one word, then ✦ Speak the word.';
+        const left = WORD_TRIES - wordMisses();
+        return left < WORD_TRIES ? 'Type the six letters as one word. ' + (left === 1 ? 'One try left' : 'Two tries left') + ' before the linen goes dark.' : 'Type the six letters as one word, then ✦ Speak the word. You have three tries.';
       }
       function guideHints() {
         if (isDone()) return [];
@@ -2677,6 +2753,16 @@
         return a && b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: Math.abs(b.x - a.x) * 0.92, h: Math.abs(b.y - a.y) * 0.9 } : null;
       };
       const shownBtn = (b) => !!b && !b.hidden && b.getClientRects().length > 0;
+      // (12-12, phone) a coach mark on a thing in the panel: only while that thing is in sight (else the mark sat at the foot of
+      // the screen over the wrong buttons), and above it on a narrow screen (beside it, it was pushed back over the button itself;
+      // the candle's Light it always: beside it the words covered the ◀ ▶ pad)
+      const PANEL_SIDE = () => (window.innerWidth < 700 ? 'top' : 'left');
+      const inSight = (b) => () => {
+        if (!shownBtn(b)) return null;
+        const r = b.getBoundingClientRect(), pn = b.closest('.chasm3d-panel'), pr = pn ? pn.getBoundingClientRect() : null;
+        const top = Math.max(0, pr ? pr.top : 0), bottom = Math.min(window.innerHeight, pr ? pr.bottom : window.innerHeight);
+        return r.width > 0 && r.top >= top - 2 && r.bottom <= bottom + 2 ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height } : null;
+      };
       let guideKey = '', partKey = '', idleSince = performance.now(), stepMoves = 0;
       function guideTick() {
         const CU = window.ClearUI;
@@ -2697,21 +2783,21 @@
           if (busy) c = null;
           else if (!S.lamps.some((l) => l.lit)) { if (W) c = { id: 'wick', text: 'Hold your flame on this wick', side: 'bottom', target: () => wickRect(0) }; }
           else if (down.length && W) c = { id: 'stand-' + down[0], text: 'Tap it to stand it up', side: 'top', target: () => figRect(down[0]) };
-          else if (long && S.lamps.every((l) => l.lit) && bellCalm() && shownBtn(el.check) && !el.check.disabled) c = { id: 'ring', text: 'Ring when it matches your page', side: 'left', target: el.check };
-          else if (long && shownBtn(pill)) c = { id: 'page', text: 'Your page draws the stage', side: 'left', target: pill };
+          else if (long && S.lamps.every((l) => l.lit) && bellCalm() && shownBtn(el.check) && !el.check.disabled) c = { id: 'ring', text: 'Ring when it matches your page', side: PANEL_SIDE(), target: inSight(el.check) };
+          else if (long && shownBtn(pill)) c = { id: 'page', text: 'Your page draws the stage', side: PANEL_SIDE(), target: inSight(pill) };
         } else if (view.lock) c = { id: 'letters' + view.lock.k, text: 'Read these two letters!', side: 'top', target: lettersRect };
         else if (view.replay || busy) c = null;
         else if (scenesDone() < 3) {
-          if (stepMoves === 0 && shownBtn(el.book)) c = { id: 'book', text: 'Set the stage as these lines say', side: 'left', target: el.book };
-          else if (long && bellCalm() && shownBtn(el.prompt) && !el.prompt.disabled) c = { id: 'prompt', text: 'Ring when the scene is set', side: 'left', target: el.prompt };
+          if (stepMoves === 0 && shownBtn(el.book)) c = { id: 'book', text: 'Set the stage as these lines say', side: PANEL_SIDE(), target: inSight(el.book) };
+          else if (long && bellCalm() && shownBtn(el.prompt) && !el.prompt.disabled) c = { id: 'prompt', text: 'Ring when the scene is set', side: PANEL_SIDE(), target: inSight(el.prompt) };
         } else if (!wordOpen()) {
           const chip = el.chips && el.chips.querySelector('[data-id="candle"]');
-          if (tabsDone() === 2 && !S.candle.lit && candleOn()) c = sel === 'candle' && shownBtn(el.act) ? { id: 'candle-act', text: 'Light Aurelia’s candle', side: 'left', target: el.act } : { id: 'candle', text: 'Choose Aurelia’s candle', side: 'left', target: chip };
+          if (tabsDone() === 2 && !S.candle.lit && candleOn()) c = sel === 'candle' && shownBtn(el.act) ? { id: 'candle-act', text: 'Light Aurelia’s candle', side: 'top', target: inSight(el.act) } : { id: 'candle', text: 'Choose Aurelia’s candle', side: PANEL_SIDE(), target: inSight(chip) };
           else if ((stepMoves === 0 || long) && W) c = { id: 'memory' + tabsDone(), text: 'Lay the shadows on this pale drawing', side: 'bottom', target: linenRect };
         } else {
           const typed = !!(el.input && el.input.value.trim());
-          if (!typed) c = { id: 'type', text: 'Type the six letters here', side: 'left', target: el.input };
-          else if (long) c = { id: 'speak', text: 'Then speak the word', side: 'left', target: el.speak };
+          if (!typed) c = { id: 'type', text: 'Type the six letters here', side: PANEL_SIDE(), target: inSight(el.input) };
+          else if (long) c = { id: 'speak', text: 'Then speak the word', side: PANEL_SIDE(), target: inSight(el.speak) };
         }
         if (c) CU.coach(modal, c); else if (CU.coachId(modal)) CU.uncoach(modal);
       }
@@ -2728,6 +2814,21 @@
         return get(PREV) === 'true' && !stageBefore() && !pause() && !sealFace();
       }
       const howtoPages = () => (el.howto ? el.howto.querySelectorAll('.chasm3d-howto-page').length : 4);
+      // (12-12) the cost of a failure, told where the rules are told: the last page of How to play and the room's laws
+      (function tellTheCost() {
+        const last = el.howto && el.howto.querySelector('.chasm3d-howto-page[data-page="2"]');
+        if (last && !last.querySelector('.shadow-howto-cost')) {
+          const p = document.createElement('p'); p.className = 'shadow-howto-cost';
+          p.textContent = 'Careful: a wrong ring warns you once; the next puts the flames out. The word has three tries.';
+          last.appendChild(p);
+        }
+        const laws = modal.querySelector('.chasm3d-laws .laby-rules');
+        if (laws && !laws.querySelector('.shadow-law-cost')) {
+          const li = document.createElement('li'); li.className = 'shadow-law-cost';
+          li.textContent = 'Ring wrong twice in the same scene and a draught puts every flame out: that scene is set again. Three wrong words darken the linen, and her last memory must be drawn again.';
+          laws.appendChild(li);
+        }
+      })();
       function showHowto(page) {
         if (!el.howto) return;
         howtoPage = page || 0;
@@ -2785,7 +2886,7 @@
         buildChips();
         S = load();
         busy = false;
-        view.lock = null; view.winT = 0; view.unrollT = 0; view.hover = null; view.user = 'front'; view.specT = 0; view.replay = null; view.tabWon = null; view.tabT = 0;
+        view.lock = null; view.winT = 0; view.unrollT = 0; view.hover = null; view.user = 'front'; view.specT = 0; view.replay = null; view.tabWon = null; view.tabT = 0; view.gutter = 0;
         misses.set = misses.play = misses.word = 0;
         specs.asked = false; specs.moves = 0; clearTimeout(specs.timer);
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
@@ -2921,7 +3022,7 @@
       // For the smoke tests and the probe: the stage, a way to drive every part without the mouse, and the scene
       window.__shadow = {
         state: () => ({ stage: JSON.parse(JSON.stringify(S)), set: isSet(), scenes: scenesDone(), tabs: tabsDone(), word: wordOpen(), done: isDone(), sel, busy, lock: view.lock ? view.lock.k : -1,
-          replay: view.replay ? view.replay.k : -1, tabWon: view.tabWon ? view.tabWon.i : -1, bellCalm: bellCalm(), bellMisses: bellWait.misses }),
+          replay: view.replay ? view.replay.k : -1, tabWon: view.tabWon ? view.tabWon.i : -1, bellCalm: bellCalm(), bellMisses: bellWait.misses, strikes: strikes(), wordMisses: wordMisses() }),
         select, moveBy, moveTo, level: setLevel, light, raise, act, ring: ringForLinen, prompt: ringPrompter, candle: lightCandle, replay: replayScene,
         // the tableaux: the one on the linen, whether the stage matches it, and Carles's solution of each
         tableau: () => { const tb = tabNow(); return tb ? { i: tabsDone(), title: tb.title, match: tableauMatch() } : null; },

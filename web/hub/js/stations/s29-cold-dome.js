@@ -66,6 +66,10 @@
       const DETENT = 1;                 // degrees of a mirror's turn within which its beam is drawn onto a stand it can see (one at most: no catch does the aiming)
       const HEAT_S = 15;                // seconds of light the burning-glass needs (Part III)
       const COOL_S = 40;                // and how slowly its ring cools without light (never below the last quarter it reached)
+      // (12-12, gameplay pass) Part III · the cold gusts: a creak and a white rim warn of one (WARN), then it blows (BLOW): the glasses it
+      // marked rime over, and a hand on any glass while it blows only presses the ice in. A glass of the thread that goes fully white
+      // freezes: the ice twists it off its stand and the ring drains to nothing (the fifteen seconds start again; never back to Part I).
+      const GUST_WARN_S = 1.8, GUST_BLOW_S = 2.6, GUST_RATE = 0.08, GUST_AFTER = 0.1, GUST_PRESS = 0.2, FREEZE_SLIP = 12, DRAIN_S = 1.4;
       // Part I · the weather: snow squalls blow in at the west door and fill the slit; between them, a clear spell
       const SQUALL_S = 18, CLEAR_S = 12, CYCLE_S = SQUALL_S + CLEAR_S, RAMP_S = 2, WX_START = 3, STAR_HOLD_S = 1.2;
       // Part II · the observing ladder: on its wheels by the west door, until the gust rolls it between Mirror IV and Mirror VII
@@ -157,9 +161,10 @@
       // the weather of Part I (seconds into its cycle), the gust of Part II (seconds since it began; -1 none), the ladder (paces)
       let wxT = WX_START, gustT = -1, ladder = LADDER_FROM.slice();
       // Part III: the clock of its events, what comes next, the puffs of smoke in the air
-      const keep = { t: 0, next: 3, n: 0, last: '', puffs: [], quarter: 0, lostBy: '' };
+      // (gust: the cold gust now coming or blowing, or null; slipped: the glass the ice twisted off its stand; drain: the ring emptying)
+      const keep = { t: 0, next: 3, n: 0, last: '', puffs: [], quarter: 0, lostBy: '', gust: null, slipped: '', drain: 0 };
       let playClock = 0;
-      const KEEP_PATTERN = ['frost', 'smoke', 'frost', 'frost', 'smoke', 'frost', 'smoke', 'frost'];
+      const KEEP_PATTERN = ['gust', 'frost', 'smoke', 'gust', 'frost', 'gust', 'smoke', 'frost'];
       // the way a won room shows: her own way (its stats), else the first way round the ladder
       const wonFaces = () => { const w = (stats().way || []).filter((k) => M[k]); const ok = w.length >= 4 && w[0] === 'I' && w[w.length - 1] === D.tube; return ok ? solve(w) : (gustDone() ? DETOURS.VI : SOLUTION); };
       function loadState() {
@@ -176,7 +181,7 @@
         ringFloor = actNow() === 3 ? clamp(Math.floor((parseFloat(get(KEYS.ring) || '0') || 0) * 4 + 1e-6) / 4, 0, 0.75) : 0;
         heat = isDone() ? 1 : ringFloor; winning = false;
         wxT = WX_START; gustT = -1; ladder = (gustDone() ? LADDER_TO : LADDER_FROM).slice();
-        Object.assign(keep, { t: 0, next: 3, n: 0, last: '', puffs: [], quarter: Math.round(ringFloor * 4), lostBy: '' });
+        Object.assign(keep, { t: 0, next: 3, n: 0, last: '', puffs: [], quarter: Math.round(ringFloor * 4), lostBy: '', gust: null, slipped: '', drain: 0 });
       }
       const saveFaces = () => { const o = {}; NAMES.forEach((k) => { o[k] = r1(norm360(aim[k])); }); set(KEYS.faces, JSON.stringify(o)); };
 
@@ -262,9 +267,9 @@
           'The burning-glass looks at one stand only: Mirror V.',
           'Mirror I to Mirror IV. Round the ladder, one more glass before VII, then down to V.'
         ], KEEP_HINT_TEXTS = [
-          'Frost comes back on the glasses of the thread. Touch one as it whitens.',
-          'Smoke drifts through now and then. Wait: the ring keeps what it has won.',
-          'Watch the mirrors of the thread, not the shelf. Touch to wipe; do not turn.'
+          'Frost creeps back on the glasses of the thread. Touch one before it turns white.',
+          'A creak and a white rim mean a gust. Hands off while it blows: a touched glass only freezes more.',
+          'Wipe the rimmed glasses the moment the gust has passed. A glass left to go white freezes, and the ring goes cold.'
         ];
       const domeHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's29-dome', station: 'Station 29', title: 'the slit of the dome', group: 'peaks',
@@ -289,14 +294,17 @@
         if (clearOn()) { if (wire) talk('Hermes', text); return; }
         if (el.dispatch) el.dispatch.textContent = '"' + text + '"';
       }
-      function feedbackTo(node, text, kind) {
+      function feedbackTo(node, text, kind, routine) {
         if (!node) return;
+        // (12-12) every line written here goes into the Notes' log (and its count): in the clear game a routine line, one the
+        // panel's own line already says, is not written (a plain one, or one marked routine); misses, milestones and costs are
+        if (text && (routine || !kind) && clearOn()) return;
         node.textContent = text;
         node.classList.toggle('is-error', kind === 'error');
         node.classList.toggle('is-ok', kind === 'ok');
       }
-      const domeFeedback = (t, k) => feedbackTo(el.domeFeedback, t, k);
-      const lightFeedback = (t, k) => feedbackTo(actNow() === 3 && el.keepFeedback ? el.keepFeedback : el.lightFeedback, t, k);
+      const domeFeedback = (t, k, r) => feedbackTo(el.domeFeedback, t, k, r);
+      const lightFeedback = (t, k, r) => feedbackTo(actNow() === 3 && el.keepFeedback ? el.keepFeedback : el.lightFeedback, t, k, r);
       // ---- Live words from the two of them on the radio (game-radio.js), as in Stations 21 and 28: a key makes a line once a visit ----
       const saidLive = {};
       function talk(who, text, key) {
@@ -331,7 +339,8 @@
         const text = isDone() ? '✦ The shelf is open · the chart case'
           : !slitDone() ? 'The slit looks ' + compass(slit) + (Math.abs(slit) < 12 ? ' · almost' : '') + (q > 0.5 ? ' · ❄ snow in the slit' : q < 0.2 ? ' · ✦ clear sky' : ' · the snow thins')
           : view.homeT < HOME_S + 0.6 ? '✦ Polaris'
-          : actNow() === 3 ? (L && L.end && L.end.type === 'glass' ? 'The glass is heating · ' : 'The glass is cooling · ') + Math.round(clamp(heat, 0, 1) * 100) + '%'
+          : actNow() === 3 ? (keep.drain > 0 ? '❄ Frozen · the ring goes cold · ' : keep.gust && keep.gust.phase === 'warn' ? '❄ A gust is coming · ' : keep.gust ? '❄ The gust blows: hands off · '
+            : L && L.end && L.end.type === 'glass' ? 'The glass is heating · ' : 'The glass is cooling · ') + Math.round(clamp(heat, 0, 1) * 100) + '%'
           : chainText();
         if (el.status.textContent !== text) el.status.textContent = text;   // written only when it changes: the frame of the chapter watches this modal
       }
@@ -408,7 +417,7 @@
           }
           if (q < 0.2 && (view.lastQ == null || view.lastQ >= 0.2) && view.lastQ != null) {
             talk('Aurelia', 'The snow has stopped. Quick, Silvia, before the next squall.', 'clear');
-            if (!view.clearSaid) { view.clearSaid = true; domeFeedback('Clear sky over the dome, for a little while.', 'ok'); }
+            if (!view.clearSaid) { view.clearSaid = true; domeFeedback('Clear sky over the dome, for a little while.', 'ok', true); }
           }
           if (q > 0.5 && view.lastQ != null && view.lastQ <= 0.5 && view.clearSaid) talk('Hermes', 'Here comes the snow again. Hold on. It passes.', 'again');
           view.lastQ = q;
@@ -478,7 +487,7 @@
       function select(name, quiet, byHand) {
         if (NAMES.indexOf(name) < 0) return;
         sel = name;
-        if (byHand && slitDone() && !isDone() && frost[name] > 0) wipe(name);
+        if (byHand && slitDone() && !isDone() && (frost[name] > 0 || blowing())) wipe(name);   // (in a gust: a hand on it packs the ice)
         else if (!quiet) cue('click');
         paintPicks();
       }
@@ -521,7 +530,25 @@
       }
       function catchSound() { if (!towerSound('mirror_catch', { volume: 0.5, pan: selPan() })) cue('tick', { f: 1500, v: 0.07 }); haptic(8); }
       // her hand on a glass under rime: the frost gives way from the middle out, in the time of a breath (any turn of a mirror does it too)
+      // (12-12) while a cold gust blows, no glass can be wiped: a hand on one only presses the ice in (a little, once a half-second)
+      const blowing = () => !!(keep.gust && keep.gust.phase === 'blow') && actNow() === 3 && !calm() && !isDone();
+      function pressIce(name) {
+        const g = keep.gust, now = performance.now();
+        if (name === D.cracked || now - (g.pressed[name] || 0) < 500) return;
+        g.pressed[name] = now;
+        const was = frost[name];
+        melting[name] = false;
+        frost[name] = Math.min(1, frost[name] + GUST_PRESS);
+        if (!(grow[name] > 0) && frost[name] < 1) grow[name] = GUST_AFTER;
+        bump('pressed');
+        if (!towerSound('frost_creep', { volume: 0.45, rate: 1.3 })) cue('tick', { f: 2600, v: 0.05 });
+        haptic([6, 30, 6]);
+        view.flash[name] = Math.max(view.flash[name] || 0, 0.5); view.iceT = 0;
+        if (!g.pressSaid) { g.pressSaid = true; subtitle('Hermes: “Not in the gust! It only packs the ice. Wait for it to pass.”', 3, 'act'); }
+        if (was < 1 && frost[name] >= 1) whitened(name);
+      }
       function wipe(name, atOnce) {
+        if (!atOnce && blowing()) { pressIce(name); return false; }
         if (!(frost[name] > 0)) { if (grow[name] > 0) { grow[name] = 0; if (actNow() === 3) bump('wipes'); return true; } return false; }
         if (atOnce || reduced()) { if (actNow() === 3) bump('wipes'); grow[name] = 0; frost[name] = 0; melting[name] = false; view.judgeT = Math.max(view.judgeT, 0.1); return true; }
         if (melting[name]) return false;
@@ -546,9 +573,11 @@
           } else if (grow[k] > 0) {
             // the rime creeping back over a glass: from the rim in, until it holds the light (and on, to white)
             const was = frost[k];
-            frost[k] = Math.min(1, frost[k] + dt * grow[k] * slow);
+            // (12-12) in Part III a glass that has lost the light's warmth (the rime holds it) whitens faster: a few seconds to wipe it
+            const fast = was > FROST_HOLDS && actNow() === 3 ? 1.6 : 1;
+            frost[k] = Math.min(1, frost[k] + dt * grow[k] * slow * fast);
             if (was <= FROST_HOLDS && frost[k] > FROST_HOLDS) { view.judgeT = Math.max(view.judgeT, 0.05); if (!towerSound('frost_creep', { volume: 0.3 })) cue('tick', { f: 3100, v: 0.02 }); }
-            if (frost[k] >= 1) grow[k] = 0;
+            if (frost[k] >= 1) { grow[k] = 0; if (was < 1) whitened(k); }
           }
         }
       }
@@ -621,7 +650,7 @@
         } else if (e.type === 'back') {
           lightFeedback('Mirror ' + e.name + ' shows the light its brass back. Turn it round.', '');
         } else if (e.type === 'glass') {
-          lightFeedback('Hold it there.', 'ok');
+          lightFeedback('Hold it there.', 'ok', true);
           say('It is in the glass. Hold it, Silvia. Do not breathe.');
         } else lightFeedback('', '');
         render();
@@ -672,7 +701,7 @@
       function startKeep() {
         set(KEYS.act, '3'); set(KEYS.ring, '0');
         ringFloor = 0; heat = 0;
-        Object.assign(keep, { t: 0, next: 3.5, n: 0, last: '', puffs: [], quarter: 0, lostBy: '', wasOn: true, lost: 0, calmQ: -1 });
+        Object.assign(keep, { t: 0, next: 3, n: 0, last: '', puffs: [], quarter: 0, lostBy: '', wasOn: true, lost: 0, calmQ: -1, gust: null, slipped: '', drain: 0 });
         if (!towerSound('brazier_hiss', { volume: 0.25, rate: 1.6 })) cue('flame', { dur: 1.8 });
         hush(true);
         subtitle('Aurelia: “Now the glass has to drink it. Keep it there.”', 4, 'act');
@@ -685,9 +714,13 @@
         const on = inGlass();
         if (actNow() === 2) { if (on && gustDone() && gustT < 0 && !paused()) startKeep(); return; }
         if (actNow() !== 3 || paused()) return;
+        // (12-12) a glass of the thread froze: the ring drains to nothing before it can fill again
+        if (keep.drain > 0) { heat = Math.max(0, heat - dt * keep.drain / DRAIN_S); if (heat <= 0) keep.drain = 0; return; }
         const before = heat;
         // with light the ring fills; without it the glass cools, slowly, never below the last quarter it reached
-        heat = on ? Math.min(1, heat + dt / HEAT_S) : calm() ? heat : Math.max(ringFloor, heat - dt / COOL_S);
+        // (12-12) while a cold gust blows it steals the warmth: the ring holds where it is, and fills again once the gust has passed
+        const stolen = !!(keep.gust && keep.gust.phase === 'blow');
+        heat = on ? (stolen ? heat : Math.min(1, heat + dt / HEAT_S)) : calm() ? heat : Math.max(ringFloor, heat - dt / COOL_S);
         if (on && !keep.wasOn) hush(true);
         if (!on && keep.wasOn) hush(false);
         const q = Math.floor(heat * 4 + 1e-6);
@@ -719,33 +752,97 @@
         if (W) view.flare = { name: p.from, t: 0 };
         if (!keep.smokeSaid) { keep.smokeSaid = true; talk('Aurelia', 'Smoke from the brazier. Just wait: the ring keeps what it has.', 'smoke'); }
       }
+      // (12-12) the cold gust of Part III: it creaks and marks two glasses of the thread (three once the ring is half full) with a white
+      // rim (WARN: the time to wipe what rime is already there), then blows (BLOW): the marked glasses rime over and no hand can clear
+      // any glass. When it has passed she must wipe them quickly: rime left to go white freezes the glass (whitened, freeze).
+      function startColdGust() {
+        const g = L ? L.order.filter((k) => k !== D.cracked) : [];
+        if (!g.length) return false;
+        const pool = g.slice(), hit = [], n = Math.min(pool.length, heat >= 0.5 ? 3 : 2);
+        while (hit.length < n) hit.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+        keep.gust = { phase: 'warn', t: 0, hit, pressed: {} };
+        keep.gusts = (keep.gusts || 0) + 1;
+        if (!towerSound('frost_creep', { volume: 0.55, rate: 0.7 })) cue('groan');
+        cue('tick', { f: 1900, v: 0.04 });
+        haptic(8);
+        if (keep.gusts === 1) talk('Hermes', 'Hear that creak? A gust is coming. While it blows, keep your hands off the glass.', 'gust1');
+        return true;
+      }
+      function stepColdGust(dt) {
+        const g = keep.gust;
+        if (!g) return;
+        g.t += dt;
+        if (g.phase === 'warn' && g.t >= GUST_WARN_S) {
+          g.phase = 'blow'; g.t = 0;
+          g.hit.forEach((k) => { if (!melting[k] && frost[k] < 1) grow[k] = Math.max(grow[k] || 0, GUST_RATE); });
+          view.gustWind = Math.max(view.gustWind, 0.85);
+          cue('whoosh', { dur: GUST_BLOW_S });
+          if (!towerSound('breath', { volume: 0.4, rate: 0.7 })) cue('whoosh', { dur: 1.2 });
+          haptic([10, 40, 10]);
+        } else if (g.phase === 'blow' && g.t >= GUST_BLOW_S) {
+          g.hit.forEach((k) => { if (grow[k] === GUST_RATE) grow[k] = GUST_AFTER; });   // (the rime it laid goes on creeping, now a hand can stop it)
+          keep.gust = null; keep.t = 0; keep.next = 2.6;
+          cue('bell', { f: 1760, v: 0.03, len: 0.6 });
+          if (keep.gusts === 1) talk('Aurelia', 'It has passed. Now, quick: wipe the glasses it left white at the rim.', 'gust2');
+        }
+      }
+      // a glass of the thread has gone fully white: it freezes, the ice twists it off its stand, and the ring drains to nothing.
+      // Never back to Part I: she wipes it, turns it back onto its stand, and the fifteen seconds of light begin again.
+      function whitened(k) {
+        if (actNow() !== 3 || calm() || winning || isDone() || k === D.cracked || !(L && L.lit[k])) return;
+        freeze(k);
+      }
+      function freeze(k) {
+        keep.frozen = (keep.frozen || 0) + 1; bump('frozen'); keepHints.fail();
+        keep.drain = heat > 0.001 ? heat : 0; ringFloor = 0; keep.quarter = 0; set(KEYS.ring, '0');
+        if (reduced()) { heat = 0; keep.drain = 0; }
+        let sgn = Math.random() < 0.5 ? -1 : 1, to = norm360(aim[k] + sgn * FREEZE_SLIP);
+        if (nearDetent(k, to, 4)) { sgn = -sgn; to = norm360(aim[k] + sgn * FREEZE_SLIP); }
+        aim[k] = to; if (reduced()) face[k] = to;
+        view.caught[k] = null; saveFaces();
+        keep.slipped = k; view.frozeT = 0; view.flash[k] = 1;
+        if (!towerSound('light_dies', { volume: 0.6 })) cue('crack');
+        cue('crack', { v: 0.06 }); haptic([20, 50, 20]);
+        if (W && W.fx) W.fx.shake.add(0.025);
+        lightFeedback('Mirror ' + k + ' froze white and twisted. The ring is cold again: wipe it, turn it back.', 'error');
+        if (keep.frozen === 1) talk('Hermes', 'It froze, and the ice twisted the glass. The ring is cold. Wipe it, turn it back, and we begin again.', 'froze1');
+        if (keep.frozen === 2) talk('Aurelia', 'Wipe the rims the moment the gust has passed. Not during it, and not too late.', 'froze2');
+      }
       function stepKeep(dt) {
-        if (actNow() !== 3 || winning) { keep.puffs.length = 0; return; }
+        if (actNow() !== 3 || winning) { keep.puffs.length = 0; keep.gust = null; return; }
         if (paused()) return;
         keep.puffs.forEach((p) => { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; });
         for (let i = keep.puffs.length - 1; i >= 0; i--) if (keep.puffs[i].age > keep.puffs[i].life) keep.puffs.splice(i, 1);
+        if (calm() && keep.gust) keep.gust = null;   // (switched to play without the clock in the middle of a gust: it is gone)
+        stepColdGust(dt);   // (a gust that has begun runs its course, light or none)
         const on = inGlass();
-        // the light lost: to rime she let whiten (a miss), or to smoke (never a miss)
+        // the light lost: to rime she let whiten (a miss), or to smoke (never a miss). Only the first is written in the panel:
+        // after that its line, the status and the ring on the glass say it (12-12: the Notes' log is not flooded)
         if (keep.wasOn && !on && L && L.end) {
           if (L.end.type === 'frost') {
             keep.lost = (keep.lost || 0) + 1; bump('lost'); keepHints.fail();
-            lightFeedback('Frost took the light on Mirror ' + L.end.name + '. Touch the glass.', 'error');
-            if (keep.lost === 1) talk('Hermes', 'Mirror ' + L.end.name + ' has gone white. Wipe it, Silvia. The ring keeps its warmth.', 'lost1');
+            if (keep.lost === 1) lightFeedback('Frost took the light on Mirror ' + L.end.name + '. Touch the glass before it turns white.', 'error');
+            if (keep.lost === 1) talk('Hermes', 'Mirror ' + L.end.name + ' has gone white at the rim. Wipe it, Silvia, before the whole glass freezes.', 'lost1');
             if (keep.lost === 3) talk('Aurelia', 'Watch the glasses, not the shelf. The rime always starts at the rim.', 'lost3');
           } else if (L.end.type === 'block' && L.end.name === 'puff') lightFeedback('A puff of smoke crosses the thread. Wait: it passes.', '');
         }
-        if (on && !keep.wasOn && keep.quarter > 0) lightFeedback('The light is back in the glass.', 'ok');
+        if (on && !keep.wasOn) {
+          if (keep.slipped) { keep.slipped = ''; lightFeedback('The light is back in the glass. The ring starts again.', 'ok'); }
+          else if (keep.quarter > 0) lightFeedback('The light is back in the glass.', 'ok', true);
+        }
         keep.wasOn = on;
         if (!on) return;   // the cold comes only while the light is in the glass: she is never pushed while she sets it again
         if (calm()) {
-          // without the clock: one rime a quarter, and it waits for her (no smoke)
+          // without the clock: one rime a quarter, and it waits for her (no smoke, no gusts, and a white glass never freezes)
           if (keep.calmQ !== keep.quarter && heat - keep.quarter / 4 > 0.08) { const g = threadGlasses(); if (g.length) { keep.calmQ = keep.quarter; frostOn(g[Math.floor(Math.random() * g.length)]); } }
           return;
         }
+        if (keep.gust || keep.drain > 0) return;   // (nothing else comes while a gust does, or while the ring drains)
         keep.t += dt;
         if (keep.t < keep.next) return;
-        keep.t = 0; keep.next = (4 + Math.random() * 2) * (1 - 0.3 * heat);
+        keep.t = 0; keep.next = (3 + Math.random() * 1.5) * (1 - 0.3 * heat);
         let kind = KEEP_PATTERN[keep.n % KEEP_PATTERN.length]; keep.n++;
+        if (kind === 'gust') { if (startColdGust()) return; kind = 'frost'; }
         const g = threadGlasses().filter((k) => k !== keep.last);
         if (kind === 'frost' && !g.length) kind = 'smoke';
         if (kind === 'frost') {
@@ -941,6 +1038,7 @@
           b.classList.toggle('is-lit', !!(L && L.lit[k]));
           const white = slitDone() && !isDone() && frost[k] > FROST_HOLDS, creeping = slitDone() && !isDone() && grow[k] > 0 && !white;
           b.classList.toggle('is-frost', white); b.classList.toggle('is-rime', creeping);
+          b.classList.toggle('is-gust', !!(keep.gust && keep.gust.hit.indexOf(k) >= 0) && !isDone());   // (12-12) marked by the coming gust
           b.setAttribute('aria-label', 'Mirror ' + k + (k === D.cracked ? ', its glass is broken' : white ? ', white with frost: press to wipe it' : creeping ? ', frost is creeping over it: press to wipe it' : '') + ' (key ' + (NAMES.indexOf(k) + 1) + ')');
         });
         if (marks) marks.stands.forEach((m) => { m.node.classList.toggle('is-sel', m.name === sel && slitDone() && !isDone()); });
@@ -997,10 +1095,13 @@
         }
         const e = L && L.end, k = lastGlass();
         if (a === 3) {
-          const r = rimeGlass();
-          if (inGlass()) return r ? 'Frost on Mirror ' + r + '! Touch it.' : 'Keep the light in the burning-glass until the ring is full.';
+          // (12-12) one steady line while the light is in the glass: the rime and the gusts that come and go are shown on the scene
+          // (the rims, the ring, the status, the coach mark), not written into the Notes' log each time
+          const r = rimeGlass(), sl = keep.slipped;
+          if (inGlass()) return 'Keep the light in the glass until the ring is full. Wipe the frost, but never during a gust.';
+          if (sl && !(L && L.end && L.end.type === 'frost' && L.end.name !== sl)) return 'Mirror ' + sl + ' froze and twisted. Wipe it, then turn it back onto its stand.';
           if (e && e.type === 'block' && e.name === 'puff') return 'Smoke crosses the thread. Wait: it passes.';
-          if (r) return 'Touch Mirror ' + r + ' to wipe the frost.';
+          if (r) return 'Touch Mirror ' + r + ' to wipe the frost' + (keep.gust && keep.gust.phase === 'blow' ? ', once the gust has passed.' : '.');
           return 'Bring the light back into the burning-glass.';
         }
         if (!e) return 'Turn Mirror I to send the light on.';
@@ -1021,15 +1122,22 @@
       const spotAt = (x, y, z, r) => { if (!W) return null; const p = stagePoint(x, y, z); return p[3] ? { x: p[2].left + p[0], y: p[2].top + p[1], r } : null; };
       const mirrorSpot = (k) => () => { const s = W && W.stands[NAMES.indexOf(k)]; return s ? spotAt(s.g.position.x, HM, s.g.position.z, 32) : null; };
       const domeSpot = () => { const a = 34 * RAD, b = slit * RAD; return spotAt(Math.sin(b) * Math.cos(a) * R, WH + Math.sin(a) * R, -Math.cos(b) * Math.cos(a) * R, 46); };
-      let guideKey = '', idleSince = performance.now(), guideTimer = 0;
+      let guideKey = '', idleSince = performance.now(), guideTimer = 0, guidePend = '', guidePendAt = 0, guideAct = 0;
       function guideTick() {
         const CU = window.ClearUI;
         if (!CU || !CU.on(modal) || modal.style.display === 'none') return;
         const line = nowLine(), hints = hintsNow(), key = line + '|' + actNow() + '|' + hints.length;
         if (key !== guideKey) {
-          guideKey = key;
-          if (el.dispatch) el.dispatch.textContent = line;
-          CU.notes(modal, { goal: GOAL, now: line, hints });
+          // (12-12) each line written in the panel goes into the Notes' log (and its count): a line is written once it has held for a
+          // moment, so the light flickering through two or three states under a turning hand writes one line, not three. A new part,
+          // the end, or an empty panel are written at once.
+          const now = performance.now(), act = actNow();
+          if (key !== guidePend) { guidePend = key; guidePendAt = now; }
+          if (act !== guideAct || isDone() || !(el.dispatch && el.dispatch.textContent) || now - guidePendAt >= 900) {
+            guideKey = key; guideAct = act;
+            if (el.dispatch) el.dispatch.textContent = line;
+            CU.notes(modal, { goal: GOAL, now: line, hints });
+          }
         }
         const idle = performance.now() - idleSince, a = actNow();
         let c = null;
@@ -1043,8 +1151,11 @@
         } else if (W && view.phase === 'room' && view.homeT > HOME_S + 2.2) {
           const e = L && L.end, k = lastGlass();
           if (a === 3) {
-            const r = rimeGlass();
-            if (r) c = { id: 'rime' + r, text: frost[r] > FROST_HOLDS ? 'Touch it to wipe the frost' : 'Touch it before it whitens', side: 'top', target: mirrorSpot(r) };
+            const r = rimeGlass(), g = keep.gust, sl = keep.slipped;
+            if (g && g.phase === 'blow') c = { id: 'gust-blow', text: 'A gust! Hands off until it passes', side: 'top', target: mirrorSpot(g.hit[0]) };
+            else if (g) c = { id: 'gust-warn' + (r || ''), text: r ? 'A gust is coming: wipe it now' : 'A gust is coming', side: 'top', target: mirrorSpot(r || g.hit[0]) };
+            else if (sl && !inGlass() && L && L.lit[sl] && !(L.end && L.end.type === 'frost' && L.end.name !== sl)) c = { id: 'slip' + sl + (frost[sl] > FROST_HOLDS ? 'w' : 't'), text: frost[sl] > FROST_HOLDS ? 'Wipe it, then turn it back' : 'Turn it back onto its stand', side: 'top', target: mirrorSpot(sl) };
+            else if (r) c = { id: 'rime' + r, text: frost[r] > FROST_HOLDS ? 'Touch it to wipe the frost' : 'Touch it before it whitens', side: 'top', target: mirrorSpot(r) };
             else if (!inGlass() && !(e && e.type === 'block' && e.name === 'puff') && idle > 8000) c = { id: 'back' + k, text: 'Turn it back to the burning-glass', side: 'top', target: mirrorSpot(k) };
           } else if (e && e.type === 'frost') {
             // the ghost hand shows the first touch on Mirror I three times before the ring takes over
@@ -2151,6 +2262,8 @@
           if (fro !== m.fro) { m.fro = fro; m.node.classList.toggle('is-frost', fro); }
           const rime = !fro && grow[m.name] > 0 && !isDone();   // the rime creeping back: the numeral pales and pulses, a warning
           if (rime !== m.rime) { m.rime = rime; m.node.classList.toggle('is-rime', rime); }
+          const gm = !!(keep.gust && keep.gust.hit.indexOf(m.name) >= 0) && !isDone();   // (12-12) the white rim of a coming gust
+          if (gm !== m.gm) { m.gm = gm; m.node.classList.toggle('is-gust', gm); }
         });
         // north: on the wall under the ring; while she looks up at the dome, on the brass itself, low over the north
         if (view.phase === 'dome') { const na = (W.camera.aspect < 1 ? 25 : 16) * RAD; put(marks.north, stagePoint(0, WH + Math.sin(na) * R, -Math.cos(na) * R)); if (slitDone()) marks.north.style.visibility = 'hidden'; }   // once her star is in the slit, nothing is written over it
@@ -2162,6 +2275,10 @@
         marks.ring.style.strokeDashoffset = String(1 - clamp(heat, 0, 1));
         marks.glass.classList.toggle('is-hot', heat > 0.02 && !isDone());
         marks.glass.classList.toggle('is-done', isDone());
+        // (12-12) the ring of the burning-glass: a white rim while a gust comes and blows, ice-blue and shaking when a glass froze
+        marks.glass.classList.toggle('is-gust', !!keep.gust && !isDone());
+        marks.glass.classList.toggle('is-blow', !!(keep.gust && keep.gust.phase === 'blow') && !isDone());
+        marks.glass.classList.toggle('is-frozen', (keep.drain > 0 || view.frozeT < 1.6) && !isDone());
         marks.finds.forEach((f) => {
           const p = f.id === 'walnut' ? stagePoint(W.nutAt[0], 0.06, W.nutAt[1]) : (() => { const q = W.shelfPoint(0.56, 1.42, 0.4); return stagePoint(q.x, q.y, q.z); })();
           put(f.node, [clamp(p[0], 22, p[2].width - 22), clamp(p[1], 22, p[2].height - 22), p[2], p[3]]);   // a narrow phone put the shelf's ✦ half off the stage
@@ -2309,11 +2426,11 @@
         judgeLight(still);
         stepHeat(dt);
         if (slitDone()) { view.homeT += dt; view.starT += dt; }
-        view.wipeT += dt;
+        view.wipeT += dt; view.frozeT += dt; view.iceT += dt;
         if (view.winT >= 0) view.winT += dt;
         statusLine();
         if (el.chain && slitDone() && !isDone()) { const c = chainText(); if (el.chain.textContent !== c) { el.chain.textContent = c; paintPicks(); } }
-        const rime = NAMES.map((k) => (frost[k] > FROST_HOLDS ? 2 : grow[k] > 0 ? 1 : 0)).join('');
+        const rime = NAMES.map((k) => (frost[k] > FROST_HOLDS ? 2 : grow[k] > 0 ? 1 : 0)).join('') + (keep.gust ? keep.gust.phase + keep.gust.hit.join('') : '');
         if (rime !== view.rimeSig) { view.rimeSig = rime; paintPicks(); }
       }
       function drawFrame(now, dt) {
@@ -2398,6 +2515,9 @@
           s.halo.material.opacity = 0.42 * s.litK * (1 - 0.5 * fr) + 0.5 * fl + 0.3 * s.nearK * s.nearK;
           s.halo.material.color.setHex(0xcfe2ff).lerp(W.warm, s.nearK * 0.8);
           s.halo.scale.setScalar(1.9 + 1.2 * fl + 0.5 * s.nearK);
+          // (12-12) a glass the coming gust has marked: a white rim that flickers, steady and wide while it blows
+          const gk = keep.gust && keep.gust.hit.indexOf(s.name) >= 0 && !done ? (keep.gust.phase === 'warn' ? 0.35 + 0.35 * (rm ? 1 : Math.abs(Math.sin(t * 9))) : 0.62) : 0;
+          if (gk > 0) { s.halo.material.opacity = Math.max(s.halo.material.opacity, gk); s.halo.material.color.setHex(0xffffff); s.halo.scale.setScalar(Math.max(s.halo.scale.x, keep.gust.phase === 'blow' ? 2.7 : 2.3)); }
           s.glass.material.color.setHex(s.name === D.cracked ? 0x8a94aa : 0x9fb0cc).lerp(W.white, 0.75 * s.litK);
           const mine = view.grab && view.grab.kind === 'mirror' && view.grab.name === s.name;
           const want = !lightOn || done ? 0 : mine ? 0.95 : view.hover === s.name ? 0.7 : sel === s.name ? 0.42 : 0.12;
@@ -2585,7 +2705,7 @@
         if (W) { bindPointer(); buildHud(); }
         view.grab = null; view.hover = null; view.caught = {}; view.flash = {}; view.judgeT = 0;
         Object.assign(view, { threadT: slitDone() ? 9 : 0, homeT: slitDone() ? 9 : 0, winT: -1, phase: '', openT: performance.now(), ghostT: -1, ghostRuns: 0, outside: false, near: null, starT: 99, wiped: null, wipeT: 99, cedar: false, rimeSaid: false,
-          snowSaid: false, clearSaid: false, lastQ: null, heldNorth: false, calmHold: 0, gustWind: 0, flare: null, rimeSig: '', ringFlash: 0, domeTouched: false });
+          snowSaid: false, clearSaid: false, lastQ: null, heldNorth: false, calmHold: 0, gustWind: 0, flare: null, rimeSig: '', ringFlash: 0, domeTouched: false, frozeT: 99, iceT: 99 });
         Object.keys(saidLive).forEach((k) => { delete saidLive[k]; });
         lastNotch = null; starNear = false;
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
@@ -2609,6 +2729,7 @@
         else if (slitDone()) say('Polaris is still in the slit, Silvia. Carry her thread from glass to glass, to the shelf.');
         else say('Turn the dome for me, Silvia. It is heavy, and it will not be hurried. And the snow keeps coming in.');
         idleSince = performance.now();
+        guideAct = 0;
         render();
         clearInterval(guideTimer); guideTimer = setInterval(guideTick, 300);
         const amb = window.EclipseAmbience;
@@ -2713,7 +2834,8 @@
           held: view.grab ? view.grab.kind : null, hand: view.ghostOn, handSays: view.ghostOn && ghost ? ghost.lastChild.textContent : '', phase: view.phase,
           frost: NAMES.reduce((o, k) => { o[k] = r2(frost[k]); return o; }, {}), near: view.near ? { to: view.near.to, k: r2(view.near.k) } : null, howtoSeen: get(HOWTO_KEY) === 'seen', notches: view.notches, note: view.note, homeT: r2(view.homeT),
           act: actNow(), q: r2(skyQ()), wx: r2(wxT), brake, gust: gustDone(), gustT: r2(gustT), ladder: ladder.map(r2), ringFloor: r2(ringFloor), calm: calm(), paused: paused(),
-          grow: NAMES.reduce((o, k) => { o[k] = r2(grow[k] || 0); return o; }, {}), puffs: keep.puffs.map((p) => ({ x: r2(p.x), y: r2(p.y), age: r2(p.age) })), keepN: keep.n, lost: keep.lost || 0, clock: r2(playClock) }),
+          grow: NAMES.reduce((o, k) => { o[k] = r2(grow[k] || 0); return o; }, {}), puffs: keep.puffs.map((p) => ({ x: r2(p.x), y: r2(p.y), age: r2(p.age) })), keepN: keep.n, lost: keep.lost || 0, clock: r2(playClock),
+          cold: keep.gust ? { phase: keep.gust.phase, t: r2(keep.gust.t), hit: keep.gust.hit.slice() } : null, slipped: keep.slipped, drain: r2(keep.drain), frozen: keep.frozen || 0 }),
         trace: (faces) => { const o = trace(Object.assign({}, face, faces || {})); return { order: o.order, end: o.end && { type: o.end.type, name: o.end.name }, segs: o.segs.length }; },
         detents: (name) => detentsFor(name).map((d) => ({ to: d.to, deg: r2(d.deg) })),
         setDome: (deg) => { if (slitDone()) return; slit = norm180(deg); slitVel = 0; slitMode = 'free'; slitTravel = 99; view.domeTouched = true; },
@@ -2732,6 +2854,10 @@
         frostOn: (name) => { if (NAMES.indexOf(name) < 0) return false; frostOn(name); return true; },
         puffOn: (i) => { if (!L || !L.segs.length) return false; puffOn(L.segs[clamp(i || 0, 0, L.segs.length - 1)]); return true; },
         keepNext: (s) => { keep.t = 0; keep.next = s == null ? 0.01 : s; },
+        // (12-12) the cold gust of Part III, by hand: begin one (on the glasses named, else its own), and hurry its phase on
+        coldGust: (hit) => { if (actNow() !== 3 || keep.gust) return false; if (!startColdGust()) return false; if (Array.isArray(hit) && hit.length) keep.gust.hit = hit.filter((k) => M[k] && k !== D.cracked); return keep.gust.hit.slice(); },
+        gustOn: () => { if (keep.gust) keep.gust.t = 99; return keep.gust ? keep.gust.phase : null; },
+        frostTo: (name, v, rate) => { if (NAMES.indexOf(name) < 0) return false; melting[name] = false; frost[name] = clamp(v, 0, 0.999); grow[name] = rate == null ? 0.1 : rate; return true; },
         calm: (on) => { set(KEYS.calm, on ? 'true' : 'false'); paintCalm(); return calm(); },
         gfx: () => W,
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },

@@ -6406,6 +6406,7 @@ def test_automaton_orchestra(browser):
     # the reflection with measure III wrong, set on the grid with the keyboard; the spring wound with Space
     WRONG3 = MIRROR[:2] + [0] + MIRROR[3:]
     pin_on_grid(WRONG3)
+    page.wait_for_timeout(700)   # the Now line follows the room every 250 ms
     check(js(O + ".pins()") == WRONG3 and js(O + ".bad()") == -1 and "Wind the crank" in text("orchestra-dispatch-text"),
           "measure I moved: its ring goes, and the panel says: wind the crank", text("orchestra-dispatch-text"))
     page.wait_for_timeout(400)
@@ -6642,6 +6643,11 @@ def test_kaleidoscope_lantern(browser):
     js("""async () => { const L = window.__lantern; let t = L.tickIn(); if (t < 40) t += L.period();
           await new Promise((r) => setTimeout(r, t - 10)); const b = document.getElementById('btn-lantern-rock-right'); b.click(); b.click(); }""")
     check(st()["stage"] == 0 and "sinks a stage" in text("lantern-pin-feedback"), "the same way twice: the pin sinks back a stage", text("lantern-pin-feedback"))
+    shown = lambda i: js("getComputedStyle(document.getElementById('%s')).display" % i) != "none"
+    check(not shown("btn-lantern-notimer") and not st()["help"], "two slips of the rhythm: the way without the tick is not offered yet")
+    js("""async () => { const L = window.__lantern; const t = L.tickIn() + L.period() / 2;
+          await new Promise((r) => setTimeout(r, t)); document.getElementById('btn-lantern-rock-left').click(); }""")   # midway between two ticks
+    check(st()["help"] and shown("btn-lantern-notimer") and st()["stage"] == 0, "a third slip of the rhythm offers the way without the tick")
     page.click("#btn-lantern-notimer")
     check(st()["noTimer"] and get("order_kaleidoscope_lantern_notimer") == "true", "without the tick, only the alternation counts")
     for k in range(18):
@@ -6741,11 +6747,11 @@ def test_kaleidoscope_lantern(browser):
     js(L + ".turnRing(1)"); js(L + ".turnPrism(0, 1)")
     check(st()["ring"] == 0 and st()["prisms"][0] == 3, "a won lantern cannot be turned again")
     ctx.close()
-    check(not [e for e in errors if "kaleidoscope_lantern_preview" not in e], "the Kaleidoscope Lantern raises no console errors", errors[:3])
+    check(not errors, "the Kaleidoscope Lantern raises no console errors", errors[:3])
 
 
 def test_kaleidoscope_lantern_key(browser):
-    print("\n35b. Station 27 · the Lutenist's Key frees the gear train at once")
+    print("\n35b. Station 27 · the Lutenist's Key, after three slips: it slows the gears, and she plays the last pushes")
     seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_oracle_horizon_completed": "true", "order_masks_gate_completed": "true",
             "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true", "order_automaton_orchestra_completed": "true",
             "order_fly_tower_completed": "true", "order_shadow_theatre_completed": "true", "order_hall_of_mirrors_completed": "true",
@@ -6756,29 +6762,67 @@ def test_kaleidoscope_lantern_key(browser):
     page.wait_for_timeout(2500)
     js = page.evaluate
     get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    st = lambda: js("window.__lantern.state()")
+    shown = lambda i: js("getComputedStyle(document.getElementById('%s')).display" % i) != "none"
     js("window.STAGE_OPENERS[47]()"); page.wait_for_timeout(1200)
-    check(js("getComputedStyle(document.getElementById('btn-lantern-key')).display") != "none", "with the Lutenist's Key in the satchel, the panel offers it")
+    check(not shown("btn-lantern-key") and not shown("btn-lantern-notimer"), "at first the panel offers neither the key nor the way without the tick")
+    check(js("window.RelicUse.offer('lutenist_key')").get("used") and not st()["pin"] and not st()["key"] and "lutenist_key" not in js("window.RelicUse.spent()")
+          and "Not yet" in js("document.getElementById('lantern-pin-feedback').innerText"), "the key from the satchel before she has tried the drum: not yet, and it stays hers")
+    # three rocks between two ticks of the drum: three slips of the rhythm
+    for _ in range(3):
+        js("""async () => { const L = window.__lantern; let t = L.tickIn() + L.period() / 2; if (t > L.period()) t -= L.period();
+              await new Promise((r) => setTimeout(r, t)); document.getElementById('btn-lantern-rock-left').click(); }""")
+        page.wait_for_timeout(120)
+    check(st()["misses"].get("tick") == 3 and st()["help"] and shown("btn-lantern-key") and shown("btn-lantern-notimer"),
+          "after three slips the panel offers the satchel and the way without the tick", str(st()["misses"]))
     page.click("#btn-lantern-key"); page.wait_for_timeout(400)
     page.click(".rt-item[data-relic='lutenist_key']")
     for _ in range(30):  # the satchel plays its spend before the gears turn
         page.wait_for_timeout(300)
-        s = js("window.__lantern.state()")
+        if st()["key"] and "The key turns" in js("document.getElementById('lantern-pin-feedback').innerText"):
+            break
+    page.wait_for_timeout(400)
+    s = st()
+    check(s["key"] and not s["pin"] and not s["loose"] and s["stage"] == 2 and js("window.__lantern.period()") == 1500 and get("order_kaleidoscope_lantern_key_used") == "true"
+          and "lutenist_key" in js("window.RelicUse.spent()") and not shown("btn-lantern-key"),
+          "the key stays in the gears: the pin is held two thirds out on a slow tick, but not freed",
+          str((s, js("window.__lantern.period()"), get("order_kaleidoscope_lantern_key_used"), js("window.RelicUse.spent()"), shown("btn-lantern-key"))))
+    rock = """async (d) => { const L = window.__lantern; let t = L.tickIn(); if (t < 40) t += L.period();
+              await new Promise((r) => setTimeout(r, t - 10)); document.getElementById('btn-lantern-rock-' + d).click(); }"""
+    js(rock, "left"); js(rock, "left")
+    check(st()["stage"] == 2 and st()["rocks"] == 0 and "key holds it" in js("document.getElementById('lantern-pin-feedback').innerText"),
+          "a slip with the key costs the pushes so far, not a stage", str(st()))
+    d = "left"
+    for _ in range(12):
+        if st()["loose"]:
+            break
+        js(rock, d); d = "right" if d == "left" else "left"
+        page.wait_for_timeout(90)
+    check(st()["loose"] and not st()["pin"], "four last pushes on the tick: the pin stands loose", str(st()))
+    page.click("#btn-lantern-lift")
+    for _ in range(30):
+        s = st()
         if s["pin"] and not s["whirl"]:
             break
-    check(s["pin"] and s["prisms"] == [3, 4, 3, 2, 3] and get("order_kaleidoscope_lantern_key_used") == "true"
-          and "lutenist_key" in js("window.RelicUse.spent()"), "the key frees the pin at once, keeps three prisms on the band, and stays in the lantern", str(s))
+        page.wait_for_timeout(300)
+    check(s["pin"] and s["prisms"] == [3, 4, 3, 2, 3], "lifted out, the key unwinds the train gently: three prisms stay on the band", str(s))
     for _ in range(30):
-        if js("window.__lantern.state()")["rig"]:
+        if st()["rig"]:
             break
         page.wait_for_timeout(300)
-    s = js("window.__lantern.state()")
+    s = st()
     check(s["rig"] and not s["weights"] and s["hung"] == [], "the key does not hang the counterweights: the rigging comes next", str(s))
     ctx.close()
-    # item_lutenist_key: the satchel picture of S23's key, until its relic entry lands in hub-core
-    known = [e for e in errors if e.startswith("HTTP 404") and ("item_lutenist_key" in e or "kaleidoscope_lantern_preview" in e)]
-    rest = [e for e in errors if e not in known]
-    echoes = [e for e in rest if "404 (File not found)" in e][:len(known)]  # the browser's own line for each known 404
-    check(not [e for e in rest if e not in echoes], "the Lutenist's Key path raises no console errors", errors[:3])
+    check(not errors, "the Lutenist's Key path raises no console errors", errors[:3])
+    # reduced motion: the way without the tick is there from the start (an accessibility path), the key still waits for slips
+    ctx, page, errors = new_page(browser, seed, reduced_motion=True)
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    page.evaluate("window.STAGE_OPENERS[47]()"); page.wait_for_timeout(1200)
+    shown = lambda i: page.evaluate("getComputedStyle(document.getElementById('%s')).display" % i) != "none"
+    check(shown("btn-lantern-notimer") and not shown("btn-lantern-key"), "under reduced motion the way without the tick is offered at once, the key is not")
+    ctx.close()
+    check(not errors, "the reduced-motion visit raises no console errors", errors[:3])
 
 
 # Station 28 · The Stage of the Mirror Speaker: a section for scripts/audit/web_smoke.py, written with its helpers (new_page, check,
@@ -6948,6 +6992,17 @@ def test_shadow_theatre(browser):
     check("does not stir" in text("shadow-set-feedback") and not st()["set"] and not st()["bellCalm"],
           "ringing for the linen too soon: Aurelia answers in character, nothing moves, and the bell trembles", text("shadow-set-feedback"))
     check(not any(c.isdigit() for c in text("shadow-set-feedback")), "a wrong ring never counts what is right")
+    check("flames go out" in text("shadow-set-feedback") and st()["strikes"] == 1 and get("order_shadow_theatre_bell") == "set:1",
+          "the first wrong ring warns that the next one puts the flames out (saved)", text("shadow-set-feedback"))
+    # (12-12, a failure costs something) a second wrong ring in the same part: every flame out, the stage back to how it began
+    js(S + ".light(0, true)"); js(S + ".raise('tower')"); js(S + ".moveTo('tower', 5)"); js(S + ".calmBell()")
+    js("document.getElementById('btn-shadow-check').click()"); page.wait_for_timeout(200)
+    s = st()["stage"]
+    check(not any(l["lit"] for l in s["lamps"]) and not s["tower"]["up"] and s["tower"]["n"] == 3 and st()["strikes"] == 0 and st()["busy"]
+          and "flames go out" in text("shadow-set-feedback") and not st()["set"],
+          "a second wrong ring puts the flames out: the lamps go dark and the figures fall back where the stage began", str(s)[:200])
+    page.wait_for_timeout(1900)
+    check(not st()["busy"], "the stage hands are free again once the flames have guttered out")
     check(js(S + ".moveBy('lamp2', 1)") is False and js(S + ".moveBy('lamp1', 1)") is False, "the lamps cannot leave the rail nor pass each other")
     js(S + ".moveTo('lamp0', 1)"); js(S + ".moveTo('lamp1', 3)"); js(S + ".moveTo('lamp2', 5)")
     for i in range(3): js(S + ".light(%d, true)" % i)
@@ -6965,13 +7020,19 @@ def test_shadow_theatre(browser):
     for k, moves in enumerate([
         ["moveTo('lamp0', 0)", "light(1, false)", "light(2, false)", "moveTo('mask', 14)", "moveTo('moon', 4)", "level(2)", "level(3)", "level(4)"],
         ["moveTo('lamp2', 6)", "light(2, true)", "light(0, false)", "moveTo('tower', 5)", "moveTo('mask', 6)", "moveTo('moon', 9)", "level(3)", "level(2)"],
-        ["light(1, true)", "light(2, false)", "moveTo('mask', 14)", "moveTo('tower', 11)", "level(1)", "level(0)"]]):
+        ["moveTo('lamp0', 3)", "light(0, true)", "moveTo('mask', 14)", "moveTo('tower', 11)", "level(1)", "level(0)"]]):
         if k == 2:
             js(S + ".light(1, true)"); js(S + ".light(2, false)"); js(S + ".calmBell()")
             js("document.getElementById('btn-shadow-prompt').click()"); page.wait_for_timeout(150)
             fb = text("shadow-play-feedback")
             check("not yet" in fb and not any(w in fb.lower() for w in ("stranger", "tower stands", "moon climbs", "lamp")) and st()["scenes"] == 2,
                   "a wrong ring of the prompter's bell names no line", fb)
+            js(S + ".calmBell()"); js("document.getElementById('btn-shadow-prompt').click()"); page.wait_for_timeout(150)
+            s = st()["stage"]
+            check(not any(l["lit"] for l in s["lamps"]) and [l["h"] for l in s["lamps"]] == [4, 5, 6] and s["tower"]["n"] == 5 and s["mask"]["n"] == 6
+                  and [s["moon"]["n"], s["moon"]["lv"]] == [9, 2] and st()["scenes"] == 2 and "flames go out" in text("shadow-play-feedback"),
+                  "a second wrong ring in Scene III: the flames go out and the stage goes back to where Scene II left it", str(s)[:220])
+            page.wait_for_timeout(1900)
         for m in moves:
             js(S + "." + m); page.wait_for_timeout(60)
         check(st()["scenes"] == k, "scene %s does not play by itself" % ["I", "II", "III"][k])
@@ -6999,9 +7060,30 @@ def test_shadow_theatre(browser):
         page.wait_for_timeout(4800)
     check(not js("document.getElementById('shadow-word-game').classList.contains('is-locked')"), "the word unlocks after the three memories")
 
-    # Part IV: the word
+    # Part IV: the word, three tries (12-12): a wrong word spends one; the third darkens the linen and memory III is drawn again
     js("document.getElementById('shadow-word-input').value = 'WAYSAL'; document.getElementById('btn-shadow-speak').click()"); page.wait_for_timeout(200)
-    check(not st()["done"] and "order" in text("shadow-word-feedback"), "the right letters in the wrong order are refused, with a word on the order")
+    check(not st()["done"] and text("shadow-word-feedback") == "Not that word. Two tries left." and get("order_shadow_theatre_word_misses") == "1",
+          "the right letters in the wrong order are refused plainly, and a try is spent (no word on the order)", text("shadow-word-feedback"))
+    js("document.getElementById('shadow-word-input').value = 'TREASURE'; document.getElementById('btn-shadow-speak').click()"); page.wait_for_timeout(200)
+    check("One try left" in text("shadow-word-feedback") and st()["wordMisses"] == 2, "a second wrong word leaves one try", text("shadow-word-feedback"))
+    js("document.getElementById('shadow-word-input').value = 'ALLWAYS'; document.getElementById('btn-shadow-speak').click()"); page.wait_for_timeout(200)
+    s = st()
+    check(not s["done"] and s["tabs"] == 2 and not s["word"] and get("order_shadow_theatre_tableaux") == "2" and get("order_shadow_theatre_word_misses") == "0"
+          and not any(l["lit"] for l in s["stage"]["lamps"]) and not s["stage"]["candle"]["lit"]
+          and js("document.getElementById('shadow-word-game').classList.contains('is-locked')"),
+          "the third wrong word: the flames go out, the linen goes dark, and memory III waits to be drawn again", str(s)[:220])
+    page.wait_for_timeout(1900)
+    js("window.closeShadowTheatreModal()"); page.wait_for_timeout(500)
+    page.reload(wait_until="load"); page.wait_for_function("() => window.STAGE_OPENERS && typeof window.STAGE_OPENERS[45] === 'function'", timeout=120000); page.wait_for_timeout(1500)
+    js("window.STAGE_OPENERS[45]()"); page.wait_for_timeout(1500)
+    s = st()
+    check(s["tabs"] == 2 and not s["word"] and js(S + ".tableau()")["i"] == 2 and s["wordMisses"] == 0, "after a reload the linen is still dark at memory III", str(s)[:200])
+    for m in ["moveTo('moon', 0)", "moveTo('tower', 7)", "moveTo('mask', 9)", "moveTo('candle', 4)", "candle(true)"]: js(S + "." + m)
+    lamps([6], [4, 5, 6]); page.wait_for_timeout(300)
+    check(st()["tabs"] == 3, "memory III drawn again", str(st())[:200])
+    page.wait_for_timeout(4800)
+    check(not js("document.getElementById('shadow-word-game').classList.contains('is-locked')") and "three tries" in js("document.getElementById('shadow-dispatch-text').innerText"),
+          "the word opens again, with three tries", js("document.getElementById('shadow-dispatch-text').innerText"))
     js("document.getElementById('shadow-word-input').value = ' always '"); page.press("#shadow-word-input", "Enter"); page.wait_for_timeout(600)
     check(get("order_shadow_theatre_completed") == "true" and st()["done"], "ALWAYS opens the prompter's box")
     check(get("order_glyph_l") is not None or js("!window.EclipseGlyphCard"), "the glyph L is granted (when the glyph module is there)")
@@ -7102,8 +7184,12 @@ def test_hall_of_mirrors(browser):
 
     # II · the swinging mirrors: the count waits, Aurelia looks along the axis, says how many, never which
     check("count waits" in text("mirrors3d-status"), "in Act II the count waits", text("mirrors3d-status"))
-    check(js(M + ".check(true)") and wait_for("localStorage.getItem('order_hall_of_mirrors_checks') === '1'", 3000) and "three" in text("mirrors-east-feedback") and get("order_hint_s26-east_fails") == "1",
-          "Aurelia looks along the axis: three of the five swinging mirrors are wrong (how many, never which)", text("mirrors-east-feedback"))
+    check(js("!document.getElementById('mirrors3d-candles').hidden") and js(M + ".lives()") == 3, "Act II: three candles burn on the scene")
+    check(js(M + ".check(true)") and wait_for("localStorage.getItem('order_hall_of_mirrors_checks') === '1'", 3000) and "Not yet" in text("mirrors-east-feedback")
+          and not any(w in text("mirrors-east-feedback") for w in ("one", "two", "three", "four", "five")) and get("order_hint_s26-east_fails") == "1",
+          "Aurelia looks along the axis: only yes or no, never how many", text("mirrors-east-feedback"))
+    check(js(M + ".lives()") == 2 and get("order_hall_of_mirrors_snuffed") == "1", "a wrong ask costs a candle", str(js(M + ".lives()")))
+    js("localStorage.removeItem('order_hall_of_mirrors_snuffed')")
     check(js(M + ".check(true)") is False, "she needs time to walk back before she looks again")
     step("E")
     near = js(M + ".near()")
@@ -7168,6 +7254,23 @@ def test_hall_of_mirrors(browser):
     page.keyboard.press("Escape"); page.wait_for_timeout(400); page.keyboard.press("Escape"); page.wait_for_timeout(600)
     check(not modal_open(), "Escape closes the reward and the room",
           str(js("({ relic: !!(window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen()), reward: %s.rewardOpen(), active: document.activeElement && (document.activeElement.id || document.activeElement.className) })" % M)) if modal_open() else "")
+    # (12-12) the cost of the candles: all three out sends Hermes back to the axis, and the act starts again
+    js("localStorage.removeItem('order_hall_of_mirrors_completed'); localStorage.setItem('order_hall_of_mirrors_act', '3'); localStorage.setItem('order_hall_of_mirrors_chase', '2');"
+       "localStorage.setItem('order_hall_of_mirrors_door', 'false'); localStorage.setItem('order_hall_of_mirrors_candles', JSON.stringify({ n: 1, until: 0 }))")
+    reopen()
+    check(js(M + ".part()") == "chase" and js(M + ".lives()") == 1 and js("document.getElementById('btn-mirrors-nohurry').hidden"),
+          "Act III on its last candle; without reduced motion there is no No hurry button", str([js(M + ".part()"), js(M + ".lives()")]))
+    js(M + ".manNow()"); wait_for(M + ".chase().on", 3000); js(M + ".ageMan(99)")
+    check(wait_for(M + ".relighting() && localStorage.getItem('order_hall_of_mirrors_chase') === '0'", 3000) and wait_for("JSON.stringify(%s.pos()) === JSON.stringify(%s)" % (M, json.dumps(bays[10]).replace(" ", "")), 4000)
+          and "axis" in text("mirrors-east-feedback"), "the last candle out in the chase: back to the axis, and he starts again from his first pane", text("mirrors-east-feedback"))
+    js(M + ".relightNow()")
+    check(wait_for(M + ".lives() === 3 && !" + M + ".busy()", 3000) and js(M + ".part()") == "chase", "Aurelia relights three candles there")
+    js("localStorage.setItem('order_hall_of_mirrors_act', '2'); localStorage.setItem('order_hall_of_mirrors_pivots', '[2,2,2,1,0]');"
+       "localStorage.setItem('order_hall_of_mirrors_candles', JSON.stringify({ n: 1, until: 0 }))")
+    reopen(); step("E"); js(M + ".checkBackNow()")
+    check(js(M + ".act()") == 2 and js(M + ".lives()") == 1 and pos() != bays[10] and js(M + ".check(true)"), "Act II on its last candle, a bay past the axis: she asks once more", str(pos()))
+    check(wait_for(M + ".relighting()", 3000) and js(M + ".pivots()") == [0, 2, 2, 1, 0] and wait_for("JSON.stringify(%s.pos()) === JSON.stringify(%s)" % (M, json.dumps(bays[10]).replace(" ", "")), 4000),
+          "a wrong ask on the last candle: the mirrors hang as the raiders left them, and Hermes is back on the axis", str(js(M + ".pivots()")))
     check(not errors, "Station 26 runs without errors", "; ".join(errors[:5]))
     ctx.close()
 
@@ -8163,6 +8266,48 @@ def test_cold_dome(browser):
           "left alone, the rime takes the light: one miss; the ring cools, but never below the quarter it won", "%s -> %s, floor %s" % (h0, s["heat"], s["ringFloor"]))
     c = js(D + ".mirrorAt('IV')"); page.mouse.click(c[0], c[1]); page.wait_for_timeout(900)
     check(S()["end"]["type"] == "glass", "wiped, the light is back in the glass", S()["chain"])
+    # (12-12, gameplay pass) the cold gust: a creak and a white rim mark glasses of the thread; while it blows a touch only packs the
+    # ice and the ring does not fill; once it has passed a touch wipes again
+    js(D + ".ring(0.3)"); page.wait_for_timeout(100)
+    hit = js(D + ".coldGust(['VII', 'VI'])"); page.wait_for_timeout(400)
+    s = S()
+    check(hit == ["VII", "VI"] and s["cold"]["phase"] == "warn" and js("document.querySelectorAll('#modal-cold-dome .cd-mark.is-gust').length") == 2
+          and js("document.querySelector('#modal-cold-dome .cd-glass').classList.contains('is-gust')") and "gust is coming" in text("colddome3d-status"),
+          "a gust is coming: two glasses of the thread and the ring of the burning-glass wear a white rim, and the status says so", text("colddome3d-status"))
+    js(D + ".gustOn()"); page.wait_for_timeout(500)
+    h1 = S()["heat"]; f0 = S()["frost"]["VII"]
+    c = js(D + ".mirrorAt('VII')"); page.mouse.click(c[0], c[1]); page.wait_for_timeout(700)
+    s = S()
+    check(s["cold"]["phase"] == "blow" and s["frost"]["VII"] >= f0 + 0.19 and s["stats"].get("pressed") == 1 and s["heat"] <= h1 + 0.005 and "hands off" in text("colddome3d-status"),
+          "while it blows, a touch on Mirror VII only packs the ice in, and the ring does not fill", "frost %s -> %s, heat %s -> %s" % (f0, s["frost"]["VII"], h1, s["heat"]))
+    js(D + ".gustOn()"); page.wait_for_timeout(300); js(D + ".keepNext(999)")
+    s = S()
+    check(s["cold"] is None and s["grow"]["VI"] > 0 and s["frost"]["VI"] > 0, "the gust passes, and the rime it laid on Mirror VI goes on creeping", str(s["grow"]))
+    for k in ("VII", "VI"):
+        c = js(D + ".mirrorAt('%s')" % k); page.mouse.click(c[0], c[1]); page.wait_for_timeout(250)
+    page.wait_for_timeout(900)
+    s = S()
+    check(s["frost"]["VII"] == 0 and s["frost"]["VI"] == 0 and s["end"]["type"] == "glass", "once it has passed, a touch wipes the glasses again and the light stays in the glass", s["chain"])
+    # a glass of the thread left to go white freezes: the ice twists it off its stand and the ring drains to nothing (still Part III)
+    js(D + ".ring(0.55)"); page.wait_for_timeout(100)
+    fails0 = int(get("order_hint_s29-keep_fails") or 0); a0 = S()["aims"]["VI"]
+    js(D + ".frostTo('VI', 0.97, 0.2)")
+    for _ in range(30):
+        if S()["frozen"] >= 1: break
+        page.wait_for_timeout(100)
+    page.wait_for_timeout(1900)
+    s = S()
+    check(s["frozen"] == 1 and s["heat"] == 0 and s["ringFloor"] == 0 and get("order_cold_dome_ring") == "0" and s["act"] == 3 and s["slitDone"] and s["slipped"] == "VI"
+          and abs(abs(norm180(s["aims"]["VI"] - a0)) - 12) < 0.5 and "froze" in text("colddome-keep-feedback") and int(get("order_hint_s29-keep_fails") or 0) == fails0 + 2,   # (the light lost to its rime, then the freeze)
+          "left to go white, Mirror VI freezes: it twists off its stand and the ring drains to nothing, but she stays in Part III", "heat %s, slipped %s, aim %s -> %s" % (s["heat"], s["slipped"], a0, s["aims"]["VI"]))
+    c = js(D + ".mirrorAt('VI')"); page.mouse.click(c[0], c[1]); page.wait_for_timeout(900)
+    s = S()
+    check(s["frost"]["VI"] == 0 and s["end"]["type"] != "glass" and "turn it back" in text("colddome-dispatch-text"), "wiped, the twisted glass sends the light astray, and the panel says to turn it back", s["chain"])
+    check(js(D + ".aimAt('VI', 'VII')"), "Mirror VI can be turned back onto Mirror VII")
+    page.wait_for_timeout(1200)
+    s = S()
+    check(s["end"]["type"] == "glass" and s["slipped"] == "" and 0 < s["heat"] < 0.2, "the thread caught again, the light is back in the glass and the ring fills from nothing", "%s %s" % (s["chain"], s["heat"]))
+    js(D + ".keepNext(999)")
     js(D + ".ring(0.97)")
     for _ in range(30):
         if S()["done"]: break
@@ -8176,7 +8321,11 @@ def test_cold_dome(browser):
     rw = js("document.querySelector('#modal-cold-dome .chasm3d-reward').innerText")
     check("The Shelf Is Open" in rw and "The Chart Case" in rw and "terrace stair" in rw.lower() and "walnut" in rw, "the reward names the case, what the room kept, and the lamp up the stair", rw[:120])
     st = S()["stats"]
-    check(st.get("way") == ["I", "IV", "VI", "VII", "V"] and st.get("deaths") == 1 and st.get("turns", 0) >= 4 and st.get("lost") == 1, "and it keeps how she played: the way of the light round the ladder, one death in Mirror III, her turns, one light lost to the rime", str(st))
+    check(st.get("way") == ["I", "IV", "VI", "VII", "V"] and st.get("deaths") == 1 and st.get("turns", 0) >= 4 and st.get("lost", 0) >= 1 and st.get("frozen") == 1 and st.get("pressed") == 1,
+          "and it keeps how she played: the way of the light round the ladder, one death in Mirror III, her turns, the light lost to the rime, one glass frozen, one touch in a gust", str(st))
+    # (12-12) the Notes' log (and its count on the tab) holds what was said and what happened, not every flicker of the panel's line
+    nlog = js("document.querySelectorAll('#modal-cold-dome .calm-log li').length")
+    check(nlog <= 30, "the Notes' log of a whole play stays short (it reached fifty before)", str(nlog))
     if js("!!(window.EclipseGlyphCard && window.EclipseGlyphCard.letters.indexOf('A') >= 0)"):
         check(js("window.EclipseGlyphCard.has('A')"), "the glyph A is hers")
     check(js("window.PEAK_CARDS[49]().state") == "won", "the card of the Cold Dome says it is won")
@@ -9127,6 +9276,18 @@ def test_hall_of_mirrors_gesture(browser):
     pt = js(M + ".pivotPoint(0)")
     page.mouse.move(pt[0], pt[1]); page.mouse.down(); page.wait_for_timeout(60); page.mouse.up(); page.wait_for_timeout(600)
     check(js(M + ".pivots()")[0] == 1 and pos() == [7, 1], "Act II: a tap on the glass of a swinging mirror swings it half-way, and Hermes stays where he is", str(js(M + ".pivots()")))
+    # (12-12) the tap is reliable: one while the mirror is still turning is kept, a finger that drifts or lingers still swings it
+    pt = js(M + ".pivotPoint(0)")
+    page.mouse.move(pt[0], pt[1]); page.mouse.down(); page.mouse.up()
+    page.wait_for_timeout(1500)
+    check(js(M + ".pivots()")[0] == 2 and pos() == [7, 1], "a second tap while the mirror is still turning is not lost: it goes up when the first swing ends", str(js(M + ".pivots()")))
+    page.wait_for_timeout(800)
+    pt = js(M + ".pivotPoint(0)")
+    page.mouse.move(pt[0], pt[1]); page.mouse.down(); page.wait_for_timeout(60); page.mouse.move(pt[0] + 16, pt[1] + 4); page.mouse.up(); page.wait_for_timeout(1500)
+    check(js(M + ".pivots()")[0] == 0 and pos() == [7, 1], "a tap that drifts 16 px still swings the mirror", str(js(M + ".pivots()")))
+    pt = js(M + ".pivotPoint(0)")
+    page.mouse.move(pt[0], pt[1]); page.mouse.down(); page.wait_for_timeout(330); page.mouse.up(); page.wait_for_timeout(1500)
+    check(js(M + ".pivots()")[0] == 1 and pos() == [7, 1], "a slow press on the glass (a third of a second) still swings it", str(js(M + ".pivots()")))
     check(not errors, "the candle of Station 26 runs without errors", "; ".join(errors[:5]))
     ctx.close()
 
@@ -9570,7 +9731,7 @@ def test_kaleidoscope_lantern_gesture(browser):
     check(wait_for(lambda: st()["done"]) and get("order_kaleidoscope_lantern_completed") == "true", "NORTH, typed in the panel, opens the door")
     check(wait_for(lambda: not eye()["open"], 6000), "and she is back in the gallery for the drawer and the door")
     ctx.close()
-    check(not [e for e in errors if "kaleidoscope_lantern_preview" not in e], "the eye-piece of the Kaleidoscope Lantern raises no console errors", errors[:3])
+    check(not errors, "the eye-piece of the Kaleidoscope Lantern raises no console errors", errors[:3])
 
 
 def test_gallery_gesture(browser):

@@ -63,6 +63,10 @@
       const RING_AFTER_WHIRL = 5;
       // Act I: rocks a stage needs, the beat of the drum (ms) and how near a tick a rock must fall (ms), stage by stage
       const PIN_NEED = [5, 6, 7], PIN_TICK = [1500, 1300, 1100], PIN_WIN = [330, 290, 250], PIN_PAUSE = 1700;
+      // (12-12, gameplay pass) help with the pin comes only after three slips: the Lutenist's Key, and the way without the tick
+      // (that one also from the start under reduced motion). The key does not free the pin: it slows the gears and holds the pin
+      // two thirds out, and she still plays the last pushes, on a slow tick
+      const HELP_AFTER = 3, KEY_NEED = 4, KEY_TICK = 1500, KEY_WIN = 330;
       // Act II: the rigging over the lantern as the page draws it. The big drum (left) lets down three ropes, the small drum (right)
       // two. 25A draws a running block on four of them: the inner rope of the big drum high, its middle rope halfway, its outer rope
       // low, and the outer rope of the small drum low. The Order hung them the big drum first, from the top down.
@@ -122,6 +126,35 @@
         placeTick();
         if (tickMq.addEventListener) tickMq.addEventListener('change', placeTick); else if (tickMq.addListener) tickMq.addListener(placeTick);
       }
+      // (12-12) on a phone held upright the panel sits under the scene, so in Act I the Left/Right row (with the pendulum) and the
+      // lift dock at the foot of the scene: the drum and her thumbs on one screen. Placed again by render() and on a turn of the phone
+      const rockRow = el.rockL && el.rockL.closest('.lantern-rock-row');
+      const dockMq = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
+      let dock = null;
+      function placeDock() {
+        if (!rockRow || !el.stage || !el.lift) return;
+        const on = !!(dockMq && dockMq.matches) && !pinOut();
+        if (on && !dock) {
+          dock = document.createElement('div'); dock.className = 'lantern-dock';
+          dock.help = document.createElement('div'); dock.help.className = 'lantern-dock-help';   // the key and the way without the tick, once offered
+          dock.home = el.lift.parentNode; dock.after = el.pinFeedback;
+        }
+        if (on && dock.parentNode !== el.stage) el.stage.appendChild(dock);
+        if (on && rockRow.parentNode !== dock) {
+          dock.appendChild(dock.help); dock.appendChild(rockRow); dock.appendChild(el.lift);
+          [el.keyBtn, el.notimer].forEach((b) => { if (b) dock.help.appendChild(b); });
+        }
+        if (!on && dock && rockRow.parentNode === dock) {
+          [rockRow, el.lift, el.keyBtn, el.notimer].forEach((n) => { if (n) dock.home.insertBefore(n, dock.after); });
+          if (dock.parentNode) dock.parentNode.removeChild(dock);
+        }
+        const helpOn = !!(dock && on && !loose() && [el.keyBtn, el.notimer].some((b) => b && b.style.display !== 'none'));
+        if (dock) dock.help.classList.toggle('is-on', helpOn);
+        el.stage.classList.toggle('is-dock-help', helpOn);
+        if (dock) dock.classList.toggle('is-loose', on && loose());
+        el.stage.classList.toggle('is-docked', on);
+      }
+      if (dockMq) { const re = () => placeDock(); if (dockMq.addEventListener) dockMq.addEventListener('change', re); else if (dockMq.addListener) dockMq.addListener(re); }
 
       const num = (k) => parseInt(get(k) || '0', 10) || 0;
       const isDone = () => get(KEYS.done) === 'true';
@@ -129,7 +162,8 @@
       const northSet = () => isDone() || get(KEYS.north) === 'true';
       const answerSeen = () => get(KEYS.answer) === 'seen';
       const mod8 = (n) => ((n % 8) + 8) % 8;
-      const pinStage = () => (pinOut() ? 3 : Math.max(0, Math.min(3, num(KEYS.pinStage))));
+      const keyMode = () => !pinOut() && get(KEYS.key) === 'true';   // the key turned in the gears: the last pushes are left
+      const pinStage = () => (pinOut() ? 3 : Math.max(keyMode() ? 2 : 0, Math.min(3, num(KEYS.pinStage))));
       const loose = () => !pinOut() && pinStage() >= 3;
       // an old save with the north set has its counterweights hung: it never met them
       function hung() {
@@ -143,6 +177,8 @@
       function missesOf() { try { const m = JSON.parse(get(KEYS.misses) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } }
       function addMiss(kind) { const m = missesOf(); m[kind] = (m[kind] || 0) + 1; set(KEYS.misses, JSON.stringify(m)); return m[kind]; }
       const noTimer = () => get(KEYS.notimer) === 'true';
+      const pinHelp = () => (missesOf().tick || 0) >= HELP_AFTER;    // three slips of the rhythm (not of the lift): the satchel and the way without the tick
+      const tickOptional = () => noTimer() || reduced() || pinHelp();
       function loadPrisms() {
         if (isDone()) return [BAND, BAND, BAND, BAND, BAND];
         try { const p = JSON.parse(get(KEYS.prisms) || 'null'); if (Array.isArray(p) && p.length === 5) return p.map((v) => Math.max(0, Math.min(NOTCHES - 1, v | 0))); } catch (e) {}
@@ -263,7 +299,9 @@
 
       // ---- Part I: the iron pin, rocked in time with the drum ----
       let tickT0 = 0, tickTimer = 0, lastTickN = -99;
-      const pinPeriod = () => PIN_TICK[Math.min(2, pinStage())];
+      const pinPeriod = () => (keyMode() ? KEY_TICK : PIN_TICK[Math.min(2, pinStage())]);
+      const pinNeed = () => (keyMode() ? KEY_NEED : PIN_NEED[Math.min(2, pinStage())]);
+      const pinWin = () => (keyMode() ? KEY_WIN : PIN_WIN[Math.min(2, pinStage())]);
       const tickLive = () => modal.style.display !== 'none' && !pinOut() && !loose() && !(cine && cine.active) && !(el.howto && !el.howto.hidden) && !noTimer();
       function startTicks(delay) {
         clearTimeout(tickTimer);
@@ -302,11 +340,11 @@
           return;
         }
         const P = pinPeriod(), n = Math.round((now - tickT0) / P), off = Math.abs(now - (tickT0 + n * P));
-        const why = lastRock === dir ? 'same' : noTimer() ? '' : n === lastTickN ? 'twice' : off > PIN_WIN[Math.min(2, pinStage())] ? 'time' : '';
+        const why = lastRock === dir ? 'same' : noTimer() ? '' : n === lastTickN ? 'twice' : off > pinWin() ? 'time' : '';
         if (why) { pinMiss(why); return; }
         lastTickN = n; lastRock = dir; rocks++;
         cue('ringGrind', { ring: 1 });
-        if (rocks < PIN_NEED[pinStage()]) {
+        if (rocks < pinNeed()) {
           feedbackTo(el.pinFeedback, rocks === 1 ? 'It gives! Now the other way.' : 'Good! Again, the other way.', '');
           render();
           return;
@@ -328,30 +366,32 @@
         render();
       }
       function pinMiss(why) {
-        const st = pinStage(), sank = st > 0 && st < 3;
+        const st = pinStage(), held = keyMode(), sank = !held && st > 0 && st < 3;   // the key holds the pin two thirds out
         rocks = 0; lastRock = 0; lastTickN = -99;
         if (sank) set(KEYS.pinStage, String(st - 1));
         if (!cue('groan') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         const lead = why === 'same' ? 'Same way twice' : why === 'twice' ? 'Twice on one tick' : 'Out of time';
-        feedbackTo(el.pinFeedback, lead + (sank ? ': the pin sinks a stage.' : '. Start again on the tick.'), 'error');
-        const n = addMiss('pin');
+        feedbackTo(el.pinFeedback, lead + (sank ? ': the pin sinks a stage.' : held ? '. The key holds it: start the last pushes again.' : '. Start again on the tick.'), 'error');
+        const n = addMiss('pin'), slips = addMiss('tick');
         if (n % 2 === 0) pinHints.fail();   // her slips climb the ladder at half speed: a rhythm takes a few tries
-        if (PIN_MISS_REACT[n]) talk(PIN_MISS_REACT[n]);
+        if (slips === HELP_AFTER && !held) talk(has('lutenist_key') ? HERMES('These gears fight back. Anything in the satchel for gears?') : AURELIA('Breathe with the tick. Or let it go quiet, if you like.'));
+        else if (PIN_MISS_REACT[n]) talk(PIN_MISS_REACT[n]);
         sceneMiss();
         if (sank) startTicks(900);
         render();
       }
       function toggleNoTimer() {
-        if (pinOut()) return;
+        if (pinOut() || !tickOptional()) return;
         set(KEYS.notimer, noTimer() ? 'false' : 'true');
         rocks = 0; lastRock = 0;
         if (noTimer()) { stopTicks(); feedbackTo(el.pinFeedback, 'No tick: rock one way, then the other.', ''); }
         else { startTicks(600); feedbackTo(el.pinFeedback, 'The tick is back: rock in time.', ''); }
         render();
       }
-      function liftPin(withKey) {
+      function liftPin() {
         if (pinOut() || view.whirlT) return;
-        if (!loose() && !withKey) {
+        const withKey = get(KEYS.key) === 'true';   // the key stays in the gears: the prisms unwind gently
+        if (!loose()) {
           feedbackTo(el.pinFeedback, 'Stuck fast. Rock it loose first.', 'error');
           const n = addMiss('pin');
           if (n % 2 === 0) pinHints.fail();
@@ -367,19 +407,19 @@
         cue('click');
         setTimeout(() => cue('ringGrind', { ring: 2 }), 300);
         setTimeout(() => cue('shimmer', { deg: 14 }), 700);
-        sceneWhirl(withKey);
+        sceneWhirl();
         ringIdx = ringIdx + 11 + mod8(RING_AFTER_WHIRL - ringIdx - 11);   // one spin and more, to the south-west
         ringHome = ringIdx;
         set(KEYS.ring, String(mod8(ringIdx)));
-        feedbackTo(el.pinFeedback, withKey ? 'The key turns, and the pin slides out.' : 'The pin is out! The drum spins free.', 'ok', true);
-        say(withKey ? 'Your key fits the gears! But now the lantern hangs crooked.' : 'Aurelia’s pin, from 1970! But now the lantern hangs crooked.');
+        feedbackTo(el.pinFeedback, 'The pin is out! The drum spins free.', 'ok', true);
+        say(withKey ? 'Out, and your key unwinds the gears gently! But now the lantern hangs crooked.' : 'Aurelia’s pin, from 1970! But now the lantern hangs crooked.');
         talkLater(() => { if (pinOut() && !weightsDone()) talk(AURELIA('Its weights fell. My page shows where they hung.')); }, 4600);
         setTimeout(() => { if (pinOut() && !weightsDone() && modal.style.display !== 'none') rigOpen(); }, reduced() ? 300 : 2900);
         render();
       }
       function askKey() {
         const ru = window.RelicUse;
-        if (!ru || pinOut() || ru.isOpen()) return;
+        if (!ru || pinOut() || keyMode() || ru.isOpen()) return;
         ru.ask({
           ask: 'The pin is wedged in little gears. Anything in the satchel for gears?',
           want: 'lutenist_key',
@@ -392,9 +432,24 @@
         });
       }
       function useKey() {
-        if (pinOut()) return false;
+        if (pinOut() || keyMode() || loose()) return false;
+        if (!pinHelp()) {   // from the satchel, before she has tried the drum: not yet
+          feedbackTo(el.pinFeedback, 'Not yet. Try the drum first: the ring gives on the tick.', '');
+          say('Keep the key for now, Silvia. Try the drum first.');
+          return true;
+        }
         set(KEYS.key, 'true');
-        const go = () => { sceneKey(); liftPin(true); };
+        stopTicks(); rocks = 0; lastRock = 0;
+        render();   // the satchel's button goes at once; the gears slow once the satchel has shown the key leave
+        const go = () => {
+          sceneKey();
+          if (num(KEYS.pinStage) < 2) set(KEYS.pinStage, '2');
+          rocks = 0; lastRock = 0;
+          if (!noTimer()) startTicks(PIN_PAUSE);
+          feedbackTo(el.pinFeedback, 'The key turns. The gears slow down: ' + KEY_NEED + ' last pushes, ' + (noTimer() ? 'one way then the other.' : 'on the tick.'), 'ok');
+          say('Your key fits the gears! They slow down. Now the last pushes, Silvia.');
+          render();
+        };
         if (window.RelicUse && window.RelicUse.spend) {
           window.RelicUse.spend('lutenist_key', { tag: 'LEFT IN THE LANTERN', lore: 'The winding key of the automata. It fitted the gear train of the Kaleidoscope Lantern, and it stayed there.' }, go);
         } else go();
@@ -818,19 +873,20 @@
         [el.rockL, el.rockR].forEach((b) => { if (b) b.disabled = out || loose() || !!view.whirlT; });
         // the lift is a plain button until the pin stands loose; only then does it take the bright look of the way on
         if (el.lift) { el.lift.style.display = out ? 'none' : ''; el.lift.classList.toggle('is-ready', loose()); el.lift.classList.toggle('is-way', loose()); }
-        if (el.keyBtn) el.keyBtn.style.display = !out && has('lutenist_key') ? '' : 'none';
+        if (el.keyBtn) el.keyBtn.style.display = !out && !loose() && !keyMode() && pinHelp() && has('lutenist_key') ? '' : 'none';
         if (el.notimer) {
-          el.notimer.style.display = out || loose() ? 'none' : '';
+          el.notimer.style.display = out || loose() || !tickOptional() ? 'none' : '';
           el.notimer.setAttribute('aria-pressed', String(noTimer()));
           el.notimer.textContent = noTimer() ? '🕰 Play with the tick again' : '🕰 Play without the tick';
         }
+        placeDock();
         if (el.pinStages) {
           el.pinStages.innerHTML = '';
           for (let k = 0; k < 3; k++) { const b = document.createElement('b'); if (k < st) b.className = 'is-on'; el.pinStages.appendChild(b); }
           el.pinStages.setAttribute('aria-label', out ? 'The pin is out' : 'The pin has risen ' + st + ' of 3 stages');
         }
         if (el.pinMeter) {
-          const need = PIN_NEED[Math.min(2, st)];
+          const need = pinNeed();
           el.pinMeter.innerHTML = '';
           if (!out && !loose()) for (let k = 0; k < need; k++) { const b = document.createElement('b'); if (k < rocks) b.className = 'is-on'; el.pinMeter.appendChild(b); }
           el.pinMeter.setAttribute('aria-label', out ? 'The pin is out' : loose() ? 'The pin stands loose' : rocks + ' of ' + need + ' rocks in time');
@@ -879,7 +935,8 @@
       const GOAL = 'Free the lantern, hang its weights, turn its light north, light the terrace, and read the word.';
       function nowLine() {
         if (isDone()) return 'Done! The door to the terrace is open.';
-        if (!pinOut()) return loose() ? 'The pin is loose: lift it out.' : noTimer() ? 'Rock the ring: Left, then Right.' : 'Rock the ring on each tick: Left, then Right. ' + pinStage() + ' of 3.';
+        if (!pinOut()) return loose() ? 'The pin is loose: lift it out.' : keyMode() ? 'The key slows the gears. The last pushes' + (noTimer() ? ': Left, then Right.' : ', on each tick: Left, then Right.')
+          : noTimer() ? 'Rock the ring: Left, then Right.' : 'Rock the ring on each tick: Left, then Right. ' + pinStage() + ' of 3.';
         if (!weightsDone()) return 'Hang the four weights where your page draws them. ' + hung().length + ' of 4.';
         if (!northSet()) return 'Turn the light to the northern angle, then let it rest.';
         if (!terraceDone()) {
@@ -905,8 +962,11 @@
         let c = null;
         if (isDone() || (cine && cine.active) || E.open || view.whirlT || (window.RelicUse && window.RelicUse.isOpen())) c = null;
         else if (!pinOut()) {
-          if (loose()) c = { id: 'lift', text: 'Lift the pin out', side: 'left', target: el.lift };
-          else if ((pinStage() === 0 && rocks === 0) || idle) c = { id: 'rock', text: noTimer() ? 'Left, then Right' : 'Press on each tick: Left, then Right', side: 'left', target: () => el.rockL && el.rockL.closest('.lantern-rock-row') };
+          const side = el.stage && el.stage.classList.contains('is-docked') ? 'top' : 'left';   // docked on the scene (a phone): above it
+          if (loose()) c = { id: 'lift', text: 'Lift the pin out', side, target: el.lift };
+          else if (pinHelp() && idle && [el.keyBtn, el.notimer].some((b) => b && b.style.display !== 'none'))
+            c = { id: 'help', text: 'Stuck? Help is here', side, target: () => (dock && dock.parentNode && dock.help.classList.contains('is-on') ? dock.help : el.keyBtn.style.display !== 'none' ? el.keyBtn : el.notimer) };
+          else if ((pinStage() === 0 && rocks === 0 && !pinHelp()) || idle) c = { id: 'rock', text: noTimer() ? 'Left, then Right' : 'Press on each tick: Left, then Right', side, target: () => rockRow };
         } else if (!weightsDone()) {
           if (!rig.open) c = { id: 'rig', text: 'Hang the weights', side: 'left', target: el.rigBtn };
           else if (!hung().length || idle) c = { id: 'page', text: 'Your page shows where they hung', side: 'top', target: () => rig.node && rig.node.querySelector('.lantern-ov-page') };
@@ -934,7 +994,7 @@
 
       if (el.rockL) el.rockL.addEventListener('click', () => rock(-1));
       if (el.rockR) el.rockR.addEventListener('click', () => rock(1));
-      if (el.lift) el.lift.addEventListener('click', () => liftPin(false));
+      if (el.lift) el.lift.addEventListener('click', () => liftPin());
       if (el.notimer) el.notimer.addEventListener('click', toggleNoTimer);
       if (el.rigBtn) el.rigBtn.addEventListener('click', () => rigOpen());
       if (el.terraceBtn) el.terraceBtn.addEventListener('click', () => terraceOpen());
@@ -2210,15 +2270,15 @@
         puff({ x: 0.08, y: 1.45, z: 0.92 }, 14);
       }
       function sceneMiss() { react('worry'); aureliaDoes('shake'); if (W && W.fx) W.fx.shake.add(0.01); E.missT = performance.now(); }
-      function sceneKey() { react('wonder'); }   // its line is said by the whirl that follows (one subtitle, not two in a row)
-      function sceneWhirl(withKey) {
+      function sceneKey() { react('wonder'); subtitle('Hermes turns the little key. The gears slow down.', 4.2, 'act'); }
+      function sceneWhirl() {
         view.whirlFrom = view.ringA; view.whirlT = reduced() ? 0 : performance.now();
         // without WebGL no frame ends the whirl: it ends by the clock
         if (!W && view.whirlT) setTimeout(() => { if (view.whirlT) { view.whirlT = 0; view.ringA = ringIdx * Math.PI / 4; render(); } }, 2700);
         react('flinch');
         puff({ x: 0.08, y: 1.5, z: 0.92 }, 30);
         if (W && W.fx) W.fx.shake.add(0.03);
-        subtitle(withKey ? 'Hermes turns the little key. The pin slides out.' : 'The pin comes out. The drum spins on its own.', 4.8, 'act');
+        subtitle('The pin comes out. The drum spins on its own.', 4.8, 'act');
       }
       function sceneNorth() {
         view.northT = performance.now(); E.pulseT = view.northT;
@@ -3701,7 +3761,7 @@
       // ---- For the smoke tests and the probe ----
       window.__lantern = {
         state: () => ({ pin: pinOut(), loose: loose(), rocks, stage: pinStage(), ring: mod8(ringIdx), hung: hung(), weights: weightsDone(), north: northSet(), legs: legsWalked(), rays: raysOn(),
-          prisms: prisms.slice(), aligned: aligned(), done: isDone(), answer: answerSeen(), whirl: !!view.whirlT, misses: missesOf(), rig: rig.open, terrace: terr.open, noTimer: noTimer() }),
+          prisms: prisms.slice(), aligned: aligned(), done: isDone(), answer: answerSeen(), whirl: !!view.whirlT, misses: missesOf(), rig: rig.open, terrace: terr.open, noTimer: noTimer(), key: keyMode(), help: pinHelp() }),
         rock, lift: () => liftPin(false), useKey, turnRing, setRing, rest, turnPrism, speak, lookTwice, askTwice, askKey,
         // Act I: when the next tick of the drum falls (ms from now)
         tickIn: () => { const P = pinPeriod(), now = performance.now(); if (now < tickT0) return tickT0 - now; return tickT0 + Math.ceil((now - tickT0) / P) * P - now; },
