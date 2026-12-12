@@ -145,12 +145,12 @@ s24: {
           earned: ['Fragment V of the mirror', 'The brass plumb-bob', 'Aurelia’s tally on the cradle: III · III · III · V, 1970'], sketch: T + 'fly_tower_preview.webp'
         },
 s27: {
-          note: 'Tower III, the Kaleidoscope Lantern. A round gallery thirty paces above the stage, eight arches, and Aurelia’s iron pin still in the gears. Silvia rocked it free, found the lily over the north arch, and set the five prisms until the light spelt its word on the passage dial.',
+          note: 'Tower III, the Kaleidoscope Lantern. A round gallery thirty paces above the stage, and Aurelia’s iron pin still in the gears. Silvia rocked it free in time with the old drum, hung the weights where the page draws them, and turned the amber light north. Then the glass showed the terrace of 1970: cracked slabs, smoke, our people carrying the charts out of the fire, and Aurelia at the parapet. Far below, in the gorge, a small lamp looked up at the light. Last, the five prisms spelt their word on the passage dial.',
           quote: 'North. For once, the needle and the light agreed.',
           earned: ['Fragment VIII of the mirror', 'Aurelia’s iron pin', 'A note under a stone: “The last door does not need me. Walk.”'], sketch: T + 'kaleidoscope_lantern_preview.webp'
         },
 s28: {
-          note: 'Tower III, the stage at the top. The mirror of the tower in its great gilt frame, broken into nine. Silvia laid the pieces back in the order the rooms gave them, and the ninth came from a woman in grey who was only ever in the glass. The whole mirror showed a house in the snow, and it spoke its name.',
+          note: 'Tower III, the stage at the top. The mirror of the tower in its great gilt frame, broken into nine. Silvia laid the pieces back from memory, each in the gap of its room, and answered the Mirror Speaker as her mirror, rose for rose, until the ninth was whole. Each piece laid gave one more line of the liturgy on her page. The whole glass showed a house in the snow; she counted the five arches of its loggia, it spoke its name, and she set the Meridian Dial true.',
           quote: 'The mirror never forgets what it has once reflected.',
           earned: ['Fragment IX of the mirror', 'The Meridian Dial', 'The name the glass spoke'], sketch: T + 'mirror_stage_preview.webp'
         },

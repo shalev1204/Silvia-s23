@@ -175,3 +175,8 @@
   #modal-alignment[data-clear-ui] .calm-toast.is-on { transform: none; }
   #modal-alignment[data-clear-ui] .alignment-loupe { top: 168px; }
 }
+/* (12-12) on a phone the clear game's pill sat on the foot row, over the count of true rings and the ring's read-out:
+   it stands just above them */
+@media (max-width: 760px) {
+  #modal-alignment[data-clear-ui] .calm-toast { bottom: 44px !important; left: 8px; max-width: calc(100% - 16px); }
+}

@@ -1136,6 +1136,31 @@
       const nextLoose = () => (selected >= 0 && pcs[selected] && !pcs[selected].placed ? pcs[selected]
         : pcs.filter((q) => !q.placed).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0] || null);
       let guideKey = '', idleSince = performance.now(), notesSeen = false, guideTimer = 0;
+      // (12-12) the Wire strip lies at the top centre of the scene (on a phone, edge to edge but the corners): a coach mark never
+      //      lays its words over it (they go below the thing to touch), and a tall ring that reaches up under it starts below it
+      function clearOfWire(c) {
+        const f = c && el.stage && el.stage.querySelector(':scope > .cu-wire');
+        const fb = f && f.getBoundingClientRect();
+        if (!fb || !fb.width) return c;
+        const zl = fb.left, zr = fb.right, zb = Math.max(fb.bottom, fb.top + 66) + 10;
+        const rectOf = (t) => {
+          if (t && t.getBoundingClientRect) { const b = t.getBoundingClientRect(); return b.width ? { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height } : null; }
+          return t && t.x != null ? { x: t.x, y: t.y, w: t.w || (t.r || 30) * 2, h: t.h || (t.r || 30) * 2 } : null;
+        };
+        const raw = c.target;
+        const box = () => {
+          const t = typeof raw === 'function' ? raw() : raw, r = rectOf(t);
+          if (!r) return t;
+          const top = r.y - r.h / 2, bot = r.y + r.h / 2;
+          if (top < zb && bot > zb + 40 && r.x + r.w / 2 > zl && r.x - r.w / 2 < zr) { const t0 = zb + 6 + 0.04 * (bot - zb); return { x: r.x, y: (t0 + bot) / 2, w: r.w, h: bot - t0 }; }   // the ring breathes 6 % wider
+          return t;
+        };
+        const r = rectOf(box());
+        if (!r) return c;
+        const want = c.side || 'top';
+        const side = want === 'top' && r.y - r.h / 2 - 8 - 16 - 64 < zb ? 'bottom' : want;
+        return Object.assign({}, c, { id: side === want ? c.id : c.id + '@' + side, side, target: box });
+      }
       function guideTick() {
         const CU = window.ClearUI;
         if (!CU || !CU.on(modal) || modal.style.display === 'none') return;
@@ -1163,7 +1188,7 @@
         } else if (act === 3 && view.domeCam && !dome.look && (!notesSeen || idle > 15000)) {
           c = { id: 'dome-notes', text: 'Notes: each star’s neighbours', side: 'left', target: notesTab };
         }
-        if (c) CU.coach(modal, c); else if (CU.coachId(modal)) CU.uncoach(modal);
+        if (c) CU.coach(modal, clearOfWire(c)); else if (CU.coachId(modal)) CU.uncoach(modal);
       }
       ['pointerdown', 'keydown', 'wheel'].forEach((ev) => modal.addEventListener(ev, (e) => {
         idleSince = performance.now();
@@ -2603,7 +2628,10 @@
       window.closeBurntChartModal = closeChartModal;
       window.PEAK_OPENERS = window.PEAK_OPENERS || {};
       window.PEAK_OPENERS[NODE] = openChartModal;
-      if (el.close) el.close.addEventListener('click', closeChartModal);
+      // (12-12) Escape with nothing open over the scene leaves the room alone; a11y.js then clicks the ✕ for any window still open
+      //      after an Escape, so that one click, made by the page and not by her hand, is let pass
+      let escKeptAt = -1e9;
+      if (el.close) el.close.addEventListener('click', (e) => { if (e && !e.isTrusted && performance.now() - escKeptAt < 400) return; closeChartModal(); });
       if (el.done) el.done.addEventListener('click', showReward);
       const skyBtnEl = $('btn-burntchart-sky'); if (skyBtnEl) skyBtnEl.addEventListener('click', lookUp);
       modal.addEventListener('click', (e) => { if (e.target === modal) closeChartModal(); });
@@ -2614,7 +2642,9 @@
         if (stillRun && !stillRun.done) { e.stopImmediatePropagation(); e.preventDefault(); stillRun.end(); return; }
         if (el.howto && !el.howto.hidden) { e.stopImmediatePropagation(); hideHowto(); return; }
         if (reward && reward.isOpen()) { if (reward.escape()) e.stopImmediatePropagation(); return; }
-        closeChartModal();
+        // (12-12) nothing open to close: Escape does nothing in the scene (a film that has just ended must not take the room with
+        //      it); the ✕ closes the room, as in Station 28
+        escKeptAt = performance.now();
       }, true);
 
       // ---- The card of the room on the map of the dome ----

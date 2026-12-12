@@ -42,8 +42,8 @@
       const HOWTO_KEY = 'order_alignment_howto', CINE_INTRO = 'order_alignment_cine_intro', GESTURE_KEY = 'order_alignment_gesture_seen';
       const PAGE_IMG = './assets/journal_pages/page_28a_burnt_chart.webp';
       // the photographs of what this room gives (web/assets/items/item_<id>.png). An id that is not listed is drawn by the room
-      // itself and nothing is asked of the server (the Mask of Ash has no photograph yet)
-      const RELIC_PHOTOS = ['astrolabe', 'joined_discs'];
+      // itself and nothing is asked of the server (12-12: the Mask of Ash has its photograph now)
+      const RELIC_PHOTOS = ['astrolabe', 'joined_discs', 'ash_mask'];
       // the photographs of what she lends or is handed here: shown as a small card on the scene when the object comes into play
       const ITEM_PHOTO = (id) => './assets/items/item_' + id + '.png';
       const FROST = './assets/peaks/frost_glass.webp';

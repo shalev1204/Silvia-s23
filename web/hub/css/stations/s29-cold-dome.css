@@ -175,3 +175,9 @@
   #modal-cold-dome .cd-glass.is-gust .cd-ring-bg, #modal-cold-dome .cd-glass.is-frozen svg { animation: none; }
   .colddome-reward .colddome-rw-way { animation: none; stroke-dashoffset: 0; }
 }
+
+/* (12-12) on a phone the notice «A new glyph · A» rose over the numbers of the reward: the reward shows the glyph in its own
+   box «A new glyph», so while it is open the floating notice stays away */
+@media (max-width: 760px) {
+  body:has(#modal-cold-dome .colddome-reward:not([hidden])) .egc-card[data-glyph="A"] { display: none; }
+}

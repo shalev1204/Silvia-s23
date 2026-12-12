@@ -1,4 +1,6 @@
 > **GUÍA MAESTRA · Parte 3 · Stage Path (S20–S28), Torre I, Bóveda y final** · Anexo de [docs/GAME_MASTER_GUIDE.md](../GAME_MASTER_GUIDE.md) (léase primero la guía maestra) · Auditoría a 16-nov-2026 sobre el repo en `ec7ce59`. Marcas: [DOC] lo que dice un documento · [CÓDIGO] lo que hace el código o archivo · [INFERENCIA] deducción · ✅ hecho · 🟡 a medias · ⏳ pendiente · ❓ sin diseñar · ⚠️ conflicto. **Ante discrepancia manda el código; el papel ya impreso es inmutable.** Las citas `ruta:línea` corresponden a esa fecha.
+>
+> **Puesta al día del 12-dic-2026** (repo en `f6b570c`): **las nueve salas S20–S28 están construidas, en `main` y abiertas para Silvia**, y también el regreso a la Torre I, la Bóveda y el final (S29–S32, [guide/08](08_TOWER_I_AND_FINALE.md)). Al día: la tabla de §0, las cabeceras de S23–S28, el sello de S25, §3.1–3.2, §5 y §6 (b)–(c). El resto de §2 y §4 es el **análisis de diseño del 16-nov**, conservado como historia: lo que allí figura como «Lo que FALTA» quedó resuelto en las decisiones A-17 a A-22, A-43 a A-48, A-60 a A-64 de la [guía maestra](../GAME_MASTER_GUIDE.md), que manda; el estado de hoy y lo que queda, en su §2.3–2.4 y §5.3.
 
 # PARTE C · Stage Path (Torre III, Estaciones 20–28, Hojas 19–26) + Torre I (regreso) + Bóveda + final
 
@@ -15,15 +17,17 @@ Abreviaturas de fuentes: SPB = `docs/STAGE_PATH_BIBLE.md` · HO = `docs/HANDOFF_
 | 20 | The Gate of a Thousand Masks | 19B | I | ✅ construida (3D) | ✅ impresa y entregada |
 | 21 | The Camera Obscura | 20A | II | ✅ construida (3D) | ✅ impresa (con sello QR) |
 | 22 | The Whispering Gallery | 20B | III · ecuación J | ✅ construida (3D) | ✅ impresa (SIN sello, ver conflicto) |
-| 23 | The Automaton Orchestra | 21B | IV | ⏳ NO construida | ✅ impresa (sin sello, sin púas legibles) |
-| 24 | The Fly Tower | 22A | V | ⏳ NO construida | ✅ impresa (sin sello, sin masa) |
-| 25 | The Shadow Theatre | 23A | VI · reliquia | ⏳ NO construida | ✅ impresa (CON sello QR, sin letras) |
-| 26 | The Hall of Mirrors | 24A | VII | ⏳ NO construida | ✅ impresa (sin sello, con línea de doblez) |
-| 27 | The Kaleidoscope Lantern | 25A | VIII | ⏳ NO construida | ✅ impresa (sin sello) |
-| 28 | The Stage of the Mirror Speaker | 26A | IX · WHERE | ⏳ NO construida (el espejo final del mapa SÍ está) | ✅ impresa (sin sello, sin marcas de márgenes) |
-| — | Torre I de regreso + Bóveda + final | 26B | — | ❓ sin diseñar en código (solo borradores en IB #13) | ✅ solo 26B de transición |
+| 23 | The Automaton Orchestra | 21B | IV · Lutenist’s Key | ✅ construida (`s23-automaton-orchestra.js`; Parte II «The Rehearsal»; capa clara) | ✅ impresa (sin sello, sin púas legibles) |
+| 24 | The Fly Tower | 22A | V · plumb-bob | ✅ construida (`s24-fly-tower.js`; abre sin pausa tras S23) | ✅ impresa (sin sello, sin masa) |
+| 25 | The Shadow Theatre | 23A | VI · Twin Disc | ✅ construida (`s25-shadow-theatre.js`; palabra ALWAYS; `SEALS[45] = '77d1d1fa'`) | ✅ impresa (CON sello QR, sin letras) |
+| 26 | The Hall of Mirrors | 24A | VII · pluma gemela | ✅ construida (`s26-hall-of-mirrors.js`; reflejo de Pope-E) | ✅ impresa (sin sello, con línea de doblez) |
+| 27 | The Kaleidoscope Lantern | 25A | VIII · iron pin | ✅ construida (`s27-kaleidoscope-lantern.js`; NORTH y ANSWER; nota 3) | ✅ impresa (sin sello) |
+| 28 | The Stage of the Mirror Speaker | 26A | IX · WHERE · Meridian Dial | ✅ construida (`s28-mirror-stage.js`; el espejo entero dice el WHERE) | ✅ impresa (sin sello, sin marcas de márgenes: R-19) |
+| — | Torre I de regreso + Bóveda + final | 26B · 27A–28B | — | ✅ construido (S29–S32, [guide/08](08_TOWER_I_AND_FINALE.md)) | 26B impresa · 27A–28B **por imprimir y entregar en mano** (guía maestra §5.3) |
 
-Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: pasos 33–44 (`WIRE_LAST_STEP = 44`, HC:5846). Pasos 45+ no existen.
+Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: pasos 33–68 (`wire-script-stage.js` y `wire-script-mirror.js`) y 69–86 (`wire-script-peaks.js`). *(16-nov: solo existían los pasos 33–44.)*
+
+**Pausas vigentes** (`web/hub/js/stage-pause.js`, `HOURS`, clave = nodo que abre): S21 3 h · S22 6 h · S23 3 h · **S24 0 h** · S25 5 h · S26 4 h · S27 6 h · S28 8 h; `HELD = {}`; salas en su orden impreso (`before()`). **Sellos** (`sheet-seals.js`): `SEALS[45]` (23A → S25) y `SEALS[49]` (27A → S29); el QR de 20A ya no abre S21: abre el juego extra «The Rooftop Pursuit»; 23A abre además «The Backstage Chase» tras ganar S25.
 
 ---
 
@@ -83,7 +87,9 @@ Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: 
 
 ---
 
-## 2. ESTACIONES NO CONSTRUIDAS (23–28)
+## 2. ESTACIONES 23–28: ANÁLISIS DE DISEÑO DEL 16-NOV (hoy construidas)
+
+> **12-dic-2026:** las seis están construidas (A-60, 25–29-nov) y rehechas más largas (7–11-dic). Lo que sigue es lo que se sabía y faltaba el 16-nov; cada «❓» se resolvió en la decisión citada en la guía maestra §5.0. Para tocar una sala, lea su fichero en `web/hub/js/stations/` (la cabecera de cada uno describe la sala tal como es hoy) y la tabla de la guía maestra §2.3; los informes de construcción están en `scratch/verifications/stage_build/`.
 
 ### 2.0 Lo que es común a las seis (decidido y pendiente)
 
@@ -100,7 +106,7 @@ Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: 
 
 ---
 
-### Estación 23 · The Automaton Orchestra — ⏳
+### Estación 23 · The Automaton Orchestra — ✅ construida (12-dic; diseño en A-09, A-17, A-47). Análisis del 16-nov:
 - **Camino/Torre**: Stage · Torre III · nodo 43 · flag `order_automaton_orchestra_completed`.
 - **Hoja**: **21B «The Automaton Orchestra»** (cara B, ya impresa; BSP:1540). Hoja 21A (cara A de la misma hoja) = **«The Alpine Memories»** (cuaderno de Aurelia I, historia), BSP:1456.
 - **Lo ya decidido**
@@ -122,7 +128,7 @@ Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: 
 - **Dependencias**: S22 resuelta + pausa. Desbloquea S24.
 - **Fuentes**: SPB:112,133,210; HO:32; BSP:1540-1600; `journal/page21/mockups/page21_back_real_paper_mockup.jpg`; sheet-seals.js:10-13; stage-pause.js:10.
 
-### Estación 24 · The Fly Tower — ⏳
+### Estación 24 · The Fly Tower — ✅ construida (12-dic; diseño en A-18, A-43). Análisis del 16-nov:
 - **Camino/Torre**: nodo 44 · flag `order_fly_tower_completed`.
 - **Hoja**: **22A «The Fly Tower»** (cara A, juego, impresa; BSP:1703); cara B = **22B «The Ashes Before Christ»** (historia, BSP:1830).
 - **Decidido**
@@ -141,28 +147,28 @@ Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: 
 - **Dependencias**: S23 + pausa. Desbloquea S25.
 - **Fuentes**: SPB:84,113,134; HO:33; BSP:1703-1786; CAN:726; memoria `project_ledger-letters-q-z.md`.
 
-### Estación 25 · The Shadow Theatre — ⏳
+### Estación 25 · The Shadow Theatre — ✅ construida (12-dic; diseño en A-11, A-19, A-44, A-68, A-69). Análisis del 16-nov:
 - **Camino/Torre**: nodo 45 · flag `order_shadow_theatre_completed`.
 - **Hoja**: **23A «The Shadow Theatre»** (cara A, juego, **con sello QR impreso**, BSP:1920) y **23B «The Disc and the Vow»** (cara B, cuaderno de Aurelia II, BSP:1985). Son las dos caras del truco **al trasluz** (IB #8).
 - **Decidido**
   - Premio: **Fragmento VI + una reliquia (sin nombre ni diseño)**. Ficha SPB:135: **secuencia de escenas: mover figuras y lámparas siguiendo el guion**, vista, dificultad 3, acaba **palabra tecleada** («lo que dicen las sombras»).
   - Trasluz (SPB:154): «Puesta contra una lámpara, la hoja junta sus dos caras: las figuras de 23A y las marcas de 23B (leídas en espejo) forman la escena o la palabra que la sala pide teclear». Reglas SPB:158-162: papel 80–90 g/m²; **la web nunca da el dato** (miniaturas sin esas marcas; la pista nivel 3 explica el gesto «hold Sheet 23 up to a lamp», nunca el resultado); salida de emergencia: pedir a Hermes y Carles abre desde el tester.
   - **Carta II de Aurelia** (septiembre 1970, «El disco») al ganar S25 (`aurelia-letters.js:44-52`, `room: 5`); cuaderno II = 23B.
-  - Sello: **el único (junto a 20A) impreso de verdad**. Código `YCIJNQSR`, hash **`77d1d1fa`** (cálculo mío con el hash de `sheet-seals.js`; SPB:85 y IB lo citan igual) → **falta pegarlo en `SEALS[45]`** (hoy `null`). QR en modo `shadow_theatre` (latón calado, silueta torre+luna), ~407 px.
+  - Sello: **el único (junto a 20A) impreso de verdad**. Código `YCIJNQSR`, hash **`77d1d1fa`** (cálculo mío con el hash de `sheet-seals.js`; SPB:85 y IB lo citan igual) → ✅ **pegado en `SEALS[45]`** (12-dic: `SEALS[45] = '77d1d1fa'`; el 16-nov era `null`). QR en modo `shadow_theatre` (latón calado, silueta torre+luna), ~407 px.
   - Pausa: `HOURS[45]=null`.
 - **Qué dice el papel**: 23A: tres lámparas venecianas colgadas de un raíl de hierro; **tres siluetas articuladas de latón en el escenario: una luna creciente con rostro, una torre almenada con puerta y dos ventanas, una figura enmascarada con sombrero de pluma y capa**; engranajes y compases al pie; sello QR. Texto: «arrange the brass figures along the beam between the flames. When the shadow of the tower and the crescent align, hold this page against a lantern: the light passing through both faces will bring the secret cipher into focus.» 23B: disco de bronce con **24 radios**, y **tres aberturas** (una arriba al centro y dos abajo izq./der., justo donde caen las tres lámparas de 23A al darle la vuelta), título «The Disc and the Vow», texto «In the autumn of 1970… we cast this disc of bronze… Held up to a candle, the light shining through both faces reveals the secret word of our covenant», «Instructions for the Flame» (1 vela detrás de la hoja; 2 «Hold Sheet 23 upright…»; 3 «Look through the three pierced apertures… revealing the secret letters of our vow»). Firma «A.». **No hay ninguna letra impresa en ninguna cara**: el trasluz solo muestra lámparas y aberturas.
 - **Lo que FALTA**
   1. ❓ **La palabra de la sala** («secret word of our covenant»/«secret letters of our vow»): NO DEFINIDA en ningún documento. Debe salir de la escena web guiada por las lámparas (SPB:86). [INFERENCIA: el «voto» canónico es «You were always the treasure»; no hay decisión de si la palabra es de ese voto.]
   2. ❓ El guion de la «secuencia de escenas»: qué figuras (luna, torre, enmascarado) se colocan dónde y en qué orden, cómo interviene el trasluz (la web no puede mostrarlo; la pista n3 solo explica el gesto).
   3. ❓ **La reliquia**: id, nombre, arte SVG, texto de lore, dónde aparece (`SATCHEL_RELICS` solo trae `mirror_fragment_1..3`).
-  4. ❓ Pegar el hash `77d1d1fa` en `SEALS[45]`, añadir `TITLE[45]` («The Shadow Theatre»).
+  4. ✅ (hecho) Hash `77d1d1fa` en `SEALS[45]` y `TITLE[45]` («The Shadow Theatre»).
   5. ❓ Pausa, Wire 53–56, cama sonora, Ask Hermes, `PAGES.s25`, `Previously.s25`, smoke `shadow`; cómo se evita que las miniaturas de la Hoja 23 del Hub revelen el truco (las hojas 23A/23B no están aún en `JOURNAL_SHEETS`).
   6. ⚠️ Inconsistencia impresa: 23B dice «In the autumn of 1970» que fundieron («cast») el disco de bronce, mientras que la carta II de Aurelia en código dice «December 1970… You carved twenty-four stars into brass» y el canon (CAN §2.B) y S19 hablan de un disco **grabado a mano por Hermes** con 24 avistamientos y tres anillos de 8 letras. El disco de 23B tiene 24 radios y tres ventanas; el de S19, tres anillos de letras. Hay que decidir si es el mismo disco (y cómo cuadra) antes de escribir el Wire.
   7. ❓ Posible conflicto de registro: el trasluz exige alineación ±2 mm (SPB:159); validar con impresión real (IB #8 «prueba física» pendiente).
 - **Dependencias**: S24 + pausa + sello 23A. Desbloquea S26.
 - **Fuentes**: SPB:114,135,154,158-162; IB:154-161; BSP:1920-2068; `journal/page23/mockups/*`; aurelia-letters.js:43-52; stage_seals.json.
 
-### Estación 26 · The Hall of Mirrors — ⏳
+### Estación 26 · The Hall of Mirrors — ✅ construida (12-dic; diseño en A-20, A-45, A-69). Análisis del 16-nov:
 - **Camino/Torre**: nodo 46 · flag `order_hall_of_mirrors_completed`.
 - **Hoja**: **24A «The Hall of Mirrors»** (cara A, juego, **con línea de doblez** `FOLD_LINES['page24_front']` = eje vertical central, BSP:2561; BSP:2069) y **24B «The Doctrine of the Mirror Speaker»** (cara B, lore, BSP:2136).
 - **Decidido**
@@ -182,7 +188,7 @@ Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: 
 - **Dependencias**: S25 + pausa. Desbloquea S27.
 - **Fuentes**: SPB:115,136,155,200; BSP:2069-2224, 2561; `journal/page24/mockups/page24_front_real_paper_mockup.jpg`; IB:154-161.
 
-### Estación 27 · The Kaleidoscope Lantern — ⏳
+### Estación 27 · The Kaleidoscope Lantern — ✅ construida (12-dic; diseño en A-21, A-47, A-69; ANSWER en A-60). Análisis del 16-nov:
 - **Camino/Torre**: nodo 47 · flag `order_kaleidoscope_lantern_completed`.
 - **Hoja**: **25A «The Kaleidoscope Lantern»** (cara A, juego, BSP:2226) y **25B «The Terrace Under the Stars»** (cara B, cuaderno de Aurelia III, BSP:2296, ilustración a sangre con banderola).
 - **Decidido**
@@ -200,7 +206,7 @@ Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: 
 - **Dependencias**: S26 + pausa. Desbloquea S28.
 - **Fuentes**: SPB:116,119,137,211; BSP:2226-2403; `journal/page25/mockups/page25_front_real_paper_mockup.jpg`; aurelia-letters.js:53-62.
 
-### Estación 28 · The Stage of the Mirror Speaker — ⏳ (el espejo final del mapa sí está)
+### Estación 28 · The Stage of the Mirror Speaker — ✅ construida (12-dic; diseño en A-08, A-22, A-46). Análisis del 16-nov:
 - **Camino/Torre**: nodo 48 · flag `order_mirror_stage_completed`.
 - **Hoja**: **26A «The Stage of the Mirror Speaker»** (cara A, BSP:2405) y **26B «Back to the Peaks»** (cara B, BSP:2495).
 - **Decidido**
@@ -235,7 +241,7 @@ Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: 
   | `intercept` | `HC:7437,7438-7455`, tras el paso 36 | «…kssh… tell the old man to hold the lamp lower… the key reads by it… kssh… the stair past the dressing rooms is rotten, she must keep to the wall… kssh… no harm comes to her in this tower. Not while I…» con tag «STATIC ON THE LINE · UNKNOWN SENDER» y sello ⊖. Hermes no lo comenta |
   | Ask Hermes | `inq-ash-note` (HC:5748) | «Who left the note sealed with ash?» |
   Fechas guardadas en `order_ashes_clues` (JSON `{pista: ms}`) por `EclipseNotebook.clue(id)` (`field-journal.js:232-247`). Reiniciar S20 en el tester la borra (HC:810).
-- **Pistas PREVISTAS aún por plantar (⏳)**: `note2` (S23, cita «You were never only the seeker»), `reflection` (S26), `note3` (S27), **revelación en retrospectiva en la Torre I**: escena del Wire en la que Hermes enlaza cada pista con su momento (queda en Ask Hermes) **y** página especial del cuaderno de Hermes (Chronicles) con cada pista y la fecha real en que Silvia la vio. (SPB:204-214, IB #10.) Nada de esto existe aún.
+- **Pistas PREVISTAS el 16-nov (12-dic: ✅ todas plantadas** —`note2` en S23, `chief_walk` en S24, `reflection` en S26, `note3` en S27, la subida de S28— y **la revelación existe**: página «The Man in the Mask» y Wire 82 en `wire-script-peaks.js`; solo `margin_hand` no se dispara nunca, A-56): `note2` (S23, cita «You were never only the seeker»), `reflection` (S26), `note3` (S27), **revelación en retrospectiva en la Torre I**: escena del Wire en la que Hermes enlaza cada pista con su momento (queda en Ask Hermes) **y** página especial del cuaderno de Hermes (Chronicles) con cada pista y la fecha real en que Silvia la vio. (SPB:204-214, IB #10.) Nada de esto existe aún.
 - **YA IMPRESO en papel (no editable) que toca a Pope-E**
   - **22B «The Ashes Before Christ»**: «'BC' … stands for Before Christ… a brotherhood far older than our Order, custodians of a primordial flame»; su líder enmascarado firma con «a seal of soot: a circle cut in two by an iron stroke»; «Hermes found their camp empty at dawn. In the cold embers lay **a single golden feather**»; **nota pinchada** (cita): «Do not mistake our fire for pity, traveler. We kindle the braziers ahead not to guide you, but to test if you can endure our smoke. The dark would have taken you before thirty paces. Gather the nine shards of the living glass: the fourth door yields to no one but the key.»; sello de ceniza dibujado; **nota de Hermes: «Pope-E knew Silvia was following our steps. Why does our pursuer call her the key?»** → la hoja 22B **nombra a Pope-E, la pluma dorada, la nota con «the key» y la pregunta de Hermes**, es decir, ya imprime pistas 3 y 5 y el nombre.
   - **24B**: Aurelia (1970): «Pope-E burned the ropes above the stage and filled the lower halls with smoke, but he could not cross this threshold… By the time the Ashes reach this room, our steps will already be high in the mountains.»
@@ -251,9 +257,9 @@ Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: 
   | Carta | Fecha | Se desbloquea al ganar | Contenido |
   |---|---|---|---|
   | I | The Alpine Observatory · March 1970 | **S22** (✅ alcanzable) | «You fell asleep over your tables…», lapislázuli, «I am happy here, in the cold, beside your lamp.» Dibujo: cúpula |
-  | II | September 1970 | **S25** (⏳) | Los 24 astros de latón; «You said I was always the treasure…»; dibujo: disco |
-  | III | August 1971 | **S27** (⏳) | Terraza, «three short, a pause, two long. Answer me.»; dibujo: terraza con estrella |
-  Ninguna habla del puente. Las cartas II y III existen en el código pero no se pueden alcanzar hasta construir S25/S27.
+  | II | September 1970 | **S25** (✅ alcanzable) | Los 24 astros de latón; «You said I was always the treasure…»; dibujo: disco |
+  | III | August 1971 | **S27** (✅ alcanzable) | Terraza, «three short, a pause, two long. Answer me.»; dibujo: terraza con estrella |
+  Ninguna habla del puente. *(16-nov: las cartas II y III no se podían alcanzar; desde que existen S25 y S27, sí.)*
 - **Pendiente**: la memoria del puente y su escena (Torre I), qué dice Aurelia en la Bóveda (borrador IB #13), si Aurelia «encuentra» más cartas.
 
 ### 3.3 La Mirror Speaker
@@ -302,6 +308,8 @@ Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: 
 ---
 
 ## 5. ESTADO REAL DEL BACKLOG DE IDEAS (`docs/IDEAS_BACKLOG.md`)
+
+> **12-dic-2026:** las filas 2, 3, 4, 6, 7, 10, 12, 13 y 14 decían «falta S23–S28» o «Torre I ⏳»; hoy esas salas y el final existen con cuaderno, pausas (`HOURS` completo), camas de sonido y pistas, y el final por tono está en `s32-fourth-door.js`. Excepciones vigentes: #8 (las marcas de margen nunca se imprimieron, R-19), #10 (`margin_hand` sin disparador) y #14 (sellos solo en 23A y 27A; el QR de 20A abre un juego extra). La tabla conserva el estado del 16-nov.
 
 | # | Resumen | Estado real (verificado) | Dónde |
 |:-:|---|---|---|
@@ -359,7 +367,7 @@ Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: 
 | Geografía Torre III | 19A «tallado en el borde de la montaña, frente al abismo»; Wire 33 prólogo «plateau of wind… tower of glass»; SPB:29 «sin costa; se llega por tierra» | 26A/26B: «underground hall/proscenium», «alpine dawn» al salir; 25A «dome… thirty paces above» | Mantener «teatro-santuario subterráneo/excavado»; cuidar sin «costa» |
 
 ### (b) LISTA DE HUECOS (lo que falta definir o construir)
-**Construir (estaciones)**: S23, S24, S25, S26, S27, S28 (juego, 3D/UX standard, Ask Hermes, escalera de pistas, cama sonora, pausas, sellos [solo 23A está impreso], cuaderno/Previously, reliquias SVG Fragmentos IV–IX, tester, smoke, accesibilidad), pasos 45–68 del Wire con ceremonias y cambios de capítulo.
+*(12-dic: «Construir» y «Torre I / Bóveda / final» están hechos; lo que falta hoy está en la guía maestra §5.3.)* **Construir (estaciones)**: S23, S24, S25, S26, S27, S28 (juego, 3D/UX standard, Ask Hermes, escalera de pistas, cama sonora, pausas, sellos [solo 23A está impreso], cuaderno/Previously, reliquias SVG Fragmentos IV–IX, tester, smoke, accesibilidad), pasos 45–68 del Wire con ceremonias y cambios de capítulo.
 **Decidir (preguntas al Operador en formato test)**: melodía y reglas de S23 (y cómo no repetir S22); masa del telón y modo sin reloj de S24 (¿línea de comprobación del Ledger?); palabra y guion del trasluz de S25 + reliquia; grafo exacto del laberinto de S26 + reflejo de Pope-E; palabra de S27 + nota 3; ceremonia y sustituto de las «marcas de márgenes» de S28; horas de pausa por sala; qué hacer con los sellos sin imprimir (reimprimir o dejarlos null); cómo resolver Pope-E 1970; si 23B es el mismo disco que S19.
 **Torre I / Bóveda / final**: todo lo de §4.3 (estaciones, Wire, alineación, Bóveda, WHAT = obra de ballet, fecha exacta dentro de 18–20 dic, cofre físico, carta a mano de Carles, desenmascaramiento, memoria del puente, escenas por tono).
 **Documentación a corregir**: SPB §6 (Q/X), §6.2 (marcas de márgenes), §9 (Pope-E 1970), §10 (sello 20B), §4.1 (añadir 22B); HO completo (caducado); SPB:257 (SILVER/GOLDEN); IB #14; `TIMELINE.md`/`PROJECT_MASTER.md` (WHERE/WHEN ya decididos); `web/stage/README.md`, `emails/stage/README.md`, `puzzles/stage/README.md` son stubs (sin contenido).
@@ -367,8 +375,8 @@ Caras de historia impresas: 19A, 21A, 22B, 23B, 24B, 25B, 26B. Wire construido: 
 ### (c) DATOS TRANSVERSALES
 - **Canon de nombres**: The Gate of a Thousand Masks, The Camera Obscura, The Whispering Gallery, The Automaton Orchestra, The Fly Tower, The Shadow Theatre, The Hall of Mirrors, The Kaleidoscope Lantern, The Stage of the Mirror Speaker (títulos impresos en las hojas, SPB:76; en el texto al jugador se citan entre comillas curvas, nunca «Sheet 20A»). Prohibidos: Sunken, Coastal/Coast, Hermit, Stage Mistress; sin jerga astronómica (Azimuth, Mucro, Mater, Tympan, Stereographic). La Torre III: «The Stage Tower / The Mirror Sanctuary»; la ciudad: «the city of the third tower» (no inventar nombres propios).
 - **Mapeo estación/nodo/hoja/fragmento/flag**: estación n → nodo n+20 (20→40 … 28→48); caras de juego: 19B, 20A, 20B, 21B, 22A, 23A, 24A, 25A, 26A; fragmentos I–IX; flags en `stage-mirror.js:20-30`.
-- **Pausas** (tabla `HOURS`, claves = nodo de la sala que abre): 41 → 3 h (S21), 42 → 6 h (S22), 43–48 → `null`. Cuenta desde `order_journal[<id del juego anterior>].at`. SPB:145,183: «3–8 h» sugeridas. Carles las salta con `order_stage_pause_skipped_<nodo>`. Marcha previa a S20: 18 h.
-- **Sellos**: `window.EclipseSheetSeals.SEALS` — `{41:'9682e2b4', 42..48:null}`; `FACE={41:'20A',42:'20B',43:'21B',44:'22A',45:'23A',46:'24A',47:'25A',48:'26A'}`; `TITLE` solo 41–43. QR → `https://the-eclipse-order.pages.dev/?seal=CÓDIGO` (IB #14). Orden de puertas: primero pausa, luego sello (HC:2006-2030).
+- **Pausas** (tabla `HOURS`, claves = nodo de la sala que abre): 41 → 3 h (S21), 42 → 6 h (S22), 43 → 3 h, 44 → 0 h (S24 abre al ganar S23, 11-dic), 45 → 5 h, 46 → 4 h, 47 → 6 h, 48 → 8 h (12-dic; el 16-nov 43–48 eran `null`); `HELD = {}`. Cuenta desde `order_journal[<id del juego anterior>].at`. SPB:145,183: «3–8 h» sugeridas. Carles las salta con `order_stage_pause_skipped_<nodo>`. Marcha previa a S20: 18 h.
+- **Sellos** (12-dic): `SEALS = {41:null, …, 45:'77d1d1fa', …, 49:'99a901a7'}`; `9682e2b4` (20A) pasó a `BONUS_SEALS` y abre «The Rooftop Pursuit». Estado del 16-nov: `window.EclipseSheetSeals.SEALS` — `{41:'9682e2b4', 42..48:null}`; `FACE={41:'20A',42:'20B',43:'21B',44:'22A',45:'23A',46:'24A',47:'25A',48:'26A'}`; `TITLE` solo 41–43. QR → `https://the-eclipse-order.pages.dev/?seal=CÓDIGO` (IB #14). Orden de puertas: primero pausa, luego sello (HC:2006-2030).
 - **Escalera de pistas**: nivel 1 = 3 fallos o 10 min, nivel 2 = 6 o 20, nivel 3 = 9 o 35 (tiempo activo); nunca la respuesta; nivel 2 activa la ayuda antigua; claves `order_hint_<id>_fails/_secs/_level` (IB:129-141).
 - **Cipher Ledger en el Stage**: solo S22 da J (J=8, T=16). Regla 9: nunca valores; Regla 10: solo A–Z. S23–S28 sin letra nueva (si acaso, líneas de comprobación). 1 septiembre: letras ausentes B G J P Q X Z (memoria).
 - **Fragmentos**: relics `mirror_fragment_1..3` (id, nombre «Fragment N of the Mirror · <sala>», categoría «Mirror Fragment»; HC:6401-6429); en el cuaderno y en la ceremonia de capítulo (`WIRE_CHAPTER_CARDS[3]`: Fragments I and II).

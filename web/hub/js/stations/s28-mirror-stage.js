@@ -57,7 +57,7 @@
       const REFLECTED = 'ANNEIV · REPOSTAATS RENEIW';
       const spoken = () => (window.StageMirror && typeof window.StageMirror.reflectedName === 'function' && window.StageMirror.reflectedName()) || REFLECTED.split('').reverse().join('');
 
-      // The nine pieces, in the order the rooms gave them; the drawing each holds (IV to IX await the Operator's OK)
+      // The nine pieces, in the order the rooms gave them; the drawing each holds
       const PIECES = [
         { n: 'I', room: 'The Gate of a Thousand Masks', station: 20, drawing: 'a moon that is not in the sky', short: 'A moon' },
         { n: 'II', room: 'The Camera Obscura', station: 21, drawing: 'a small window with a candle', short: 'A candle window' },
@@ -2833,6 +2833,31 @@
         return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
       };
       const rosesBox = () => W && W.bigRoses ? (b => b && { x: b.x, y: b.y, w: b.w + 40, h: b.h + 40 })(boxOf(W.bigRoses.map((r) => toPage(r.at[0], r.at[1], r.at[2])))) : el.roses;
+      // (12-12) the Wire strip lies at the top centre of the scene (on a phone, edge to edge but the corners): a coach mark never
+      //      lays its words over it (they go below the thing to touch), and a tall ring that reaches up under it starts below it
+      function clearOfWire(c) {
+        const f = c && el.stage && el.stage.querySelector(':scope > .cu-wire');
+        const fb = f && f.getBoundingClientRect();
+        if (!fb || !fb.width) return c;
+        const zl = fb.left, zr = fb.right, zb = Math.max(fb.bottom, fb.top + 66) + 10;
+        const rectOf = (t) => {
+          if (t && t.getBoundingClientRect) { const b = t.getBoundingClientRect(); return b.width ? { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height } : null; }
+          return t && t.x != null ? { x: t.x, y: t.y, w: t.w || (t.r || 30) * 2, h: t.h || (t.r || 30) * 2 } : null;
+        };
+        const raw = c.target;
+        const box = () => {
+          const t = typeof raw === 'function' ? raw() : raw, r = rectOf(t);
+          if (!r) return t;
+          const top = r.y - r.h / 2, bot = r.y + r.h / 2;
+          if (top < zb && bot > zb + 40 && r.x + r.w / 2 > zl && r.x - r.w / 2 < zr) { const t0 = zb + 6 + 0.04 * (bot - zb); return { x: r.x, y: (t0 + bot) / 2, w: r.w, h: bot - t0 }; }   // the ring breathes 6 % wider
+          return t;
+        };
+        const r = rectOf(box());
+        if (!r) return c;
+        const want = c.side || 'top';
+        const side = want === 'top' && r.y - r.h / 2 - 8 - 16 - 64 < zb ? 'bottom' : want;
+        return Object.assign({}, c, { id: side === want ? c.id : c.id + '@' + side, side, target: box });
+      }
       function guideTick() {
         const CU = window.ClearUI;
         if (!CU || !CU.on(modal) || modal.style.display === 'none') return;
@@ -2861,7 +2886,7 @@
         } else if (p === 4) {
           if (dialReady() && el.dial && !el.dial.hidden && !dial.drag && dial.state !== 'listen' && (!view.dialTouched || idle)) c = { id: 'dial', text: 'Drag the needle, then let go', side: 'left', target: el.dialFace };
         }
-        if (c) CU.coach(modal, c); else if (CU.coachId(modal)) CU.uncoach(modal);
+        if (c) CU.coach(modal, clearOfWire(c)); else if (CU.coachId(modal)) CU.uncoach(modal);
       }
       ['pointerdown', 'keydown'].forEach((ev) => modal.addEventListener(ev, (e) => {
         idleSince = performance.now();
@@ -3037,7 +3062,10 @@
       window.closeMirrorStageModal = closeModal;
       window.STAGE_OPENERS = window.STAGE_OPENERS || {};
       window.STAGE_OPENERS[NODE] = openModal;
-      if (el.close) el.close.addEventListener('click', closeModal);
+      // (12-12) Escape with nothing open over the scene leaves the room alone; a11y.js then clicks the ✕ for any window still open
+      //      after an Escape, so that one click, made by the page and not by her hand, is let pass
+      let escKeptAt = -1e9;
+      if (el.close) el.close.addEventListener('click', (e) => { if (e && !e.isTrusted && performance.now() - escKeptAt < 400) return; closeModal(); });
       if (el.done) el.done.addEventListener('click', showReward);
       modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
       document.addEventListener('keydown', (e) => {
@@ -3046,7 +3074,8 @@
         if (el.howto && !el.howto.hidden) { e.stopImmediatePropagation(); hideHowto(); return; }
         if (reward && reward.isOpen()) { if (reward.escape()) e.stopImmediatePropagation(); return; }
         if (hand.q) { e.stopImmediatePropagation(); e.preventDefault(); putBack(); return; }   // a piece in her hand goes back to the velvet first
-        closeModal();
+        // (12-12) nothing open to close: Escape does nothing in the scene (as in Station 30); the ✕ closes the room
+        escKeptAt = performance.now();
       }, true);
 
       // ---- The card of the room on the Quest Map ----

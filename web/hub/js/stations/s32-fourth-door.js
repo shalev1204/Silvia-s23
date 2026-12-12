@@ -139,13 +139,13 @@
         const j = journey(), it = j.item, hr = j.hour;
         const notes = j.notes === 0 ? 'not one note of mine needed' : j.notes === 1 ? 'a single note of mine' : j.notes + ' of my notes';
         if (t === 'protective') return 'Silvia. For ' + j.days + ' days you stood between me and every rotten stair. You called me ' + j.name + ', and then you guarded the name. I owe you ' + j.rooms + ' rooms and one old man still standing.'
-          + (it ? ' The ' + it + ' stays in my coat, beside the five seals.' : '') + (hr ? ' You kept your watch ' + hr + ' more often than at any other hour, and I slept better for it.' : '') + ' Hermes, out.';
+          + (it ? ' The ' + it + ' stays in my coat, beside the five seals.' : '') + (hr ? ' You kept your watch ' + hr + ' more often than at any other hour, and I slept better for it.' : '');
         if (t === 'tactical') return 'Silvia. ' + j.rooms + ' rooms, ' + j.days + ' days, and not one plan of yours that did not bend the way you meant it to. You called me ' + j.name + ', and I wore it like a rank.'
-          + (hr ? ' You struck ' + hr + ', mostly. I noted it.' : '') + ' Last report: the road is finished.' + (it ? ' Keep the ' + it + '; you will want it for the next one.' : ' Keep your compass; you will want it for the next one.') + ' Hermes, out.';
+          + (hr ? ' You struck ' + hr + ', mostly. I noted it.' : '') + ' Last report: the road is finished.' + (it ? ' Keep the ' + it + '; you will want it for the next one.' : ' Keep your compass; you will want it for the next one.');
         if (t === 'analytic') return 'Silvia. You read the desert like a ledger: ' + j.rooms + ' rooms, ' + notes + ', every figure checked twice. You called me ' + j.name + ', and you were exact about it.'
-          + (hr ? ' Your best hours were ' + hr + '; the notebook says so.' : '') + (it ? ' The ' + it + ' is entered on its last page, beside your name.' : '') + ' The last line of my notebook is yours: the sum came out right. Hermes, out.';
+          + (hr ? ' Your best hours were ' + hr + '; the notebook says so.' : '') + (it ? ' The ' + it + ' is entered on its last page, beside your name.' : '') + ' The last line of my notebook is yours: the sum came out right.';
         return 'Silvia. ' + j.days + ' days on this wire, and you never let it go quiet for long. You called me ' + j.name + ', and I had not been anyone’s anything for fifty-five years.'
-          + (it ? ' I am keeping the ' + it + '. Not for the road. For the morning you chose it.' : '') + (hr ? ' You came to me mostly ' + hr + ', and I learned to keep the lamp lit for that hour.' : '') + ' Hermes, out.';
+          + (it ? ' I am keeping the ' + it + '. Not for the road. For the morning you chose it.' : '') + (hr ? ' You came to me mostly ' + hr + ', and I learned to keep the lamp lit for that hour.' : '');
       }
 
       // ---- Hints: the call, then the name (group peaks). They never say a number ----
@@ -235,7 +235,10 @@
       }
 
       // ---- I · The call ----
-      const knock = { down: 0, src: '', list: [], timer: 0, hold: 0, long: false };
+      const knock = { down: 0, src: '', list: [], timer: 0, hold: 0, long: false, spent: 0 };
+      // (12-12) one wrong attempt is one failure: after a wrong call the knocks that keep coming without a pause (under
+      // SPENT_MS apart) still sound on the bronze but belong to the attempt that failed; a pause, and the next knock starts anew
+      const SPENT_MS = 900;
       function marksHtml(list, live) {
         return list.map((k) => '<i class="' + (k.long ? 'is-long ' : '') + 'is-on"></i>').join('') + (live ? '<i class="is-live' + (knock.long ? ' is-long' : '') + ' is-on"></i>' : '');
       }
@@ -257,6 +260,11 @@
       }
       function knockDown(src) {
         if (view.phase !== 'call' || busy() || knock.down || modal.style.display === 'none') return;
+        if (knock.spent) {
+          const now = performance.now();
+          if (now - knock.spent < SPENT_MS) { knock.spent = now; view.knockT = now; knockSound(false); return; }
+          knock.spent = 0;
+        }
         clearTimeout(knock.timer);
         if (view.humOn) { view.humOn = false; if (el.call) el.call.classList.remove('is-hum'); if (el.callMarks) el.callMarks.innerHTML = ''; }
         if (el.call) el.call.classList.remove('is-fade', 'is-right');
@@ -304,6 +312,7 @@
       };
       function wrongCall() {
         clearTimeout(knock.timer);
+        knock.spent = performance.now();
         wrongCalls++;
         callHints.fail();
         if (el.call) el.call.classList.add('is-fade');
@@ -1858,7 +1867,7 @@
         Object.assign(view, { openT: performance.now(), ringsT: performance.now(), film: '', shot: -1, shotT: 0, snapNext: true, doorK: isDone() ? 1 : 0, lampsK: isDone() ? 3 : 0, wakeT: 0, shiver: 0,
           bookK: get(KEYS.clasp) ? 1 : 0, skyK: isSigned() ? 1 : 0, skyT: 0, humOn: false, ghostT: -1, ghostRuns: 0, grab: null, knockT: 0, knockHeld: false });
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
-        clearKnocks(); wrongCalls = 0; knockedOnce = false; idleSince = performance.now();
+        clearKnocks(); knock.spent = 0; wrongCalls = 0; knockedOnce = false; idleSince = performance.now();
         if (el.call) { el.call.hidden = true; el.call.classList.remove('is-hum', 'is-fade', 'is-right'); }
         if (!W && el.stage3d) { try { W = buildWorld(); } catch (e) { W = null; if (window.console) console.warn('The Fourth Door: no 3D', e); } }
         if (W) { bindPointer(); buildHud(); W.cam.p = null; W.skyDrawn = -1; W.drawBook(); }
@@ -2060,7 +2069,7 @@
       window.__fourthdoor = {
         node: NODE, keys: KEYS,
         state: () => ({ phase: view.phase, scene: view.scene, cam: view.camKey, called: isCalled(), done: isDone(), signed: isSigned(), finished: isFinished(), clasp: get(KEYS.clasp), selected,
-          knocks: knock.list.map((k) => (k.long ? 'L' : 'S')).join(''), humming: view.humOn, tries: tries(), hintLevel: [callHints.level(), nameHints.level()], film: view.film,
+          knocks: knock.list.map((k) => (k.long ? 'L' : 'S')).join(''), wrongCalls, humming: view.humOn, tries: tries(), hintLevel: [callHints.level(), nameHints.level()], film: view.film,
           card: card ? card.className.replace('fourthdoor-card ', '') : null, pad: !!pad, end: !!endBox, tone: tone(), howto: !!(el.howto && !el.howto.hidden) }),
         rings: () => rings.map((r, i) => {
           const o = { i, shows: ringValue(r), held: r.held, moving: Math.abs(r.vel) > 0.01 || Math.abs(r.target - r.vis) > 0.01 };

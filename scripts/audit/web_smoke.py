@@ -6947,8 +6947,12 @@ def test_mirror_stage(browser):
     check("The Mirror Is Whole" in rw and "Fragment IX" in rw and "Meridian Dial" in rw and "Sheet" not in rw and "theatre" not in rw.lower() and "ballet" not in rw.lower(),
           "the reward: Fragment IX, the Meridian Dial, the name, no theatre and no ballet named", rw[:200].replace("\n", " "))
     page.wait_for_timeout(2000)
-    page.keyboard.press("Escape"); page.wait_for_timeout(400); page.keyboard.press("Escape"); page.wait_for_timeout(600)
-    check(not modal_open(), "Escape closes the reward and the room")
+    page.keyboard.press("Escape"); page.wait_for_timeout(400)
+    check(modal_open() and not js("window.__mirrorstage.rewardOpen()"), "Escape closes the reward, and the room stays")
+    page.keyboard.press("Escape"); page.wait_for_timeout(600)
+    check(modal_open(), "a second Escape, with nothing open over the scene, leaves the room alone")
+    page.click("#btn-close-mstage"); page.wait_for_timeout(600)
+    check(not modal_open(), "the ✕ closes the room")
     check(not errors, "Station 28 runs without errors", "; ".join(errors[:5]))
     ctx.close()
 
@@ -7900,6 +7904,12 @@ def test_fourth_door(browser):
     page.wait_for_timeout(2300)
     check(not st()["called"] and js("document.getElementById('fourthdoor-call-feedback').innerText"), "a wrong rhythm: nothing moves, and Aurelia hums again")
     page.wait_for_timeout(3600)
+    # (12-12) a long run of knocks with no pause is one wrong attempt, one failure (it counted two or three)
+    w0 = st()["wrongCalls"]
+    for _ in range(12): kb.down(" "); page.wait_for_timeout(60); kb.up(" "); page.wait_for_timeout(140)
+    page.wait_for_timeout(2600)
+    check(st()["wrongCalls"] == w0 + 1 and not st()["called"], "a long run of knocks counts as one wrong call", (w0, st()["wrongCalls"]))
+    page.wait_for_timeout(3600)
     # the call: three short, a pause, two long
     for _ in range(3): kb.down(" "); page.wait_for_timeout(90); kb.up(" "); page.wait_for_timeout(190)
     page.wait_for_timeout(380); kb.down(" "); page.wait_for_timeout(560); kb.up(" "); page.wait_for_timeout(260); kb.down(" "); page.wait_for_timeout(560); kb.up(" ")
@@ -7933,7 +7943,9 @@ def test_fourth_door(browser):
     check("To be opened on the day." in js("document.querySelector('.fourthdoor-card').innerText"), "the envelope stays sealed")
     page.keyboard.press("Escape"); page.wait_for_timeout(300)
     page.click("#btn-fourthdoor-transmission"); page.wait_for_timeout(800)
-    check("Hermes, out." in js("document.querySelector('.fourthdoor-card').innerText") and get("order_vault_transmission") == "true", "Hermes's last transmission")
+    tx = js("document.querySelector('.fourthdoor-card').innerText")
+    check("Silvia." in tx and "Hermes, out." not in tx and get("order_vault_transmission") == "true",
+          "Hermes's last transmission, with no sign-off (the film and Wire 85-86 are the one farewell)")
     page.click(".fdc-thanks"); page.wait_for_timeout(1500)
     # the finale film «The Way Here» opens first (when the manifest lists it); the thanks follow once it closes
     film = js("(() => { const l = document.querySelector('.cine-layer'); return l && !l.hidden ? l.querySelector('.cine-title').textContent : ''; })()")
@@ -8570,6 +8582,16 @@ def test_burnt_chart(browser):
     js = page.evaluate
     js("window.PEAK_OPENERS[50]()"); page.wait_for_timeout(1500)
     check(not js("window.__burntchart.cine()"), "with reduced motion no film plays")
+    # Escape closes only what lies open over the scene (a still, How to play); with nothing open it leaves the room alone; the ✕ closes it
+    chart_open = lambda: js("getComputedStyle(document.getElementById('modal-burnt-chart')).display") != "none"
+    page.keyboard.press("Escape"); page.wait_for_timeout(400); page.keyboard.press("Escape"); page.wait_for_timeout(400)
+    check(chart_open(), "Escape with nothing open over the scene leaves the chart room open")
+    js("document.getElementById('btn-burntchart-howto').click()"); page.wait_for_timeout(500)
+    page.keyboard.press("Escape"); page.wait_for_timeout(500)
+    check(chart_open() and js("document.getElementById('burntchart3d-howto').hidden"), "Escape closes How to play, and only How to play")
+    js("document.getElementById('btn-close-burntchart').click()"); page.wait_for_timeout(500)
+    check(not chart_open(), "the ✕ closes the room")
+    js("window.PEAK_OPENERS[50]()"); page.wait_for_timeout(1200)
     for pid in ("polaris", "vega", "deneb", "altair", "arcturus", "aldebaran", "cass", "plough", "cass", "plough"):
         js("id => window.__burntchart.lay(id)", pid); page.wait_for_timeout(150)
     page.wait_for_timeout(1200)
@@ -10034,6 +10056,22 @@ def test_backstage_chase(browser):
 
 def test_frozen_descent(browser):
     test_qr_bonus(browser, "qrdescent")
+    # (12-12) the card after the Cold Dome: on a laptop it waits for the phone; on a phone it offers the sled right there
+    ctx, page, errors = new_page(browser, {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_cold_dome_completed": "true"})
+    page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
+    js = page.evaluate
+    js("new Promise(r => { if (window.EclipseS29Descent) return r(); const s = document.createElement('script'); s.src = './hub/js/stations/s29-frozen-descent.js'; s.onload = r; s.onerror = r; document.body.appendChild(s); })")
+    card = "(() => { const b = document.getElementById('s29-descent-bridge'); const g = b.querySelector('.fd-bridge-badge'); return { text: b.textContent, badge: !g.hidden, play: b.querySelector('.fd-br-play').textContent }; })()"
+    show = "window.EclipseS29Descent.showBridge({ modal: document.getElementById('modal-cold-dome'), onSkip: () => {} })"
+    js(show); lap = js(card)
+    page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(300)
+    js(show); ph = js(card)
+    check("Waiting for your phone" in lap["text"] and lap["badge"] and "Scan the" in lap["text"] and lap["play"] == "▶ Play here on this screen",
+          "on a laptop the descent card asks for the seal and waits for the phone", str(lap)[:200])
+    check(not ph["badge"] and "Scan the" not in ph["text"] and "right here" in ph["text"] and ph["play"] == "▶ Play here",
+          "on a phone it waits for no phone: Play here", str(ph)[:200])
+    check(not errors, "no JS errors around the descent card", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
 
 
 SECTIONS = {

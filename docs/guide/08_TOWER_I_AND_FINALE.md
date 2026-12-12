@@ -5,6 +5,8 @@
 > antes de construirse (regla de IB #13). Datos numéricos compartidos por papel y web:
 > `scratch/verifications/tower_build/tower_data.json` (lo genera `design_data.py`, en la misma carpeta).
 > Encargos a Antigravity: `scratch/tower_assets/ANTIGRAVITY_PROMPTS.md`.
+>
+> **Estado a 12-dic-2026:** todo lo de este anexo está **construido y en `main`** (`9175ff7` del 30-nov; pasada profunda `8c1bb86`, `edaf2c1`; auditoría de cierre `0f90eed`, `92de269`) y abierto para Silvia desde el 8-dic (`7971030`). Ficheros reales: `web/hub/js/stations/s29-cold-dome.js`, `s30-burnt-chart.js`, `s31-alignment.js`, `s31b-bridge-memory.js`, `s32-fourth-door.js` (la Cuarta Puerta y la Bóveda; nodo 52), `web/hub/js/wire-script-peaks.js`. **Corrección de canon (2-dic):** el regalo de §0 y la opción (a) de §7 quedaron superados: **Viena es real** y la Bóveda usa un texto neutro (§7). Lo que falta (hojas 27–28 impresas, foto de la carta, contenido del sobre, correo de las 22:22) está en la guía maestra §5.3.
 
 ## 0. Las respuestas del Operador (30-nov)
 
@@ -12,7 +14,7 @@
 |---|---|
 | Silvia hoy | Guardado del 26-nov 12:14 UTC: Desert Path terminado (S19, despedida de las puertas con velo, cordón, brújula, gafas y la línea «He came down, and he was not alone»), Ledger completo, Wire en el paso 34, a las puertas de S20 (se abrieron el 27-nov de madrugada). Sin actividad desde entonces |
 | Intervals del Stage | Se quedan como están (39 h en total) |
-| El regalo real | **El Cascanueces, en 2027, no en Viena; aún sin comprar.** Se entrega en persona: carta a mano + vale por dos entradas (o la promesa de elegirlo juntos, paga Carles). El título **no aparece nunca** ni en el Hub ni en el papel |
+| El regalo real | ~~El Cascanueces, en 2027, no en Viena; aún sin comprar~~ (respuesta del 30-nov, **superada el 2-dic**: el Operador confirma que **sí irán a Viena**; el WHERE de S28, Wiener Staatsoper · Viena, es canon y no se cambia). Se entrega en persona: carta a mano + el sobre. **Qué lleva el sobre físico sigue siendo tarea abierta del Operador**; esta guía no lo fija. Ni el Hub ni el papel nombran obra ni fecha de función |
 | Hojas 27–28 | Impresas en casa o copistería; entregadas **en mano**; sin cofre físico |
 | Viaje | Chasm Pass, marcha corta de 3 h con eventos; suben Hermes y Aurelia |
 | Torre I | Tomada por los Ashes: cúpula apagada, lentes rotas, braseros aún calientes, Pope-E arriba con el Astrolabio |
@@ -27,9 +29,10 @@
 | Final | 4 variantes de tono; el Hub queda como recuerdo rejugable («The Order thanks its Keeper»); correo de la Orden a las 22:22 |
 | Hojas | 27A juego · 27B cuaderno de Aurelia IV · 28A carta + Alineación · 28B hoja final. **Antigravity hace la página entera** |
 
-**D-27, resuelta el mismo día (A-63):** el espejo de S28 muestra una casa de Viena (26A la da con coordenadas) y el WHEN es
-18–20 dic, pero el regalo real es un vale para 2027 y no en Viena. **El final lo reencuadra** (§7, opción a): ninguna de las
-tres respuestas era una entrada; eran el camino hasta la puerta.
+**D-27 (A-63), tal como quedó tras el 2-dic:** el espejo de S28 muestra la casa de Viena (26A la da con coordenadas) y el
+WHEN es 18–20 dic; **Viena es real**. La Bóveda no niega ninguna de las tres respuestas ni habla de «ticket»: dice que las
+tres respuestas la trajeron hasta la puerta y que el resto está en el sobre y en manos de Carles (§7). *(El 30-nov se había
+decidido lo contrario —«ninguna de las tres respuestas era una entrada»— porque el regalo no iba a ser en Viena.)*
 
 ## 1. La historia, de un tirón
 
@@ -87,13 +90,15 @@ tres respuestas era una entrada; eran el camino hasta la puerta.
 | 29 | 49 | **The Cold Dome** | 27A (sello QR) | Girar la cúpula + llevar la luz por 4 espejos | 3 | girar cada espejo con la mano y ver moverse el rayo | A | `chart_case` | 71–74 |
 | 30 | 50 | **The Burnt Chart** | 28A (arriba) | Recomponer la carta en la mesa de luz | 4 | deslizar y girar pedazos hasta que la luz pase por el agujero de su estrella | E | `vow_chart` (41°) | 75–78 |
 | 31 | 51 | **The Alignment** | 28A (abajo) | Tres anillos contra el enmascarado + recuerdo del puente | 5 | girar anillos concéntricos; en el recuerdo, lanzar | O, T | `astrolabe`, `ash_mask` | 79–82 |
-| — | 52 | **The Fourth Door** | 28B | Llamada + seis diales | 2 | girar seis anillos de bronce | — | Book of Seekers, carta, constelación | 83–86 |
+| 32 | 52 | **The Fourth Door** | 28B | Llamada + seis diales | 2 | girar seis anillos de bronce | — | Book of Seekers, carta, constelación | 83–86 |
 
 - **Pausas:** S29→S30 2 h · S30→S31 3 h · S31→puerta 2 h (se llaman *Watch*: «The watch ends in …», no *Interval*).
 - **Sello:** solo la 27A lleva QR (`journal/tower_seals.json`, hash en `SEALS[49]`); garantiza que tiene las hojas en la mano.
 - **Capítulo:** ceremonia de apertura en el paso 69 (ya existe el cierre del Stage); ceremonia final propia en la Bóveda.
-- **Ficheros nuevos previstos:** `stations/s29-cold-dome.js`, `s30-burnt-chart.js`, `s31-alignment.js`, `s31b-bridge-memory.js`,
-  `vault-fourth-door.js`, `finale.js`, `tower-frame.js` (+ CSS), `wire-script-peaks.js`, `assets/js/tower-dome.js` (mapa).
+- **Ficheros (construidos):** `stations/s29-cold-dome.js`, `s30-burnt-chart.js`, `s31-alignment.js`, `s31b-bridge-memory.js`,
+  `s32-fourth-door.js` (Cuarta Puerta, Bóveda y final; los previstos `vault-fourth-door.js` y `finale.js` no existen),
+  `peak-watch.js`, `tower-frame.js` (+ CSS), `wire-script-peaks.js`, `assets/js/tower-dome.js` (mapa). Juego QR extra de 27A:
+  `stations/s29-frozen-descent.js` («The Frozen Descent», tras ganar S29). Capa de juego clara en las cuatro salas (A-65).
 - **Identidad (marco `tower-frame.js`, equivalente al telón del Stage):** cada sala se abre como un **diafragma de latón**
   (iris de doce hojas) sobre escarcha que se retira; paleta azul noche y oro de Constellation, más aliento, hielo y latón frío;
   motivo sonoro = **la llamada de Aurelia** (tres cortos, pausa, dos largos) en una campana de cristal, una vez por sala.
@@ -119,7 +124,8 @@ tres respuestas era una entrada; eran el camino hasta la puerta.
 - Ocho pedazos: seis llevan una de las seis estrellas con un agujero quemado; dos (el Arado y Casiopea) no llevan ninguna y
   encajan por sus líneas. Los nombres se han quemado: Silvia reconoce cada estrella por sus vecinas, con la tabla de la 28A.
 - Un pedazo bien puesto deja pasar la luz por su agujero y **suena su nota**; no hay fallo, solo luz o sombra.
-- Al completarse: nota de Aurelia en el margen, «II looks to us at 41°. He never checks my sums. A.», y la fecha.
+- Al completarse: nota de Aurelia en el margen, «II looks to us at 41°. He never checks my sums. A.», y la fecha. Hermes lo
+  confirma (12-dic, A-67): «She wrote that I never check her sums. She was right, Silvia. I never did.»
 - Usos: gafas del Servant (la lente rajada duplica las estrellas débiles: ayuda con los dos pedazos sin tachuela).
 - Pistas: 1) empieza por Polaris; 2) Vega y Deneb van juntas, al pie; 3) contorno fantasma de cada pedazo.
 
@@ -134,6 +140,8 @@ tres respuestas era una entrada; eran el camino hasta la puerta.
 - Pistas: 1) primero la plomada; 2) el alfiler en el anillo medio; 3) 41 está en la carta.
 
 ### 2.4 El recuerdo del puente (`s31b`)
+- **Rehecho el 12-dic (A-70, `92de269`)** con el kit de escenografía: puente de piedra con arcos sobre la garganta, humo y
+  tormenta, figuras con túnica, sin temblor de cámara. Diseño:
 - Mediodía de otoño de 1971 (Biblia Maestra §2.C): cielo rojo de arena, el suelo tiembla, humo de la torreta alta detrás.
   Cámara baja, casi en primera persona; el estuche pesa en la espalda y el disco va en el pecho. Mantener pulsado = correr
   sobre el **Puente Sur de piedra** (dos pisos de arcos). A tres pasos de Hermes, la clave del arco central se parte: el
@@ -149,7 +157,7 @@ tres respuestas era una entrada; eran el camino hasta la puerta.
 - Dentro de la máscara, la nota (una de cuatro, por tono; borradores de IB #13, tiernos y breves), firmada **«C.»** con el
   sello de ceniza girado: ya no es ⊖, es ◐.
 - Hermes repasa las pistas con `order_ashes_clues` (fecha y hora reales): `note1`, `feather`, `intercept`, `note2`,
-  `margin_hand`, `chief_walk`, `reflection`, `note3`, la subida de S28. Las que no vio se muestran en gris: «You walked past
+  `margin_hand` (12-dic: ningún código la dispara; sale siempre en gris; propuesta: descartarla, A-56), `chief_walk`, `reflection`, `note3`, la subida de S28. Las que no vio se muestran en gris: «You walked past
   this one.» Si conserva `watch_page`, la lee aquí (A-54).
 - Sobre el Pope-E de 1970 (A-07): Aurelia (texto del Wire, paso 82): «The mask I knew in 1970 set fires. This one lit lamps. It is not the
   same man. It is only the same mask.» (el puente era de piedra: no hubo cuerdas que quemar).
@@ -252,6 +260,10 @@ solo en la Bóveda, no en el zurrón).
 
 ## 6. Calendario (hoy 30-nov; objetivo: Silvia termina el 15-dic)
 
+> **12-dic:** el plan de construcción y despliegue se cumplió (Torre I abierta el 8-dic). Quedan sin hacer las filas del 6-dic
+> (hojas 27–28 impresas, carta fotografiada) y la entrega en mano: guía maestra §5.3. Esperas que quedan desde que Silvia gana
+> S25: 4 + 6 + 8 h hasta S28, subida 3 h, guardias 2 + 3 + 2 h = **28 h**.
+
 | Fecha | Qué |
 |---|---|
 | 30-nov | Encargos a Antigravity: hojas 27–28 (PROMPT T1), imágenes (T2), música (T3), sonido (T4) |
@@ -264,7 +276,17 @@ solo en la Bóveda, no en el zurrón).
 | ≈ 9–10 dic | Silvia termina S28 si juega una sala al día desde el 1-dic; recibe las hojas en mano |
 | 15-dic | Fin del Hub, con cinco días de margen |
 
-## 7. D-27 · Lo que el juego ha prometido y lo que es el regalo — resuelta el 30-nov: opción (a), A-63
+## 7. D-27 · Lo que el juego ha prometido y lo que es el regalo — resuelta el 30-nov (A-63), corregida el 2-dic
+
+**Vigente (2-dic, el Operador: «SÍ que nos iremos a Viena»):** **Viena es real.** WHERE = Wiener Staatsoper · Viena, entregado
+en S28; WHEN = 18–20 dic (S19); WHAT = lo que hay en el sobre lacrado, que el Hub enseña y no abre. **El texto de la Bóveda
+es neutro**, no habla de «ticket» ni niega nada. Texto en código: Aurelia en el Wire de la puerta (`wire-script-peaks.js`):
+«Three answers brought you here, Silvia. Not the end of the road. The way to this door.» · «The rest is in the envelope, and
+in his hands.»; en la sala (`AURELIA_LAST`, `s32-fourth-door.js`): «Three answers. Open it together; the rest he will tell
+you himself.» **El contenido físico del sobre es tarea abierta del Operador**: no se inventa aquí.
+
+*Registro del 30-nov (superado), se conserva tal cual:*
+
 El papel ya impreso dice WHEN = 18–20 dic y WHERE = una casa de Viena con coordenadas. El regalo real es un vale para El
 Cascanueces en 2027, en otra ciudad. Silvia puede estar esperando un viaje a Viena esos días. Opciones:
 - **(a) Reencuadrar en el final (recomendada).** WHEN = los días en que se abre la Bóveda, es decir, cuando Carles le da el

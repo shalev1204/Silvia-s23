@@ -257,6 +257,14 @@
     if (bridgeEl) bridgeEl.hidden = true;
   }
 
+  // a phone (or a small touch screen) in the hand: the bridge offers the game here, not a seal to scan
+  function onPhone() {
+    try {
+      return window.matchMedia('(max-width: 760px)').matches
+        || window.matchMedia('(pointer: coarse) and (max-height: 500px)').matches;
+    } catch (e) { return false; }
+  }
+
   function showBridge(opts) {
     opts = opts || {};
     ensureCss();
@@ -292,6 +300,15 @@
     var msg = bridgeEl.querySelector('.fd-bridge-msg');
     if (badge) badge.classList.remove('is-done');
     if (msg) msg.textContent = 'Waiting for your phone…';
+    // (12-12) already on a phone: no seal to scan and no phone to wait for, the sled is right here
+    var phone = onPhone();
+    var desc = bridgeEl.querySelector('.fd-desc');
+    if (desc) desc.innerHTML = phone
+      ? 'Someone on the ridge saw the shelf open. You are on your phone already, so there is no need for the seal on your page “The Cold Dome”: take the old sled right here, catch the courier and win a <b>Bonus Relic</b>.'
+      : 'Someone on the ridge saw the shelf open. Scan the <b>QR seal printed on your page “The Cold Dome”</b> with your phone, take the old sled, catch the courier and win a <b>Bonus Relic</b>.';
+    if (badge) badge.hidden = phone;
+    var pb = bridgeEl.querySelector('.fd-br-play');
+    if (pb) pb.textContent = phone ? '▶ Play here' : '▶ Play here on this screen';
 
     var playBtn = bridgeEl.querySelector('.fd-br-play');
     var skipBtn = bridgeEl.querySelector('.fd-br-skip');
@@ -317,7 +334,7 @@
       if (!bridgeEl || bridgeEl.hidden) { hideBridge(); return; }
       if (delivered || gameOpen()) return;   // played here: the end card's "Claim the relic" delivers
       if (isDone()) {
-        if (badge) badge.classList.add('is-done');
+        if (badge) { badge.hidden = false; badge.classList.add('is-done'); }
         if (msg) msg.textContent = '✦ Descent complete! Unlocking rewards…';
         deliver();
         return;
@@ -329,7 +346,7 @@
           var p = res && res.progress;
           if (!p || p[DESCENT_DONE] !== 'true' || delivered || gameOpen()) return;
           mergeFromCloud(p);   // stats (best), feats and best score from the phone
-          if (badge) badge.classList.add('is-done');
+          if (badge) { badge.hidden = false; badge.classList.add('is-done'); }
           if (msg) msg.textContent = '✦ Descent complete! Unlocking rewards…';
           setTimeout(deliver, 550);
         })
