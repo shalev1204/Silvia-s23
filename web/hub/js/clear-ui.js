@@ -78,7 +78,8 @@
         }
         return f;
       }
-      const onFor = (text, kind) => (F ? 1200 : kind === 'hint' ? 45000 : Math.min(16000, 7500 + String(text).length * 90));
+      const small = () => window.innerWidth <= 760 || window.innerHeight <= 520;   // a phone: the line stays up less long
+      const onFor = (text, kind) => (F ? 1200 : kind === 'hint' ? 45000 : small() ? Math.min(10000, 5000 + String(text).length * 60) : Math.min(16000, 7500 + String(text).length * 90));
       // wire(modal, { who: 'Hermes' | 'Aurelia', text, kind: 'line' | 'hint', n })
       // one plain line on screen at a time (two covered what she had to watch): a new one waits until the last has been up
       // long enough to read, then takes its place; a hint has its own place beside it and stays until she taps it
@@ -130,6 +131,11 @@
         b.addEventListener('pointerleave', arm);
         b.addEventListener('click', () => gone(b));
         arm();
+        // a film, the guide or the reward comes up while the line is on: the line goes (it covered the picture and the reward's title)
+        const watch = setInterval(() => {
+          if (!document.contains(b) || b.classList.contains('is-gone')) { clearInterval(watch); return; }
+          if (modal.style.display === 'none' || busy(modal)) { clearInterval(watch); gone(b); }
+        }, 500);
         window.__clearWire = (window.__clearWire || []).concat({ who, text: entry.text, kind: entry.kind || 'line' }).slice(-30);   // for the smoke test
         return true;
       }

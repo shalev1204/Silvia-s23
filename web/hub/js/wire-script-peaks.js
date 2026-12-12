@@ -148,9 +148,9 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
     choices: [
       {
         text: "“The Cold Dome” is open. Turn the dome.",
-        silviaMsg: "I have “The Cold Dome” open, Hermes. Find the crank. We turn until the star stands in the slit.",
+        silviaMsg: "I have “The Cold Dome” open, Hermes. Put your shoulder to the dome. We turn it until the star stands in the slit.",
         hermesReply: [
-          "The crank is where I left it, stiff with fifty-five winters. Good. So am I.",
+          "The dome still turns by hand, stiff with fifty-five winters. Good. So am I.",
           "Then the mirrors, one by one, as your plan says. You see the whole floor. I only see the next mirror."
         ]
       },
@@ -176,7 +176,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
   };
 
   S[72] = {
-    hermesFinal: "My hands are on the crank. The first mirror is right in front of me.\n\nOpen the Peaks on your Quest Map, Silvia, and turn the dome with me."
+    hermesFinal: "My hands are on the dome. The first mirror is right in front of me.\n\nOpen the Peaks on your Quest Map, Silvia, and turn the dome with me."
   };
 
   // =========================================================================================
@@ -215,7 +215,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
         text: "Hermes, tell me about this dome.",
         silviaMsg: "Tell me about the dome, Hermes. When you built the shelf. When it was yours.",
         hermesReply: [
-          "I was twenty-six. I came up with a mule, two trunks of lenses, and no idea how cold a winter could be.",
+          "I was twenty-four. I came up with a mule, two trunks of lenses, and no idea how cold a winter could be.",
           "The Order gave me the dome and the stars. Aurelia came the next spring to keep the charts, and I stopped noticing the cold."
         ]
       }

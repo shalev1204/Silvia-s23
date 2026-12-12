@@ -62,16 +62,17 @@
 /* the old small radio line and the note under the puzzle are not used in a clear game */
 [data-clear-ui] .game-radio, [data-clear-ui] .hint-ladder { display: none !important; }
 
-/* ---- the scene's notices (calm-panel.js): big, an icon, and long enough to read ---- */
+/* ---- the scene's notices (calm-panel.js): a small pill at the foot of the scene, one line, gone in a few seconds
+   (the Operator, 12-12, option A: the big centre notice covered the game) ---- */
 [data-clear-ui] .calm-toast {
-  bottom: auto !important; top: 42% !important; height: auto !important; max-width: min(80%, 520px); padding: 16px 26px 16px 22px; border-radius: 16px; border-width: 2px;
-  font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.45rem; line-height: 1.25; font-weight: 700; text-align: center;
-  background: rgba(16, 10, 6, 0.95); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);
+  top: auto !important; bottom: 14px !important; height: auto !important; max-width: min(80%, 560px); padding: 5px 14px 6px; border-radius: 18px; border-width: 1px;
+  font-family: 'Inter', system-ui, sans-serif; font-size: 0.95rem; line-height: 1.35; font-weight: 500; text-align: center;
+  background: rgba(16, 10, 6, 0.92); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
 }
-[data-clear-ui] .calm-toast.is-ok { border-color: #8fd18a; color: #e5f8e0; box-shadow: 0 0 0 4px rgba(90, 170, 90, 0.25), 0 14px 40px rgba(0, 0, 0, 0.7); }
-[data-clear-ui] .calm-toast.is-error { border-color: #f08f74; color: #ffe1d7; box-shadow: 0 0 0 4px rgba(220, 100, 70, 0.25), 0 14px 40px rgba(0, 0, 0, 0.7); }
-[data-clear-ui] .calm-toast.is-ok::before { content: '✓'; display: block; font-size: 2.2rem; line-height: 1; margin-bottom: 4px; color: #8fd18a; }
-[data-clear-ui] .calm-toast.is-error::before { content: '✗'; display: block; font-size: 2.2rem; line-height: 1; margin-bottom: 4px; color: #f08f74; }
+[data-clear-ui] .calm-toast.is-ok { border-color: #8fd18a; color: #e5f8e0; }
+[data-clear-ui] .calm-toast.is-error { border-color: #f08f74; color: #ffe1d7; }
+[data-clear-ui] .calm-toast.is-ok::before { content: '✓ '; color: #8fd18a; font-weight: 700; }
+[data-clear-ui] .calm-toast.is-error::before { content: '✗ '; color: #f08f74; font-weight: 700; }
 
 /* ---- the coach mark ---- */
 [data-clear-ui] .cu-coach { position: absolute; inset: 0; z-index: 45; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; }
@@ -111,11 +112,25 @@
 [data-clear-ui] .cu-guide .cu-key { display: inline-block; padding: 1px 9px; border-radius: 7px; border: 1.5px solid #d4a853; font-family: 'Cinzel', serif; font-size: 0.95rem; font-weight: 700; color: #fde68a; }
 
 @media (max-width: 760px) {
-  [data-clear-ui] .cu-wire { width: calc(100% - 20px); left: 10px; top: 8px; transform: none; }
-  [data-clear-ui] .cu-text { font-size: 0.88rem; }
+  /* 12-12: on a phone the strip leaves the two top corners free (Skip, «Look from above», the Ledger live there), stays
+     narrow and short, and lets a tap fall through to the scene; a hint keeps its «Got it» */
+  [data-clear-ui] .cu-wire { width: auto; left: 76px; right: 76px; top: 6px; transform: none; }
+  [data-clear-ui] .cu-msg { pointer-events: none; padding: 6px 10px 7px 7px; gap: 7px; border-radius: 11px; }
+  [data-clear-ui] .cu-msg.is-hint { pointer-events: auto; }
+  [data-clear-ui] .cu-av { width: 22px; height: 22px; }
+  [data-clear-ui] .cu-who { font-size: 0.56rem; margin-bottom: 2px; }
+  [data-clear-ui] .cu-text { font-size: 0.8rem; line-height: 1.32; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   [data-clear-ui] .cu-who::before { content: '◐'; }   /* a phone has no room for the whole label */
-  [data-clear-ui] .calm-toast { font-size: 1.2rem; }
+  [data-clear-ui] .calm-toast { font-size: 0.88rem; bottom: 10px !important; }
 }
+@media (max-height: 520px) and (orientation: landscape) {   /* a phone on its side: the same narrow strip */
+  [data-clear-ui] .cu-wire { width: min(420px, 46%); top: 6px; }
+  [data-clear-ui] .cu-msg { pointer-events: none; padding: 6px 10px 7px 7px; }
+  [data-clear-ui] .cu-msg.is-hint { pointer-events: auto; }
+  [data-clear-ui] .cu-text { font-size: 0.8rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+/* a film in the stage: the Wire steps out of the picture */
+[data-clear-ui] .chasm3d-stage.is-cine > .cu-wire { opacity: 0; visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   [data-clear-ui] .cu-msg, [data-clear-ui] .cu-msg.is-gone { transition: opacity 0.2s ease; transform: none; }
   [data-clear-ui] .cu-ring, [data-clear-ui] .cu-tip, [data-clear-ui] .cu-msg.is-hint, [data-clear-ui] .cu-dots i { animation: none; }

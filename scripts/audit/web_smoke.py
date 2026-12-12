@@ -7665,6 +7665,10 @@ def test_alignment(browser):
     js(A + ".skipCine()"); page.wait_for_timeout(900)
     wd = world()
     check(st()["phase"] == "lift" and wd["linesK"] == 1 and wd["ruleK"] == 1 and min(wd["beams"]) > 0.5 and wd["upK"] > 0.9, "three lines of light, the rule points down, his hands are lifted away", str(wd)[:200])
+    # 12-12: the room closed (or the page reloaded) between the lines and the lift opens again on the lift, not on a dead frosted window
+    page.reload(wait_until="load"); page.wait_for_timeout(2500); js("window.openAlignmentModal()"); page.wait_for_timeout(1500)
+    wd = world()
+    check(st()["phase"] == "lift" and wd["linesK"] == 1 and wd["upK"] > 0.9, "reloaded after the three lines, the room waits on the lift", str(st().get("phase")))
     c = at()["centre"]; page.mouse.move(c[0], c[1]); page.mouse.down(); page.wait_for_timeout(100)
     for k in range(1, 11):
         page.mouse.move(c[0], c[1] - 26 * k); page.wait_for_timeout(30)

@@ -448,7 +448,9 @@
         if (slitTravel < 8) { slitTravel = 0; return; }
         slitTravel = 0;
         if (!towerSound('dome_stop', { volume: 0.5 })) cue('thud');
-        domeFeedback((skyQ() > 0.5 ? 'Only snow. And this is the ' : 'A few cold stars. This is the ') + compass(slit) + ', not the north.', 'error');
+        const dir = compass(slit);   // 6°–22° off still rounds to «north»: say «almost», not «the north, not the north»
+        domeFeedback(dir === 'north' ? (skyQ() > 0.5 ? 'Only snow. Almost the north: a little further.' : 'A few cold stars. Almost the north: a little further.')
+          : (skyQ() > 0.5 ? 'Only snow. And this is the ' : 'A few cold stars. This is the ') + dir + ', not the north.', 'error');
         domeHints.fail();
         render();
       }
@@ -896,7 +898,7 @@
         else { justWon = false; go(); }
       }
       function applyVictory() {
-        if (el.victoryText) el.victoryText.textContent = 'Polaris caught between two squalls, her thread carried round the ladder and held in the burning-glass. The shelf Aurelia shut in 1971 is open.';
+        if (el.victoryText) el.victoryText.textContent = 'Polaris caught between two squalls, her thread carried round the ladder and held in the burning-glass. The shelf he shut in 1971 is open.';
       }
 
       // ---- The printed page, and the photograph of the case: both arrive later, and the room does without them until then ----
@@ -1869,7 +1871,7 @@
         const lampFlame = glow(0xffc070, 0.9); lampFlame.scale.set(0.34, 0.42, 1); lampFlame.position.y = 0.2; lampG.add(lampFlame);
         const lampLight = new T.PointLight(0xffb868, 0, 7, 1.5); lampLight.position.y = 0.35; lampG.add(lampLight);
 
-        // ---- Hermes by the door with his lantern, ashamed of his own floor; Aurelia by the shelf she shut ----
+        // ---- Hermes by the door with his lantern, ashamed of his own floor; Aurelia by the shelf he shut ----
         let HMn = null;
         try { HMn = P.buildHermes(T, glowTex); HMn.hermes.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(HMn.hermes); } catch (e) { HMn = null; }
         const HERMES_AT = [-8.3, -1.0], AURELIA_AT = [5.0, -8.2];
@@ -1973,7 +1975,7 @@
       function endingShots() {
         const s = [wx(D.shelf[0]), wz(D.shelf[1])], n = [SHELF_N[0], -SHELF_N[1]], g = dirOf(78), gp = [g[0] * R, -g[1] * R];
         return [
-          { from: { p: [s[0] + n[0] * 5.6 - n[1] * 2.2, 2.0, s[1] + n[1] * 5.6 + n[0] * 2.2], l: [s[0] - n[0] * 0.6, 1.25, s[1] - n[1] * 0.6] }, to: { p: [s[0] + n[0] * 2.7 - n[1] * 0.9, 1.6, s[1] + n[1] * 2.7 + n[0] * 0.9], l: [s[0] - n[0] * 0.8, 1.32, s[1] - n[1] * 0.8] }, dur: 6.5, line: 'The shelf Aurelia shut in 1971. Inside, dry as the day she left it: the chart case.' },
+          { from: { p: [s[0] + n[0] * 5.6 - n[1] * 2.2, 2.0, s[1] + n[1] * 5.6 + n[0] * 2.2], l: [s[0] - n[0] * 0.6, 1.25, s[1] - n[1] * 0.6] }, to: { p: [s[0] + n[0] * 2.7 - n[1] * 0.9, 1.6, s[1] + n[1] * 2.7 + n[0] * 0.9], l: [s[0] - n[0] * 0.8, 1.32, s[1] - n[1] * 0.8] }, dur: 6.5, line: 'The shelf he shut in 1971. Inside, dry as the day he closed it: the chart case.' },
           { from: { p: [gp[0] - g[0] * 5.2 + 1.2, 1.5, gp[1] + g[1] * 5.2 + 1.0], l: [gp[0], 1.5, gp[1]] }, to: { p: [gp[0] - g[0] * 3.2 + 0.5, 1.6, gp[1] + g[1] * 3.2 + 0.4], l: [gp[0], 1.7, gp[1]] }, dur: 5.5, line: 'Up the terrace stair, the lamp still burns. Someone is waiting.' }
         ];
       }

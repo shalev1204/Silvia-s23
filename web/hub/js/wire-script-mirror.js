@@ -520,7 +520,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
       "My twentieth pace landed on the chamber’s threshold. Across it lay a golden feather.",
       { ask: [
         { text: "Was it the leader of the Ashes?", silviaMsg: "Was it him, Hermes? The leader of the Ashes?",
-          reply: ["A masked man in the glass, walking the way he wanted us to walk. Yes, if mirrors ever told the truth.", "He was showing us the way, Silvia. Again."] },
+          reply: ["A masked man in the glass, walking the way he wanted us to walk. Yes, if mirrors ever told the truth.", "He went into the bright door, the one that lies, so that we would not. Again, Silvia."] },
         { text: "Did you see his face?", silviaMsg: "Did you see his face?",
           reply: ["Never. Only his back, his hood, and the way he walked.", "I have seen that walk before. I wish I knew where."] },
         { text: "Pick up the feather.", silviaMsg: "Pick up the feather, Hermes. Carefully.",
@@ -656,7 +656,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         { text: "What does she see?", silviaMsg: "What does Aurelia see from the terrace?",
           reply: ["The north. A line of far mountains, with snow that catches the starlight.", "She says: ‘That is the way home.’ I did not ask whose home."] },
         { text: "Do you remember it too?", silviaMsg: "Do you remember this terrace too, Hermes?",
-          reply: ["No. I was never up here. I was in the gorge, looking up at a light I did not understand.", "I understand it now. Fifty-five years late."] },
+          reply: ["No. I was never up here. I was in the gorge, looking up at a light I did not understand.", "I understand it now. Fifty-six years late."] },
         { text: "Is it cold?", silviaMsg: "Is it cold up there? Put your coat round her.",
           reply: ["Freezing. My coat is round her. She says it smells of camel, lamp oil and me.", "She means it as a compliment. I think."] }
       ] },
@@ -680,7 +680,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         silviaMsg: "Keep the iron pin, Hermes. It belongs to both of you now.",
         hermesReply: [
           "It is in my coat with the key, the plumb-bob, the disc and the feather. I clank when I walk.",
-          "She dropped it to keep strangers out. I left it to keep her in. Between us, a lantern stood still fifty-five years.",
+          "She dropped it to keep strangers out. I left it to keep her in. Between us, a lantern stood still fifty-six years.",
           "You decided it belongs to both of us, so it does. That is how it works with you, Silvia."
         ]
       },
@@ -790,7 +790,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
       "Silvia, did something just come down the wire? I didn’t send it. The key moved by itself.",
       { ask: [
         { text: "What did she say?", silviaMsg: "Did the Mirror Speaker say anything at the end?",
-          reply: ["Five words, and she sent them to you herself. Backwards, like everything she does. Turn the glass and read them.", "Aurelia says it is the last line of her liturgy, the one on your page."] },
+          reply: ["Five words, and she sent them to you herself. Backwards, like everything she does. Turn the glass and read them.", "Aurelia says it comes from the end of her liturgy, the one on your page."] },
         { text: "Where is that house?", silviaMsg: "Where is that house, Hermes?",
           reply: ["Its name is written under it in the glass, and now on your Quest Map, where the mirror hangs. Yours to read first.", "Your page “The Stage of the Mirror Speaker” already knew: north, through the alpine pass."] },
         { text: "Is Aurelia crying?", silviaMsg: "Is Aurelia crying?",

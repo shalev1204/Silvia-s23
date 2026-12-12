@@ -2993,10 +2993,12 @@
         // an old save whose last move was done (or a new one whose light held) takes up the frosted window
         S.phase = done ? 'done' : S.lastDone && S.memory && S.discs && plumb === 'still' ? 'frost' : plumb === 'still' ? 'rings' : 'plumb';
         if (S.phase === 'plumb') S.sel = 0;
+        // the three lines were all traced before the room closed: the window is behind her, the Astrolabe waits to be lifted
+        if (S.phase === 'frost' && S.traced.length >= LINE_IDS.length) S.phase = 'lift';
         Object.assign(bob, { ph: Math.PI / 2, amp: plumb === 'still' ? 0 : 1, win: (noClock() ? WIN_NC : WIN)[clamp(S.calms, 0, CALMS - 1)], k: plumb === 'still' ? 1 : 0, settle: 0, lock: 0 });
-        Object.assign(him, { move: null, handK: 0, upK: done || S.phase === 'frost' ? 1 : 0, backK: done ? 1 : 0, nod: 0 });
+        Object.assign(him, { move: null, handK: 0, upK: done || S.phase === 'frost' || S.phase === 'lift' ? 1 : 0, backK: done || S.phase === 'lift' ? 1 : 0, nod: 0 });
         makeRings();
-        if (S.phase === 'frost') [1, 2].forEach((i) => { const r = rings[i]; r.t = r.a = RINGS[i].want; r.was = true; });
+        if (S.phase === 'frost' || S.phase === 'lift') [1, 2].forEach((i) => { const r = rings[i]; r.t = r.a = RINGS[i].want; r.was = true; });
         Object.keys(saidOnce).forEach((k) => { delete saidOnce[k]; });
       }
       function openAlignModal() {
@@ -3027,6 +3029,7 @@
         Object.assign(view, { openT: performance.now(), film: '', shot: -1, shotT: 0, filmT: 0, linesK: 0, ruleK: done ? 1 : 0, maskK: done ? 1 : 0, walkK: done ? 1 : 0, goneK: done ? 1 : 0, tremor: 0,
           discK: S.discs ? 1 : 0, pinK: S.pinOut ? 1 : 0, dialK: S.dial ? 1 : 0, glassFlip: 0, hover: -1, ghostT: -1, ghostRuns: 0, snapNext: true, readKey: '', loupe: false, hubGlow: 0, give: [0, 0, 0], auHand: 0, turned: 0, ptrX: 0,
           tele: 0, teleK: 0, teleRing: -1, glint: -1, mark: 0, bobTaps: 0, lifted: false, liftStep: 0, lastSec: -1, crossed: 0, ghostMode: '', block: 0, keyHold: 0, waitSaid: 0, gripK: 0, holdGlow: 0 });
+        if (S.phase === 'lift') Object.assign(view, { linesK: 1, ruleK: 1, mark: 3 });   // back after the lines: they stand drawn
         if (view.standIn) { view.standIn.remove(); view.standIn = null; }
         if (W) { W.cam.p = null; W.arms2.forEach((a) => a.at.set(HIM[0], 1.1, HIM[1] + 0.5)); W.pin.position.set(W.PIN_HOME[0], YP + 0.012, W.PIN_HOME[1]); W.pin.rotation.z = S.pin ? 0 : Math.PI / 2 - 0.06; W.sand.rotation.z = 0; }
         if (W && !cine && el.stage && P.cinema) {

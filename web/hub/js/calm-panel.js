@@ -171,9 +171,10 @@
             if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) radio.classList.remove('is-on');
           }
           clearTimeout(notice.t);
-          // a clear game (clear-ui.js): short words, left up long enough to read them twice
+          // a clear game (clear-ui.js): a small pill at the foot of the scene, gone in 2.5–4 s (the Operator, 12-12: the big
+          // centre notice covered the game and stayed too long; the Notes keep the words)
           var clear = modal && modal.hasAttribute('data-clear-ui');
-          notice.t = setTimeout(function () { toast.classList.remove('is-on'); }, clear ? Math.max(7000, Math.min(14000, 4000 + text.length * 90)) : Math.max(4500, Math.min(11000, 2600 + text.length * 60)));
+          notice.t = setTimeout(function () { toast.classList.remove('is-on'); }, clear ? Math.max(2500, Math.min(4000, 1800 + text.length * 40)) : Math.max(4500, Math.min(11000, 2600 + text.length * 60)));
         }
         feeds.forEach(function (f) {
           f.classList.add('calm-sr');

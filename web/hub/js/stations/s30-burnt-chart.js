@@ -971,7 +971,7 @@
         clearTimeout(rewardTimer);
         if (modal.style.display !== 'none') { if (!film) rewardTimer = setTimeout(showReward, 2600); }
       }
-      const WHOLE_LINE = 'I did check her sums, Silvia. Every one, for fifty-five years. Always right.';
+      const WHOLE_LINE = 'She wrote that I never check her sums. She was right, Silvia. I never did.';
       function endOfClosing() {
         view.film = ''; view.domeCam = false; view.drawK = view.markK = view.marginK = view.restK = view.skyK = 1; view.overlayDirty = true;
         view.lampK = 1; view.tallK = 0; view.fovK = 0; view.domeK = 0; view.holdVictory = false; view.snapNext = true;
@@ -1053,7 +1053,7 @@
           relics: [{ id: 'vow_chart', img: relicPicture(), name: 'The Vow Chart', desc: 'The mended chart · her line in the margin', isNew: justWon }],
           blocks: [
             { label: 'In the margin, in Aurelia’s hand', lines: ['“' + MARGIN + '”', 'The bearing the outer ring of the Astrolabe is waiting for.'] },
-            { label: 'Hermes', lines: ['He did check her sums. Every one, for fifty-five years.'] }
+            { label: 'Hermes', lines: ['He never checked her sums. He trusted them more than his own.'] }
           ],
           next: 'Next · Hermes on the Field Wire', stay: 'Stay at the light table'
         });
