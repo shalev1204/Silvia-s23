@@ -47,9 +47,12 @@
 
       // Which bed goes with which game. Parts: wind [level, centre Hz, Q, sway/s, echo?], drone [level, Hz…],
       // drips [level, per second], crackle [level, per second], rumble [level, cutoff Hz], music (a MUSIC key)
+      // trackLevel (A-61, levelled 13-12 by measurement, not by ear): every recorded track lands at -16.8 LUFS
+      // before the music bus, i.e. trackLevel = 10^((-16.8 - file LUFS) / 20). Files measured with ffmpeg ebur128
+      // (scratch/verifications/audio_levels/): all -18.3…-18.7 LUFS, true peak -4.6…-8.4 dBFS, so 1.19–1.24.
       var BEDS = {
         // the memory of the Southern Bridge (s31b) plays over whatever room called it, so it sits first
-        'bridge-memory': { name: 'the southern bridge, 1971', track: 'peaks_bridge', trackLevel: 1.25, env: 'amb_bridge_abyss', envLevel: 0.72, room: 'exterior' },
+        'bridge-memory': { name: 'the southern bridge, 1971', track: 'peaks_bridge', trackLevel: 1.24, env: 'amb_bridge_abyss', envLevel: 0.72, room: 'exterior' },
         'modal-cairn-one': { name: 'dry wash at dawn', wind: [0.5, 520, 0.7, 0.07], music: 'dawn' },
         'modal-whispering-chasm': { name: 'canyon', wind: [0.55, 340, 1.0, 0.05, true], drone: [0.14, 55, 82.4], music: 'canyon' },
         'modal-salt-playa': { name: 'salt flat', wind: [0.4, 1800, 0.6, 0.1], crackle: [0.12, 0.5], music: 'salt' },
@@ -66,29 +69,29 @@
         'modal-solstice-arch': { name: 'courtyard of rays', wind: [0.2, 1200, 0.6, 0.05], drone: [0.045, 146.83, 220], music: 'desertAdventureArch' },
         'modal-polybius-stele': { name: 'tower in flames', rumble: [0.22, 280], crackle: [0.2, 2.6], music: 'desertAdventureFire' },
         'modal-oracle-horizon': { name: 'inner chamber', wind: [0.1, 600, 0.8, 0.04], drone: [0.08, 73.42, 146.83, 220], music: 'desertAdventureOracle' },
-        'modal-masks-gate': { name: 'theatre gate', wind: [0.1, 500, 0.9, 0.03], drone: [0.11, 65.4, 98], crackle: [0.07, 0.5], music: 'stage', track: 'masks_gate', trackLevel: 1.25, env: 'amb_brazier_night', envLevel: 0.55, room: 'exterior' },
-        'modal-camera-obscura': { name: 'dark room', wind: [0.05, 380, 1.1, 0.02], drone: [0.1, 55, 82.4], drips: [0.14, 0.35], track: 'camera_obscura', trackLevel: 1.25, env: 'amb_theatre_hall', envLevel: 0.36, room: 'small_room' },
-        'modal-whispering-gallery': { name: 'stone gallery', wind: [0.04, 700, 0.9, 0.02], drone: [0.05, 73.4, 110], drips: [0.08, 0.2], music: 'stage', track: 'whispering_gallery', trackLevel: 1.25, env: 'amb_stone_vault', envLevel: 0.42, room: 'stone_hall' },
-        'modal-automaton-orchestra': { name: 'music room', drone: [0.05, 87.31, 130.81], music: 'stage', track: 'automaton_orchestra', trackLevel: 1.20, env: 'amb_theatre_hall', envLevel: 0.34, room: 'opera_stage' },
-        'modal-fly-tower': { name: 'fly tower', drone: [0.05, 65.4, 98], drips: [0.05, 0.15], music: 'stage', track: 'fly_tower', trackLevel: 1.25, env: 'amb_theatre_hall', envLevel: 0.42, room: 'opera_stage' },
-        'modal-kaleidoscope-lantern': { name: 'the lantern gallery', drone: [0.05, 65.4, 98], drips: [0.04, 0.12], music: 'stage', track: 'kaleidoscope_lantern', trackLevel: 1.25, env: 'amb_stone_vault', envLevel: 0.38, room: 'stone_hall' },
-        'modal-mirror-stage': { name: 'empty stage', drone: [0.05, 61.7, 92.5], drips: [0.03, 0.1], music: 'stage', track: 'mirror_stage', trackLevel: 1.25, env: 'amb_theatre_hall', envLevel: 0.36, room: 'opera_stage' },
-        'modal-shadow-theatre': { name: 'shadow theatre', drone: [0.04, 55, 82.4], drips: [0.03, 0.1], music: 'stage', track: 'shadow_theatre', trackLevel: 1.25, env: 'amb_theatre_hall', envLevel: 0.38, room: 'opera_stage' },
-        'modal-hall-of-mirrors': { name: 'hall of mirrors', drone: [0.045, 73.4, 110], drips: [0.04, 0.12], music: 'stage', track: 'hall_of_mirrors', trackLevel: 1.25, env: 'amb_stone_vault', envLevel: 0.40, room: 'stone_hall' },
-        'modal-cold-dome': { name: 'the cold dome', drone: [0.045, 61.7, 92.5], drips: [0.02, 0.08], music: 'night', track: 'peaks_dome', trackLevel: 1.25, env: 'amb_alpine_wind', envLevel: 0.46, room: 'alpine_dome' },
-        'modal-burnt-chart': { name: 'chart room at night', drone: [0.045, 73.42, 110], drips: [0.02, 0.08], music: 'night', track: 'peaks_chart', trackLevel: 1.25, env: 'amb_stone_vault', envLevel: 0.38, room: 'small_room' },
-        'modal-alignment': { name: 'terrace at night', drone: [0.035, 55, 82.41], music: 'night', track: 'peaks_alignment', trackLevel: 1.25, env: 'amb_alpine_wind', envLevel: 0.52, room: 'alpine_dome' },
-        'modal-fourth-door': { name: 'the vault of the grand eclipse', drone: [0.045, 65.41, 98], drips: [0.015, 0.06], music: 'night', track: 'peaks_vault', trackLevel: 1.25, env: 'amb_stone_vault', envLevel: 0.48, room: 'vault' },
+        'modal-masks-gate': { name: 'theatre gate', wind: [0.1, 500, 0.9, 0.03], drone: [0.11, 65.4, 98], crackle: [0.07, 0.5], music: 'stage', track: 'masks_gate', trackLevel: 1.20, env: 'amb_brazier_night', envLevel: 0.55, room: 'exterior' },
+        'modal-camera-obscura': { name: 'dark room', wind: [0.05, 380, 1.1, 0.02], drone: [0.1, 55, 82.4], drips: [0.14, 0.35], track: 'camera_obscura', trackLevel: 1.19, env: 'amb_theatre_hall', envLevel: 0.36, room: 'small_room' },
+        'modal-whispering-gallery': { name: 'stone gallery', wind: [0.04, 700, 0.9, 0.02], drone: [0.05, 73.4, 110], drips: [0.08, 0.2], music: 'stage', track: 'whispering_gallery', trackLevel: 1.20, env: 'amb_stone_vault', envLevel: 0.42, room: 'stone_hall' },
+        'modal-automaton-orchestra': { name: 'music room', drone: [0.05, 87.31, 130.81], music: 'stage', track: 'automaton_orchestra', trackLevel: 1.19, env: 'amb_theatre_hall', envLevel: 0.34, room: 'opera_stage' },
+        'modal-fly-tower': { name: 'fly tower', drone: [0.05, 65.4, 98], drips: [0.05, 0.15], music: 'stage', track: 'fly_tower', trackLevel: 1.20, env: 'amb_theatre_hall', envLevel: 0.42, room: 'opera_stage' },
+        'modal-kaleidoscope-lantern': { name: 'the lantern gallery', drone: [0.05, 65.4, 98], drips: [0.04, 0.12], music: 'stage', track: 'kaleidoscope_lantern', trackLevel: 1.20, env: 'amb_stone_vault', envLevel: 0.38, room: 'stone_hall' },
+        'modal-mirror-stage': { name: 'empty stage', drone: [0.05, 61.7, 92.5], drips: [0.03, 0.1], music: 'stage', track: 'mirror_stage', trackLevel: 1.19, env: 'amb_theatre_hall', envLevel: 0.36, room: 'opera_stage' },
+        'modal-shadow-theatre': { name: 'shadow theatre', drone: [0.04, 55, 82.4], drips: [0.03, 0.1], music: 'stage', track: 'shadow_theatre', trackLevel: 1.20, env: 'amb_theatre_hall', envLevel: 0.38, room: 'opera_stage' },
+        'modal-hall-of-mirrors': { name: 'hall of mirrors', drone: [0.045, 73.4, 110], drips: [0.04, 0.12], music: 'stage', track: 'hall_of_mirrors', trackLevel: 1.22, env: 'amb_stone_vault', envLevel: 0.40, room: 'stone_hall' },
+        'modal-cold-dome': { name: 'the cold dome', drone: [0.045, 61.7, 92.5], drips: [0.02, 0.08], music: 'night', track: 'peaks_dome', trackLevel: 1.20, env: 'amb_alpine_wind', envLevel: 0.46, room: 'alpine_dome' },
+        'modal-burnt-chart': { name: 'chart room at night', drone: [0.045, 73.42, 110], drips: [0.02, 0.08], music: 'night', track: 'peaks_chart', trackLevel: 1.20, env: 'amb_stone_vault', envLevel: 0.38, room: 'small_room' },
+        'modal-alignment': { name: 'terrace at night', drone: [0.035, 55, 82.41], music: 'night', track: 'peaks_alignment', trackLevel: 1.20, env: 'amb_alpine_wind', envLevel: 0.52, room: 'alpine_dome' },
+        'modal-fourth-door': { name: 'the vault of the grand eclipse', drone: [0.045, 65.41, 98], drips: [0.015, 0.06], music: 'night', track: 'peaks_vault', trackLevel: 1.20, env: 'amb_stone_vault', envLevel: 0.48, room: 'vault' },
         // Field Wire sits last so any open station modal keeps priority over the chat ambience
         'wire-ambient-probe': { name: 'the wire', wind: [0.13, 520, 0.7, 0.04], drone: [0.045, 73.42, 110], music: 'wireDawn' }
       };
       var GATES_RETURN_BED = { name: 'gates of tower ii', wind: [0.24, 480, 0.8, 0.05], drone: [0.05, 73.42, 110], crackle: [0.08, 1.2], music: 'desertAdventure' };
       // Unified Hub soundtracks outside The Field Wire, switching by active trail path
       var HUB_BEDS = {
-        constellation: { name: 'constellation hub', music: 'hubMondstadt', track: 'hub_constellation', trackLevel: 1.20, env: 'amb_night_stars', envLevel: 0.36, room: 'exterior' },
-        desert: { name: 'desert hub', music: 'hubLiyue', track: 'hub_desert', trackLevel: 1.20, env: 'amb_night_stars', envLevel: 0.32, room: 'exterior' },
-        stage: { name: 'stage hub', music: 'hubFontaine', track: 'stage_hub', trackLevel: 1.25, env: 'amb_theatre_hall', envLevel: 0.32, room: 'opera_stage' },
-        peaks: { name: 'the pass to tower i', music: 'night', track: 'peaks_pass', trackLevel: 1.25, env: 'amb_alpine_wind', envLevel: 0.44, room: 'exterior' }
+        constellation: { name: 'constellation hub', music: 'hubMondstadt', track: 'hub_constellation', trackLevel: 1.19, env: 'amb_night_stars', envLevel: 0.36, room: 'exterior' },
+        desert: { name: 'desert hub', music: 'hubLiyue', track: 'hub_desert', trackLevel: 1.19, env: 'amb_night_stars', envLevel: 0.32, room: 'exterior' },
+        stage: { name: 'stage hub', music: 'hubFontaine', track: 'stage_hub', trackLevel: 1.20, env: 'amb_theatre_hall', envLevel: 0.32, room: 'opera_stage' },
+        peaks: { name: 'the pass to tower i', music: 'night', track: 'peaks_pass', trackLevel: 1.20, env: 'amb_alpine_wind', envLevel: 0.44, room: 'exterior' }
       };
       var WIRE_MOOD_BEDS = {
         dawn:  { name: 'the wire', wind: [0.13, 520, 0.7, 0.04], drone: [0.045, 73.42, 110], music: 'wireDawn' },
@@ -96,14 +99,14 @@
         dusk:  { name: 'the wire', wind: [0.14, 380, 1.0, 0.04, true], drone: [0.05, 65.41, 98], music: 'wireDusk' },
         night: { name: 'the wire', wind: [0.10, 420, 0.8, 0.03], drone: [0.05, 98, 147], music: 'wireNight' },
         fire:  { name: 'the wire', wind: [0.08, 360, 0.9, 0.03], rumble: [0.11, 280], crackle: [0.14, 1.8], drone: [0.055, 65.41, 98], music: 'wireFire' },
-        lamp:  { name: 'the wire', wind: [0.06, 540, 0.9, 0.02], drips: [0.07, 0.22], drone: [0.055, 87.31, 130.81], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 },
+        lamp:  { name: 'the wire', wind: [0.06, 540, 0.9, 0.02], drips: [0.07, 0.22], drone: [0.055, 87.31, 130.81], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.20 },
         // Tower III is indoors: no wind on the line, only the room (hub/css/stage-frame.css gives each its light)
-        velvet:    { name: 'the wire', drips: [0.03, 0.1], drone: [0.05, 87.31, 130.81], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 },
-        ropes:     { name: 'the wire', drips: [0.05, 0.16], drone: [0.055, 65.41, 98], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 },
-        linen:     { name: 'the wire', drone: [0.045, 73.42, 110], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 },
-        glass:     { name: 'the wire', drips: [0.04, 0.12], drone: [0.04, 110, 164.81], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 },
-        prism:     { name: 'the wire', drone: [0.045, 98, 146.83], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 },
-        limelight: { name: 'the wire', drone: [0.05, 87.31, 130.81, 174.61], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.1 }
+        velvet:    { name: 'the wire', drips: [0.03, 0.1], drone: [0.05, 87.31, 130.81], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.20 },
+        ropes:     { name: 'the wire', drips: [0.05, 0.16], drone: [0.055, 65.41, 98], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.20 },
+        linen:     { name: 'the wire', drone: [0.045, 73.42, 110], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.20 },
+        glass:     { name: 'the wire', drips: [0.04, 0.12], drone: [0.04, 110, 164.81], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.20 },
+        prism:     { name: 'the wire', drone: [0.045, 98, 146.83], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.20 },
+        limelight: { name: 'the wire', drone: [0.05, 87.31, 130.81, 174.61], music: 'wireLamp', track: 'wire_stage', trackLevel: 1.20 }
       };
 
       var ctx = null, comp = null, master = null, musicBus = null, envBus = null, noise = null, verb = null, fxBus = null, fxVerbSend = null, roomWetNode = null;

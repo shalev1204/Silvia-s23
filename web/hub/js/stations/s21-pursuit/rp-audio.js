@@ -493,7 +493,17 @@
         noise(t, 0.015, 'highpass', 4200, 0, 0.7, 0.04, out);
       }
     };
-    var SAMPLE_GAIN = { step: 0.7, uiTap: 0.6, scoreTick: 0.5 };
+    // recorded sounds (web/assets/audio/pursuit/) at the level of the synth voice they replace, so the mix the game was tuned
+    // with holds: gain = 10^((synth − file) / 20), max momentary loudness (EBU R128, 400 ms) of each rendered offline with the
+    // compressor bypassed (13-12, scratch/verifications/audio_levels/pursuit_levels.py). The files run ~10 dB hotter than
+    // the synth; the wind file runs 18 dB under it. music_loop and wind_loop are the loops' own gains.
+    var SAMPLE_GAIN = {
+      step: 0.32, laneWhoosh: 0.2, jump: 0.18, land: 0.33, roll: 0.27, coin: 0.22, spark: 0.37, stumble: 0.33, crash: 0.34,
+      barrelRoll: 0.24, scoutTaunt: 0.16, countdownTick: 0.53, go: 0.6, legClear: 0.43, 'catch': 0.32, winFanfare: 0.67,
+      uiTap: 0.43, nearMiss: 0.29, perfect: 0.33, strideUp: 0.26, strideLost: 0.21, lineComplete: 0.26, milestone: 0.29,
+      feat: 0.3, star: 0.32, newBest: 0.39, scoreTick: 0.19, reach: 0.77, heartbeat: 0.3, slowmo: 0.25,
+      music_loop: 0.75, wind_loop: 7.97
+    };
     // music ducking on the big moments (dB-ish amount, seconds)
     var DUCK = { crash: [0.45, 0.7], 'catch': [0.4, 1.4], winFanfare: [0.35, 2.8], spark: [0.55, 1.0], newBest: [0.45, 1.4],
       feat: [0.65, 0.9], lineComplete: [0.7, 0.6], legClear: [0.55, 0.9], reach: [0.7, 0.7], go: [0.6, 0.6] };
@@ -516,7 +526,7 @@
       return coinCombo++;
     }
     function heartBeat(t, out, gain) {
-      if (samples.heartbeat) { var s = ctx.createBufferSource(); s.buffer = samples.heartbeat; var g = ctx.createGain(); g.gain.value = gain; s.connect(g); g.connect(out); s.start(t); return; }
+      if (samples.heartbeat) { var s = ctx.createBufferSource(); s.buffer = samples.heartbeat; var g = ctx.createGain(); g.gain.value = gain * SAMPLE_GAIN.heartbeat; s.connect(g); g.connect(out); s.start(t); return; }
       tone('sine', 62, 40, t, 0.14, 0.42 * gain, out, 0.006);           // lub
       tone('sine', 55, 38, t + 0.2, 0.12, 0.3 * gain, out, 0.006);      // dub
       noise(t, 0.05, 'lowpass', 180, 0, 0.7, 0.12 * gain, out);
@@ -713,7 +723,7 @@
       var s = ctx.createBufferSource();
       s.buffer = samples.music_loop; s.loop = true; setLoopPts(s, 'music_loop');
       var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + 9000 * mus.intensity;
-      var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.linearRampToValueAtTime(1.3, ctx.currentTime + 0.4);
+      var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.linearRampToValueAtTime(SAMPLE_GAIN.music_loop, ctx.currentTime + 0.4);
       s.connect(f); f.connect(g); g.connect(musicBus); s.start(ctx.currentTime, s.loopStart || 0);
       mus.src = s; mus.srcGain = g; mus.srcFilter = f;
     }
@@ -747,7 +757,7 @@
         if (mus.src) try { mus.srcGain.gain.setTargetAtTime(0.0001, c.currentTime, 0.08); } catch (e) {}
       } else if (cmd === 'resume') {
         mus.paused = false; mus.next = c.currentTime + 0.05;
-        if (mus.src) try { mus.srcGain.gain.setTargetAtTime(1.3, c.currentTime, 0.1); } catch (e) {}
+        if (mus.src) try { mus.srcGain.gain.setTargetAtTime(SAMPLE_GAIN.music_loop, c.currentTime, 0.1); } catch (e) {}
         startTimer();
       }
     }
@@ -760,7 +770,7 @@
       var nodes = { src: s, sample: !!samples.wind_loop };
       if (samples.wind_loop) {
         s.buffer = samples.wind_loop; setLoopPts(s, 'wind_loop');
-        nodes.out = ctx.createGain(); s.connect(nodes.out);
+        nodes.out = ctx.createGain(); nodes.out.gain.value = SAMPLE_GAIN.wind_loop; s.connect(nodes.out);
       } else {
         s.buffer = noiseBuf;
         var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.6; bp.frequency.value = 500;

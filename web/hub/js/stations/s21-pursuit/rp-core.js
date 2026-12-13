@@ -490,7 +490,8 @@
       try { ui = window.RPUI ? window.RPUI.create(overlay, handlers) : null; mods.ui = ui ? 'real' : 'fallback'; }
       catch (e) { console.warn('[RPCore] RPUI failed, fallback', e); ui = null; mods.ui = 'fallback(error)'; }
       if (!ui) ui = fallbackUI(overlay, handlers);
-      try { audio = window.RPAudio ? window.RPAudio.create({ isMuted: isMuted, samples: false }) : null; mods.audio = audio ? 'real' : 'silent'; }
+      // recorded effects from web/assets/audio/pursuit/manifest.json, loaded on the first touch; a file that fails keeps its synth voice
+      try { audio = window.RPAudio ? window.RPAudio.create({ isMuted: isMuted, samples: true }) : null; mods.audio = audio ? 'real' : 'silent'; }
       catch (e) { console.warn('[RPCore] RPAudio failed, silent', e); audio = null; mods.audio = 'silent(error)'; }
       if (!audio) audio = silentAudio;
       bindInput();
