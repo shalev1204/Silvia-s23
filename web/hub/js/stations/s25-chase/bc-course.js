@@ -42,11 +42,11 @@
     sandbags: { cls: 'low', y0: 0, y1: 0.8, depth: 0.9, width: 1.6 },
     popup:    { cls: 'low', y0: 0, y1: 0.9, depth: 1.2, width: 1.8, pop: true },
     joist:    { cls: 'high', y0: 1.1, y1: 2.4, depth: 0.5, width: 1.9 },
-    weight:   { cls: 'full', y0: 0, y1: 3, depth: 1.2, width: 1.7 },
+    weight:   { cls: 'full', y0: 0, y1: 3, depth: 1.0, width: 1.7 },   // depths and widths = the drawn props (play audit 12-12)
     // the wings
     flat:     { cls: 'full', y0: 0, y1: 3.2, depth: 0.4, width: 2.0, slide: true },
     coil:     { cls: 'low', y0: 0, y1: 0.7, depth: 1.0, width: 1.5 },
-    rack:     { cls: 'full', y0: 0, y1: 3, depth: 1.6, width: 1.9 },
+    rack:     { cls: 'full', y0: 0, y1: 3, depth: 1.0, width: 1.9 },
     drape:    { cls: 'high', y0: 1.1, y1: 2.6, depth: 0.3, width: 1.9 },
     // the fly gallery
     swingbag: { cls: 'high', y0: 1.0, y1: 2.3, depth: 0.7, width: 1.0, osc: true },
@@ -54,7 +54,7 @@
     batten:   { cls: 'high', y0: 1.1, y1: 2.4, depth: 0.4, width: 1.9 },
     // the grid
     girder:   { cls: 'low', y0: 0, y1: 0.8, depth: 0.5, width: 1.9 },
-    pulley:   { cls: 'full', y0: 0, y1: 3, depth: 1.4, width: 1.6 },
+    pulley:   { cls: 'full', y0: 0, y1: 3, depth: 0.7, width: 2.1 },   // the wheel is 2.1 m across
     cables:   { cls: 'high', y0: 1.1, y1: 2.5, depth: 0.3, width: 1.9 },
     // the stage
     drum:     { cls: 'low', y0: 0, y1: 0.9, depth: 0.9, width: 1.3, moving: true },
@@ -161,7 +161,24 @@
     sparks: [{ d: 377.3, lane: 1, y: 2.4 }]
   };
 
-  var legs = [leg1, leg2, leg3, leg4, leg5];
+  var MAIN_LEGS = [leg1, leg2, leg3, leg4, leg5];
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // The Encore (round 2, 13-12): one more run over the stage, in the dark, lit only by her lantern. It is its own course
+  // (BCCourse.encore, built like the chase's), opened after the chase when every leg has been run with three stars. It mixes
+  // the five rooms' props (no catwalk holes, no ropes: the stage floor only); rows ~18 m apart, as the darkness shows each
+  // one ~25 m ahead (two seconds at its speed). Ends at the footlights: a bow, and the curtain. 11 → 12.5 m/s, ~48 s.
+  var encoreLeg = {
+    name: 'The Encore', look: 'stage', length: 560, speed: [11, 12.5],
+    cheer: { who: 'Hermes', line: 'One more time, for the joy of it. Keep the lantern high.' },
+    roofs: [{ z0: 0, z1: 560, h: 1.2 }],
+    rows: [
+      [24, '.c.'], [42, 'sss'], [60, 'jjj'], [78, 'w.r'], [96, '.t.'], [114, 'ddd'], [132, '>..'], [150, 'o.o'],
+      [168, '.b.'], [186, 'aaa'], [204, 'g.u'], [222, 'kkk'], [240, '.m.'], [258, 'xtx'], [276, 'u.l'], [294, 'qqq'],
+      [312, 'p.p'], [330, '.<.'], [348, 'ccc'], [366, 'l.w'], [384, 'jtj'], [402, 'm.m'], [420, 'ddd'], [438, '.r.'],
+      [456, 'sts'], [474, 'b..'], [492, 'xxx'], [510, '<.>'], [528, '.q.'], [544, 'ooo']
+    ]
+  };
 
   // ---------------------------------------------------------------------------------------------------------------
   // Rows → obstacles, voids, and the coins laid between them
@@ -194,6 +211,8 @@
       }
     });
   }
+  // a course from its legs (the chase's five, or the encore's one): the helpers below all read this course only
+  function build(legs) {
   legs.forEach(rowsToLeg);
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -428,9 +447,13 @@
   }
   function popU(o, pD) { return sstep((26 - (o.D - pD)) / 8); }
   function bagX(o, t) { var q = o.osc; return LANES[o.lane] * 0.5 + q.amp * Math.sin(q.w * t + q.ph); }
+  // the bag hangs on a 4.5 m rope from a fixed pivot: out at the side of its swing it rides higher (WORLD draws it so)
+  var BAG_ROPE = 4.5;
+  function bagLift(o, t) { var s = clamp((bagX(o, t) - LANES[o.lane] * 0.5) / BAG_ROPE, -0.95, 0.95); return BAG_ROPE * (1 - Math.sqrt(1 - s * s)); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
-  window.BCCourse = {
-    version: 2,
+  return {
+    version: 3,
     legs: legs,
     LANES: LANES, LANDING: LANDING, RUNUP: RUNUP, END_PAD: END_PAD, RAMP_LEN: RAMP_LEN, BARREL_WAKE: BARREL_WAKE, FLAT_WAKE: FLAT_WAKE,
     COIN_STEP: COIN_STEP, COIN_Y: COIN_Y, ARC_PEAK: ARC_PEAK, KINDS: KINDS, SWING: SWING,
@@ -438,6 +461,10 @@
     legStart: legStart, legEnd: legEnd, legAt: legAt,
     surface: surface, deckH: deckH,
     obstacleList: obstacleList, coinList: coinList, sparkList: sparkList, voidList: voidList, swingList: swingList, swingFeet: swingFeet,
-    flatU: flatU, flatX: flatX, popU: popU, bagX: bagX
+    flatU: flatU, flatX: flatX, popU: popU, bagX: bagX, bagLift: bagLift, BAG_ROPE: BAG_ROPE
   };
+  }
+
+  window.BCCourse = build(MAIN_LEGS);
+  window.BCCourse.encore = build([encoreLeg]);
 })();

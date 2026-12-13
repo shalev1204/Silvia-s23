@@ -41,7 +41,7 @@
     drift:    { cls: 'low', y0: 0, y1: 0.7, depth: 1.4, width: 1.9 },
     log:      { cls: 'low', y0: 0, y1: 0.6, depth: 0.7, width: 2.0 },
     iceBlock: { cls: 'low', y0: 0, y1: 0.7, depth: 1.0, width: 1.7 },
-    tumbler:  { cls: 'low', y0: 0, y1: 0.85, depth: 1.2, width: 1.5, moving: true },
+    tumbler:  { cls: 'low', y0: 0, y1: 0.95, depth: 1.0, width: 1.5, moving: true },   // (12-12) as drawn: a 1 m snowball
     branch:   { cls: 'high', y0: 0.78, y1: 2.8, depth: 0.5, width: 2.1 },
     curtain:  { cls: 'high', y0: 0.78, y1: 4.0, depth: 0.6, width: 2.1 },
     arch:     { cls: 'high', y0: 0.78, y1: 4.0, depth: 1.2, width: 2.1 },
@@ -242,7 +242,9 @@
   b.wait(1.4).ob('tumbler', 1, { speed: 6 });
   b.wait(1.3).row('log', [0], { span: 3 }).coin(-3, 3, 1, true);
   b.wait(1.4).ob('pine', 2).ob('branch', 0, { span: 2 });
-  b.wait(1.4).ob('boulder', 1).ob('tumbler', 0, { speed: 5, dd: 10 }).coin(4, 12, 2);
+  // (12-12 audit) a snowball rolls up the slope toward the sled: placed 20 m on, it meets her about 10 m after the boulder
+  // (at dd 10 it arrived beside the boulder, a wall across two lanes right after the duck)
+  b.wait(1.4).ob('boulder', 1).ob('tumbler', 0, { speed: 5, dd: 20 }).coin(4, 12, 2);
   b.wait(1.5).kick([1]).row('rock', [0, 2], { dd: -1 }).coin(1, 13, 1, true).wait(2.4);
   b.wait(0.3).row('drift', [0, 1, 2]);
   b.wait(1.3).ob('pine', 0).ob('pine', 1).coin(-6, 6, 2);

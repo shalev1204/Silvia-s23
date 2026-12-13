@@ -15,7 +15,9 @@
     STEP_UP: 0.35, HW: 0.4, HD: 0.45, H: 1.15, H_ROLL: 0.62, KICK_V: 11, SPIN_T: 0.42, FLIP_T: 0.5
   };
   // the last leg: the avalanche behind (metres). It creeps closer, a stumble lets it gain, coins and clean tricks win room.
-  var AVAL = { START: 26, CLOSE: 0.68, COIN: 0.2, STUMBLE: 9, TRICK: 1.5, MAX: 40, SAFE: 10, REVEAL: 2.2 };
+  // (12-12 audit) CLOSE 0.68 → 0.5: at 0.68 a flawless leg ended 6–9 m ahead, so one stumble anywhere in the last leg buried
+  // her at the very end and "Outrun the White" (never within 10 m) could not be won; now one stumble costs, two bury
+  var AVAL = { START: 26, CLOSE: 0.5, COIN: 0.2, STUMBLE: 9, TRICK: 1.5, MAX: 40, SAFE: 10, REVEAL: 2.2 };
   var EASY = 0.88;   // the gentler pace offered after three failed tries of one leg (speed factor)
   var GAP = { START: 15, MIN: 8, ESCAPE: 32, STUMBLE: 7, COIN: 0.08, CLOSE: 0.1, WINDOW: 4 };
   var CAM = { up: 3.0, back: 6.6, backWide: 1.12, ahead: 12, lookUp: 0.5, fovTall: 62, fovWide: 56, fovKick: 9, ceil: 5.4 };
@@ -826,7 +828,6 @@
       popAt('Perfect!', 'perfect', headPos());
       burst('perfect', { x: G.p.x, y: G.p.y + 0.6, z: -G.p.D });
       if (!reducedMotion()) { G.fovPulse = 1; jcount('fovPulse'); }
-      if (J.perfect >= 5) unlockFeat('perfect_5');
       log('perfect');
     }
     // near-misses: watch each obstacle while Hermes overlaps it in depth; judge it once he is past it
@@ -1532,8 +1533,43 @@
       for (var i = 0; i < bl.length; i++) if (!G.sparks[i] && bl[i].D > D + 0.5) return bl[i].D < D + 70 ? bl[i] : null;
       return null;
     }
+    // a human-like rider for the play audit (auto(true, 'human')): it sees what is coming like the pilot, but its hand
+    // moves a reaction time later (0.22–0.38 s, seeded), so it only lives where a pattern leaves time to react
+    function humanPilot() {
+      var p = G.p, now = G.t, hq = G.humanQ || (G.humanQ = []);
+      while (hq.length && hq[0].at <= now) G.inputQ.push(hq.shift().a);
+      G.autoT = (G.autoT || 0) - DT;
+      if (G.autoT > 0 || G.inputQ.length || hq.length) return;
+      G.autoT = 0.05;
+      var H = 1.6, boxes = simBoxes(p);
+      var r = G.humanR || (G.humanR = 0.22 + 0.16 * (((G.humanSeed || 7) * 9301 + 49297) % 233280) / 233280);   // one reaction time per rider
+      if (p.kicked && !p.onGround && p.trickT <= 0 && G.autoTricks !== false && p.tricks < 1) {
+        var tr = 'left', tp = simulate(p, [{ t: r, a: tr }], H, boxes);
+        if (tp.ok) { hq.push({ at: now + r, a: tr }); return; }
+      }
+      var base = simulate(p, [], H, boxes);
+      if (base.ok) return;
+      var best = null, bestScore = -1e9, opts = [null].concat(ACTS);
+      for (var a = 0; a < opts.length; a++) {
+        for (var kk = 1; kk <= 7; kk++) {
+          for (var b = 0; b < opts.length; b++) {
+            if (!opts[a] && !opts[b]) continue;
+            if (!opts[b] && kk > 1) continue;
+            var plan = [];
+            if (opts[a]) plan.push({ t: r, a: opts[a] });
+            // the second move needs its own look and its own reaction time
+            if (opts[b]) plan.push({ t: opts[a] ? 2 * r + 0.05 + (kk - 1) * 0.18 : r + kk * 0.18, a: opts[b] });
+            var res = simulate(p, plan, H, boxes);
+            var sc2 = res.surv * 100 - (opts[a] ? 0.3 : 0) - (opts[b] ? 0.5 : 0);   // a person waits until a move is needed
+            if (sc2 > bestScore) { bestScore = sc2; best = opts[a]; }
+          }
+        }
+      }
+      if (best) { hq.push({ at: now + r, a: best }); log('auto', 'human-' + best + ' ' + bestScore.toFixed(1) + ' r' + r.toFixed(2) + ' base' + base.surv.toFixed(2)); }
+    }
     function autopilot() {
       var p = G.p;
+      if (G.autoStyle === 'human') { humanPilot(); return; }
       G.autoT = (G.autoT || 0) - DT;
       if (G.autoT > 0 || G.inputQ.length) return;
       G.autoT = 0.05;
@@ -1757,7 +1793,10 @@
       if (frameTimes.length === 90) {
         var avg = frameTimes.reduce(function (s, v) { return s + v; }, 0) / 90;
         G.fps = Math.round(1 / avg);
-        if (avg > 0.026 && G.dprCap > 1 && G.phase === 'run') { G.dprCap = Math.max(1, G.dprCap - 0.25); lastSize = ''; frameTimes = []; log('dpr', G.dprCap); }
+        // the governor: a slow run steps the pixel ratio down. On a big canvas (a laptop, over 2.5 Mpx; never a phone) it
+        // already steps under ~51 fps, where a lower ratio is hardly seen; elsewhere only under ~38 fps (13-12, round 2)
+        var bigCanvas = canvas && canvas.width * canvas.height > 2.5e6;
+        if (avg > (bigCanvas ? 0.0195 : 0.026) && G.dprCap > 1 && G.phase === 'run') { G.dprCap = Math.max(1, G.dprCap - 0.25); lastSize = ''; frameTimes = []; log('dpr', G.dprCap); }
       }
       // hitstop (a still beat on a hit) and slow motion (a spark, a chain of close calls) scale game time, not real time
       var scale = 1;
@@ -1791,7 +1830,8 @@
       G.open = true;
       try { if (has(audio, 'resume')) audio.resume(); } catch (e) {}
       overlay.hidden = false;
-      try { document.documentElement.classList.add('fd-open'); } catch (e) {}
+      // (13-12) html.fd-open stops the Hub behind from being drawn (s29-frozen-descent.css); its page keeps its scroll
+      try { if (!document.documentElement.classList.contains('fd-open')) G.scrollAt = [window.scrollX || 0, window.scrollY || 0]; document.documentElement.classList.add('fd-open'); } catch (e) {}
       resetSession();
       G.syncState = null;
       placeAtLeg(0);
@@ -1801,6 +1841,9 @@
       hud({ visible: false });
       try { ui.controls(!('ontouchstart' in window) && !(navigator.maxTouchPoints > 0) && !(window.matchMedia && window.matchMedia('(pointer: fine)').matches)); } catch (e) {}
       ui.show('title', { done: shared.isDone(), noGL: !G.gl, touch: ('ontouchstart' in window) || navigator.maxTouchPoints > 0 });
+      // (13-12) the title music: the quiet first layers of the chase theme. Opened without a tap (the QR deep link at load)
+      // the sound engine waits for the first tap or key and starts it then (fd-audio), so no console warning
+      try { audio.music('start', 0.12); } catch (e) {}
       cancelAnimationFrame(rafId);
       lastFrame = 0; acc = 0;
       rafId = requestAnimationFrame(loop);
@@ -1818,7 +1861,10 @@
       try { if (has(audio, 'cancel')) audio.cancel('slowmo'); if (has(audio, 'suspend')) audio.suspend(); } catch (e) {}
       try { ui.hide(); } catch (e) {}
       if (overlay) overlay.hidden = true;
-      try { document.documentElement.classList.remove('fd-open'); } catch (e) {}
+      try {
+        document.documentElement.classList.remove('fd-open');
+        if (G.scrollAt && (window.scrollX !== G.scrollAt[0] || window.scrollY !== G.scrollAt[1])) window.scrollTo(G.scrollAt[0], G.scrollAt[1]);
+      } catch (e) {}
     }
 
     // ---------------------------------------------------------------- debug hook
@@ -1888,7 +1934,7 @@
       easy: function (on) { G.easy = on !== false; return G.easy; },
       setAval: function (v) { G.aval = v; return G.aval; },
       god: function (on) { G.god = on !== false; return G.god; },
-      auto: function (on, style) { G.auto = on !== false; G.autoStyle = style || ''; return G.auto; },
+      auto: function (on, style, seed) { G.auto = on !== false; G.autoStyle = style || ''; G.humanQ = []; G.humanR = 0; if (seed != null) G.humanSeed = seed; return G.auto; },
       input: input,
       left: function () { input('left'); }, right: function () { input('right'); }, jump: function () { input('up'); }, roll: function () { input('down'); }, duck: function () { input('down'); },
       // run the physics synchronously (no rendering) for `sec` seconds of game time; returns the state
@@ -1911,12 +1957,13 @@
         }
         return dbg.state();
       },
+      simPlan: function (plan, H) { return simulate(G.p, plan || [], H || 1.6, simBoxes(G.p)); },   // the pilot's look-ahead, from now
       crash: function (k) { fail(k || 'crash'); }, stumble: function () { stumble({ kind: 'debug' }); },
       lines: LINES, feats: FEATS, aval: AVAL,
       winNow: function () { dbg.teleport(endD() - 2); },
       retry: retry, finish: finish, replay: replay, pause: pause, resume: resume, go: onGo,
       bridgeOpen: function () { return !!(window.EclipseS29Descent && window.EclipseS29Descent.bridgeOpen()); },
-      ui: function () { return ui; }, world: function () { return world; }, render: function () { if (renderer) renderer.render(scene, camera); }
+      ui: function () { return ui; }, world: function () { return world; }, audio: function () { return audio; }, render: function () { if (renderer) renderer.render(scene, camera); }
     };
     // frame logic without the renderer (used by sim): actor states, crash/win timers, scout
     function frameLogic(dt) { frame(dt); }

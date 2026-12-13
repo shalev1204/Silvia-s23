@@ -44,9 +44,19 @@
     function muted() { try { return !!isMutedFn(); } catch (e) { return false; } }
 
     // ------------------------------------------------------------------ context & graph
+    // (13-12, round 2) no context before a gesture: Chrome prints "The AudioContext was not allowed to start" for a context
+    // made before the page was touched (the QR deep link opens the game at load; testers open it from code). Until then
+    // music/wind/footsteps only remember what was asked; the first tap or key builds the engine and starts them.
+    var gestured = false;
+    function mayStart() {
+      if (gestured || offline) return true;
+      try { if (navigator.userActivation && navigator.userActivation.hasBeenActive) return (gestured = true); } catch (e) {}
+      return false;
+    }
     function ensure() {
       if (destroyed) return null;
       if (!ctx) {
+        if (!mayStart()) return null;
         var AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
         try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { try { ctx = new AC(); } catch (e2) { return null; } }
@@ -83,6 +93,8 @@
         noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 2), ctx.sampleRate);
         var nd = noiseBuf.getChannelData(0);
         for (var i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+        // what was asked before the engine existed starts now (the title music, a heartbeat, footsteps)
+        if (!held && (mus.on || mus.heart || foot.rate > 0)) { mus.next = ctx.currentTime + 0.06; startTimer(); }
       }
       return ctx;
     }
@@ -110,7 +122,10 @@
       loadSamples();
       if (c.state === 'running') detachUnlock();
     }
-    function onGesture() { unlock(); }
+    function onGesture(e) {
+      if (e && e.isTrusted === false) return;   // a click() made by code (the Hub does that at load) is not a gesture
+      gestured = true; unlock(); if (ctx && !held && wnd.speed > 0) wind(wnd.speed);
+    }
     function detachUnlock() {
       unlockEvents.forEach(function (ev) { document.removeEventListener(ev, onGesture, true); });
     }
@@ -767,9 +782,15 @@
     function music(cmd, v) {
       if (typeof cmd === 'number') { v = cmd; cmd = 'intensity'; }
       if (cmd === 'intensity') { mus.target = clamp(+v || 0, 0, 1); return; }
-      if (cmd === 'heartbeat') { mus.heart = !!v; if (mus.heart) { ensure(); startTimer(); } return; }
+      if (cmd === 'heartbeat') { mus.heart = !!v; if (mus.heart && ensure()) startTimer(); return; }
       var c = ensure();
-      if (!c) return;
+      if (!c) {                               // no engine yet (no gesture): remember it, ensure() starts it on the first tap
+        if (cmd === 'start') { if (v != null) { mus.target = clamp(+v, 0, 1); mus.intensity = mus.target; } mus.on = true; mus.paused = false; mus.step = 0; }
+        else if (cmd === 'stop') { mus.on = false; mus.heart = false; }
+        else if (cmd === 'pause') mus.paused = true;
+        else if (cmd === 'resume') mus.paused = false;
+        return;
+      }
       if (cmd === 'start') {
         if (v != null) { mus.target = clamp(+v, 0, 1); mus.intensity = mus.target; }
         mus.on = true; mus.paused = false; mus.step = 0; mus.next = c.currentTime + 0.06;
@@ -844,7 +865,7 @@
       speed = Math.max(0, +speed || 0);
       foot.speed = speed;
       foot.rate = speed > 0.5 ? 2.4 + speed * 0.17 : 0;
-      if (foot.rate > 0) { ensure(); startTimer(); }
+      if (foot.rate > 0 && ensure()) startTimer();
     }
 
     function stopWind() {
@@ -886,6 +907,7 @@
       play: play, cancel: cancel, music: music, wind: wind, footstep: footstep, unlock: unlock, suspend: suspend, resume: resume,
       refreshMute: refreshMute, destroy: destroy, names: NAMES.slice(),
       ctx: function () { return ctx; },
+      musicOn: function () { return !!(mus.on && !mus.paused && timer); },
       // for the offline test page: build the graph now and schedule the synth music up to time t
       _debug: { ensure: ensure, scheduleMusicUntil: function (t, intensity) { ensure(); mus.on = true; mus.intensity = mus.target = intensity != null ? intensity : 1; mus.next = mus.next || 0.05; scheduleUntil(t); }, samples: samples }
     };

@@ -976,7 +976,8 @@
           stats: [[way.length, 'mirror carried the light', 'mirrors carried the light'], [turns, 'turn of a mirror', 'turns of the mirrors'], [wipes, 'glass wiped of rime while the ring filled', 'glasses wiped of rime while the ring filled'], [notes, 'note from Hermes', 'notes from Hermes']],
           flawless: deaths === 0 && lost === 0 && notes === 0 && num('order_hint_s29-light_fails') === 0 ? '✦ Not one thread of light lost on the way ✦' : '',
           glyph: window.EclipseGlyphCard && window.EclipseGlyphCard.html && window.EclipseGlyphCard.html('A') ? 'A' : '',
-          relics: [{ id: CASE.id, img: relicImgOk ? './' + CASE.image : BLANK_IMG, name: 'The Chart Case', desc: 'Tin and brass, scorched along one side', isNew: justWon }],
+          relics: [{ id: CASE.id, img: relicImgOk ? './' + CASE.image : BLANK_IMG, name: 'The Chart Case', desc: 'Tin and brass, scorched along one side', isNew: justWon }]
+            .concat(localStorage.getItem('order_s29_descent_completed') === 'true' ? [{ id: 'courier_sled_bell', img: './assets/items/item_courier_sled_bell.svg', name: 'The Courier’s Silver Sled-Bell', desc: 'Bonus relic · won in The Frozen Descent', isNew: justWon }] : []),
           blocks,
           next: 'Next · Hermes on the Field Wire', stay: 'Stay in the dome'
         });

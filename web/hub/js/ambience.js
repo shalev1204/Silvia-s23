@@ -159,6 +159,8 @@
 
       function audio() {
         if (ctx) return ctx;
+        // a browser lets sound start only after the first touch or key: before it, no context (and no console warning)
+        if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
         var C = window.AudioContext || window.webkitAudioContext;
         if (!C) return null;
         try { ctx = new C(); } catch (e) { return null; }
@@ -901,7 +903,9 @@
 
       // Sound may only start after a gesture; the tab going away pauses it
       function wake() {
+        var fresh = !ctx;
         if (!audio()) return;
+        if (fresh && !bed) current = '\u0000wake';   // the bed asked for before the first gesture is built now
         if (ctx.state === 'suspended' && !document.hidden) {
           ctx.resume().then(function () { if (bed && bed.song) bed.song.tick(); }).catch(function () {});
         }

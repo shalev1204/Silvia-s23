@@ -1026,6 +1026,16 @@
     [1.1, VICTORY_UP],
     [1.6, VICTORY_UP]
   ];
+  // the encore's bow (round 2): she straightens, sweeps the right arm up and across the chest, bows low with the left
+  // arm out to the side, holds it, and comes up again with a little wave to the dark house
+  var BOW_KEYS = [
+    [0, function (P) { stand(P); P[PITCH] = 0.08; P[AL] = 0.3; P[AR] = 0.4; P[AL + 2] = -0.3; P[AR + 2] = 0.3; P[AL + 3] = 0.5; P[AR + 3] = 0.5; legIK(P, LL, -0.2, GEO.ankle, 0); legIK(P, LR, 0.2, GEO.ankle, 0); headLevel(P, 1); }],
+    [0.45, function (P) { stand(P); P[PITCH] = 0.04; P[AR] = 2.2; P[AR + 2] = 0.5; P[AR + 3] = 0.3; P[AL] = 0.2; P[AL + 2] = -0.45; P[AL + 3] = 0.3; legIK(P, LL, -0.12, GEO.ankle, 0); legIK(P, LR, 0.22, GEO.ankle, 0); headLevel(P, 1); P[HDX] += 0.15; }],
+    [1.05, BOW_LOW],
+    [1.75, BOW_LOW],
+    [2.4, function (P) { stand(P); P[PITCH] = 0.02; P[CHX] = 0.06; P[AR] = 2.6; P[AR + 2] = 0.35; P[AR + 3] = 0.5; P[AR + 5] = 0.2; P[AL] = 0.25; P[AL + 2] = -0.3; P[AL + 3] = 0.4; legIK(P, LL, -0.12, GEO.ankle, 0); legIK(P, LR, 0.16, GEO.ankle, 0); headLevel(P, 1); P[HDX] += 0.1; }]
+  ];
+  function BOW_LOW(P) { stand(P); P[PITCH] = -0.55; P[SPX] = -0.32; P[CHX] = -0.22; P[NKX] = -0.1; P[HDX] = -0.3; P[AR] = 0.85; P[AR + 2] = -0.55; P[AR + 3] = 1.75; P[AL] = 0.45; P[AL + 2] = -1.05; P[AL + 3] = 0.15; legIK(P, LL, -0.05, GEO.ankle, 0); legIK(P, LR, 0.3, GEO.ankle, 0); P[LR + 1] = 0.05; P[CLOAK] = 0.15; }
   function VICTORY_UP(P) { stand(P); P[PITCH] = 0.04; P[RY] = 0.0; P[CHX] = 0.12; P[SPX] = 0.04; P[HDX] = 0.32; P[HDY] = -0.12; P[AR] = 2.85; P[AR + 1] = 0.2; P[AR + 2] = 0.18; P[AR + 3] = 0.12; P[AR + 5] = 0; P[AL] = 0.55; P[AL + 2] = -0.55; P[AL + 3] = 1.9; P[AL + 4] = 0.2; legIK(P, LL, -0.12, GEO.ankle, 0); legIK(P, LR, 0.16, GEO.ankle, 0); P[LL + 1] = -0.05; P[LR + 1] = 0.06; }
 
   // ---- the scout ---------------------------------------------------------------------------------------------
@@ -1080,6 +1090,10 @@
     getUp: { dur: 1.0, next: 'auto', blend: 0.05, pose: function (P, t, A, G) { keys(P, t, GETUP_KEYS, A, G); } },
     swing: { loop: true, blend: 0.1, pose: function (P, t, A, G) { hangPose(P, t, A, G, true); } },
     slide: { loop: true, blend: 0.12, pose: function (P, t, A, G) { hangPose(P, t, A, G, false); } },
+    bow: { dur: 2.4, next: 'hold', blend: 0.18, pose: function (P, t, A, G) {
+      keys(P, t, BOW_KEYS, A, G);
+      if (t > 2.4) { P[CHX] += 0.02 * Math.sin((t - 2.4) * 1.8); P[AR + 2] += 0.08 * Math.sin((t - 2.4) * 2.2); }
+    } },
     victory: { dur: 1.1, next: 'hold', blend: 0.15, pose: function (P, t, A, G) {
       keys(P, t, VICTORY_KEYS, A, G);
       if (t > 1.1) { var b = Math.sin((t - 1.1) * 1.8); P[CHX] += 0.02 * b; P[AR] += 0.04 * Math.sin((t - 1.1) * 1.3); P[AR + 2] += 0.05 * Math.sin((t - 1.1) * 0.9); }
@@ -1133,7 +1147,7 @@
       P[CHY] += s * 0.2 * e; P[SPY] += s * 0.06 * e; P[HDY] -= s * 0.12 * e; P[HDX] -= 0.06 * e;
     } }
   };
-  var GESTURE_BLOCK = { hermes: { crash: 1, getUp: 1, victory: 1, roll: 1, stumble: 1, swing: 1, slide: 1 }, scout: { caught: 1, flee: 1, swing: 1, slide: 1 } };
+  var GESTURE_BLOCK = { hermes: { crash: 1, getUp: 1, victory: 1, bow: 1, roll: 1, stumble: 1, swing: 1, slide: 1 }, scout: { caught: 1, flee: 1, swing: 1, slide: 1 } };
   function lanePose(P, u, dir) {
     var e = sstep(0, 0.25, u) * (1 - sstep(0.45, 1, u));
     P[ROLL] += -dir * 0.32 * e; P[YAW] += -dir * 0.22 * e; P[RX] += dir * 0.04 * e;
@@ -1145,7 +1159,7 @@
 
   var DURATIONS = {
     hermes: { idle: 'loop', run: 'loop', laneLeft: 0.22, laneRight: 0.22, cheer: 0.45, reach: 0.25, jump: 0.65, fall: 'loop', land: 0.24, roll: 0.6, stumble: 0.7,
-      crash: 0.95, getUp: 1.0, victory: { grab: 0.55, raised: 1.1 } },
+      crash: 0.95, getUp: 1.0, victory: { grab: 0.55, raised: 1.1 }, bow: 2.4 },
     scout: { idle: 'loop', run: 'loop', vault: 0.55, lookBack: 0.7, nervous: 0.6, taunt: 1.2, caught: { drop: 0.35, done: 1.0 }, flee: { turn: 0.3, fadeStart: 0.5, fadeEnd: 1.7 },
       laneLeft: 0.22, laneRight: 0.22, jump: 0.65, land: 0.24, stumble: 0.7 }
   };

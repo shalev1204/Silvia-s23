@@ -2636,7 +2636,7 @@
           relics: [
             { id: 'mirror_fragment_6', img: './assets/items/item_mirror_fragment_6.png', name: 'Fragment VI', desc: 'Six ninths of the mirror of Tower III', isNew: justWon },
             { id: 'twin_disc', img: './assets/items/item_twin_disc.png', name: 'The Twin Disc', desc: 'Bronze, twenty-four spokes, three small openings', isNew: justWon }
-          ],
+          ].concat(get('order_s25_chase_completed') === 'true' ? [{ id: 'runaway_half_mask', img: './assets/items/item_runaway_half_mask.svg', name: 'The Runaway’s Brass Half-Mask', desc: 'Bonus relic · won in The Backstage Chase', isNew: justWon }] : []),
           blocks: [
             { label: 'In the prompter’s box', lines: ['On a fold of old linen, a piece of mirror with a fountain in it, and snow on its rim.', 'Nothing in this tower looks like it.'] },
             { label: 'On the back of the disc, scratched small', lines: ['“A. · Autumn 1970”', 'The twin of the disc Hermes engraved for her. Her second letter is waiting, sealed, in the Chronicles.'] },

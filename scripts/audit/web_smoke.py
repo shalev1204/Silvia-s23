@@ -10052,6 +10052,127 @@ def test_qr_bonus(browser, which):
 
 def test_backstage_chase(browser):
     test_qr_bonus(browser, "qrchase")
+    # (12-12, play audit) the card on a phone, props drawn where their hitboxes are, feats counted once, the easier pace, checkpoints
+    ctx, page, errors = new_page(browser, {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_shadow_theatre_completed": "true"})
+    page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
+    js = page.evaluate
+    js("new Promise(r => { if (window.EclipseS25Chase) return r(); const s = document.createElement('script'); s.src = './hub/js/stations/s25-backstage-chase.js'; s.onload = r; s.onerror = r; document.body.appendChild(s); })")
+    card = "(() => { const b = document.getElementById('s25-chase-bridge'); const g = b.querySelector('.bc-bridge-badge'); return { text: b.textContent, badge: getComputedStyle(g).display !== 'none', play: b.querySelector('.bc-br-play').textContent }; })()"
+    show = "window.EclipseS25Chase.showBridge({ modal: document.getElementById('modal-shadow-theatre'), onSkip: () => {} })"
+    js(show); lap = js(card)
+    page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(300)
+    js(show); ph = js(card)
+    js("window.EclipseS25Chase.hideBridge()")
+    check("Waiting for your phone" in lap["text"] and lap["badge"] and "scan the" in lap["text"] and lap["play"] == "▶ Play here on this screen",
+          "on a laptop the chase card asks for the seal and waits for the phone", str(lap)[:200])
+    check(not ph["badge"] and "scan the" not in ph["text"] and "right here" in ph["text"] and "“The Shadow Theatre”" in ph["text"] and ph["play"] == "▶ Play here",
+          "on a phone it waits for no phone: Play here", str(ph)[:200])
+    P = "window.__chase"
+    js("window.EclipseS25Chase.open({ fromQR: false })")
+    page.wait_for_function("() => window.__chase && window.__chase.state && window.__chase.state().phase === 'title'", timeout=90000)
+    # every static prop drawn where its hitbox is: a crate is not jumped through, a pulley's wheel does not reach past its box
+    bad = js("""(() => {
+      const T = window.THREE, W = window.__chase.world(), C = window.BCCourse, out = [], seen = {}, m4 = new T.Matrix4(), v = new T.Vector3(), pos = new T.Vector3();
+      const byName = {}; W.group.children.forEach(c => { if (c.name) byName[c.name] = c; });
+      W.obstacles.forEach(o => {
+        if (seen[o.kind] || o.src.slide || o.src.osc || o.src.pop || o.moving) return; seen[o.kind] = 1;
+        const mesh = byName['bc-' + (o.kind === 'border' ? 'borderLow' : o.kind)]; if (!mesh) { out.push(o.kind + ': no mesh'); return; }
+        W.refresh(o.D - 4);
+        const zc = (o.z0 + o.z1) / 2, x = C.LANES[o.lane]; let hit = -1;
+        for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m4); pos.setFromMatrixPosition(m4); if (Math.abs(pos.z - zc) < 0.05 && Math.abs(pos.x - x) < 0.05) { hit = i; break; } }
+        if (hit < 0) { out.push(o.kind + ': not drawn'); return; }
+        mesh.getMatrixAt(hit, m4);
+        const A = mesh.geometry.attributes.position, h = o.src.h; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+        for (let i = 0; i < A.count; i++) { v.fromBufferAttribute(A, i).applyMatrix4(m4); if (v.y - h < -0.05 || v.y - h > 2.7) continue;
+          x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); }
+        if (o.cls === 'low' && y1 - o.y1 > 0.15) out.push(o.kind + ' drawn ' + (y1 - h).toFixed(2) + ' m tall, its box ' + (o.y1 - h).toFixed(2));
+        if (o.cls === 'high' && Math.abs(y0 - o.y0) > 0.15) out.push(o.kind + ' drawn from ' + (y0 - h).toFixed(2) + ' m, its box from ' + (o.y0 - h).toFixed(2));
+        if (o.x0 - x0 > 0.2 || x1 - o.x1 > 0.2) out.push(o.kind + ' drawn wider than its box');
+        if (o.cls === 'full' && (o.z1 - o.z0) - (z1 - z0) > 0.35) out.push(o.kind + ' box deeper than drawn');
+      });
+      W.refresh(window.__chase.state().D);
+      return out; })()""")
+    check(not bad, "every prop is drawn where its hitbox is (the trunk lid, the rack's feet, the pulley's wheel, the batten lamps)", "; ".join(bad))
+    lift = js("(() => { const C = window.BCCourse, o = C.obstacleList().find(q => q.osc && q.lane === 1), q = o.osc, t = (Math.PI / 2 - q.ph) / q.w; return [+C.bagX(o, t).toFixed(2), +C.bagLift(o, t).toFixed(2), +C.bagLift(o, (0 - q.ph) / q.w).toFixed(2)]; })()")
+    check(abs(lift[0] - 2.2) < 0.01 and 0.5 < lift[1] < 0.65 and lift[2] < 0.01, "a swinging sandbag rides higher at the side of its swing, as drawn (and its box with it)", str(lift))
+    # a trapdoor leapt twice (the leg run again) counts once
+    run_leg1 = f"(() => {{ const P = {P}; P.start(0); P.auto(true); let st; for (let k = 0; k < 80; k++) {{ st = P.sim(1.0); if (st.leg > 0 || st.phase !== 'run') break; }} return [st.leg, st.phase, st.juice.traps]; }})()"
+    t1 = js(run_leg1); t2 = js(run_leg1)
+    check(t1[0] == 1 and t2[0] == 1 and t1[2] >= 3 and t2[2] == t1[2], "each open trapdoor counts once a chase for the feat, even when the leg is run again", f"{t1} {t2}")
+    # checkpoint: a crash in leg 2 restores the tokens held at its start
+    ck = js(f"(() => {{ const P = {P}; P.start(0); P.auto(true); let st, c0 = null; for (let k = 0; k < 120; k++) {{ st = P.sim(0.5); if (st.leg === 1 && c0 === null) c0 = st.totals.coins; if (c0 !== null && st.totals.coins > c0 + 3) break; }}"
+            f" const c1 = st.totals.coins; P.crash('crash'); P.sim(2); P.retry(); const s2 = P.state(); return [c0, c1, s2.totals.coins, s2.leg, s2.phase]; }})()")
+    check(ck[0] is not None and ck[1] > ck[0] and ck[2] == ck[0] and ck[3] == 1 and ck[4] == "countdown", "a crash in leg 2 restarts it with the tokens held at its checkpoint", str(ck))
+    # three falls on a leg: the easier pace is offered, and it is slower
+    ez = js(f"""(() => {{ const P = {P}, out = []; P.start(1); P.auto(false);
+      for (let k = 0; k < 3; k++) {{ P.go(); P.sim(25, true); P.sim(2); out.push(P.state().ui); if (k < 2) P.retry(); }}
+      const btn = document.querySelector('#s25-chase-overlay [data-act=easy]'); out.push(!!btn);
+      if (btn) btn.click(); P.go(); P.auto(true); const st = P.sim(3.0); const C = window.BCCourse, s = C.legStart(1), L = C.legs[1];
+      const base = L.speed[0] + (L.speed[1] - L.speed[0]) * Math.max(0, Math.min(1, (st.D - s) / L.length));
+      out.push(+(st.speed / base).toFixed(2)); return out; }})()""")
+    check(ez[:3] == ["fail", "fail", "fail"] and ez[3] and ez[4] < 0.9, "after three falls on a leg the easier pace is offered, and she runs slower with it", str(ez))
+    fall = js(f"(() => {{ {P}.ui().show('fail', {{ kind: 'fall', leg: 1, legName: 'The Trap Room', legs: 5 }}); return document.querySelector('#s25-chase-overlay .bc-card').innerText; }})()")
+    check("gallery" not in fall and "climbs back up" in fall, "a fall through a trapdoor does not send her back to a gallery", fall[:160])
+    # a new best names the score it beat
+    js("window.EclipseS25Chase.close(); localStorage.setItem('order_s25_chase_best', JSON.stringify({ score: 7, time: 300, coins: 1 })); window.EclipseS25Chase.open({ fromQR: false })")
+    page.wait_for_function("() => window.__chase.state().phase === 'title'", timeout=30000)
+    js(f"(() => {{ const P = {P}; P.start(4); P.auto(true); P.teleport(window.BCCourse.total - 40); for (let k = 0; k < 40; k++) {{ const st = P.sim(0.5); if (st.phase === 'end') break; if (st.phase === 'crash' || st.phase === 'fail') {{ P.sim(2); P.retry(); P.go(); P.teleport(window.BCCourse.total - 40); }} }} }})()")
+    page.wait_for_timeout(600)
+    end = js("(() => { const c = document.querySelector('#s25-chase-overlay .bc-card.is-win'); return c ? c.innerText : ''; })()")
+    check("Before: 7" in end, "a new best on the end card names the score it beat", end[-200:])
+    # (13-12, round 2) the catch: the stage light snaps on over the two, the rest dims, the camera pushes in, the card was built ahead
+    cm = js(f"{P}.state()")
+    lt = cm.get("light") or {}
+    check(lt.get("spot", 0) > 1 and lt.get("cone") and lt.get("worldK", 1) < 0.5 and cm.get("push", 0) > 0.9 and cm.get("prebuildMs") is not None,
+          "the catch: a spotlight over the two, the stage dims, a push-in, the end card built ahead", str({k: cm.get(k) for k in ("light", "push", "prebuildMs", "revealMs")}))
+    # the rope keeps her run: she takes it in stride and is flung on at running speed
+    mo = js(f"""(() => {{ const P = {P}, C = window.BCCourse, sw = C.swingList()[0]; P.start(3); P.auto(true); P.teleport(sw.D0 - 30); P.sim(0.3);
+      let st = P.state(), v0 = st.speed, grab = null, land = null, prev = st;
+      for (let k = 0; k < 400; k++) {{ st = P.sim(1 / 60); const v = (st.D - prev.D) * 60;
+        if (st.swing && grab === null) grab = [];
+        if (grab && grab.length < 6 && st.swing) grab.push(v);
+        if (grab && !st.swing && !st.launch && land === null && prev.launch) land = v;
+        if (!grab) v0 = st.speed;
+        prev = st; if (land !== null) break; }}
+      P.auto(false); return {{ run: +v0.toFixed(2), grab: grab ? +(grab.slice(1).reduce((a, b) => a + b, 0) / Math.max(1, grab.length - 1)).toFixed(2) : null, land: land === null ? null : +land.toFixed(2) }}; }})()""")
+    check(mo["grab"] is not None and mo["grab"] >= 0.85 * mo["run"] and mo["land"] is not None and mo["land"] >= 0.95 * mo["run"],
+          "the rope keeps her momentum: taken in stride, flung on at running speed", str(mo))
+    # the encore: locked until every leg has had three stars in a won chase, then it runs in the dark to its bow
+    two = {"timeSec": 240, "coins": 300, "score": 9000, "stars": [[True, True, True]] * 3 + [[True, False, True]] * 2}
+    three = {**two, "stars": [[True, True, True]] * 5}
+    js(f"window.EclipseS25Chase.close(); localStorage.setItem('order_s25_chase_stats', JSON.stringify({json.dumps(two)})); window.EclipseS25Chase.open({{ fromQR: false }})")
+    page.wait_for_function("() => window.__chase.state().phase === 'title'", timeout=30000)
+    lk = js(f"(() => {{ const i = {P}.encoreInfo(); {P}.encoreIntro(); return [i.open, i.missing, !!document.querySelector('#s25-chase-overlay [data-act=encore]'), {P}.state().phase]; }})()")
+    check(lk == [False, [3, 4], False, "title"], "the encore stays locked while a leg lacks its three stars", str(lk))
+    js(f"window.EclipseS25Chase.close(); localStorage.setItem('order_s25_chase_stats', JSON.stringify({json.dumps(three)})); window.EclipseS25Chase.open({{ fromQR: false }})")
+    page.wait_for_function("() => window.__chase.state().phase === 'title'", timeout=30000)
+    k0 = js("[localStorage.getItem('order_s25_chase_completed'), (JSON.parse(localStorage.getItem('order_s25_chase_best') || '{}') || {}).score]")
+    check(js("!!document.querySelector('#s25-chase-overlay [data-act=encore]')"), "three stars on every leg: the title offers the encore")
+    js("document.querySelector('#s25-chase-overlay [data-act=encore]').click()")
+    page.wait_for_function("() => window.__chase.state().phase === 'encIntro' && window.__chase.state().encBuildMs !== null", timeout=30000)
+    js("document.querySelector('#s25-chase-overlay [data-act=encoreGo]').click()")
+    en = js(f"""(() => {{ const P = {P}; P.go(); P.auto(true); const s0 = P.state(); let st = s0;
+      for (let k = 0; k < 200; k++) {{ st = P.sim(0.5); if (st.phase === 'end') break; if (st.phase === 'crash' || st.phase === 'fail') {{ P.sim(2); P.retry(); P.go(); }} }}
+      return {{ dark: s0.light, scout: s0.scoutVisible, course: s0.course, phase: st.phase, encWin: st.encWin, run: st.encRes && st.encRes.run, moment: st.moment && st.moment.kind }}; }})()""")
+    run = en.get("run") or {}
+    check(en["course"] == "encore" and en["dark"]["lantern"] and en["dark"]["worldK"] < 0.1 and en["dark"]["fogFar"] <= 40 and not en["scout"],
+          "the encore: the dark stage, her lantern, no runner", str(en["dark"]))
+    check(en["phase"] == "end" and en["encWin"] and en["moment"] == "bow" and 40 <= run.get("timeSec", 0) <= 60 and run.get("medal") in ("bronze", "silver", "gold"),
+          "the auto-pilot runs the encore to its bow in 40-60 s, with a medal", str(run))
+    page.wait_for_timeout(400)
+    sv = js("(() => ({ card: (document.querySelector('#s25-chase-overlay .bc-card.is-encore-end') || {}).innerText || '',"
+            " best: JSON.parse(localStorage.getItem('order_s25_chase_best') || '{}'), stats: JSON.parse(localStorage.getItem('order_s25_chase_stats') || '{}'),"
+            " feats: JSON.parse(localStorage.getItem('order_s25_chase_feats') || '[]'), done: localStorage.getItem('order_s25_chase_completed') }))()")
+    check("A bow at the footlights".lower() in sv["card"].lower() and "medal" in sv["card"].lower(), "the encore has its own end card and medal", sv["card"][:160])
+    check(sv["best"].get("encore", {}).get("score") == run.get("score") and sv["best"].get("score") == k0[1] and (sv["stats"].get("encore") or {}).get("runs") == 1
+          and "curtain_call" in sv["feats"] and sv["done"] == k0[0] == "true",
+          "the encore saves its own best, tally and feat; the chase's best and completion are untouched", str({"best": sv["best"], "enc": sv["stats"].get("encore")})[:240])
+    js("window.EclipseS25Chase.close(); window.EclipseS25Chase.open({ fromQR: false })")
+    page.wait_for_function("() => window.__chase.state().phase === 'title'", timeout=30000)
+    bk = js(f"(() => {{ const s = {P}.state(); return [s.course, s.scoutVisible, s.light.lantern]; }})()")
+    check(bk == ["chase", True, False], "after the encore the chase comes back as it was", str(bk))
+    check(not errors, "no JS errors in the chase checks", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
 
 
 def test_frozen_descent(browser):
@@ -10070,7 +10191,94 @@ def test_frozen_descent(browser):
           "on a laptop the descent card asks for the seal and waits for the phone", str(lap)[:200])
     check(not ph["badge"] and "Scan the" not in ph["text"] and "right here" in ph["text"] and ph["play"] == "▶ Play here",
           "on a phone it waits for no phone: Play here", str(ph)[:200])
+    # (12-12, play audit) every obstacle drawn where its hitbox is; the HUD fits a phone; the gentle pace; checkpoints; reopen
+    js("window.EclipseS29Descent.open({ fromQR: false })")
+    page.wait_for_function("() => window.__descent && window.__descent.state && window.__descent.state().phase === 'title'", timeout=90000)
+    geo = js("""(() => {
+      const P = window.__descent, W = P.world(), T = window.THREE, C = P.course, box = new T.Box3(), v = new T.Vector3(), out = [];
+      const LX = [-2.2, 0, 2.2], inLane = (x0, x1, l) => x1 > LX[l] - 0.15 && x0 < LX[l] + 0.15;
+      W.obstacles.forEach(o => {
+        if (o.reset) o.reset();
+        const m = o.mesh, vis = m.visible; m.visible = true; if (o.kind === 'icicle') m.position.y = o.baseY;
+        m.updateMatrixWorld(true); box.setFromObject(m); m.visible = vis;
+        const tag = o.kind + ' @' + o.D.toFixed(0);
+        if ((o.kind === 'curtain' || o.kind === 'arch' || o.kind === 'branch') && Math.abs(box.min.y - o.y0) > 0.12) tag && out.push(tag + ' drawn from ' + (box.min.y - o.y0).toFixed(2) + ' m off its box');
+        if ((o.kind === 'tumbler' || o.kind === 'drift' || o.kind === 'log' || o.kind === 'iceBlock') && box.max.y - o.y1 > 0.12) out.push(tag + ' drawn ' + (box.max.y - o.y1).toFixed(2) + ' m taller than its box');
+        const full = C.obstacleList().filter(q => q.cls === 'full' && Math.abs(q.D - o.D) < 1.6).map(q => q.lane);
+        const hit = [0, 1, 2].filter(l => (o.x1 > LX[l] - 0.4 && o.x0 < LX[l] + 0.4) || (o.kind === 'branch' && full.indexOf(l) >= 0));
+        [0, 1, 2].forEach(l => { if (inLane(box.min.x, box.max.x, l) && hit.indexOf(l) < 0) out.push(tag + ' drawn over open lane ' + l); });
+        if (o.extra) { const kids = o.extra.isMesh ? [o.extra] : o.extra.children; o.extra.updateMatrixWorld(true);
+          const base = o.kind === 'arch' || o.kind === 'branch' ? o.y0 - 0.78 : o.y0;
+          kids.forEach(k => { const pa = k.geometry.attributes.position; let x0 = 1e9, x1 = -1e9;
+            for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(k.matrixWorld); if (v.y < base + 1.2) { x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); } }
+            [0, 1, 2].forEach(l => { if (inLane(x0, x1, l) && hit.indexOf(l) < 0) out.push(tag + ': its trunk or pillar stands in open lane ' + l); }); }); }
+      });
+      return out; })()""")
+    check(not geo, "every obstacle is drawn where it hits: no trunk in an open lane, ice curtains and arches hang to their boxes, the snowball no taller than its hop", "; ".join(geo[:4]))
+    # the snowball of the last leg no longer meets her beside the boulder
+    tb = js("(() => { const C = window.__descent.course, L = C.legs[4], s = C.legStart(4), os = C.obstacleList(); const t = os.filter(o => o.kind === 'tumbler' && o.leg === 4); const v = D => L.speed[0] + (L.speed[1] - L.speed[0]) * (D - s) / L.length;"
+            " return t.map(o => { const meet = o.D - C.BARREL_WAKE * o.speed / (v(o.D) + o.speed); return os.filter(q => q !== o && q.cls !== 'low' && q.leg === 4 && Math.abs(q.D - meet) < 3).map(q => q.kind + '@' + q.D.toFixed(0)); }).filter(a => a.length); })()")
+    check(not tb, "no rolling snowball meets the sled right beside a boulder or a rock", str(tb))
+    # the HUD's second row fits a 390 px phone with a long score and five bells
+    hudfit = js("""(() => { const P = window.__descent; P.start(2); P.sim(3); P.ui().hud({ score: 24605, coins: 187, stride: 5, sparks: [true, true, true, true, true], leg: 5 });
+      return new Promise(r => setTimeout(() => r(['.fd-legs', '.fd-stride', '.fd-purse'].map(q => { const b = document.querySelector('#s29-descent-overlay ' + q).getBoundingClientRect(); return [q, Math.round(b.left), Math.round(b.right)]; })), 1500)); })()""")
+    check(all(b[1] >= 0 and b[2] <= 390 for b in hudfit), "on a 390 px phone the HUD (legs, flow, score and coins) stays on screen", str(hudfit))
+    # on a landscape phone the WIND! warning does not print over the subtitle
+    page.set_viewport_size({"width": 844, "height": 390}); page.wait_for_timeout(400)
+    gs = js("""(() => { const U = window.__descent.ui(); U.say('Wind off the chasm. Watch where the snow blows.', 'Hermes', 4000);
+      return new Promise(r => setTimeout(() => { const out = []; [-1, 1].forEach(d => { U.gust(d, 3000); const a = document.querySelector('#s29-descent-overlay .fd-gust b').getBoundingClientRect(),
+        b = document.querySelector('#s29-descent-overlay .fd-say').getBoundingClientRect(); out.push(a.right > b.left && b.right > a.left && a.bottom > b.top && b.bottom > a.top); }); r(out); }, 500)); })()""")
+    check(gs == [False, False], "on a landscape phone the WIND! warning stands clear of the subtitle", str(gs))
+    page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(400)
+    # checkpoint: a crash in leg 2 gives back the coins and bells held when it began
+    ck = js("""(() => { const P = window.__descent; P.replay(); P.start(0); P.auto(true); P.autoTricks(true); let st, c0 = null;
+      for (let k = 0; k < 160; k++) { st = P.sim(0.5); if (st.leg === 1 && c0 === null) c0 = [st.totals.coins, st.totals.sparks]; if (c0 && st.totals.coins > c0[0] + 3) break; }
+      const c1 = st.totals.coins; P.auto(false); P.crash('crash'); P.sim(2); P.retry(); const s2 = P.state(); return [c0, c1, [s2.totals.coins, s2.totals.sparks], s2.leg, s2.phase]; })()""")
+    check(ck[0] is not None and ck[1] > ck[0][0] and ck[2] == ck[0] and ck[3] == 1 and ck[4] == "countdown", "a crash in leg 2 restarts it with the coins and bells held at its checkpoint", str(ck))
+    # three fails on a leg: the gentler pace is offered, and it is slower
+    ez = js("""(() => { const P = window.__descent, out = []; P.start(4); P.auto(false);
+      for (let k = 0; k < 3; k++) { P.go(); P.crash('crash'); P.sim(2); out.push(P.state().ui); if (k < 2) P.retry(); }
+      const btn = document.querySelector('#s29-descent-overlay [data-act=easy]'); out.push(!!btn);
+      if (btn) btn.click(); P.retry(); P.go(); P.auto(true); const st = P.sim(3.0); const C = P.course, s = C.legStart(4), L = C.legs[4];
+      const base = L.speed[0] + (L.speed[1] - L.speed[0]) * Math.max(0, Math.min(1, (st.D - s) / L.length));
+      out.push(+(st.speed / base).toFixed(2)); return out; })()""")
+    check(ez[:3] == ["fail", "fail", "fail"] and ez[3] and ez[4] < 0.92, "after three fails on a leg the gentler pace is offered, and the sled runs slower with it", str(ez))
+    # close mid-run and open again: one fresh title, no second loop
+    re = js("""(() => { const P = window.__descent; P.start(1); P.auto(false); P.sim(2); window.EclipseS29Descent.close(); const shut = !P.state().open;
+      window.EclipseS29Descent.open({ fromQR: false }); return new Promise(r => setTimeout(() => { const s = P.state(); r([shut, s.open, s.phase, document.querySelectorAll('#s29-descent-overlay').length]); }, 2500)); })()""")
+    check(re[0] and re[1] and re[2] == "title" and re[3] == 1, "closed mid-run and opened again, the sled waits at its title (one overlay)", str(re))
+    # (13-12, round 2) the Hub behind the overlay is not drawn while the sled runs (it held a laptop at ~27 fps), and comes
+    # back on close with the page where it was
+    hb = js("""(() => { window.EclipseS29Descent.close(); const g = document.querySelector('body > .game-hub-container'); window.scrollTo(0, 300); const y0 = window.scrollY;
+      window.EclipseS29Descent.open({ fromQR: false }); const cvOpen = getComputedStyle(g).contentVisibility, cls = document.documentElement.classList.contains('fd-open');
+      window.EclipseS29Descent.close(); return [y0, cls, cvOpen, getComputedStyle(g).contentVisibility, window.scrollY]; })()""")
+    check(hb[1] and hb[2] == "hidden" and hb[3] == "visible" and hb[0] > 0 and hb[4] == hb[0],
+          "while the sled runs the Hub behind is not drawn (content-visibility), and on close it is back at the same scroll", str(hb))
     check(not errors, "no JS errors around the descent card", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+    # (13-12, round 2) opened with no gesture (the QR deep link at load): no sound engine yet, so no "AudioContext was not
+    # allowed to start" warning; the first real tap builds it and starts the title music. A Playwright evaluate counts as a
+    # gesture in Chrome, so the page is told it has none.
+    ctx, page, errors = new_page(browser, {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_cold_dome_completed": "true"})
+    page.add_init_script("Object.defineProperty(Navigator.prototype, 'userActivation', { configurable: true, get: () => ({ hasBeenActive: false, isActive: false }) })")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(1500)
+    js = page.evaluate
+    js("new Promise(r => { if (window.EclipseS29Descent) return r(); const s = document.createElement('script'); s.src = './hub/js/stations/s29-frozen-descent.js'; s.onload = r; s.onerror = r; document.body.appendChild(s); })")
+    js("window.EclipseS29Descent.open({ fromQR: true })")
+    page.wait_for_function("() => window.__descent && window.__descent.state && window.__descent.state().phase === 'title'", timeout=90000)
+    snd = "(() => { const a = window.__descent.audio(), c = a && a.ctx(); return [c ? c.state : null, !!(a && a.musicOn && a.musicOn())]; })()"
+    a0 = js(snd)
+    js("(() => { const P = window.__descent; P.start(0); P.auto(true); })()"); page.wait_for_timeout(600)
+    a1 = js(snd)
+    js("(() => { const P = window.__descent; P.close(); P.open({ fromQR: true }); document.body.click(); })()"); page.wait_for_timeout(400)
+    a2 = js(snd)
+    page.click("#s29-descent-overlay [data-act=start]"); page.wait_for_timeout(900)
+    a3 = js(snd)
+    check(a0 == [None, False] and a1 == [None, False] and a2 == [None, False],
+          "opened without a gesture (and a leg started from code, a click made by code) the sled makes no sound engine: no AudioContext warning", str([a0, a1, a2]))
+    check(a3[0] == "running" and a3[1], "the first real tap builds it and the title music starts", str(a3))
+    check(not errors, "no JS errors on the no-gesture open", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
 
 

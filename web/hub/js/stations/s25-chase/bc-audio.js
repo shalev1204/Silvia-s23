@@ -22,7 +22,7 @@
     'countdownTick', 'go', 'legClear', 'catch', 'winFanfare', 'uiTap',
     'nearMiss', 'perfect', 'strideUp', 'strideLost', 'lineComplete', 'milestone', 'feat', 'star', 'newBest', 'scoreTick',
     'reach', 'heartbeat', 'slowmo',
-    'ropeGrab', 'ropeZip', 'release', 'swingWhoosh', 'trapCreak', 'popup', 'flatSlide', 'pigeons', 'throw', 'shadowSwell'];
+    'ropeGrab', 'ropeZip', 'release', 'swingWhoosh', 'trapCreak', 'popup', 'flatSlide', 'pigeons', 'throw', 'shadowSwell', 'spotOn'];
   var LOOPS = ['music_loop', 'wind_loop'];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -542,6 +542,15 @@
         noise(t, d + 0.2, 'bandpass', 2400, 300, 1.2, 0.2, out, 0.02);
         tone('sine', 300, 90, t, d + 0.15, 0.12, out, 0.02);
         noise(t + d, 0.25, 'bandpass', 400, 2600, 1.2, 0.12, out, 0.05);
+      },
+      // round 2: a stage spotlight snapping on (the catch, the encore's bow): the iron shutter's clunk, the arc's hiss,
+      // and a low warm hum that swells and settles
+      spotOn: function (t, o, out) {
+        tone('square', 120, 70, t, 0.06, 0.16, out, 0.001);
+        noise(t, 0.05, 'bandpass', 1800, 900, 2.2, 0.22, out, 0.001);
+        noise(t + 0.03, 0.5, 'highpass', 6500, 5200, 0.6, 0.05, out, 0.02);
+        tone('sine', 100, 100, t + 0.02, 1.1, 0.07, out, 0.12);
+        tone('triangle', 200, 200, t + 0.02, 0.9, 0.025, out, 0.15);
       },
       uiTap: function (t, o, out) {
         tone('sine', 1750, 1300, t, 0.035, 0.07, out, 0.001);

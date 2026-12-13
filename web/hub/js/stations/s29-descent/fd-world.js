@@ -585,7 +585,8 @@
       iceBlock: merged(T, [{ g: new T.BoxGeometry(1, 1, 1), c: 0x9fd2f2, y: 0.5, jit: 31, jitA: 0.05 }, { g: new T.BoxGeometry(1.02, 0.08, 1.02), c: 0xf2f8fd, y: 1.02 }]),
       tumbler: merged(T, [{ g: new T.IcosahedronGeometry(0.62, 1), c: 0xf2f6fb, jit: 32, jitA: 0.06 }, { g: new T.BoxGeometry(0.2, 1.3, 0.2), c: 0x5a3e28, rz: 0.7 }]),
       curtain: merged(T, (function () {
-        var parts = [{ g: new T.BoxGeometry(1, 0.6, 0.5), c: 0xbfe6ff, y: 4.1 }];
+        // the frozen fall it hangs from runs on up into the cave roof (it does not float in the air)
+        var parts = [{ g: new T.BoxGeometry(1, 0.6, 0.5), c: 0xbfe6ff, y: 4.1 }, { g: new T.BoxGeometry(0.92, 5.2, 0.34), c: 0xaedcf8, y: 6.9, jit: 35, jitA: 0.05 }];
         for (var i = 0; i < 9; i++) parts.push({ g: new T.ConeGeometry(0.11 + hash(i) * 0.06, 3.2 - hash(i + 3) * 0.6, 5), c: i % 2 ? 0xc6ecff : 0x9fd6fa, x: -0.45 + i * 0.11, y: 4.1 - (3.2 - hash(i + 3) * 0.6) / 2, rx: Math.PI });
         return parts;
       })()),
@@ -593,6 +594,7 @@
       icicle: merged(T, [{ g: new T.ConeGeometry(0.42, 3.0, 6), c: 0xbfe6ff, rx: Math.PI, y: 1.5, jit: 33, jitA: 0.05 }, { g: new T.ConeGeometry(0.2, 1.4, 5), c: 0xe2f5ff, rx: Math.PI, y: 1.9, x: 0.28 }]),
       iceWall: merged(T, [{ g: new T.BoxGeometry(1, 1, 1), c: 0x8fc6ee, y: 0.5, jit: 34, jitA: 0.06 }])
     };
+    var TUMBLE_S = 0.8;   // the rolling snowball's size (radius 0.62 × this)
     var shadowTex = softTexture(T, 'rgba(8,20,40,0.85)', 'rgba(8,20,40,0)');
     var shadowGeo = new T.PlaneGeometry(1, 1);
     shadowGeo.rotateX(-Math.PI / 2);
@@ -609,19 +611,39 @@
         case 'boulder': m.scale.set(w * 0.55, 1.6, o.depth * 0.55); m.position.set(cx, h + 0.8, zc); m.rotation.y = hash(o.D) * 6; break;
         case 'drift': m.scale.set(w * 0.52, 1, o.depth * 0.55); m.position.set(cx, h, zc); break;
         case 'log': m.scale.set(w, 1, 1); m.position.set(cx, h, zc); m.rotation.y = (hash(o.D) - 0.5) * 0.15; break;
-        case 'branch': m.scale.set(w + 0.6, 1, 1); m.position.set(cx, h, zc);
-          // the trunk the branch grows from, at the outer edge of its span
-          extra = new T.Mesh(LIB.trunk, mBase); extra.position.set(xa < -3 || o.lanes[0] === 0 ? xa - 0.9 : xb + 0.9, h, zc); extra.castShadow = !low; break;
-        case 'pine': m.scale.set(0.9, 1.05, 0.9); m.position.set(cx, h, zc); m.rotation.y = hash(o.D) * 6; break;
+        case 'branch': {
+          // (12-12 audit) the trunk stands off the track (never in a lane the sled rides through) and the branch reaches
+          // from it to the far edge of what it blocks, not past it: the needles hang only over the lanes that duck.
+          // A branch over the middle lane alone grows from the pine (or rock) beside it, which is its trunk.
+          var left = o.lanes[0] === 0 ? true : o.lanes[o.lanes.length - 1] === 2 ? false : null, tx;
+          if (left === null) {
+            var nb = C.obstacleList().filter(function (q) { return q.cls === 'full' && Math.abs(q.D - o.D) < 1.6 && (q.lane === 0 || q.lane === 2); });
+            left = !nb.length || nb.some(function (q) { return q.lane === 0; });
+            tx = nb.length ? LANES[left ? 0 : 2] : (left ? -4.3 : 4.3);
+            if (!nb.length) { extra = new T.Mesh(LIB.trunk, mBase); extra.position.set(tx, h, zc); extra.castShadow = !low; }
+          } else {
+            tx = left ? xa - 0.9 : xb + 0.9;
+            extra = new T.Mesh(LIB.trunk, mBase); extra.position.set(tx, h, zc); extra.castShadow = !low;
+          }
+          // LIB.branch: the stick spans x -0.5..0.5, the needles -0.64..0.72 (unit scale)
+          var bs = left ? (xb + 0.15 - tx) / 1.22 : (tx - (xa - 0.15)) / 1.14;
+          m.scale.set(bs, 1, 1); m.position.set(left ? xb + 0.15 - 0.72 * bs : xa - 0.15 + 0.64 * bs, h, zc);
+          break;
+        }
+        // (12-12 audit) a little slimmer: its lowest boughs stay out of the next lane
+        case 'pine': m.scale.set(0.8, 1.05, 0.8); m.position.set(cx, h, zc); m.rotation.y = hash(o.D) * 6; break;
         case 'iceBlock': m.scale.set(w * 0.95, 0.68, o.depth); m.position.set(cx, h, zc); break;
         case 'iceWall': m.scale.set(w, 4.2, o.depth); m.position.set(cx, h, zc); break;
-        case 'curtain': m.scale.set(w + 0.4, 1, 1); m.position.set(cx, h, zc); break;
-        case 'arch': m.scale.set(w + 0.8, 1, 1.2); m.position.set(cx, h - 0.25, zc);
+        // (12-12 audit) the icicle tips come down to where the curtain hits (0.78 m: a seated rider cannot pass under them)
+        case 'curtain': m.scale.set(w + 0.4, 1, 1); m.position.set(cx, h - 0.46, zc); break;
+        // (12-12 audit) the beam's underside at 0.78 m, where it hits (a ducked rider passes cleanly under it)
+        case 'arch': m.scale.set(w + 0.8, 1, 1.2); m.position.set(cx, h - 0.06, zc);
           extra = new T.Group();
           var p1 = new T.Mesh(LIB.pillar, mBase), p2 = new T.Mesh(LIB.pillar, mBase);
           p1.position.set(xa - 0.5, h, zc); p2.position.set(xb + 0.5, h, zc); extra.add(p1, p2); break;
         case 'icicle': m.position.set(cx, h, zc); break;
-        case 'tumbler': m.position.set(cx, h + 0.62, zc); break;
+        // (12-12 audit) the snowball drawn as tall as it hits (0.95 m): a hop that clears it visibly clears it
+        case 'tumbler': m.scale.setScalar(TUMBLE_S); m.position.set(cx, h + 0.62 * TUMBLE_S, zc); break;
         default: m.position.set(cx, h + 0.5, zc);
       }
       m.visible = false;
@@ -642,8 +664,8 @@
           ob.z0 += o.speed * dt; ob.z1 += o.speed * dt;
           var Dn = -ob.z1, g = C.deckH(Dn, o.lane);
           ob.y0 = g; ob.y1 = g + (o.y1 - o.y0);
-          m.position.z = (ob.z0 + ob.z1) / 2; m.position.y = g + 0.62;
-          m.rotation.x -= dt * o.speed / 0.62;
+          m.position.z = (ob.z0 + ob.z1) / 2; m.position.y = g + 0.62 * TUMBLE_S;
+          m.rotation.x -= dt * o.speed / (0.62 * TUMBLE_S);
           ob.rolling = true;
         },
         reset: function () {

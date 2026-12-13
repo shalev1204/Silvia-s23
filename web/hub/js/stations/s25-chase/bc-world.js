@@ -791,7 +791,7 @@
     }
     function geoSandbags() {   // a pile of sandbags: 1.6 wide, 0.8 tall
       var b = new Builder();
-      [[-0.45, 0.17, 0.1], [0.05, 0.17, -0.12], [0.5, 0.17, 0.08], [-0.2, 0.5, 0.0], [0.3, 0.5, -0.02], [0.05, 0.75, 0.0]].forEach(function (q, i) {
+      [[-0.45, 0.17, 0.1], [0.05, 0.17, -0.12], [0.5, 0.17, 0.08], [-0.2, 0.44, 0.0], [0.3, 0.44, -0.02], [0.05, 0.62, 0.0]].forEach(function (q, i) {
         b.sphere(0.32, { x: q[0], y: q[1], z: q[2], sx: 1.15, sy: 0.55, sz: 0.85, c: i % 2 ? 0xa89068 : 0x9a8058, pat: 7 });
       });
       return b.geo();
@@ -805,7 +805,7 @@
     }
     function geoRack() {   // a costume rack: 1.9 wide, 3 tall, coats and gowns on it
       var b = new Builder(), cols = [0x7a1c26, 0x2e4e7a, 0xc89436, 0x3a5a3a, 0xe8dcc0, 0x5a2a5a];
-      [-1, 1].forEach(function (s) { b.box(0.08, 3, 0.08, { x: s * 0.9, y: 1.5, c: IRON, pat: 3 }); b.box(0.5, 0.06, 0.9, { x: s * 0.9, y: 0.05, c: IRON, pat: 3 }); });
+      [-1, 1].forEach(function (s) { b.box(0.08, 3, 0.08, { x: s * 0.9, y: 1.5, c: IRON, pat: 3 }); b.box(0.2, 0.06, 0.9, { x: s * 0.84, y: 0.05, c: IRON, pat: 3 }); });   // feet inside the 1.9 m hitbox
       b.cyl(0.03, 0.03, 1.9, 6, { y: 2.85, rz: Math.PI / 2, c: BRASS, pat: 3 });
       for (var i = 0; i < 6; i++) b.box(0.26, 2.3, 0.7, { x: -0.68 + i * 0.27, y: 1.65, ry: (i % 2 ? 0.2 : -0.15), c: cols[i], pat: 7 });
       return b.geo();
@@ -813,7 +813,7 @@
     function geoCoil() {   // coils of heavy rope: 1.5 wide, 0.7 tall
       var b = new Builder();
       for (var i = 0; i < 5; i++) b.torus(0.55 - (i % 2) * 0.04, 0.09, { y: 0.09 + i * 0.13, rx: Math.PI / 2, c: i % 2 ? 0xa88a5a : ROPE, pat: 7, seg: 22 });
-      b.torus(0.3, 0.08, { x: 0.45, y: 0.6, rx: 1.0, c: ROPE, pat: 7, seg: 16 });
+      b.torus(0.3, 0.08, { x: 0.45, y: 0.42, rx: 1.0, c: ROPE, pat: 7, seg: 16 });   // the loose loop stays under the 0.7 m top
       return b.geo();
     }
     function geoDrape() {   // a hanging drape across the lane: bottom 1.1 above the deck, top 2.6, on a pipe
@@ -840,9 +840,9 @@
       var b = new Builder();
       b.cyl(0.06, 0.06, 2.0, 8, { y: 2.35, rz: Math.PI / 2, c: IRON, pat: 3 });
       [-0.6, 0, 0.6].forEach(function (x) {
-        b.cyl(0.18, 0.16, 0.5, 10, { x: x, y: 1.75, rx: 0.4, c: 0x2a2626, pat: 3 });
-        b.cyl(0.15, 0.15, 0.04, 10, { x: x, y: 1.52, z: 0.1, rx: 0.4, c: 0xfff0c0, glow: 1.6 });
-        b.box(0.04, 0.4, 0.04, { x: x, y: 2.1, c: IRON, pat: 3 });
+        b.cyl(0.18, 0.16, 0.5, 10, { x: x, y: 1.42, rx: 0.4, c: 0x2a2626, pat: 3 });   // the lamps hang down to the 1.1 m hitbox bottom
+        b.cyl(0.15, 0.15, 0.04, 10, { x: x, y: 1.19, z: 0.1, rx: 0.4, c: 0xfff0c0, glow: 1.6 });
+        b.box(0.04, 0.72, 0.04, { x: x, y: 1.95, c: IRON, pat: 3 });
       });
       [-1, 1].forEach(function (s) { b.cyl(0.012, 0.012, 4, 4, { x: s * 0.95, y: 4.3, c: ROPE, pat: 7 }); });
       return b.geo();
@@ -880,10 +880,10 @@
     }
     function geoTrunk() {   // a costume trunk with brass corners: 1.6 wide, 0.9 tall
       var b = new Builder();
-      b.box(1.5, 0.75, 0.95, { y: 0.375, c: 0x5a2a1a, pat: 2 });
-      b.cyl(0.475, 0.475, 1.5, 12, { y: 0.75, rz: Math.PI / 2, t0: 0, tl: Math.PI, c: 0x6a3420, pat: 2 });
-      [-0.55, 0.55].forEach(function (x) { b.box(0.08, 0.8, 1.0, { x: x, y: 0.4, c: BRASS, pat: 3 }); });
-      b.box(0.2, 0.2, 0.06, { y: 0.62, z: 0.5, c: BRASS, pat: 3, glow: 0.2 });
+      b.box(1.5, 0.62, 0.95, { y: 0.31, c: 0x5a2a1a, pat: 2 });
+      b.cyl(0.475, 0.475, 1.5, 12, { y: 0.62, rz: Math.PI / 2, sx: 0.58, t0: 0, tl: Math.PI, c: 0x6a3420, pat: 2 });   // a low lid: 0.9 m in all, like its hitbox
+      [-0.55, 0.55].forEach(function (x) { b.box(0.08, 0.84, 1.0, { x: x, y: 0.42, c: BRASS, pat: 3 }); });
+      b.box(0.2, 0.2, 0.06, { y: 0.5, z: 0.5, c: BRASS, pat: 3, glow: 0.2 });
       return b.geo();
     }
     function geoBorderLow() {   // a short velvet border hanging into the lane: bottom 1.1, top 2.6

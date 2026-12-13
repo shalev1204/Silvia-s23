@@ -58,7 +58,9 @@
     coin: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#c98f2e" stroke="#ffe7a6" stroke-width="1.4"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="#7a4a12" stroke-width="1.1"/><path d="M12 6.4a5.6 5.6 0 0 1 0 11.2z" fill="#fff0c0" opacity=".9"/><path d="M12 6.4a5.6 5.6 0 0 0 0 11.2" fill="none" stroke="#fff0c0" stroke-width="1"/></svg>',
     hand: '<svg viewBox="0 0 44 60" aria-hidden="true"><g stroke="#2a0b12" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M14 30V7.5a4 4 0 0 1 8 0V27" fill="#f4e4c2"/><path d="M22 26.5v-3.2a3.6 3.6 0 0 1 7.2 0v4" fill="#f4e4c2"/><path d="M29.2 27.5v-2a3.4 3.4 0 0 1 6.8 0v4.4" fill="#f4e4c2"/><path d="M36 29.4a3.2 3.2 0 0 1 6.2 1V40c0 9-6 16-15 16h-2c-6 0-9.4-3-12-8l-6-10.5a3.4 3.4 0 0 1 5.6-3.8L14 37V30" fill="#f4e4c2"/></g><path d="M17 12v14M24.5 26v4M31.5 28v4" stroke="#8a6a3a" stroke-width=".9" stroke-linecap="round" opacity=".55"/><path d="M20 44c3 2 7 2 11 0M18 49c4 2.4 9 2.4 13 .4" stroke="#8a6a3a" stroke-width=".8" fill="none" opacity=".5"/></svg>',
     star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.4 7.4H22l-6.2 4.6 2.4 7.6L12 16.4l-6.2 4.7 2.4-7.6L2 8.9h7.6z" fill="currentColor"/></svg>',
-    eclipse: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>'
+    eclipse: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>',
+    lantern: '<svg class="bc-ic-lantern" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v2M9 4.5h6M8.5 7h7l-1 11h-5z"/><path d="M8 18.5h8M10 21.5h4"/><path d="M12 10.5c1.2 1.3 1.2 3 0 4.3-1.2-1.3-1.2-3 0-4.3z" fill="currentColor"/></svg>',
+    medal: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 3h6l3 13h-6zM32 3h-6l-3 13h6z" fill="#7a1e24"/><circle cx="24" cy="30" r="14" fill="currentColor"/><circle cx="24" cy="30" r="10.5" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1.4"/><path d="M24 22.5l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6z" fill="rgba(0,0,0,0.3)"/></svg>'
   };
 
   var STRIDE_AT = [0, 10, 25, 45, 70];
@@ -74,7 +76,9 @@
     rope_rider: { title: 'Rope Rider', svg: '<path d="M2.5 5.5 21.5 14"/><path d="M11 9.5v3.5M13 10.4v3.4"/><path d="M10 13h4l-1 4.5h-2z"/><path d="m9.5 21 1.5-3.5M14.5 21 13 17.5"/>' },
     trapeze: { title: 'Trapeze Artist', svg: '<path d="M6 2.5 9.5 13M18 2.5 14.5 13M9.5 13h5"/><circle cx="12" cy="16.5" r="1.8"/><path d="M12 18.3v3.2M9.5 21.5h5"/>' },
     flawless: { title: 'Untouched', svg: '<path d="M12 2.8 19.5 5.6v6c0 4.6-3.2 8.2-7.5 9.6-4.3-1.4-7.5-5-7.5-9.6v-6z"/><path d="M12 7v10M8 11.5h8"/>' },
-    swift: { title: 'Quick as a Cue', svg: '<path d="M3 9h11.5a3 3 0 1 0-3-3"/><path d="M3 13h15.5a3 3 0 1 1-3 3"/><path d="M3 17h7"/>' }
+    swift: { title: 'Quick as a Cue', svg: '<path d="M3 9h11.5a3 3 0 1 0-3-3"/><path d="M3 13h15.5a3 3 0 1 1-3 3"/><path d="M3 17h7"/>' },
+    // round 2 (the encore): drawn only, no painted medal yet
+    curtain_call: { title: 'Curtain Call', noMedal: true, svg: '<path d="M3 3.5h18M4 3.5c0 6 1.5 11 4 16M20 3.5c0 6-1.5 11-4 16"/><circle cx="12" cy="10" r="1.6"/><path d="M12 11.6c0 2-1.6 3-3 3.4M12 11.6v3.4l1.6 4.5M12 15l-1.5 4.5"/><path d="M3 20.5h18"/>' }
   };
   function featIcon(id) {
     var f = FEATS[id];
@@ -105,7 +109,7 @@
     } catch (e) { done(false); }
   }
   function medalUrl(id, locked) {
-    return ART.medals && id && FEATS[id] ? ART.base + 'feat_' + id + (locked ? '_locked' : '') + '.png' : null;
+    return ART.medals && id && FEATS[id] && !FEATS[id].noMedal ? ART.base + 'feat_' + id + (locked ? '_locked' : '') + '.png' : null;
   }
   // put the medal over the drawn icon inside `box` (a .bc-wfeat or .bc-feat-ic) once it has loaded
   function dressMedal(box, id, locked, again) {
@@ -166,6 +170,7 @@
     el.setAttribute('data-screen', 'none');
     if (reducedMotion()) el.classList.add('is-reduced');
     el.innerHTML = ''
+      + '<div class="bc-dark" aria-hidden="true"></div>'
       + '<div class="bc-flash" aria-hidden="true"></div>'
       + '<div class="bc-hud is-hidden">'
       +   '<div class="bc-hud-row">'
@@ -276,6 +281,9 @@
       else if (a === 'finish') call('onFinish');
       else if (a === 'replay') call('onReplay');
       else if (a === 'retrySync') call('onRetrySync');
+      else if (a === 'encore') call('onEncore');
+      else if (a === 'encoreGo') call('onEncoreGo');
+      else if (a === 'encoreBack') call('onEncoreBack');
       else if (a === 'mute') { setMuted(!st.muted); saveMuted(st.muted); if (!st.muted) sound('uiTap'); call('onMute', st.muted); }
     }
     ui.screen.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
@@ -303,13 +311,14 @@
           else { sound('uiTap'); show('title', st.titleData || {}); }
         }
         else if (st.screen === 'title') act('quit');
+        else if (st.screen === 'encore') act('encoreBack');
       } else if (/^Arrow|^[wasdWASD]$/.test(k)) {
         e.stopImmediatePropagation();
       }
     }
     window.addEventListener('keydown', onKey, true);
 
-    function isModal() { return /^(title|howto|pause|fail|win)$/.test(st.screen); }
+    function isModal() { return /^(title|howto|pause|fail|win|encore|encoreEnd)$/.test(st.screen); }
 
     // a card taller than the screen scrolls inside .bc-scroll: a soft fade at its lower edge says there is more
     function markOverflow() {
@@ -353,6 +362,7 @@
           + (d.done ? '<p class="bc-note">You caught this runner once already. Run it again for the joy of it.</p>' : '')
           + (d.noGL ? '<p class="bc-note is-warn">This screen cannot draw the 3D theatre. Try another browser, or turn on hardware graphics.</p>' : ''),
           '<button type="button" class="bc-btn bc-main bc-tapstart" data-act="start">' + (touch ? 'Tap to start' : 'Press Space to start') + '</button>'
+          + (d.encore ? '<button type="button" class="bc-btn2 bc-encore-btn" data-act="encore">' + ICON.lantern + 'Encore</button>' : '')
           + '<button type="button" class="bc-link" data-act="howto">How to play</button>');
       },
       howto: function (d) {
@@ -376,9 +386,9 @@
       },
       pause: function (d) {
         return frame('is-pause',
-          '<div class="bc-kicker">' + esc(legLine(d)) + '</div>'
+          '<div class="bc-kicker">' + esc(d.kicker || legLine(d)) + '</div>'
           + '<h2 class="bc-title">Catching her breath</h2>'
-          + '<p class="bc-desc">The runner has stopped too, somewhere behind the curtains. Nothing moves until you do.</p>',
+          + '<p class="bc-desc">' + esc(d.text || 'The runner has stopped too, somewhere behind the curtains. Nothing moves until you do.') + '</p>',
           '<button type="button" class="bc-btn bc-main" data-act="resume">Run on</button>'
           + '<div class="bc-row2">'
           +   '<button type="button" class="bc-btn2" data-act="howto">How to play</button>'
@@ -391,7 +401,7 @@
         var T = {
           crash: ['Silvia goes down', 'She hit it square and hard. Up again, sawdust on her coat. The runner has not gone far.',
                   'Tall things: change lane. Low things: jump. Hanging things: roll.'],
-          fall: ['A fall into the dark', 'The boards gave way to nothing. Silvia catches a rope and climbs back to the gallery.',
+          fall: ['A fall into the dark', 'The boards gave way to nothing. Silvia catches a rope and climbs back up.',
                  'Jump a moment before the edge. On a swinging rope, let go at the very top of the swing.'],
           escaped: ['The runner got away', 'Two stumbles, one after the other, and the cape slips behind a curtain.',
                     'A stumble is a side bump. Give yourself a breath between moves.'],
@@ -402,7 +412,7 @@
         var t = T[kind] || T.crash;
         var tries = d.tries ? '<span class="bc-tries">Try ' + (d.tries + 1) + ' coming up</span>' : '';
         return frame('is-fail is-' + kind,
-          '<div class="bc-kicker">' + esc(legLine(d)) + '</div>'
+          '<div class="bc-kicker">' + esc(d.kicker || legLine(d)) + '</div>'
           + '<h2 class="bc-title">' + esc(d.title || t[0]) + '</h2>'
           + '<p class="bc-desc">' + esc(d.text || t[1]) + '</p>'
           + '<p class="bc-tip">' + esc(d.tip || t[2]) + '</p>'
@@ -469,11 +479,65 @@
           +   '<div class="bc-stats">' + stats + '</div>'
           + '</div>',
           sync
+          + encoreOffer(d.encore)
           + '<div class="bc-acts"><button type="button" class="bc-btn bc-main" data-act="finish">' + esc(d.finishLabel || 'Back to the Hub') + '</button>'
           + (d.showReplay === false ? '' : '<button type="button" class="bc-link" data-act="replay">Run it again</button>') + '</div>'
           + '<button type="button" class="bc-link bc-retrysync" data-act="retrySync"' + (d.retrySync ? '' : ' hidden') + '>Try saving again</button>');
+      },
+      // round 2: the encore's own card (the dark stage, her lantern) and its end card (a bow, a medal, a best)
+      encore: function (d) {
+        var b = d.best, touch = d.touch != null ? !!d.touch : isTouch();
+        return frame('is-encore-intro',
+          '<div class="bc-kicker">Encore</div>'
+          + '<h2 class="bc-title">The stage in the dark</h2>'
+          + '<div class="bc-rule" aria-hidden="true">' + ICON.lantern + '</div>'
+          + '<div class="bc-lines">'
+          +   '<p class="bc-line" style="--i:0">The house lights are out. One more run, lit only by Silvia’s lantern.</p>'
+          +   '<p class="bc-line" style="--i:1">Every room’s tricks at once. No runner: reach the footlights and bow.</p>'
+          + '</div>'
+          + (b ? '<p class="bc-note">Your best: ' + esc(fmtNum(b.score)) + ' · ' + esc(fmtTime(b.timeSec)) + ' · ' + esc(MEDAL[b.medal] || '') + '</p>' : ''),
+          '<button type="button" class="bc-btn bc-main" data-act="encoreGo">' + (touch ? 'Light the lantern' : 'Light the lantern (Space)') + '</button>'
+          + '<button type="button" class="bc-link" data-act="encoreBack">Not now</button>');
+      },
+      encoreEnd: function (d) {
+        var r = d.run || {}, medal = d.medal || r.medal || 'bronze';
+        function stat(v, l) { return '<div class="bc-stat"><b>' + esc(v) + '</b><span>' + l + '</span></div>'; }
+        var bestN = d.best ? d.best.score : null;
+        var ss = '';
+        for (var k = 0; k < 3; k++) ss += '<i class="bc-wstar' + ((d.stars || [])[k] ? ' is-got' : '') + '" data-leg="0" data-k="' + k + '">' + STAR + '</i>';
+        var feats = '';
+        if (Array.isArray(d.feats)) {
+          var f = null;
+          d.feats.forEach(function (x) { if (x.id === 'curtain_call') f = x; });
+          if (f) feats = '<div class="bc-wfeats"><span class="bc-wfeats-k">' + (f.new ? 'New feat' : 'Feat') + '</span><span class="bc-wfeats-row">'
+            + '<i class="bc-wfeat is-got' + (f.new ? ' is-new' : '') + '" data-feat="curtain_call" title="Curtain Call">' + featIcon('curtain_call') + '</i></span>'
+            + '<span class="bc-wfeats-new">Curtain Call</span></div>';
+        }
+        return frame('is-win is-encore-end has-score' + (d.newBest ? ' is-best' : ''),
+          '<div class="bc-kicker">Encore</div>'
+          + '<h2 class="bc-title">A bow at the footlights</h2>'
+          + '<div class="bc-win-body">'
+          +   '<div class="bc-lines"><p class="bc-line" style="--i:0">The lantern sways to a stop. Silvia bows to the empty house, and the great curtain falls.</p></div>'
+          +   '<div class="bc-relic bc-medal-box is-' + esc(medal) + '"><div class="bc-relic-glow bc-enc-medal">' + ICON.medal + '</div>'
+          +     '<div class="bc-relic-txt"><span class="bc-relic-k">Encore medal</span><b>' + esc(MEDAL[medal] || 'Bronze') + '</b></div></div>'
+          +   '<div class="bc-win-score"><span class="bc-relic-k">Score</span><b class="bc-win-score-n" data-to="' + Math.round(+r.score || 0) + '">0</b>'
+          +     '<span class="bc-win-best">' + (d.newBest ? (d.prevBest ? 'Before: ' + fmtNum(d.prevBest.score) : '') : (bestN != null ? 'Best ' + fmtNum(bestN) : '')) + '</span>'
+          +     '<span class="bc-ribbon" aria-hidden="true">New best!</span></div>'
+          +   '<div class="bc-honours"><div class="bc-wstars" aria-label="Stars"><span class="bc-wleg"><em>✦</em>' + ss + '</span></div>' + feats + '</div>'
+          +   '<div class="bc-stats">' + stat(fmtTime(r.timeSec), 'Time') + stat(r.coins != null ? r.coins : 0, 'Tokens') + stat(r.stumbles || 0, 'Stumbles') + stat(r.tries || 1, r.tries === 1 ? 'Try' : 'Tries') + '</div>'
+          + '</div>',
+          '<div class="bc-acts"><button type="button" class="bc-btn bc-main" data-act="encoreGo">Encore again</button>'
+          + '<button type="button" class="bc-link" data-act="finish">' + esc(d.finishLabel || 'Back to the Hub') + '</button></div>');
       }
     };
+    var MEDAL = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
+    // the end card's line about the encore: the button once every leg has had its three stars, else what is still missing
+    function encoreOffer(e) {
+      if (!e) return '';
+      if (e.open) return '<button type="button" class="bc-btn2 bc-encore-btn" data-act="encore">' + ICON.lantern + 'Encore: the stage in the dark</button>';
+      if (!e.missing || !e.missing.length) return '';
+      return '<p class="bc-enc-hint">Three stars on every leg opens an encore. Still to do: ' + esc(e.missing.map(function (i) { return ROMAN[i] || i + 1; }).join(' · ')) + '</p>';
+    }
 
     function clearCount() {
       for (var i = 0; i < timers.count.length; i++) clearTimeout(timers.count[i]);
@@ -503,7 +567,7 @@
     function legIntro(d) {
       clearTimeout(timers.banner);
       yieldFeat();
-      ui.banner.innerHTML = '<span class="bc-ban-k">Leg ' + ((d && d.leg) || 1) + ' of ' + ((d && d.legs) || NLEGS) + '</span><b>' + esc(legName(d)) + '</b>'
+      ui.banner.innerHTML = '<span class="bc-ban-k">' + (d && d.kick ? esc(d.kick) : 'Leg ' + ((d && d.leg) || 1) + ' of ' + ((d && d.legs) || NLEGS)) + '</span><b>' + esc(legName(d)) + '</b>'
         + (d && d.sub ? '<span class="bc-ban-s">' + esc(d.sub) + '</span>' : '');
       ui.banner.classList.remove('is-on');
       void ui.banner.offsetWidth;
@@ -511,14 +575,17 @@
       timers.banner = setTimeout(function () { ui.banner.classList.remove('is-on'); }, (d && d.ms) || 2600);
     }
 
-    function show(screen, data) {
+    function show(screen, data, opts) {
       data = data || {};
+      if (opts && opts.pre && BUILD[screen]) { prebuild(screen, data); return; }
+      ui.screen.classList.remove('is-pre');
+      st.pre = null;
       if (screen === 'legIntro') { legIntro(data); return; }
       if (screen === 'countdown') {
         hideModal();
         st.screen = 'countdown';
         el.setAttribute('data-screen', 'countdown');
-        if (data.leg) legIntro({ leg: data.leg, legName: data.legName, legs: data.legs, ms: (data.from || 3) * 760 + 500 });
+        if (data.leg) legIntro({ leg: data.leg, legName: data.legName, legs: data.legs, kick: data.kick, ms: (data.from || 3) * 760 + 500 });
         countdown(data);
         return;
       }
@@ -549,7 +616,61 @@
       setTimeout(markOverflow, 450);
       var main = ui.screen.querySelector('.bc-main');
       if (main && !isTouch()) setTimeout(function () { try { main.focus({ preventScroll: true }); } catch (e) {} }, 60);
-      if (screen === 'win') { dressWin(); winSequence(data); }
+      if (screen === 'win' || screen === 'encoreEnd') { dressWin(); winSequence(data); }
+    }
+    // round 2: the end card is built ahead, hidden (the catch's still beat pays its ~300 ms of layout and images), then
+    // reveal() only shows it. Not modal while hidden: no keys, no taps reach it.
+    function prebuild(screen, data) {
+      clearCount(); clearWin();
+      st.pre = { screen: screen, data: data };
+      if (screen === 'win' && data.sync) st.sync = data.sync;
+      ui.screen.classList.remove('is-in');
+      ui.screen.classList.add('is-pre');
+      ui.screen.innerHTML = BUILD[screen](data);
+      ui.screen.hidden = false;
+      void ui.screen.offsetWidth;   // layout now, not at the reveal
+      dressWin();
+    }
+    function reveal() {
+      var p = st.pre;
+      if (!p || !ui.screen.classList.contains('is-pre')) return false;
+      st.pre = null;
+      st.prevScreen = st.screen;
+      st.screen = p.screen;
+      st.data = p.data;
+      ui.pops.innerHTML = '';
+      el.setAttribute('data-screen', p.screen);
+      ui.screen.setAttribute('aria-label', (ui.screen.querySelector('.bc-title') || {}).textContent || p.screen);
+      ui.screen.classList.remove('is-pre');
+      ui.screen.classList.add('is-in');
+      ui.screen.scrollTop = 0;
+      markOverflow();
+      requestAnimationFrame(markOverflow);
+      setTimeout(markOverflow, 450);
+      var main = ui.screen.querySelector('.bc-main');
+      if (main && !isTouch()) setTimeout(function () { try { main.focus({ preventScroll: true }); } catch (e) {} }, 60);
+      winSequence(p.data);
+      return true;
+    }
+    // the encore's darkness over the 3D: black everywhere but a warm pool round her lantern (x, y in 0..1 of the screen;
+    // a = how dark, 0 = gone). A few style writes a frame, no layout.
+    var darkEl = el.querySelector('.bc-dark'), darkLast = '';
+    function dark(x, y, a, r) {
+      if (!darkEl) return;
+      var k = (x * 100).toFixed(1) + '|' + (y * 100).toFixed(1) + '|' + a.toFixed(2) + '|' + (r || 0).toFixed(2);
+      if (k === darkLast) return;
+      darkLast = k;
+      darkEl.style.setProperty('--dx', (x * 100).toFixed(1) + '%');
+      darkEl.style.setProperty('--dy', (y * 100).toFixed(1) + '%');
+      darkEl.style.setProperty('--dr', ((r || 1) * 100).toFixed(1) + 'vmin');
+      darkEl.style.opacity = a.toFixed(2);
+    }
+    function mode(m) {
+      st.mode = m;
+      el.classList.toggle('is-encore', m === 'encore');
+      st.leg = null;
+      ui.legWord.textContent = m === 'encore' ? 'Encore' : 'Leg 1';
+      if (m !== 'encore') dark(0.5, 0.5, 0, 1);
     }
 
     // painted medals for the feats row (won → medal, missing → its locked medal) and the epilogue plate, if this size shows it
@@ -627,6 +748,8 @@
     }
     function hideModal() {
       clearWin();
+      st.pre = null;
+      ui.screen.classList.remove('is-pre');
       ui.screen.hidden = true;
       ui.screen.innerHTML = '';
     }
@@ -671,7 +794,7 @@
           ui.pips[i].classList.toggle('is-done', i < d.leg - 1);
           ui.pips[i].classList.toggle('is-now', i === d.leg - 1);
         }
-        ui.legWord.textContent = 'Leg ' + d.leg;
+        ui.legWord.textContent = st.mode === 'encore' ? 'Encore' : 'Leg ' + d.leg;
         ui.legs.setAttribute('aria-label', 'Leg ' + d.leg + ' of ' + NLEGS);
       }
       if (d.legProgress != null) {
@@ -906,7 +1029,7 @@
 
     return {
       el: el, show: show, hide: hide, hud: hud, toast: toast, flash: flash, controls: controls, setSync: setSync,
-      setMuted: setMuted, screen: function () { return st.screen; }, isModal: isModal, destroy: destroy,
+      setMuted: setMuted, screen: function () { return st.screen; }, isModal: isModal, destroy: destroy, reveal: reveal, mode: mode, dark: dark,
       pop: pop, feat: feat, legClear: legClear
     };
   }

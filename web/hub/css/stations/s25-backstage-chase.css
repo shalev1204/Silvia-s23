@@ -443,9 +443,11 @@
   background: radial-gradient(circle at 50% 45%, rgba(255, 236, 170, 0.32), transparent 55%), radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(255, 206, 96, 0.4) 100%);
   animation: bc-flash 0.65s ease-out both;
 }
+/* round 2: the catch is a stage-light snap (the 3D spotlight clicks on, the rest dims), so the flash is only a short warm
+   pop over it, then the edges stay dark (a vignette) while the camera pushes in; it was a 1.2 s white-out */
 .bc-flash.is-catch {
-  background: radial-gradient(circle at 50% 45%, #fffdf4, rgba(255, 246, 220, 0.9) 60%, rgba(255, 230, 180, 0.75));
-  animation: bc-flash-white 1.2s ease-out both;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 240, 200, 0.55), rgba(255, 220, 160, 0.12) 45%, transparent 62%), radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(6, 2, 4, 0.55) 100%);
+  animation: bc-flash-snap 1.2s ease-out both;
 }
 
 /* ---------------------------------------------------------------------- reward moments: floating labels, feats, leg clear */
@@ -1327,6 +1329,7 @@
 @keyframes bc-countin { 0% { opacity: 0; transform: scale(1.9); } 35% { opacity: 1; transform: scale(0.94); } 55% { transform: scale(1.02); } 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.86); } }
 @keyframes bc-goin { 0% { opacity: 0; transform: scale(0.6); } 30% { opacity: 1; transform: scale(1.08); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.4); } }
 @keyframes bc-flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes bc-flash-snap { 0% { opacity: 0; } 4% { opacity: 1; } 20% { opacity: 0.55; } 70% { opacity: 0.5; } 100% { opacity: 0; } }
 @keyframes bc-flash-white { 0% { opacity: 0; } 8% { opacity: 1; } 30% { opacity: 0.85; } 100% { opacity: 0; } }
 @keyframes bc-spin { to { transform: rotate(360deg); } }
 @keyframes bc-relicin { from { opacity: 0; transform: scale(0.4) rotate(-25deg); } to { opacity: 1; transform: none; } }
@@ -1467,6 +1470,7 @@
   font-size: 0.72rem;
   letter-spacing: 0.08em;
 }
+.bc-bridge-badge[hidden] { display: none; }   /* on a phone there is no phone to wait for */
 .bc-bridge-badge.is-done {
   border-color: rgba(124, 224, 158, 0.65);
   background: rgba(24, 70, 42, 0.5);
@@ -1540,3 +1544,36 @@
 .bc-easy { margin-top: 8px; min-height: 44px; width: 100%; }
 .bc-sparkpips { gap: 4px; }
 .bc-sparkpips span { width: 8px; height: 8px; }
+
+/* ---------------------------------------------------------------------- round 2: the catch moment, the encore */
+/* the end card, built ahead on the catch's still beat: laid out and dressed, unseen and untouchable until revealed */
+.bc-screen.is-pre { visibility: hidden; pointer-events: none; }
+/* the encore's run: no runner, so no gap meter and no leg pips; the HUD says "Encore" */
+.bc-ui.is-encore .bc-gap { visibility: hidden; }
+.bc-ui.is-encore .bc-leg-pip, .bc-ui.is-encore .bc-sparkpips { display: none; }
+.bc-ui.is-encore .bc-leg-word { display: inline; color: var(--bc-gold); letter-spacing: 0.14em; }
+.bc-encore-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; margin-top: 8px;
+  border-color: rgba(245, 210, 123, 0.8);
+  background: linear-gradient(180deg, rgba(255, 214, 140, 0.14), rgba(255, 190, 90, 0.04));
+  color: var(--bc-gold);
+  box-shadow: 0 0 16px rgba(255, 196, 96, 0.18);
+}
+.bc-encore-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.bc-enc-hint { margin: 6px 0 0; font-size: 14px; line-height: 1.35; font-style: italic; color: var(--bc-parch); text-align: center; opacity: 0.85; }
+.bc-card.is-encore-intro { background: radial-gradient(ellipse at 50% 30%, rgba(255, 190, 100, 0.16), transparent 60%), linear-gradient(170deg, #1d0a0e 0%, #0d0507 100%); }
+.bc-card.is-encore-intro .bc-rule svg { width: 34px; height: 34px; color: var(--bc-gold); filter: drop-shadow(0 0 8px rgba(255, 200, 110, 0.7)); }
+.bc-enc-medal { display: flex; align-items: center; justify-content: center; }
+.bc-enc-medal svg { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 6px 16px rgba(246, 210, 128, 0.4)); animation: bc-relicin 0.9s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
+.bc-medal-box.is-bronze .bc-enc-medal { color: #c98a52; }
+.bc-medal-box.is-silver .bc-enc-medal { color: #d9dde2; }
+.bc-medal-box.is-gold .bc-enc-medal { color: var(--bc-gold); }
+.bc-card.is-encore-end .bc-wleg em { color: var(--bc-gold); }
+@media (prefers-reduced-motion: reduce) { .bc-enc-medal svg { animation: none; } }
+/* the encore's darkness: a black veil with a warm pool round her lantern (CORE moves it with her) */
+.bc-dark {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  --dx: 50%; --dy: 60%; --dr: 62vmin;
+  background: radial-gradient(circle var(--dr) at var(--dx) var(--dy), rgba(255, 190, 110, 0.04) 0, rgba(12, 5, 4, 0.2) 34%, rgba(4, 2, 3, 0.86) 78%, rgba(2, 1, 2, 0.97) 100%);
+}

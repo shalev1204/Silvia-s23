@@ -32,6 +32,9 @@
 
         init() {
           if (!this.ctx) {
+            // a browser lets sound start only after the first touch or key: before it, no context (and no console warning)
+            const ua = navigator.userActivation;
+            if (ua && !ua.hasBeenActive) throw new Error('no gesture yet');
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             this.ctx = new AudioCtx();
           }

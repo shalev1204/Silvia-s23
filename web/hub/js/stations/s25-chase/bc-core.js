@@ -19,6 +19,10 @@
   var ROPE_K = 1.25;                      // a rope slide is faster than running
   var EASY_K = 0.88;                      // the easier pace (offered after three falls on one leg)
   var SWING_WIN = 0.35, SWING_WIN_EASY = 0.5, SWING_PERFECT = 0.12;   // let go this close to the top of the swing (s)
+  // round 2 (13-12): she takes the rope in stride. The arc is the same circle, but its amplitude is the one whose speed at the
+  // edge matches her run (capped so her head stays under the grid's beams at the top); the release flings her on and the
+  // extra speed (BOOST) melts back into the run. An 'up' carried in from the run (a jump at the edge) is not a release.
+  var SWING_AMAX = 1.2, SWING_GRACE = 0.15, FLING_K = 1.15, BOOST_TAU = 0.45;
   // pass 2 · game feel (JUICE_SPEC.md). Score = metres + coins × 10 × stride + bonuses.
   var JUICE = {
     STRIDE: [0, 10, 25, 45, 70],          // chain needed for x1…x5
@@ -39,13 +43,24 @@
     { id: 'near_10', title: 'Feather-Footed', desc: 'Ten close calls in one chase.' },
     { id: 'perfect_5', title: 'Sure Feet', desc: 'Five perfect moves in one chase.' },
     { id: 'x5', title: 'In Full Stride', desc: 'Reach stride ×5.' },
-    { id: 'traps_10', title: 'Light on the Trapdoors', desc: 'Leap ten open trapdoors in one chase.' },
+    { id: 'traps_10', title: 'Light on the Trapdoors', desc: 'Leap eight open trapdoors in one chase.' },
     { id: 'rope_rider', title: 'Rope Rider', desc: 'Ride both rope slides without a bump.' },
     { id: 'trapeze', title: 'Trapeze Artist', desc: 'Let go perfectly on both rope swings.' },
     { id: 'all_sparks', title: 'Five Gilt Stars', desc: 'Catch all five gilt stars in one chase.' },
     { id: 'flawless', title: 'Untouched', desc: 'Catch the runner on the first try, without a stumble.' },
-    { id: 'swift', title: 'Quick as a Cue', desc: 'Catch the runner in under 3:50.' }
+    { id: 'swift', title: 'Quick as a Cue', desc: 'Catch the runner in under 3:50.' },
+    { id: 'curtain_call', title: 'Curtain Call', desc: 'Run the encore in the dark and take a bow.' }
   ];
+  // the encore's medal from its stars (finished · no stumble · 80 % of the tokens), and the catch / bow moment
+  var MEDALS = ['bronze', 'silver', 'gold'];
+  // (the push is gentler on a tall phone screen, where the two figures stand side by side in a narrow frame; the frame centres
+  // on the pair while he is held, then drifts back to her as he twists free)
+  var MOMENT = { PUSH_T: 1.1, PUSH_K: 0.36, PUSH_K_TALL: 0.16, FOV_IN: 8, FOV_IN_TALL: 3, PAIR_END: 1.6, DIM: 0.24, DIM_T: 0.35, SPOT: 2.6, SPOT_UP: 5.2, SPOT_DIST: 11 };
+  // the encore's darkness: world lights almost out, a black fog that lets each prop show ~25 m ahead, her lantern's pool
+  // (the stage's own materials keep much of their colour without light, so the dark is mostly the black fog and a screen
+  // vignette round her lantern: a = how dark, r = the pool's radius in vmin)
+  var DARK = { light: 0.06, fogNear: 5, fogFar: 30, lantern: 2.3, lanternDist: 30, lanternAhead: 3.5, lanternUp: 2.4, bowLight: 0.55,
+    a: 0.94, r: 0.62, bowA: 0.4, bowR: 0.9 };
   var SWIFT_T = 230;
   function reducedMotion() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
 
@@ -240,22 +255,34 @@
     var h = C.deckH(D, 1);
     return { D: D, x: 0, lane: 1, prevLane: 1, xFrom: 0, laneT: PH.LANE_T, y: h, vy: 0, onGround: true, coyote: 0,
       rollT: 0, rollOnLand: false, bufJump: 0, speed: SPEED_MIN, dead: null, lastSurf: 'roof',
-      sw: null, launch: null, swUsed: '', rope: false, win: SWING_WIN };
+      sw: null, launch: null, swUsed: '', rope: false, win: SWING_WIN, boost: 0 };
   }
   function cloneBody(p) {
     return { D: p.D, x: p.x, lane: p.lane, prevLane: p.prevLane, xFrom: p.xFrom, laneT: p.laneT, y: p.y, vy: p.vy,
       onGround: p.onGround, coyote: p.coyote, rollT: p.rollT, rollOnLand: p.rollOnLand, bufJump: p.bufJump, speed: p.speed,
       dead: null, lastSurf: p.lastSurf,
-      sw: p.sw ? { ref: p.sw.ref, t: p.sw.t, missed: p.sw.missed } : null,
-      launch: p.launch ? Object.assign({}, p.launch) : null, swUsed: p.swUsed, rope: p.rope, win: p.win };
+      sw: p.sw ? { ref: p.sw.ref, t: p.sw.t, missed: p.sw.missed, A: p.sw.A, t0: p.sw.t0 } : null,
+      launch: p.launch ? Object.assign({}, p.launch) : null, swUsed: p.swUsed, rope: p.rope, win: p.win, boost: p.boost || 0 };
   }
   // ---- the rope swing: theta(t) = -A cos(w t); the forward top of the swing at t = HALF (+ 2 HALF k)
   function swingPhase(p) { var h = p.sw.ref.HALF, tm = p.sw.t % (2 * h); return tm - h; }   // 0 = at the forward top
+  // the swing's amplitude for a run speed v at the edge (th = -A there): L cos A · w · sqrt(amp² − A²) = v
+  function swingAmp(ref, v) {
+    var w = Math.PI / ref.HALF, k = Math.max(0, v) / (ref.L * Math.cos(ref.A) * w);
+    return Math.min(SWING_AMAX, Math.sqrt(ref.A * ref.A + k * k));
+  }
+  function swingVel(p) {   // her speed along D on the rope (m/s)
+    var ref = p.sw.ref, w = Math.PI / ref.HALF, A = p.sw.A || ref.A, th = -A * Math.cos(w * p.sw.t);
+    return ref.L * Math.cos(th) * A * w * Math.sin(w * p.sw.t);
+  }
   function release(p, ev) {
-    var ref = p.sw.ref, off = Math.abs(swingPhase(p));
+    var ref = p.sw.ref, off = Math.abs(swingPhase(p)), vs = swingVel(p);
     p.sw = null;
     if (off <= p.win) {
-      p.launch = { D0: p.D, y0: p.y, D1: ref.D1 + 2.5, y1: ref.farH, T: 0.55, t: 0 };
+      // a flight whose speed starts at the rope's and ends a little above the run's (cubic Hermite in D)
+      var D1 = ref.D1 + 2.5, T = 0.55, dist = Math.max(0.5, D1 - p.D), vEnd = Math.max(1, p.speed) * FLING_K;
+      p.launch = { D0: p.D, y0: p.y, D1: D1, y1: ref.farH, T: T, t: 0,
+        m0: Math.min(2.9 * dist, Math.max(0, vs) * T), m1: Math.min(2.9 * dist, vEnd * T), vEnd: vEnd };
       if (ev) ev.push({ type: 'release', ok: true, perfect: off <= SWING_PERFECT, off: off });
     } else {
       p.vy = -1; p.onGround = false; p.coyote = 0;
@@ -268,7 +295,7 @@
   }
   // a = 'left' | 'right' | 'up' | 'down'
   function applyAction(p, a, ev) {
-    if (p.sw) { if (a === 'up') { release(p, ev); return true; } return false; }
+    if (p.sw) { if (a === 'up' && p.sw.t - (p.sw.t0 || 0) >= SWING_GRACE) { release(p, ev); return true; } return false; }
     if (p.launch) return false;
     if (p.rope && (a === 'up' || a === 'down')) return false;   // hanging from a rope: only left and right
     if (a === 'left' || a === 'right') {
@@ -301,16 +328,24 @@
     if (p.launch) {
       var L = p.launch; L.t += dt;
       var lu = Math.min(1, L.t / L.T);
-      p.D = L.D0 + (L.D1 - L.D0) * lu; p.y = L.y0 + (L.y1 - L.y0) * lu + 1.3 * 4 * lu * (1 - lu);
+      if (L.m1 != null) {   // Hermite: D(0) = D0, D(1) = D1, D'(0) = m0, D'(1) = m1 (per unit of lu)
+        var u2 = lu * lu, u3 = u2 * lu;
+        p.D = (2 * u3 - 3 * u2 + 1) * L.D0 + (u3 - 2 * u2 + lu) * L.m0 + (-2 * u3 + 3 * u2) * L.D1 + (u3 - u2) * L.m1;
+      } else p.D = L.D0 + (L.D1 - L.D0) * lu;
+      p.y = L.y0 + (L.y1 - L.y0) * lu + 1.3 * 4 * lu * (1 - lu);
       p.vy = lu < 0.5 ? 4 : -6; p.onGround = false;
-      if (lu >= 1) { p.launch = null; p.y = L.y1; p.vy = 0; p.onGround = true; p.lastSurf = 'roof'; if (ev) ev.push({ type: 'land', vy: -9 }); }
+      if (lu >= 1) {
+        p.launch = null; p.y = L.y1; p.vy = 0; p.onGround = true; p.lastSurf = 'roof';
+        p.boost = L.vEnd ? Math.max(0, L.vEnd - p.speed) : 0;   // the fling's extra speed, melting back into the run
+        if (ev) ev.push({ type: 'land', vy: -9 });
+      }
       return;
     }
     // hanging from the swing: the rope carries her; she lets go with up (applyAction → release)
     if (p.sw) {
       var ref = p.sw.ref, w = Math.PI / ref.HALF;
       p.sw.t += dt;
-      var th = -ref.A * Math.cos(w * p.sw.t), f = C.swingFeet(ref, th, SW_F);
+      var th = -(p.sw.A || ref.A) * Math.cos(w * p.sw.t), f = C.swingFeet(ref, th, SW_F);
       p.D = f.D; p.y = f.y; p.vy = 0; p.onGround = false; p.rollT = 0;
       var missed = p.sw.t > ref.HALF + p.win ? Math.floor((p.sw.t - ref.HALF - p.win) / (2 * ref.HALF)) + 1 : 0;
       if (missed > p.sw.missed) {
@@ -327,12 +362,16 @@
     }
     if (p.rollT > 0) { p.rollT -= dt; if (p.rollT <= 0) { p.rollT = 0; if (ev) ev.push({ type: 'rollEnd' }); } }
 
-    var Dn = p.D + p.speed * dt;
+    if (p.boost > 0) { p.boost *= Math.exp(-dt / BOOST_TAU); if (p.boost < 0.02) p.boost = 0; }
+    var Dn = p.D + (p.speed + (p.boost || 0)) * dt;
     var li = laneOf(p.x);
     var sf = C.surface(Dn, li, SF_A);
     // the edge of a gap with a swing over it: she takes the rope (on the ground or in the air, once per swing)
     if (sf.kind === 'gap' && sf.sw && sf.sw.ref && p.swUsed !== sf.sw.ref.id && !env.god) {
-      p.swUsed = sf.sw.ref.id; p.sw = { ref: sf.sw.ref, t: 0, missed: 0 }; p.win = env.easy ? SWING_WIN_EASY : SWING_WIN;
+      // in stride: the clock starts where the arc through the edge moves at her run speed (th = -A at t0)
+      var amp = swingAmp(sf.sw.ref, p.speed + (p.boost || 0)), t0 = Math.acos(clamp(sf.sw.ref.A / amp, -1, 1)) / (Math.PI / sf.sw.ref.HALF);
+      p.swUsed = sf.sw.ref.id; p.sw = { ref: sf.sw.ref, t: t0, missed: 0, A: amp, t0: t0 }; p.win = env.easy ? SWING_WIN_EASY : SWING_WIN;
+      p.boost = 0;
       p.rollT = 0; p.bufJump = 0; p.rollOnLand = false; p.laneT = PH.LANE_T; p.x = LANES[p.lane];
       if (ev) ev.push({ type: 'grab', ref: sf.sw.ref });
       return;
@@ -450,6 +489,7 @@
   function create(shared) {
     var T = window.THREE;
     var C = window.BCCourse;
+    var CM = C, CE = C.encore || null;   // the chase's course, the encore's (round 2)
     var NL = C.legs.length;
     var G = {
       open: false, phase: 'closed', fromQR: false, onDone: null, gl: false,
@@ -460,6 +500,8 @@
       inputQ: [], events: [], counts: {}, fps: 0, dprCap: 2, lowPower: false, hermesState: '', scoutState: '', stepT: 0, footT: 0
     };
     var overlay, canvas, renderer, scene, camera, world, hermes, scout, ui, audio, sparkMeshes = [], ropeH = null, ropeS = null;
+    // round 2: the two worlds (the encore's is built the first time it is asked for), the catch light, her lantern
+    var worldM = null, worldE = null, sceneM = null, sceneE = null, spot = null, cone = null, lantern = null, lanternGlow = null, baseLights = null;
     var RV = null, RU = null, RQ = null;
     function placeRope(m, x, y0, z0, y1, z1) {
       if (!m) return;
@@ -559,14 +601,23 @@
           g.traverse(function (m) { if (m.isMesh && m.material && !m.material.transparent) m.castShadow = true; });
         });
         if (!world.sparks) buildSparks();
+        buildMoment();
+        worldM = world;
+        sceneM = { fog: scene.fog, bg: scene.background };
         // compile every program now so the first run frame does not hitch
+        // (the catch's cone and the encore's lantern are shown for it: compile only sees what is visible)
+        if (cone) cone.visible = true;
+        if (lantern) lantern.visible = true;
         try { renderer.compile(scene, camera); } catch (e) { console.warn('[BCCore] compile', e); }
+        if (cone) cone.visible = false;
+        if (lantern) lantern.visible = false;
       }
       var handlers = {
         onStart: onStart, onHowto: function () { if (G.phase !== 'paused') G.howtoSeen = true; ui.show('howto', { back: G.phase === 'paused' ? 'pause' : 'title' }); },
         onRetrySync: function () { if (G.phase === 'end' && G.fromQR && !G.pushed) pushCloud(); },
         onHowtoDone: onHowtoDone, onGo: onGo, onPause: pause, onResume: resume, onRetry: retry, onQuit: close,
         onFinish: finish, onReplay: replay, onEasy: easyPace, onMute: function (m) { G.muted = !!m; }, onInput: function (d) { input(d); },
+        onEncore: onEncore, onEncoreGo: startEncore, onEncoreBack: onEncoreBack,
         sound: function (n, o) { sfx(n, o); }
       };
       try { ui = window.BCUI ? window.BCUI.create(overlay, handlers) : null; mods.ui = ui ? 'real' : 'fallback'; }
@@ -587,6 +638,115 @@
       });
       canvas.addEventListener('webglcontextrestored', function () { G.ctxLost = false; lastSize = ''; log('ctxRestored'); });
       try { if (window.BCUI && typeof window.BCUI.loadMuted === 'function') { var mm = window.BCUI.loadMuted(); if (mm != null) G.muted = !!mm; } } catch (e) {}
+    }
+
+    // ---- round 2: one warm point light serves both moments. At the catch it hangs over the two figures (the visible cone
+    // is a soft additive mesh, so it reads as a stage spot); in the encore it is her lantern. It is in the scene from the
+    // start at intensity 0, so the light count never changes (no shader recompile, no hitch, when it comes on).
+    function buildMoment() {
+      spot = new T.PointLight(0xffd9a0, 0, MOMENT.SPOT_DIST, 1);
+      spot.position.set(0, -50, 0);
+      scene.add(spot);
+      var cg = new T.CylinderGeometry(0.12, 2.3, 1, 40, 1, true);
+      cg.translate(0, -0.5, 0);   // apex at y = 0, base at y = -1 (scaled to the height)
+      var cm = new T.ShaderMaterial({
+        uniforms: { uK: { value: 0 }, uCol: { value: new T.Color(0xffe0a8) } },
+        vertexShader: 'varying float vY; varying vec3 vN; varying vec3 vV;\n'
+          + 'void main() { vY = -position.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);\n'
+          + '  gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'uniform float uK; uniform vec3 uCol; varying float vY; varying vec3 vN; varying vec3 vV;\n'
+          + 'void main() { float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.6);\n'
+          + '  float a = uK * edge * (0.6 * (1.0 - vY) + 0.14) * smoothstep(0.0, 0.08, vY) * (1.0 - smoothstep(0.86, 1.0, vY));\n'
+          + '  gl_FragColor = vec4(uCol * a, a); }',
+        transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false
+      });
+      cone = new T.Mesh(cg, cm);
+      cone.visible = false; cone.frustumCulled = false; cone.renderOrder = 8;
+      scene.add(cone);
+      // the lantern she carries in the encore: a small brass-and-glass lamp at her right hand, and its glow
+      var lg = new T.Group();
+      var lmat = new T.MeshBasicMaterial({ color: 0xffd27a });
+      var glass = new T.Mesh(new T.CylinderGeometry(0.07, 0.08, 0.16, 10), lmat);
+      var cap = new T.Mesh(new T.ConeGeometry(0.1, 0.08, 10), new T.MeshStandardMaterial({ color: 0x8a6a30, roughness: 0.5, metalness: 0.6 }));
+      cap.position.y = 0.12;
+      lg.add(glass, cap);
+      var gc = document.createElement('canvas'); gc.width = gc.height = 64;
+      var gx = gc.getContext('2d'), gr = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,226,160,1)'); gr.addColorStop(0.35, 'rgba(255,180,90,0.45)'); gr.addColorStop(1, 'rgba(255,150,60,0)');
+      gx.fillStyle = gr; gx.fillRect(0, 0, 64, 64);
+      var gt = new T.CanvasTexture(gc);
+      lanternGlow = new T.Sprite(new T.SpriteMaterial({ map: gt, color: 0xffffff, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+      lanternGlow.scale.set(1.1, 1.1, 1);
+      lg.add(lanternGlow);
+      lg.position.set(0.36, 1.02, -0.22);
+      lg.visible = false;
+      lantern = lg;
+      hermes.group.add(lg);
+      snapLights(world);
+    }
+    function snapLights(w) {
+      var L = w && w.lights;
+      if (L && !w.__base) w.__base = { hemi: L.hemi ? L.hemi.intensity : 0, key: L.key ? L.key.intensity : 0, moon: L.moon ? L.moon.intensity : 0 };
+    }
+    // the world's lights × k (1 = as built); applied after world.update each frame while a moment or the encore wants it
+    function setWorldLights(k) {
+      var L = world && world.lights, b = world && world.__base;
+      G.lightsK = k;
+      if (!L || !b) return;
+      if (L.hemi) L.hemi.intensity = b.hemi * k;
+      if (L.key) L.key.intensity = b.key * k;
+      if (L.moon) L.moon.intensity = b.moon * k;
+    }
+    // ---- the catch (and the encore's bow): the stage light snaps on over them, the rest dims, the camera pushes in
+    function startMoment(kind) {
+      G.moment = { t: 0, kind: kind };
+      sfx('spotOn');
+      jcount('spotOn');
+      log('moment', kind);
+    }
+    function updateMoment(dt) {
+      if (!spot) return;
+      var p = G.p, m = G.moment;
+      if (G.encore && !m) {   // the encore's run: the dark, and her lantern's pool a little ahead of her
+        setWorldLights(DARK.light);
+        darkAt(p, DARK.a, DARK.r);
+        spot.intensity = DARK.lantern; spot.distance = DARK.lanternDist;
+        spot.position.set(p.x * 0.6, p.y + DARK.lanternUp, -p.D - DARK.lanternAhead);
+        cone.visible = false;
+        if (lanternGlow) { var fl = reducedMotion() ? 1 : 1 + 0.06 * Math.sin(G.t * 11.3) * Math.sin(G.t * 4.7); lanternGlow.scale.set(1.1 * fl, 1.1 * fl, 1); }
+        return;
+      }
+      if (!m) {
+        if (spot.intensity) spot.intensity = 0;
+        if (cone.visible) cone.visible = false;
+        if (G.lightsK !== 1) setWorldLights(1);
+        return;
+      }
+      m.t += dt;
+      var k = clamp(m.t / MOMENT.DIM_T, 0, 1); k = k * k * (3 - 2 * k);
+      var from = G.encore ? DARK.light : 1, to = G.encore ? DARK.light + (DARK.bowLight - DARK.light) * 0.4 : MOMENT.DIM;
+      setWorldLights(from + (to - from) * k);
+      if (G.encore) darkAt(p, DARK.a + (DARK.bowA - DARK.a) * k, DARK.r + (DARK.bowR - DARK.r) * k);
+      var cx = G.encore ? p.x : (p.x + sc.x) / 2, cD = G.encore ? p.D : (p.D + sc.D) / 2;
+      var settle = 1 + 0.25 * Math.exp(-m.t / 0.08);   // it clicks on a touch bright and settles (no flicker)
+      spot.distance = MOMENT.SPOT_DIST;
+      spot.intensity = MOMENT.SPOT * settle;
+      spot.position.set(cx, p.y + MOMENT.SPOT_UP * 0.75, -cD);
+      cone.visible = true;
+      cone.position.set(cx, p.y + MOMENT.SPOT_UP, -cD);
+      cone.scale.set(1, MOMENT.SPOT_UP, 1);
+      cone.material.uniforms.uK.value = settle;
+    }
+    var _dv = null;
+    function darkAt(p, a, r) {
+      if (!has(ui, 'dark') || !camera) return;
+      _dv = _dv || new T.Vector3();
+      _dv.set(p.x, p.y + 1.1, -p.D).project(camera);
+      var fl = reducedMotion() ? 0 : 0.015 * Math.sin(G.t * 9.1) * Math.sin(G.t * 3.3);   // the flame breathes a little
+      ui.dark(clamp((_dv.x + 1) / 2, 0, 1), clamp((1 - _dv.y) / 2, 0, 1), a, r + fl);
+    }
+    function glowPools(on) {   // the encore hides the hanging work lamps' glow billboards until the bow
+      try { world.group.children.forEach(function (c) { if (c.name === 'bc-glow' || c.name === 'bc-flame') c.visible = on; }); } catch (e) {}
     }
 
     function buildSparks() {
@@ -682,7 +842,7 @@
         if (t == null) t = G.t;
         var hw = (src.width || 1.5) / 2, cx;
         if (src.slide) { cx = C.flatX(src, pD); b.xa = cx - hw; b.xb = cx + hw; }
-        else if (src.osc) { cx = C.bagX(src, t); b.xa = cx - hw; b.xb = cx + hw; }
+        else if (src.osc) { cx = C.bagX(src, t); b.xa = cx - hw; b.xb = cx + hw; if (C.bagLift) { var lift = C.bagLift(src, t); b.ya = o.y0 + lift; b.yb = o.y1 + lift; } }
         else if (src.pop) { b.yb = src.h + (src.y1 - src.h) * C.popU(src, pD); if (b.yb < src.h + 0.05) b.xb = b.xa; }
         b.dyn = true;
       }
@@ -759,12 +919,17 @@
     }
     function legBanner(i) {
       clearBanner();
-      try { ui.show('legIntro', { leg: i + 1, legName: C.legs[i].name, legs: C.legs.length }); } catch (e) {}
+      try { ui.show('legIntro', { leg: i + 1, legName: C.legs[i].name, legs: C.legs.length, kick: G.encore ? 'Encore' : null }); } catch (e) {}
     }
 
     // ================================================================ game feel (pass 2): score, stride, feats, pops
     var coinInfo = {}, legCoinTotal = zeros(NL), runLeg = {};
-    C.coinList().forEach(function (c) { coinInfo[c.id] = c; legCoinTotal[c.leg] = (legCoinTotal[c.leg] || 0) + 1; runLeg[c.run] = c.leg; });
+    function indexCourse() {
+      coinInfo = {}; legCoinTotal = zeros(NL); runLeg = {};
+      C.coinList().forEach(function (c) { coinInfo[c.id] = c; legCoinTotal[c.leg] = (legCoinTotal[c.leg] || 0) + 1; runLeg[c.run] = c.leg; });
+      TRAPS = C.voidList().filter(function (v) { return v.trap; });
+    }
+    indexCourse();
     var J = null;   // per-session juice state (resetJuice)
     function resetJuice() {
       J = {
@@ -772,6 +937,7 @@
         near: 0, perfect: 0, lines: 0, milestones: 0, mileNext: JUICE.MILESTONE, towerNear: false,
         reachLeg: {}, heart: false, legSt: zeros(NL), legCoins: zeros(NL), legSparks: falses(NL), stars: nulls(NL),
         traps: 0, ropes: 0, ropeOk: false, swingPerfect: 0, swingTip: false,
+        trapSet: {}, ropeSet: {}, swingSet: {},   // each trapdoor, rope slide and swing counts once a chase (a leg run again does not count it twice)
         runTaken: {}, track: {}, nearTimes: [], perfPend: null, featsNew: [], feats: loadFeats(), musK: -1,
         bannerAt: 0, bannerLeg: -1, newBest: false, best: loadBest(), markDone: {}, gateDone: {}
       };
@@ -935,7 +1101,7 @@
         popAt('The footlights draw near', 'milestone', null, { edge: 'top', big: true });
       }
       var reachAt = GAP.ESCAPE * JUICE.REACH + 0.05;
-      if (G.gap <= reachAt) {
+      if (!G.encore && G.gap <= reachAt) {
         if (!J.reachLeg[G.leg]) {
           J.reachLeg[G.leg] = true; jcount('reach');
           sfx('reach');
@@ -997,6 +1163,7 @@
       if (J.heart) { J.heart = false; try { audio.music('heartbeat', false); } catch (e) {} }
       J.musK = -1;
       G.hitstop = 0; G.slowmo = 0; G.punch = 0; G.fovPulse = 0;
+      G.moment = null; G.encWin = false; G.prebuilt = false;
       G.hit = {};
       Object.keys(G.awake).forEach(function (id) { delete G.awake[id]; });
       try {
@@ -1013,16 +1180,18 @@
       G.scoutState = 'run';
       if (getUp && hermes && !hermes.fallback) { G.hermesState = ''; setH('getUp'); }
       else { try { if (hermes && hermes.reset) hermes.reset('idle'); } catch (e) {} G.hermesState = 'idle'; setH('idle'); }
+      if (G.encore && scout && scout.group) scout.group.visible = false;   // no runner in the encore (setState shows him)
       log('placeAtLeg', i);
     }
 
     function startCountdown(from) {
       G.phase = 'countdown';
       hud({ visible: true });
-      try { ui.show('countdown', { from: from || 3, leg: G.leg + 1, legName: C.legs[G.leg].name, legs: C.legs.length }); } catch (e) { onGo(); }
+      try { ui.show('countdown', { from: from || 3, leg: G.leg + 1, legName: C.legs[G.leg].name, legs: C.legs.length, kick: G.encore ? 'Encore' : null }); } catch (e) { onGo(); }
     }
     function onStart() {
       try { if (audio.unlock) audio.unlock(); } catch (e) {}
+      if (G.encore) { useCourse(false); resetSession(); }
       if (!G.howtoSeen) { G.howtoSeen = true; G.phase = 'howto'; ui.show('howto', { back: 'start' }); return; }   // back:'start' → 'I'm ready' calls onHowtoDone
       onHowtoDone();
     }
@@ -1048,7 +1217,8 @@
       G.slowmo = 0; G.hitstop = 0;
       try { if (has(audio, 'cancel')) audio.cancel('slowmo'); } catch (e) {}
       quiet();
-      ui.show('pause', { leg: G.leg + 1, legName: C.legs[G.leg].name });
+      ui.show('pause', { leg: G.leg + 1, legName: C.legs[G.leg].name, kicker: G.encore ? 'Encore · the stage in the dark' : null,
+        text: G.encore ? 'The stage waits in the dark. Nothing moves until you do.' : null });
     }
     function resume() {
       if (G.phase !== 'paused') return;
@@ -1066,14 +1236,16 @@
       retry();
     }
     function replay() {
+      if (G.encore) useCourse(false);
       resetSession();
       placeAtLeg(0);
       startCountdown(3);
     }
-    function resetSession() {
+    function resetSession(keepWin) {
+      if (!keepWin) { G.stats = null; G.pushed = false; G.syncState = null; G.prevBest = null; }
       G.leg = 0; G.coins = 0; G.coinsAt = zeros(NL); G.sparksAt = []; G.sparks = falses(NL); G.taken = {}; G.easy = false; G.legFails = 0;
       G.cheered = {}; G.cheerDue = 0;
-      G.tries = 1; G.totals = { stumbles: 0, crashes: 0 }; G.runTime = 0; G.pushed = false; G.stats = null; G.lastFail = null;
+      G.tries = 1; G.totals = { stumbles: 0, crashes: 0 }; G.runTime = 0; G.lastFail = null;
       if (J && J.heart) { try { audio.music('heartbeat', false); } catch (e) {} }
       resetJuice();
     }
@@ -1131,8 +1303,8 @@
       try { world.burst('stumble', { x: G.p.x, y: G.p.y + 0.6, z: -G.p.D - 0.3 }); } catch (e) {}
       vibrate(45);
       log('stumble', ev.kind + ':' + (ev.ob && ev.ob.kind));
-      if (G.stumbleTimes.length >= 2) { fail('escaped'); return; }
-      if (G.gap >= escapeAt()) { fail('lost'); return; }
+      if (!G.encore && G.stumbleTimes.length >= 2) { fail('escaped'); return; }
+      if (!G.encore && G.gap >= escapeAt()) { fail('lost'); return; }
       try { ui.toast(G.stumbleTimes.length === 1 ? 'Stumble! Steady now…' : '', 1200); } catch (e) {}
     }
 
@@ -1151,6 +1323,7 @@
       if (G.runTime < SWIFT_T) unlockFeat('swift');
       var sc0 = score(), prev = J.best;
       J.newBest = !prev || sc0 > (prev.score || 0);
+      G.prevBest = J.newBest && prev ? prev.score : null;   // the end card shows the score it beat
       if (J.newBest) {
         J.best = { score: sc0, time: +G.runTime.toFixed(1), coins: G.coins };
         try { if (shared.saveBest) shared.saveBest(J.best); else localStorage.setItem('order_s25_chase_best', JSON.stringify(J.best)); } catch (e) {}
@@ -1167,6 +1340,7 @@
       };
       shared.saveLocalCompletion(G.stats);
       setH('victory', { target: scout }); setS('caught');
+      startMoment('catch');
       sfx('catch'); sfx('win');
       try { ui.flash('catch'); } catch (e) {}
       try { world.burst('win', { x: G.p.x, y: G.p.y + 1.4, z: -G.p.D - 1.2 }); } catch (e) {}
@@ -1176,6 +1350,142 @@
       hud({ visible: false, gap: 0 });
       log('win', G.stats);
       if (G.fromQR) pushCloud();
+      prebuildEnd();
+    }
+    // the end card is built now, on the catch's still beat (before the push-in moves), and only revealed at the end
+    function prebuildEnd() {
+      if (!has(ui, 'reveal')) return;
+      var t0 = now();
+      try { ui.show(G.encWin ? 'encoreEnd' : 'win', G.encWin ? encoreEndData() : endData(), { pre: true }); G.prebuilt = true; } catch (e) { G.prebuilt = false; }
+      G.prebuildMs = +(now() - t0).toFixed(1);
+    }
+    function encoreInfo() {
+      try { return (CE && G.gl && window.BCWorld && shared.encoreInfo) ? shared.encoreInfo() : { open: false, missing: [] }; } catch (e) { return { open: false, missing: [] }; }
+    }
+    function endData() {
+      var st = G.stats;
+      return {
+        time: st.timeSec, coins: st.coins, stumbles: st.stumbles, tries: st.tries, sparks: st.sparks,
+        relic: shared.relic, sync: G.syncState || (G.fromQR ? { state: 'busy', text: 'Sending the news to your laptop…' } : null),
+        finishLabel: G.fromQR ? 'Back to the Hub' : 'Claim the relic',
+        score: st.score, best: st.best, newBest: st.newBest, prevBest: G.prevBest, stars: st.stars, feats: featList(), featsTotal: FEATS.length,
+        retrySync: !!(G.fromQR && !G.pushed && G.syncState && G.syncState.state === 'warn'),
+        encore: encoreInfo()
+      };
+    }
+
+    // ---------------------------------------------------------------- the encore (round 2): the dark stage, her lantern, a bow
+    function ensureEncoreWorld() {
+      if (worldE || !CE || !G.gl || !window.BCWorld) return !!worldE;
+      var t0 = now(), keep = { fog: scene.fog, bg: scene.background };
+      worldE = window.BCWorld.create(T, scene, { course: CE, lowPower: G.lowPower, renderer: renderer, camera: camera });
+      // the dark: a black fog that lets each prop out of the night ~25 m ahead, and a black sky
+      var fog = scene.fog || new T.Fog(0x000000, DARK.fogNear, DARK.fogFar);
+      fog.color.setRGB(0.012, 0.008, 0.01); fog.near = DARK.fogNear; fog.far = DARK.fogFar;
+      sceneE = { fog: fog, bg: fog.color.clone() };
+      scene.fog = keep.fog; scene.background = keep.bg;
+      worldE.onCue = function (name) { if (G.phase === 'run') sfx(name); };
+      snapLights(worldE);
+      // compile its programs now, behind the card (compile only sees what is visible)
+      var mv = worldM && worldM.group ? worldM.group.visible : true;
+      try {
+        if (worldM && worldM.group) worldM.group.visible = false;
+        if (lantern) lantern.visible = true;
+        scene.fog = sceneE.fog; scene.background = sceneE.bg;
+        renderer.compile(scene, camera);
+      } catch (e) { console.warn('[BCCore] compile encore', e); }
+      if (worldM && worldM.group) worldM.group.visible = mv;
+      if (lantern) lantern.visible = !!G.encore;
+      scene.fog = keep.fog; scene.background = keep.bg;
+      if (worldE.group) worldE.group.visible = false;
+      G.encBuildMs = +(now() - t0).toFixed(1);
+      log('encoreBuilt', G.encBuildMs);
+      return true;
+    }
+    function useCourse(enc) {
+      enc = !!enc && !!CE;
+      if (enc && !ensureEncoreWorld()) return false;
+      G.encore = enc;
+      C = enc ? CE : CM;
+      world = enc ? worldE : worldM;
+      if (worldM && worldM.group) worldM.group.visible = !enc;
+      if (worldE && worldE.group) worldE.group.visible = enc;
+      var sv = enc ? sceneE : sceneM;
+      if (sv && scene) { scene.fog = sv.fog; scene.background = sv.bg; }
+      indexCourse();
+      sc.swRef = null;
+      if (scout && scout.group) scout.group.visible = !enc;
+      if (lantern) lantern.visible = enc;
+      if (enc) glowPools(false);
+      setWorldLights(enc ? DARK.light : 1);
+      try { if (has(ui, 'mode')) ui.mode(enc ? 'encore' : 'chase'); } catch (e) {}
+      log('course', enc ? 'encore' : 'chase');
+      return true;
+    }
+    function titleData() {
+      return { done: shared.isDone(), noGL: !G.gl, touch: ('ontouchstart' in window) || navigator.maxTouchPoints > 0, encore: encoreInfo().open };
+    }
+    function encoreBest() { try { var b = shared.loadBest ? shared.loadBest() : null; return b && b.encore ? b.encore : null; } catch (e) { return null; } }
+    // the end card's (or the title's) "Encore": its card first; the dark stage is built behind it
+    function onEncore() {
+      if (G.phase !== 'end' && G.phase !== 'title') return;
+      if (!encoreInfo().open) return;
+      G.encFrom = G.phase;
+      G.phase = 'encIntro';
+      ui.show('encore', { best: encoreBest(), touch: ('ontouchstart' in window) || navigator.maxTouchPoints > 0 });
+      setTimeout(function () { try { if (G.phase === 'encIntro') ensureEncoreWorld(); } catch (e) { console.warn('[BCCore] encore world', e); } }, 80);
+    }
+    function onEncoreBack() {
+      if (G.phase !== 'encIntro') return;
+      if (G.encFrom === 'end' && G.stats) { G.phase = 'end'; ui.show('win', endData()); }
+      else { G.phase = 'title'; ui.show('title', titleData()); }
+    }
+    function startEncore() {
+      if (G.phase !== 'encIntro' && G.phase !== 'end' && !G.dbgEncore) return;
+      if (!useCourse(true)) return;
+      resetSession(true);
+      G.howtoSeen = true;
+      placeAtLeg(0);
+      startCountdown(3);
+      log('encoreStart');
+    }
+    function encoreDone() {
+      G.phase = 'win';
+      G.winT = 0;
+      G.encWin = true;
+      clearBanner();
+      J.bannerAt = 0;
+      legClear(0, true);
+      J.metres = C.total;
+      J.pts += JUICE.PTS.catch;
+      var st = J.stars[0] || [true, false, false], n = st.filter(Boolean).length;
+      var run = { score: score(), timeSec: +G.runTime.toFixed(1), coins: G.coins, coinsTotal: legCoinTotal[0], stumbles: G.totals.stumbles,
+        crashes: G.totals.crashes, tries: G.tries, stars: n, medal: MEDALS[clamp(n, 1, 3) - 1] };
+      unlockFeat('curtain_call');
+      var res = null;
+      try { res = shared.saveEncore ? shared.saveEncore(run) : null; } catch (e) { res = null; }
+      res = res || { best: run, newBest: true, prevBest: null };
+      G.encRes = { run: run, best: res.best, newBest: res.newBest, prevBest: res.prevBest, stars: st.slice() };
+      setH('bow', { restart: true });
+      startMoment('bow');
+      glowPools(true);   // the footlights come up for the bow
+      sfx('win');
+      try { ui.flash('catch'); } catch (e) {}
+      try { if (has(world, 'dropCurtain')) world.dropCurtain(); } catch (e) {}
+      quiet();
+      vibrate([30, 50, 80]);
+      hud({ visible: false });
+      log('encoreWin', run);
+      if (G.fromQR && shared.pushEncore) { try { shared.pushEncore(); } catch (e) {} }
+      prebuildEnd();
+    }
+    function encoreEndData() {
+      var r = G.encRes || { run: {}, best: null };
+      return {
+        run: r.run, best: r.best, newBest: r.newBest, prevBest: r.prevBest, stars: r.stars, medal: r.run.medal,
+        feats: featList(), featsTotal: FEATS.length,
+        finishLabel: G.stats ? (G.fromQR ? 'Back to the Hub' : 'Claim the relic') : 'Leave the theatre'
+      };
     }
     function pushCloud() {
       if (G.pushing) return;
@@ -1192,17 +1502,16 @@
     }
     function showEnd() {
       G.phase = 'end';
-      var st = G.stats;
-      ui.show('win', {
-        time: st.timeSec, coins: st.coins, stumbles: st.stumbles, tries: st.tries, sparks: st.sparks,
-        relic: shared.relic, sync: G.syncState || (G.fromQR ? { state: 'busy', text: 'Sending the news to your laptop…' } : null),
-        finishLabel: G.fromQR ? 'Back to the Hub' : 'Claim the relic',
-        score: st.score, best: st.best, newBest: st.newBest, stars: st.stars, feats: featList(), featsTotal: FEATS.length,
-        retrySync: !!(G.fromQR && !G.pushed && G.syncState && G.syncState.state === 'warn')
-      });
+      var t0 = now();
+      if (G.prebuilt && has(ui, 'reveal') && ui.reveal()) { G.prebuilt = false; G.revealMs = +(now() - t0).toFixed(1); return; }
+      G.prebuilt = false;
+      if (G.encWin) ui.show('encoreEnd', encoreEndData());
+      else ui.show('win', endData());
+      G.revealMs = +(now() - t0).toFixed(1);
     }
     function finish() {
       if (G.phase !== 'end') return;
+      if (!G.stats) { close(); return; }   // the encore opened from the title: nothing to claim
       if (G.fromQR) { close(); return; }   // always leaves (offline too); "Try saving again" is onRetrySync
       shared.saveLocalCompletion(G.stats);
       var cb = G.onDone, st = G.stats;
@@ -1262,7 +1571,7 @@
         G.cheerDue = 0;
         if (ch && G.cheerLeg === G.leg) { try { ui.toast(ch.who + ' · \u201c' + ch.line + '\u201d', 3400); } catch (e) {} }
       }
-      if (p.D >= endD() - 1.6) win();
+      if (p.D >= endD() - 1.6) { if (G.encore) encoreDone(); else win(); }
     }
     function cheerSoon(li, after) {
       if (!G.cheered) G.cheered = {};
@@ -1295,10 +1604,15 @@
             if (!J.swingTip) { J.swingTip = true; try { ui.toast('Tap or swipe up at the top of the swing', 1800); } catch (er) {} }
             break;
           case 'release':
+            var relRef = G.swingRef;
             G.swingRef = null;
             if (e.ok) {
               setH('jump', { restart: true }); sfx('release', { perfect: !!e.perfect }); jcount('release');
-              if (e.perfect) { J.swingPerfect = (J.swingPerfect || 0) + 1; perfect(); if (J.swingPerfect >= 2) unlockFeat('trapeze'); }
+              if (e.perfect) {
+                if (relRef) J.swingSet[relRef.id] = true;
+                J.swingPerfect = Object.keys(J.swingSet).length; perfect();
+                if (J.swingPerfect >= 2) unlockFeat('trapeze');
+              }
               else popAt('Let go!', 'near', headPos());
             } else { setH('fall'); sfx('swingWhoosh'); }
             log('release', (e.ok ? (e.perfect ? 'perfect' : 'ok') : 'miss') + ':' + e.off.toFixed(3));
@@ -1309,11 +1623,11 @@
             if (G.gap >= escapeAt()) { fail('lost'); }
             break;
           case 'rope':
-            if (e.on) { setH('slide', { restart: true }); sfx('ropeGrab'); J.ropeOk = true; G.ropeZip = sfx('ropeZip', { dur: 4 }); }
+            if (e.on) { setH('slide', { restart: true }); sfx('ropeGrab'); J.ropeOk = true; G.ropeAt = Math.round(C.surface(p.D, laneOf(p.x), SF_C).D0 || 0); G.ropeZip = sfx('ropeZip', { dur: 4 }); }
             else {
               setH('land'); G.hStateT = 0.12; sfx('land', { heavy: false });
               try { if (G.ropeZip && G.ropeZip.stop) G.ropeZip.stop(); } catch (er) {} G.ropeZip = null;
-              if (J.ropeOk) { J.ropes = (J.ropes || 0) + 1; if (J.ropes >= 2) unlockFeat('rope_rider'); }
+              if (J.ropeOk) { J.ropeSet[G.ropeAt] = true; J.ropes = Object.keys(J.ropeSet).length; if (J.ropes >= 2) unlockFeat('rope_rider'); }
               J.ropeOk = false;
             }
             break;
@@ -1333,7 +1647,8 @@
       for (var i = 0; i < TRAPS.length; i++) {
         var v = TRAPS[i];
         if (v.D1 > D0 && v.D1 <= p.D && v.lanes.indexOf(laneOf(p.x)) >= 0 && !p.dead) {
-          J.traps = (J.traps || 0) + 1; jcount('trap');
+          jcount('trap');
+          if (!J.trapSet[v.id]) { J.trapSet[v.id] = true; J.traps = (J.traps || 0) + 1; }
           if (J.traps >= 8) unlockFeat('traps_10');
         }
       }
@@ -1588,14 +1903,16 @@
         if (G.failT > 1.4) {
           G.phase = 'fail';
           // what is kept: the coins and the score of the checkpoint this leg restarts from
-          ui.show('fail', { kind: G.failKind, leg: G.leg + 1, legName: C.legs[G.leg].name, tries: G.tries, legs: NL,
+          var encT = G.encore ? { kicker: 'Encore · the stage in the dark',
+            text: G.failKind === 'fall' ? 'The boards gave way to nothing. Silvia climbs back up, lantern first.' : 'She hit it hard in the dark. Up again, the lantern still lit.' } : {};
+          ui.show('fail', { kind: G.failKind, leg: G.leg + 1, legName: C.legs[G.leg].name, tries: G.tries, legs: NL, kicker: encT.kicker, text: encT.text,
             easy: G.legFails >= 3 && !G.easy, easyOn: !!G.easy,
             kept: { coins: G.coinsAt[G.leg] || 0, score: (J.ptsAt[G.leg] || 0) + (G.leg === 0 ? 0 : C.legStart(G.leg)) } });
         }
       }
       if (G.phase === 'win') {
         G.winT += dt;
-        var stopAt = Math.min(endD() - 1.4, sc.D - 1.1);   // a hand's reach behind the cornered scout, never inside him
+        var stopAt = G.encore ? endD() - 1.4 : Math.min(endD() - 1.4, sc.D - 1.1);   // a hand's reach behind the cornered scout, never inside him
         if (p.D < stopAt) p.D = Math.min(stopAt, p.D + Math.max(1.5, p.speed * (1 - G.winT * 1.6)) * dt);
         p.x += (sc.x - p.x) * damp(5, dt);   // close in behind the scout
         if (G.winT > 4.2) showEnd();
@@ -1605,7 +1922,7 @@
         if (Math.abs((G.windV || 0) - p.speed) > 0.25) { G.windV = p.speed; try { audio.wind(p.speed); } catch (e) {} }
         hud();
       }
-      updateScout(dt);
+      if (!G.encore) updateScout(dt);
       // actors
       var rolling = p.rollT > 0;
       if (hermes) {
@@ -1613,19 +1930,20 @@
         hermes.group.rotation.y = 0;
         try { hermes.update(dt, { speed: G.phase === 'run' ? p.speed : (G.phase === 'win' ? Math.max(0, p.speed * (1 - G.winT * 1.6)) : 0), groundY: C.deckH(p.D, laneOf(p.x)), time: G.t, speedK: speedK, onGround: p.onGround, vy: p.vy, rolling: rolling, lane: p.lane, x: p.x, phase: G.phase }); } catch (e) {}
       }
-      if (scout) {
+      if (scout && !G.encore) {
         scout.group.position.set(sc.x, sc.y, -sc.D);
         if (scout.fallback) scout.group.visible = !(sc.flee > 2.5);
         var sSpeed = G.phase === 'run' ? p.speed : (G.phase === 'countdown' || G.phase === 'win' || G.phase === 'end' || G.phase === 'title' || G.phase === 'howto' || G.phase === 'paused') ? 0 : 6;
         if (sc.flee > 0.3) sSpeed = 4;
         try { scout.update(dt, { speed: sSpeed, groundY: C.deckH(sc.D, laneOf(sc.x)), time: G.t, speedK: speedK, onGround: sc.onGround, vy: sc.vy, lane: sc.lane, x: sc.x, phase: G.phase }); } catch (e) {}
-      }
+      } else if (scout && scout.group.visible) scout.group.visible = false;   // the encore has no runner (setState would show him)
       // the swing ropes in their hands
       if (p.sw && ropeH) { var rr = p.sw.ref; placeRope(ropeH, p.x, rr.Py, -rr.Dp, p.y + 2.0, -p.D); } else if (ropeH) ropeH.visible = false;
       if (sc.swRef && ropeS) { var rs = sc.swRef, sx0 = rs.Dp + (sc.D - (rs.D0 + rs.D1) / 2) * 0.4; placeRope(ropeS, sc.x, rs.Py, -sx0, sc.y + 1.9, -sc.D); } else if (ropeS) ropeS.visible = false;
       sparkMeshes.forEach(function (m) { m.rotation.y += dt * 2.5; });
       updateCamera(dt, speedK);
       try { world.update(dt, { D: p.D, z: -p.D, x: p.x, y: p.y, speed: p.speed, speedK: speedK, leg: G.leg, t: G.t, camera: camera, phase: G.phase }); } catch (e) {}
+      updateMoment(G.realDt || dt);
       try { world.speedLines(G.phase === 'run' ? speedK : 0); } catch (e) {}
     }
 
@@ -1637,12 +1955,17 @@
       var tall = aspect < 1;
       var back = CAM.back * (tall ? 1 : lerp(1, CAM.backWide, clamp((aspect - 1) / 0.6, 0, 1))), up = CAM.up;
       var tx = p.x * 0.7, ty = ground + up, tz = -p.D + back;
+      var push = 0;
       if (G.phase === 'win' || G.phase === 'end') {
-        // a slow orbit from behind to a three-quarter front view, round a point just ahead of Hermes
+        // a slow orbit from behind to a three-quarter front view, round a point just ahead of Hermes; round 2: a smooth
+        // push-in on the two figures (on her alone in the encore's bow) as the light snaps on. Reduced motion: no push.
         cam.orbit = Math.min(2.25, cam.orbit + dt * 0.7);
-        var pz = -p.D - 0.5, r = tall ? 5.4 : 4.6, ang = cam.orbit;
-        tx = p.x + Math.sin(ang) * r; tz = pz + Math.cos(ang) * r; ty = p.y + 1.9;
-        cam.lx += (p.x - cam.lx) * damp(4, dt); cam.ly += (p.y + 1.15 - cam.ly) * damp(4, dt); cam.lz += (pz - cam.lz) * damp(4, dt);
+        if (!reducedMotion()) { var pu = clamp(G.winT / MOMENT.PUSH_T, 0, 1); push = pu * pu * (3 - 2 * pu); }
+        var pair = G.encore ? 0 : push * clamp(1 - (G.winT - MOMENT.PAIR_END) / 0.9, 0, 1);
+        var mx = (p.x + sc.x) / 2, mz = -(p.D + sc.D) / 2;
+        var pz = lerp(-p.D - 0.5, mz, pair), r = (tall ? 5.4 : 4.6) * (1 - (tall ? MOMENT.PUSH_K_TALL : MOMENT.PUSH_K) * push), ang = cam.orbit, ox = lerp(p.x, mx, pair);
+        tx = ox + Math.sin(ang) * r; tz = pz + Math.cos(ang) * r; ty = p.y + 1.9 - 0.35 * push;
+        cam.lx += (ox - cam.lx) * damp(4, dt); cam.ly += (p.y + 1.15 - cam.ly) * damp(4, dt); cam.lz += (pz - cam.lz) * damp(4, dt);
       } else {
         cam.lx += (p.x * 0.45 - cam.lx) * damp(9, dt);
         cam.ly += (ground + CAM.lookUp - cam.ly) * damp(6, dt);
@@ -1661,7 +1984,8 @@
       var vx = (LANES[p.lane] - p.x);
       cam.roll += ((G.phase === 'run' ? -vx * 0.035 : 0) - cam.roll) * damp(8, dt);
       var base = tall ? CAM.fovTall : lerp(CAM.fovTall, CAM.fovWide, clamp((aspect - 1) / 0.8, 0, 1));
-      var fov = base + CAM.fovKick * (G.phase === 'run' ? speedK : 0) + (G.slowT > 0 ? -2 : 0);
+      var fov = base + CAM.fovKick * (G.phase === 'run' ? speedK : 0) + (G.slowT > 0 ? -2 : 0) - (tall ? MOMENT.FOV_IN_TALL : MOMENT.FOV_IN) * push;
+      G.push = push;
       cam.fov += (fov - cam.fov) * damp(3, dt);
       var rd = reducedMotion(), rdt = G.realDt || dt;   // punch and pulse run in real time (they also show in slow motion)
       var sx = 0, sy = 0;
@@ -1731,6 +2055,7 @@
       try { if (has(audio, 'resume')) audio.resume(); } catch (e) {}
       overlay.hidden = false;
       try { document.documentElement.classList.add('bc-open'); } catch (e) {}
+      if (G.encore) useCourse(false);
       resetSession();
       G.syncState = null;
       placeAtLeg(0);
@@ -1739,7 +2064,7 @@
       resize();
       hud({ visible: false });
       try { ui.controls(!('ontouchstart' in window) && !(navigator.maxTouchPoints > 0) && !(window.matchMedia && window.matchMedia('(pointer: fine)').matches)); } catch (e) {}
-      ui.show('title', { done: shared.isDone(), noGL: !G.gl, touch: ('ontouchstart' in window) || navigator.maxTouchPoints > 0 });
+      ui.show('title', titleData());
       cancelAnimationFrame(rafId);
       lastFrame = 0; acc = 0;
       rafId = requestAnimationFrame(loop);
@@ -1780,6 +2105,14 @@
           speed: +(p.speed || 0).toFixed(2), gap: +G.gap.toFixed(2), gapFrac: +gapFrac().toFixed(3), stumblesRecent: G.stumbleTimes.length,
           totals: { stumbles: G.totals.stumbles, crashes: G.totals.crashes, tries: G.tries, coins: G.coins, sparks: G.sparks.filter(Boolean).length },
           runTime: +G.runTime.toFixed(2), scout: { D: +sc.D.toFixed(1), lane: sc.lane, y: +sc.y.toFixed(2), state: G.scoutState },
+          swing: p.sw ? { phase: +swingPhase(p).toFixed(3), win: p.win, t: +p.sw.t.toFixed(3), A: +(p.sw.A || 0).toFixed(3) } : null, launch: !!p.launch, boost: +(p.boost || 0).toFixed(2),
+          encore: !!G.encore, encWin: !!G.encWin, encRes: G.encRes || null, encBuildMs: G.encBuildMs || null, prebuildMs: G.prebuildMs || null, revealMs: G.revealMs || null,
+          moment: G.moment ? { kind: G.moment.kind, t: +G.moment.t.toFixed(2) } : null, push: +(G.push || 0).toFixed(3),
+          light: spot ? { spot: +spot.intensity.toFixed(2), cone: !!(cone && cone.visible), worldK: G.lightsK == null ? 1 : +G.lightsK.toFixed(3),
+            key: world && world.lights && world.lights.key ? +world.lights.key.intensity.toFixed(3) : null, lantern: !!(lantern && lantern.visible),
+            fogFar: scene && scene.fog ? scene.fog.far : null } : null,
+          camToPair: camera && G.p ? +Math.hypot(camera.position.x - (G.encore ? p.x : (p.x + sc.x) / 2), camera.position.z + (G.encore ? p.D : (p.D + sc.D) / 2)).toFixed(2) : null,
+          scoutVisible: !!(scout && scout.group && scout.group.visible), course: C === CE ? 'encore' : 'chase',
           hermes: G.hermesState, god: G.god, auto: G.auto, fps: G.fps, dprCap: G.dprCap, lowPower: G.lowPower,
           canvas: canvas ? [canvas.width, canvas.height, canvas.clientWidth, canvas.clientHeight] : null,
           camera: camera ? { fov: +camera.fov.toFixed(1), aspect: +camera.aspect.toFixed(3), pos: [+camera.position.x.toFixed(2), +camera.position.y.toFixed(2), +camera.position.z.toFixed(2)] } : null,
@@ -1790,6 +2123,7 @@
           camClear: G.camClear == null ? null : +G.camClear.toFixed(3), ownSparks: sparkMeshes.length,
           worldSparks: world && world.sparks ? world.sparks.length : 0,
           juice: J ? { score: score(), pts: J.pts, metres: J.metres, stride: J.stride, chain: J.chain, strideMax: J.strideMax, near: J.near,
+            traps: J.traps, ropes: J.ropes, swings: J.swingPerfect,
             perfect: J.perfect, lines: J.lines, milestones: J.milestones, towerNear: J.towerNear, heart: J.heart, stars: J.stars.slice(),
             feats: J.feats.slice(), featsNew: J.featsNew.slice(), best: J.best, newBest: J.newBest, legCoins: J.legCoins.slice(),
             hitstop: +(G.hitstop || 0).toFixed(3), slowmo: +(G.slowmo || 0).toFixed(3), punch: +(G.punch || 0).toFixed(3),
@@ -1812,6 +2146,7 @@
       teleport: function (D) {
         var p = G.p;
         p.D = D; p.y = C.deckH(D, p.lane); p.vy = 0; p.onGround = true; p.dead = null; p.lastSurf = 'roof';
+        p.sw = null; p.launch = null; p.swUsed = ''; p.boost = 0; G.swingRef = null;   // a jump off a rope swing lands where asked (not back on the rope)
         var li = C.legAt(D);
         if (li !== G.leg) { G.leg = li; G.coinsAt[li] = G.coins; G.sparksAt[li] = G.sparks.slice(); legBanner(li); }
         sc.D = D + G.gap; sc.y = C.deckH(sc.D, sc.lane);
@@ -1842,6 +2177,8 @@
         return dbg.state();
       },
       crash: function (k) { fail(k || 'crash'); }, stumble: function () { stumble({ kind: 'debug' }); },
+      encore: function () { if (!G.open) open({}); G.dbgEncore = true; try { ui.hide(); startEncore(); } finally { G.dbgEncore = false; } return dbg.state(); },
+      encoreIntro: onEncore, encoreGo: startEncore, encoreInfo: encoreInfo,
       winNow: function () { dbg.teleport(endD() - 2); },
       retry: retry, finish: finish, replay: replay, pause: pause, resume: resume, go: onGo,
       bridgeOpen: function () { return !!(window.EclipseS25Chase && window.EclipseS25Chase.bridgeOpen()); },

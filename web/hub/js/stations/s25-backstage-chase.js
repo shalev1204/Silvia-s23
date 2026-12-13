@@ -109,10 +109,49 @@
     if (!b || typeof b.score !== 'number') return a;
     return b.score > a.score ? b : a;
   }
+  // round 2 (the encore): the stats also keep, per leg, the most stars ever won on it in a won chase (legStars, merged by
+  // max across runs and devices) and the encore's tally ({ runs, medal }); the best keeps the encore's best run (best.encore)
+  var MEDAL_RANK = { bronze: 1, silver: 2, gold: 3 };
+  function starCounts(st) {
+    var out = [0, 0, 0, 0, 0];
+    if (!st || typeof st !== 'object') return out;
+    if (Array.isArray(st.legStars)) st.legStars.forEach(function (n, i) { if (i < 5) out[i] = Math.max(out[i], Math.min(3, +n || 0)); });
+    if (Array.isArray(st.stars)) st.stars.forEach(function (l, i) { if (i < 5 && Array.isArray(l)) out[i] = Math.max(out[i], l.filter(Boolean).length); });
+    return out;
+  }
+  function betterEncore(a, b) {
+    if (!a || typeof a.score !== 'number') return (b && typeof b.score === 'number') ? b : null;
+    if (!b || typeof b.score !== 'number') return a;
+    return b.score > a.score ? b : a;
+  }
+  function encoreTally(a, b) {
+    a = a && typeof a === 'object' ? a : {}; b = b && typeof b === 'object' ? b : {};
+    var m = (MEDAL_RANK[a.medal] || 0) >= (MEDAL_RANK[b.medal] || 0) ? a.medal : b.medal;
+    var runs = Math.max(+a.runs || 0, +b.runs || 0);
+    return runs || m ? { runs: runs, medal: m || null } : null;
+  }
+  // the better of two saved stats, carrying both sides' per-leg stars and encore tally
+  function mergeStats(a, b) {
+    var keep = betterStats(a, b);
+    if (!keep) return null;
+    keep = Object.assign({}, keep);
+    var sa = starCounts(a), sb = starCounts(b);
+    keep.legStars = sa.map(function (n, i) { return Math.max(n, sb[i]); });
+    var en = encoreTally(a && a.encore, b && b.encore);
+    if (en) keep.encore = en; else delete keep.encore;
+    return keep;
+  }
+  function mergeBest(a, b) {
+    var keep = betterBest(a, b), en = betterEncore(a && a.encore, b && b.encore);
+    if (!keep && !en) return null;
+    keep = Object.assign({}, keep || {});
+    if (en) keep.encore = en;
+    return keep;
+  }
   function saveLocalCompletion(statsObj) {
     try {
       localStorage.setItem(CHASE_DONE, 'true');
-      var keep = betterStats(parse(localStorage.getItem(CHASE_STATS)), statsObj);
+      var keep = mergeStats(parse(localStorage.getItem(CHASE_STATS)), statsObj);
       if (keep) localStorage.setItem(CHASE_STATS, JSON.stringify(keep));
     } catch (e) {}
   }
@@ -121,11 +160,11 @@
     if (!p) return;
     try {
       if (p[CHASE_DONE] === 'true') localStorage.setItem(CHASE_DONE, 'true');
-      var st = betterStats(parse(localStorage.getItem(CHASE_STATS)), parse(p[CHASE_STATS]));
+      var st = mergeStats(parse(localStorage.getItem(CHASE_STATS)), parse(p[CHASE_STATS]));
       if (st) localStorage.setItem(CHASE_STATS, JSON.stringify(st));
       var f = mergeFeats(parse(localStorage.getItem(CHASE_FEATS)), parse(p[CHASE_FEATS]));
       if (f.length) localStorage.setItem(CHASE_FEATS, JSON.stringify(f));
-      var b = betterBest(parse(localStorage.getItem(CHASE_BEST)), parse(p[CHASE_BEST]));
+      var b = mergeBest(parse(localStorage.getItem(CHASE_BEST)), parse(p[CHASE_BEST]));
       if (b) localStorage.setItem(CHASE_BEST, JSON.stringify(b));
     } catch (e) {}
   }
@@ -175,12 +214,57 @@
     try { var v = JSON.parse(localStorage.getItem(CHASE_BEST) || 'null'); return v && typeof v.score === 'number' ? v : null; }
     catch (e) { return null; }
   }
-  function saveBest(b) { try { localStorage.setItem(CHASE_BEST, JSON.stringify(b)); } catch (e) {} }
+  function saveBest(b) { try { localStorage.setItem(CHASE_BEST, JSON.stringify(mergeBest(parse(localStorage.getItem(CHASE_BEST)), b))); } catch (e) {} }
+
+  // the encore opens once every leg has had its three stars in a won chase; it never touches CHASE_DONE or the relic
+  function encoreInfo() {
+    var st = getStats(), n = starCounts(st), missing = [];
+    n.forEach(function (k, i) { if (k < 3) missing.push(i); });
+    return { open: !!st && missing.length === 0, missing: st ? missing : [], legStars: n };
+  }
+  function saveEncore(run) {
+    var prev = null, best = run, newBest = true;
+    try {
+      var raw = parse(localStorage.getItem(CHASE_BEST)) || {};
+      prev = raw.encore && typeof raw.encore.score === 'number' ? raw.encore : null;
+      best = betterEncore(prev, run);
+      newBest = best === run && (!prev || run.score > prev.score);
+      raw.encore = best;
+      localStorage.setItem(CHASE_BEST, JSON.stringify(raw));
+      var st = parse(localStorage.getItem(CHASE_STATS));
+      if (st) {
+        var t = encoreTally(st.encore, { runs: 0, medal: run.medal });
+        st.encore = { runs: (st.encore && +st.encore.runs || 0) + 1, medal: t && t.medal };
+        st.legStars = starCounts(st);
+        localStorage.setItem(CHASE_STATS, JSON.stringify(st));
+      }
+    } catch (e) {}
+    return { best: best, newBest: newBest, prevBest: newBest ? prev : null };
+  }
+  // the phone's encore → the cloud save (the same merge as a chase; no event row: CHASE_DONE does not change)
+  function pushEncore() {
+    var cfg = cloudConfig();
+    if (!cfg) return Promise.resolve({ synced: false, reason: 'local-only' });
+    var s = getSeeker();
+    return cloudPost(cfg, 'rpc/eclipse_latest_save', { p_seeker: s })
+      .then(function (res) {
+        var base = (res && res.progress && typeof res.progress === 'object') ? Object.assign({}, res.progress) : {};
+        mergeFromCloud(base);
+        try {
+          [CHASE_STATS, CHASE_FEATS, CHASE_BEST].forEach(function (k) { var v = localStorage.getItem(k); if (v) base[k] = v; });
+        } catch (e) {}
+        base.order_last_seen_at = String(Date.now());
+        return cloudPost(cfg, 'eclipse_saves', { seeker: s, client_at: new Date().toISOString(), hub_version: '2026-10-20', progress: base }, { 'Prefer': 'return=minimal' });
+      })
+      .then(function () { return { synced: true }; })
+      .catch(function (err) { return { synced: false, error: String(err && err.message || err) }; });
+  }
 
   var shared = {
     relic: BONUS_RELIC, keys: { done: CHASE_DONE, stats: CHASE_STATS, feats: CHASE_FEATS, best: CHASE_BEST },
     saveLocalCompletion: saveLocalCompletion, pushCompletionToCloud: pushCompletionToCloud, isDone: isDone, getStats: getStats,
-    loadFeats: loadFeats, saveFeats: saveFeats, loadBest: loadBest, saveBest: saveBest
+    loadFeats: loadFeats, saveFeats: saveFeats, loadBest: loadBest, saveBest: saveBest,
+    encoreInfo: encoreInfo, saveEncore: saveEncore, pushEncore: pushEncore
   };
 
   // ---- module loader ----
@@ -256,6 +340,14 @@
     if (bridgeEl) bridgeEl.hidden = true;
   }
 
+  // a phone (or a small touch screen) in the hand: the card offers the chase right here, not a seal to scan (12-12, like the descent)
+  function onPhone() {
+    try {
+      return window.matchMedia('(max-width: 760px)').matches
+        || window.matchMedia('(pointer: coarse) and (max-height: 500px)').matches;
+    } catch (e) { return false; }
+  }
+
   function showBridge(opts) {
     opts = opts || {};
     ensureCss();
@@ -289,6 +381,15 @@
     var msg = bridgeEl.querySelector('.bc-bridge-msg');
     if (badge) badge.classList.remove('is-done');
     if (msg) msg.textContent = 'Waiting for your phone…';
+    // already on a phone: no seal to scan and no phone to wait for, the chase is right here
+    var phone = onPhone();
+    var desc = bridgeEl.querySelector('.bc-desc');
+    if (desc) desc.innerHTML = phone
+      ? 'Before claiming Fragment VI: you are on your phone already, so there is no need for the seal on your page “The Shadow Theatre”. Chase the masked runner right here and win a <b>Bonus Relic</b>.'
+      : 'Before claiming Fragment VI, scan the <b>QR seal printed on your page “The Shadow Theatre”</b> with your phone to chase the masked runner and win a <b>Bonus Relic</b>.';
+    if (badge) badge.hidden = phone;
+    var pb = bridgeEl.querySelector('.bc-br-play');
+    if (pb) pb.textContent = phone ? '▶ Play here' : '▶ Play here on this screen';
 
     var playBtn = bridgeEl.querySelector('.bc-br-play');
     var skipBtn = bridgeEl.querySelector('.bc-br-skip');
