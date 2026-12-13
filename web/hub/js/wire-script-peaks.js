@@ -40,6 +40,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
           reply: ["Half like a fugitive going back to an old grief. Half like a boy running home before supper.", "Because this time she is climbing beside me."] }
       ] },
       "One man went over that white ridge ahead of us with the Astrolabe. Every gate he opened, every lamp he lit, led to that roof.",
+      "Where we stand: the WHEN from the desert, the WHERE from the mirror. And our Astrolabe still in a stranger’s hands.",
       "Open “Back to the Peaks”, navigator. Tell me when we reach the snow."
     ]),
     choices: [
@@ -237,6 +238,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
   S[75] = {
     hermesInitial: (W) => clean([
       "The watch is over, Silvia. Nobody came down. The lamp still burns up there.",
+      "Where we stand: the dome lit, the chart case found, the terrace stair unbolted. Up there, the Astrolabe waits with the masked man.",
       "The case is on my old light table. Three times I put my hand on the cap. Three times I took it away.",
       "I know what’s inside. The chart she carried out of the fire. I never had the heart to look, and tonight I have less.",
       { from: 'aurelia', say: ['He is afraid of a piece of paper. Never of the dark, or the cold, or the drop. Only of paper.'] },
@@ -338,7 +340,8 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
   // =========================================================================================
   S[79] = {
     hermesInitial: (W) => clean([
-      "We’re on the terrace, Silvia. Snow, stars, and the whole range white beneath them.",
+      "Where we stand, Silvia: the sky of the vow mended, and the bearing we lacked, 41°. Now the roof.",
+      "We’re on the terrace. Snow, stars, and the whole range white beneath them.",
       "The Astrolabe stands on its stone pedestal, with its three rings. Across it stands Pope-E, in his blackened silver mask.",
       "He doesn’t move. He doesn’t speak. His hands rest on the outer ring.",
       "In his notes he called you ‘the key’. I think he is waiting for the key.",
@@ -503,7 +506,8 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
   // =========================================================================================
   S[83] = {
     hermesInitial: (W) => clean([
-      "We went down a stair cut in the rock, Silvia. At every turn, the lamp waited on an iron hook. He kept moving it ahead.",
+      "Where we stand, Silvia: the Astrolabe in your hands, the mask on the pedestal, and one door nobody has opened since the founders.",
+      "We went down a stair cut in the rock. At every turn, the lamp waited on an iron hook. He kept moving it ahead.",
       "At the bottom, the dry river under snow. Above, the Southern Bridge: two rows of stone arches, and a gap where the keystone was.",
       "Under the first arch, a bronze door in the rock. Six rings, no keyhole. The lamp hangs beside it. He is gone.",
       { from: 'aurelia', say: ['I wrote about this door. I used to come down and put my ear to it. It sounded like a shell.'] },

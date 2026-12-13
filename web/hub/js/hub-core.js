@@ -10148,7 +10148,7 @@
         });
         if (learnt) saveWireRead();
         const cur = wireNew[wireChapterIdx];
-        if (cur > 0 && !window.__wireAllChapters) {   // part of this chapter was read: a line where the new messages begin
+        if ((cur > 0 || (cur === 0 && wireNewsJump)) && !window.__wireAllChapters) {   // part of this chapter was read (or she was sent here to read it): a line where the new messages begin
           const first = wireIncoming(wireChapterIdx)[cur];
           if (first) {
             const mk = document.createElement('div');
@@ -10161,6 +10161,42 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) markWireSeen(); });
       window.__wireShowAllChapters = () => { window.__wireAllChapters = true; applyWireChapters(); };
       window.__wireTest = { beats: (t) => wireBeats(t), play: (t, step) => new Promise((res) => playHermesBeats(t, { type: 'expedition', step: step || 11 }, res)) };   // for scripts/audit/web_smoke.py
+
+      // No room before its Wire (the Operator, 13-12-2026): when she presses to enter a room of Tower III (from Station 23) or of
+      // Tower I that she has not won yet, and the Wire still has words for her (messages she has not seen, Hermes still speaking,
+      // or the step that sends her in not reached), the Field Wire opens instead, at the first unread message. Never a trap: a room
+      // won (a replay), Carles the tester, a Wire with nothing new, or a third knock on the same door at the same step goes straight
+      // in. Every way into a room passes through hub/js/game-loader.js, which asks here. Under automation it stays out of the way
+      // unless window.__eclipseWireGateOn is set (scripts/audit/web_smoke.py).
+      let wireNewsJump = false;
+      const wireGateKnocks = {};
+      function wireGateWhy(node) {
+        if (navigator.webdriver && !window.__eclipseWireGateOn) return '';
+        if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return '';
+        const room = STAGE_WIRE_ROOMS.concat(PEAK_WIRE_ROOMS).find((r) => r.node === +node);
+        if (!room || localStorage.getItem(room.flag) === 'true') return '';
+        const step = parseInt(localStorage.getItem('order_field_wire_step') || '0', 10) || 0;
+        const knock = node + ':' + step;
+        if ((wireGateKnocks[knock] || 0) >= 2) return '';
+        if (step < room.start + 1) return 'step';
+        if (wireBeatsPlaying || getMessengerUnreadCount() > 0) return 'unread';
+        if (wireRead && wireMessagesStream && wireIncoming(wireChapterIdx).length > (wireRead[wireChapterIdx] || 0)) return 'unread';
+        return '';
+      }
+      window.EclipseWireGate = {
+        why: wireGateWhy,
+        // true when the Wire was opened instead of the room
+        stop(node) {
+          const why = wireGateWhy(node);
+          if (!why) return false;
+          const knock = node + ':' + (parseInt(localStorage.getItem('order_field_wire_step') || '0', 10) || 0);
+          wireGateKnocks[knock] = (wireGateKnocks[knock] || 0) + 1;
+          wireNewsJump = true;
+          try { window.activateHubView('view-field-wire'); } finally { wireNewsJump = false; }
+          if (typeof window.showDesertToast === 'function') window.showDesertToast('Hermes has news before you go in.');
+          return true;
+        }
+      };
 
       // The Wire is one screen tall and its conversation scrolls inside it (the Operator's choice of 17 Nov 2026, replacing the page
       // scroll): the Hub's menu is one small flick of the page away, and the reply deck folds into a thin bar while she reads back.

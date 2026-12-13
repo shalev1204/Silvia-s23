@@ -332,6 +332,8 @@
         var g = function () {
           var why = outOfOrder(node);
           if (why) { if (typeof window.showDesertToast === 'function') window.showDesertToast('This room is not open yet: ' + why); return null; }
+          // the Wire first: Hermes's words before the room, if she has not read them yet (hub-core.js, EclipseWireGate)
+          if (window.EclipseWireGate && window.EclipseWireGate.stop(node)) return null;
           return run(fn, this, arguments, node);
         };
         g.__loader = true; g.__raw = fn;

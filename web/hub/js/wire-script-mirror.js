@@ -449,13 +449,15 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
       const c = W.choice(55);
       return clean([
         interval('three lamps burn low'),
-        "Aurelia won’t leave the shadow stage, so our coats are spread in the front row. The moon and the tower still stand on the linen.",
+        "Tonight’s haul, Silvia: one word, ALWAYS. One piece of the mirror, Fragment VI. And one secret, kept fifty-six years.",
+        "Aurelia cast a twin of my disc in 1970 and hid it here. She never told me. Not once.",
         c === 1 ? "Every time I look over, she looks back as if fifty-five lost winters had folded neatly away."
           : c === 0 ? "Her disc sits beside my watch. They don’t hum like the glass. They lie together as if cut from one piece of bronze."
           : c === 2 ? "Tell me when you’ve read her letter, Silvia. I keep wondering what she didn’t want me to correct."
           : null,
-        "Through a crack behind the left wing: a corridor of dark mirrors. A hooded figure walks away with a brass lantern, keeping our pace.",
-        "Fragment VI, the snowy fountain, glints in your mirror: six of nine. When our three lamps go dark, that hall opens.",
+        "And Pope-E? Only his shadow on the linen, turning to watch the benches, and his card of soot. ‘The key plays every part.’",
+        "Behind the left wing, a corridor of dark mirrors. A hooded figure walks down it with a brass lantern. The same man, I think.",
+        "Fragment VI, the snowy fountain, shines in your mirror: six of nine. When our lamps burn out, we follow him into the glass.",
         { from: 'aurelia', say: "Good night, Silvia. Remind him he snores in F sharp. He insists it’s baritone." }
       ]);
     }
@@ -466,7 +468,9 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
   // =========================================================================================
   S[57] = {
     hermesInitial: (W) => clean([
-      "Silvia, past the wings there is a hall made of mirrors. Corridor after corridor. All of them us, all of them wrong.",
+      "The three lamps are out, Silvia, and so is my patience. Where we stand: six of nine pieces of the mirror.",
+      "Past the wings there is a hall made of mirrors. Corridor after corridor. All of them us, all of them wrong.",
+      "Fragment VII waits somewhere inside. So does the man with the lantern, I suspect. He likes to see if we follow.",
       "In 1998 I reached this door and wrote on your page: ‘Do not look for your own face in the mirror.’ I forget why.",
       "“The Doctrine of the Mirror Speaker” has my note and hers. “The Hall of Mirrors” is the plan: twenty paces, West gate to inner chamber.",
       { ask: [
@@ -592,7 +596,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
           : c === 2 ? "She said my true name, the one I buried in 1971. For five seconds I was twenty-seven again."
           : null,
         "Fragment VII glints on Path III of your mirror map. Two shards left to the WHERE.",
-        "Look up. Thirty paces above the stage, the lantern’s prisms just clicked half a notch. Amber light crossed our ceiling, like a signal."
+        "Look up. Thirty paces above the stage, the lantern’s prisms just clicked half a notch. Amber light crossed our ceiling. Our next door."
       ]);
     }
   };
@@ -602,7 +606,8 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
   // =========================================================================================
   S[61] = {
     hermesInitial: (W) => clean([
-      "Silvia, a lantern hangs in the dome above the stage, thirty paces up. Eight sides, quartz prisms, a brass ring round its belly.",
+      "Where we stand, Silvia: seven of nine pieces. Two more, and the mirror tells us the WHERE.",
+      "A lantern hangs in the dome above the stage, thirty paces up. Eight sides, quartz prisms, a brass ring round its belly.",
       "Your page “The Kaleidoscope Lantern” tells it twice, in her hand and in mine.",
       "In 1970 she turned the prisms to the northern angle and dropped an iron pin into the gears.",
       "In 1998 I climbed up and found that pin still in the teeth, under twenty-eight years of dust. I did not pull it out.",
@@ -738,7 +743,8 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
   // =========================================================================================
   S[65] = {
     hermesInitial: (W) => clean([
-      "Silvia, the great stage is lit. Every lamp in the tower at once, and nobody to light them.",
+      "Where we stand, Silvia: eight pieces of the mirror in my scarf, three letters from Aurelia, three notes sealed with ash.",
+      "The great stage is lit. Every lamp in the tower at once, and nobody to light them.",
       "In the middle stands a frame of gilded wood, taller than a door, and empty. Nine places in it, of nine shapes.",
       "In its black the grey gown waits. For the first time she does not draw her line. She holds out her hand, palm up.",
       { ask: [
@@ -749,8 +755,8 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         { text: "Where are the Ashes?", silviaMsg: "Where are the Ashes now?",
           reply: ["Gone from the tower. Not a hood, not a footprint, not a smell of smoke.", "For the first time since the plateau, Silvia, nobody is behind us."] }
       ] },
+      "The ninth piece is on this stage. The WHEN is yours already; set the ninth, and the mirror gives you the WHERE.",
       "Your page “The Stage of the Mirror Speaker” has her liturgy. “Back to the Peaks” has the road after.",
-      "Eight fragments are in my scarf. The ninth is here, on the stage, waiting.",
       "They went into the frame in an order once. The order we found them, I think. But my hand shouldn’t set them, Silvia."
     ]),
     choices: [

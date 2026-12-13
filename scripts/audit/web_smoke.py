@@ -2592,6 +2592,47 @@ def test_stage_pause(browser):
           "Carles can open the room at once", str(st))
     ctx.close()
 
+    # (13-12) No room before its Wire: Silvia after the Shadow Theatre (Wire 56), the door of the Hall of Mirrors open
+    gate = """(() => ({ view: document.body.getAttribute('data-active-view'), step: localStorage.getItem('order_field_wire_step'),
+      toast: (document.getElementById('desert-toast-banner') || {}).textContent || '', hall: document.getElementById('modal-hall-of-mirrors').style.display === 'flex',
+      marker: !!document.getElementById('wire-new-marker') }))()"""
+    knock = "window.__eclipseWireGateOn = true; EclipseStagePause.skip(46); EclipseSheetSeals.skip(46); selectStageStation(46)"
+    seed = stage_wire_seed(56, 6, [25, 33, 41, 49])
+    ctx, page, errors = stage_page(browser, seed)
+    js = page.evaluate
+    js("EclipseStagePause.skip(46); EclipseSheetSeals.skip(46)")
+    check(js("EclipseWireGate.why(46)") == "", "under automation, with no flag, the Wire never stands in the way (the smoke keeps working)")
+    js("document.querySelectorAll('.previously-overlay').forEach(o => o.remove()); switchMapPath('stage', false)"); page.wait_for_timeout(500)
+    js(knock); page.wait_for_timeout(1500)
+    st = js(gate)
+    check(st["view"] == "view-field-wire" and not st["hall"] and "Hermes has news before you go in." in st["toast"],
+          "pressing to enter the Hall of Mirrors before the Wire that sends her in: the Field Wire opens instead, with a line", str(st))
+    js(knock); page.wait_for_timeout(600)
+    check(js(gate)["view"] == "view-field-wire" and not js(gate)["hall"], "a second knock with the Wire still unanswered: the Wire again")
+    js(knock); page.wait_for_timeout(1200)
+    check(js(gate)["hall"], "never a trap: a third knock at the same step goes in", str(js(gate)))
+    close_stage_rooms(page)
+    check(not errors, "no JS errors with the Wire before the room", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+    # the Wire that sends her in is read: the door opens; the room won (a replay) and Carles go straight in
+    for label, extra in (("the Wire read (step 58, nothing new)", {}),
+                         ("the room already won (a replay)", {"order_hall_of_mirrors_completed": "true"}),
+                         ("Carles the tester", {"the_eclipse_active_seeker": "Carles"})):
+        ctx, page, errors = stage_page(browser, dict(stage_wire_seed(58 if not extra else 56, 6, [25, 33, 41, 49, 57]), order_messenger_last_read_step="58" if not extra else "56", **extra))
+        js = page.evaluate
+        js("window.__eclipseWireGateOn = true; EclipseSheetSeals.skip(46)")
+        check(js("EclipseWireGate.why(46)") == "", label + ": no reason to stop her", js("EclipseWireGate.why(46)"))
+        ctx.close()
+    # unread messages at step 58: the Wire opens at the first one
+    ctx, page, errors = stage_page(browser, dict(stage_wire_seed(58, 6, [25, 33, 41, 49, 57]), order_messenger_last_read_step="57"))
+    js = page.evaluate
+    js("window.__eclipseWireGateOn = true; EclipseSheetSeals.skip(46)")
+    check(js("EclipseWireGate.why(46)") == "unread", "step 58 with a message she has not read: the Wire first", js("EclipseWireGate.why(46)"))
+    js("EclipseWireGate.stop(46)"); page.wait_for_timeout(1500)
+    check(js("document.body.getAttribute('data-active-view')") == "view-field-wire" and js("EclipseWireGate.why(46)") == "",
+          "the Wire opens, and once it is read the door works normally", js("EclipseWireGate.why(46)"))
+    ctx.close()
+
 
 def test_ambience(browser):
     print("\n21. Ambient sound: Hub path themes, continuous navigation, S17-S19 desert adventure score, custom SFX and mute")
@@ -6167,6 +6208,22 @@ def test_wire_chapters(browser):
           "Hermes's grouped dispatch arrives with typing dots, gradual text, and a breath at the end", str(res))
     check(not errors, "no JS errors in the chat window", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
+
+    # (13-12) A story she can follow: the night after the Shadow Theatre closes it plainly, and the Hall of Glass opens on a recap
+    for step, closed, says, label in (
+            (56, [25, 33, 41, 49], ("Tonight’s haul", "ALWAYS", "Fragment VI", "twin of my disc", "And Pope-E?", "we follow him into the glass"),
+             "Wire 56 closes the Shadow Theatre: the word, the fragment, the twin disc, Pope-E's shadow, and where they go now"),
+            (57, [25, 33, 41, 49, 57], ("Where we stand: six of nine", "Fragment VII waits somewhere inside"),
+             "Wire 57 opens the Hall of Glass with where we stand and what waits inside")):
+        ctx, page, errors = stage_page(browser, stage_wire_seed(step, 6, closed))
+        js = page.evaluate
+        js("document.querySelectorAll('.previously-overlay').forEach(o => o.remove()); window.__wireShowAllChapters && window.__wireShowAllChapters(); document.querySelector('[data-view=\"view-field-wire\"]').click()")
+        page.wait_for_timeout(3000)
+        wire = js("document.getElementById('wire-messages-stream').textContent")
+        check(all(s in wire for s in says), label, str([s for s in says if s not in wire]))
+        check("Carles" not in wire, "the Wire never says the name of the man behind the mask")
+        check(not errors, "no JS errors on the Wire at step %d" % step, "; ".join(sorted(set(errors))[:3]))
+        ctx.close()
 
 
 def test_wire_march_events(browser):
