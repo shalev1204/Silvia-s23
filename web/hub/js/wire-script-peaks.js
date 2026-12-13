@@ -425,32 +425,53 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
   const MASK_NOTE = {
     warm: ['You were kind to every stranger on this road, even the one in the mask.', 'I only wanted to watch you be exactly who you are.'],
     protective: ['You protected an old man across a desert and a tower. Let someone protect you now.', 'I kept the stairs safe for you, a few hours ahead.'],
-    tactical: ['You were one step ahead the whole way, so maybe you guessed.', 'I took the Astrolabe so that you would come and take it back.'],
+    tactical: ['You were one step ahead the whole way, so maybe you guessed.', 'I stayed one step behind you. It was the best view on the road.'],
     analytic: ['You solved everything except the one unknown I hid in plain sight.', 'Every clue was true. You only had to put them in a row.']
   };
-  // The clues he left on the Stage Path (order_ashes_clues: when each one was first on her screen), in the order of the road
+  // The clues he left on her road from the Stage Path to this terrace (order_ashes_clues: when each one was first on her
+  // screen), in the order of the road. A third field 'seen-only' lists a clue only once seen (none now: margin_hand has its
+  // trigger in Show Hermes since 13-12, wire-show.js).
   const CLUES = [
     ['note1', 'A note pinned to the last mask of the gate, sealed with ash.'],
     ['feather', 'A golden feather at the foot of the mirror frame.'],
     ['intercept', 'A broken line on this wire, signed with ash.'],
     ['note2', 'The second note, in the drawer of the cylinder.'],
     ['camp_note', 'The note at the empty camp: the fourth door yields to no one but the key. And his name, Pope-E.'],
-    // (only once seen: the side quest that records it, A-56 «The copyist's hand», has no trigger in the Hub yet, so it is
-    // never listed as one she "walked past")
-    ['margin_hand', 'A line in the margin of the raiders’ copy, in a slanted hand.', 'seen-only'],
+    ['margin_hand', 'A line in the margin of the raiders’ copy, in a slanted hand.'],
     ['chief_walk', 'Their chief on the fly gallery, with a walk I knew.'],
+    ['shadow', 'A stranger’s shadow that turned to look at the benches, and a card of soot: the key plays every part.'],
+    ['intercept_s25', 'Static after the Shadow Theatre: he had lit the far lamps of the glass hall.'],
     ['reflection', 'A man in the hall of mirrors who never turned round.'],
+    ['intercept_s26', 'Static after the Hall of Mirrors: rope the lantern stair, the key climbs second.'],
     ['note3', 'The third note, on the terrace parapet of the lantern.'],
-    ['s28-climb', 'A masked man climbing toward the peaks, far behind the house in the glass.']
+    ['s28-climb', 'A masked man climbing toward the peaks, far behind the house in the glass.'],
+    ['dome_note', 'Mirrors in the dome turned to the wall under his seal, and a note: bring the light.'],
+    ['intercept_s29', 'Static after the Cold Dome: one piece of the chart he pulled from the fire himself.'],
+    ['clean_piece', 'One piece of the chart, clean of soot, under a stone with his seal.']
   ];
+  // Her theory in the Shadow Theatre (Wire 55, the ask '55:i:1'; order_ashes_theory = { pick, at }), and what the reveal says to it
+  const THEORY = [
+    ['Because he knows me.', 'You were right, Silvia. Before any of us.'],
+    ['Because I open the fourth door.', 'True, and only half. The door was never what he wanted you for.'],
+    ['Because he means to use me.', 'Wrong, and gladly. He only used you as a reason to light lamps.'],
+    ['Because he is one of us.', 'Closer than I dared. The seal was ours, turned round.']
+  ];
+  const theoryLine = () => {
+    const W = window.WireScript, pick = W && W.ask ? W.ask(55, 'i', 1) : null;
+    if (pick == null || !THEORY[pick]) return null;
+    const t = json('order_ashes_theory'), at = t && t.pick === pick && typeof t.at === 'number' ? t.at : 0;
+    const day = at ? 'On ' + new Date(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : 'In the Shadow Theatre';
+    return { guess: day + ' you guessed: ‘' + THEORY[pick][0] + '’', reply: THEORY[pick][1], pick };
+  };
   const when = (ms) => {
     const d = new Date(ms);
     return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   };
   window.PeaksWire = {
-    maskNote: () => (MASK_NOTE[tone()] || MASK_NOTE.warm).concat(['You were never only the seeker. You were always the treasure.', '◐ C.']),
+    maskNote: () => ['It was me behind the mask.'].concat(MASK_NOTE[tone()] || MASK_NOTE.warm, ['I took the Astrolabe so that you would come and take it back. You did.', 'You were never only the seeker. You were always the treasure.', '◐ C.']),
     clues: () => { const c = json('order_ashes_clues') || {}; return CLUES.filter((x) => !x[2] || typeof c[x[0]] === 'number').map((x) => ({ id: x[0], text: x[1], at: typeof c[x[0]] === 'number' ? c[x[0]] : 0 })); },
-    when: when
+    when: when,
+    theory: theoryLine
   };
 
   S[82] = {
@@ -461,6 +482,8 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
         "Then he unhooked the lamp and went down the gorge stair without turning. I never saw his face.",
         "Inside the mask, a note in that same slanted hand. Sealed with his ash circle, turned round: half dark, half gold. The Order’s own ◐.",
         { from: 'sealed', say: window.PeaksWire.maskNote() },
+        "C. Not mine. I sign with a compass rose.",
+        (() => { const th = theoryLine(); return th ? th.guess + ' ' + th.reply : null; })(),
         "That slanted hand again, Silvia. Do you know it? I think you have known it a long time.",
         "All autumn I hunted a thief, and never saw what stood three inches from my nose.",
         "I opened my notebook in the frost. Every sign he left on your road, and the hour it reached your eyes:",

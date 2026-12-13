@@ -252,6 +252,8 @@
         return {
           tower: [{ p: tower, rule: 'evenodd' }], towerPick: towerOuter,
           mask: [{ p: legs }, { p: cape }, { p: head, rule: 'evenodd' }, { p: hat }],
+          // (13-12, Pope-E) the stranger's head turned to the benches: no nose now, and two pinholes of light for eyes
+          maskFront: (() => { const f = new Path2D(); f.arc(0, 1.805, 0.07, 0, Math.PI * 2); [-0.024, 0.024].forEach((x) => { f.moveTo(x + 0.011, 1.815); f.arc(x, 1.815, 0.011, 0, Math.PI * 2); }); return f; })(),
           moon: [{ p: crescent, rule: 'evenodd' }], glass, R,
           bounds: { tower: [-0.24, 0.24, 0.49, 2.08], mask: [-0.25, 0.32, 0.49, 2.1], moon: [-0.17, 0.17, -0.17, 0.17] }
         };
@@ -311,7 +313,7 @@
 
       // ---- The play: which scene is on, which of its lines are set, and how close the moon is ----
       const view = { lock: null, lockT: 0, unrollT: 0, winT: 0, user: 'front', phase: '', endTimers: [], hover: null, flash: 0, specT: 0,
-        replay: null, replayNext: 0, tabT: 0, tabWon: null, gutter: 0 };
+        replay: null, replayNext: 0, tabT: 0, tabWon: null, gutter: 0, ghost: null };
       // The taper (the gesture of this room): inside the scene her pointer is a small flame. Where it is on the screen (cx, cy,
       // in the stage's own pixels), where that puts it in the theatre (x, y, z), which wick it is held to and for how long.
       const TP = { want: false, touch: false, on: 0, cx: 0, cy: 0, clientX: 0, clientY: 0, x: 0, y: 1.8, z: LAMP_Z, hall: false,
@@ -744,6 +746,7 @@
           if (i < 2) startTableau(true);
           else {
             S.candle.lit = false; save();
+            maskLingers();
             feedback('All three memories are back. Now say the word of the play.', 'ok', el.tabFeedback);
             say('She is holding my hand, Silvia. Now say the six letters as one word.');
             setTimeout(() => { if (el.input && modal.style.display !== 'none') el.input.focus({ preventScroll: true }); }, 120);
@@ -1179,6 +1182,7 @@
         // the Servant's spectacles: the crescent's twin, waiting where the scene wants the moon
         const twin = specsGhost();
         if (twin >= 0) drawTwin(g, SCENES[twin], t);
+        if (view.ghost) drawGhost(g);
         // the outline of the shadow she is pointing at, or has chosen
         const first = A.lamps.findIndex((a) => a.lit > 0.5);
         const mark = view.hover && view.hover in FIG_NAME ? view.hover : sel in FIG_NAME ? sel : null;
@@ -1202,6 +1206,33 @@
         }
         g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
         if (LN.tex) LN.tex.needsUpdate = true;
+      }
+      // ---- The stranger stays (13-12, Pope-E, scratch/verifications/pope_e/BRIEF_VILLAIN.md #1) ----
+      // When the candle of her last memory goes out, the stranger's tall shadow stays on the linen a beat too long, then turns
+      // its head toward the benches, and fades. Nobody stands behind the linen. Backstage, a card of soot waits (the reward).
+      const GHOST_S = 4.4;
+      function maskLingers() {
+        if (view.ghost || modal.style.display === 'none') return;
+        const tb = TABLEAUX[2];
+        view.ghost = { t: performance.now() - (reduced() ? 2300 : 0), lx: notchX(tb.candle), fx: notchX(tb.mask) };
+        if (window.EclipseNotebook && window.EclipseNotebook.clue) window.EclipseNotebook.clue('shadow');
+        view.endTimers.push(setTimeout(() => {
+          if (modal.style.display === 'none') return;
+          cue('tick', { f: 380, v: 0.05 });
+          subtitle('The stranger’s shadow stays a beat too long. Then it turns its head toward the benches.', 5.5, 'act');
+        }, reduced() ? 0 : 1300));
+      }
+      function drawGhost(g) {
+        const gh = view.ghost, s = (performance.now() - gh.t) / 1000;
+        if (s >= GHOST_S) { view.ghost = null; return; }
+        const turn = clamp((s - 1.5) / 0.9, 0, 1), a = 0.8 * (1 - clamp((s - 3.4) / 1.0, 0, 1));
+        g.globalCompositeOperation = 'source-over'; g.fillStyle = '#1a0f07';
+        shadowTransform(g, gh.lx, gh.fx, 0, Z.mask, CANDLE_Y, CANDLE_Z);
+        g.globalAlpha = a;
+        [PATHS.mask[0], PATHS.mask[1], PATHS.mask[3]].forEach((pt) => g.fill(pt.p));
+        if (turn < 1) { g.globalAlpha = a * (1 - turn); g.fill(PATHS.mask[2].p, 'evenodd'); }
+        if (turn > 0) { g.globalAlpha = a * turn; g.fill(PATHS.maskFront, 'evenodd'); }
+        g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
       }
       // a memory: every figure it holds, cast from every light it holds, as a pale silverpoint drawing (gold once it is matched)
       function drawMemory(g, tb, t) {
@@ -2081,7 +2112,7 @@
         linenAcc += dt;
         const live = (nLit > 0.02 || A.candle.lit > 0.02 || TP.on > 0.02) && A.unroll > 0.002;
         const step = W.lowPower ? 1 / 20 : 1 / 30;
-        if (linenDirty || moving || (TP.dirty && (!W.lowPower || linenAcc >= step)) || (live && linenAcc >= step)) { drawLinen(t); linenDirty = false; TP.dirty = false; linenAcc = 0; }
+        if (linenDirty || moving || view.ghost || (TP.dirty && (!W.lowPower || linenAcc >= step)) || (live && linenAcc >= step)) { drawLinen(t); linenDirty = false; TP.dirty = false; linenAcc = 0; }
         placeCamera(dt, now, false);
         placeMarks();
         if (W.fx) W.fx.render(W.scene, W.camera, dt); else W.renderer.render(W.scene, W.camera);
@@ -2569,6 +2600,7 @@
       }) : null;
       function completeStation() {
         set(KEYS.done, 'true');
+        if (window.EclipseNotebook && window.EclipseNotebook.clue) window.EclipseNotebook.clue('shadow');   // the card backstage
         busy = true;
         view.winT = performance.now();
         view.user = 'front';
@@ -2640,7 +2672,8 @@
           blocks: [
             { label: 'In the prompter’s box', lines: ['On a fold of old linen, a piece of mirror with a fountain in it, and snow on its rim.', 'Nothing in this tower looks like it.'] },
             { label: 'On the back of the disc, scratched small', lines: ['“A. · Autumn 1970”', 'The twin of the disc Hermes engraved for her. Her second letter is waiting, sealed, in the Chronicles.'] },
-            { label: 'A new glyph', lines: ['The Order’s glyph for L joins the others in your journal.'] }
+            { label: 'A new glyph', lines: ['The Order’s glyph for L joins the others in your journal.'] },
+            { label: 'Backstage, sealed ⊖ in soot', lines: ['A card on the prompter’s stool, still warm from a hand: “The key plays every part tonight.”', 'The stranger’s shadow had turned to look at the benches. Nobody stood behind the linen.'] }
           ].concat(specsScene() >= 0 ? [{ label: 'The satchel lent', lines: ['The Servant’s spectacles, still in the satchel: for Scene ' + SCENES[specsScene()].roman + ' the cracked lens showed Hermes the twin of the crescent’s shadow.'] }] : []),
           next: 'Next · Hermes on the Field Wire', stay: 'Stay in the theatre'
         });
@@ -2886,7 +2919,7 @@
         buildChips();
         S = load();
         busy = false;
-        view.lock = null; view.winT = 0; view.unrollT = 0; view.hover = null; view.user = 'front'; view.specT = 0; view.replay = null; view.tabWon = null; view.tabT = 0; view.gutter = 0;
+        view.lock = null; view.winT = 0; view.unrollT = 0; view.hover = null; view.user = 'front'; view.specT = 0; view.replay = null; view.tabWon = null; view.tabT = 0; view.gutter = 0; view.ghost = null;
         misses.set = misses.play = misses.word = 0;
         specs.asked = false; specs.moves = 0; clearTimeout(specs.timer);
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
@@ -3022,7 +3055,7 @@
       // For the smoke tests and the probe: the stage, a way to drive every part without the mouse, and the scene
       window.__shadow = {
         state: () => ({ stage: JSON.parse(JSON.stringify(S)), set: isSet(), scenes: scenesDone(), tabs: tabsDone(), word: wordOpen(), done: isDone(), sel, busy, lock: view.lock ? view.lock.k : -1,
-          replay: view.replay ? view.replay.k : -1, tabWon: view.tabWon ? view.tabWon.i : -1, bellCalm: bellCalm(), bellMisses: bellWait.misses, strikes: strikes(), wordMisses: wordMisses() }),
+          replay: view.replay ? view.replay.k : -1, tabWon: view.tabWon ? view.tabWon.i : -1, ghost: !!view.ghost, bellCalm: bellCalm(), bellMisses: bellWait.misses, strikes: strikes(), wordMisses: wordMisses() }),
         select, moveBy, moveTo, level: setLevel, light, raise, act, ring: ringForLinen, prompt: ringPrompter, candle: lightCandle, replay: replayScene,
         // the tableaux: the one on the linen, whether the stage matches it, and Carles's solution of each
         tableau: () => { const tb = tabNow(); return tb ? { i: tabsDone(), title: tb.title, match: tableauMatch() } : null; },

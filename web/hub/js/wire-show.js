@@ -307,6 +307,8 @@
         'Yes, I remember. I keep it in my head the way you keep it in the satchel.'
       ];
       var OPEN = ['Hermes, look what I have: ', 'Do you remember this? ', 'I was going through the satchel. '];
+      function clueSeen(id) { return typeof json('order_ashes_clues', {})[id] === 'number'; }
+      var MARGIN_LINE = 'Wait. In the margin, one line in a slanted hand. The same hand as the note in the cylinder. Not the copyist’s. His.';
       function shortName(id) { return String(card(id).name || id).split(' · ')[0]; }
 
       function show(id) {
@@ -316,8 +318,12 @@
         var n = list.length;
         var silvia = OPEN[n % OPEN.length] + shortName(id) + '.';
         var lines = first ? linesFor(id, c) : [AGAIN[n % AGAIN.length]];
-        var ok = window.WireTalk.exchange(silvia, lines, { tag: id, step: 'show:' + id + (first ? '' : ':again' + n) });
+        // (13-12, side quest «The copyist's hand», A-56) the raiders' copy shown after the second note (S23): Hermes sees the margin
+        var margin = id === 'raiders_survey' && clueSeen('note2') && !clueSeen('margin_hand');
+        if (margin) lines = (first ? lines : []).concat([MARGIN_LINE]);
+        var ok = window.WireTalk.exchange(silvia, lines, { tag: id, step: 'show:' + id + (margin ? ':margin' : first ? '' : ':again' + n) });
         if (!ok) return false;
+        if (margin && window.EclipseNotebook && window.EclipseNotebook.clue) window.EclipseNotebook.clue('margin_hand');
         if (first) { list.push(id); set(KEY, JSON.stringify(list)); }
         try { window.dispatchEvent(new CustomEvent('wire-show', { detail: { id: id, first: first } })); } catch (e) {}
         sync();

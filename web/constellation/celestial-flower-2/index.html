@@ -765,6 +765,24 @@
       .controls-hud { right: 12px; }
       .btn-hud { width: 36px; height: 36px; }
     }
+
+    /* ── Home again (after Station 31): the Astrolabe back on its altar, gold instead of alarm ── */
+    body.is-home .emergency-vignette, body.is-home .crt-interference { display: none; }
+    body.is-home .breach-ticker { color: #ffe39b; background: rgba(30, 24, 10, 0.85); border-color: rgba(212, 175, 55, 0.6); box-shadow: 0 0 16px rgba(212, 175, 55, 0.3); animation: none; }
+    body.is-home .ticker-icon, body.is-home .status-dot, body.is-home .coord-led { background: #ffd978; box-shadow: 0 0 10px #ffd978; animation: none; }
+    body.is-home .order-seal { animation: none; filter: drop-shadow(0 0 16px rgba(212, 175, 55, 0.45)); }
+    body.is-home .order-seal circle[stroke="#ff3333"] { stroke: #d4af37; }
+    body.is-home .archive-title { background: linear-gradient(180deg, #ffffff 0%, #f7e7c0 50%, #d4af37 100%); -webkit-background-clip: text; text-shadow: 0 0 24px rgba(212, 175, 55, 0.35); }
+    body.is-home .status-badge { color: #ffe9b8; background: rgba(30, 24, 10, 0.8); border-color: rgba(212, 175, 55, 0.6); box-shadow: 0 0 22px rgba(212, 175, 55, 0.3); }
+    body.is-home .breach-warning-line { color: #ffd978; text-shadow: 0 0 10px rgba(255, 217, 120, 0.55); }
+    body.is-home .coordinate-telemetry-badge { border-color: rgba(212, 175, 55, 0.7); box-shadow: 0 0 16px rgba(212, 175, 55, 0.3); }
+    body.is-home .coord-tag { color: #ffd978; }
+    body.is-home .instruction-hud { border-color: rgba(212, 175, 55, 0.4); }
+    body.is-home .instruction-sub { color: #dfb256; }
+    body.is-home .distress-beacon-card { background: linear-gradient(135deg, rgba(34, 26, 12, 0.92) 0%, rgba(16, 12, 8, 0.95) 100%); border-color: rgba(212, 175, 55, 0.6); box-shadow: 0 0 24px rgba(212, 175, 55, 0.25), 0 8px 24px rgba(0, 0, 0, 0.8); animation: none; }
+    body.is-home .beacon-wave { border-color: #ffd978; animation: none; opacity: 0.6; }
+    body.is-home .beacon-core { background: #ffd978; box-shadow: 0 0 14px #ffd978; animation: none; }
+    body.is-home .beacon-kicker { color: #ffd978; }
   </style>
 </head>
 <body>
@@ -903,7 +921,7 @@
         <div class="codex-card">
           <div class="codex-card-title">02 · The Violent Extraction</div>
           <div class="codex-card-body">
-            They forced the sanctum and tore the <strong>Astrolabe of Distant Light</strong> violently from its stone setting. With the relic severed, all 22 stellar anchors have folded into pitch-black void. <strong>The sky is blind.</strong>
+            They forced the sanctum and tore the <strong>Astrolabe</strong> violently from its stone setting. With the relic severed, all 22 stellar anchors have folded into pitch-black void. <strong>The sky is blind.</strong>
           </div>
         </div>
 
@@ -926,6 +944,34 @@
   </div>
 
   <script>
+    /* ── Home again: once Silvia has won the Astrolabe back (Station 31, order_alignment_completed), this altar is whole.
+          Before that, nothing here changes. ── */
+    const HOME = (() => { try { return localStorage.getItem('order_alignment_completed') === 'true'; } catch (e) { return false; } })();
+    const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (HOME) {
+      document.body.classList.add('is-home');
+      document.title = 'The Eclipse Order: Archive of Distant Light · The Astrolabe Is Home';
+      const put = (sel, text) => { const n = document.querySelector(sel); if (n) n.textContent = text; };
+      const ticker = document.querySelector('.breach-ticker span:not(.ticker-icon)'); if (ticker) ticker.textContent = 'SANCTUARY WARD RESTORED · THE ASTROLABE IS HOME';
+      const badge = document.querySelector('#status-badge span:not(.status-dot)'); if (badge) badge.textContent = 'ALTAR WHOLE · 22/22 ANCHORS';
+      put('.breach-warning-line', '◐ THE ASTROLABE IS BACK ON ITS ALTAR ◐');
+      put('.breach-status-line', 'BROUGHT HOME BY SILVIA');
+      put('.coord-tag', '· [SIGNAL STEADY]');
+      put('#instruction-text', '“The Astrolabe is home. Silvia brought it back, and the sky can see again.”');
+      put('#instruction-sub', '22 OF 22 ANCHORS LIT · THE DAIS IS WHOLE');
+      put('.beacon-kicker', '📻 THE FIRST TRANSMISSION · 22.22 MHz');
+      put('.beacon-title', 'Hear again the call where it all began');
+      put('.beacon-cta span', 'LISTEN ➔');
+      put('#btn-close-codex', 'Close Record');
+      const dispatch = document.querySelector('.btn-action-dispatch');
+      if (dispatch) {
+        const card = document.createElement('div');
+        card.className = 'codex-card';
+        card.innerHTML = '<div class="codex-card-title">04 · Home</div><div class="codex-card-body">On the roof terrace of Tower I, Silvia lifted the Astrolabe from the stone and brought it home. Its setting holds it again, and every anchor is lit. <strong>The sky can see.</strong></div>';
+        dispatch.parentNode.insertBefore(card, dispatch);
+      }
+    }
+
     /* ── Cinematic Web Audio Engine (Emergency Alarm & Sub Drone) ── */
     let audioCtx = null;
     let soundEnabled = true;
@@ -973,7 +1019,7 @@
     }
 
     function playSonarChirp() {
-      if (!audioCtx || !soundEnabled) return;
+      if (!audioCtx || !soundEnabled || HOME) return;
       try {
         const chirp = audioCtx.createOscillator();
         const chirpGain = audioCtx.createGain();
@@ -1118,6 +1164,18 @@
     let altarLoaded = false;
     altarImg.onload = () => { altarLoaded = true; };
     altarImg.src = 'shattered-altar.png';
+    // home again: the Astrolabe itself on the dais, and the 22 anchors relit one by one
+    const astroImg = new Image();
+    let astroLoaded = false;
+    if (HOME) {
+      astroImg.onload = () => { astroLoaded = true; };
+      astroImg.src = '../../assets/items/item_astrolabe.png';
+      embers.forEach(em => { em.color = Math.random() > 0.5 ? '#ffd978' : '#fff1c4'; em.vy *= 0.6; });
+    }
+    const ANCHORS = 22;
+    const anchorStart = Date.now() + (REDUCED ? -100000 : 600);
+    function anchorsLit() { return HOME ? Math.max(0, Math.min(ANCHORS, Math.floor((Date.now() - anchorStart) / 110) + 1)) : 0; }
+    window.__altar = () => ({ home: HOME, astrolabe: HOME && astroLoaded, anchors: anchorsLit(), text: document.getElementById('instruction-text').textContent.trim() });
 
     let lastSparkTime = 0;
     let nextSparkDelay = 1100;
@@ -1140,6 +1198,7 @@
       const worldX = (screenX - width / 2) / camZoom - camX;
       const worldY = (screenY - centerY) / camZoom - camY;
       ripples.push({ wx: worldX, wy: worldY, r: 0, maxR: 190, alpha: 0.9 });
+      if (HOME) return;   // home again: a gold ring, no alarm and no tremor
       playShockwaveBoom();
 
       // Screen tremor on touch
@@ -1205,14 +1264,14 @@
       constCtx.save();
       constCtx.beginPath();
       constCtx.arc(0, 0, daisR + 10, 0, Math.PI * 2);
-      constCtx.strokeStyle = 'rgba(239, 68, 68, 0.42)';
+      constCtx.strokeStyle = HOME ? 'rgba(212, 175, 55, 0.45)' : 'rgba(239, 68, 68, 0.42)';
       constCtx.lineWidth = 1.2;
       constCtx.setLineDash([8, 14]);
       constCtx.stroke();
 
       constCtx.beginPath();
       constCtx.arc(0, 0, daisR + 2, 0, Math.PI * 2);
-      constCtx.strokeStyle = 'rgba(255, 100, 100, 0.22)';
+      constCtx.strokeStyle = HOME ? 'rgba(255, 217, 120, 0.25)' : 'rgba(255, 100, 100, 0.22)';
       constCtx.lineWidth = 1;
       constCtx.setLineDash([3, 7]);
       constCtx.stroke();
@@ -1228,7 +1287,7 @@
         constCtx.beginPath();
         constCtx.moveTo(x1, y1);
         constCtx.lineTo(x2, y2);
-        constCtx.strokeStyle = 'rgba(255, 140, 120, 0.55)';
+        constCtx.strokeStyle = HOME ? 'rgba(255, 217, 120, 0.6)' : 'rgba(255, 140, 120, 0.55)';
         constCtx.lineWidth = 1.5;
         constCtx.setLineDash([]);
         constCtx.stroke();
@@ -1239,7 +1298,19 @@
       constCtx.save();
       constCtx.shadowColor = 'rgba(0, 0, 0, 0.9)';
       constCtx.shadowBlur = 32;
-      if (altarLoaded) {
+      if (altarLoaded && HOME) {
+        // the stone without its fire: grey and gold, the crater filled with warm light
+        constCtx.filter = 'grayscale(1) sepia(0.45) brightness(0.72)';
+        constCtx.drawImage(altarImg, -daisR, -daisR, daisR * 2, daisR * 2);
+        constCtx.filter = 'none';
+        constCtx.shadowBlur = 0;
+        const calm = constCtx.createRadialGradient(0, 0, 2, 0, 0, daisR * 0.55);
+        calm.addColorStop(0, 'rgba(255, 236, 170, 0.55)');
+        calm.addColorStop(0.6, 'rgba(120, 90, 40, 0.5)');
+        calm.addColorStop(1, 'rgba(40, 30, 16, 0)');
+        constCtx.fillStyle = calm;
+        constCtx.beginPath(); constCtx.arc(0, 0, daisR * 0.55, 0, Math.PI * 2); constCtx.fill();
+      } else if (altarLoaded) {
         constCtx.drawImage(altarImg, -daisR, -daisR, daisR * 2, daisR * 2);
       } else {
         // High-fidelity fallback circle while loading
@@ -1253,7 +1324,32 @@
       }
       constCtx.restore();
 
+      if (HOME) {
+        // the 22 anchors around the dais, relit one by one
+        const lit = anchorsLit(), ar = daisR + 30;
+        for (let a = 0; a < ANCHORS; a++) {
+          const ang = -Math.PI / 2 + a * (Math.PI * 2 / ANCHORS), x = Math.cos(ang) * ar, y = Math.sin(ang) * ar;
+          const on = a < lit, tw = REDUCED ? 1 : 0.8 + Math.sin(time * 0.002 + a * 1.7) * 0.2;
+          constCtx.save();
+          constCtx.beginPath(); constCtx.arc(x, y, on ? 3.2 : 2, 0, Math.PI * 2);
+          constCtx.fillStyle = on ? `rgba(255, 233, 160, ${tw})` : 'rgba(90, 80, 60, 0.5)';
+          if (on) { constCtx.shadowColor = '#ffd978'; constCtx.shadowBlur = 14; }
+          constCtx.fill();
+          constCtx.restore();
+        }
+        // the Astrolabe, back in its setting
+        if (astroLoaded) {
+          const s = daisR * 2.3, glow = REDUCED ? 1 : 0.85 + Math.sin(time * 0.0018) * 0.15;
+          constCtx.save();
+          constCtx.shadowColor = `rgba(255, 214, 120, ${0.75 * glow})`;
+          constCtx.shadowBlur = 30;
+          constCtx.drawImage(astroImg, -s / 2, -s / 2 - daisR * 0.12, s, s);
+          constCtx.restore();
+        }
+      }
+
       // ── Pulsing Molten Magma Core Inside the Severed Crater ──
+      if (!HOME) {
       const magmaPulse = Math.sin(time * 0.0032) * 0.28 + 0.72;
       const magmaGrad = constCtx.createRadialGradient(0, 0, 2, 0, 0, daisR * 0.36);
       magmaGrad.addColorStop(0, `rgba(255, 170, 50, ${0.58 * magmaPulse})`);
@@ -1268,9 +1364,11 @@
       constCtx.fill();
       constCtx.restore();
 
+      }
+
       // ── Catastrophic Electrical Conduit Discharge Arcs ──
       const rClamp = daisR * 0.43;
-      if (time - lastSparkTime > nextSparkDelay) {
+      if (!HOME && time - lastSparkTime > nextSparkDelay) {
         lastSparkTime = time;
         nextSparkDelay = Math.random() * 1100 + 650;
 
@@ -1371,9 +1469,9 @@
         constCtx.save();
         constCtx.beginPath();
         constCtx.arc(rp.wx, rp.wy, rp.r, 0, Math.PI * 2);
-        constCtx.strokeStyle = `rgba(255, 80, 80, ${rp.alpha * 0.8})`;
+        constCtx.strokeStyle = HOME ? `rgba(255, 217, 120, ${rp.alpha * 0.8})` : `rgba(255, 80, 80, ${rp.alpha * 0.8})`;
         constCtx.lineWidth = 2;
-        constCtx.shadowColor = '#ff3333';
+        constCtx.shadowColor = HOME ? '#ffd978' : '#ff3333';
         constCtx.shadowBlur = 10;
         constCtx.stroke();
         constCtx.restore();
@@ -1454,6 +1552,11 @@
     const instructionSub = document.getElementById('instruction-sub');
 
     document.getElementById('btn-reset').addEventListener('click', () => {
+      if (HOME) {
+        instructionText.innerText = "“Every anchor holds. The Astrolabe is where it belongs.”";
+        instructionSub.innerText = "ALIGNMENT STEADY · 22 OF 22 ANCHORS";
+        return;
+      }
       instructionHud.classList.add('tremor');
       setTimeout(() => instructionHud.classList.remove('tremor'), 450);
       instructionText.innerText = "Coordinates dead. Alignment cannot be restored without the Astrolabe.";
@@ -1462,6 +1565,11 @@
     });
 
     document.getElementById('btn-hint').addEventListener('click', () => {
+      if (HOME) {
+        instructionText.innerText = "“No whisper needed. The sky is lit.”";
+        instructionSub.innerText = "The Astrolabe keeps watch";
+        return;
+      }
       instructionHud.classList.add('tremor');
       setTimeout(() => instructionHud.classList.remove('tremor'), 450);
       instructionText.innerText = "The whisper finds no anchor in this darkness.";

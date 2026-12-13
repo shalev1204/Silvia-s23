@@ -182,6 +182,24 @@
 #modal-fourth-door .fd-sky-star { opacity: 0; animation: fourthdoor-in 0.6s var(--t, 0.4s) ease both; }
 #modal-fourth-door .fd-sky-line { stroke-dasharray: 400; stroke-dashoffset: 400; animation: fourthdoor-draw 1.6s var(--t, 1s) ease forwards; }
 @keyframes fourthdoor-in { from { opacity: 0; } to { opacity: 1; } }
+/* the Astrolabe raised under the ceiling: it rises, six pointers find six stars one by one, the figure joins, her name */
+#modal-fourth-door .fda-svg { display: block; width: min(300px, 78%, 46vh); height: auto; margin: 6px auto 0; overflow: visible; }
+#modal-fourth-door .fda-instrument { opacity: 0; transform: translateY(40px); transform-box: fill-box; transition: opacity 0.8s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); filter: drop-shadow(0 0 6px rgba(255, 214, 120, 0.55)); }
+#modal-fourth-door .is-raised .fda-instrument { opacity: 1; transform: none; }
+#modal-fourth-door .fda-beam { stroke-dasharray: 260; stroke-dashoffset: 260; opacity: 0; transition: stroke-dashoffset 0.45s ease-out, opacity 0.3s ease; }
+#modal-fourth-door .fda-beam.is-on { stroke-dashoffset: 0; opacity: 0.55; }
+#modal-fourth-door .is-joined .fda-beam { opacity: 0.12; transition-duration: 1.4s; }
+#modal-fourth-door .fda-star { opacity: 0.18; transform-box: fill-box; transform-origin: center; transition: opacity 0.4s ease; }
+#modal-fourth-door .fda-star .fda-halo { opacity: 0; }
+#modal-fourth-door .fda-star.is-on { opacity: 1; animation: fda-ignite 0.7s ease-out both; }
+#modal-fourth-door .fda-star.is-on .fda-halo { opacity: 1; transition: opacity 0.5s ease; }
+#modal-fourth-door .fda-line { stroke-dasharray: 400; stroke-dashoffset: 400; opacity: 0; }
+#modal-fourth-door .is-joined .fda-line { opacity: 1; animation: fourthdoor-draw 1.6s ease forwards; }
+#modal-fourth-door .fda-name { opacity: 0; transition: opacity 1.2s ease 0.6s; }
+#modal-fourth-door .fda-name.is-on { opacity: 1; }
+#modal-fourth-door .fda-legend, #modal-fourth-door .fda-voice { opacity: 0; transition: opacity 0.9s ease 1.2s; }
+#modal-fourth-door .is-joined .fda-legend, #modal-fourth-door .is-joined .fda-voice { opacity: 1; }
+@keyframes fda-ignite { 0% { transform: scale(0.4); } 55% { transform: scale(1.5); } 100% { transform: scale(1); } }
 @keyframes fourthdoor-draw { to { stroke-dashoffset: 0; } }
 
 /* the end: "The Order thanks its Keeper." */
@@ -254,6 +272,9 @@
   #modal-fourth-door .fourthdoor-pad, #modal-fourth-door .fourthdoor-card, #modal-fourth-door .fourthdoor-end { animation: none; }
   #modal-fourth-door .fourthdoor-end.is-first .fde-card > * { animation: none; opacity: 1; }
   #modal-fourth-door .fd-sky-star, #modal-fourth-door .fd-sky-line { animation: none; opacity: 1; stroke-dashoffset: 0; }
+  #modal-fourth-door .fda-instrument, #modal-fourth-door .fda-beam, #modal-fourth-door .fda-star, #modal-fourth-door .fda-star .fda-halo, #modal-fourth-door .fda-name,
+  #modal-fourth-door .fda-legend, #modal-fourth-door .fda-voice { transition: none; animation: none; }
+  #modal-fourth-door .is-joined .fda-line, #modal-fourth-door .fda-star.is-on { animation: none; stroke-dashoffset: 0; }
   #modal-fourth-door .fdc-mirror span, #modal-fourth-door .fde-glass span { transition: none; }
 }
 

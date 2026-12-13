@@ -84,6 +84,8 @@
       const RV = 1.13, GLASS_R = 1.17, BEZEL_R = 1.44, TABLE_R = 2.62, HOLE_R = 0.015;
       const K = 0.42;                                           // metres to one chart unit: the glass is a metre across
       const TURN_TOL = 7;                                       // degrees either side of true where a piece lies true
+      const CLEAN_PIECE = 'polaris';   // (13-12, the man in the mask) the piece he pulled from the fire himself: no soot on it, and it lay apart under his stone
+      const STONE = [1.95, -1.09];     // where it lay: beside the mouth of the case (no loose piece is ever dealt this close to the case)
       const MARGIN = 'II looks to us at 41°. He never checks my sums. A.';
       // the day of the year round the rim: the 23rd of September at the foot, the year running clockwise (as right ascension does)
       const DAY0 = 266, MONTH_START = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
@@ -325,7 +327,8 @@
               const gap = 0.007 + 0.024 * Math.max(0, n1 - 0.56);
               let a = smooth(gap, gap + 0.007, e);
               if (n2 > 0.8 && e < 0.045 + 0.05 * n1) a = 0;                       // flakes that fell away
-              const scorch = 1 - smooth(gap, gap + 0.07 + 0.09 * n1, e), char = Math.pow(1 - smooth(gap, gap + 0.022 + 0.034 * n1, e), 1.3);
+              const clean = p.id === CLEAN_PIECE ? 0.2 : 1;   // torn, but hardly scorched: it came out of the fire early
+              const scorch = clean * (1 - smooth(gap, gap + 0.07 + 0.09 * n1, e)), char = clean * Math.pow(1 - smooth(gap, gap + 0.022 + 0.034 * n1, e), 1.3);
               let cr = d[o] * (1 - 0.34 * scorch), cg = d[o + 1] * (1 - 0.46 * scorch), cb = d[o + 2] * (1 - 0.58 * scorch);
               cr += (22 - cr) * char; cg += (13 - cg) * char; cb += (9 - cb) * char;
               if (star) {
@@ -602,9 +605,15 @@
         if (n === 8) { render(); later(reduced() ? 500 : 1600, startNight); return; }
         // a piece already lying true beside one that now holds, holds too
         pcs.forEach((q) => { if (!q.placed && lieTrue(q)) later(650, () => tryLock(q)); });
+        // (13-12, the man in the mask) the clean piece: it lay apart under his stone, and someone pulled it from the fire
+        if (p.id === CLEAN_PIECE) { cleanPiece(); render(); return; }
         if (n === 3) later(3200, () => subtitle('Aurelia bends close. “It still smells of the fire,” she says.', 4.2, 'act'));
         if (n === 6) later(3200, () => subtitle('Hermes has not touched a piece. His hands stay behind his back.', 4.2, 'act'));
         render();
+      }
+      function cleanPiece() {
+        if (window.EclipseNotebook && window.EclipseNotebook.clue) window.EclipseNotebook.clue('clean_piece');
+        later(1500, () => subtitle('Polaris lay apart, under the little stone sealed ⊖. Not a grain of soot on it. Someone pulled it from the fire.', 6, 'act'));
       }
       const later = (ms, fn) => { view.endTimers.push(setTimeout(() => { if (modal.style.display !== 'none') fn(); }, ms)); };
       function pickNext(dir, quiet) {
@@ -1053,6 +1062,7 @@
           relics: [{ id: 'vow_chart', img: relicPicture(), name: 'The Vow Chart', desc: 'The mended chart · her line in the margin', isNew: justWon }],
           blocks: [
             { label: 'In the margin, in Aurelia’s hand', lines: ['“' + MARGIN + '”', 'The bearing the outer ring of the Astrolabe is waiting for.'] },
+            { label: 'Under a stone sealed ⊖', lines: ['The Polaris piece lay apart, clean of soot.', 'Someone pulled it from the fire, and kept it for her.'] },
             { label: 'Hermes', lines: ['He never checked her sums. He trusted them more than his own.'] }
           ],
           next: 'Next · Hermes on the Field Wire', stay: 'Stay at the light table'
@@ -1427,6 +1437,14 @@
         [-0.9, 0.93].forEach((s) => { const b = new T.Mesh(new T.CylinderGeometry(CASE_R * K + 0.003, CASE_R * K + 0.003, 0.05, 28, 1, true), brass); b.rotation.x = Math.PI / 2; b.position.z = s * CASE_HALF * K; chartCase.add(b); });
         const strap = new T.Mesh(new T.TorusGeometry(CASE_HALF * K * 0.62, 0.007, 6, 24, Math.PI), leather); strap.rotation.set(0, Math.PI / 2, 0.5); strap.position.set(-CASE_R * K * 0.6, 0, 0); strap.scale.y = 0.42; chartCase.add(strap);
         scene.add(chartCase);
+        // (13-12, the man in the mask) his little stone, sealed ⊖ in soot, where the clean piece lay apart
+        const sealTex = P.canvasTex(64, 64, (g, w) => {
+          g.fillStyle = '#7d7468'; g.fillRect(0, 0, w, w);
+          g.strokeStyle = 'rgba(16,11,8,0.88)'; g.lineCap = 'round'; g.lineWidth = 5; g.beginPath(); g.arc(w / 2, w / 2, w * 0.28, 0, TAU); g.stroke();
+          g.lineWidth = 6; g.beginPath(); g.moveTo(w * 0.14, w / 2 + 1); g.lineTo(w * 0.86, w / 2 - 1); g.stroke();
+        });
+        const ashStone = new T.Mesh(new T.SphereGeometry(0.05, 16, 10), new T.MeshStandardMaterial({ map: sealTex, color: 0xb0a898, roughness: 0.9, metalness: 0 }));
+        ashStone.scale.set(1.15, 0.42, 0.95); ashStone.position.set(STONE[0] * K, 0.02, STONE[1] * K); ashStone.rotation.y = 0.5; scene.add(ashStone);
         const cap = new T.Group();
         const capBody = new T.Mesh(new T.CylinderGeometry(CASE_R * K + 0.004, CASE_R * K + 0.004, 0.07, 28), brass); capBody.rotation.x = Math.PI / 2; cap.add(capBody);
         const capRing = new T.Mesh(new T.TorusGeometry(CASE_R * K + 0.006, 0.006, 8, 28), brass); capRing.position.z = -0.03; cap.add(capRing);

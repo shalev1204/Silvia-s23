@@ -10803,6 +10803,7 @@
         appendWireRelicChip(stepIdx);
         if (stepIdx === 36) appendWireIntercept();
         if (stepIdx === 68) appendWireIntercept(WIRE_INTERCEPT_LAST);
+        if (WIRE_INTERCEPT_AT[stepIdx]) appendWireIntercept(WIRE_INTERCEPT_AT[stepIdx][0], WIRE_INTERCEPT_AT[stepIdx][1]);
         appendLetterNotes(stepIdx);
         if (MARCH_LEGS[stepIdx]) appendMarchEvents(stepIdx);   // what happened on the road
       }
@@ -10819,7 +10820,14 @@
       // (docs/STAGE_PATH_BIBLE.md §9). Hermes never hears it and never mentions it.
       const WIRE_INTERCEPT_LAST = "…kssh… she set the ninth piece… kssh… the old man is coming home, and the lady with him… good… kssh… keep the dome cold and the shutters closed until the key arrives… kssh… the last door turns for her and for no one else…";
       const WIRE_INTERCEPT = "…kssh… tell the old man to hold the lamp lower… the key reads by it… kssh… the stair past the dressing rooms is rotten, she must keep to the wall… kssh… no harm comes to her in this tower. Not while I…";
-      function appendWireIntercept(text) {
+      // (13-12, Pope-E) three more broken lines: after the Shadow Theatre (56), the Hall of Mirrors (60) and the Cold Dome (74),
+      // each with its own clue for the reveal (wire-script-peaks.js, CLUES)
+      const WIRE_INTERCEPT_AT = {
+        56: ["…kssh… ALWAYS… good… kssh… the glass hall past the wings is dark, I lit the far lamps… kssh… the key walks the middle, never the edges…", 'intercept_s25'],
+        60: ["…kssh… she saw my back in the glass… no matter… kssh… the lantern stair is steep, tell the old man to rope it… kssh… the key climbs second…", 'intercept_s26'],
+        74: ["…kssh… the dome turned for the key… kssh… the chart in the case is half ash… kssh… one piece I pulled from the fire myself. She will know it…", 'intercept_s29']
+      };
+      function appendWireIntercept(text, clueId) {
         if (!wireMessagesStream) return;
         const el = document.createElement('div');
         el.className = 'chat-bubble-wrap system-event wire-intercept';
@@ -10836,7 +10844,7 @@
         el.dataset.chapter = String(wireChapterIdx);
         wireMessagesStream.appendChild(el);
         if (!wireMessagesStream.classList.contains('is-restoring') && sfx && sfx.playWireInterceptStatic) sfx.playWireInterceptStatic();
-        if (window.EclipseNotebook && window.EclipseNotebook.clue) window.EclipseNotebook.clue('intercept');
+        if (window.EclipseNotebook && window.EclipseNotebook.clue) window.EclipseNotebook.clue(clueId || 'intercept');
       }
 
       function appendStepIntro(stepIdx, live = false) {
@@ -11044,7 +11052,7 @@
         const open = () => { if (!cur) { cur = { paras: [], asides: [] }; out.push(cur); } return cur; };
         flat.forEach((item) => {
           if (typeof item === 'object') {
-            if (Array.isArray(item.ask)) { open().asides.push({ n: n++, ask: item.ask }); return; }
+            if (Array.isArray(item.ask)) { open().asides.push({ n: n++, ask: item.ask, label: item.label || '' }); return; }
             if (item.from && WIRE_VOICES[item.from] != null) {
               const paras = [];
               flattenWireText(item.say, paras, []);
@@ -11119,7 +11127,7 @@
           row.setAttribute('aria-label', 'Optional follow-up question');
           const lbl = document.createElement('span');
           lbl.className = 'wire-aside-label';
-          lbl.textContent = slot.n === 0 ? 'Optional ask:' : 'Also ask:';
+          lbl.textContent = slot.label || (slot.n === 0 ? 'Optional ask:' : 'Also ask:');   // a slot can name itself ({ ask, label })
           row.appendChild(lbl);
 
           const inlineOut = document.createElement('div');
@@ -13396,6 +13404,8 @@
                     if (window.Desert3D && typeof window.Desert3D.refresh === 'function') window.Desert3D.refresh();
                     // the last static comes in before the chapter's ceremony is offered, so a quick tap cannot skip it
                     if (finalStep === 68) setTimeout(() => { appendWireIntercept(WIRE_INTERCEPT_LAST); scrollChatToActivePrompt(true); renderWireChoices(); updateMessengerBadge(); }, 2600);
+                    // (13-12, Pope-E) the static after the Shadow Theatre, the Hall of Mirrors and the Cold Dome: the deck waits for it too
+                    else if (WIRE_INTERCEPT_AT[finalStep]) setTimeout(() => { appendWireIntercept(WIRE_INTERCEPT_AT[finalStep][0], WIRE_INTERCEPT_AT[finalStep][1]); scrollChatToActivePrompt(true); renderWireChoices(); updateMessengerBadge(); }, 2600);
                     else { renderWireChoices(); updateMessengerBadge(); }
                   }, 'f');
                 }, 250);

@@ -49,7 +49,8 @@
         tuning_pebble: 'Not yet. I keep it for someone.',
         signal_mirror: 'I will hold it up when there is a sun to catch, Silvia.',
         gilded_star: 'Not yet. That one is for the very end.',
-        raiders_survey: 'I will show it to someone who knows the Order’s hands.'
+        raiders_survey: 'I will show it to someone who knows the Order’s hands.',
+        astrolabe: 'Not yet. It wants a sky to read, Silvia.'
       };
       function wrongLine(id, extra) {
         if (extra && extra[id]) return extra[id];

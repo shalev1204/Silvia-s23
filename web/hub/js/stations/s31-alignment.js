@@ -116,7 +116,7 @@
       // the swing (phase, what is left of it, how wide the centre counts), how far it has been hung (0…1), and between two calms:
       // settle (it dies away, then the gust), lock (a jerk after a miss: presses do nothing)
       const bob = { ph: 0, amp: 1, win: 0.3, k: 0, settle: 0, lock: 0 };
-      const him = { move: null, handK: 0, upK: 0, backK: 0, nod: 0, wait: 0 };
+      const him = { move: null, handK: 0, upK: 0, backK: 0, nod: 0, wait: 0, point: 0, pointed: false };   // point: his one gesture (13-12), 1 → 0
       const view = { openT: 0, film: '', shot: -1, shotT: 0, filmT: 0, linesK: 0, ruleK: 0, maskK: 0, walkK: 0, goneK: 0, tremor: 0, discK: 0, discAt: 0, pinK: 0, pinFly: null,
         glassFlip: 0, grab: null, hover: -1, ghostT: -1, ghostRuns: 0, ghostOn: false, endTimers: [], snapNext: true, readKey: '', loupe: false, hubGlow: 0, give: [0, 0, 0],
         whiteK: 0, auHand: 0, hint: '', turned: 0, lastTick: 0, relT: 0, standIn: null, tele: 0, block: 0, glint: -1, mark: 0, bobTaps: 0, liftStep: 0, lastSec: -1, crossed: 0,
@@ -544,6 +544,8 @@
           if (feint) talk({ who: 'Aurelia', text: 'He lied, and you saw through it. Hermes never did.' }, 's31-feint-won');
           else if (S.duel.h <= 2) talk(HOLD_SAID[S.duel.h - 1], 's31-held-' + S.duel.h);
           S.clock = sand0(); view.glassFlip = 1;
+          // (13-12, Pope-E) the first ring she holds against his hand in a visit: he tilts the mask and points once at the outer ring
+          if (!him.pointed) { him.pointed = true; later(1100, () => { him.point = 1; subtitle('He tilts the mask, as if listening for you, and points once at the outer ring.', 5, 'act'); }); }
         } else {
           S.duel.l++;
           halfFail(duelHints);
@@ -2415,6 +2417,10 @@
         him.nod = Math.max(0, him.nod - dt * 0.8);
         W.headG.rotation.x = 0.2 - 0.14 * back + 0.1 * Math.sin(him.nod * Math.PI) + 0.25 * smooth(0.1, 0.5, mk) * (1 - wk);
         W.headG.rotation.y += ((wk > 0 ? 0 : -(view.ptrX || 0) * 0.16) - W.headG.rotation.y) * kf(1.2);
+        // his one gesture: the mask tilts, the free hand rises toward the outer ring, and goes back (2.6 s; a still tilt with reduced motion)
+        him.point = Math.max(0, him.point - dt / 2.6);
+        const pk = him.point > 0 ? (rm ? 1 : Math.sin(Math.PI * (1 - him.point))) : 0;
+        W.headG.rotation.z = 0.24 * pk;
         W.mask.visible = mk < 0.45;
         W.mm.updateMatrixWorld(true);
         // his hands. The right one rests on the frame, near the rings; it is the one that moves them
@@ -2431,6 +2437,7 @@
           if (a.s < 0 && m && hk > 0) { const e2 = ease(clamp((m.t - 0.7) / 2.2, 0, 1)), ride = clamp(m.by * e2, -15, 15) * Math.sin(Math.PI * clamp((m.t - 0.7) / 2.2, 0, 1)), q = ringPoint(m.i, HIM_BEARING - 10 + ride); h = lerp3(h, [q[0], q[1] + 0.03, q[2]], hk); }
           // the last act: both gloves on the free ring, one each side of where he stands; each tug rides them round a little
           if (view.gripK > 0.01) { const tg = S.tug ? Math.sin(Math.PI * clamp(S.tug.t / S.tug.dur, 0, 1)) * clamp(S.tug.by, -6, 6) : 0, q = ringPoint(freeI(), HIM_BEARING + a.s * 24 + tg, RINGS[freeI()].r1 - 0.02); h = lerp3(h, [q[0], q[1] + 0.03, q[2]], ease(view.gripK)); }
+          if (a.s > 0 && pk > 0.01 && !m && view.gripK < 0.01) { const q = ringPoint(2, HIM_BEARING + 8, RINGS[2].r1 + 0.04); h = lerp3(h, [q[0], q[1] + 0.16, q[2]], pk); }
           const upPt = W.v3.set(a.s * 0.3, 1.3, 0.3).applyMatrix4(W.mm.matrixWorld).toArray();
           h = lerp3(h, upPt, up);
           // the mask: both hands go to the face, then carry it down to the stone, then let it be
@@ -3012,6 +3019,7 @@
           return;
         }
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
+        him.pointed = false; him.point = 0;
         try { if (document.fonts && document.fonts.load) { document.fonts.load('italic 40px "EB Garamond"'); document.fonts.load('600 40px "Cinzel"'); } } catch (e) {}
         modal.style.display = 'flex';
         modal.classList.remove('closing');
@@ -3159,7 +3167,7 @@
         node: NODE, keys: KEYS, bearings: { stage: STAGE_BEARING, sand: SAND_BEARING, pin: PIN_B, him: r1(HIM_BEARING) },
         state: () => ({ phase: S.phase, plumb: S.plumb, dial: S.dial, pin: S.pin, pinOut: S.pinOut, memory: S.memory, discs: S.discs, lastDone: S.lastDone, moves: S.moves, misses: S.misses,
           clock: r1(S.clock), noclock: noClock(), selected: S.sel, done: isDone(), window: r1(bob.win), inWindow: S.plumb === 'swing' && bob.k >= 1 && inWindow(), lift: r1(S.liftK), film: view.film,
-          hisHand: !!him.move, hisRing: him.move ? RINGS[him.move.i].id : null, next: S.round && S.round.at > 0 ? RINGS[S.round.at].id : null, tele: r1(view.teleK || 0), heldAgainst: S.held, ghost: view.ghostOn ? view.ghostMode : '', mark: view.mark, cold: r1(view.cold || 0), near: [0, 1, 2].map((i) => r1(nearK(i))), busy: !!busy(), loupe: view.loupe,
+          hisHand: !!him.move, hisRing: him.move ? RINGS[him.move.i].id : null, next: S.round && S.round.at > 0 ? RINGS[S.round.at].id : null, tele: r1(view.teleK || 0), heldAgainst: S.held, pointed: him.pointed, point: r1(him.point), ghost: view.ghostOn ? view.ghostMode : '', mark: view.mark, cold: r1(view.cold || 0), near: [0, 1, 2].map((i) => r1(nearK(i))), busy: !!busy(), loupe: view.loupe,
           hintLevel: [plumbHints.level(), ringsHints.level(), pinHints.level(), duelHints.level(), frostHints.level()],
           // the longer room: the act, the calms, the duel, the round, the light of the last act, the frosted window
           act: act(), calms: S.calms, ready: bobReady(), settle: r1(bob.settle), lock: r1(bob.lock), duelOn: S.duelOn, duel: Object.assign({}, S.duel),

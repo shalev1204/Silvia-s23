@@ -201,6 +201,19 @@ def test_pages(browser):
         page.wait_for_timeout(500)
         check(not errors, rel, "; ".join(sorted(set(errors))[:3]))
         ctx.close()
+    # (13-12) Station 04, the stolen Astrolabe: the dais stays empty until Station 31 is won; after it, the Astrolabe is home
+    for won in (False, True):
+        ctx, page, errors = new_page(browser, dict(SILVIA, order_alignment_completed="true") if won else SILVIA)
+        page.goto(f"{BASE}/constellation/celestial-flower-2/index.html", wait_until="load"); page.wait_for_timeout(4000)
+        a = page.evaluate("window.__altar()")
+        badge = page.evaluate("document.getElementById('status-badge').innerText")
+        if won:
+            check(a["home"] and a["astrolabe"] and a["anchors"] == 22 and "The Astrolabe is home." in a["text"] and "22/22" in badge and "DAIS EMPTY" not in page.evaluate("document.body.innerText"),
+                  "S04 after Station 31: the Astrolabe back on its altar, 22 anchors relit, a homecoming line", (a, badge))
+        else:
+            check(not a["home"] and a["anchors"] == 0 and "The dais is empty." in a["text"] and "0/22" in badge, "S04 before Station 31: the dais stays empty", (a, badge))
+        check(not errors, "S04 loads cleanly " + ("after" if won else "before") + " Station 31", "; ".join(sorted(set(errors))[:3]))
+        ctx.close()
 
 
 def test_hub_views(browser):
@@ -2711,6 +2724,40 @@ def test_ashes(browser):
     js("TesterDesert.replayFrom('s20')")
     check(js("localStorage.getItem('order_ashes_clues')") is None, "replaying Station 20 forgets the clues")
     check(not errors, "no JS errors with the clues", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+    # (13-12, Pope-E) Wire 55: the card of soot, Hermes asks why he calls her the key, and her theory is kept with its hour;
+    # then the static after the Shadow Theatre (step 56), with its own clue
+    ctx, page, errors = stage_page(browser, stage_wire_seed(55, 6, [25, 33, 41, 49]))
+    js = page.evaluate
+    js("document.querySelectorAll('.previously-overlay').forEach(o => o.remove()); document.querySelector('[data-view=\"view-field-wire\"]').click()"); page.wait_for_timeout(3000)
+    wire = js("document.getElementById('view-field-wire').innerText")
+    check("The key plays every part tonight." in wire and "Why does he call you the key, Silvia?" in wire, "Wire 55: the card of soot backstage, and Hermes asks why he calls her the key")
+    labels = js("[...document.querySelectorAll('.wire-aside-label')].map(l => l.textContent)")
+    chips = js("[...document.querySelectorAll('.wire-aside-chip')].map(b => b.textContent)")
+    check("Your theory:" in labels and any("Because he knows me." in c for c in chips) and len([c for c in chips if "Because" in c]) == 4, "her theory: four answers, one is «Because he knows me»", str(labels) + str(chips)[:200])
+    js("[...document.querySelectorAll('.wire-aside-chip')].find(b => b.textContent.includes('Because he knows me.')).click()"); page.wait_for_timeout(400)
+    th = json.loads(js("localStorage.getItem('order_ashes_theory')") or "{}")
+    check(th.get("pick") == 0 and th.get("at", 0) > 0 and json.loads(js("localStorage.getItem('order_wire_asks')") or "{}").get("55:i:1") == 0, "her pick is kept with its hour", str(th))
+    check(len(js("[...document.querySelectorAll('#wire-choices-grid button')].map(b => b.innerText)")) == 3, "the three answers of step 55 are unchanged (the lean of the Stage counts them)")
+    js("document.querySelector('#wire-choices-grid button').click()"); page.wait_for_timeout(14000)
+    st = js(ASHES_JS)
+    text = " ".join(st["intercepts"])
+    check("the key walks the middle" in text and "intercept_s25" in st["clues"] and not any(w in text.lower() for w in ("carles", "pope", "seeker")),
+          "after the Shadow Theatre a broken line slips in, calling her the key (clue intercept_s25)", text[-160:])
+    check(not errors, "no JS errors in Wire 55–56", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+    # the history of a late save: every static once, in road order (36, 56, 60, 68, 74)
+    ctx, page, errors = stage_page(browser, dict(stage_wire_seed(75, 9, [25, 33, 41, 49, 57, 65, 69]), order_mirror_stage_completed="true",
+                                                 order_cold_dome_completed="true", order_peaks_march_bypassed="true"))
+    js = page.evaluate
+    js("document.querySelectorAll('.previously-overlay').forEach(o => o.remove()); document.querySelector('[data-view=\"view-field-wire\"]').click()"); page.wait_for_timeout(3000)
+    st = js(ASHES_JS)
+    want = ["hold the lamp lower", "the key walks the middle", "the key climbs second", "the last door turns for her", "one piece I pulled from the fire"]
+    pos = [next((i for i, t in enumerate(st["intercepts"]) if w in t), -1) for w in want]
+    check(len(st["intercepts"]) == 5 and pos == sorted(pos) and -1 not in pos and all(k in st["clues"] for k in ("intercept_s25", "intercept_s26", "intercept_s29")),
+          "a late save shows the five broken lines once each, in road order, each with its clue", str(pos) + " " + str(list(st["clues"])))
+    check(not errors, "no JS errors in the late history", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
 
 
@@ -5323,7 +5370,18 @@ def test_wire_show(browser):
     check("Its twin." in text, "on the Stage, the feather points at its twin on the mirror", text[-200:])
     text = show(page, "raiders_survey")
     check("know that walk anywhere" in text, "on the Stage, the raiders' copy brings back their leader (D-22)", text[-200:])
+    check("same hand as the note in the cylinder" not in text and page.evaluate("!('margin_hand' in JSON.parse(localStorage.getItem('order_ashes_clues') || '{}'))"),
+          "before the second note (S23) he does not see the margin")
     check(not errors, "no JS errors in Show Hermes (stage)", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+    # (13-12, side quest «The copyist's hand», A-56) after the second note, the copy shown again: the slanted hand in its margin
+    ctx, page, errors = open_ask(dict(stage, order_wire_shown='["raiders_survey"]', order_ashes_clues=json.dumps({"note2": int(time.time() * 1000) - 3600000})))
+    text = show(page, "raiders_survey")
+    clues = page.evaluate("JSON.parse(localStorage.getItem('order_ashes_clues') || '{}')")
+    check("same hand as the note in the cylinder" in text and "margin_hand" in clues, "after note 2 the raiders' copy shows Hermes the slanted hand in its margin (clue margin_hand)", text[-220:])
+    text = show(page, "raiders_survey")
+    check(text.count("same hand as the note in the cylinder") == 1, "the margin is noticed once", text[-160:])
+    check(not errors, "no JS errors in Show Hermes (margin)", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
 
 
@@ -7062,6 +7120,10 @@ def test_shadow_theatre(browser):
         lamps(hooks, hs); page.wait_for_timeout(300)
         check(st()["tabs"] == i + 1 and get("order_shadow_theatre_tableaux") == str(i + 1), "memory %d is taken when the shadows lie on the drawing" % (i + 1), str(st())[:220])
         page.wait_for_timeout(4800)
+    # (13-12, Pope-E) the candle of memory III goes out and the stranger's shadow stays a beat too long, then turns to the benches
+    page.wait_for_timeout(1000)
+    check(st()["ghost"] and "shadow" in json.loads(get("order_ashes_clues") or "{}") and "turns its head toward the benches" in text("shadow3d-subtitle"),
+          "the stranger's shadow stays on the linen a beat too long and turns its head (clue shadow)", text("shadow3d-subtitle"))
     check(not js("document.getElementById('shadow-word-game').classList.contains('is-locked')"), "the word unlocks after the three memories")
 
     # Part IV: the word, three tries (12-12): a wrong word spends one; the third darkens the linen and memory III is drawn again
@@ -7097,6 +7159,7 @@ def test_shadow_theatre(browser):
         page.wait_for_timeout(500)
     check(js(S + ".rewardOpen()") and "Fragment VI" in text("modal-shadow-theatre") and "Twin Disc" in text("modal-shadow-theatre"),
           "the reward shows Fragment VI and the Twin Disc")
+    check("The key plays every part tonight." in text("modal-shadow-theatre") and "⊖" in text("modal-shadow-theatre"), "backstage, the card of soot sealed ⊖ is in the reward")
     check(js(S + ".world()")["shard"], "Fragment VI has risen out of the prompter's box")
     card = js("window.STAGE_CARDS[45]()")
     check("VOW IS SPOKEN" in card.get("status", ""), "the card on the map says the vow is spoken", card.get("status"))
@@ -7409,10 +7472,13 @@ def test_peaks_wire(browser):
     check(not errors, "no JS errors on the climb", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
     # the terrace: the man in the mask is gone, his note is read in the voice of a sealed page, and every sign has its hour
-    clues = json.dumps({"note1": now - 9 * 86400000, "feather": now - 8 * 86400000, "chief_walk": now - 3 * 86400000})
+    clues = json.dumps({"note1": now - 9 * 86400000, "feather": now - 8 * 86400000, "chief_walk": now - 3 * 86400000,
+                        "shadow": now - 2 * 86400000, "margin_hand": now - 2 * 86400000 + 60000, "dome_note": now - 86400000, "clean_piece": now - 80000000})
     won = {"order_mirror_stage_completed": "true", "order_cold_dome_completed": "true", "order_burnt_chart_completed": "true", "order_alignment_completed": "true",
            "order_peaks_march_bypassed": "true", "order_ashes_clues": clues}
-    ctx, page, errors = stage_page(browser, dict(stage_wire_seed(83, 9, closed + [69]), **won))
+    # (13-12, Pope-E) her theory in the Shadow Theatre (Wire 55): «Because he knows me», two days ago
+    theory = {"order_wire_asks": json.dumps({"55:i:1": 0}), "order_ashes_theory": json.dumps({"pick": 0, "at": now - 2 * 86400000})}
+    ctx, page, errors = stage_page(browser, dict(stage_wire_seed(83, 9, closed + [69]), **won, **theory))
     js = page.evaluate
     js(open_wire); page.wait_for_timeout(3000)
     wire = js(WIRE)
@@ -7420,6 +7486,12 @@ def test_peaks_wire(browser):
     check("always the treasure" in sealed and "◐ C." in sealed, "the note inside the mask is a sealed page of its own, signed with the Order's mark", sealed[:200])
     check("You walked past this one." in wire and "Not the same man." in wire and "Pope-E" in wire, "Hermes lists every sign with the hour she saw it, and Aurelia sees the difference: same name, same seal", wire[-300:].replace("\n", " "))
     check("Carles" not in wire, "the man under the mask is never named: only ◐ C.")
+    # (13-12, Pope-E) the reveal says it plainly; Hermes rules himself out; her theory comes back with its day; the new clues are listed
+    check(sealed.split("It was me behind the mask.")[0].strip() in ("", "◐") and "It was me behind the mask." in sealed, "the note inside the mask begins «It was me behind the mask.»", sealed[:80])
+    check("C. Not mine. I sign with a compass rose." in wire, "Hermes rules himself out: C. is not his")
+    check("you guessed: ‘Because he knows me.’ You were right, Silvia." in wire, "her theory from the Shadow Theatre comes back with its day, and he was right", wire[wire.find("you guessed") - 40:wire.find("you guessed") + 90])
+    check(all(t in wire for t in ("turned to look at the benches", "slanted hand.", "bring the light", "clean of soot")) and wire.count("You walked past this one.") >= 3,
+          "the reveal lists the new signs (shadow, margin, dome note, clean piece) with their hours, and the missed static as walked past", wire[-500:].replace("\n", " "))
     if js("(window.TesterDesert && window.TesterDesert.games || []).some(g => g.id === 's31')"):
         js("localStorage.setItem('order_journal', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('order_journal') || '{}'), { s31: { at: Date.now(), fails: 0, notes: 0 } })))")
         page.reload(wait_until="load"); page.wait_for_timeout(2500)
@@ -7427,6 +7499,7 @@ def test_peaks_wire(browser):
         page.wait_for_timeout(800)
         nb = js("(document.getElementById('field-notebook') || {}).innerText || ''")
         check("The Man in the Mask" in nb, "the notebook keeps a page for the man in the mask, after Station 31", nb[-200:].replace("\n", " "))
+        check("you guessed: ‘Because he knows me.’" in nb, "the page “The Man in the Mask” keeps her theory too", nb[-300:].replace("\n", " "))
     check(not errors, "no JS errors on the terrace", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
     # the end: the last word said, the bar thanks its keeper
@@ -7727,6 +7800,9 @@ def test_alignment(browser):
     js(A + ".endHisMove()"); page.wait_for_timeout(300); js(A + ".setRing(%d, %d)" % (i, 354 if i == 1 else 41)); page.wait_for_timeout(300)
     for k in range(3):
         i, r = round_(True)
+        if k == 0:   # (13-12, Pope-E) the first ring held against his hand: he tilts the mask and points once at the outer ring
+            page.wait_for_timeout(1400)
+            check(st()["pointed"] and "points once at the outer ring" in text("alignment3d-subtitle"), "held against his hand, he tilts the mask and points once at the outer ring, without a word", text("alignment3d-subtitle"))
     d = st()["duel"]
     check(d["h"] == 3 and d["f"] == 1 and d["r"] == 4 and get("order_alignment_held") == "3", "three rounds held, the feint among them", str(d))
     check(until(A + ".state().pinOut", 6), "Aurelia lays the iron pin on the stone"); page.wait_for_timeout(2600)
@@ -7869,6 +7945,8 @@ def test_fourth_door(browser):
     check(not [b for b in banned if b in low], "the room names no city, no gift, no date of the last month, no masked man and no banned word")
     check("ticket" not in low and "three answers. open it together; the rest he will tell you himself." in low, "Aurelia's approved line of 4 Dec is there, and the room never says the word ticket")
     check("EclipseMirrorSpeaker" not in src, "the Mirror Speaker's line is the room's own (no call to EclipseMirrorSpeaker)")
+    check("Not the Astrolabe. That is for the sky" not in src and "Keep the Astrolabe for the ceiling, Silvia. Once your name is in the book." in src,
+          "(13-12) the clasp no longer refuses the Astrolabe for good: it keeps it for the ceiling")
 
     old = int(time.time() * 1000) - 9 * 3600 * 1000
     base = {**stage_wire_seed(68, 9, [25, 33, 41, 49, 57, 65]), "order_active_map_path": "peaks", "order_cold_dome_completed": "true",
@@ -7936,6 +8014,25 @@ def test_fourth_door(browser):
     check(sig.startswith("data:image/png") and len(sig) < 20000 and st()["card"] == "is-sky", "she signs the last line; her figure of stars is drawn on the ceiling", len(sig))
     page.keyboard.press("Escape"); page.wait_for_timeout(500)
     check(js("getComputedStyle(document.getElementById('modal-fourth-door')).display") != "none" and not st()["card"], "Escape closes the card, not the room")
+    # (13-12) the Astrolabe in the Vault: optional, from the card of the sky; six pointers light six stars one by one, the figure joins
+    check(js("window.RelicUse.has('astrolabe')") and not get("order_vault_astrolabe"), "she carries the Astrolabe into the Vault, and the room has not used it yet")
+    page.click("#btn-fourthdoor-sky"); page.wait_for_timeout(600)
+    check(js("window.__fourthdoor.astrolabe()")["raise"], "the card of the sky offers to raise the Astrolabe")
+    page.click(".fdc-raise"); page.wait_for_timeout(1900)
+    a = js("window.__fourthdoor.astrolabe()")
+    check(a["open"] and 0 < a["lit"] < 6 and not a["done"], "raised: the stars light one by one, not all at once", a)
+    page.wait_for_timeout(4200)
+    a = js("window.__fourthdoor.astrolabe()"); nstars = js("document.querySelectorAll('.fourthdoor-card .fda-star').length")
+    vtext = js("document.querySelector('.fourthdoor-card').innerText")
+    check(a["done"] and a["lit"] == 6 and a["stars"] == nstars and a["kept"] and get("order_vault_astrolabe") == "true"
+          and "Six stars it was made to find. Tonight it found yours." in vtext,
+          "six pointers, six stars, the figure joined with her name; Aurelia's line; remembered", a)
+    check(js("window.RelicUse.has('astrolabe') && !window.RelicUse.isSpent('astrolabe')"), "the Astrolabe is not spent: it stays in the satchel")
+    page.keyboard.press("Escape"); page.wait_for_timeout(400)
+    page.click("#btn-fourthdoor-sky"); page.wait_for_timeout(600)
+    check("The Astrolabe knows these stars now." in js("document.querySelector('.fourthdoor-card').innerText")
+          and js("document.querySelector('.fdc-raise').textContent") == "Raise the Astrolabe again", "the sky remembers it, and it can be raised again")
+    page.keyboard.press("Escape"); page.wait_for_timeout(400)
     page.click("#btn-fourthdoor-letter"); page.wait_for_timeout(600)
     check("It is waiting for you in his." in js("document.querySelector('.fourthdoor-card').innerText"), "the letter is folded and waiting (no picture asked of the server)")
     page.keyboard.press("Escape"); page.wait_for_timeout(300)
@@ -8005,6 +8102,22 @@ def test_fourth_door(browser):
           "with reduced motion the descent is one still frame with two lines")
     page.click("#modal-fourth-door .fourthdoor-still .cine-skip"); page.wait_for_timeout(500)
     check(not js("window.__fourthdoor.descent()")["still"] and js("window.__fourthdoor.state()")["phase"] == "call", "its Skip gives way to the door")
+    ctx.close()
+    # (13-12) the Astrolabe on a phone held upright, with reduced motion: every star at once, and it fits the screen
+    signed = {"order_fourth_door_completed": "true", "order_fourth_door_called": "true", "order_vault_opened": "true", "order_vault_clasp": "hermes",
+              "order_vault_signature": "signed", "order_vault_sky_seen": "true", "order_vault_tone": "protective"}
+    ctx, page, errors = new_page(browser, {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, **base, **signed, "order_peak_won_at_51": str(old)}, reduced_motion=True)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
+    js = page.evaluate
+    js("window.PEAK_OPENERS[52]()"); page.wait_for_timeout(4200)
+    check(js("window.__fourthdoor.state()")["phase"] == "vault", "revisited on a phone: the Vault directly")
+    js("window.__fourthdoor.raiseAstrolabe()"); page.wait_for_timeout(300)
+    a = js("window.__fourthdoor.astrolabe()")
+    box = js("(() => { const r = document.querySelector('.fourthdoor-card .fda-svg').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerWidth, innerHeight]; })()")
+    check(a["done"] and a["lit"] == 6 and a["stars"] == 7 and box[0] >= 0 and box[2] <= box[4] and box[3] <= box[5],
+          "reduced motion, phone portrait: the Shield's seven stars at once (six pointers and the seventh joined), inside the screen", (a, box))
+    check(not [e for e in errors if "page_28b_fourth_door.webp" not in e and "letter.jpg" not in e], "no errors with the Astrolabe on a phone", errors[:3])
     ctx.close()
 
 
@@ -8231,11 +8344,13 @@ def test_cold_dome(browser):
     page.keyboard.press("p"); page.wait_for_timeout(1200)
     check(not S()["plan"], "and P brings the eye back into the room")
     # the two finds
-    for word, fid, said in (("brazier", "walnut", "eating here, not burning"), ("shelf", "lapis", "Lapis lazuli")):
+    for word, fid, said in (("brazier", "walnut", "eating here, not burning"), ("edge of the shelf", "lapis", "Lapis lazuli"), ("note on the shelf", "ashnote", "The key reads by it.")):
         js("[...document.querySelectorAll('#modal-cold-dome .cd-find')].find(x => x.getAttribute('aria-label').includes('%s')).click()" % word)
         page.wait_for_timeout(200)
         check(fid in S()["finds"] and said in text("colddome3d-subtitle"), "the %s is found and its line is said" % fid, text("colddome3d-subtitle")[:80])
-    check(json.loads(get("order_cold_dome_finds")) == ["walnut", "lapis"], "the finds are kept")
+    check(json.loads(get("order_cold_dome_finds")) == ["walnut", "lapis", "ashnote"], "the finds are kept")
+    # (13-12, Pope-E) his note on the shelf is a clue of the reveal, and every mirror's back wears his seal of soot
+    check("dome_note" in json.loads(get("order_ashes_clues") or "{}"), "the note sealed with ash is noted among the clues (dome_note)")
     check(js("document.getElementById('btn-colddome-lamp').hidden"), "without the founders' lamp in the satchel nothing is asked for: the lamp is an advantage, never a door")
 
     # Part III · Mirror V into the burning-glass, and the light kept there while the ring fills
@@ -8332,6 +8447,7 @@ def test_cold_dome(browser):
     check(js(D + ".rewardOpen()"), "skipped, it gives way to the reward")
     rw = js("document.querySelector('#modal-cold-dome .chasm3d-reward').innerText")
     check("The Shelf Is Open" in rw and "The Chart Case" in rw and "terrace stair" in rw.lower() and "walnut" in rw, "the reward names the case, what the room kept, and the lamp up the stair", rw[:120])
+    check("Bring the light. The key reads by it." in rw, "the reward keeps his note from the shelf")
     st = S()["stats"]
     check(st.get("way") == ["I", "IV", "VI", "VII", "V"] and st.get("deaths") == 1 and st.get("turns", 0) >= 4 and st.get("lost", 0) >= 1 and st.get("frozen") == 1 and st.get("pressed") == 1,
           "and it keeps how she played: the way of the light round the ladder, one death in Mirror III, her turns, the light lost to the rime, one glass frozen, one touch in a gust", str(st))
@@ -8447,6 +8563,8 @@ def test_burnt_chart(browser):
           "two true neighbours hold each other; they are kept, and Notes keeps the printed lines", str(st()["placed"]))
     page.wait_for_timeout(1200)
     check(world().get("figures") == 2, "their figures have drawn themselves and stay", str(world().get("figures")))
+    # (13-12, Pope-E) Polaris is the clean piece: it lay apart under his stone, and the reveal will remember it
+    check("clean_piece" in json.loads(get("order_ashes_clues") or "{}"), "Polaris laid: the clean piece is noted among the clues (clean_piece)")
     # Vega to its own stud, turned by its burnt edge: it holds beside Polaris
     check(hole_to("vega", "Vega"), "Vega's pin-hole goes on to its own stud")
     p = pcs()["vega"]
@@ -8571,6 +8689,7 @@ def test_burnt_chart(browser):
         page.wait_for_timeout(400)
     rw = js("(document.querySelector('.burntchart-reward') || {innerText: ''}).innerText")
     check(js("window.__burntchart.rewardOpen()") and "The Vow Chart" in rw and "41°" in rw and "II looks to us" in text("burntchart-margin"), "the reward: the Vow Chart, and Aurelia's line with the bearing", rw[:200])
+    check("clean of soot" in rw and "⊖" in rw, "the reward tells of the piece under his stone, clean of soot")
     check(js("window.PEAK_CARDS[50]().state") == "won", "the card of the room on the dome is won")
     bad = [e for e in errors if "item_vow_chart" not in e and "page_28a_burnt_chart.webp" not in e and "status of 404" not in e]
     check(not bad, "no page or console errors in the chart room", "; ".join(bad)[:300])

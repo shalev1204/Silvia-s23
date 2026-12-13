@@ -256,9 +256,11 @@ s26: {
           done: function () { return (parseInt(get('order_field_wire_step') || '0', 10) || 0) >= 82; },
           page: function () {
             var W = window.PeaksWire, list = W ? W.clues() : [], saw = list.filter(function (c) { return c.at; }).length;
+            var th = W && W.theory ? W.theory() : null;   // her theory in the Shadow Theatre (Wire 55), 13-12
             return {
-              note: 'He set the mask down on the empty pedestal, face up, and went down into the gorge with the lamp, and never turned round. I did not know. I am an old fool with a notebook, so here is the notebook: every sign he left us on the Stage, with the hour Silvia first saw it. ' +
-                (saw >= 6 ? 'She saw nearly all of them. I saw none.' : 'Some of them we both walked past. He hid them in plain sight, which is the best place.'),
+              note: 'He set the mask down on the empty pedestal, face up, and went down into the gorge with the lamp, and never turned round. I did not know. I am an old fool with a notebook, so here is the notebook: every sign he left us on the road, with the hour Silvia first saw it. ' +
+                (saw >= 6 ? 'She saw nearly all of them. I saw none.' : 'Some of them we both walked past. He hid them in plain sight, which is the best place.') +
+                (th ? ' ' + th.guess + ' ' + th.reply : ''),
               quote: 'You were never only the seeker. You were always the treasure.', quoteSrc: ' (inside the mask, signed C.)',
               earned: list.map(function (c) { return c.text + (c.at ? ' · ' + W.when(c.at) : ' · She walked past this one.'); })
             };

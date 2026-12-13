@@ -41,7 +41,7 @@
         done: 'order_fourth_door_completed', called: 'order_fourth_door_called', rings: 'order_fourth_door_rings', tries: 'order_fourth_door_tries',
         clasp: 'order_vault_clasp', sig: 'order_vault_signature', letter: 'order_vault_letter_seen', envelope: 'order_vault_envelope_seen',
         sky: 'order_vault_sky_seen', glass: 'order_vault_glass_seen', heard: 'order_vault_transmission', tone: 'order_vault_tone',
-        opened: 'order_vault_opened', finished: 'order_game_finished_at'
+        opened: 'order_vault_opened', finished: 'order_game_finished_at', astro: 'order_vault_astrolabe'
       };
       const HOWTO_KEY = 'order_fourth_door_howto', CINE_INTRO = 'order_fourth_door_cine_intro', CINE_OPEN = 'order_fourth_door_cine_open', GESTURE_KEY = 'order_fourth_door_gesture_seen';
       const PAGE_IMG = './assets/journal_pages/page_28b_fourth_door.webp';
@@ -429,7 +429,7 @@
           R.ask({
             who: 'Aurelia asks', ask: 'The clasp has no keyhole, only a small hollow in the brass. The doors of the Order were opened with tokens. Have you kept one?',
             want: TOKENS, cancel: 'Borrow Hermes’s',
-            wrong: { astrolabe: 'Not the Astrolabe. That is for the sky, not for a book.', meridian_dial: 'The Dial has its own place in this room. Not the clasp.', feather_twin: 'The feather is for afterwards, Silvia. For the last line.' },
+            wrong: { astrolabe: 'Keep the Astrolabe for the ceiling, Silvia. Once your name is in the book.', meridian_dial: 'The Dial has its own place in this room. Not the clasp.', feather_twin: 'The feather is for afterwards, Silvia. For the last line.' },
             onRight: (id) => clasp(id),
             onCancel: () => clasp('hermes')
           });
@@ -599,10 +599,66 @@
         const T = TONES[tone()];
         set(KEYS.tone, tone()); set(KEYS.sky, 'true'); view.camKey = 'sky'; view.skyK = Math.max(view.skyK, reduced() ? 1 : view.skyK);
         if (auto && !towerSound('chart_whole', { volume: 0.5 })) cue('starAlign');
-        showCard('sky', '<div class="fdc-kicker">On the ceiling of the Vault</div><h3>' + esc(T.fig) + '</h3>' + skySvg(T, 'fdc-sky') + '<p class="fdc-legend">' + esc(T.legend) + '</p>'
-          + '<p class="fdc-voice"><b>Aurelia</b> “' + esc(T.aurelia) + '”</p>', 'A new constellation, with your name');
+        const c = showCard('sky', '<div class="fdc-kicker">On the ceiling of the Vault</div><h3>' + esc(T.fig) + '</h3>' + skySvg(T, 'fdc-sky') + '<p class="fdc-legend">' + esc(T.legend) + '</p>'
+          + '<p class="fdc-voice"><b>Aurelia</b> “' + esc(T.aurelia) + '”</p>'
+          + (hasAstrolabe() ? (flag(KEYS.astro) ? '<p class="fdc-line fdc-astro-note">The Astrolabe knows these stars now.</p>' : '')
+            + '<button type="button" class="chasm3d-btn fdc-act fdc-raise">' + (flag(KEYS.astro) ? 'Raise the Astrolabe again' : 'Raise the Astrolabe') + '</button>' : ''), 'A new constellation, with your name');
+        const rb = c.querySelector('.fdc-raise');
+        if (rb) rb.addEventListener('click', raiseAstrolabe);
         fillVoices(); render();
       }
+      // ---- The Astrolabe in the Vault (approved 13-12): optional, never a gate, never spent. Raised under the ceiling, its six
+      //      star pointers each find a star of her figure; the stars light one by one and join, with her name. Remembered. ----
+      const ASTRO_LINE = 'Six stars it was made to find. Tonight it found yours.';
+      function hasAstrolabe() { const R = window.RelicUse; try { return !!(R && R.has && R.has('astrolabe')); } catch (e) { return false; } }
+      let astro = null;
+      function raiseAstrolabe() {
+        if (view.phase !== 'vault' || !isSigned() || !hasAstrolabe()) return false;
+        const T = TONES[tone()], quick = reduced();
+        set(KEYS.tone, tone()); view.camKey = 'sky';
+        const pt = (q) => [+(100 + q[0] * 70).toFixed(1), +(96 - q[1] * 70).toFixed(1)];
+        const NAME = [100, 182], FOOT = [100, 238];
+        // six pointers: one to each of the first six stars; a figure of fewer stars gives its last pointer to her name
+        const aims = [];
+        for (let i = 0; i < 6; i++) aims.push(i < T.stars.length ? pt(T.stars[i]) : NAME);
+        let svg = '<svg class="fda-svg" viewBox="0 0 200 300" role="img" aria-label="' + esc(T.fig) + ': six stars lit by the Astrolabe, joined, with the name Silvia under them">'
+          + '<defs><radialGradient id="fda-lapis" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#20356e"/><stop offset="1" stop-color="#0a1230"/></radialGradient>'
+          + '<radialGradient id="fda-glow"><stop offset="0" stop-color="#fff6d0" stop-opacity="0.9"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient></defs>'
+          + '<circle cx="100" cy="104" r="96" fill="url(#fda-lapis)" stroke="#c9a24a" stroke-width="2"/>';
+        for (let i = 0; i < 40; i++) { const a = i * 2.39996, r = 12 + (i * 37 % 80); svg += '<circle cx="' + (100 + Math.cos(a) * r).toFixed(1) + '" cy="' + (104 + Math.sin(a) * r).toFixed(1) + '" r="' + (0.5 + (i % 3) * 0.3).toFixed(1) + '" fill="#e8d9a8" opacity="0.45"/>'; }
+        aims.forEach((p, i) => { svg += '<line class="fda-beam" data-i="' + i + '" x1="' + FOOT[0] + '" y1="' + FOOT[1] + '" x2="' + p[0] + '" y2="' + p[1] + '" stroke="#fde68a" stroke-width="0.9" stroke-linecap="round"/>'; });
+        T.lines.forEach((run) => { svg += '<polyline class="fda-line" fill="none" stroke="#fde68a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" points="' + run.map((k) => pt(T.stars[k]).join(',')).join(' ') + '"/>'; });
+        T.stars.forEach((q, i) => { const p = pt(q), r = 1.6 + q[2] * 1.1; svg += '<g class="fda-star' + (i < 6 ? '' : ' is-rest') + '" data-i="' + i + '"><circle class="fda-halo" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (r * 4.5).toFixed(1) + '" fill="url(#fda-glow)"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + r.toFixed(1) + '" fill="#fff3c4"/></g>'; });
+        svg += '<text class="fda-name" x="100" y="' + (NAME[1] + 6) + '" text-anchor="middle" font-family="EB Garamond, Georgia, serif" font-style="italic" font-size="22" fill="#fde68a">Silvia</text>'
+          + '<image class="fda-instrument" href="assets/items/item_astrolabe.png" x="64" y="214" width="72" height="72"/></svg>';
+        const c = showCard('astro', '<div class="fdc-kicker">Under the ceiling of the Vault</div><h3>The Astrolabe</h3>' + svg
+          + '<p class="fdc-legend fda-legend">' + esc(T.fig) + '</p><p class="fdc-voice fda-voice"><b>Aurelia</b> “' + esc(ASTRO_LINE) + '”</p>', 'The Astrolabe lights your stars');
+        const box = c.querySelector('.fdc-card');
+        astro = { card: c, lit: 0, done: false };
+        const live = () => card === c;
+        const chime = (i) => { if (!soundOn()) return; if (!cue('bell', { f: [523, 587, 659, 784, 880, 1047][i] || 880, v: 0.05, len: 1.8 }) && sfx && sfx.playCelestialChime) { try { sfx.playCelestialChime(); } catch (e) {} } };
+        const light = (i) => {
+          const b = c.querySelector('.fda-beam[data-i="' + i + '"]'), st = i < T.stars.length ? c.querySelector('.fda-star[data-i="' + i + '"]') : c.querySelector('.fda-name');
+          if (b) b.classList.add('is-on'); if (st) st.classList.add('is-on');
+          astro.lit = i + 1;
+        };
+        const finish = () => {
+          box.classList.add('is-joined');
+          c.querySelectorAll('.fda-star, .fda-name').forEach((n) => n.classList.add('is-on'));
+          const first = !flag(KEYS.astro);
+          set(KEYS.astro, 'true'); astro.done = true;
+          if (!towerSound('chart_whole', { volume: 0.5 })) cue('starAlign');
+          if (first) talk({ who: 'Aurelia', text: ASTRO_LINE }, 's32-astrolabe');
+        };
+        box.classList.add('is-raised');
+        if (quick) { for (let i = 0; i < 6; i++) light(i); chime(5); finish(); return true; }
+        const RISE = 900, STEP_MS = 650;
+        if (!towerSound('case_open', { volume: 0.35 })) cue('shimmer', { deg: 10 });
+        for (let i = 0; i < 6; i++) later(RISE + i * STEP_MS, () => { if (!live()) return; light(i); chime(i); });
+        later(RISE + 6 * STEP_MS + 300, () => { if (live()) finish(); });
+        return true;
+      }
+      if (window.RelicUse && window.RelicUse.register) window.RelicUse.register('astrolabe', () => modal.style.display !== 'none' && raiseAstrolabe());
       function showGlass() {
         if (view.phase !== 'vault') return;
         const T = TONES[tone()];
@@ -2099,6 +2155,9 @@
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
         frames: (n) => { for (let i = 0; i < (n || 1); i++) drawFrame(performance.now() + i * 33, 1 / 30); },
         closeCard: () => closeCard(), hideEnd: () => hideEnd(),
+        astrolabe: () => ({ open: !!(astro && card === astro.card), lit: astro ? astro.lit : 0, done: !!(astro && astro.done), kept: flag(KEYS.astro),
+          stars: astro ? astro.card.querySelectorAll('.fda-star.is-on').length : 0, raise: !!(card && card.querySelector('.fdc-raise')) }),
+        raiseAstrolabe: () => raiseAstrolabe(),
         descent: () => ({ on: descending(), shot: view.shot, still: !!still, lamp: W ? [W.lamp.position.x, W.lamp.position.y, W.lamp.position.z].map(r3) : null, walker: !!(W && W.walker.visible) }),
         ledger: () => ({ open: ledgerOpen(), cells: el.ledgerGrid ? Array.prototype.map.call(el.ledgerGrid.children, (li) => li.textContent) : [] })
       };

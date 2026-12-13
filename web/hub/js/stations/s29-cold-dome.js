@@ -884,15 +884,18 @@
       // ---- What the Ashes and the years left behind (optional; each is one line, and is kept) ----
       const FINDS = {
         walnut: { name: 'A cracked walnut', label: 'Look by the east brazier', who: 'Hermes', line: 'A walnut, cracked cleanly in two, the halves side by side. Someone was eating here, not burning.' },
-        lapis: { name: 'A blue thumbprint', label: 'Look at the edge of the shelf', who: 'Aurelia', line: 'That is my thumb. Lapis lazuli. I opened this shelf with wet paint on my hand, the day of the fire.' }
+        lapis: { name: 'A blue thumbprint', label: 'Look at the edge of the shelf', who: 'Aurelia', line: 'That is my thumb. Lapis lazuli. I opened this shelf with wet paint on my hand, the day of the fire.' },
+        // (13-12, Pope-E) his note on the shelf, and his seal of soot on the back of every mirror the Ashes turned to the wall
+        ashnote: { name: 'A note sealed with ash', label: 'Look at the note on the shelf', who: 'Hermes', line: 'A note on the shelf, sealed ⊖ in soot: “Bring the light. The key reads by it.” The mirrors’ backs wear the same seal.' }
       };
       function find(id) {
         const f = FINDS[id];
         if (!f || (cine && cine.active)) return;
         const l = finds(), first = l.indexOf(id) < 0;
         if (first) { l.push(id); set(KEYS.finds, JSON.stringify(l)); cue('paper'); }
+        if (id === 'ashnote' && window.EclipseNotebook && window.EclipseNotebook.clue) window.EclipseNotebook.clue('dome_note');
         subtitle(f.who + ': “' + f.line + '”', 6, 'act');
-        if (id === 'walnut') say(f.line); else say('Aurelia has her hand on the edge of the shelf. She does not take it away.');
+        if (id === 'walnut' || id === 'ashnote') say(f.line); else say('Aurelia has her hand on the edge of the shelf. She does not take it away.');
         if (W) view.findFlash[id] = 1;
         paintFinds();
       }
@@ -967,7 +970,7 @@
         const got = finds();
         if (window.EclipseGlyphCard) window.EclipseGlyphCard.grant('A', 's29');
         const blocks = [{ label: 'In the shelf', lines: ['A case of tin with brass caps and a leather strap, scorched along one side.', 'Aurelia carried it out of the fire in 1971. Nobody has opened it since.'] }];
-        if (got.length) blocks.push({ label: 'What the room kept', lines: got.map((id) => (id === 'walnut' ? 'By the east brazier: a walnut cracked cleanly in two, the halves side by side.' : 'On the edge of the shelf: a thumbprint in lapis lazuli. Aurelia’s, from 1971.')) });
+        if (got.length) blocks.push({ label: 'What the room kept', lines: got.map((id) => (id === 'walnut' ? 'By the east brazier: a walnut cracked cleanly in two, the halves side by side.' : id === 'ashnote' ? 'On the shelf, sealed ⊖ in soot: “Bring the light. The key reads by it.”' : 'On the edge of the shelf: a thumbprint in lapis lazuli. Aurelia’s, from 1971.')) });
         blocks.push({ label: 'Up the terrace stair', lines: ['A lamp is burning. Someone waits there with the Astrolabe, and has not moved.'] });
         reward.show({
           kicker: 'Station 29 · The Cold Dome', title: 'The Shelf Is Open',
@@ -1808,6 +1811,14 @@
           g.beginPath(); g.moveTo(58, 66); g.lineTo(34, 88); g.lineTo(52, 100); g.closePath(); g.fill();
         });
         const MR = 0.44;
+        // (13-12, Pope-E) his seal of soot on the brass back of each glass: a circle cut by one stroke (⊖)
+        const sealTex = P.canvasTex(64, 64, (g, w) => {
+          g.clearRect(0, 0, w, w); g.strokeStyle = 'rgba(18,12,8,0.82)'; g.lineCap = 'round';
+          g.lineWidth = 5; g.beginPath(); g.arc(w / 2, w / 2, w * 0.3, 0, TAU); g.stroke();
+          g.lineWidth = 6; g.beginPath(); g.moveTo(w * 0.12, w / 2 + 1); g.lineTo(w * 0.88, w / 2 - 1); g.stroke();
+        });
+        const sealMat = new T.MeshBasicMaterial({ map: sealTex, transparent: true, depthWrite: false, toneMapped: false });
+        const sealGeo = new T.CircleGeometry(MR * 0.36, 24);
         const rimeTex = P.canvasTex(64, 64, (g, w) => { g.fillStyle = '#7f95bd'; g.fillRect(0, 0, w, w); for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(235,244,255,' + (0.15 + rnd() * 0.5) + ')'; g.fillRect(rnd() * w, rnd() * w, 1 + rnd() * 3, 1); } });
         rimeTex.wrapS = rimeTex.wrapT = T.RepeatWrapping;
         const rimeMats = [];
@@ -1854,6 +1865,7 @@
           glass.rotation.y = Math.PI; glass.position.z = -0.005; head.add(glass);
           const rime = new T.Mesh(faceGeo, rimeMat()); rime.rotation.y = Math.PI; rime.position.z = -0.012; rime.renderOrder = 3; head.add(rime);
           const rimeBack = new T.Mesh(faceGeo, rime.material); rimeBack.position.z = 0.036; rimeBack.scale.setScalar(MR / (MR - 0.035)); rimeBack.renderOrder = 3; head.add(rimeBack);
+          const seal = new T.Mesh(sealGeo, sealMat); seal.position.z = 0.049; seal.renderOrder = 4; head.add(seal);
           const pointer = solid(new T.BoxGeometry(0.03, 0.012, 0.19), lugMat, 0, 0.79 - HM, -0.1, head, true);
           const halo = glow(0xcfe2ff, 0); halo.scale.set(1.9, 1.9, 1); halo.position.z = -0.05; head.add(halo);
           const ringM = new T.Mesh(new T.RingGeometry(0.56, 0.62, 48), new T.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, side: T.DoubleSide }));
@@ -1943,6 +1955,15 @@
         });
         const lapis = new T.Mesh(new T.PlaneGeometry(0.068, 0.088), new T.MeshStandardMaterial({ map: lapisTex, transparent: true, opacity: 1, roughness: 0.92, metalness: 0.04, alphaTest: 0.04, depthWrite: false }));
         lapis.position.set(0.56, 1.42, TUBE - 0.004); lapis.rotation.y = Math.PI; shelf.add(lapis);
+        // (13-12, Pope-E) his note, propped at the foot of the left jamb, its seal of soot outward
+        const noteTex = P.canvasTex(96, 64, (g, w, h) => {
+          h = h || 64; g.fillStyle = '#e8dcc0'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(80,60,40,0.5)'; g.lineWidth = 1;
+          [52, 61, 47, 58, 40].forEach((len, i) => { g.beginPath(); g.moveTo(10, 14 + i * 7); g.lineTo(10 + len, 14 + i * 7); g.stroke(); });   // (no rnd: the room's seeded scenery stays as it was)
+          g.strokeStyle = 'rgba(20,14,10,0.85)'; g.lineWidth = 3; g.beginPath(); g.arc(w - 20, h - 18, 9, 0, TAU); g.stroke();
+          g.beginPath(); g.moveTo(w - 32, h - 18); g.lineTo(w - 8, h - 19); g.stroke();
+        });
+        const ashNote = new T.Mesh(new T.PlaneGeometry(0.16, 0.107), new T.MeshStandardMaterial({ map: noteTex, roughness: 0.95, metalness: 0, side: T.DoubleSide }));
+        ashNote.position.set(-0.5, 1.02, TUBE - 0.03); ashNote.rotation.set(-0.12, Math.PI, 0.06); shelf.add(ashNote);
         const shelfPoint = (x, y, z) => new T.Vector3(x, y, z).applyMatrix4(shelf.matrixWorld);
 
         // ---- The light itself: the thread from the slit, a bright core and a soft sleeve for each leg of its way, motes of dust
@@ -2281,7 +2302,7 @@
         marks.glass.classList.toggle('is-blow', !!(keep.gust && keep.gust.phase === 'blow') && !isDone());
         marks.glass.classList.toggle('is-frozen', (keep.drain > 0 || view.frozeT < 1.6) && !isDone());
         marks.finds.forEach((f) => {
-          const p = f.id === 'walnut' ? stagePoint(W.nutAt[0], 0.06, W.nutAt[1]) : (() => { const q = W.shelfPoint(0.56, 1.42, 0.4); return stagePoint(q.x, q.y, q.z); })();
+          const p = f.id === 'walnut' ? stagePoint(W.nutAt[0], 0.06, W.nutAt[1]) : (() => { const q = f.id === 'ashnote' ? W.shelfPoint(-0.5, 1.02, 0.36) : W.shelfPoint(0.56, 1.42, 0.4); return stagePoint(q.x, q.y, q.z); })();
           put(f.node, [clamp(p[0], 22, p[2].width - 22), clamp(p[1], 22, p[2].height - 22), p[2], p[3]]);   // a narrow phone put the shelf's ✦ half off the stage
         });
         // the ghost hand: until she has done it herself, it shows the motion once on the scene (three times at most in a visit)

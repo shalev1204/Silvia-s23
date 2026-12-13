@@ -18,6 +18,8 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
   const interval = (what) => ({ from: 'quiet', say: 'Interval · ' + what });
   const has = (k) => { try { return localStorage.getItem(k) === 'true'; } catch (e) { return false; } };
   const clue = (id) => { try { return !!(JSON.parse(localStorage.getItem('order_ashes_clues') || '{}') || {})[id]; } catch (e) { return false; } };
+  // (13-12, Pope-E) her theory of why the chief calls her the key (Wire 55, the ask '55:i:1'): the pick and its hour, for the reveal
+  const theory = (i) => () => { try { localStorage.setItem('order_ashes_theory', JSON.stringify({ pick: i, at: Date.now() })); } catch (e) {} };
 
   // Which way each of her answers leans (h: she steadies Hermes's doubt, a: she trusts Aurelia's memory, s: she decides alone).
   const LEAN = {
@@ -395,6 +397,17 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
           reply: ["Holding it. Nothing clever. Nothing at all, in fact, which is a first."] },
         { text: "Does she remember more?", silviaMsg: "Does she remember more now?",
           reply: ["The cold room. The burin. Me, younger, with ink on my cuffs.", "Not the bridge. She stops before it every time, as if a wall stood there."] }
+      ] },
+      "Backstage, a card of soot sealed ⊖: ‘The key plays every part tonight.’ The key again. Why does he call you the key, Silvia?",
+      { label: 'Your theory:', ask: [
+        { text: "Because he knows me.", silviaMsg: "Because he knows me, Hermes. Somehow, he knows me.", onPick: theory(0),
+          reply: ["Knows you? Then he knows more than any of us.", "I’ve written it in my margin, with today’s date. One day we’ll see who was right."] },
+        { text: "Because I open the fourth door.", silviaMsg: "Because the fourth door opens for me and nobody else. His own note says so.", onPick: theory(1),
+          reply: ["That is what the paper says. Paper rarely tells the whole of it.", "Noted in my margin, with today’s date."] },
+        { text: "Because he means to use me.", silviaMsg: "Because he needs me to open what he can’t. He means to use me.", onPick: theory(2),
+          reply: ["A thief who lights our lamps? An odd way to use someone.", "Still, it’s in my margin now, dated. We’ll see."] },
+        { text: "Because he is one of us.", silviaMsg: "Because he’s one of us, Hermes. An Order man in an Ash mask.", onPick: theory(3),
+          reply: ["His seal is ours, turned round. I hadn’t let myself think it.", "Dated, in my margin. I hope you’re wrong. I suspect you aren’t."] }
       ] },
       "The disc in the prompter’s box turned once, and its hood lifted. On old linen: Fragment VI, a fountain with snow on its rim.",
       "The disc came free in her hand. Scratched small on its back: “A. · Autumn 1970”. The twin of mine. She never told me.",
