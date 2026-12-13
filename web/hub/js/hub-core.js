@@ -6628,7 +6628,7 @@
         {
           // Station 28 debrief: the mirror whole, and the climber far behind
           step: 67,
-          hermesInitial: "The mirror is whole. It shows a great house of stone under snow, and far behind it a masked man climbing toward the peaks with the Astrolabe.",
+          hermesInitial: "The mirror is whole. It shows a great house of stone under snow, and far behind it Pope-E climbing toward the peaks with the Astrolabe.",
           choices: [
             {
               id: "choice-67-follow",
@@ -7471,7 +7471,7 @@
           title: "Who left the note sealed with ash?",
           category: "Tower III",
           group: "stage",
-          answer: "We do not know yet. The note was pinned on the last mask of the gate: 'Let her through.' The seal is a circle of ash with a line across it, a little like the sign of the Order, but not quite. Aurelia says the Ashes are older than the Order, and that they obey one leader they never name. Whoever he is, he wanted you to pass. I do not know whether that should comfort me."
+          answer: "We do not know yet. The note was pinned on the last mask of the gate: 'Let her through.' The seal is a circle of ash with a line across it, a little like the sign of the Order, but not quite. Aurelia says the Ashes are older than the Order, and that they obey one leader, masked, whose name they only whisper. Whoever he is, he wanted you to pass. I do not know whether that should comfort me."
         },
         {
           id: "inq-camera-upside",
@@ -7577,6 +7577,13 @@
           category: "Tower III",
           group: "stage",
           answer: "Before metres, every city measured with its own body. In Venice a pace, the passo, was five feet: one full stride, from where a heel leaves the ground to where the same heel lands again. The Order laid out the Hall of Mirrors in those paces and wrote the count on the plan: twenty from the West gate to the inner chamber. A count is a lock with no key, Silvia. Walk more and you are lost; walk exactly that many and you are home."
+        },
+        {
+          id: "inq-pope-e",
+          title: "Who is Pope-E?",
+          category: "Tower III",
+          group: "stage",
+          answer: "The chief of the BC Ashes. His raiders only whisper the name, and he signs with a circle of ash cut by a line. Aurelia knew a Pope-E in 1970: he burned the ropes of the Stage Tower, and she watched him from the wings. The one who wears the mask now writes to you, calls you the key, lights lamps ahead of us, and has never hurt anyone. Her Pope-E would be an old man. This one climbs like a boy. I do not know yet what that means, Silvia. I have a feeling you will find out before I do."
         },
         {
           id: "inq-mirrors-glass",
@@ -7884,6 +7891,7 @@
         'inq-twin-disc': 'shadow',
         'inq-mirrors-paces': 'shadow',
         'inq-mirrors-glass': 'mirrors',
+        'inq-pope-e': 'flytower',
         'inq-dome-twice': 'mirrorstage',
         'inq-dome-shelf': 'dome',
         'inq-chart-studs': 'dome',
@@ -8668,7 +8676,7 @@
           image: "assets/items/item_ash_mask.png",
           origin: "The empty pedestal · the roof terrace of Tower I · Station 31",
           summary: "A calm mask of blackened silver, with closed eyes and no mouth. The seal of the Ashes, a circle cut by a line, is engraved small on its brow.",
-          lore: "The man in the mask never spoke on the terrace and never came closer. When the three lines met he took the mask off, set it down on the stone where the Astrolabe had stood, and went down the gorge stair with his lantern, without turning round."
+          lore: "Pope-E never spoke on the terrace and never came closer. When the three lines met he took the mask off, set it down on the stone where the Astrolabe had stood, and went down the gorge stair with his lantern, without turning round."
         },
         joined_discs: {
           id: "joined_discs",
@@ -9313,13 +9321,13 @@
           filterGroup: 'relic',
           nodeId: 50,
           inscription: "Vellum, brown ink she ground herself · eight pieces, joined along their burns.",
-          hermesNote: () => "I checked every one of her sums, Silvia. For fifty-five years. She was right each time."
+          hermesNote: () => "I never checked her sums, Silvia, not in fifty-five years. On the terrace I finally did. She was right each time."
         },
         astrolabe: {
           filterGroup: 'relic',
           nodeId: 51,
           inscription: "Three brass rings, a frame cut in degrees, a rule on its pin · the plumb line wound round the crane.",
-          hermesNote: () => "It is in your hands, Silvia. Fifty-five years I kept it, and one season he did. It was waiting for you all along."
+          hermesNote: () => "It is in your hands, Silvia. I dug it out of the ashes and mended it for ten years; Pope-E kept it one season. It was waiting for you all along."
         },
         ash_mask: {
           filterGroup: 'relic',
@@ -13462,9 +13470,9 @@
         else if (!done('order_whispering_gallery_completed')) ['inq-camera-upside', 'inq-camera-house', 'inq-gallery-pins', 'inq-gallery-niche', 'inq-ash-note', 'inq-three-towers'].forEach((x) => tags.add(x));
         else if (!done('order_automaton_orchestra_completed')) ['inq-orchestra-mirror', 'inq-orchestra-drawer', 'inq-gallery-niche', 'inq-ash-note', 'inq-three-towers'].forEach((x) => tags.add(x));
         else if (!done('order_fly_tower_completed')) ['inq-fly-clinometer', 'inq-fly-cradle', 'inq-orchestra-drawer', 'inq-ash-note'].forEach((x) => tags.add(x));
-        else if (!done('order_shadow_theatre_completed')) ['inq-shadow-lamps', 'inq-twin-disc', 'inq-fly-cradle', 'inq-ash-note', 'inq-three-towers'].forEach((x) => tags.add(x));
-        else if (!done('order_hall_of_mirrors_completed')) ['inq-mirrors-paces', 'inq-mirrors-glass', 'inq-twin-disc', 'inq-ash-note'].forEach((x) => tags.add(x));
-        else if (!done('order_kaleidoscope_lantern_completed')) ['inq-lantern-angle', 'inq-lantern-terrace', 'inq-mirrors-glass', 'inq-ash-note'].forEach((x) => tags.add(x));
+        else if (!done('order_shadow_theatre_completed')) ['inq-shadow-lamps', 'inq-twin-disc', 'inq-fly-cradle', 'inq-pope-e', 'inq-three-towers'].forEach((x) => tags.add(x));
+        else if (!done('order_hall_of_mirrors_completed')) ['inq-mirrors-paces', 'inq-mirrors-glass', 'inq-twin-disc', 'inq-pope-e'].forEach((x) => tags.add(x));
+        else if (!done('order_kaleidoscope_lantern_completed')) ['inq-lantern-angle', 'inq-lantern-terrace', 'inq-mirrors-glass', 'inq-pope-e'].forEach((x) => tags.add(x));
         else if (done('order_mirror_stage_completed') && !done('order_cold_dome_completed')) ['inq-dome-twice', 'inq-mstage-house', 'inq-three-towers'].forEach((x) => tags.add(x));
         else if (done('order_mirror_stage_completed') && !done('order_burnt_chart_completed')) ['inq-chart-studs', 'inq-dome-shelf', 'inq-dome-twice'].forEach((x) => tags.add(x));
         else if (done('order_fourth_door_completed')) ['inq-door-book', 'inq-door-name', 'inq-align-mask', 'inq-chart-night'].forEach((x) => tags.add(x));

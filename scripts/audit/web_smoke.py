@@ -7376,7 +7376,7 @@ def test_peaks_wire(browser):
     page.wait_for_timeout(1500)
     wire = js(WIRE)
     check("white dove" in wire and "354°" not in wire.split("white dove")[0][-50:] and len(js(pills)) == 3, "at dawn Aurelia lets the dove go north, and Silvia has three replies", str(js(pills)))
-    check("Pope-E" not in wire and "ticket" not in wire.lower(), "nothing names the man in the mask nor the gift")
+    check("Carles" not in wire and "ticket" not in wire.lower(), "nothing says who wears the mask nor names the gift")
     js("document.querySelector('#wire-choices-grid button').click()"); page.wait_for_timeout(4500)
     st = js("""(() => ({ start: localStorage.getItem('order_peaks_march_start'), step: localStorage.getItem('order_field_wire_step'), over: window.isPeaksMarchOver(),
       card: window.PEAK_CARDS[49]().note || '', state: window.PEAK_CARDS[49]().state }))()""")
@@ -7418,8 +7418,8 @@ def test_peaks_wire(browser):
     wire = js(WIRE)
     sealed = js("[...document.querySelectorAll('.wire-voice-sealed')].map(b => b.innerText).join(' | ')")
     check("always the treasure" in sealed and "◐ C." in sealed, "the note inside the mask is a sealed page of its own, signed with the Order's mark", sealed[:200])
-    check("You walked past this one." in wire and "It is only the same mask." in wire, "Hermes lists every sign with the hour she saw it, and Aurelia sees the difference", wire[-300:].replace("\n", " "))
-    check("Pope-E" not in wire and "Carles" not in wire, "the mask is never named")
+    check("You walked past this one." in wire and "Not the same man." in wire and "Pope-E" in wire, "Hermes lists every sign with the hour she saw it, and Aurelia sees the difference: same name, same seal", wire[-300:].replace("\n", " "))
+    check("Carles" not in wire, "the man under the mask is never named: only ◐ C.")
     if js("(window.TesterDesert && window.TesterDesert.games || []).some(g => g.id === 's31')"):
         js("localStorage.setItem('order_journal', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('order_journal') || '{}'), { s31: { at: Date.now(), fails: 0, notes: 0 } })))")
         page.reload(wait_until="load"); page.wait_for_timeout(2500)
@@ -7596,8 +7596,8 @@ def test_alignment(browser):
     print("\n78. Station 31 · The Alignment: three calms, the duel of the glove, his two hands, the frosted window")
     src = open(os.path.join(WEB, "hub/js/stations/s31-alignment.js"), encoding="utf-8").read()
     css = open(os.path.join(WEB, "hub/css/stations/s31-alignment.css"), encoding="utf-8").read()
-    banned = ("ballet", "theatre", "opera", "ticket", "nutcracker", "vien" + "na", "decem" + "ber", "pope" + "-e", "pope" + "_e", "azi" + "muth")
-    check(not [b for b in banned if b in (src + css).lower()], "the room names no city, no gift, no date of the last month, and never the masked man")
+    banned = ("ballet", "theatre", "opera", "ticket", "nutcracker", "vien" + "na", "decem" + "ber", "car" + "les", "azi" + "muth")
+    check(not [b for b in banned if b in (src + css).lower()], "the room names no city, no gift, no date of the last month, and never who wears the mask")
     check("window.BridgeMemory.play({ onDone: done })" in src and "order_alignment_memory" in src, "the room hands over to the bridge memory, and marks it seen")
 
     A = "window.__alignment"
@@ -8707,7 +8707,7 @@ def test_stage_frame(browser):
     js(open_wire); page.wait_for_timeout(2200)
     v = js(voices_js)
     aur = [x for x in v if x["v"] == "aurelia"]
-    check(len(aur) == 2 and all(x["who"] == "AURELIA" and x["shown"] for x in aur) and "This is Aurelia" in aur[0]["text"],
+    check(len(aur) >= 2 and all(x["who"] == "AURELIA" and x["shown"] for x in aur) and any("This is Aurelia" in x["text"] for x in aur),
           "in the Shadow Theatre Aurelia writes in her own hand, under her own name", str([(x["v"], x["who"], x["shown"]) for x in v]))
     check(any(x["v"] == "live" and "Say when" in x["text"] for x in v), "from the fly gallery Hermes reports live, in short lines")
     quiet = [x for x in v if x["v"] == "quiet"]

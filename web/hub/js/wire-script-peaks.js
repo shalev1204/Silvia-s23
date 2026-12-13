@@ -137,7 +137,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
       "A lamp burns on the roof terrace. Someone is up there. And the terrace stair is bolted from inside the cedar shelf.",
       { ask: [
         { text: "Who lit the lamp?", silviaMsg: "Who lit the lamp up there, Hermes?",
-          reply: ["The man in the mask, I think. The Astrolabe is up there with him. I can feel it, the way you feel a tooth.", "He hasn’t come down. He hasn’t made a sound. He’s waiting."] },
+          reply: ["Pope-E, I think. The Astrolabe is up there with him. I can feel it, the way you feel a tooth.", "He hasn’t come down. He hasn’t made a sound. He’s waiting."] },
         { text: "How does the shelf open?", silviaMsg: "How does the cedar shelf open, with no key?",
           reply: ["With light. I built it when I was young, clever and unbearable. A burning-glass on the door; the bolt slides when the glass warms.", "Starlight, Silvia. Polaris through the slit, carried mirror to mirror. Your page “The Cold Dome” has the floor plan."] },
         { text: "It isn’t your fault.", silviaMsg: "This isn’t your fault, Hermes. They did this, not you.",
@@ -339,7 +339,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
   S[79] = {
     hermesInitial: (W) => clean([
       "We’re on the terrace, Silvia. Snow, stars, and the whole range white beneath them.",
-      "The Astrolabe stands on its stone pedestal, with its three rings. Across it stands a man in a blackened silver mask.",
+      "The Astrolabe stands on its stone pedestal, with its three rings. Across it stands Pope-E, in his blackened silver mask.",
       "He doesn’t move. He doesn’t speak. His hands rest on the outer ring.",
       "In his notes he called you ‘the key’. I think he is waiting for the key.",
       { ask: [
@@ -403,7 +403,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
       {
         text: "The Astrolabe is yours too, Hermes.",
         silviaMsg: "It’s yours too, Hermes. Both of yours. I’m only holding it.",
-        hermesReply: ["You’re holding it the right way up, which is more than the man in the mask managed.", "Keep it. A thing like that belongs to whoever brings it home. That’s you."]
+        hermesReply: ["You’re holding it the right way up, which is more than Pope-E managed.", "Keep it. A thing like that belongs to whoever brings it home. That’s you."]
       },
       {
         text: "Aurelia, thank you for telling us.",
@@ -411,8 +411,8 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
         hermesReply: ["I told her. She took my hand and said, ‘It was easy. It was only far away.’", "Then she said your name, Silvia, as if trying it on. She likes it."]
       },
       {
-        text: "Where is the man in the mask?",
-        silviaMsg: "Where is the man in the mask now, Hermes? Still there?",
+        text: "Where is Pope-E?",
+        silviaMsg: "Where is Pope-E now, Hermes? Still there?",
         hermesReply: ["A pace back from the pedestal, hands at his sides. He hasn’t moved since he let go of the ring.", "He’s looking at you. At the wire, I mean. I’d swear he can see you through it."]
       }
     ]
@@ -434,6 +434,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
     ['feather', 'A golden feather at the foot of the mirror frame.'],
     ['intercept', 'A broken line on this wire, signed with ash.'],
     ['note2', 'The second note, in the drawer of the cylinder.'],
+    ['camp_note', 'The note at the empty camp: the fourth door yields to no one but the key. And his name, Pope-E.'],
     // (only once seen: the side quest that records it, A-56 «The copyist's hand», has no trigger in the Hub yet, so it is
     // never listed as one she "walked past")
     ['margin_hand', 'A line in the margin of the raiders’ copy, in a slanted hand.', 'seen-only'],
@@ -460,13 +461,14 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
         "Then he unhooked the lamp and went down the gorge stair without turning. I never saw his face.",
         "Inside the mask, a note in that same slanted hand. Sealed with his ash circle, turned round: half dark, half gold. The Order’s own ◐.",
         { from: 'sealed', say: window.PeaksWire.maskNote() },
+        "That slanted hand again, Silvia. Do you know it? I think you have known it a long time.",
         "All autumn I hunted a thief, and never saw what stood three inches from my nose.",
         "I opened my notebook in the frost. Every sign he left on your road, and the hour it reached your eyes:",
         seen.map((c) => (c.at ? '· ' + c.text + ' (' + when(c.at) + ')' : '· ' + c.text + ' You walked past this one.')).join('\n'),
         saw >= 6 ? "You saw nearly every one while I stared straight through them. It was never close which of us deserved the Astrolabe."
           : "Even the ones we hurried past were waiting in plain sight. The best hiding place on earth.",
         holds('watch_page') ? "And the torn page the Servant gave you: ‘He came down.’ Tonight I don’t think it meant only me." : null,
-        { from: 'aurelia', say: ['The mask I knew in 1970 set fires. This one lit lamps. It is not the same man. It is only the same mask.'] },
+        { from: 'aurelia', say: ['In 1970 Pope-E set fires behind that mask. This one lit lamps.', 'He walked like the old one on purpose. He had studied him.', 'Same name, same seal. Not the same man.'] },
         "A new page waits in your Chronicles: “The Man in the Mask”. Below, his lamp is going down hook by hook, toward the broken bridge.",
         watch('two hours on the terrace, the mask on the pedestal')
       ]);
@@ -483,7 +485,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
       "Under the first arch, a bronze door in the rock. Six rings, no keyhole. The lamp hangs beside it. He is gone.",
       { from: 'aurelia', say: ['I wrote about this door. I used to come down and put my ear to it. It sounded like a shell.'] },
       { ask: [
-        { text: "Where did he go?", silviaMsg: "Where did the man in the mask go, Hermes?",
+        { text: "Where did he go?", silviaMsg: "Where did Pope-E go, Hermes?",
           reply: ["His tracks run down the riverbed, then up a gully into the dark.", "He left the lamp. I think that was the point."] },
         { text: "How do we open it?", silviaMsg: "How does a door with no keyhole open?",
           reply: ["Your page “The Fourth Door” says it opens to a name. Aurelia says it must be called first, the way she calls.", "Three short, a pause, two long. You know that call, Silvia."] }

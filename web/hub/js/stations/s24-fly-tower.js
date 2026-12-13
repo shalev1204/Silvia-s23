@@ -361,7 +361,7 @@
           subtitle('Hermes holds up the raiders’ own survey. Their chief lifts a hand: the knives slow.', 6, 'act');
           say('Their own map stopped him. The knives slow. And that walk… I know that walk.');
         } else {
-          subtitle('Hermes looks up at the man in the soot mask. The chief lifts a hand: the knives slow.', 6, 'act');
+          subtitle('Hermes looks up at Pope-E, the chief in the soot mask. He lifts a hand: the knives slow.', 6, 'act');
           say('I only looked at him, and the knives slowed. And that walk… I know that walk.');
         }
         if (window.EclipseNotebook && typeof window.EclipseNotebook.clue === 'function') { try { window.EclipseNotebook.clue('chief_walk'); } catch (e) {} }

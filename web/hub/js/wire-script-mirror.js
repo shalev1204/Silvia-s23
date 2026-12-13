@@ -8,7 +8,8 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
 // Between two rooms the line marks the interval, as the candles of Tower III burn down.
 // The axis of these talks (A-48): Hermes doubts, Aurelia remembers in pieces, and Silvia decides. Each of her answers leans on one
 // of them, or on herself; the lean is kept by the save (her picks) and Hermes feels it at the end of the Stage Path.
-// Canon kept here: the Mirror Speaker is only ever reflected; the leader of the Ashes is never named and never harms anyone;
+// Canon kept here: the Mirror Speaker is only ever reflected; the leader of the Ashes is Pope-E (named on the page “The Ashes
+// Before Christ”, and on the wire from 49; who wears the mask now is told only in Tower I), and he never harms anyone;
 // the city and the house in the mirror are never written in plain letters (the Living Mirror holds them, reflected).
 (function () {
   'use strict';
@@ -187,6 +188,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
           reply: ["They move up there like sailors. Someone trained them well.", "The only one in danger is my pride."] }
       ] },
       "Your page “The Ashes Before Christ” is about them: seal, fire, a golden feather in cold embers. And a note that calls you the key.",
+      "At their camp the raiders spoke of their chief by one name only. I wrote it in my margin: Pope-E.",
       "“The Fly Tower” is the machine: plumb-bob, cradle, sacks and iron. Aurelia knows it. ‘I loaded that cradle once,’ she says. ‘In a hurry.’",
       "Snap. Another rope. We climb before that curtain lands, Silvia. Tell me how."
     ]),
@@ -242,7 +244,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
     hermesInitial: (W) => clean([
       "The curtain is up, Silvia! The cradle took the weight, the ratchet let go, and the iron wall rose like a theatre breathing in.",
       has('order_fly_tower_chief') || clue('chief_walk')
-        ? "And their leader saw the raiders’ survey you made me hold up. He stood on the far gallery, looking, a long moment.\n\nThen he walked away. That walk, Silvia. I know that walk, and I cannot think from where."
+        ? "And Pope-E saw the raiders’ survey you made me hold up. He stood on the far gallery, looking, a long moment.\n\nThen he walked away. That walk, Silvia. I know that walk, and I cannot think from where."
         : "The Ashes went up the ladders into the dark of the roof, quick and quiet. Not one of them looked back.",
       { ask: [
         { text: "Did they get away?", silviaMsg: "Did they get away, Hermes?",
@@ -261,7 +263,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         text: "Ask Aurelia about the tally.",
         silviaMsg: "Ask Aurelia about her chalk marks. What was she counting in 1970?",
         hermesReply: [
-          "Three sacks and an ingot. She loaded the cradle alone, at night, while the ropes above her burned. She counted so her hands wouldn’t shake.",
+          "Three sacks and an ingot. She loaded the cradle alone, at night, while Pope-E burned the ropes above her, as your page says. She counted so her hands wouldn’t shake.",
           "Then she looked at me: ‘You were not there. You were supposed to be there.’",
           "I don’t know where I was supposed to be, Silvia. I have spent fifty years trying not to know."
         ]
@@ -308,7 +310,12 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
   // =========================================================================================
   S[53] = {
     hermesInitial: (W) => clean([
-      "Nobody came for the tea, Silvia. By morning it was cold. And behind the stage we found a smaller one.",
+      "Nobody came for the tea, Silvia. By morning it was cold.",
+      (window.EclipseNotebook && window.EclipseNotebook.clue && window.EclipseNotebook.clue('camp_note'), null),
+      "While we waited, Aurelia read the name in my margin of “The Ashes Before Christ”. Pope-E.",
+      { from: 'aurelia', say: ['Pope-E.', 'In 1970 that name burned the ropes of this theatre. I watched him from the wings.', 'A long stride, a hitch on the left, as if every floor were his.'] },
+      "That is the walk I keep knowing, Silvia. But her Pope-E would be an old man now. This one climbs like a boy.",
+      "Behind the stage we found a smaller one.",
       "Three rows of benches, a linen screen rolled up, and those three lamps on their rail. Cold again by dawn.",
       "Aurelia sat before the screen a long while. Then: ‘We made a promise here. With a disc.’",
       "Your page “The Disc and the Vow” shows a bronze disc: twenty-four spokes, three little windows. She looked at it and said nothing.",
@@ -519,10 +526,10 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
       "Only in the glass, pane after pane; the corridor was empty. He never turned. In the bright door by the chamber he was gone.",
       "My twentieth pace landed on the chamber’s threshold. Across it lay a golden feather.",
       { ask: [
-        { text: "Was it the leader of the Ashes?", silviaMsg: "Was it him, Hermes? The leader of the Ashes?",
+        { text: "Was it Pope-E?", silviaMsg: "Was it him, Hermes? Was it Pope-E?",
           reply: ["A masked man in the glass, walking the way he wanted us to walk. Yes, if mirrors ever told the truth.", "He went into the bright door, the one that lies, so that we would not. Again, Silvia."] },
         { text: "Did you see his face?", silviaMsg: "Did you see his face?",
-          reply: ["Never. Only his back, his hood, and the way he walked.", "I have seen that walk before. I wish I knew where."] },
+          reply: ["Never. Only his back, his hood, and the way he walked.", "The walk Aurelia saw in 1970. On a man who should be old, and is not."] },
         { text: "Pick up the feather.", silviaMsg: "Pick up the feather, Hermes. Carefully.",
           reply: ["Done. Light as nothing, warm as a hand.", "It has a twin: the golden feather in your satchel since the very first day. I am sure of it."] }
       ] },
@@ -803,7 +810,7 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
         "You put the picture back together. I can do the same with what I remember."
       ] },
       "She gave the wire back and dried her eyes on my scarf. Then, far behind the house, I saw a white mountain road.",
-      "A masked man is climbing it, north, toward my tower. On his back, a bundle bright as brass. The Astrolabe. What now, Silvia?"
+      "Pope-E is climbing it, north, toward my tower. On his back, a bundle bright as brass. The Astrolabe. What now, Silvia?"
     ]),
     choices: [
       {

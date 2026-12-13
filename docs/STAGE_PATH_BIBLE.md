@@ -190,6 +190,7 @@ Tres datos del Stage Path **solo existen en las hojas impresas**: la web los pid
 ## 9. CANON SECRETO DEL OPERADOR: POPE-E ES CARLES
 
 > ⚠️ **Solo para el Operador.** Ningún texto visible para Silvia lo afirma ni lo deja deducir antes de la Torre I.
+> **13-dic-2026 (A-71):** el *nombre* Pope-E sí se dice en la web desde el Wire 49/53 (lo nombra la hoja 22B); lo secreto es quién lleva hoy la máscara (Carles), que solo se revela en la Torre I con «◐ C.» y la carta de la Bóveda.
 
 - **Pope-E** es **Carles** disfrazado. La revelación ocurre en la **Torre I** (la Bóveda), no antes.
 - **Motivo**: robó el Astrolabio porque el verdadero tesoro del juego nunca fue el instrumento: **es Silvia**. Es el mensaje oculto del primer email: *«YOU WERE NEVER ONLY THE SEEKER YOU WERE ALWAYS THE TREASURE»* (Biblia Maestra §3, Email 1).

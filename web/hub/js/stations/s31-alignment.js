@@ -1013,7 +1013,7 @@
           lore: 'Taken from the observatory in the spring of 2026 and carried across the desert ahead of Hermes. On the roof terrace of Tower I Silvia set its three rings true at one moment, against a hand that kept moving them, and lifted it from the stone. Its rule had already swung by itself, and pointed down into the gorge.' },
         ash_mask: { id: 'ash_mask', name: 'The Mask of Ash', category: 'Trace of the Ashes', origin: 'The empty pedestal · the roof terrace of Tower I · Station 31',
           summary: 'A calm mask of blackened silver, with closed eyes and no mouth. The seal of the Ashes, a circle cut by a line, is engraved small on its brow.',
-          lore: 'The man in the mask never spoke on the terrace and never came closer. When the three lines met he took the mask off, set it down on the stone where the Astrolabe had stood, and went down the gorge stair with his lantern, without turning round.' }
+          lore: 'Pope-E never spoke on the terrace and never came closer. When the three lines met he took the mask off, set it down on the stone where the Astrolabe had stood, and went down the gorge stair with his lantern, without turning round.' }
       };
       const pics = {};
       function relicPicture(id) {
@@ -2156,7 +2156,7 @@
         const s = playShot();
         return [
           { from: { p: [1.0, 1.5, 5.3], l: [0.1, 1.2, 0] }, to: { p: [1.25, 1.75, 3.8], l: [0.15, 1.2, -0.4] }, dur: 4.2, kicker: 'STATION 31', title: 'THE ALIGNMENT', line: 'Snow, stars, and on the pedestal: the Astrolabe.' },
-          { from: { p: [-0.9, 1.15, 0.55], l: [HIM[0], 1.72, HIM[1]] }, to: { p: [-0.62, 1.3, 0.3], l: [HIM[0], 1.8, HIM[1]] }, dur: 3.8, line: 'Across it, the man in the mask. He does not speak.' },
+          { from: { p: [-0.9, 1.15, 0.55], l: [HIM[0], 1.72, HIM[1]] }, to: { p: [-0.62, 1.3, 0.3], l: [HIM[0], 1.8, HIM[1]] }, dur: 3.8, line: 'Across it, Pope-E, in his mask. He does not speak.' },
           { from: { p: [1.5, 1.9, 0.9], l: [0.1, 1.05, -0.2] }, to: s, dur: 3.2 }
         ];
       }
@@ -3147,7 +3147,7 @@
             { icon: '✨', label: 'The Astrolabe', desc: 'Reclaimed on the roof terrace' },
             { icon: '🎭', label: 'The Mask of Ash', desc: 'Left behind on the stone pedestal' }
           ] : [],
-          note: done ? 'Silvia read the masked man’s glove, held the three rings against both his hands, drew the three lines on the frosted window, and reclaimed the stolen Astrolabe.'
+          note: done ? 'Silvia read Pope-E’s glove, held the three rings against both his hands, drew the three lines on the frosted window, and reclaimed the stolen Astrolabe.'
             : canOpen() ? ''
             : get(PREV) !== 'true' ? 'A lamp burns on the roof terrace. The stair to it is still shut.' : 'The watch is not over yet.'
         };
