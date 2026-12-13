@@ -8624,6 +8624,33 @@
           summary: "A disc of bronze with twenty-four spokes and three small openings. On its back, scratched small: “A. · Autumn 1970”.",
           lore: "Hermes engraved the first disc by hand for Aurelia in 1970. She cast this one in bronze, its twin, and pierced it where the lamps of the little theatre burn. She never told him."
         },
+        scout_spyglass: {
+          id: "scout_spyglass",
+          name: "The Scout’s Brass Spyglass",
+          category: "Bonus Relic",
+          image: "assets/items/item_scout_spyglass.svg",
+          origin: "The Rooftop Pursuit · Tower III · Station 21",
+          summary: "A notched brass pocket spyglass snatched from the hooded scout atop the smoking roofs.",
+          lore: "Snatched from the hooded scout fleeing the skylight of the narrow house. Its brass focus ring still smells of pine smoke and wet slate."
+        },
+        runaway_half_mask: {
+          id: "runaway_half_mask",
+          name: "The Runaway’s Brass Half-Mask",
+          category: "Bonus Relic",
+          image: "assets/items/item_runaway_half_mask.svg",
+          origin: "The Backstage Chase · Tower III · Station 25",
+          summary: "A brass half-mask dropped by the masked runner at the footlights of the old stage.",
+          lore: "Dropped by the masked runner at the footlights, under the three Venetian lamps. Its brass lining smells of the same pine smoke as the scout’s spyglass."
+        },
+        courier_sled_bell: {
+          id: "courier_sled_bell",
+          name: "The Courier’s Silver Sled-Bell",
+          category: "Bonus Relic",
+          image: "assets/items/item_courier_sled_bell.svg",
+          origin: "The Frozen Descent · Tower I · Station 29",
+          summary: "A small silver bell torn from the courier’s sled at the shepherds’ hut, at the foot of the mountain.",
+          lore: "Torn from the courier’s sled at the shepherds’ hut. Shake it and it rings with the same note as the bells of the observatory door."
+        },
         mirror_fragment_7: {
           id: "mirror_fragment_7",
           name: "Fragment VII of the Mirror · The Hall of Mirrors",
@@ -8828,7 +8855,7 @@
         }
         // the Seals of Cairns II to V and the Fragments of the Mirror are in the satchel as soon as they are won (their flags are the truth)
         [2, 3, 4, 5].forEach((n) => { if (localStorage.getItem('order_seal_cairn_' + n) === 'true' && !list.includes('seal_cairn_' + n)) list.push('seal_cairn_' + n); });
-        [['order_masks_gate_completed', 'mirror_fragment_1'], ['order_camera_obscura_completed', 'mirror_fragment_2'], ['order_whispering_gallery_completed', 'mirror_fragment_3'], ['order_automaton_orchestra_completed', 'mirror_fragment_4'], ['order_automaton_orchestra_completed', 'lutenist_key'], ['order_fly_tower_completed', 'mirror_fragment_5'], ['order_fly_tower_completed', 'brass_plumb_bob'], ['order_kaleidoscope_lantern_completed', 'mirror_fragment_8'], ['order_kaleidoscope_lantern_completed', 'aurelia_iron_pin'], ['order_mirror_stage_completed', 'mirror_fragment_9'], ['order_mirror_stage_completed', 'meridian_dial'], ['order_shadow_theatre_completed', 'mirror_fragment_6'], ['order_shadow_theatre_completed', 'twin_disc'], ['order_hall_of_mirrors_completed', 'mirror_fragment_7'], ['order_hall_of_mirrors_completed', 'feather_twin'], ['order_cold_dome_completed', 'chart_case'], ['order_burnt_chart_completed', 'vow_chart'], ['order_alignment_completed', 'astrolabe'], ['order_alignment_completed', 'ash_mask'], ['order_alignment_completed', 'joined_discs']]
+        [['order_masks_gate_completed', 'mirror_fragment_1'], ['order_camera_obscura_completed', 'mirror_fragment_2'], ['order_whispering_gallery_completed', 'mirror_fragment_3'], ['order_automaton_orchestra_completed', 'mirror_fragment_4'], ['order_automaton_orchestra_completed', 'lutenist_key'], ['order_fly_tower_completed', 'mirror_fragment_5'], ['order_fly_tower_completed', 'brass_plumb_bob'], ['order_kaleidoscope_lantern_completed', 'mirror_fragment_8'], ['order_kaleidoscope_lantern_completed', 'aurelia_iron_pin'], ['order_mirror_stage_completed', 'mirror_fragment_9'], ['order_mirror_stage_completed', 'meridian_dial'], ['order_shadow_theatre_completed', 'mirror_fragment_6'], ['order_shadow_theatre_completed', 'twin_disc'], ['order_hall_of_mirrors_completed', 'mirror_fragment_7'], ['order_hall_of_mirrors_completed', 'feather_twin'], ['order_cold_dome_completed', 'chart_case'], ['order_burnt_chart_completed', 'vow_chart'], ['order_alignment_completed', 'astrolabe'], ['order_alignment_completed', 'ash_mask'], ['order_alignment_completed', 'joined_discs'], ['order_s21_pursuit_completed', 'scout_spyglass'], ['order_s25_chase_completed', 'runaway_half_mask'], ['order_s29_descent_completed', 'courier_sled_bell']]
           .forEach(([flag, id]) => { if (localStorage.getItem(flag) === 'true' && !list.includes(id)) list.push(id); });
         if (localStorage.getItem('order_cairn_iv_completed') === 'true' && !list.includes('tuning_pebble')) list.push('tuning_pebble');
         // the Signal Mirror lies under the Seal of Cairn V: it is hers from the dawn on
@@ -8850,7 +8877,7 @@
       }
       const INVENTORY_ORDER = ['gilded_feather', 'order_wax_seal', 'surveyor_compass', 'flint_tinder', 'spyglass_lens', 'seal_cairn_1', 'water_skins', 'falcon_weight', 'lamp_oil',
         'red_cord', 'servant_coin', 'statue_seal', 'ibis_figure', 'seal_cairn_2', 'seal_cairn_3', 'founders_lamp', 'raiders_survey', 'tuning_pebble', 'seal_cairn_4', 'signal_mirror', 'seal_cairn_5',
-        'servant_key', 'gilded_star', 'watch_page', 'servant_spectacles', 'mirror_fragment_1', 'mirror_fragment_2', 'mirror_fragment_3', 'mirror_fragment_4', 'lutenist_key', 'mirror_fragment_5', 'brass_plumb_bob', 'mirror_fragment_8', 'aurelia_iron_pin', 'mirror_fragment_9', 'meridian_dial', 'mirror_fragment_6', 'twin_disc', 'mirror_fragment_7', 'feather_twin', 'chart_case', 'vow_chart', 'astrolabe', 'ash_mask', 'joined_discs'];
+        'servant_key', 'gilded_star', 'watch_page', 'servant_spectacles', 'mirror_fragment_1', 'mirror_fragment_2', 'scout_spyglass', 'mirror_fragment_3', 'mirror_fragment_4', 'lutenist_key', 'mirror_fragment_5', 'brass_plumb_bob', 'mirror_fragment_8', 'aurelia_iron_pin', 'mirror_fragment_9', 'meridian_dial', 'mirror_fragment_6', 'twin_disc', 'runaway_half_mask', 'mirror_fragment_7', 'feather_twin', 'chart_case', 'courier_sled_bell', 'vow_chart', 'astrolabe', 'ash_mask', 'joined_discs'];
 
       // Hermes finds the flask in the nomads' cache at Camp VIII and says so on the Field Wire (step 7). A save that is
       // already past that step has it too. It stays until the oil is spent on the road (the fire, the duel, the night).

@@ -8,6 +8,8 @@
     window.EclipseStagePause = (function () {
       'use strict';
       var HOURS = { 41: 3, 42: 6, 43: 3, 44: 0, 45: 5, 46: 4, 47: 6, 48: 8 };   // 43–48: the Operator's choice of 22 Nov 2026 (D-21); 44 (S24) opens at once after S23 (the Operator, 11-12-2026)
+      // A fixed opening time replaces the hours of a room (the Operator, 13-12-2026: S26 opens on 13 Dec 2026 at 22:00 in Madrid, 21:00 UTC)
+      var OPEN_AT = { 46: Date.UTC(2026, 11, 13, 21, 0) };
 
       // Rooms held back by the Operator while they are rebuilt longer and harder (S21 held 6-12 and released 7-12-2026; S22 released 7-12-2026; S23–S28 from 7-12-2026, one by
       // one, S23–S27 released together 7-12-2026, S28 and with it Tower I released 8-12-2026). For Silvia the door stays shut "for
@@ -38,9 +40,10 @@
       function remaining(node) {
         var hours = HOURS[node], list = rooms(), i;
         if (held(node)) return 3600 * 1000;
-        if (!hours || get('order_stage_pause_skipped_' + node) === 'true') return 0;
+        if (!hours && !OPEN_AT[node] || get('order_stage_pause_skipped_' + node) === 'true') return 0;
         for (i = 1; i < list.length; i++) if (list[i].node === node) break;
         if (i >= list.length || get(list[i - 1].flag) !== 'true' || get(list[i].flag) === 'true') return 0;
+        if (OPEN_AT[node]) return Math.max(0, OPEN_AT[node] - Date.now());
         var at = solvedAt(list[i - 1].flag);
         return at ? Math.max(0, at + hours * 3600 * 1000 - Date.now()) : 0;
       }
@@ -64,5 +67,5 @@
         return null;
       }
 
-      return { HOURS: HOURS, remaining: remaining, opensIn: opensIn, skip: skip, before: before, held: held };
+      return { HOURS: HOURS, OPEN_AT: OPEN_AT, remaining: remaining, opensIn: opensIn, skip: skip, before: before, held: held };
     })();
