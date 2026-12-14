@@ -335,6 +335,56 @@ def test_ledger_gating(browser):
         check(ids == expected and not errors, f"desert equations shown: {expected or 'none'}", f"got {ids}; " + "; ".join(errors[:2]))
         ctx.close()
 
+    # The Order's glyphs: one source for the 26 drawings, and the page of Hermes's notebook under the alphabet (Silvia up to S25)
+    won = ["flower", "matrix", "zodiac", "midnight", "cipher", "whispering_chasm", "salt_playa", "desert_lexicon", "oracle_horizon",
+           "masks_gate", "camera_obscura", "whispering_gallery", "automaton_orchestra", "fly_tower", "shadow_theatre"]
+    seed = dict(SILVIA, **{f"order_{w}_completed": "true" for w in won},
+                **{f"order_glyph_{k}": v for k, v in {"w": "s20", "n": "s21", "s": "s22", "u": "s23", "y": "s24", "l": "s25"}.items()})
+    ctx, page, errors = new_page(browser, seed)
+    page.add_init_script("window.__eclipseGlyphOwedOn = true")
+    page.goto(f"{BASE}/index.html", wait_until="load")
+    page.wait_for_timeout(2500)
+    js = page.evaluate
+    check(js("EclipseGlyphCard.letters.length === 26 && EclipseGlyphCard.letters.every(l => EclipseGlyphCard.svg(l).indexOf('<path') + EclipseGlyphCard.svg(l).indexOf('<circle') + EclipseGlyphCard.svg(l).indexOf('<line') > -3)"),
+          "the 26 glyphs are drawn from one source")
+    # the owed card of L: once, then never again
+    js("EclipseGlyphCard.checkOwed()")
+    for _ in range(20):
+        if js("document.querySelectorAll('.egc-owed').length"): break
+        page.keyboard.press("Escape"); page.wait_for_timeout(500)
+    check(js("document.querySelector('.egc-owed') && document.querySelector('.egc-owed').dataset.glyph") == "L", "the card owed for the glyph L shows")
+    if js("!!document.querySelector('.egc-owed-later')"):
+        page.click(".egc-owed-later"); page.wait_for_timeout(700)
+    js("EclipseGlyphCard.checkOwed()"); page.wait_for_timeout(1200)
+    check(js("document.querySelectorAll('.egc-owed').length") == 0 and js("EclipseGlyphCard.owed().length") == 0, "the owed card shows only once")
+    page.evaluate("document.querySelector('[data-view=\"view-cipher\"]').click()")
+    page.wait_for_timeout(800)
+    cells = lambda: js("[...document.querySelectorAll('#glyph-page-grid .gp-cell')].map(c => ({ held: c.classList.contains('is-held'), letter: c.dataset.letter || '', text: c.innerText.replace(/\\s+/g, ' ').trim(), noted: c.classList.contains('is-noted') }))")
+    c = cells()
+    held = "".join(x["letter"] for x in c if x["held"])
+    missing = [x for x in c if not x["held"]]
+    check(len(c) == 26 and held == "DCPKVBGFXRQZIJWNSUYL" and js("document.getElementById('glyph-page-count').innerText") == "20 of 26 glyphs in your hands.",
+          "the glyph page: 20 held, with their letters, in road order", f"{len(c)} {held}")
+    check(len(missing) == 6 and all(x["letter"] == "" and x["text"] == "= ?" for x in missing)
+          and js("[...document.querySelectorAll('#glyph-page-grid .is-missing')].every(c => !/[A-Z]/.test(c.getAttribute('aria-label').replace(/^A /, '')) && !c.innerHTML.match(/data-letter|rw-letter/))"),
+          "the six still to come are pencilled with = ? and no letter", str(missing)[:200])
+    road = js("EclipseGlyphCard.road")
+    miss_order = [l for l in road if not js(f"EclipseGlyphCard.owned('{l}')")]
+    check(miss_order != sorted(miss_order) and held != "".join(sorted(held)), "neither the held nor the missing glyphs are in alphabetical order", str(miss_order))
+    page.click("#glyph-page-grid .gp-cell[data-letter='K']"); page.wait_for_timeout(400)
+    check(js("localStorage.getItem('order_glyph_k_noted')") == "true", "tapping a held glyph writes it in her journal")
+    page.reload(wait_until="load"); page.wait_for_timeout(2500)
+    page.evaluate("document.querySelector('[data-view=\"view-cipher\"]').click()"); page.wait_for_timeout(800)
+    check([x["letter"] for x in cells() if x["noted"]] == ["K"], "the mark stays after a reload", str([x["letter"] for x in cells() if x["noted"]]))
+    page.click("#glyph-page-grid .gp-cell[data-letter='K']"); page.wait_for_timeout(300)
+    check(not js("EclipseGlyphCard.noted('K')"), "a second tap takes the mark away")
+    js("localStorage.setItem('order_glyph_h', 's26'); window.dispatchEvent(new CustomEvent('eclipse:glyph', { detail: { letter: 'H' } }))"); page.wait_for_timeout(300)
+    check(js("!!document.querySelector('#glyph-page-grid .gp-cell.is-held[data-letter=\"H\"]')") and "21 of 26" in js("document.getElementById('glyph-page-count').innerText"),
+          "a new glyph joins the page at once")
+    check("Carles" not in js("document.getElementById('cipher-glyphs-card').innerText"), "the page never names the Operator")
+    check(not errors, "the glyph page raises no errors", "; ".join(errors[:3]))
+    ctx.close()
+
 
 def test_sun_monolith(browser):
     print("\n5. Station 14 · The Sun Monolith, end to end")
@@ -6682,6 +6732,8 @@ def test_fly_tower(browser):
         page.wait_for_timeout(500)
     rw = js("(r => r && !r.hidden ? r.innerText : '')(document.querySelector('#modal-fly-tower .chasm3d-reward'))")
     check("The Curtain Rises" in rw and "Fragment V" in rw and "Plumb-Bob" in rw and "1970" in rw and "Sheet" not in rw, "the reward: Fragment V, the plumb-bob, the chalk of 1970", rw[:200].replace("\n", " "))
+    check(js("[...document.querySelectorAll('#modal-fly-tower .chasm3d-reward .rw-glyph .rw-letter')].map(e => e.textContent).join('')") == "Y" and js("document.querySelectorAll('#modal-fly-tower .chasm3d-reward .rw-glyph').length") == 1 and "glyph of the letter y" not in rw.lower(),
+          "the reward draws the glyph Y once, beside the relics")
     page.wait_for_timeout(3000)
     check(js("window.EclipseGlyphCard && window.EclipseGlyphCard.has('Y')"), "the glyph Y is granted")
     page.keyboard.press("Escape"); page.wait_for_timeout(400); page.keyboard.press("Escape"); page.wait_for_timeout(600)
@@ -6849,6 +6901,8 @@ def test_kaleidoscope_lantern(browser):
     rw = js("document.querySelector('.lantern-reward') ? document.querySelector('.lantern-reward').innerText : ''")
     check("Fragment VIII" in rw and "The last door does not need me. Walk." in rw and "Iron Pin" in rw and "ANSWER" in rw and "slab that gave way" in rw,
           "the reward shows Fragment VIII, the iron pin, Pope-E's note, the second word and her slips", rw[:160])
+    check(js("[...document.querySelectorAll('.lantern-reward .rw-glyphbox .rw-glyph .rw-letter')].map(e => e.textContent).join('')") == "M" and rw.lower().count("a new glyph") == 1,
+          "the reward draws the glyph M, once")
     page.wait_for_timeout(600)
     check(js(L + ".world()").get("door", 0) > 0.95, "the door to the terrace stands open")
 
@@ -7216,6 +7270,7 @@ def test_shadow_theatre(browser):
         page.wait_for_timeout(500)
     check(js(S + ".rewardOpen()") and "Fragment VI" in text("modal-shadow-theatre") and "Twin Disc" in text("modal-shadow-theatre"),
           "the reward shows Fragment VI and the Twin Disc")
+    check(js("[...document.querySelectorAll('#modal-shadow-theatre .rw-glyphbox .rw-glyph .rw-letter')].map(e => e.textContent).join('')") == "L", "the reward draws the glyph L")
     check("The key plays every part tonight." in text("modal-shadow-theatre") and "⊖" in text("modal-shadow-theatre"), "backstage, the card of soot sealed ⊖ is in the reward")
     check(js(S + ".world()")["shard"], "Fragment VI has risen out of the prompter's box")
     card = js("window.STAGE_CARDS[45]()")

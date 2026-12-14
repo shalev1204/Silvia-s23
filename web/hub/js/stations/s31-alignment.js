@@ -1096,7 +1096,7 @@
             { label: 'How you held them', lines: ['Aurelia’s iron pin went first into the ' + first + ' ring.', first === 'middle' ? 'So the outer ring was the one you held against both his hands.' : 'So the middle ring was the one you held against both his hands.'] },
             { label: 'The frosted window', lines: ['Three lines drawn on the frost, and one point where they met.'] },
             { label: 'Where the rule points', lines: ['Down into the gorge, under the first arch of the broken bridge.'] }
-          ],
+          ].concat(typeof window.getRelicCard === 'function' && window.getRelicCard('joined_discs') ? [{ label: 'The satchel gave', lines: ['The Twin Disc now lies on his for good. The satchel keeps the two as one.'] }] : []),
           next: 'Next · Hermes on the Field Wire', stay: 'Stay on the terrace'
         });
         // the second glyph of this room, beside the first
@@ -3153,7 +3153,9 @@
           rewardsTitle: done ? 'REWARDS EARNED' : '',
           rewards: done ? [
             { icon: '✨', label: 'The Astrolabe', desc: 'Reclaimed on the roof terrace' },
-            { icon: '🎭', label: 'The Mask of Ash', desc: 'Left behind on the stone pedestal' }
+            { icon: '🎭', label: 'The Mask of Ash', desc: 'Left behind on the stone pedestal' },
+            { icon: '◐', label: 'The Joined Discs', desc: 'Her disc over his' },
+            { icon: (window.EclipseGlyphCard ? '<span class="relic-chip-glyph is-many">' + window.EclipseGlyphCard.svg('O', 'currentColor') + window.EclipseGlyphCard.svg('T', 'currentColor') + '</span>' : '🔤'), label: 'Two Glyphs · O T', desc: 'For the Cipher Ledger' }
           ] : [],
           note: done ? 'Silvia read Pope-E’s glove, held the three rings against both his hands, drew the three lines on the frosted window, and reclaimed the stolen Astrolabe.'
             : canOpen() ? ''

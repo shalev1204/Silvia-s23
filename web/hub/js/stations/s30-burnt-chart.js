@@ -2679,7 +2679,8 @@
           rewardsTitle: done ? 'REWARDS EARNED' : '',
           rewards: done ? [
             { icon: '📜', label: 'The Vow Chart', desc: 'Mended whole on the light table' },
-            { icon: '🧭', label: 'Aurelia’s Bearing', desc: 'Margin line toward Tower II' }
+            { icon: '🧭', label: 'Aurelia’s Bearing', desc: 'Margin line toward Tower II' },
+            { icon: (window.EclipseGlyphCard ? '<span class="relic-chip-glyph">' + window.EclipseGlyphCard.svg('E', 'currentColor') + '</span>' : '🔤'), label: 'The Glyph E', desc: 'For the Cipher Ledger' }
           ] : [],
           note: done ? 'Silvia reconstructed Aurelia’s burnt star chart on the light table, recovering the lost margin bearing of Tower II.'
             : canOpen() ? ''

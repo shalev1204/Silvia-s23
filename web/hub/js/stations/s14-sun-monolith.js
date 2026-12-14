@@ -1006,7 +1006,7 @@
           + '<div class="rw-ledger"><div class="rw-ledger-text"><div class="rw-ledger-kicker">Cut inside the lid</div><div class="rw-ledger-title">The Deneb Line</div><div class="rw-eq" aria-label="D plus F equals 24"><i>D</i><u>+</u><i>F</i><u>=</u><b>24</b></div><p>A line for your Cipher Ledger.</p></div></div>'
           + '<div class="rw-ledger"><div class="rw-ledger-text"><div class="rw-ledger-kicker">Cut beneath it</div><div class="rw-ledger-title">The Cygnus Line</div><div class="rw-eq" aria-label="C minus T equals 8"><i>C</i><u>−</u><i>T</i><u>=</u><b>8</b></div><p>The second line. Record both in your Ledger.</p></div></div>'
           + '</div>'
-          + (road().statues ? '<div class="clep-relics"><button type="button" class="clep-medal' + (view.ibisNew ? ' is-new' : '') + '" data-relic="ibis_figure" aria-label="The Ibis Figure: open the card"><img src="./assets/items/item_ibis_figure.png" alt="" loading="lazy"><span>Ibis Figure</span></button></div>' : '')
+          + (road().statues ? '<div class="clep-relics"><button type="button" class="clep-medal' + (view.ibisNew ? ' is-new' : '') + '" data-relic="ibis_figure" aria-label="The Brass Ibis: open the card"><img src="./assets/items/item_ibis_figure.png" alt="" loading="lazy"><span>The Brass Ibis</span></button></div>' : '')
           + '<div class="rw-next">Next · down to the Sandstone Labyrinth</div>'
           + '</section></div>'
           + '<div class="chasm3d-reward-actions">'

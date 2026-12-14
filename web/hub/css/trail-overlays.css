@@ -865,3 +865,9 @@
 
 
 
+
+    /* a glyph of the Order in a reward chip (hub-core.js glyphChip) */
+    .relic-chip-glyph { display: grid; place-items: center; color: #f6d581; }
+    .relic-chip-glyph svg { width: 17px; height: 23px; }
+    .relic-chip-glyph.is-many { grid-template-columns: repeat(2, 12px); gap: 0 1px; }
+    .relic-chip-glyph.is-many svg { width: 11px; height: 13px; }

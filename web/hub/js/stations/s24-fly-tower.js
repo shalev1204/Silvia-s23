@@ -785,13 +785,11 @@
       function rewardMap() {
         const sack = (x, t) => '<g class="fly-rw-item" style="--t:' + t + 's"><path d="M' + (x - 13) + ' 70 q0 -24 13 -26 q13 2 13 26 z" fill="#c8b283" stroke="#5a4020" stroke-width="1.2"/><text x="' + x + '" y="64" text-anchor="middle" font-size="9" font-family="Cinzel, serif" fill="#3a2410">III</text></g>';
         const ingot = (x, t) => '<g class="fly-rw-item" style="--t:' + t + 's"><path d="M' + (x - 16) + ' 70 l4 -14 h24 l4 14 z" fill="#4a4c54" stroke="#9aa0aa" stroke-width="1.2"/><text x="' + x + '" y="67" text-anchor="middle" font-size="9" font-family="Cinzel, serif" fill="#e8e6e0">V</text></g>';
-        const glyph = window.EclipseGlyphCard && window.EclipseGlyphCard.html ? window.EclipseGlyphCard.html('Y') : '';
         return '<svg class="fly-rw-balance" viewBox="0 0 172 104" style="width:100%;max-width:340px;display:block;margin:0 auto" role="img" aria-label="The plumb-bob on its mark, and the west cradle loaded with three sandbags and one iron ingot: the weight of the curtain">'
           + '<text x="86" y="14" text-anchor="middle" font-size="7" fill="#6a4a1c" font-family="Cinzel, serif" letter-spacing="0.8">THE WEST CRADLE, IN BALANCE</text>'
           + '<rect x="14" y="24" width="144" height="52" rx="3" fill="none" stroke="#a8803a" stroke-width="2"/>'
           + sack(36, 1.2) + sack(66, 1.4) + sack(96, 1.6) + ingot(128, 1.8)
-          + '<text x="86" y="96" text-anchor="middle" font-size="10" font-family="Cinzel, serif" font-weight="700" fill="#5a3a12" class="fly-rw-item" style="--t:2.2s">III · III · III · V  =  XIV</text></svg>'
-          + glyph;
+          + '<text x="86" y="96" text-anchor="middle" font-size="10" font-family="Cinzel, serif" font-weight="700" fill="#5a3a12" class="fly-rw-item" style="--t:2.2s">III · III · III · V  =  XIV</text></svg>';
       }
       function clock(sec) { const s = Math.max(0, Math.round(sec)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
       function showReward() {
@@ -809,14 +807,14 @@
           mapLabel: 'The balance and the weight', map: rewardMap(),
           stats: [[bites + overs, 'slip', 'slips'], [falls, 'curtain that fell', 'curtains that fell'], [notes, 'note from Aurelia', 'notes from Aurelia'], [clock(num(KEYS.time)), calmMode() ? 'on the stage' : 'under the knives', calmMode() ? 'on the stage' : 'under the knives']],
           flawless: bites + overs + falls + notes === 0 ? '✦ The balance, the scenery and the curtain at the first try ✦' : '',
+          glyph: 'Y',
           relics: [
             { id: 'mirror_fragment_5', img: './assets/items/item_mirror_fragment_5.png', name: 'Fragment V', desc: 'Five ninths of the mirror of Tower III', isNew: justWon },
             { id: 'brass_plumb_bob', img: './assets/items/item_brass_plumb_bob.png', name: 'The Brass Plumb-Bob', desc: 'A true vertical, kept for later', isNew: justWon }
           ],
           blocks: [
             { label: 'In the sill, under the curtain', lines: ['Wrapped in grey velvet, a piece of mirror with a stair of white stone in it, and a lamp above the stair.', 'Five of nine.'] },
-            { label: 'Chalked on the oak of the cradle', lines: ['III · III · III · V', '“A. 1970.” Aurelia counted out this load once before.'] },
-            { label: 'A new glyph of the Order', lines: ['The glyph of the letter Y, for the Cipher Ledger.'] }
+            { label: 'Chalked on the oak of the cradle', lines: ['III · III · III · V', '“A. 1970.” Aurelia counted out this load once before.'] }
           ],
           next: 'Next · Hermes on the Field Wire', stay: 'Stay on the stage'
         });

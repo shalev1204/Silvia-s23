@@ -1117,18 +1117,18 @@
 
         // Stations 23 to 28 for the tester: the flag, what "complete" also sets, and the keys a reset forgets (each room's own state)
         const STAGE_TESTER_ROOMS = [
-          { id: 's23', station: 23, node: 43, label: 'The Automaton Orchestra', flag: 'order_automaton_orchestra_completed', complete: [['order_orchestra_heard', 'true'], ['order_orchestra_act', '2'], ['order_orchestra_mime', '[0,1,2,3,4,5]'], ['order_orchestra_pins', '[2,1,5,0,5,3]'], ['order_orchestra_verse', '3']],
+          { id: 's23', station: 23, node: 43, label: 'The Automaton Orchestra', flag: 'order_automaton_orchestra_completed', complete: [['order_orchestra_heard', 'true'], ['order_orchestra_act', '2'], ['order_orchestra_mime', '[0,1,2,3,4,5]'], ['order_orchestra_pins', '[2,1,5,0,5,3]'], ['order_orchestra_verse', '3'], ['order_glyph_u', 's23']],
             keys: ['order_orchestra_heard', 'order_orchestra_pins', 'order_orchestra_howto', 'order_orchestra_cine_intro', 'order_glyph_u', 'order_orchestra_gesture_seen', 'order_orchestra_feather',
               'order_orchestra_act', 'order_orchestra_mime', 'order_orchestra_verse', 'order_orchestra_notempo', 'order_orchestra_misses', 'order_hint_s23-mime_fails', 'order_hint_s23-score_fails'] },
-          { id: 's24', station: 24, node: 44, label: 'The Fly Tower', flag: 'order_fly_tower_completed', complete: [['order_fly_tower_act', '3'], ['order_fly_tower_flown', '2'], ['order_fly_tower_stage', '3']],
+          { id: 's24', station: 24, node: 44, label: 'The Fly Tower', flag: 'order_fly_tower_completed', complete: [['order_fly_tower_act', '3'], ['order_fly_tower_flown', '2'], ['order_fly_tower_stage', '3'], ['order_glyph_y', 's24']],
             keys: ['order_fly_tower_calm', 'order_fly_tower_chief', 'order_fly_tower_falls', 'order_fly_tower_time', 'order_fly_tower_howto', 'order_fly_tower_cine_intro', 'order_glyph_y', 'order_fly_tower_gesture_seen', 'order_hint_s24-level_fails', 'order_hint_s24-weigh_fails',
               'order_fly_tower_act', 'order_fly_tower_flown', 'order_fly_tower_stage', 'order_hint_s24-hoist_fails'] },
-          { id: 's25', station: 25, node: 45, label: 'The Shadow Theatre', flag: 'order_shadow_theatre_completed', complete: [['order_shadow_theatre_set', 'true'], ['order_shadow_theatre_scenes', '3'], ['order_shadow_theatre_tableaux', '3']],
+          { id: 's25', station: 25, node: 45, label: 'The Shadow Theatre', flag: 'order_shadow_theatre_completed', complete: [['order_shadow_theatre_set', 'true'], ['order_shadow_theatre_scenes', '3'], ['order_shadow_theatre_tableaux', '3'], ['order_glyph_l', 's25']],
             keys: ['order_shadow_theatre_set', 'order_shadow_theatre_bell', 'order_shadow_theatre_word_misses', 'order_shadow_theatre_scenes', 'order_shadow_theatre_stage', 'order_shadow_theatre_tableaux', 'order_shadow_theatre_howto', 'order_shadow_theatre_cine_intro', 'order_glyph_l', 'order_shadow_theatre_gesture_seen', 'order_shadow_theatre_spectacles', 'order_hint_s25-set_fails', 'order_hint_s25-play_fails', 'order_hint_s25-tableau_fails', 'order_hint_s25-word_fails'] },
-          { id: 's26', station: 26, node: 46, label: 'The Hall of Mirrors', flag: 'order_hall_of_mirrors_completed', complete: [['order_hall_of_mirrors_axis', 'true'], ['order_hall_of_mirrors_act', '3'], ['order_hall_of_mirrors_pivots', '[2,2,0,2,0]'], ['order_hall_of_mirrors_chase', '4'], ['order_hall_of_mirrors_door', 'true']],
+          { id: 's26', station: 26, node: 46, label: 'The Hall of Mirrors', flag: 'order_hall_of_mirrors_completed', complete: [['order_hall_of_mirrors_axis', 'true'], ['order_hall_of_mirrors_act', '3'], ['order_hall_of_mirrors_pivots', '[2,2,0,2,0]'], ['order_hall_of_mirrors_chase', '4'], ['order_hall_of_mirrors_door', 'true'], ['order_glyph_h', 's26']],
             keys: ['order_hall_of_mirrors_axis', 'order_hall_of_mirrors_best', 'order_hall_of_mirrors_resets', 'order_hall_of_mirrors_bumps', 'order_hall_of_mirrors_compass', 'order_mirrors_howto', 'order_mirrors_cine_intro', 'order_mirrors_cine_outro', 'order_hint_s26-west_fails', 'order_hint_s26-east_fails', 'order_glyph_h', 'order_hall_of_mirrors_gesture_seen',
               'order_hall_of_mirrors_act', 'order_hall_of_mirrors_pivots', 'order_hall_of_mirrors_checks', 'order_hall_of_mirrors_chase', 'order_hall_of_mirrors_door', 'order_hall_of_mirrors_candles', 'order_hall_of_mirrors_snuffed', 'order_hall_of_mirrors_nohurry', 'order_hint_s26-chase_fails'] },
-          { id: 's27', station: 27, node: 47, label: 'The Kaleidoscope Lantern', flag: 'order_kaleidoscope_lantern_completed', complete: [['order_kaleidoscope_lantern_pin', 'true'], ['order_kaleidoscope_lantern_pin_stage', '3'], ['order_kaleidoscope_lantern_weights', '["2-0","1-1","0-2","4-2"]'], ['order_kaleidoscope_lantern_north', 'true'], ['order_kaleidoscope_lantern_terrace', '3'], ['order_kaleidoscope_lantern_ring', '0'], ['order_kaleidoscope_lantern_prisms', '[3,3,3,3,3]']],
+          { id: 's27', station: 27, node: 47, label: 'The Kaleidoscope Lantern', flag: 'order_kaleidoscope_lantern_completed', complete: [['order_kaleidoscope_lantern_pin', 'true'], ['order_kaleidoscope_lantern_pin_stage', '3'], ['order_kaleidoscope_lantern_weights', '["2-0","1-1","0-2","4-2"]'], ['order_kaleidoscope_lantern_north', 'true'], ['order_kaleidoscope_lantern_terrace', '3'], ['order_kaleidoscope_lantern_ring', '0'], ['order_kaleidoscope_lantern_prisms', '[3,3,3,3,3]'], ['order_glyph_m', 's27']],
             keys: ['order_kaleidoscope_lantern_pin', 'order_kaleidoscope_lantern_north', 'order_kaleidoscope_lantern_ring', 'order_kaleidoscope_lantern_prisms', 'order_kaleidoscope_lantern_howto', 'order_kaleidoscope_lantern_cine_intro', 'order_kaleidoscope_lantern_cine_outro', 'order_kaleidoscope_lantern_answer', 'order_kaleidoscope_lantern_key_used', 'order_glyph_m', 'order_kaleidoscope_lantern_gesture_seen', 'order_kaleidoscope_lantern_gesture_petal_seen',
               'order_kaleidoscope_lantern_pin_stage', 'order_kaleidoscope_lantern_notimer', 'order_kaleidoscope_lantern_weights', 'order_kaleidoscope_lantern_terrace', 'order_kaleidoscope_lantern_walk', 'order_kaleidoscope_lantern_misses',
               'order_hint_s27-pin_fails', 'order_hint_s27-weights_fails', 'order_hint_s27-angle_fails', 'order_hint_s27-terrace_fails', 'order_hint_s27-word_fails'] },
@@ -1265,18 +1265,18 @@
           },
           {
             id: 's20', tag: 'Station 20', label: 'The Gate of a Thousand Masks · Tower III', flag: 'order_masks_gate_completed', built: true,
-            complete() { set('order_masks_march_start', '1'); set('order_masks_gate_awake', 'true'); set('order_masks_carved', '3'); set('order_masks_gate_completed', 'true'); },
-            reset() { dels(['order_masks_gesture_seen', 'order_masks_gate_completed', 'order_masks_gate_awake', 'order_masks_key_fails', 'order_masks_hint', 'order_masks_carved', 'order_masks_draw_fails', 'order_masks_draw_hint', 'order_masks_draw_misses', 'order_masks_speaker_carved', 'order_masks_cine_outro', 'order_masks_march_start', 'order_masks_march_bypassed', 'order_stage_mirror_seen', 'order_stage_pause_skipped_41', 'order_ashes_clues', 'order_speaker_line_41', 'order_masks_feather']); if (window.RelicUse) window.RelicUse.unspend('gilded_feather', true); }
+            complete() { set('order_masks_march_start', '1'); set('order_masks_gate_awake', 'true'); set('order_masks_carved', '3'); set('order_glyph_w', 's20'); set('order_masks_gate_completed', 'true'); },
+            reset() { dels(['order_masks_gesture_seen', 'order_masks_gate_completed', 'order_masks_gate_awake', 'order_masks_key_fails', 'order_masks_hint', 'order_masks_carved', 'order_masks_draw_fails', 'order_masks_draw_hint', 'order_masks_draw_misses', 'order_masks_speaker_carved', 'order_masks_cine_outro', 'order_masks_march_start', 'order_masks_march_bypassed', 'order_stage_mirror_seen', 'order_stage_pause_skipped_41', 'order_ashes_clues', 'order_speaker_line_41', 'order_masks_feather', 'order_glyph_w']); if (window.RelicUse) window.RelicUse.unspend('gilded_feather', true); }
           },
           {
             id: 's21', tag: 'Station 21', label: 'The Camera Obscura · Tower III', flag: 'order_camera_obscura_completed', built: true,
-            complete() { set('order_camera_obscura_found', JSON.stringify(['flag', 'cart', 'shutter', 'smoke'])); set('order_camera_zones', JSON.stringify(['sky', 'roofs', 'street'])); set('order_camera_finds', JSON.stringify(['flag', 'pigeons', 'bell', 'mill', 'steam', 'smoke', 'lamp', 'shutter', 'cart', 'chalk', 'hooded'])); set('order_camera_act', '3'); set('order_camera_obscura_completed', 'true'); },
-            reset() { dels(['order_camera_gesture_seen', 'order_camera_obscura_completed', 'order_camera_obscura_fails', 'order_camera_obscura_found', 'order_camera_obscura_signal_mirror', 'order_camera_act', 'order_camera_finds', 'order_camera_zones', 'order_stage_pause_skipped_42', 'order_speaker_line_42']); }
+            complete() { set('order_camera_obscura_found', JSON.stringify(['flag', 'cart', 'shutter', 'smoke'])); set('order_camera_zones', JSON.stringify(['sky', 'roofs', 'street'])); set('order_camera_finds', JSON.stringify(['flag', 'pigeons', 'bell', 'mill', 'steam', 'smoke', 'lamp', 'shutter', 'cart', 'chalk', 'hooded'])); set('order_camera_act', '3'); set('order_glyph_n', 's21'); set('order_camera_obscura_completed', 'true'); },
+            reset() { dels(['order_camera_gesture_seen', 'order_camera_obscura_completed', 'order_camera_obscura_fails', 'order_camera_obscura_found', 'order_camera_obscura_signal_mirror', 'order_camera_act', 'order_camera_finds', 'order_camera_zones', 'order_stage_pause_skipped_42', 'order_speaker_line_42', 'order_glyph_n']); }
           },
           {
             id: 's22', tag: 'Station 22', label: 'The Whispering Gallery · Tower III', flag: 'order_whispering_gallery_completed', built: true,
-            complete() { set('order_whispering_gallery_focus', 'true'); set('order_whispering_gallery_act', '3'); set('order_whispering_gallery_latches', '4'); set('order_whispering_gallery_completed', 'true'); },
-            reset() { dels(['order_whispering_gallery_gesture_seen', 'order_whispering_gallery_completed', 'order_whispering_gallery_focus', 'order_whispering_gallery_pebble', 'order_whispering_gallery_act', 'order_whispering_gallery_frame', 'order_whispering_gallery_latches', 'order_whispering_gallery_misses', 'order_stage_pause_skipped_43', 'order_speaker_line_43']); }
+            complete() { set('order_whispering_gallery_focus', 'true'); set('order_whispering_gallery_act', '3'); set('order_whispering_gallery_latches', '4'); set('order_glyph_s', 's22'); set('order_whispering_gallery_completed', 'true'); },
+            reset() { dels(['order_whispering_gallery_gesture_seen', 'order_whispering_gallery_completed', 'order_whispering_gallery_focus', 'order_whispering_gallery_pebble', 'order_whispering_gallery_act', 'order_whispering_gallery_frame', 'order_whispering_gallery_latches', 'order_whispering_gallery_misses', 'order_stage_pause_skipped_43', 'order_speaker_line_43', 'order_glyph_s']); }
           }
         ].concat(STAGE_TESTER_ROOMS.map((r) => ({
           id: r.id, tag: 'Station ' + r.station, label: r.label + ' · Tower III', flag: r.flag, built: true,
@@ -1650,6 +1650,12 @@
       // A station Hermes has not reached yet (Station 11 and Stations 15–18): no name, no rewards, a veiled picture and
       // a live countdown to his arrival. At zero the card is drawn again, whole (selectMapNode).
       // Station 14 is named already: the gates said “the Sun Monolith”, so that card shows only the place and the time left.
+      // A glyph of the Order drawn small for a reward chip of the map card (EclipseGlyphCard is loaded after this file, so it is read late)
+      function glyphChip(letters) {
+        const g = window.EclipseGlyphCard;
+        if (!g || !g.svg) return '🔤';
+        return '<span class="relic-chip-glyph' + (letters.length > 1 ? ' is-many' : '') + '">' + letters.split('').map((l) => g.svg(l, 'currentColor')).join('') + '</span>';
+      }
       function veiledStation(o) {
         const march = window.EclipseMarches && window.EclipseMarches[o.march];
         const started = !!march && march.started();
@@ -1782,7 +1788,7 @@
           lore: 'Silvia aligned the sixteen celestial guides of the Planisphere, locking Vector I and projecting the southern beacon into the dunes.',
           rewardsTitle: 'REWARDS EARNED',
           rewards: [
-            { icon: '🔤', label: 'Secret Key P', desc: 'Primary cardinal guide decoded' },
+            { get icon() { return glyphChip('P'); }, label: 'Secret Key P', desc: 'Primary cardinal guide decoded' },
             { icon: '📐', label: 'Ancient Vector I', desc: 'Southern harmonic coordinates locked' }
           ],
           btnText: 'Inspect Calibrated Matrix ➔',
@@ -1800,7 +1806,7 @@
           lore: 'Silvia calibrated the seven dials to breach the outpost chambers, recovering the iron cipher chest abandoned by the raiders.',
           rewardsTitle: 'REWARDS EARNED',
           rewards: [
-            { icon: '🔤', label: 'Secret Key K', desc: 'Secondary guide & [O]−[A]=16' },
+            { get icon() { return glyphChip('K'); }, label: 'Secret Key K', desc: 'Secondary guide & [O]−[A]=16' },
             { icon: '📜', label: 'Raider Dispatches', desc: 'Recovered iron chest records' }
           ],
           btnText: 'Inspect Secured Cache ➔',
@@ -1824,7 +1830,8 @@
               rewardsTitle: 'REWARDS EARNED',
               rewards: [
                 { icon: '★', label: 'Vega Meridian', desc: 'Optical alignment locked' },
-                { icon: '🧭', label: 'Polar Transit Chords', desc: 'Achernar–Polaris bridge relayed' }
+                { icon: '🧭', label: 'Polar Transit Chords', desc: 'Achernar–Polaris bridge relayed' },
+                { get icon() { return glyphChip('V'); }, label: 'The Glyph V', desc: 'The September 1st glyph, for the Cipher Ledger' }
               ],
               btnText: 'Inspect Secured Transit ➔',
               url: './constellation/midnight-calibration/transit.html#victory',
@@ -1878,7 +1885,8 @@
               rewardsTitle: 'REWARDS EARNED',
               rewards: [
                 { icon: '📜', label: 'Hermes’s Celestial Vow', desc: '“You were always the treasure”' },
-                { icon: '🏜️', label: 'Desert Threshold', desc: 'Road to Tower II unlocked' }
+                { icon: '🏜️', label: 'Desert Threshold', desc: 'Road to Tower II unlocked' },
+                { get icon() { return glyphChip('BGVF'); }, label: 'Four Glyphs · B G V F', desc: 'For the Cipher Ledger' }
               ],
               btnText: 'Read "The Man Behind the Maps" ➔',
               url: './constellation/celestial-cipher/index.html',

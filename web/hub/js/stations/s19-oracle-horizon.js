@@ -811,8 +811,8 @@
           + '<div class="oracle-rw-glyphbox"><div class="rw-label">Two new glyphs</div><div class="oracle-rw-glyphs">' + (glyphs ? glyphs.innerHTML : '') + '</div></div>'
           + '</div>'
           + '<div class="drw-eqs">'
-          + '<div class="rw-ledger"><div class="rw-ledger-text"><div class="rw-ledger-kicker">Scratched on the back of the disc</div><div class="rw-ledger-title">In a hand Hermes knows</div><div class="rw-eq" aria-label="I plus E equals 12"><i>I</i><u>+</u><i>E</i><u>=</u><b>12</b></div><p>A line for your Cipher Ledger.</p></div></div>'
-          + '<div class="rw-ledger"><div class="rw-ledger-text"><div class="rw-ledger-kicker">Beneath it, the same hand</div><div class="rw-ledger-title">The Shared Cell</div><div class="rw-eq" aria-label="I plus J equals 18"><i>I</i><u>+</u><i>J</i><u>=</u><b>18</b></div><p>Both lines are now in your Ledger.</p></div></div>'
+          + '<div class="rw-ledger"><div class="rw-ledger-text"><div class="rw-ledger-kicker">On the back of the disc, in a hand Hermes knows</div><div class="rw-ledger-title">The Line of the Heart</div><div class="rw-eq" aria-label="I plus E equals 12"><i>I</i><u>+</u><i>E</i><u>=</u><b>12</b></div><p>A line for your Cipher Ledger.</p></div></div>'
+          + '<div class="rw-ledger"><div class="rw-ledger-text"><div class="rw-ledger-kicker">Beneath it, the same hand</div><div class="rw-ledger-title">The Line of the Shared Cell</div><div class="rw-eq" aria-label="I plus J equals 18"><i>I</i><u>+</u><i>J</i><u>=</u><b>18</b></div><p>Both lines are now in your Ledger.</p></div></div>'
           + '</div>'
           + spent
           + '<div class="rw-next">Next · Hermes on the Field Wire</div>'

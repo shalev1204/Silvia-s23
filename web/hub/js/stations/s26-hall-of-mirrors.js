@@ -924,7 +924,7 @@
           flawless: bumps === 0 && resets === 0 && notes === 0 && out === 0 && checks === 0 ? '✦ Twenty paces, and not one of them wasted ✦' : '',
           relics: [
             { id: 'mirror_fragment_7', img: './assets/items/item_mirror_fragment_7.png', name: 'Fragment VII', desc: 'Seven ninths of the mirror of Tower III', isNew: justWon },
-            { id: 'feather_twin', img: './assets/items/item_feather_twin.png', name: 'The feather’s twin', desc: 'Left across the threshold by the man in the glass', isNew: justWon }
+            { id: 'feather_twin', img: './assets/items/item_feather_twin.png', name: 'The Twin of the Golden Feather', desc: 'Left across the threshold by the man in the glass', isNew: justWon }
           ],
           blocks: [
             { label: 'Across the threshold', lines: ['A golden feather, the twin of the one in the satchel.', 'The man in the glass walked ahead of Hermes and never once turned round.'] },

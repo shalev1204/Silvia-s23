@@ -2105,7 +2105,7 @@ float sNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
               <div class="rw-ledger lex-rw-ledger">
                 <div class="rw-ledger-text">
                   <div class="rw-ledger-kicker">The Cipher Ledger · a new line</div>
-                  <div class="rw-ledger-title">The Stargazer Proportion</div>
+                  <div class="rw-ledger-title">Stargazer Proportion</div>
                   <div class="rw-eq" aria-label="R times 2 equals F"><i>R</i><u>×</u><b>2</b><u>=</u><i>F</i></div>
                   <p>Cut into the curb of the second stele, lit by the needle's shadow. It is in your Cipher Ledger now.</p>
                 </div>

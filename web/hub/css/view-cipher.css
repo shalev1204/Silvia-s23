@@ -1052,3 +1052,176 @@
         transition: none !important;
       }
     }
+
+    /* ---- The Order's glyphs: a page of Hermes's notebook (js/glyph-page.js) ---- */
+    .cipher-glyphs-card {
+      padding: 18px;
+    }
+    .glyph-page {
+      position: relative;
+      padding: 26px 24px 20px;
+      border-radius: 6px;
+      color: #3b2a14;
+      background:
+        repeating-linear-gradient(180deg, transparent 0 33px, rgba(110, 80, 40, 0.13) 33px 34px),
+        radial-gradient(130% 90% at 50% 0%, #f4e9cf 0%, #efe2c4 55%, #e2cfa6 100%);
+      box-shadow: inset 0 0 38px rgba(120, 82, 34, 0.32), 0 6px 18px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+    .glyph-page::before {
+      content: '';
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(59, 42, 20, 0.28);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+    .gp-kicker {
+      font: 700 0.7rem 'Cinzel', serif;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(59, 42, 20, 0.72);
+    }
+    .gp-title {
+      margin: 6px 0 4px;
+      font: 700 1.45rem 'Cinzel', serif;
+      letter-spacing: 0.06em;
+      color: #3b2a14;
+    }
+    .gp-count {
+      margin: 0 0 18px;
+      font: italic 400 1.08rem 'EB Garamond', Georgia, serif;
+      color: #4a3519;
+    }
+    .gp-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 14px 10px;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .gp-cell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 8px 4px 6px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #3b2a14;
+      font: inherit;
+    }
+    .gp-cell.is-held {
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+    .gp-cell.is-held:hover,
+    .gp-cell.is-held:focus-visible {
+      background: rgba(120, 82, 34, 0.1);
+      outline: none;
+    }
+    .gp-cell.is-held:focus-visible {
+      box-shadow: 0 0 0 2px rgba(59, 42, 20, 0.5);
+    }
+    .gp-cell.is-held:active {
+      transform: scale(0.96);
+    }
+    .gp-seal {
+      position: relative;
+      width: 46px;
+      height: 62px;
+    }
+    .gp-seal svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .gp-cell.is-held .gp-seal svg {
+      filter: drop-shadow(0 0.6px 0 rgba(59, 42, 20, 0.45));
+    }
+    .gp-cell.is-missing .gp-seal svg {
+      opacity: 0.2;
+      filter: grayscale(1) blur(0.3px);
+    }
+    .gp-eq {
+      font: italic 500 1.22rem 'EB Garamond', Georgia, serif;
+      color: #3b2a14;
+      line-height: 1.1;
+    }
+    .gp-cell.is-missing .gp-eq {
+      color: rgba(59, 42, 20, 0.38);
+    }
+    .gp-noted {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      min-height: 15px;
+      font: italic 400 0.74rem 'EB Garamond', Georgia, serif;
+      color: #6b4a1e;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .gp-cell.is-noted .gp-noted {
+      opacity: 1;
+    }
+    .gp-quill {
+      width: 13px;
+      height: 13px;
+    }
+    .gp-blot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 54px;
+      height: 54px;
+      margin: -27px 0 0 -27px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(59, 42, 20, 0.42) 0%, rgba(59, 42, 20, 0.18) 45%, transparent 70%);
+      transform: scale(0);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .gp-cell.is-blot .gp-blot {
+      animation: gp-blot 0.7s ease-out 1;
+    }
+    @keyframes gp-blot {
+      0% { transform: scale(0.2); opacity: 0.9; }
+      60% { transform: scale(1.05); opacity: 0.5; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+    .gp-foot {
+      margin: 16px 0 0;
+      font: italic 400 0.95rem 'EB Garamond', Georgia, serif;
+      color: rgba(59, 42, 20, 0.7);
+    }
+    @media (max-width: 768px) {
+      .gp-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 480px) {
+      .cipher-glyphs-card {
+        padding: 12px;
+      }
+      .glyph-page {
+        padding: 22px 14px 16px;
+      }
+      .gp-title {
+        font-size: 1.22rem;
+      }
+      .gp-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px 6px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .gp-cell.is-blot .gp-blot {
+        animation: none;
+      }
+      .gp-cell,
+      .gp-noted {
+        transition: none;
+      }
+    }

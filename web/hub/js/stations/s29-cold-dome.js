@@ -971,6 +971,7 @@
         if (window.EclipseGlyphCard) window.EclipseGlyphCard.grant('A', 's29');
         const blocks = [{ label: 'In the shelf', lines: ['A case of tin with brass caps and a leather strap, scorched along one side.', 'Aurelia carried it out of the fire in 1971. Nobody has opened it since.'] }];
         if (got.length) blocks.push({ label: 'What the room kept', lines: got.map((id) => (id === 'walnut' ? 'By the east brazier: a walnut cracked cleanly in two, the halves side by side.' : id === 'ashnote' ? 'On the shelf, sealed ⊖ in soot: “Bring the light. The key reads by it.”' : 'On the edge of the shelf: a thumbprint in lapis lazuli. Aurelia’s, from 1971.')) });
+        if (lampLit()) blocks.push({ label: 'The satchel gave', lines: ['The Founders’ Lamp burns on by the pier of the telescope. It stays in the dome.'] });
         blocks.push({ label: 'Up the terrace stair', lines: ['A lamp is burning. Someone waits there with the Astrolabe, and has not moved.'] });
         reward.show({
           kicker: 'Station 29 · The Cold Dome', title: 'The Shelf Is Open',
@@ -2834,7 +2835,9 @@
           state: 'won', status: 'THE SHELF IS OPEN ✓',
           note: 'Silvia caught Polaris between two snow squalls, carried her thread round the rolling ladder and kept it in the burning-glass until the chart shelf, locked since 1971, opened.',
           rewardsTitle: 'REWARDS EARNED',
-          rewards: [{ icon: '🗞', label: 'The Chart Case', desc: 'Tin and brass, sealed since 1971' }, { icon: '🪔', label: 'Terrace Lamp', desc: 'Lit high up the observatory stair' }]
+          rewards: [{ icon: '🗞', label: 'The Chart Case', desc: 'Tin and brass, sealed since 1971' },
+            { icon: window.EclipseGlyphCard ? '<span class="relic-chip-glyph">' + window.EclipseGlyphCard.svg('A', 'currentColor') + '</span>' : '🔤', label: 'The Glyph A', desc: 'For the Cipher Ledger' }]
+            .concat(localStorage.getItem('order_s29_descent_completed') === 'true' ? [{ icon: '🔔', label: 'The Courier’s Silver Sled-Bell', desc: 'Bonus relic · won in The Frozen Descent' }] : [])
         });
         if (canOpen()) return Object.assign(base, { state: 'open', note: '', rewards: [] });
         const wait = window.EclipsePeakWatch && window.EclipsePeakWatch.opensIn ? window.EclipsePeakWatch.opensIn(NODE) : '';

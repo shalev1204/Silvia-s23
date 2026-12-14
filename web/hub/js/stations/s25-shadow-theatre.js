@@ -2665,6 +2665,7 @@
           mapLabel: 'The play, scene by scene', map: rewardMap(),
           stats: [[rings + bells, 'bell rung too soon', 'bells rung too soon'], [words, 'word the linen did not take', 'words the linen did not take'], [notes, 'note from Aurelia', 'notes from Aurelia']],
           flawless: rings + bells + words === 0 && notes === 0 ? '✦ The stage set and the play played without a single bell ✦' : '',
+          glyph: 'L',
           relics: [
             { id: 'mirror_fragment_6', img: './assets/items/item_mirror_fragment_6.png', name: 'Fragment VI', desc: 'Six ninths of the mirror of Tower III', isNew: justWon },
             { id: 'twin_disc', img: './assets/items/item_twin_disc.png', name: 'The Twin Disc', desc: 'Bronze, twenty-four spokes, three small openings', isNew: justWon }
@@ -2672,7 +2673,6 @@
           blocks: [
             { label: 'In the prompter’s box', lines: ['On a fold of old linen, a piece of mirror with a fountain in it, and snow on its rim.', 'Nothing in this tower looks like it.'] },
             { label: 'On the back of the disc, scratched small', lines: ['“A. · Autumn 1970”', 'The twin of the disc Hermes engraved for her. Her second letter is waiting, sealed, in the Chronicles.'] },
-            { label: 'A new glyph', lines: ['The Order’s glyph for L joins the others in your journal.'] },
             { label: 'Backstage, sealed ⊖ in soot', lines: ['A card on the prompter’s stool, still warm from a hand: “The key plays every part tonight.”', 'The stranger’s shadow had turned to look at the benches. Nobody stood behind the linen.'] }
           ].concat(specsScene() >= 0 ? [{ label: 'The satchel lent', lines: ['The Servant’s spectacles, still in the satchel: for Scene ' + SCENES[specsScene()].roman + ' the cracked lens showed Hermes the twin of the crescent’s shadow.'] }] : []),
           next: 'Next · Hermes on the Field Wire', stay: 'Stay in the theatre'

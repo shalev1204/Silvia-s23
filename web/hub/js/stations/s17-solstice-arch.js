@@ -754,8 +754,8 @@
           + '<button type="button" class="drw-relic" data-relic="signal_mirror" aria-label="The Signal Mirror: open the card"><span class="drw-pic"><img src="./assets/items/item_signal_mirror.png" alt="" width="140" height="140"></span><span class="drw-name"><b>The Signal Mirror</b><small>Found under the seal</small></span></button>'
           + '</div>'
           + '<div class="drw-eqs">'
-          + '<div class="rw-ledger"><div class="rw-ledger-text"><div class="rw-ledger-kicker">Spelled in light from Tower II</div><div class="rw-ledger-title">The First Line</div><div class="rw-eq" aria-label="Y minus O equals 2"><i>Y</i><u>−</u><i>O</i><u>=</u><b>2</b></div><p>A line for your Cipher Ledger.</p></div></div>'
-          + '<div class="rw-ledger"><div class="rw-ledger-text"><div class="rw-ledger-kicker">Then, before the light went out</div><div class="rw-ledger-title">The Second Line</div><div class="rw-eq" aria-label="L plus G equals 23"><i>L</i><u>+</u><i>G</i><u>=</u><b>23</b></div><p>Both lines are now in your Ledger.</p></div></div>'
+          + '<div class="rw-ledger"><div class="rw-ledger-text"><div class="rw-ledger-kicker">Spelled in light from Tower II</div><div class="rw-ledger-title">The First Line of Light</div><div class="rw-eq" aria-label="Y minus O equals 2"><i>Y</i><u>−</u><i>O</i><u>=</u><b>2</b></div><p>A line for your Cipher Ledger.</p></div></div>'
+          + '<div class="rw-ledger"><div class="rw-ledger-text"><div class="rw-ledger-kicker">Then, before the light went out</div><div class="rw-ledger-title">The Second Line of Light</div><div class="rw-eq" aria-label="L plus G equals 23"><i>L</i><u>+</u><i>G</i><u>=</u><b>23</b></div><p>Both lines are now in your Ledger.</p></div></div>'
           + '</div>'
           + spent
           + '<div class="rw-next">Next · Hermes on the Field Wire</div>'

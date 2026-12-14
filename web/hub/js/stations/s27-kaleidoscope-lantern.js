@@ -708,10 +708,11 @@
           { label: 'In the base of the lantern', lines: ['A little drawer slid open in the bronze. In it lay a piece of mirror, and in the glass a lamp-post with two globes, in falling snow.'] },
           { label: 'Aurelia’s iron pin', lines: ['The pin she dropped into the gears in 1970, so that no stranger could turn the glass. A little bent, grey with dust. She put it into Hermes’s hand without a word.'] },
           { label: 'On the terrace, under a stone', lines: ['A folded note, sealed with a circle cut by a line:', '“The last door does not need me. Walk.”'] },
-          { label: 'A new glyph', lines: ['One more glyph of the Order’s alphabet, the one for M, is in your Cipher Ledger. Its value is still yours to find.'] },
           { label: 'In the Chronicles', lines: ['Aurelia’s third letter is waiting, sealed.'] }
         ];
         if (answerSeen()) blocks.splice(3, 0, { label: 'Through the cracked lens', lines: ['Under the word of the rays, fainter, on the six windows of the lintel: ANSWER.'] });
+        // a relic spent here says so (the Lutenist's Key stayed in the gears)
+        if (get(KEYS.key) === 'true') blocks.push({ label: 'The satchel gave', lines: ['The Lutenist’s Key slowed the gears for the pin, and it stayed in the lantern.'] });
         reward.show({
           kicker: 'Station 27 · The Kaleidoscope Lantern', title: 'The Door to the Terrace',
           sub: 'Silvia rocked Aurelia’s pin free in time with the drum, hung the counterweights where the page draws them, turned the lantern to the northern angle, lit the way across the terrace of 1970, and read the word of the light.',
@@ -724,6 +725,7 @@
             { id: 'mirror_fragment_8', img: './assets/items/item_mirror_fragment_8.png', name: 'Fragment VIII', desc: 'Eight ninths of the mirror of Tower III', isNew: justWon },
             { id: 'aurelia_iron_pin', img: './assets/items/item_aurelia_iron_pin.png', name: 'Aurelia’s Iron Pin', desc: 'Kept since 1970 in the teeth of the lantern', isNew: justWon }
           ],
+          glyph: 'M',
           blocks,
           next: 'Next · Hermes on the Field Wire', stay: 'Stay on the terrace'
         });
