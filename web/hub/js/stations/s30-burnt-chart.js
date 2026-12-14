@@ -43,7 +43,7 @@
         act: 'order_burnt_chart_act', turn: 'order_burnt_chart_turn', found: 'order_burnt_chart_found', misses: 'order_burnt_chart_misses' };
       const PREV = 'order_cold_dome_completed';
       const HOWTO_KEY = 'order_burnt_chart_howto', CINE_INTRO = 'order_burnt_chart_cine_intro', GESTURE_KEY = 'order_burnt_chart_gesture_seen';
-      const PAGE_IMG = './assets/journal_pages/page_28a_burnt_chart.webp', RELIC_IMG = './assets/items/item_vow_chart.png';
+      const PAGE_IMG = './assets/journal_pages/page_28a_burnt_chart.webp', PAGE_BACK_IMG = './assets/journal_pages/page_28b_fourth_door.webp', RELIC_IMG = './assets/items/item_vow_chart.png';
       const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
       const ease = (u) => u * u * (3 - 2 * u);
       const smooth = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
@@ -1823,7 +1823,7 @@
       }
       const onRim = (p, ux, uy) => { const q = toChart(p, ux, uy); return edgeAt(q[0], q[1]) < 0.12; };
       const pivotOf = (p) => (p.caught >= 0 ? STUDS[p.caught] : [p.tx, p.ty]);
-      const busy = () => (cine && cine.active) || (el.howto && !el.howto.hidden) || (reward && reward.isOpen()) || (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen());
+      const busy = () => (cine && cine.active) || (el.howto && !el.howto.hidden) || (reward && reward.isOpen()) || (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen()) || !!pageView;   // (the printed page in front: the ghost hand and the idle hints wait)
       function dropGrab() {
         view.grab = null;
         if (el.stage3d) el.stage3d.classList.remove('is-held', 'is-turning');
@@ -2482,19 +2482,13 @@
       if (hs) hs.addEventListener('click', hideHowto);
 
       // the printed page, inside the game (the button stays hidden for as long as its picture is missing)
+      // the printed sheet on the screen (hub/js/page-viewer.js): the face of the room, "The Burnt Chart", and its back
       let pageView = null;
-      function closePage() { if (!pageView) return; const back = pageView.__back; pageView.remove(); pageView = null; if (back && back.focus) back.focus({ preventScroll: true }); }
+      function closePage() { if (pageView && window.JournalPageViewer) window.JournalPageViewer.close(); }
       function openPage() {
-        closePage();
+        if (pageView || !window.JournalPageViewer || (el.pagePill && el.pagePill.hidden)) return;   // (never before the page is in the Hub)
         if (sfx && sfx.playPaperRustle) { try { sfx.playPaperRustle(); } catch (e) {} }
-        const v = document.createElement('div');
-        v.className = 'journal-page-viewer'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Your journal: the page The Burnt Chart');
-        v.innerHTML = '<div class="jpv-bar"><span>📖 Your journal · “The Burnt Chart”</span><button type="button" class="jpv-close" aria-label="Close the page">✕ Close</button></div>'
-          + '<div class="jpv-scroll"><img class="jpv-page" src="' + PAGE_IMG + '" alt="The printed page The Burnt Chart"></div><div class="jpv-tip">Scroll to read the whole page. The paper in your hands is the real one.</div>';
-        v.__back = el.pageBtn;
-        v.addEventListener('click', (e) => { if (e.target === v || (e.target.closest && e.target.closest('.jpv-close'))) closePage(); });
-        document.body.appendChild(v); pageView = v;
-        const c = v.querySelector('.jpv-close'); if (c) c.focus();
+        pageView = window.JournalPageViewer.open({ faces: [{ src: PAGE_IMG, title: 'The Burnt Chart', label: 'Front' }, { src: PAGE_BACK_IMG, title: 'The Fourth Door', label: 'Back' }], onClose: () => { pageView = null; } });
       }
       if (el.pageBtn) el.pageBtn.addEventListener('click', (e) => { e.stopPropagation(); openPage(); });
       // the Hub's own journal pill handler (and the 📖 copy in Hermes's bubble) must not take this page: catch them first, as S31/S32 do

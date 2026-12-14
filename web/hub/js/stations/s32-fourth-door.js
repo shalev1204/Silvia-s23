@@ -44,7 +44,7 @@
         opened: 'order_vault_opened', finished: 'order_game_finished_at', astro: 'order_vault_astrolabe'
       };
       const HOWTO_KEY = 'order_fourth_door_howto', CINE_INTRO = 'order_fourth_door_cine_intro', CINE_OPEN = 'order_fourth_door_cine_open', GESTURE_KEY = 'order_fourth_door_gesture_seen';
-      const PAGE_IMG = './assets/journal_pages/page_28b_fourth_door.webp';
+      const PAGE_IMG = './assets/journal_pages/page_28b_fourth_door.webp', PAGE_FRONT_IMG = './assets/journal_pages/page_28a_burnt_chart.webp';
       // Carles's own letter, photographed. Until the photograph is in place (ready: false) the Vault shows the letter folded
       // and asks nothing of the server; with it, the photograph and, if text is set, a button to read it as text
       const LETTER = { img: './assets/vault/letter.jpg', ready: false, text: '' };
@@ -1852,19 +1852,13 @@
       if (hs) hs.addEventListener('click', hideHowto);
 
       // the printed page, inside the game (the button stays hidden for as long as its picture is missing)
+      // the printed sheet on the screen (hub/js/page-viewer.js): the room is on the back, "The Fourth Door"; the front is "The Burnt Chart"
       let pageView = null;
-      function closePage() { if (!pageView) return; const back = pageView.__back; pageView.remove(); pageView = null; if (back && back.focus) back.focus({ preventScroll: true }); }
+      function closePage() { if (pageView && window.JournalPageViewer) window.JournalPageViewer.close(); }
       function openPage() {
-        closePage();
+        if (pageView || !window.JournalPageViewer || (el.pagePill && el.pagePill.hidden)) return;   // (never before the page is in the Hub)
         if (sfx && sfx.playPaperRustle) { try { sfx.playPaperRustle(); } catch (e) {} }
-        const v = document.createElement('div');
-        v.className = 'journal-page-viewer'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Your journal: the page The Fourth Door');
-        v.innerHTML = '<div class="jpv-bar"><span>📖 Your journal · “The Fourth Door”</span><button type="button" class="jpv-close" aria-label="Close the page">✕ Close</button></div>'
-          + '<div class="jpv-scroll"><img class="jpv-page" src="' + PAGE_IMG + '" alt="The printed page The Fourth Door"></div><div class="jpv-tip">Scroll to read the whole page. The paper in your hands is the real one.</div>';
-        v.__back = el.pageBtn;
-        v.addEventListener('click', (e) => { if (e.target === v || (e.target.closest && e.target.closest('.jpv-close'))) closePage(); });
-        document.body.appendChild(v); pageView = v;
-        const c = v.querySelector('.jpv-close'); if (c) c.focus();
+        pageView = window.JournalPageViewer.open({ faces: [{ src: PAGE_FRONT_IMG, title: 'The Burnt Chart', label: 'Front' }, { src: PAGE_IMG, title: 'The Fourth Door', label: 'Back' }], start: 1, onClose: () => { pageView = null; } });
       }
       if (el.pageBtn) el.pageBtn.addEventListener('click', (e) => { e.stopPropagation(); openPage(); });
       // the button (and its copy in Hermes's bubble, calm-panel.js) carries .journal-ref-pill, whose document-capture handler in

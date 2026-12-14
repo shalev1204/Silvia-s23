@@ -7984,16 +7984,16 @@
         '17A': { title: 'The Polybius Stele', note: "The Servant's trial: the founders' 5 × 5 grid, keyed with PHOENIX, and six stanzas carved in the atrium of Tower II.", page: './assets/journal_pages/page_17a_polybius_stele.webp', thumb: './assets/thumbnails/polybius_stele_preview.webp', path: 'desert', node: 13, nodeLabel: 'Station 18 · The Polybius Stele' },
         '17B': { title: 'The Desert Oracle', note: 'An audience with the Oracle of Tower II, and the Servant Hermes once watched from a ridge in 1998.', page: './assets/journal_pages/page_17b_desert_oracle.webp' },
         '19A': { title: 'The Unsent Letter', note: 'A letter written backwards and never sent. Read it in a mirror.' },
-        '19B': { title: 'The Gate of a Thousand Masks', note: 'A thousand faces guard the theatre of the Order, and six of them lie.', path: 'stage', node: 40, nodeLabel: 'Station 20 · The Gate of a Thousand Masks' },
-        '20A': { title: 'The Camera Obscura', note: 'A dark room where the whole city appears upside down on the wall.', path: 'stage', node: 41, nodeLabel: 'Station 21 · The Camera Obscura' },
-        '20B': { title: 'The Whispering Gallery', note: 'A gallery where a whisper at one end is heard at the other.', path: 'stage', node: 42, nodeLabel: 'Station 22 · The Whispering Gallery' },
+        '19B': { title: 'The Gate of a Thousand Masks', note: 'A thousand faces guard the theatre of the Order, and six of them lie.', page: './assets/journal_pages/page_19b_masks_gate.webp', path: 'stage', node: 40, nodeLabel: 'Station 20 · The Gate of a Thousand Masks' },
+        '20A': { title: 'The Camera Obscura', note: 'A dark room where the whole city appears upside down on the wall.', page: './assets/journal_pages/page_20a_camera_obscura.webp', path: 'stage', node: 41, nodeLabel: 'Station 21 · The Camera Obscura' },
+        '20B': { title: 'The Whispering Gallery', note: 'A gallery where a whisper at one end is heard at the other.', page: './assets/journal_pages/page_20b_whispering_gallery.webp', path: 'stage', node: 42, nodeLabel: 'Station 22 · The Whispering Gallery' },
         '21A': { title: 'The Alpine Memories', note: 'A leaf of Aurelia’s notebook from Tower I, 1970: the dome that turned, and an edelweiss pressed on the twenty-third day of September.' },
-        '21B': { title: 'The Automaton Orchestra', note: 'A brass orchestra that plays only what its cylinder remembers.', path: 'stage', node: 43, nodeLabel: 'Station 23 · The Automaton Orchestra' },
-        '22A': { title: 'The Fly Tower', note: 'High above the stage, ropes, pulleys and counterweights hold the scenery.', path: 'stage', node: 44, nodeLabel: 'Station 24 · The Fly Tower' },
-        '25A': { title: 'The Kaleidoscope Lantern', note: 'The great lantern of the theatre, its glass waiting to be set.', path: 'stage', node: 47, nodeLabel: 'Station 27 · The Kaleidoscope Lantern' },
-        '26A': { title: 'The Stage of the Mirror Speaker', note: 'The last room: the stage where the mirror of Tower III hangs.', path: 'stage', node: 48, nodeLabel: 'Station 28 · The Stage of the Mirror Speaker' },
-        '23A': { title: 'The Shadow Theatre', note: 'A silk screen, a row of lamps, and figures that live only as shadows.', path: 'stage', node: 45, nodeLabel: 'Station 25 · The Shadow Theatre' },
-        '24A': { title: 'The Hall of Mirrors', note: 'A maze where you see everyone, and nobody is where you see them.', path: 'stage', node: 46, nodeLabel: 'Station 26 · The Hall of Mirrors' }
+        '21B': { title: 'The Automaton Orchestra', note: 'A brass orchestra that plays only what its cylinder remembers.', page: './assets/journal_pages/page_21b_automaton_orchestra.webp', path: 'stage', node: 43, nodeLabel: 'Station 23 · The Automaton Orchestra' },
+        '22A': { title: 'The Fly Tower', note: 'High above the stage, ropes, pulleys and counterweights hold the scenery.', page: './assets/journal_pages/page_22a_fly_tower.webp', path: 'stage', node: 44, nodeLabel: 'Station 24 · The Fly Tower' },
+        '25A': { title: 'The Kaleidoscope Lantern', note: 'The great lantern of the theatre, its glass waiting to be set.', page: './assets/journal_pages/page_25a_kaleidoscope_lantern.webp', path: 'stage', node: 47, nodeLabel: 'Station 27 · The Kaleidoscope Lantern' },
+        '26A': { title: 'The Stage of the Mirror Speaker', note: 'The last room: the stage where the mirror of Tower III hangs.', page: './assets/journal_pages/page_26a_mirror_stage.webp', path: 'stage', node: 48, nodeLabel: 'Station 28 · The Stage of the Mirror Speaker' },
+        '23A': { title: 'The Shadow Theatre', note: 'A silk screen, a row of lamps, and figures that live only as shadows.', page: './assets/journal_pages/page_23a_shadow_theatre.webp', path: 'stage', node: 45, nodeLabel: 'Station 25 · The Shadow Theatre' },
+        '24A': { title: 'The Hall of Mirrors', note: 'A maze where you see everyone, and nobody is where you see them.', page: './assets/journal_pages/page_24a_hall_of_mirrors.webp', path: 'stage', node: 46, nodeLabel: 'Station 26 · The Hall of Mirrors' }
       };
       let sheetPopover = null;
       let sheetPopoverAnchor = null;
@@ -8004,35 +8004,28 @@
         sheetPopoverAnchor = null;
       }
 
-      let pageViewer = null;
-      function closePageViewer() {
-        if (!pageViewer) return;
-        const back = pageViewer.__back;
-        pageViewer.remove(); pageViewer = null;
-        if (back && back.focus) try { back.focus(); } catch (e) {}
+      // The printed page on the screen: hub/js/page-viewer.js. A room whose panel names two faces ("Your pages:") shows
+      // both as tabs, starting on the one she pressed (the 📖 copy in Hermes's bubble starts on the first).
+      function pageFace(key) {
+        const info = JOURNAL_SHEETS[key];
+        return info && info.page ? { key, src: info.page, title: info.title } : null;
       }
       function openPageViewer(info, from) {
-        closeSheetPopover(); closePageViewer();
+        closeSheetPopover();
+        if (!window.JournalPageViewer) return;
         if (sfx && typeof sfx.playPaperRustle === 'function') { try { sfx.playPaperRustle(); } catch (e) {} }
-        const v = document.createElement('div');
-        v.className = 'journal-page-viewer';
-        v.setAttribute('role', 'dialog');
-        v.setAttribute('aria-modal', 'true');
-        v.setAttribute('aria-label', 'Your journal: the page ' + info.title);
-        v.innerHTML = `
-          <div class="jpv-bar"><span>📖 Your journal · “${info.title}”</span><button type="button" class="jpv-close" aria-label="Close the page">✕ Close</button></div>
-          <div class="jpv-scroll"><img class="jpv-page" src="${info.page}" alt="The printed page ${info.title}"></div>
-          <div class="jpv-tip">Scroll to read the whole page. The paper in your hands is the real one.</div>`;
-        v.__back = from || null;
-        document.body.appendChild(v);
-        v.addEventListener('click', (e) => { if (e.target === v || e.target.closest('.jpv-close')) closePageViewer(); });
-        pageViewer = v;
-        const c = v.querySelector('.jpv-close'); if (c) c.focus();
+        const key = from && from.getAttribute ? from.getAttribute('data-sheet') : null;
+        const panel = from && from.closest ? from.closest('.chasm3d-panel, .calm-panel') : null;
+        const box = (from && from.closest && from.closest('.station-page-pill')) || (panel && panel.querySelector('.station-page-pill'));
+        const keys = box ? [...new Set([...box.querySelectorAll('[data-sheet]')].map((p) => p.getAttribute('data-sheet')))] : [];
+        let faces = keys.map(pageFace).filter(Boolean);
+        if (!faces.some((f) => f.title === info.title)) faces = [{ key, src: info.page, title: info.title }];
+        if (faces.length > 1) {
+          const same = faces.length === 2 && faces[0].key && faces[1].key && faces[0].key.slice(0, -1) === faces[1].key.slice(0, -1);
+          faces.forEach((f) => { f.label = same ? (/A$/.test(f.key) ? 'Front' : 'Back') : f.title.replace(/^The /, '').replace(/ of the .*| & .*/, ''); });
+        }
+        window.JournalPageViewer.open({ faces, start: Math.max(0, faces.findIndex((f) => f.title === info.title)), from: from || null });
       }
-      // Escape closes the page first and never reaches the game underneath (window capture runs before every document listener)
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && pageViewer) { e.preventDefault(); e.stopImmediatePropagation(); closePageViewer(); }
-      }, true);
       window.openJournalPage = (key, from) => { const info = JOURNAL_SHEETS[key]; if (info && info.page) openPageViewer(info, from); };
 
       function positionSheetPopover(el, anchor) {
@@ -10606,7 +10599,7 @@
         document.addEventListener('keydown', (e) => {
           if (document.body.getAttribute('data-active-view') !== 'view-field-wire') return;
           if (e.ctrlKey || e.metaKey || e.altKey) return;
-          const anyModalOpen = sheetPopover || pageViewer || Array.prototype.some.call(
+          const anyModalOpen = sheetPopover || !!(window.JournalPageViewer && window.JournalPageViewer.isOpen()) || Array.prototype.some.call(
             document.querySelectorAll('[aria-modal="true"], .journal-sheet-popover'),
             (el) => {
               if (!el.isConnected || !el.getClientRects().length) return false;

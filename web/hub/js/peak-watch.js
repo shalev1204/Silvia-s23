@@ -5,10 +5,10 @@
     // (order_peak_watch_skipped_<node>). Loaded before hub-core.js, which asks it when it draws a card.
     window.EclipsePeakWatch = (function () {
       'use strict';
-      var HOURS = { 50: 2, 51: 3, 52: 2 };
-      // Station 29 waits instead for the climb up the Chasm Pass (Field Wire 69–70): three hours from the moment Silvia
+      var HOURS = { 50: 1, 51: 1, 52: 1 };   // the Operator, 14-12-2026: one hour between every remaining game (before 2, 3, 2)
+      // Station 29 waits instead for the climb up the Chasm Pass (Field Wire 69–70): one hour (three until 14-12-2026) from the moment Silvia
       // answers Hermes at the foot of Tower III (hub-core.js makeMarch, keys order_peaks_march_*)
-      var CLIMB_HOURS = 3;
+      var CLIMB_HOURS = 1;   // the Operator, 14-12-2026 (before 3)
 
       function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
       function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }

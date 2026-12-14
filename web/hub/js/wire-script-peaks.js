@@ -35,7 +35,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
         { text: "What did she whisper to it?", silviaMsg: "Be honest, Hermes. What did Aurelia whisper to that dove?",
           reply: ["I asked twice. She said: ‘Where we are going. And that two old people walk too slowly.’", "Then, with half a smile: ‘Someone up there deserves fair warning.’ She refuses to say who."] },
         { text: "How steep is the climb?", silviaMsg: "How far up is Tower I from here, Hermes?",
-          reply: ["Three hard hours if the frost is kind. Up the Chasm Pass, the same gorge where your signal first found me.", "Only this time from the far shoulder, in deep snow. Bearing 354° north, straight off your page “Back to the Peaks”."] },
+          reply: ["One hard hour if the frost is kind. Up the Chasm Pass, the same gorge where your signal first found me.", "Only this time from the far shoulder, in deep snow. Bearing 354° north, straight off your page “Back to the Peaks”."] },
         { text: "How does going home feel?", silviaMsg: "Honestly, Hermes, how does it feel? Walking home after fifty-five years?",
           reply: ["Half like a fugitive going back to an old grief. Half like a boy running home before supper.", "Because this time she is climbing beside me."] }
       ] },
@@ -49,7 +49,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
         silviaMsg: "“Back to the Peaks” is open. North on 354°, Hermes. Let’s go get your observatory back.",
         hermesReply: [
           "Turning north! Aurelia is already ten boot-lengths ahead, glaring at my winter coat as if it were the one dawdling.",
-          "Three hours up the pass. Keep the wire warm. I don’t think the mountain is done leaving things in the snow."
+          "One hour up the pass. Keep the wire warm. I don’t think the mountain is done leaving things in the snow."
         ]
       },
       {
@@ -57,7 +57,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
         silviaMsg: "It’s still your house up there, Hermes. Boots in front. You lead.",
         hermesReply: [
           "‘My house.’ Nobody has called that frozen dome mine since 1971. Least of all me.",
-          "Very well, I lead. Slowly, with Aurelia behind me correcting my pace, and enjoying it. Three hours, Silvia."
+          "Very well, I lead. Slowly, with Aurelia behind me correcting my pace, and enjoying it. One hour, Silvia."
         ]
       },
       {
@@ -65,7 +65,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
         silviaMsg: "That slope is pure frost, Hermes. Keep Aurelia on your arm all the way to the cairn.",
         hermesReply: [
           "I offered my elbow. She took it at once and said she was only holding on so I wouldn’t slide into the gorge.",
-          "Arm in arm up the Chasm Pass, two stubborn conspirators. Three hours to the dome, Silvia."
+          "Arm in arm up the Chasm Pass, two stubborn conspirators. One hour to the dome, Silvia."
         ]
       }
     ]
@@ -76,11 +76,11 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
       W.chose(69, 2) ? "Arm in arm into the pass. Fresh snow to the ankle, and so quiet you can hear it settle on the rock."
         : "Into the Chasm Pass. Fresh snow to the ankle, untrodden except for one line of prints ahead.",
       "Long, steady bootprints, a night ahead of us. Not one slip. Somebody knows this mountain in the dark.",
-      "Three hours to the dome. Keep the wire close, Silvia. That dove didn’t fly north for nothing."
+      "One hour to the dome. Keep the wire close, Silvia. That dove didn’t fly north for nothing."
     ])
   };
 
-  // The climb (march leg 70, three hours): the dove comes back, and a package waits under a stone on the last cairn.
+  // The climb (march leg 70, one hour since 14-12-2026): the dove comes back, and a package waits under a stone on the last cairn.
   // One variant in each slot: this road is the story, not the weather. The package is the moment the four new pages reach her.
   window.WIRE_MARCH_EVENTS[70] = [
     { at: 0.3, pool: [
@@ -225,10 +225,10 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
 
   S[74] = {
     hermesFinal: (W) => clean([
-      "Two hours of watch at the foot of the terrace stair. I put out every brazier with handfuls of clean snow.",
+      "An hour of watch at the foot of the terrace stair. I put out every brazier with handfuls of clean snow.",
       "Keep “The Burnt Chart” under your lamp.",
       "Above the ceiling, a soft boot just shifted once on the snowy slate. Then nothing.",
-      watch('two hours at the foot of the terrace stair')
+      watch('an hour at the foot of the terrace stair')
     ])
   };
 
@@ -328,10 +328,10 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
 
   S[78] = {
     hermesFinal: (W) => clean([
-      "Three hours of watch. Above us, the terrace lamp hasn’t swayed an inch.",
+      "An hour of watch. Above us, the terrace lamp hasn’t swayed an inch.",
       "Keep “The Burnt Chart” open at “The Alignment”: inner ring the plumb line, middle ring 354°, outer ring 41°.",
       "Hush. Through the slate above the hatch: one brass click. As if someone up there turned a ring to zero, and waited for you.",
-      watch('three hours, and the lamp on the terrace burning')
+      watch('an hour, and the lamp on the terrace burning')
     ])
   };
 
@@ -496,7 +496,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
         holds('watch_page') ? "And the torn page the Servant gave you: ‘He came down.’ Tonight I don’t think it meant only me." : null,
         { from: 'aurelia', say: ['In 1970 Pope-E set fires behind that mask. This one lit lamps.', 'He walked like the old one on purpose. He had studied him.', 'Same name, same seal. Not the same man.'] },
         "A new page waits in your Chronicles: “The Man in the Mask”. Below, his lamp is going down hook by hook, toward the broken bridge.",
-        watch('two hours on the terrace, the mask on the pedestal')
+        watch('an hour on the terrace, the mask on the pedestal')
       ]);
     }
   };

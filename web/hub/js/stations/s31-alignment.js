@@ -40,7 +40,7 @@
         calms: 'order_alignment_calms', duel: 'order_alignment_duel', frost: 'order_alignment_frost', act: 'order_alignment_act' };
       const PREV = 'order_burnt_chart_completed';
       const HOWTO_KEY = 'order_alignment_howto', CINE_INTRO = 'order_alignment_cine_intro', GESTURE_KEY = 'order_alignment_gesture_seen';
-      const PAGE_IMG = './assets/journal_pages/page_28a_burnt_chart.webp';
+      const PAGE_IMG = './assets/journal_pages/page_28a_burnt_chart.webp', PAGE_BACK_IMG = './assets/journal_pages/page_28b_fourth_door.webp';
       // the photographs of what this room gives (web/assets/items/item_<id>.png). An id that is not listed is drawn by the room
       // itself and nothing is asked of the server (12-12: the Mask of Ash has its photograph now)
       const RELIC_PHOTOS = ['astrolabe', 'joined_discs', 'ash_mask'];
@@ -2939,19 +2939,13 @@
       if (hs) hs.addEventListener('click', hideHowto);
 
       // the printed page, inside the game (the button stays hidden for as long as its picture is missing)
+      // the printed sheet on the screen (hub/js/page-viewer.js): the block "The Alignment" is the lower half of "The Burnt Chart"; the back is "The Fourth Door"
       let pageView = null;
-      function closePage() { if (!pageView) return; const back = pageView.__back; pageView.remove(); pageView = null; if (back && back.focus) back.focus({ preventScroll: true }); }
+      function closePage() { if (pageView && window.JournalPageViewer) window.JournalPageViewer.close(); }
       function openPage() {
-        closePage();
+        if (pageView || !window.JournalPageViewer || (el.pagePill && el.pagePill.hidden)) return;   // (never before the page is in the Hub)
         if (sfx && sfx.playPaperRustle) { try { sfx.playPaperRustle(); } catch (e) {} }
-        const v = document.createElement('div');
-        v.className = 'journal-page-viewer'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Your journal: the page The Burnt Chart');
-        v.innerHTML = '<div class="jpv-bar"><span>📖 Your journal · “The Burnt Chart”</span><button type="button" class="jpv-close" aria-label="Close the page">✕ Close</button></div>'
-          + '<div class="jpv-scroll"><img class="jpv-page" src="' + PAGE_IMG + '" alt="The printed page The Burnt Chart"></div><div class="jpv-tip">The block “The Alignment” is the lower half of the page. The paper in your hands is the real one.</div>';
-        v.__back = el.pageBtn;
-        v.addEventListener('click', (e) => { if (e.target === v || (e.target.closest && e.target.closest('.jpv-close'))) closePage(); });
-        document.body.appendChild(v); pageView = v;
-        const c = v.querySelector('.jpv-close'); if (c) c.focus();
+        pageView = window.JournalPageViewer.open({ faces: [{ src: PAGE_IMG, title: 'The Burnt Chart', label: 'Front' }, { src: PAGE_BACK_IMG, title: 'The Fourth Door', label: 'Back' }], tip: 'The block “The Alignment” is the lower half of the front. Pinch or double-tap to look closer. The paper in your hands is the real one.', onClose: () => { pageView = null; } });
       }
       if (el.pageBtn) el.pageBtn.addEventListener('click', (e) => { e.stopPropagation(); openPage(); });
       // the button (and its copy in Hermes's bubble, calm-panel.js) carries .journal-ref-pill, whose document-capture handler in

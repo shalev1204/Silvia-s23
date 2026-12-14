@@ -157,7 +157,6 @@
 #modal-cold-dome .colddome-relic-name { display: block; font-family: 'Cinzel', serif; color: #f1dca4; }
 .colddome-reward .colddome-rw-way { stroke-dasharray: 1; stroke-dashoffset: 1; animation: colddome-way 2.4s ease-out 1.2s forwards; filter: drop-shadow(0 0 3px rgba(170, 204, 255, 0.9)); }
 @keyframes colddome-way { to { stroke-dashoffset: 0; } }
-.colddome-page-viewer { z-index: 12000; }
 
 @media (max-width: 760px) {
   #modal-cold-dome .colddome-planbtn { right: 8px; top: 8px; padding: 0 11px; font-size: 0.7rem; }

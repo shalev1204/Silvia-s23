@@ -36,7 +36,7 @@
       const HOWTO_KEY = 'order_cold_dome_howto', CINE_INTRO = 'order_cold_dome_cine_intro';
       const GESTURE_KEY = 'order_cold_dome_gesture_seen';   // she has turned a mirror with her own hand: the ghost hand rests
       const DOME_KEY = 'order_cold_dome_dome_pushed';       // and the same for the push on the dome
-      const PAGE_IMG = './assets/journal_pages/page_27a_cold_dome.webp';
+      const PAGE_IMG = './assets/journal_pages/page_27a_cold_dome.webp', PAGE_BACK_IMG = './assets/journal_pages/page_27b_the_bridge.webp';
       const FROST_SRC = './assets/peaks/frost_glass.webp';   // hoarfrost on glass (Antigravity): the mirrors, and the eye of the dome
       const CASE = {
         id: 'chart_case', name: 'The Chart Case', category: 'Order Relic', image: 'assets/items/item_chart_case.png',
@@ -1016,21 +1016,14 @@
         b.onload = () => { pageOk = true; if (el.pageRow) el.pageRow.hidden = false; };
         if (window.TowerDome && window.TowerDome.art && window.TowerDome.art.pages) b.src = PAGE_IMG;   // asked for only once the page is in the Hub
       }
+      // the printed sheet on the screen (hub/js/page-viewer.js): the face of the room, and its back, Aurelia's "The Bridge"
       let pageView = null;
-      function closePage() { if (!pageView) return; const v = pageView; pageView = null; v.remove(); if (el.page) el.page.focus({ preventScroll: true }); }
+      function closePage() { if (pageView && window.JournalPageViewer) window.JournalPageViewer.close(); }
       function openPage() {
-        if (!pageOk || pageView) return;
+        if (!pageOk || pageView || !window.JournalPageViewer) return;
         cue('paper');
-        const v = document.createElement('div');
-        v.className = 'journal-page-viewer colddome-page-viewer';
-        v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Your journal: the page The Cold Dome');
-        v.innerHTML = '<div class="jpv-bar"><span>📖 Your journal · “The Cold Dome”</span><button type="button" class="jpv-close" aria-label="Close the page">✕ Close</button></div>'
-          + '<div class="jpv-scroll"><img class="jpv-page" src="' + PAGE_IMG + '" alt="The printed page The Cold Dome"></div>'
-          + '<div class="jpv-tip">Scroll to read the whole page. The paper in your hands is the real one.</div>';
-        v.addEventListener('click', (e) => { if (e.target === v || e.target.closest('.jpv-close')) closePage(); });
-        document.body.appendChild(v);
-        pageView = v;
-        const c = v.querySelector('.jpv-close'); if (c) c.focus();
+        pageView = window.JournalPageViewer.open({ faces: [{ src: PAGE_IMG, title: 'The Cold Dome', label: 'Front' }, { src: PAGE_BACK_IMG, title: 'The Bridge', label: 'Back' }],
+          onClose: () => { pageView = null; } });
       }
       if (el.page) el.page.addEventListener('click', openPage);
 
@@ -2636,7 +2629,7 @@
       // ---- Open / close ----
       const watch = () => (window.EclipsePeakWatch && window.EclipsePeakWatch.remaining ? window.EclipsePeakWatch.remaining(NODE) : 0);
       const sealFace = () => (window.EclipseSheetSeals && window.EclipseSheetSeals.missing ? window.EclipseSheetSeals.missing(NODE) : '');
-      // the climb up the Chasm Pass (Field Wire 69–70): Hermes sets out when she answers him, and arrives three hours later
+      // the climb up the Chasm Pass (Field Wire 69–70): Hermes sets out when she answers him, and arrives an hour later
       const notSetOut = () => !!(window.EclipsePeakWatch && window.EclipsePeakWatch.notSetOut && window.EclipsePeakWatch.notSetOut());
       function canOpen() {
         if (isDone()) return true;

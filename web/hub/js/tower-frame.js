@@ -154,7 +154,8 @@
       }
 
       // ---- Tower I HUD (matches approved Stage Path layout in Midnight Lapis & Cold Brass)
-      var SVG_BOOK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h7M9 11h5"/></svg>';
+      // the Page chip: a small engraved sheet with a turned corner (it opens the printed page, hub/js/page-viewer.js)
+      var SVG_BOOK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h8.6L19 6.9v14.6H6z"/><path d="M14.6 2.5v4.4H19"/><path d="M8.7 10.4h7.6M8.7 13.4h7.6M8.7 16.4h4.8"/><path d="M15.3 19.4l1.6-1.6M17.2 19.4l1-1" stroke-width="1"/></svg>';
       var SVG_BAG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8V6.5a4 4 0 0 1 8 0V8"/><path d="M5.5 8h13l1 12h-15z"/><path d="M9 13h6"/></svg>';
       var SVG_GUIDE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.7 2.7 0 0 1 5.1.8c0 1.8-2.6 2.2-2.6 3.8"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/></svg>';
       var BADGE = { 49: 'ST. 29', 50: 'ST. 30', 51: 'ST. 31', 52: 'VAULT' };
@@ -189,6 +190,11 @@
           pageBtn.title = (bookOrig && bookOrig.title) || 'See printed journal page';
           pageBtn.setAttribute('aria-label', (bookOrig && bookOrig.getAttribute('aria-label')) || 'See printed journal page');
           if (!bookOrig) pageBtn.hidden = true;
+          // it shows only while the room shows its own page button (a Tower I page appears once its picture is in the Hub)
+          var pageRow = panel.querySelector('.station-page-pill, #colddome-page-row');
+          var syncPage = function () { pageBtn.hidden = !bookOrig || !!(pageRow && pageRow.hidden); };
+          syncPage();
+          if (pageRow) { try { new MutationObserver(syncPage).observe(pageRow, { attributes: true, attributeFilter: ['hidden'] }); } catch (e) {} }
           pageBtn.addEventListener('click', function () {
             var b = panel.querySelector('.calm-book') || panel.querySelector('#btn-colddome-page, .colddome-page-btn, .journal-ref-pill');
             if (b) b.click();

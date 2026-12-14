@@ -7,7 +7,8 @@
     // (order_stage_pause_skipped_<node>). Loaded before hub-core.js, which asks it when it draws a card.
     window.EclipseStagePause = (function () {
       'use strict';
-      var HOURS = { 41: 3, 42: 6, 43: 3, 44: 0, 45: 5, 46: 4, 47: 6, 48: 8 };   // 43–48: the Operator's choice of 22 Nov 2026 (D-21); 44 (S24) opens at once after S23 (the Operator, 11-12-2026)
+      var HOURS = { 41: 1, 42: 1, 43: 1, 44: 0, 45: 1, 46: 1, 47: 1, 48: 1 };   // the Operator, 14-12-2026: one hour between every remaining game
+      // before: { 41: 3, 42: 6, 43: 3, 44: 0, 45: 5, 46: 4, 47: 6, 48: 8 };   // 43–48: the Operator's choice of 22 Nov 2026 (D-21); 44 (S24) opens at once after S23 (the Operator, 11-12-2026)
       // A fixed opening time replaces the hours of a room (the Operator, 13-12-2026: S26 opens on 13 Dec 2026 at 22:00 in Madrid, 21:00 UTC)
       var OPEN_AT = { 46: Date.UTC(2026, 11, 13, 21, 0) };
 

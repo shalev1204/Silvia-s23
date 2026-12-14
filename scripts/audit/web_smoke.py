@@ -2543,6 +2543,112 @@ def test_sheet_pages(browser):
     check(not errors, "no JS errors in the page viewer", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
 
+# (14-12) "Page" in every room: the printed page large and centred on the screen (hub/js/page-viewer.js)
+PAGE_ROOMS = [("STAGE", 40, "page_19b_masks_gate"), ("STAGE", 41, "page_20a_camera_obscura"), ("STAGE", 42, "page_20b_whispering_gallery"),
+              ("STAGE", 43, "page_21b_automaton_orchestra"), ("STAGE", 44, "page_22a_fly_tower"), ("STAGE", 45, "page_23a_shadow_theatre"),
+              ("STAGE", 46, "page_24a_hall_of_mirrors"), ("STAGE", 47, "page_25a_kaleidoscope_lantern"), ("STAGE", 48, "page_26a_mirror_stage"),
+              ("PEAK", 49, "page_27a_cold_dome"), ("PEAK", 50, "page_28a_burnt_chart"), ("PEAK", 51, "page_28a_burnt_chart"), ("PEAK", 52, "page_28b_fourth_door")]
+PAGE_FACES = {49: 2, 50: 2, 51: 2, 52: 2}
+PAGE_OPEN_ROOM = "() => { const m = [...document.querySelectorAll('.chasm-modal-backdrop')].find(m => m.style.display === 'flex'); return m ? m.id : null; }"
+PAGE_CHIP = ("() => { document.querySelectorAll('.egc-card').forEach(c => c.remove());"   # (a room won before hands its glyph again: the card is not what is tested)
+             " const m = [...document.querySelectorAll('.chasm-modal-backdrop')].find(m => m.style.display === 'flex'); const c = m && m.querySelector('.sf-page-btn, .tf-page-btn');"
+             " if (!c || c.hidden) return null; const r = c.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);"
+             " return { x: r.x + r.width / 2, y: r.y + r.height / 2, top: !!t && (t === c || c.contains(t)), icon: !!c.querySelector('svg path'), label: c.textContent.trim() }; }")
+
+
+def page_room_seed():
+    seed = {**stage_wire_seed(86, 9, [25, 33, 41, 49, 57, 65]), "order_active_map_path": "peaks", "order_mirror_stage_completed": "true",
+            "order_cold_dome_completed": "true", "order_burnt_chart_completed": "true", "order_alignment_completed": "true", "order_fourth_door_completed": "true",
+            "order_sheet_seal_41": "true", "order_sheet_seal_49": "true", "order_peaks_march_start": "1"}
+    for k in ("cold_dome", "burnt_chart", "alignment", "fourth_door"):
+        for c in ("cine_intro", "cine_open", "cine_outro", "howto"):
+            seed["order_%s_%s" % (k, c)] = "seen"
+    return seed
+
+
+def open_room_page(page, kind, node):
+    """Opens a room, presses its Page chip with the mouse and waits for the picture. Returns (room id, chip, viewer state)."""
+    js = page.evaluate
+    js("([k, n]) => window[k + '_OPENERS'][n]()", [kind, node]); page.wait_for_timeout(1800)
+    for _ in range(3):   # a film or a How to play still in front
+        js("() => { const m = [...document.querySelectorAll('.chasm-modal-backdrop')].find(m => m.style.display === 'flex'); if (!m) return;"
+           " const b = [...m.querySelectorAll('button')].find(b => b.offsetParent && /^(skip|got it|start|play|let.s go|close the guide)/i.test(b.textContent.trim())); if (b) b.click(); }")
+        page.wait_for_timeout(300)
+    room, chip = js(PAGE_OPEN_ROOM), js(PAGE_CHIP)
+    if not chip or not chip["top"]:
+        return room, chip, None
+    page.mouse.click(chip["x"], chip["y"]); page.wait_for_timeout(500)
+    js("async () => { const i = document.querySelector('.journal-page-viewer .jpv-page'); if (i && !i.complete) await new Promise(r => { i.onload = i.onerror = r; }); }")
+    page.wait_for_timeout(150)
+    return room, chip, js("window.JournalPageViewer.state()")
+
+
+def page_fits(st):
+    """The whole page inside the stage, as large as it fits (one side touches), centred, its 1200 × 1703 shape kept."""
+    if not st:
+        return False
+    W_, H_ = st["stage"]["w"], st["stage"]["h"]
+    inside = st["x"] >= -1 and st["y"] >= -1 and st["x"] + st["w"] <= W_ + 1 and st["y"] + st["h"] <= H_ + 1
+    touches = abs(st["w"] - W_) <= 2 or abs(st["h"] - H_) <= 2
+    centred = abs(st["x"] - (W_ - st["w"]) / 2) <= 2 and abs(st["y"] - (H_ - st["h"]) / 2) <= 2
+    return inside and touches and centred and abs(st["w"] / st["h"] - 1200 / 1703) < 0.01 and st["zoom"] == 1
+
+
+def test_page_viewer(browser):
+    print("\nPV. Page in every room: the printed page large and centred, zoom and drag, closed by Escape, ✕ or the dark around it")
+    for vp, tag in [((1440, 900), "Mac 1440 × 900"), ((390, 844), "phone 390 × 844")]:
+        bad = []
+        for kind, node, img in PAGE_ROOMS:
+            ctx, page, errors = stage_page(browser, page_room_seed())
+            page.set_viewport_size({"width": vp[0], "height": vp[1]})
+            page.wait_for_timeout(300)
+            room, chip, st = open_room_page(page, kind, node)
+            ok = bool(chip) and chip["icon"] and chip["label"] == "Page" and page_fits(st) and img in (st or {}).get("src", "") and st["faces"] == PAGE_FACES.get(node, 1)
+            if not ok:
+                bad.append((node, room, chip, st))
+            if node == (45 if vp[0] > 500 else 50) and ok:
+                js = page.evaluate
+                S = lambda: js("window.JournalPageViewer.state()")
+                stage = js("(() => { const r = document.querySelector('.journal-page-viewer .jpv-stage').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()")
+                cx, cy = stage["x"] + stage["w"] / 2, stage["y"] + stage["h"] / 2
+                page.mouse.move(cx, cy); page.mouse.wheel(0, -400); page.wait_for_timeout(200)
+                z1 = S()
+                check(z1["zoom"] > 1.5, f"{tag}: the wheel looks closer at the point under it", str(z1))
+                page.mouse.move(cx, cy); page.mouse.down(); page.mouse.move(cx + 120, cy + 90, steps=6); page.mouse.up(); page.wait_for_timeout(150)
+                z2 = S()
+                check(z2["x"] != z1["x"] or z2["y"] != z1["y"], f"{tag}: a drag moves the zoomed paper", f"{z1} → {z2}")
+                check(js(PAGE_OPEN_ROOM) == room and js("window.JournalPageViewer.isOpen()"), f"{tag}: the drag closes nothing")
+                js("document.querySelector('.journal-page-viewer .jpv-fit').click()"); page.wait_for_timeout(300)
+                check(page_fits(S()), f"{tag}: Fit puts the whole page back", str(S()))
+                page.mouse.dblclick(cx, cy); page.wait_for_timeout(350)
+                check(S()["zoom"] > 2, f"{tag}: a double tap looks closer", str(S()))
+                page.mouse.dblclick(cx, cy); page.wait_for_timeout(350)
+                check(S()["zoom"] == 1, f"{tag}: a second double tap gives the whole page again", str(S()))
+                js("document.querySelector('.journal-page-viewer .jpv-in').click()"); page.wait_for_timeout(300)
+                check(S()["zoom"] > 1.4, f"{tag}: the + button looks closer")
+                scroll = js("(() => { const y = window.scrollY; window.scrollBy(0, 400); return [y, window.scrollY, getComputedStyle(document.documentElement).overflow]; })()")
+                check(scroll[0] == scroll[1] and scroll[2] == "hidden", f"{tag}: the Hub behind does not scroll", str(scroll))
+                if PAGE_FACES.get(node):
+                    js("document.querySelectorAll('.journal-page-viewer .jpv-face')[1].click()"); page.wait_for_timeout(300)
+                    check("page_28b_fourth_door" in S()["src"] and S()["face"] == 1 and page_fits(S()), f"{tag}: the Back tab turns the sheet over, whole again", str(S()))
+                for _ in range(8):
+                    page.keyboard.press("Tab")
+                check(js("document.querySelector('.journal-page-viewer').contains(document.activeElement)"), f"{tag}: Tab stays inside the page")
+                page.keyboard.press("Escape"); page.wait_for_timeout(300)
+                check(not js("window.JournalPageViewer.isOpen()") and js(PAGE_OPEN_ROOM) == room, f"{tag}: Escape closes the page and the room stays open underneath")
+                chip2 = js(PAGE_CHIP); page.mouse.click(chip2["x"], chip2["y"]); page.wait_for_timeout(500)
+                page.mouse.click(4, vp[1] - 40 if vp[0] > 500 else stage["y"] + 20); page.wait_for_timeout(300)
+                check(not js("window.JournalPageViewer.isOpen()") and js(PAGE_OPEN_ROOM) == room, f"{tag}: a tap on the dark beside the paper closes it")
+                page.mouse.click(chip2["x"], chip2["y"]); page.wait_for_timeout(500)
+                js("document.querySelector('.journal-page-viewer .jpv-close').click()"); page.wait_for_timeout(300)
+                check(not js("window.JournalPageViewer.isOpen()") and js("!!(document.activeElement && document.activeElement.matches('.sf-page-btn, .tf-page-btn'))"),
+                      f"{tag}: ✕ closes it and the focus goes back to the Page chip")
+            if errors:
+                bad.append((node, "errors", sorted(set(errors))[:3]))
+            ctx.close()
+        check(not bad, f"{tag}: in all {len(PAGE_ROOMS)} rooms of Tower III and Tower I the Page chip opens the room's printed page, whole and centred (Tower I with its two faces)", str(bad)[:900])
+
+
 def test_notebook(browser):
     print("\n19. Hermes's Field Notebook in Chronicles: a dated page the moment a game is solved")
     fj = open(os.path.join(WEB, "hub", "js", "field-journal.js"), encoding="utf-8").read()
@@ -2621,7 +2727,8 @@ def close_stage_rooms(page):
 
 def test_stage_pause(browser):
     print("\n20. Pauses on the Stage Path: after a fragment, the next room opens at its own hour")
-    journal = json.dumps({"s22": {"at": int(time.time() * 1000) - 3600 * 1000, "fails": 0, "notes": 0, "arrived": None}})
+    # Fragment III solved half an hour ago: inside the room's real one-hour pause (14-12-2026), so the Wire still waits when the page loads
+    journal = json.dumps({"s22": {"at": int(time.time() * 1000) - 1800 * 1000, "fails": 0, "notes": 0, "arrived": None}})
     seed = {"order_oracle_horizon_completed": "true", "order_masks_gate_completed": "true", "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true", "order_field_wire_step": "44",
             "order_journal": journal}
     ctx, page, errors = stage_page(browser, seed)
@@ -2631,7 +2738,7 @@ def test_stage_pause(browser):
     check("opens in" not in room()["status"], "with no hours set for the room, nothing changes")
     js("EclipseStagePause.HOURS[43] = 24")
     st = room()
-    check("opens in 23 h" in st["status"] and "opens in 23 h" in st["btn"], "a 24-hour pause, one hour after Fragment III: the door opens in 23 h", str(st))
+    check("opens in 23 h" in st["status"] and "opens in 23 h" in st["btn"], "a 24-hour pause, half an hour after Fragment III: the door opens in 23 h", str(st))
     js("selectStageStation(43)"); page.wait_for_timeout(300)
     check("opens in 23 h" in js(PAUSE_JS)["toast"], "knocking on the room tells her when it opens")
     js("document.querySelector('[data-view=\"view-field-wire\"]').click()"); page.wait_for_timeout(2000)
@@ -7682,7 +7789,7 @@ def test_peaks_map(browser):
     # a room won 30 minutes ago: the next one keeps its watch
     ctx, page, errors = stage_page(browser, dict(seed, order_active_map_path="peaks", order_cold_dome_completed="true", order_peak_won_at_49=str(now - 30 * 60000)))
     st = page.evaluate(PEAKS)
-    check("is-won" in st["gores"][0] and "is-watch" in st["gores"][1] and re.match(r"II \| The Burnt Chart \| The watch ends in 1 h (29|30)", st["rows"][1]) and st["lamp"],
+    check("is-won" in st["gores"][0] and "is-watch" in st["gores"][1] and re.match(r"II \| The Burnt Chart \| The watch ends in (29|30) min", st["rows"][1]) and st["lamp"],
           "after a room is won the next keeps a watch of its own hours, with a lamp that burns down", str(st["rows"][:2]))
     check(page.evaluate("document.getElementById('insp-btn-primary').getAttribute('aria-disabled')") == "true", "its door stays shut while the watch lasts")
     ctx.close()
@@ -7728,16 +7835,16 @@ def test_peaks_wire(browser):
     st = js("""(() => ({ start: localStorage.getItem('order_peaks_march_start'), step: localStorage.getItem('order_field_wire_step'), over: window.isPeaksMarchOver(),
       card: window.PEAK_CARDS[49]().note || '', state: window.PEAK_CARDS[49]().state }))()""")
     check(bool(st["start"]) and st["step"] == "70" and not st["over"] and "arrives in" in st["card"] and st["state"] == "shut",
-          "her reply starts the climb of three hours, and the Cold Dome waits for Hermes", str(st))
+          "her reply starts the climb of one hour, and the Cold Dome waits for Hermes", str(st))
     check("THE CHASM PASS" in js(bar).upper() or "354" in js(bar) or "Tower I" in js(bar), "the bar shows the climb with its hours", js(bar)[:160])
     ctx.close()
     # halfway up: the dove came back; at the last cairn, the package and her choice
     ctx, page, errors = stage_page(browser, dict(stage_wire_seed(70, 9, closed + [69]), order_mirror_stage_completed="true",
-                                                 order_peaks_march_start=str(now - int(2.0 * 3600 * 1000))))
+                                                 order_peaks_march_start=str(now - int(0.7 * 3600 * 1000))))
     js = page.evaluate
     js(open_wire); page.wait_for_timeout(3000)
     wire = js(WIRE)
-    check("the dove came back" in wire and "red thread" in wire, "two hours up the pass, the dove comes back with a red thread", wire[-200:].replace("\n", " "))
+    check("the dove came back" in wire and "red thread" in wire, "most of the hour up the pass, the dove comes back with a red thread", wire[-200:].replace("\n", " "))
     check("package" in wire and len(js(pills)) == 2, "at the last cairn a package waits under the stone, open now or at the top", str(js(pills)))
     js("document.querySelector('#wire-choices-grid button').click()"); page.wait_for_timeout(3000)
     wire = js(WIRE)
@@ -8437,9 +8544,9 @@ def test_cold_dome(browser):
     js("localStorage.setItem('order_mirror_stage_completed', 'true')")
     card = js("window.PEAK_CARDS[49]()")
     check(card["state"] == "shut" and "Field Wire" in card["note"], "with the mirror whole, Hermes is still at Tower III until she answers him on the Field Wire", card["note"])
-    js("localStorage.setItem('order_peaks_march_start', String(Date.now() - 3600000))")
+    js("localStorage.setItem('order_peaks_march_start', String(Date.now() - 1800000))")
     card = js("window.PEAK_CARDS[49]()")
-    check(card["state"] == "shut" and "climbing the Chasm Pass" in card["note"] and "2 h" in card["note"], "while he climbs the pass (three hours) the card says when he arrives", card["note"])
+    check(card["state"] == "shut" and "climbing the Chasm Pass" in card["note"] and re.search(r"\b(29|30) min", card["note"]), "while he climbs the pass (one hour) the card says when he arrives", card["note"])
     js("localStorage.setItem('order_peaks_march_bypassed', 'true')")
     # the seal printed on the page “The Cold Dome” (journal/tower_seals.json) is the key of the room
     with open(os.path.join(ROOT, "journal", "tower_seals.json"), encoding="utf-8") as f:
@@ -10713,6 +10820,7 @@ SECTIONS = {
     "stageframe": test_stage_frame,
     "s30": test_burnt_chart,
     "s29": test_cold_dome,
+    "pageviewer": test_page_viewer,
     "peaksmap": test_peaks_map,
     "peakswire": test_peaks_wire,
     "bridge": test_bridge_memory,
