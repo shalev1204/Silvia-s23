@@ -2678,12 +2678,18 @@ def test_stage_pause(browser):
     # the Wire that sends her in is read: the door opens; the room won (a replay) and Carles go straight in
     for label, extra in (("the Wire read (step 58, nothing new)", {}),
                          ("the room already won (a replay)", {"order_hall_of_mirrors_completed": "true"}),
-                         ("Carles the tester", {"the_eclipse_active_seeker": "Carles"})):
+                         ("Carles with Skip waits on", {"the_eclipse_active_seeker": "Carles", "eclipse_cloud_tester_skip_waits": "1"})):
         ctx, page, errors = stage_page(browser, dict(stage_wire_seed(58 if not extra else 56, 6, [25, 33, 41, 49, 57]), order_messenger_last_read_step="58" if not extra else "56", **extra))
         js = page.evaluate
         js("window.__eclipseWireGateOn = true; EclipseSheetSeals.skip(46)")
         check(js("EclipseWireGate.why(46)") == "", label + ": no reason to stop her", js("EclipseWireGate.why(46)"))
         ctx.close()
+    # (14-12) Carles walks the same road: on his own profile, without Skip waits, the Wire still comes first
+    ctx, page, errors = stage_page(browser, dict(stage_wire_seed(56, 6, [25, 33, 41, 49]), the_eclipse_active_seeker="Carles"))
+    js = page.evaluate
+    js("window.__eclipseWireGateOn = true; EclipseSheetSeals.skip(46)")
+    check(js("EclipseWireGate.why(46)") != "", "Carles without Skip waits: the Wire first, as for Silvia", js("EclipseWireGate.why(46)"))
+    ctx.close()
     # unread messages at step 58: the Wire opens at the first one
     ctx, page, errors = stage_page(browser, dict(stage_wire_seed(58, 6, [25, 33, 41, 49, 57]), order_messenger_last_read_step="57"))
     js = page.evaluate

@@ -10173,14 +10173,15 @@
       // No room before its Wire (the Operator, 13-12-2026): when she presses to enter a room of Tower III (from Station 23) or of
       // Tower I that she has not won yet, and the Wire still has words for her (messages she has not seen, Hermes still speaking,
       // or the step that sends her in not reached), the Field Wire opens instead, at the first unread message. Never a trap: a room
-      // won (a replay), Carles the tester, a Wire with nothing new, or a third knock on the same door at the same step goes straight
+      // won (a replay), Carles with "Skip waits" on, a Wire with nothing new, or a third knock on the same door at the same step goes straight
       // in. Every way into a room passes through hub/js/game-loader.js, which asks here. Under automation it stays out of the way
       // unless window.__eclipseWireGateOn is set (scripts/audit/web_smoke.py).
       let wireNewsJump = false;
       const wireGateKnocks = {};
       function wireGateWhy(node) {
         if (navigator.webdriver && !window.__eclipseWireGateOn) return '';
-        if (typeof window.isAdminTester === 'function' && window.isAdminTester()) return '';
+        // Carles walks the same road as Silvia (the Operator, 14-12-2026): only the tester console's "Skip waits" lets him past
+        if (typeof window.testerSkipsWaits === 'function' && window.testerSkipsWaits()) return '';
         const room = STAGE_WIRE_ROOMS.concat(PEAK_WIRE_ROOMS).find((r) => r.node === +node);
         if (!room || localStorage.getItem(room.flag) === 'true') return '';
         const step = parseInt(localStorage.getItem('order_field_wire_step') || '0', 10) || 0;
