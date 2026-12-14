@@ -74,3 +74,69 @@
       .aurelia-letter { grid-template-columns: 1fr; gap: 10px; padding: 16px; }
       .letter-sketch { width: 96px; margin: 0 auto; }
     }
+
+    /* (14-12) On the Field Wire: the sealed card in the chat and the letter in an overlay (hub/js/aurelia-letters.js) */
+    .wire-letter-card { align-self: center; }
+    .wire-letter-btn {
+      display: flex; align-items: center; gap: 12px;
+      padding: 8px 16px 8px 10px; cursor: pointer;
+      color: #3a2410; text-align: left;
+      background: radial-gradient(ellipse at 30% 20%, #f6e9c8 0%, #ead5a8 62%, #d8bb82 100%);
+      border: 1px solid rgba(138, 93, 29, 0.75); border-radius: 8px;
+      box-shadow: inset 0 0 18px rgba(120, 80, 30, 0.25), 0 4px 14px rgba(0, 0, 0, 0.5);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .wire-letter-btn:hover { transform: translateY(-1px); box-shadow: inset 0 0 18px rgba(120, 80, 30, 0.25), 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 16px rgba(203, 62, 46, 0.35); }
+    .wire-letter-btn:focus-visible { outline: 2px solid #d4a853; outline-offset: 2px; }
+    .wlb-seal {
+      flex: none; display: block; width: 44px; height: 44px; border-radius: 50%;
+      background: radial-gradient(circle at 34% 28%, #cb3e2e, #821810 68%, #540d08 100%);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(255, 200, 175, 0.25), inset 0 0 6px rgba(0, 0, 0, 0.45);
+      font-size: 1.45rem; line-height: 44px; text-align: center; color: rgba(255, 215, 190, 0.9);
+    }
+    .wire-letter-btn:not(.is-open) .wlb-seal { animation: wlbGlow 2.6s ease-in-out infinite; }
+    .wire-letter-btn.is-open .wlb-seal { opacity: 0.55; }
+    @keyframes wlbGlow { 0%, 100% { box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45), 0 0 0 rgba(203, 62, 46, 0); } 50% { box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45), 0 0 14px rgba(203, 62, 46, 0.75); } }
+    .wlb-text { display: flex; flex-direction: column; }
+    .wlb-kicker { font: 600 0.58rem 'Cinzel', serif; letter-spacing: 0.22em; color: #8a5d1d; }
+    .wlb-name { font: 700 0.95rem 'Cinzel', serif; letter-spacing: 0.04em; color: #3a2410; }
+    .wlb-open { margin-left: 6px; font: italic 0.95rem 'EB Garamond', Georgia, serif; color: #821810; white-space: nowrap; }
+
+    .letter-overlay {
+      position: fixed; inset: 0; z-index: 12000;
+      display: flex; align-items: center; justify-content: center; padding: 18px;
+      background: rgba(8, 4, 10, 0.78); backdrop-filter: blur(3px);
+      animation: letterOvIn 0.3s ease;
+    }
+    @keyframes letterOvIn { from { opacity: 0; } to { opacity: 1; } }
+    .letter-overlay-panel {
+      position: relative; width: min(720px, 100%); max-height: calc(100vh - 36px); max-height: calc(100dvh - 36px);
+      display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 16px;
+      background: linear-gradient(180deg, rgba(46, 24, 16, 0.98), rgba(24, 12, 10, 0.99));
+      border: 1px solid rgba(214, 178, 108, 0.6); border-radius: 10px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    }
+    .letter-overlay-head { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 36px; text-align: center; }
+    .letter-overlay-kicker { font: 600 0.66rem 'Cinzel', serif; letter-spacing: 0.24em; text-transform: uppercase; color: #b9a47a; }
+    .letter-overlay-when { font: 700 1.15rem 'Cinzel', serif; letter-spacing: 0.05em; color: #fde68a; }
+    .letter-overlay-slot { overflow-y: auto; overscroll-behavior: contain; border-radius: 7px; }
+    .letter-overlay:not(.is-open) .letter-overlay-slot .aurelia-letter { max-width: 320px; margin: 0 auto; }
+    .letter-overlay-close {
+      position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%;
+      border: 1px solid rgba(214, 178, 108, 0.6); background: rgba(0, 0, 0, 0.35); color: #f3e2bd; font-size: 1rem; cursor: pointer;
+    }
+    .letter-overlay-done {
+      align-self: center; padding: 8px 20px; border-radius: 6px; cursor: pointer;
+      border: 1px solid rgba(214, 178, 108, 0.7); background: rgba(76, 56, 34, 0.9); color: #fde68a;
+      font: 600 0.8rem 'Cinzel', serif; letter-spacing: 0.12em;
+    }
+    .letter-overlay-close:focus-visible, .letter-overlay-done:focus-visible { outline: 2px solid #d4a853; outline-offset: 2px; }
+    @media (max-width: 640px) {
+      .letter-overlay { padding: 8px; }
+      .letter-overlay-panel { padding: 14px 10px 12px; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
+      .wire-letter-btn { gap: 10px; padding: 7px 12px 7px 8px; }
+      .wlb-open { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .letter-overlay { animation: none; }
+      .wire-letter-btn:not(.is-open) .wlb-seal { animation: none; }
+    }

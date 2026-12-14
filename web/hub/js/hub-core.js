@@ -4030,10 +4030,10 @@
         { id: 'lon-deg', station: 'Vector I · Deep Desert Vector', name: 'Longitude Degrees', expr: 'B + P', l1: 'B', op: '+', l2: 'P', target: 38, unit: '° E' },
         { id: 'lon-min', station: 'Vector I · Deep Desert Vector', name: 'Longitude Minutes', expr: 'E + V', l1: 'E', op: '+', l2: 'V', target: 14, unit: "' E" },
         { id: 'lon-sec', station: 'Vector I · Deep Desert Vector', name: 'Longitude Seconds', expr: 'F + T', l1: 'F', op: '+', l2: 'T', target: 22, unit: "'' E" },
-        { id: 'diff-kg', station: 'Station 09 · Folio Limen', name: 'Meridian Parallax', expr: 'K − G', l1: 'K', op: '-', l2: 'G', target: 4, unit: ' N' },
-        { id: 'diff-pb', station: 'Station 09 · Folio Limen', name: 'Frontier Shift', expr: 'P − B', l1: 'P', op: '-', l2: 'B', target: 4, unit: ' E' },
-        { id: 'diff-ve', station: 'Station 09 · Folio Limen', name: 'Solar Amplitude', expr: 'V − E', l1: 'V', op: '-', l2: 'E', target: 10, unit: ' S' },
-        { id: 'diff-tf', station: 'Station 09 · Folio Limen', name: 'Polar Resonance', expr: 'T − F', l1: 'T', op: '-', l2: 'F', target: 10, unit: ' W' },
+        { id: 'diff-kg', station: 'Station 09 · Folio Limen', name: 'Meridian Parallax', expr: 'K − G', l1: 'K', op: '-', l2: 'G', target: 4, unit: ' N', requires: 'order_cipher_completed' },
+        { id: 'diff-pb', station: 'Station 09 · Folio Limen', name: 'Frontier Shift', expr: 'P − B', l1: 'P', op: '-', l2: 'B', target: 4, unit: ' E', requires: 'order_cipher_completed' },
+        { id: 'diff-ve', station: 'Station 09 · Folio Limen', name: 'Solar Amplitude', expr: 'V − E', l1: 'V', op: '-', l2: 'E', target: 10, unit: ' S', requires: 'order_cipher_completed' },
+        { id: 'diff-tf', station: 'Station 09 · Folio Limen', name: 'Polar Resonance', expr: 'T − F', l1: 'T', op: '-', l2: 'F', target: 10, unit: ' W', requires: 'order_cipher_completed' },
         { id: 'chasm-xe', station: 'Station 10 · Above the Oasis Gate', name: 'The Line of the Gate', expr: 'X + E', l1: 'X', op: '+', l2: 'E', target: 17, unit: '', requires: 'order_whispering_chasm_completed' },
         { id: 'playa-ta', station: 'Station 11 · The South Shore marker', name: 'The Line of the Salt', expr: 'T − A', l1: 'T', op: '-', l2: 'A', target: 9, unit: '', requires: 'order_salt_playa_completed' },
         { id: 'playa-qe', station: 'Station 11 · Foot of the South Shore marker', name: 'The Line of the Shore', expr: 'Q + E', l1: 'Q', op: '+', l2: 'E', target: 16, unit: '', requires: 'order_salt_playa_completed' },
@@ -4055,7 +4055,7 @@
         { id: 'oracle-ij', station: 'Station 19 · The back of the disc', name: 'The Line of the Shared Cell', expr: 'I + J', l1: 'I', op: '+', l2: 'J', target: 18, unit: '', requires: 'order_oracle_horizon_completed' }
       ];
 
-      // Desert equations only appear once their station is solved, so the Ledger never spoils them
+      // Desert equations (and the four of Station 09's Folio Limen) only appear once their station is solved, so the Ledger never spoils them
       const isEquationUnlocked = (eq) => !eq.requires || localStorage.getItem(eq.requires) === 'true';
       const getVisibleEquations = () => CLUE_EQUATIONS.filter(isEquationUnlocked);
 
@@ -10875,8 +10875,44 @@
         if (stepIdx === 36) appendWireIntercept();
         if (stepIdx === 68) appendWireIntercept(WIRE_INTERCEPT_LAST);
         if (WIRE_INTERCEPT_AT[stepIdx]) appendWireIntercept(WIRE_INTERCEPT_AT[stepIdx][0], WIRE_INTERCEPT_AT[stepIdx][1]);
+        appendLetterCards(stepIdx);
         appendLetterNotes(stepIdx);
         if (MARCH_LEGS[stepIdx]) appendMarchEvents(stepIdx);   // what happened on the road
+      }
+
+      // (14-12) Aurelia's letters reach her on the wire too: a sealed card at the step where Hermes speaks of the letter (or, for
+      // one already hers, where she stands), drawn after the step's final or at the end of its intro. It opens the letter in an
+      // overlay (hub/js/aurelia-letters.js); breaking the seal there is the same as in Chronicles, and Hermes answers live.
+      function appendLetterCards(stepIdx) {
+        const L = window.EclipseAureliaLetters;
+        if (!L || !L.cardsAt || !wireMessagesStream) return;
+        L.cardsAt(stepIdx, wireCurrentStep).forEach((id) => {
+          if (wireMessagesStream.querySelector('.wire-letter-card[data-letter="' + id + '"]')) return;
+          const btn = L.wireCard(id, (text) => answerLetterLive(text));
+          if (!btn) return;
+          const el = document.createElement('div');
+          el.className = 'chat-bubble-wrap system-event wire-letter-card';
+          el.dataset.letter = id;
+          el.dataset.chapter = String(wireChapterIdx);
+          el.appendChild(btn);
+          wireMessagesStream.appendChild(el);
+          if (!wireMessagesStream.classList.contains('is-restoring') && sfx && typeof sfx.playWaxSealStamp === 'function') { try { sfx.playWaxSealStamp(); } catch (e) {} }
+        });
+      }
+      // (aurelia-letters.js loads after this file: once it is there, a chat already drawn and owed a letter card is drawn again)
+      window.wireLetterCardsReady = () => {
+        const L = window.EclipseAureliaLetters;
+        if (!L || !wireMessagesStream || wireBeatsPlaying || wireMessagesStream.classList.contains('is-restoring')) return;
+        const steps = L.cardSteps(wireCurrentStep);
+        if (Object.keys(steps).some((id) => !wireMessagesStream.querySelector('.wire-letter-card[data-letter="' + id + '"]'))) renderWireExpedition();
+      };
+      // She broke a seal from the chat: Hermes answers now, at the end of the chat (a rebuild draws it at the step she read it)
+      function answerLetterLive(text) {
+        if (!text) return;
+        if (wireBeatsPlaying) { setTimeout(() => answerLetterLive(text), 600); return; }
+        const meta = { type: 'expedition', step: wireCurrentStep };
+        if (document.body.getAttribute('data-active-view') !== 'view-field-wire') { appendWireMessage(getCartographerTitle(), text, false, false, null, wireMessagesStream, meta); return; }
+        playHermesBeats([text], meta, () => { updateMessengerBadge(); renderWireChoices(); scrollChatToActivePrompt(true); });
       }
 
       // Hermes answers each of Aurelia's letters at the step where Silvia read it (hub/js/aurelia-letters.js)
@@ -10924,8 +10960,9 @@
           const initial = EXPEDITION_THREAD[stepIdx].hermesInitial;
           if (stepIdx >= 10) {
             // history draws every beat at once; a step that has just opened is spoken live, and the deck waits
-            if (live) { setTimeout(() => playHermesBeats(initial, { type: 'expedition', step: stepIdx, part: 'i' }, () => renderWireChoices()), window.__wireFast ? 30 : 450); wireBeatsPlaying = true; }
-            else drawWireSeq(initial, { type: 'expedition', step: stepIdx, part: 'i' }, 'HERMES · CARTOGRAPHER');
+            const cards = () => { if (!WIRE_FINAL_TELEMETRY[stepIdx]) appendLetterCards(stepIdx); };   // a letter Hermes has just spoken of
+            if (live) { setTimeout(() => playHermesBeats(initial, { type: 'expedition', step: stepIdx, part: 'i' }, () => { cards(); renderWireChoices(); }), window.__wireFast ? 30 : 450); wireBeatsPlaying = true; }
+            else { drawWireSeq(initial, { type: 'expedition', step: stepIdx, part: 'i' }, 'HERMES · CARTOGRAPHER'); cards(); }
           } else {
             appendWireMessage('HERMES · CARTOGRAPHER', initial, false, false, null, null, { type: 'expedition', step: stepIdx });
           }
@@ -13471,6 +13508,7 @@
                   speakHermes(EXPEDITION_THREAD[finalStep].hermesFinal, finalStep, () => {
                     appendWireMessage('SYSTEM TELEMETRY', WIRE_FINAL_TELEMETRY[finalStep](), true, false, null, null, { type: 'expedition', step: finalStep });
                     appendWireRelicChip(finalStep);
+                    appendLetterCards(finalStep);
                     if (finalStep === 36) setTimeout(() => { appendWireIntercept(); scrollChatToActivePrompt(true); }, 2600);
                     if (window.Desert3D && typeof window.Desert3D.refresh === 'function') window.Desert3D.refresh();
                     // the last static comes in before the chapter's ceremony is offered, so a quick tap cannot skip it

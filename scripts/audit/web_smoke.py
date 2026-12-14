@@ -81,6 +81,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 WEB = os.path.join(ROOT, "web")
 PORT = int(os.environ.get("SMOKE_PORT", "8799"))   # SMOKE_PORT lets two runs live side by side
 BASE = f"http://127.0.0.1:{PORT}"
+FRAMES_LETTERS = os.path.join(ROOT, "scratch", "verifications", "s25_followup", "chronicles")
 VIEWS = ["view-trail", "view-transmissions", "view-archives", "view-chronicles", "view-cipher", "view-field-wire"]
 
 # Seeds a profile once per tab (sessionStorage guard), so reloads keep whatever the page writes
@@ -2944,7 +2945,8 @@ def test_letters(browser):
           "an illuminated initial and her sketch in the margin")
     check(not any(w in text.lower() for w in ("bridge", "pope", "carles", "seeker")), "the letter never speaks of the bridge")
     rec = json.loads(js("localStorage.getItem('order_aurelia_letters')") or "{}")
-    check(rec.get("I", {}).get("step") == 36 and js("localStorage.getItem('order_messenger_unread_count')") == "1",
+    # (the wire walks on from 36 by itself once the door of the dark room is open: she read it at the step it stands on)
+    check(rec.get("I", {}).get("step") == int(js("localStorage.getItem('order_field_wire_step')") or -1) >= 36 and js("localStorage.getItem('order_messenger_unread_count')") == "1",
           "the Field Wire gets a new message, kept at the step where she read it", str(rec))
     js("document.querySelector('[data-view=\"view-field-wire\"]').click()")
     for _ in range(30):   # (the wire types his answer: under load it takes longer)
@@ -2974,6 +2976,76 @@ def test_letters(browser):
     check("I" not in [l["id"] for l in st["letters"]] and "I" not in (js("localStorage.getItem('order_aurelia_letters')") or ""),
           "unsolving Station 22 closes Letter I again", str([l["id"] for l in st["letters"]]))
     check(not errors, "no JS errors with the letters", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+    letters_on_the_wire(browser)
+
+
+WIRE_LETTERS_JS = """(() => ({ cards: [...document.querySelectorAll('#wire-messages-stream .wire-letter-card')].map(c => ({ id: c.dataset.letter,
+    open: c.querySelector('.wire-letter-btn').classList.contains('is-open'), text: c.innerText, seen: !!c.offsetParent })),
+  overlay: !!document.querySelector('.letter-overlay'), sealedInOverlay: !!document.querySelector('.letter-overlay .aurelia-letter.is-sealed'),
+  overlayText: (document.querySelector('.letter-overlay') || {}).innerText || '',
+  answers: [...document.querySelectorAll('#view-field-wire .chat-bubble')].filter(b => /The second letter\. The week of the disc/.test(b.textContent)).length,
+  firstAnswer: [...document.querySelectorAll('#view-field-wire .chat-bubble')].filter(b => /You read her letter\. She found it/.test(b.textContent)).length,
+  cardsRec: JSON.parse(localStorage.getItem('order_aurelia_letter_cards') || '{}'), rec: JSON.parse(localStorage.getItem('order_aurelia_letters') || '{}') }))()"""
+
+
+def letters_on_the_wire(browser):
+    # (14-12) Chronicles is back in the menu, and each letter also reaches her on the Field Wire as a sealed card
+    open_wire = lambda page: (page.evaluate("document.querySelectorAll('.previously-overlay').forEach(o => o.remove()); document.querySelector('[data-view=\"view-field-wire\"]').click()"), page.wait_for_timeout(3000))
+    ctx, page, errors = stage_page(browser, stage_wire_seed(55, 6, [25, 33, 41, 49]))
+    js = page.evaluate
+    check(js("!!document.querySelector('.nav-menu-btn[data-view=\"view-chronicles\"]').offsetParent"), "Chronicles of the Raid is in the menu again")
+    open_wire(page)
+    st = js(WIRE_LETTERS_JS)
+    check([c["id"] for c in st["cards"]] == ["I", "II"] and not any(c["open"] for c in st["cards"]) and all("Break the seal" in c["text"] or c["seen"] for c in st["cards"]),
+          "her save at Wire 55, letters never opened: Letters I and II wait on the wire, sealed", str(st["cards"])[:200])
+    check(st["cardsRec"] == {"I": 55, "II": 55}, "Letter I, hers long ago, is handed to her where she stands; Letter II at its own step", str(st["cardsRec"]))
+    check(len(js("[...document.querySelectorAll('#wire-choices-grid button')]")) == 3, "the three answers of step 55 are still there")
+    page.click(".wire-letter-card[data-letter='II'] .wire-letter-btn"); page.wait_for_timeout(500)
+    st = js(WIRE_LETTERS_JS)
+    check(st["overlay"] and st["sealedInOverlay"] and "September 1970" in st["overlayText"] and "twenty-four stars" not in st["overlayText"],
+          "the card opens the letter over the chat, still sealed", st["overlayText"][:120])
+    page.click(".letter-overlay .letter-envelope"); page.wait_for_timeout(1400)
+    st = js(WIRE_LETTERS_JS)
+    check(not st["sealedInOverlay"] and "twenty-four stars" in st["overlayText"] and "Hermes," in st["overlayText"],
+          "breaking the seal opens it in the overlay", st["overlayText"][:120])
+    check(st["rec"].get("II", {}).get("step") == 55, "the seal is recorded as in Chronicles, at the step where she read it", str(st["rec"]))
+    page.click(".letter-overlay-done"); page.wait_for_timeout(2500)
+    st = js(WIRE_LETTERS_JS)
+    check(not st["overlay"] and st["answers"] == 1 and [c["open"] for c in st["cards"]] == [False, True],
+          "back on the wire, Hermes answers her letter once, and the card reads «Read again»", str(st)[:200])
+    page.set_viewport_size({"width": 390, "height": 800}); page.wait_for_timeout(300)
+    page.click(".wire-letter-card[data-letter='I'] .wire-letter-btn"); page.wait_for_timeout(400)
+    page.screenshot(path=os.path.join(FRAMES_LETTERS, "phone_letter_sealed.png"))
+    page.keyboard.press("Escape"); page.wait_for_timeout(300)
+    check(not js(WIRE_LETTERS_JS)["overlay"] and js(WIRE_LETTERS_JS)["firstAnswer"] == 0, "Escape closes a letter still sealed, and Hermes says nothing")
+    page.reload(wait_until="load"); page.wait_for_timeout(2500)
+    open_wire(page)
+    st = js(WIRE_LETTERS_JS)
+    check([c["id"] for c in st["cards"]] == ["I", "II"] and [c["open"] for c in st["cards"]] == [False, True] and st["answers"] == 1,
+          "after a reload the cards stay where they were, Letter II open, his answer once", str(st)[:200])
+    page.set_viewport_size({"width": 1366, "height": 860}); page.wait_for_timeout(300)
+    page.evaluate("document.querySelector('.wire-letter-card[data-letter=\"II\"]').scrollIntoView({block: 'center'})"); page.wait_for_timeout(300)
+    page.screenshot(path=os.path.join(FRAMES_LETTERS, "desktop_wire_cards.png"))
+    page.click(".wire-letter-card[data-letter='II'] .wire-letter-btn"); page.wait_for_timeout(400)
+    page.screenshot(path=os.path.join(FRAMES_LETTERS, "desktop_letter_open.png"))
+    page.keyboard.press("Escape"); page.wait_for_timeout(300)
+    check(js(WIRE_LETTERS_JS)["answers"] == 1, "reading an opened letter again does not repeat his answer")
+    js("document.querySelector('[data-view=\"view-chronicles\"]').click()"); page.wait_for_timeout(600)
+    check(js("[...document.querySelectorAll('#aurelia-letters .aurelia-letter')].map(a => a.dataset.letter + (a.classList.contains('is-sealed') ? 's' : 'o')).join(',')") == "Is,IIo",
+          "Chronicles shows the same letters, in the same state")
+    check(not errors, "no JS errors with the letters on the wire", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+    # a seeker on time: at the Station 22 debrief (Wire 43) no card yet; her answer brings the close (44), and the card with it
+    ctx, page, errors = stage_page(browser, stage_wire_seed(43, 3, [25, 33, 41]))
+    open_wire(page)
+    st = page.evaluate(WIRE_LETTERS_JS)
+    check(not st["cards"] and not st["cardsRec"], "at Wire 43 Letter I is not on the wire yet", str(st)[:160])
+    page.evaluate("document.querySelector('#wire-choices-grid button').click()"); page.wait_for_timeout(9000)
+    st = page.evaluate(WIRE_LETTERS_JS)
+    check([c["id"] for c in st["cards"]] == ["I"] and st["cardsRec"] == {"I": 44}, "Letter I arrives on the wire with the close of Station 22 (Wire 44)", str(st)[:160])
+    check(not errors, "no JS errors at Wire 43–44", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
 
 

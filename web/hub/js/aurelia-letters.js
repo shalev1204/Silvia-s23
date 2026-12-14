@@ -5,9 +5,14 @@
     // A letter arrives sealed; breaking the seal opens it for good, and Hermes answers on the Field Wire at the step
     // where she read it (hub-core.js asks notesAt(step) when it rebuilds the chat).
     // State: order_aurelia_letters = { I: { at, step } }. A tester reset that unsolves the room closes its letter again.
+    // (14-12) Chronicles is off the menu, so each letter now reaches her on the Field Wire: a sealed card in the chat at the
+    // step where Hermes speaks of it (ARRIVE), which opens the letter in an overlay. A letter that was already hers before the
+    // cards existed is handed to her at the step she stands on. order_aurelia_letter_cards = { I: step the card was drawn at }.
     window.EclipseAureliaLetters = (function () {
       'use strict';
       var KEY = 'order_aurelia_letters';
+      var CARDS = 'order_aurelia_letter_cards';
+      var ARRIVE = { I: 44, II: 55, III: 63 };   // the close of Station 22, the debrief of Station 25, the debrief of Station 27
       var POLL_MS = 1500;
       var BREAK_MS = 750;
       var SKETCH = {
@@ -91,16 +96,15 @@
 
       function open(l) {
         var o = load();
-        if (o[l.id]) return;
+        if (o[l.id]) return false;
         o[l.id] = { at: Date.now(), step: parseInt(get('order_field_wire_step') || '0', 10) || 0 };
         save(o);
         if (typeof window.setMessengerUnread === 'function') window.setMessengerUnread((parseInt(get('order_messenger_unread_count') || '0', 10) || 0) + 1);
         render();
-        var opened = document.querySelector('.aurelia-letter[data-letter="' + l.id + '"]');
-        if (opened) opened.focus();
+        return true;
       }
 
-      function letterNode(l, isOpen) {
+      function letterNode(l, isOpen, onOpened) {
         var art = el('article', 'aurelia-letter' + (isOpen ? '' : ' is-sealed'));
         art.setAttribute('data-letter', l.id);
         art.tabIndex = -1;
@@ -118,7 +122,12 @@
           env.addEventListener('click', function () {
             if (art.classList.contains('is-breaking')) return;
             art.classList.add('is-breaking');
-            setTimeout(function () { open(l); }, reducedMotion() ? 0 : BREAK_MS);
+            setTimeout(function () {
+              var first = open(l);
+              if (onOpened) { onOpened(first); return; }
+              var opened = document.querySelector('#aurelia-letters .aurelia-letter[data-letter="' + l.id + '"]');
+              if (opened) opened.focus();
+            }, reducedMotion() ? 0 : BREAK_MS);
           });
           art.appendChild(env);
           return art;
@@ -158,6 +167,9 @@
         // a room unsolved again (tester reset) closes its letter and forgets it was read
         LETTERS.forEach(function (l) { if (o[l.id] && !unlocked(l)) { delete o[l.id]; changed = true; } });
         if (changed) save(o);
+        var cards = loadCards(), cardsChanged = false;
+        LETTERS.forEach(function (l) { if (cards[l.id] != null && !unlocked(l)) { delete cards[l.id]; cardsChanged = true; } });
+        if (cardsChanged) saveCards(cards);
         box.hidden = get('order_oracle_horizon_completed') !== 'true';
         var list = box.querySelector('.letters-list');
         list.textContent = '';
@@ -179,8 +191,137 @@
       }
       function watch() { if (signature() !== last) render(); }
 
+      // ---- On the Field Wire ----
+      function loadCards() {
+        var o = null;
+        try { o = JSON.parse(get(CARDS) || 'null'); } catch (e) { o = null; }
+        return o && typeof o === 'object' ? o : {};
+      }
+      function saveCards(o) { try { localStorage.setItem(CARDS, JSON.stringify(o)); } catch (e) {} }
+      function byId(id) { return LETTERS.filter(function (l) { return l.id === id; })[0] || null; }
+      function when(l) { return l.date.split(' · ').pop(); }
+      // The letters whose card belongs at this step of the chat. `current` is the step the wire stands on: a letter she won
+      // before reaching its step waits for it; one that is hers already past its step is handed to her where she stands.
+      function cardsAt(step, current) {
+        var all = cardSteps(current), out = [];
+        LETTERS.forEach(function (l) { if (all[l.id] === step) out.push(l.id); });
+        return out;
+      }
+      // { id: step } of every card already due at or before `current`
+      function cardSteps(current) {
+        var cards = loadCards(), changed = false, out = {};
+        LETTERS.forEach(function (l) {
+          if (!unlocked(l)) return;
+          if (cards[l.id] == null) {
+            if (current < ARRIVE[l.id]) return;
+            cards[l.id] = current > ARRIVE[l.id] ? current : ARRIVE[l.id];
+            changed = true;
+          }
+          if (cards[l.id] <= current) out[l.id] = cards[l.id];
+        });
+        if (changed) saveCards(cards);
+        return out;
+      }
+
+      // The letter in an overlay over the chat. onRead(text) runs when she closes it after breaking the seal for the
+      // first time, with Hermes's answer.
+      var overlay = null;
+      function closeOverlay() {
+        if (!overlay) return;
+        var ov = overlay;
+        overlay = null;
+        document.removeEventListener('keydown', ov.onKey, true);
+        ov.node.remove();
+        if (ov.back && document.contains(ov.back)) { try { ov.back.focus({ preventScroll: true }); } catch (e) {} }
+        if (ov.read && ov.onRead) ov.onRead(ov.read);
+        if (ov.onClose) ov.onClose();
+      }
+      function openOverlay(id, onRead, onClose) {
+        var l = byId(id);
+        if (!l || !unlocked(l)) return;
+        closeOverlay();
+        var node = el('div', 'letter-overlay');
+        node.setAttribute('role', 'dialog');
+        node.setAttribute('aria-modal', 'true');
+        node.setAttribute('aria-label', 'Letter ' + l.id + ' from Aurelia, ' + when(l));
+        var panel = el('div', 'letter-overlay-panel');
+        var close = el('button', 'letter-overlay-close', '✕');
+        close.type = 'button';
+        close.setAttribute('aria-label', 'Close the letter');
+        close.addEventListener('click', closeOverlay);
+        var head = el('div', 'letter-overlay-head');
+        head.appendChild(el('span', 'letter-overlay-kicker', 'From Aurelia · Letter ' + l.id));
+        head.appendChild(el('span', 'letter-overlay-when', when(l)));
+        var slot = el('div', 'letter-overlay-slot');
+        var done = el('button', 'letter-overlay-done', 'Back to the wire');
+        done.type = 'button';
+        done.addEventListener('click', closeOverlay);
+        panel.appendChild(close);
+        panel.appendChild(head);
+        panel.appendChild(slot);
+        panel.appendChild(done);
+        node.appendChild(panel);
+        node.addEventListener('click', function (e) { if (e.target === node) closeOverlay(); });
+        var ov = { node: node, back: document.activeElement, onRead: onRead, onClose: onClose, read: null };
+        ov.onKey = function (e) {
+          if (e.key === 'Escape') { e.preventDefault(); closeOverlay(); return; }
+          if (e.key !== 'Tab') return;
+          var f = [].slice.call(node.querySelectorAll('button')).filter(function (b) { return !b.disabled; });
+          if (!f.length) return;
+          var a = f[0], z = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+          else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+        };
+        function fill() {
+          var isOpen = !!load()[l.id];
+          node.classList.toggle('is-open', isOpen);
+          slot.textContent = '';
+          slot.appendChild(letterNode(l, isOpen, function (first) {
+            if (first) ov.read = l.hermes;
+            fill();
+            var art = slot.querySelector('.aurelia-letter');
+            if (art) art.focus();
+            slot.scrollTop = 0;
+          }));
+        }
+        fill();
+        overlay = ov;
+        document.addEventListener('keydown', ov.onKey, true);
+        document.body.appendChild(node);
+        var first = node.querySelector('.letter-envelope') || close;
+        try { first.focus({ preventScroll: true }); } catch (e) {}
+      }
+
+      // The card in the chat: her red wax, the letter and its date. It opens the letter, sealed or not.
+      function wireCard(id, onRead) {
+        var l = byId(id);
+        if (!l) return null;
+        var isOpen = !!load()[l.id];
+        var b = el('button', 'wire-letter-btn' + (isOpen ? ' is-open' : ''));
+        b.type = 'button';
+        b.setAttribute('data-letter', l.id);
+        var seal = el('span', 'wlb-seal', '◐');
+        seal.setAttribute('aria-hidden', 'true');
+        var txt = el('span', 'wlb-text');
+        txt.appendChild(el('span', 'wlb-kicker', isOpen ? 'FROM AURELIA · OPENED' : 'FROM AURELIA · SEALED IN RED WAX'));
+        txt.appendChild(el('span', 'wlb-name', 'Letter ' + l.id + ' · ' + when(l)));
+        b.appendChild(seal);
+        b.appendChild(txt);
+        b.appendChild(el('span', 'wlb-open', isOpen ? 'Read again ➔' : 'Break the seal ➔'));
+        b.addEventListener('click', function () {
+          openOverlay(l.id, onRead, function () {
+            var now = !!load()[l.id];
+            b.classList.toggle('is-open', now);
+            b.querySelector('.wlb-kicker').textContent = now ? 'FROM AURELIA · OPENED' : 'FROM AURELIA · SEALED IN RED WAX';
+            b.querySelector('.wlb-open').textContent = now ? 'Read again ➔' : 'Break the seal ➔';
+          });
+        });
+        return b;
+      }
+
       render();
       setInterval(watch, POLL_MS);
+      setTimeout(function () { if (typeof window.wireLetterCardsReady === 'function') { try { window.wireLetterCardsReady(); } catch (e) {} } }, 0);
 
-      return { render: render, notesAt: notesAt, letters: LETTERS };
+      return { render: render, notesAt: notesAt, letters: LETTERS, cardsAt: cardsAt, cardSteps: cardSteps, wireCard: wireCard, open: openOverlay, close: closeOverlay };
     })();
