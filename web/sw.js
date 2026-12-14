@@ -7,7 +7,7 @@
 // - The cloud save (Supabase) and anything else outside the site are never touched.
 'use strict';
 // <offline-list> written by scripts/web/offline_list.py; do not edit by hand
-var VERSION = '7d90e7784e09';  // 543 files, 93.2 MB
+var VERSION = 'b14d05cd50c6';  // 553 files, 95.5 MB
 var PRECACHE = [
   "./",
   "./assets/audio/ambience/amb_alpine_wind.mp3",
@@ -269,6 +269,15 @@ var PRECACHE = [
   "./assets/journal_pages/page_17b_desert_oracle.webp",
   "./assets/journal_pages/page_18a_oracle_horizon.webp",
   "./assets/journal_pages/page_18b_desert_to_stage.webp",
+  "./assets/journal_pages/page_19b_masks_gate.webp",
+  "./assets/journal_pages/page_20a_camera_obscura.webp",
+  "./assets/journal_pages/page_20b_whispering_gallery.webp",
+  "./assets/journal_pages/page_21b_automaton_orchestra.webp",
+  "./assets/journal_pages/page_22a_fly_tower.webp",
+  "./assets/journal_pages/page_23a_shadow_theatre.webp",
+  "./assets/journal_pages/page_24a_hall_of_mirrors.webp",
+  "./assets/journal_pages/page_25a_kaleidoscope_lantern.webp",
+  "./assets/journal_pages/page_26a_mirror_stage.webp",
   "./assets/journal_pages/page_27a_cold_dome.webp",
   "./assets/journal_pages/page_27b_the_bridge.webp",
   "./assets/journal_pages/page_28a_burnt_chart.webp",
@@ -475,6 +484,7 @@ var PRECACHE = [
   "./hub/js/mirror-speaker.js",
   "./hub/js/music-composer.js",
   "./hub/js/offline.js",
+  "./hub/js/page-viewer.js",
   "./hub/js/peak-watch.js",
   "./hub/js/previously.js",
   "./hub/js/profiles.js",
