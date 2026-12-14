@@ -1,4 +1,4 @@
-    // Hermes's Field Notebook (docs/IDEAS_BACKLOG.md #2), at the foot of Chronicles. One page per solved game of the
+    // Hermes's Field Notebook (docs/IDEAS_BACKLOG.md #2), a tab of Chronicles (14-12). One page per solved game of the
     // Desert Path, in Hermes's voice: when Silvia solved it (and how long after he got there), what it gave, how she
     // solved it (misses and Hermes's notes from the hint ladder), a sketch and a line he sent on the Field Wire.
     // State: order_journal = { gameId: { at, fails, notes, arrived } }, written the moment a game is seen going from
@@ -192,7 +192,7 @@ s26: {
       function noteFor(id) { return 'A note waiting at the next cairn: “' + HINT_TITLE[id] + '”'; }
       var SCENES = [
         {
-          id: 'erg', after: 'gates', key: 'order_night_erg', tag: 'Station 13B', label: 'The Night on the Erg', hour: 'The Great Erg, 02:40',
+          id: 'erg', after: 'gates', key: 'order_night_erg', tag: 'On the road', label: 'The Night on the Erg', hour: 'The Great Erg, 02:40',
           page: function (s) {
             var open = {
               ghost: 'Deep in the night a camel made of moonlight crossed my road, and its prints glowed in the sand behind it.',
@@ -213,7 +213,7 @@ s26: {
           }
         },
         {
-          id: 'dream', after: 's15', key: 'order_stones_dream', tag: 'Station 15', label: 'The Memory of the Stones', hour: 'The night after Cairn III',
+          id: 'dream', after: 's15', key: 'order_stones_dream', tag: 'A dream', label: 'The Memory of the Stones', hour: 'The night after Cairn III',
           page: function (s) {
             var out = ['I slept by the third cairn and dreamed the autumn of 1998 from end to end: the Wash, the ridge, the plateau, and three mounds of mine raised on the Order’s own foundations.'];
             var why = { seeker: 'for whoever would come after me', thread: 'so that I could find my own way back', grief: 'because I could not leave that gorge without a marker for Aurelia' }[s.why];
@@ -231,7 +231,7 @@ s26: {
           }
         },
         {
-          id: 'spyglass', after: 's15', key: 'order_bridge_spyglass', tag: 'Station 15', label: 'The Spyglass on the Natural Bridge', hour: 'Dawn, on the Natural Bridge',
+          id: 'spyglass', after: 's15', key: 'order_bridge_spyglass', tag: 'On the road', label: 'The Spyglass on the Natural Bridge', hour: 'Dawn, on the Natural Bridge',
           page: function (s) {
             var SEEN = { wagons: 'the wagon wedged on the terraces', oilcloth: 'the burned mark of the Ashes on the oilcloth', stone: 'the survey stone 980', boulders: 'the boulders of 1971', tower: 'the far speck of Tower II on the horizon', pillars: 'the singing pillars of Cairn IV', hairpin: 'four men leaving the wagons on foot' };
             var seen = Array.isArray(s.seen) ? s.seen : [];
@@ -371,17 +371,38 @@ s26: {
       var rendered = false;
       // One page: a sketch, the date (or, for a scene she lived before the notebook saw it, the hour of the story),
       // the title, Hermes's note, a line he said, what it gave and, for a game, how she solved it.
-      function page(id, tag, label, p, r, hour) {
+      // (14-12, Chronicles in tabs) An older page can be folded to one line (date · station · title) that opens on a tap.
+      function page(id, tag, label, p, r, hour, fold) {
         var art = el('article', 'notebook-page' + (p.sketch ? '' : ' notebook-page--plain'));
         art.setAttribute('data-game', id);
+        var leaf = el('div', 'notebook-leaf');
+        if (fold) {
+          art.classList.add('is-older');
+          if (!fold.open) art.classList.add('is-folded');
+          var row = el('button', 'notebook-row');
+          row.type = 'button';
+          row.setAttribute('aria-expanded', fold.open ? 'true' : 'false');
+          var d = r && r.at ? short(r.at) : '';
+          row.appendChild(el('span', 'notebook-row-date', d));   // (empty for a page before the notebook: the columns stay in line)
+          row.appendChild(el('span', 'notebook-row-tag', tag));
+          row.appendChild(el('span', 'notebook-row-title', label));
+          row.appendChild(el('span', 'notebook-row-chev', '›'));
+          row.addEventListener('click', function () {
+            var open = art.classList.toggle('is-folded') === false;
+            row.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) opened[id] = true; else delete opened[id];
+          });
+          art.appendChild(row);
+        }
         if (p.sketch) {
           var fig = el('div', 'notebook-sketch');
           var img = el('img');
           img.src = p.sketch;
           img.alt = 'Hermes’s sketch: ' + label;
           img.loading = 'lazy';
+          img.decoding = 'async';
           fig.appendChild(img);
-          art.appendChild(fig);
+          leaf.appendChild(fig);
         }
         var body = el('div', 'notebook-body');
         body.appendChild(el('div', 'notebook-date', r && r.at ? when(r.at) : hour || 'Before this notebook was opened'));
@@ -400,32 +421,106 @@ s26: {
           body.appendChild(ul);
         }
         if (!hour && !p.scene && r && r.at) body.appendChild(el('p', 'notebook-how', how(r)));
-        art.appendChild(body);
+        leaf.appendChild(body);
+        art.appendChild(leaf);
         return art;
       }
+      function short(ms) {
+        try { return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return ''; }
+      }
+
+      // The paths of the road, for the filter: the Desert, the Stage (Tower III) and Tower I
+      var PATHS = [['all', 'All'], ['desert', 'Desert'], ['stage', 'Tower III'], ['tower', 'Tower I']];
+      function pathOf(id) {
+        var m = /^s(\d+)$/.exec(id), n = m ? parseInt(m[1], 10) : 0;
+        return n >= 29 ? 'tower' : n >= 20 ? 'stage' : 'desert';
+      }
+      var LATEST = 3;              // the newest pages stay open; the older ones fold to a line
+      var filter = 'all', showAll = false, opened = {};
+
+      // Every page in story order ({ id, tag, label, p, r, hour }), the reveal of Tower I apart (it has a tab of its own)
+      function entries() {
+        var j = load(), out = [];
+        games().forEach(function (g) {
+          if (!isDone(g.id)) return;
+          out.push({ id: g.id, tag: g.tag, label: g.label, p: PAGES[g.id] || {}, r: j[g.id], hour: null });
+          SCENES.forEach(function (sc) {
+            if (sc.after !== g.id || sc.id === 'mask' || !sceneDone(sc)) return;
+            var p = null;
+            try { p = sc.page(jsonOf(sc.key)); } catch (e) { p = null; }   // a damaged save loses one page, not the notebook
+            if (!p) return;
+            out.push({ id: sc.id, tag: sc.tag, label: sc.label, p: p, r: j[sc.id], hour: sc.hour });
+          });
+        });
+        return out;
+      }
+      var MASK = SCENES.filter(function (sc) { return sc.id === 'mask'; })[0];
+      function hasMask() { return isDone(MASK.after) && sceneDone(MASK); }
+
       function render() {
         var box = document.getElementById('field-notebook');
         if (!box) return;
         rendered = true;
-        var j = load();
+        var all = entries();
         var list = box.querySelector('.notebook-pages');
         list.textContent = '';
-        var count = 0;
-        games().forEach(function (g) {
-          if (!isDone(g.id)) return;
-          list.appendChild(page(g.id, g.tag, g.label, PAGES[g.id] || {}, j[g.id], null));
-          count++;
-          SCENES.forEach(function (sc) {
-            if (sc.after !== g.id || !sceneDone(sc)) return;
-            var p = null;
-            try { p = sc.page(jsonOf(sc.key)); } catch (e) { p = null; }   // a damaged save loses one page, not the notebook
-            if (!p) return;
-            list.appendChild(page(sc.id, sc.tag, sc.label, p, j[sc.id], sc.hour));
-            count++;
+        // the filter shows only the paths she has pages from, and only once there are two of them
+        var have = { all: true };
+        all.forEach(function (e) { have[pathOf(e.id)] = true; });
+        if (!have[filter]) filter = 'all';
+        var bar = box.querySelector('.notebook-filter');
+        if (bar) {
+          bar.textContent = '';
+          var kinds = PATHS.filter(function (x) { return have[x[0]]; });
+          bar.hidden = kinds.length < 3;
+          kinds.forEach(function (x) {
+            var b = el('button', 'notebook-chip' + (x[0] === filter ? ' is-on' : ''), x[1]);
+            b.type = 'button';
+            b.setAttribute('data-path', x[0]);
+            b.setAttribute('aria-pressed', x[0] === filter ? 'true' : 'false');
+            b.addEventListener('click', function () {
+              if (filter === x[0]) return;
+              filter = x[0]; showAll = false;
+              render();
+            });
+            bar.appendChild(b);
           });
+        }
+        // newest first: the latest pages open, the older ones one line each
+        var shown = all.filter(function (e) { return filter === 'all' || pathOf(e.id) === filter; }).reverse();
+        shown.forEach(function (e, i) {
+          var fold = i < LATEST ? null : { open: showAll || !!opened[e.id] };
+          list.appendChild(page(e.id, e.tag, e.label, e.p, e.r, e.hour, fold));
         });
-        box.querySelector('.notebook-empty').style.display = count ? 'none' : '';
+        var more = box.querySelector('.notebook-all');
+        if (more) {
+          more.hidden = shown.length <= LATEST;
+          more.textContent = showAll ? 'Fold the older pages' : 'Show all ' + shown.length + ' pages';
+          more.setAttribute('aria-expanded', showAll ? 'true' : 'false');
+          if (!more.dataset.wired) {
+            more.dataset.wired = '1';
+            more.addEventListener('click', function () {
+              showAll = !showAll;
+              if (!showAll) opened = {};
+              render();
+              if (!showAll) { try { box.scrollIntoView({ block: 'start', behavior: 'instant' }); } catch (e) {} }
+            });
+          }
+        }
+        box.querySelector('.notebook-empty').style.display = all.length ? 'none' : '';
+        // The Man in the Mask: its own tab in Chronicles, once Station 31 is won and the mask set down
+        var mbox = document.getElementById('chron-mask-page');
+        if (mbox) {
+          mbox.textContent = '';
+          if (hasMask()) {
+            var mp = null;
+            try { mp = MASK.page(jsonOf(MASK.key)); } catch (e) { mp = null; }
+            if (mp) mbox.appendChild(page(MASK.id, MASK.tag, MASK.label, mp, load()[MASK.id], MASK.hour));
+          }
+        }
+        ids = all.map(function (e) { return e.id; });
       }
+      var ids = [];
 
       // The clues left by the leader of the Ashes on the Stage Path (docs/STAGE_PATH_BIBLE.md §9): the first
       // moment each one was on screen (order_ashes_clues), for the notebook page of the reveal in Tower I.
@@ -443,5 +538,6 @@ s26: {
       watch();
       setInterval(watch, POLL_MS);
 
-      return { render: render, pages: function () { return load(); }, clue: clue };
+      // (14-12) for the tabs of Chronicles: the pages on show (story order) and whether the reveal of Tower I is written
+      return { render: render, pages: function () { return load(); }, clue: clue, ids: function () { return ids.slice(); }, hasMask: hasMask };
     })();

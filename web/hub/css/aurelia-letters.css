@@ -6,7 +6,10 @@
     .letters-head-desc, .letters-wait { margin: 0; font-family: 'EB Garamond', Georgia, serif; font-size: 1rem; color: #c9b48a; }
     .letters-wait { text-align: center; font-style: italic; padding: 14px 0 0; }
     .letters-wait[hidden] { display: none; }
-    .letters-list { display: flex; flex-direction: column; gap: 18px; }
+    /* (14-12, Chronicles in tabs) sealed letters sit side by side like envelopes on a desk; an opened one takes the row */
+    .letters-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; max-width: 860px; margin: 0 auto; }
+    .letters-list > .aurelia-letter { flex: 1 1 100%; }
+    .letters-list > .aurelia-letter.is-sealed { flex: 0 1 250px; }
     .aurelia-letter {
       display: grid;
       grid-template-columns: 120px 1fr;
@@ -49,7 +52,11 @@
     .aurelia-letter.is-sealed { display: block; padding: 0; }
     .letter-envelope {
       display: flex; flex-direction: column; align-items: center; gap: 10px;
-      width: 100%; padding: 26px 16px; border: 0; border-radius: 6px; background: transparent;
+      width: 100%; padding: 26px 16px; border: 0; border-radius: 6px;
+      /* the flap of the envelope, folded down to the seal */
+      background:
+        linear-gradient(to top right, transparent calc(50% - 1px), rgba(138, 93, 29, 0.34) 50%, transparent calc(50% + 1px)) left top / 50% 58% no-repeat,
+        linear-gradient(to top left, transparent calc(50% - 1px), rgba(138, 93, 29, 0.34) 50%, transparent calc(50% + 1px)) right top / 50% 58% no-repeat;
       font-family: 'Cinzel', serif; color: #5a3d12; cursor: pointer;
     }
     .letter-envelope:focus-visible { outline: 2px solid #8a5d1d; outline-offset: -6px; }
@@ -72,6 +79,9 @@
     }
     @media (max-width: 640px) {
       .aurelia-letter { grid-template-columns: 1fr; gap: 10px; padding: 16px; }
+      .letters-list { gap: 12px; }
+      .letters-list > .aurelia-letter.is-sealed { flex: 1 1 140px; }
+      .letters-list .letter-envelope { padding: 20px 10px; }
       .letter-sketch { width: 96px; margin: 0 auto; }
     }
 

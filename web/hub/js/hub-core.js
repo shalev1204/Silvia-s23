@@ -941,8 +941,8 @@
           activateHubView(targetViewId);
         } else if (targetViewId === 'transmissions') {
           activateHubView('view-transmissions');
-        } else if (targetViewId === 'chronicles') {
-          activateHubView('view-chronicles');
+        } else if (targetViewId === 'chronicles' || /^chronicles-(letters|notebook|raid|mask)$/.test(targetViewId)) {
+          activateHubView('view-chronicles');   // (14-12) #chronicles-letters opens Chronicles on that tab (chronicles-tabs.js)
         } else if (targetViewId === 'archives') {
           activateHubView('view-archives');
         } else if (targetViewId === 'trail' || targetViewId === 'map') {
@@ -3473,24 +3473,24 @@
         chronCard7.style.display = 'flex';
       }
       if (chron7Tag) {
-        chron7Tag.textContent = 'Game 07 · Subterranean Cache Secured ✓';
+        chron7Tag.textContent = 'Station 07 ✓';
         chron7Tag.removeAttribute('style');
         chron7Tag.style.color = 'var(--brass-base)';
       }
       if (chron7Title) {
-        chron7Title.textContent = 'The Zodiac Engine & Outpost Patrol';
+        chron7Title.textContent = 'The Zodiacal Engine';
         chron7Title.removeAttribute('style');
         chron7Title.style.color = 'var(--brass-bright)';
       }
       if (chron7Text) {
-        chron7Text.textContent = 'Calibrating the seven dials on the page “The Zodiacal Engine”, Silvia locked the emergency beacon (142.85 MHz) and breached the subterranean outpost beneath the dunes. Attuning the celestial obelisks of Sol, Luna, and Stella, she recovered the iron cipher chest and unmasked Letter K.';
+        chron7Text.textContent = 'Silvia turned the seven dials of “The Zodiacal Engine”, opened the iron chest and found the glyph K.';
       }
       if (chron7Btn) {
         chron7Btn.className = 'btn-historical-web';
         chron7Btn.removeAttribute('style');
         chron7Btn.style.cursor = 'pointer';
         const span = chron7Btn.querySelector('span');
-        if (span) span.textContent = '↺ Revisit Outpost Patrol ➔';
+        if (span) span.textContent = '↺ Play again ➔';
       }
 
       function updateProgressionStateUI() {
@@ -3677,7 +3677,7 @@
           if (isMidnightCompleted) {
             chronCard8.classList.remove('chronicle-locked-card', 'chronicle-unlock-glow');
             if (chron8Tag) {
-              chron8Tag.textContent = 'Station 08 · Meridian Transit Secured ✓';
+              chron8Tag.textContent = 'Station 08 ✓';
               chron8Tag.style.color = 'var(--brass-base)';
             }
             if (chron8Title) {
@@ -3685,7 +3685,7 @@
               chron8Title.style.color = 'var(--brass-bright)';
             }
             if (chron8Text) {
-              chron8Text.textContent = 'At true astronomical midnight, Silvia calibrated the astrolabe rig against Vega (97°), survived the electrostatic surge of The Shifting Tempest, and relayed the 2090 ly polar transit chords to the Cartographer before the radio blackout.';
+              chron8Text.textContent = 'At true midnight, Silvia measured Vega with the spare astrolabe and sent her readings to the Cartographer before the storm cut the radio.';
             }
             if (chron8Thumb) {
               chron8Thumb.src = './assets/thumbnails/midnight_calibration_preview.webp';
@@ -3696,12 +3696,12 @@
               chron8Btn.href = './constellation/midnight-calibration/transit.html#victory';
               chron8Btn.onclick = null;
               const span = chron8Btn.querySelector('span');
-              if (span) span.textContent = '↺ Revisit Midnight Calibration ➔';
+              if (span) span.textContent = '↺ Play again ➔';
             }
           } else {
             chronCard8.classList.remove('chronicle-locked-card');
             if (chron8Tag) {
-              chron8Tag.textContent = 'Station 08 · Meridian Open ✦';
+              chron8Tag.textContent = 'Station 08 ✦';
               chron8Tag.style.color = 'var(--brass-bright)';
             }
             if (chron8Title) {
@@ -3709,7 +3709,7 @@
               chron8Title.style.color = 'var(--brass-bright)';
             }
             if (chron8Text) {
-              chron8Text.textContent = 'The celestial meridian has aligned at astronomical midnight. The instruments of the Order and the reserve astrolabe rig are now calibrated and ready for observation against the guide stars.';
+              chron8Text.textContent = 'At true midnight the sky lines up, and the instruments of the Order are ready.';
             }
             if (chron8Thumb) {
               chron8Thumb.src = './assets/thumbnails/midnight_calibration_preview.webp';
@@ -3720,7 +3720,7 @@
               chron8Btn.href = './constellation/midnight-calibration/index.html';
               chron8Btn.onclick = null;
               const span = chron8Btn.querySelector('span');
-              if (span) span.textContent = '✦ ENTER MERIDIAN ALIGNMENT ➔';
+              if (span) span.textContent = '✦ Enter ➔';
             }
           }
         }
@@ -3744,7 +3744,7 @@
             }
             if (isCipherCompleted) {
               if (chron9Tag) {
-                chron9Tag.textContent = 'Game 09 · Constellation Finale Decrypted ✓';
+                chron9Tag.textContent = 'Station 09 ✓';
                 chron9Tag.style.color = 'var(--brass-base)';
               }
               if (chron9Title) {
@@ -3752,18 +3752,18 @@
                 chron9Title.style.color = 'var(--brass-bright)';
               }
               if (chron9Text) {
-                chron9Text.textContent = 'Reading the folio of Deserti Limen, Silvia uncovered the Cartographer\'s true name and spoke his sacred vow across 142.85 MHz: \'You were always the treasure\'. As the transmission ended, the great sandstorm broke, sealing the Constellation Path behind her, for now.';
+                chron9Text.textContent = 'Silvia found the Cartographer’s true name and his vow, “You were always the treasure”, as the great sandstorm closed the path behind her.';
               }
               if (chron9Btn) {
                 chron9Btn.className = 'btn-historical-web';
                 chron9Btn.href = './constellation/celestial-cipher/index.html';
                 chron9Btn.onclick = null;
                 const span = chron9Btn.querySelector('span');
-                if (span) span.textContent = '↺ Re-read Chapter ➔';
+                if (span) span.textContent = '↺ Play again ➔';
               }
             } else {
               if (chron9Tag) {
-                chron9Tag.textContent = 'Game 09 · Active Objective ✦';
+                chron9Tag.textContent = 'Station 09 ✦';
                 chron9Tag.style.color = 'var(--brass-bright)';
               }
               if (chron9Title) {
@@ -3771,14 +3771,14 @@
                 chron9Title.style.color = 'var(--brass-bright)';
               }
               if (chron9Text) {
-                chron9Text.textContent = 'At the southern precipice where the Shifting Tempest begins to scour the mountain passes, Silvia reaches the final station of the Constellation Path: Deserti Limen. Here lies the sacred record of the Cartographer: the confession he carved into brass for Aurelia before the world broke. Beyond this threshold, the stars give way to the shifting sands of the Desert Path and the search for the Desert Oracle.';
+                chron9Text.textContent = 'The last station of the Constellation Path: the Cartographer’s own words, carved in brass.';
               }
               if (chron9Btn) {
                 chron9Btn.className = 'btn-historical-web';
                 chron9Btn.href = './constellation/celestial-cipher/index.html';
                 chron9Btn.onclick = null;
                 const span = chron9Btn.querySelector('span');
-                if (span) span.textContent = '✦ ENTER CELESTIAL CIPHER ➔';
+                if (span) span.textContent = '✦ Enter ➔';
               }
             }
           }
@@ -3874,7 +3874,7 @@
           const chron8Btn = document.getElementById('chron-btn-locked');
 
           if (chron8Tag) {
-            chron8Tag.textContent = 'Station 08 · Meridian Open ✦';
+            chron8Tag.textContent = 'Station 08 ✦';
             chron8Tag.style.color = 'var(--brass-bright)';
           }
           if (chron8Title) {
@@ -3882,7 +3882,7 @@
             chron8Title.style.color = 'var(--brass-bright)';
           }
           if (chron8Text) {
-            chron8Text.textContent = 'The celestial meridian has aligned at astronomical midnight. The instruments of the Order and the reserve astrolabe rig are now calibrated and ready for observation against the guide stars.';
+            chron8Text.textContent = 'At true midnight the sky lines up, and the instruments of the Order are ready.';
           }
           if (chron8Thumb) {
             chron8Thumb.src = './assets/thumbnails/midnight_calibration_preview.webp';
@@ -3892,7 +3892,7 @@
             chron8Btn.style.cursor = 'pointer';
             chron8Btn.onclick = () => window.location.href = './constellation/midnight-calibration/index.html';
             const span = chron8Btn.querySelector('span');
-            if (span) span.textContent = '✦ ENTER MERIDIAN ALIGNMENT ➔';
+            if (span) span.textContent = '✦ Enter ➔';
           }
         }
 

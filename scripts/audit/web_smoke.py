@@ -2517,8 +2517,9 @@ def test_previously(browser):
     ctx.close()
 
 
+# (14-12) the notebook shows the newest page first: read back in story order
 NOTEBOOK_JS = """() => [...document.querySelectorAll('#field-notebook .notebook-page')].map(p => ({
-    id: p.dataset.game, text: p.textContent.replace(/\\s+/g, ' ') }))"""
+    id: p.dataset.game, text: p.textContent.replace(/\\s+/g, ' ') })).reverse()"""
 
 
 DESERT_SHEETS = ["8A", "9B", "10A", "10B", "11A", "12B", "13A", "13B", "14A", "14B", "15A", "15B", "16A", "16B", "17A", "17B", "18A", "18B"]
@@ -2936,6 +2937,7 @@ def test_letters(browser):
     st = js(LETTERS_JS)
     check([l["id"] for l in st["letters"]] == ["I"] and st["letters"][0]["sealed"] and "March 1970" not in st["letters"][0]["text"]
           and "2 more letters" in st["wait"], "Station 22 brings Letter I, sealed and unread", str(st)[:160])
+    page.click("#chron-tab-letters"); page.wait_for_timeout(300)   # (14-12) the letters have a tab of their own
     page.click(".aurelia-letter[data-letter='I'] .letter-envelope"); page.wait_for_timeout(1300)
     st = js(LETTERS_JS)
     text = st["letters"][0]["text"]
@@ -3046,6 +3048,89 @@ def letters_on_the_wire(browser):
     st = page.evaluate(WIRE_LETTERS_JS)
     check([c["id"] for c in st["cards"]] == ["I"] and st["cardsRec"] == {"I": 44}, "Letter I arrives on the wire with the close of Station 22 (Wire 44)", str(st)[:160])
     check(not errors, "no JS errors at Wire 43–44", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+
+
+CHRON_JS = """(() => { const tabs = [...document.querySelectorAll('.chron-tab')];
+  return { tab: window.EclipseChronicles ? EclipseChronicles.current() : null,
+    tabs: tabs.filter(b => !b.hidden).map(b => b.dataset.tab), news: tabs.filter(b => !b.hidden && b.classList.contains('has-new')).map(b => b.dataset.tab),
+    panels: [...document.querySelectorAll('.chron-panel')].filter(p => !p.hidden).map(p => p.id),
+    menu: document.querySelector('.nav-menu-btn[data-view=\"view-chronicles\"]').classList.contains('chron-has-new'),
+    open: [...document.querySelectorAll('#field-notebook .notebook-page:not(.is-folded)')].map(p => p.dataset.game),
+    rows: [...document.querySelectorAll('#field-notebook .notebook-page.is-folded .notebook-row')].length,
+    chips: [...document.querySelectorAll('#field-notebook .notebook-chip')].map(c => c.textContent),
+    filterShown: !document.querySelector('#field-notebook .notebook-filter').hidden,
+    all: (document.querySelector('#field-notebook .notebook-all') || {}).hidden === false,
+    tabText: tabs.filter(b => !b.hidden).map(b => b.textContent).join(' '),
+    sticky: getComputedStyle(document.getElementById('chronicles-tabs')).position,
+    seen: JSON.parse(localStorage.getItem('order_chronicles_seen') || '{}') }; })()"""
+
+
+def test_chronicles(browser):
+    print("\n24b. Chronicles in tabs: Letters, Hermes's Notebook, The Raid (and The Man in the Mask after Station 31)")
+    open_view = lambda page, v: (page.evaluate("v => document.querySelector(`[data-view='${v}']`).click()", v), page.wait_for_timeout(700))
+    ctx, page, errors = stage_page(browser, stage_wire_seed(55, 6, [25, 33, 41, 49]))
+    js = page.evaluate
+    page.wait_for_timeout(1200)
+    st = js(CHRON_JS)
+    check(st["menu"] and "notebook" in st["news"], "unseen pages: a red wax dot on the notebook tab and on the menu button of Chronicles", str(st)[:200])
+    open_view(page, "view-chronicles")
+    st = js(CHRON_JS)
+    check(st["tabs"] == ["letters", "notebook", "raid"] and "Mask" not in st["tabText"], "three tabs; no tab and no hint of the man in the mask before Station 31", str(st["tabs"]))
+    check(st["tab"] == "letters" and st["panels"] == ["chron-panel-letters"], "a sealed letter opens Letters first", str(st)[:160])
+    check(st["sticky"] == "sticky", "the tab strip stays at the top of the screen")
+    page.click("#chron-tab-notebook"); page.wait_for_timeout(1300)
+    st = js(CHRON_JS)
+    ids = [p["id"] for p in js(NOTEBOOK_JS)]
+    check(st["panels"] == ["chron-panel-notebook"] and len(st["open"]) == 3 and st["open"] == ids[::-1][:3] and st["rows"] == len(ids) - 3 and st["all"],
+          "the notebook: the three newest pages open, every older one a line", str(st["open"]) + " rows %d of %d" % (st["rows"], len(ids)))
+    check(not st["menu"] and not st["news"] and set(ids) <= set(st["seen"].get("notebook", [])) and set(st["seen"].get("letters", [])) == {"I", "II"},
+          "once seen, the dots clear (and the seen pages are kept)", str(st)[:200])
+    row = js("document.querySelector('#field-notebook .notebook-page.is-folded').dataset.game")
+    page.click("#field-notebook .notebook-page.is-folded .notebook-row"); page.wait_for_timeout(300)
+    check(js("(id) => { const p = document.querySelector(`#field-notebook .notebook-page[data-game='${id}']`); return !p.classList.contains('is-folded') && p.querySelector('.notebook-row').getAttribute('aria-expanded') === 'true' && !!p.querySelector('.notebook-leaf').offsetHeight; }", row),
+          "a tap on a line opens its page")
+    check(st["filterShown"] and st["chips"][:3] == ["All", "Desert", "Tower III"] and "Tower I" not in st["chips"], "the filter offers only the paths she has pages from", str(st["chips"]))
+    page.click("#field-notebook .notebook-chip[data-path='stage']"); page.wait_for_timeout(300)
+    stage_ids = [p["id"] for p in js(NOTEBOOK_JS)]
+    page.click("#field-notebook .notebook-chip[data-path='desert']"); page.wait_for_timeout(300)
+    desert_ids = [p["id"] for p in js(NOTEBOOK_JS)]
+    check(stage_ids and all(re.fullmatch(r"s2[0-8]", i) for i in stage_ids) and desert_ids and not any(re.fullmatch(r"s2[0-8]", i) for i in desert_ids),
+          "the filter shows one path at a time", str(stage_ids) + " | " + str(desert_ids[:4]))
+    page.click("#field-notebook .notebook-chip[data-path='all']"); page.wait_for_timeout(300)
+    page.click("#field-notebook .notebook-all"); page.wait_for_timeout(300)
+    st = js(CHRON_JS)
+    check(st["rows"] == 0 and len(st["open"]) == len(ids), "Show all opens every page", str(st["rows"]))
+    # both letters read: Chronicles opens on the tab she chose last
+    page.click("#chron-tab-letters"); page.wait_for_timeout(300)
+    for lid in ("I", "II"):
+        page.click(f".aurelia-letter[data-letter='{lid}'] .letter-envelope"); page.wait_for_timeout(1200)
+    page.click("#chron-tab-raid"); page.wait_for_timeout(300)
+    open_view(page, "view-trail"); open_view(page, "view-chronicles")
+    check(js(CHRON_JS)["tab"] == "raid", "no letter sealed: Chronicles opens on the tab she chose last")
+    raid = js("[...document.querySelectorAll('#chron-panel-raid .chronicle-card')].filter(c => c.offsetHeight).map(c => c.innerText)")
+    check(len(raid) >= 5 and all("play again" in t.lower() or "enter" in t.lower() for t in raid) and not any(w in " ".join(raid).lower() for w in ("outpost", "dunes", "ripples", "chords", " ly ")),
+          "The Raid: compact rows, each with its link, in plain words (no desert outpost in the Zodiacal Engine)", " | ".join(t[:40] for t in raid))
+    check(js("[...document.querySelectorAll('#chron-panel-raid .chronicle-step-tag')].map(t => t.textContent.slice(0, 10)).join(',')").startswith("Station 03,Station 04,Station 06,Station 07,Station 08"),
+          "the rooms are numbered by station")
+    # a new page she has not seen: the dot comes back, and goes once she opens the notebook
+    open_view(page, "view-trail")
+    js("(() => { const s = JSON.parse(localStorage.getItem('order_chronicles_seen')); s.notebook = s.notebook.filter(x => x !== 's25'); localStorage.setItem('order_chronicles_seen', JSON.stringify(s)); })()")
+    page.wait_for_timeout(1300)
+    st = js(CHRON_JS)
+    check(st["menu"] and st["news"] == ["notebook"], "a page not yet seen brings the dot back on the notebook and the menu", str(st)[:160])
+    open_view(page, "view-chronicles")
+    check(js(CHRON_JS)["tab"] == "raid" and js(CHRON_JS)["menu"], "the dot stays until she opens the notebook")
+    page.click("#chron-tab-notebook"); page.wait_for_timeout(1200)
+    check(not js(CHRON_JS)["menu"], "and clears when she does")
+    # a link to #chronicles-letters opens that tab
+    page.goto(f"{BASE}/index.html#chronicles-letters", wait_until="load"); page.wait_for_timeout(2500)
+    st = js(CHRON_JS)
+    check(js("document.body.getAttribute('data-active-view')") == "view-chronicles" and st["tab"] == "letters", "#chronicles-letters opens Chronicles on Letters", str(st)[:120])
+    page.set_viewport_size({"width": 390, "height": 800}); page.wait_for_timeout(400)
+    check(js("document.documentElement.scrollWidth") <= 390 and js("document.getElementById('chronicles-tabs').scrollWidth <= document.getElementById('chronicles-tabs').clientWidth + 1"),
+          "the tabs and the letters fit a phone")
+    check(not errors, "no JS errors in Chronicles", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
 
 
@@ -7690,8 +7775,10 @@ def test_peaks_wire(browser):
         page.reload(wait_until="load"); page.wait_for_timeout(2500)
         js("window.FieldJournal && window.FieldJournal.render ? window.FieldJournal.render() : document.querySelector('[data-view=\"view-notebook\"], [data-view=\"view-journal\"]') && document.querySelector('[data-view=\"view-notebook\"], [data-view=\"view-journal\"]').click()")
         page.wait_for_timeout(800)
-        nb = js("(document.getElementById('field-notebook') || {}).innerText || ''")
-        check("The Man in the Mask" in nb, "the notebook keeps a page for the man in the mask, after Station 31", nb[-200:].replace("\n", " "))
+        # (14-12) the page has its own tab in Chronicles, The Man in the Mask
+        nb = js("(document.getElementById('chron-mask-page') || {}).textContent || ''")
+        check("The Man in the Mask" in nb and js("!document.getElementById('chron-tab-mask').hidden"),
+              "Chronicles keeps a page for the man in the mask, in a tab of its own, after Station 31", nb[-200:].replace("\n", " "))
         check("you guessed: ‘Because he knows me.’" in nb, "the page “The Man in the Mask” keeps her theory too", nb[-300:].replace("\n", " "))
     check(not errors, "no JS errors on the terrace", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
@@ -10602,7 +10689,7 @@ SECTIONS = {
     "mirror": test_stage_mirror, "s20": test_masks_gate, "cloud": test_cloud_save,
     "hints": test_hint_ladder, "early": test_early_hints, "previously": test_previously,
     "notebook": test_notebook, "sheets": test_sheet_pages, "pause": test_stage_pause, "ashes": test_ashes,
-    "ambience": test_ambience, "speaker": test_speaker, "letters": test_letters,
+    "ambience": test_ambience, "speaker": test_speaker, "letters": test_letters, "chronicles": test_chronicles,
     "journey": test_journey, "seals": test_seals, "a11y": test_a11y, "offline": test_offline,
     "camera": test_camera_obscura, "gallery": test_whispering_gallery,
     "chasm": test_whispering_chasm, "veil": test_veiled_stations, "portal": test_silvia_north_portal,
@@ -10643,7 +10730,7 @@ SECTIONS = {
     "s23": test_automaton_orchestra,
 }
 # The short pass skips the long desert games; keep the newest built station at the end of this list
-QUICK = ["pages", "views", "wire", "ledger", "cairn1", "profiles", "storypoint", "answers", "tester", "cloud", "cloudsync", "hints", "early", "previously", "notebook", "sheets", "pause", "ambience", "ashes", "speaker", "letters", "journey", "seals", "a11y", "offline", "mirror", "gallery", "chasm", "veil", "portal", "playahold", "playa", "balance", "lexicon", "reduced", "cinematic", "road", "gamecine"]
+QUICK = ["pages", "views", "wire", "ledger", "cairn1", "profiles", "storypoint", "answers", "tester", "cloud", "cloudsync", "hints", "early", "previously", "notebook", "sheets", "pause", "ambience", "ashes", "speaker", "letters", "chronicles", "journey", "seals", "a11y", "offline", "mirror", "gallery", "chasm", "veil", "portal", "playahold", "playa", "balance", "lexicon", "reduced", "cinematic", "road", "gamecine"]
 REPORT = os.path.join(ROOT, "scripts", "audit", "smoke_report.json")
 
 

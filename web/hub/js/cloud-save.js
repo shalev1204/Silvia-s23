@@ -18,7 +18,7 @@
       var READY = 'eclipse_cloud_ready_';          // + seeker: this device has asked the cloud once
       var SYNC = 'eclipse_cloud_sync_';            // + seeker: a fingerprint of the journey this device last sent to / got from the cloud
       var JUST = 'eclipse_cloud_just_synced';      // sessionStorage: the reload that follows a pull asks nothing more
-      var DEVICE_KEYS = ['the_eclipse_active_seeker', 'the_eclipse_gate_ok_at', 'hub_sidebar_collapsed'];
+      var DEVICE_KEYS = ['the_eclipse_active_seeker', 'the_eclipse_gate_ok_at', 'hub_sidebar_collapsed', 'hub_chronicles_tab'];
       var SEEKERS = { silvia: true, carles: true };
       var DEBOUNCE_MS = 2000, MAX_WAIT_MS = 10000, RETRY_MS = 15000;
 

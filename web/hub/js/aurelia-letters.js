@@ -1,4 +1,4 @@
-    // Aurelia's Letters (docs/IDEAS_BACKLOG.md #12), in Chronicles above Hermes's notebook. Three letters she wrote to
+    // Aurelia's Letters (docs/IDEAS_BACKLOG.md #12), the first tab of Chronicles (14-12). Three letters she wrote to
     // Hermes at the Alpine Observatory in 1970 and 1971 and never gave him; her memory brings them back one by one,
     // with her sketchbooks (Sheets 21A, 23B, 25B): each comes when the room before that sketchbook face is won. None of
     // them speaks of the bridge (kept for Tower I). The section stays hidden until the audience with the Oracle.
@@ -323,5 +323,11 @@
       setInterval(watch, POLL_MS);
       setTimeout(function () { if (typeof window.wireLetterCardsReady === 'function') { try { window.wireLetterCardsReady(); } catch (e) {} } }, 0);
 
-      return { render: render, notesAt: notesAt, letters: LETTERS, cardsAt: cardsAt, cardSteps: cardSteps, wireCard: wireCard, open: openOverlay, close: closeOverlay };
+      // (14-12, Chronicles in tabs) what the Letters tab needs: whether the letters are on show, which are hers, which still sealed
+      function state() {
+        var o = load(), mine = LETTERS.filter(unlocked).map(function (l) { return l.id; });
+        return { shown: get('order_oracle_horizon_completed') === 'true', unlocked: mine, sealed: mine.filter(function (id) { return !o[id]; }) };
+      }
+
+      return { render: render, notesAt: notesAt, letters: LETTERS, cardsAt: cardsAt, cardSteps: cardSteps, wireCard: wireCard, open: openOverlay, close: closeOverlay, state: state };
     })();

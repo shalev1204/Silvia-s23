@@ -1,10 +1,120 @@
     /* =========================================================================
        VIEW 3: CHRONICLES OF THE RAID (HISTORICAL WEBS)
        ========================================================================= */
+    /* (14-12, design A) Chronicles as a contents page with tabs (hub/js/chronicles-tabs.js) */
+    .chronicles-head { text-align: center; margin-bottom: 18px; }
+    .chronicles-head .view-desc { margin: 0 auto; }
+
+    .chron-tabs {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      display: flex;
+      gap: 6px;
+      max-width: 940px;
+      margin: 0 auto 26px;
+      padding: 6px;
+      border: 1px solid rgba(212, 168, 83, 0.55);
+      border-radius: 11px;
+      background:
+        repeating-linear-gradient(135deg, rgba(212, 168, 83, 0.035) 0 1px, transparent 1px 4px),
+        linear-gradient(180deg, rgba(26, 20, 12, 0.97), rgba(10, 9, 8, 0.97));
+      box-shadow: inset 0 1px 0 rgba(255, 232, 178, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.7),
+        inset 0 0 0 3px rgba(10, 8, 5, 0.7), inset 0 0 0 4px rgba(212, 168, 83, 0.14), 0 10px 24px rgba(0, 0, 0, 0.55);
+    }
+    .chron-tab {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: #bfae8a;
+      font-family: 'Cinzel', serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .chron-tab[hidden] { display: none; }
+    .chron-tab:hover { color: #f3dfa8; border-color: rgba(212, 168, 83, 0.28); }
+    .chron-tab.is-active {
+      color: #fde68a;
+      border-color: rgba(212, 168, 83, 0.7);
+      background: linear-gradient(180deg, rgba(212, 168, 83, 0.24), rgba(140, 100, 40, 0.12));
+      box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.28), inset 0 -2px 6px rgba(0, 0, 0, 0.35), 0 0 14px rgba(212, 168, 83, 0.18);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+    .chron-tab:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
+    .chron-tab-icon {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .chron-tab-wax { fill: #b3261e; stroke: none; }
+    .chron-tab-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* the red wax dot: something she has not seen yet (on a tab, and on the menu button of Chronicles) */
+    .chron-dot {
+      display: none;
+      position: absolute;
+      top: 5px;
+      right: 6px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #e46252, #a3241a 62%, #5e0f09 100%);
+      box-shadow: 0 0 0 1.5px rgba(16, 9, 5, 0.9), 0 0 7px rgba(214, 70, 52, 0.75);
+      pointer-events: none;
+    }
+    .chron-tab.has-new .chron-dot,
+    .chron-has-new > .chron-dot--menu { display: block; }
+    .chron-tab .chron-dot { position: relative; top: -7px; right: auto; flex: none; margin-left: -4px; }
+    .nav-menu-btn[data-view="view-chronicles"] { position: relative; }
+    .nav-menu-btn .chron-dot--menu { top: 50%; right: 12px; margin-top: -5px; }
+
+    .chron-panel { animation: chronPanelIn 0.28s ease; }
+    .chron-panel[hidden] { display: none; }
+    @keyframes chronPanelIn { from { opacity: 0; } to { opacity: 1; } }
+    .chron-panel .aurelia-letters,
+    .chron-panel .field-notebook { margin-top: 0; }
+
+    .raid-head { text-align: center; margin-bottom: 20px; }
+    .raid-head-title { margin: 6px 0 4px; font-family: 'Cinzel', serif; font-size: 1.5rem; letter-spacing: 0.05em; color: #fde68a; }
+    .raid-head-desc { margin: 0; font-family: 'EB Garamond', Georgia, serif; font-size: 1rem; color: #c9b48a; }
+
+    @media (max-width: 640px) {
+      .chron-tabs { gap: 4px; padding: 5px; margin-bottom: 20px; border-radius: 10px; }
+      .chron-tab { flex: 1 1 0; flex-direction: column; gap: 3px; min-height: 54px; padding: 7px 4px 6px; font-size: 0.6rem; letter-spacing: 0.06em; }
+      .chron-tab-icon { width: 19px; height: 19px; }
+      .chron-tab-label { white-space: normal; text-align: center; line-height: 1.15; }
+      .chron-tab .chron-dot { position: absolute; top: 5px; right: 6px; margin: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .chron-panel { animation: none; }
+      .chron-tab { transition: none; }
+    }
+
+    /* The Raid: the six rooms of the Constellation Path as compact rows (thumbnail, title, one line, play again) */
     .chronicles-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 920px;
+      margin: 0 auto;
     }
 
     .chronicle-card {
@@ -13,48 +123,50 @@
       border-radius: 10px;
       overflow: hidden;
       display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: all 0.25s ease;
+      flex-direction: row;
+      align-items: stretch;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
       position: relative;
     }
 
     .chronicle-card:hover {
       border-color: var(--brass-bright);
-      transform: translateY(-4px);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.85), 0 0 24px rgba(212, 168, 83, 0.2);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6), 0 0 18px rgba(212, 168, 83, 0.16);
     }
 
     .chronicle-thumb-wrap {
-      width: 100%;
-      height: 140px;
+      flex: none;
+      width: 168px;
+      min-height: 100px;
       overflow: hidden;
       position: relative;
       background: #050811;
-      border-bottom: 1px solid var(--border-brass);
+      border-right: 1px solid var(--border-brass);
     }
 
     .chronicle-thumb-wrap img {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
       filter: brightness(0.96) contrast(1.04);
-      transition: transform 0.4s ease, filter 0.4s ease;
+      transition: filter 0.3s ease;
     }
 
-    .chronicle-card:hover .chronicle-thumb-wrap img {
-      transform: scale(1.05);
-      filter: brightness(1.08) contrast(1.06);
-    }
+    .chronicle-card:hover .chronicle-thumb-wrap img { filter: brightness(1.08) contrast(1.06); }
 
     .chronicle-body {
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
       flex: 1;
-      justify-content: space-between;
+      min-width: 0;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 18px;
     }
+    .chronicle-body > div:first-child { flex: 1; min-width: 0; }
 
     .chronicle-step-tag {
       font-family: 'JetBrains Mono', monospace;
@@ -62,41 +174,43 @@
       color: var(--brass-base);
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      margin-bottom: 6px;
+      margin-bottom: 3px;
     }
 
     .chronicle-title {
       font-family: 'Cinzel', serif;
-      font-size: 1.25rem;
+      font-size: 1.08rem;
       font-weight: 700;
       color: var(--brass-bright);
-      margin-bottom: 10px;
+      margin: 0 0 4px;
     }
 
     .chronicle-text {
       font-family: 'EB Garamond', Georgia, serif;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       color: var(--parchment-dim);
-      line-height: 1.6;
-      margin-bottom: 20px;
+      line-height: 1.4;
+      margin: 0;
     }
 
     .btn-historical-web {
+      flex: none;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 10px 20px;
+      padding: 9px 16px;
       background: rgba(212, 168, 83, 0.15);
       border: 1px solid var(--brass-base);
       border-radius: 4px;
       color: var(--brass-bright);
       font-family: 'Cinzel', serif;
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
       letter-spacing: 0.12em;
       text-transform: uppercase;
       text-decoration: none;
-      transition: all 0.2s ease;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
       cursor: pointer;
     }
 
@@ -104,6 +218,17 @@
       background: var(--brass-base);
       color: #03050a;
       box-shadow: 0 0 16px rgba(226, 185, 111, 0.5);
+    }
+
+    @media (max-width: 640px) {
+      .chronicle-thumb-wrap { width: 92px; min-height: 0; }
+      .chronicle-body { flex-direction: column; align-items: flex-start; gap: 8px; padding: 11px 12px; }
+      .chronicle-title { font-size: 0.98rem; }
+      .chronicle-text { font-size: 0.98rem; }
+      .btn-historical-web { padding: 7px 12px; font-size: 0.68rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .chronicle-card, .chronicle-thumb-wrap img, .btn-historical-web { transition: none; }
     }
 
     .chronicle-card.chronicle-locked-card {

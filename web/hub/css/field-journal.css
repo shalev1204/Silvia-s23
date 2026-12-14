@@ -15,11 +15,8 @@
       color: #c9b48a;
     }
     .notebook-empty { text-align: center; font-style: italic; padding: 18px 0; }
-    .notebook-pages { display: flex; flex-direction: column; gap: 18px; }
+    .notebook-pages { display: flex; flex-direction: column; gap: 14px; max-width: 980px; margin: 0 auto; }
     .notebook-page {
-      display: grid;
-      grid-template-columns: 224px 1fr;
-      gap: 22px;
       padding: 20px;
       border: 1px solid rgba(212, 168, 83, 0.44);
       border-radius: 10px;
@@ -28,6 +25,7 @@
       color: #ead9b4;
       font-family: 'EB Garamond', Georgia, serif;
     }
+    .notebook-leaf { display: grid; grid-template-columns: 224px 1fr; gap: 22px; }
     .notebook-sketch img {
       display: block;
       width: 100%;
@@ -69,8 +67,56 @@
     }
     .notebook-how { margin: 10px 0 0; font-size: 0.92rem; color: #b9a47c; }
     /* a scene with no sketch of its own: the words take the whole page */
-    .notebook-page--plain { grid-template-columns: 1fr; }
+    .notebook-page--plain .notebook-leaf { grid-template-columns: 1fr; }
     @media (max-width: 640px) {
-      .notebook-page { grid-template-columns: 1fr; gap: 12px; padding: 14px; }
+      .notebook-page { padding: 14px; }
+      .notebook-leaf { grid-template-columns: 1fr; gap: 12px; }
       .notebook-sketch img { aspect-ratio: 16 / 9; }
+    }
+
+    /* (14-12, Chronicles in tabs) the three newest pages open; the older ones fold to one line (date · station · title) */
+    .notebook-page.is-older { padding: 0; box-shadow: inset 0 0 0 3px rgba(18, 12, 7, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3); }
+    .notebook-page.is-older .notebook-leaf { padding: 2px 20px 20px; }
+    .notebook-page.is-folded .notebook-leaf { display: none; }
+    .notebook-row {
+      display: grid; grid-template-columns: 64px 118px minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; width: 100%;
+      padding: 12px 18px; border: 0; border-radius: 10px; background: transparent;
+      color: #ead9b4; text-align: left; cursor: pointer;
+    }
+    .notebook-row:hover { background: rgba(212, 168, 83, 0.07); }
+    .notebook-row:focus-visible { outline: 2px solid #d4a853; outline-offset: -3px; }
+    .notebook-page.is-older + .notebook-page.is-older { margin-top: -6px; }
+    .notebook-row-date { font-family: 'Cinzel', serif; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #d4a853; }
+    .notebook-row-tag { font-family: 'Cinzel', serif; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #a89270; }
+    .notebook-row-title { min-width: 0; font-family: 'EB Garamond', Georgia, serif; font-size: 1.06rem; color: #fde68a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .notebook-row-chev { align-self: center; font-size: 1.2rem; line-height: 1; color: #d4a853; transition: transform 0.2s ease; }
+    .notebook-row[aria-expanded="true"] .notebook-row-chev { transform: rotate(90deg); }
+
+    .notebook-filter { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 18px; }
+    .notebook-filter[hidden], .notebook-all[hidden] { display: none; }
+    .notebook-chip {
+      min-height: 44px; padding: 8px 18px; border-radius: 999px; cursor: pointer;
+      border: 1px solid rgba(212, 168, 83, 0.45); background: rgba(212, 168, 83, 0.06);
+      font-family: 'Cinzel', serif; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #cbb98f;
+    }
+    .notebook-chip:hover { color: #fde68a; border-color: rgba(212, 168, 83, 0.75); }
+    .notebook-chip.is-on { color: #1a1208; background: linear-gradient(180deg, #ecc770, #c99a3b); border-color: #ecc770; }
+    .notebook-chip:focus-visible, .notebook-all:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
+    .notebook-all {
+      display: block; margin: 18px auto 0; min-height: 40px; padding: 8px 22px; border-radius: 6px; cursor: pointer;
+      border: 1px solid rgba(212, 168, 83, 0.6); background: rgba(212, 168, 83, 0.12);
+      font-family: 'Cinzel', serif; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #fde68a;
+    }
+    .notebook-all:hover { background: rgba(212, 168, 83, 0.24); }
+    /* the reveal of Tower I, alone in its tab */
+    .chronicles-mask { max-width: 980px; margin: 0 auto; }
+    @media (max-width: 640px) {
+      .notebook-page.is-older .notebook-leaf { padding: 2px 14px 14px; }
+      .notebook-row { display: flex; flex-wrap: wrap; column-gap: 10px; row-gap: 2px; padding: 11px 34px 11px 14px; position: relative; }
+      .notebook-row-date:empty { display: none; }
+      .notebook-row-title { flex-basis: 100%; white-space: normal; }
+      .notebook-row-chev { position: absolute; right: 14px; top: 50%; margin-top: -0.6rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .notebook-row-chev { transition: none; }
     }

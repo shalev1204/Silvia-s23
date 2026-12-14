@@ -1778,157 +1778,183 @@
            VIEW 4: CHRONICLES OF THE RAID (HISTORICAL WEBS)
            =================================================================== -->
       <section class="hub-view-section" id="view-chronicles">
-        <header class="view-header">
+        <header class="view-header chronicles-head">
           <div class="view-tagline">✦ The Timeline of the Order ✦</div>
           <h2 class="view-title">Chronicles of the Raid</h2>
-          <p class="view-desc">
-            Explore the historical timeline of events and revisit earlier stages of your journey. Each web page preserves the state of the heavens as they evolved.
-          </p>
+          <p class="view-desc">Everything the road has given you, kept in one place.</p>
         </header>
 
-        <div class="chronicles-grid">
-          <!-- Chronicle 1 / Game 03 -->
-          <article class="chronicle-card">
-            <div class="chronicle-thumb-wrap">
-              <img src="./assets/thumbnails/celestial_flower_preview.webp" alt="Celestial Flower Dial" loading="eager" fetchpriority="high" width="760" height="320">
-            </div>
-            <div class="chronicle-body">
-              <div>
-                <div class="chronicle-step-tag">Game 03 · Harmonized & Completed ✓</div>
-                <h3 class="chronicle-title">The Celestial Flower</h3>
-                <p class="chronicle-text">
-                  The original 22-star harmonic dial at the gateway of the mountains. Silvia aligned the planetary petals, harmonizing the resonance channels into motion before the raid.
-                </p>
-              </div>
-              <a href="./constellation/celestial-flower/index.html" class="btn-historical-web">
-                <span>Revisit Harmonized Flower ➔</span>
-              </a>
-            </div>
-          </article>
+        <!-- (14-12, Operator: design A) A contents page with tabs: Letters · Hermes's Notebook · The Raid · The Man in the Mask.
+             hub/js/chronicles-tabs.js shows the tabs she has earned, opens Letters while a letter is sealed, remembers the last
+             tab and puts a red wax dot on what she has not seen yet (order_chronicles_seen). -->
+        <div class="chron-tabs" id="chronicles-tabs" role="tablist" aria-label="Chronicles">
+          <button type="button" class="chron-tab" role="tab" id="chron-tab-letters" data-tab="letters" aria-controls="chron-panel-letters" aria-selected="false" hidden>
+            <svg class="chron-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M3.5 7 12 13l8.5-6"/><circle class="chron-tab-wax" cx="12" cy="14.5" r="2.2"/></svg>
+            <span class="chron-tab-label">Letters</span><span class="chron-dot" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="chron-tab" role="tab" id="chron-tab-notebook" data-tab="notebook" aria-controls="chron-panel-notebook" aria-selected="false">
+            <svg class="chron-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C9.5 5 6.5 4.6 3.5 5v13c3-.4 6 0 8.5 1.5 2.5-1.5 5.5-1.9 8.5-1.5V5c-3-.4-6 0-8.5 1.5Z"/><path d="M12 6.5v13"/><path d="M6 9h3.5M6 12h3.5M14.5 9H18M14.5 12H18"/></svg>
+            <span class="chron-tab-label">Hermes’s Notebook</span><span class="chron-dot" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="chron-tab" role="tab" id="chron-tab-raid" data-tab="raid" aria-controls="chron-panel-raid" aria-selected="false">
+            <svg class="chron-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><path d="M12 12 17 7"/></svg>
+            <span class="chron-tab-label">The Raid</span><span class="chron-dot" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="chron-tab" role="tab" id="chron-tab-mask" data-tab="mask" aria-controls="chron-panel-mask" aria-selected="false" hidden>
+            <svg class="chron-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5c3-1.6 6-2 9-2s6 .4 9 2c0 5-2.2 9.5-5.5 9.5-1.6 0-2.4-1.5-3.5-1.5s-1.9 1.5-3.5 1.5C5.2 17 3 12.5 3 7.5Z"/><path d="M6.5 10.5c.8-.8 2.4-.8 3.2 0M14.3 10.5c.8-.8 2.4-.8 3.2 0"/></svg>
+            <span class="chron-tab-label">The Man in the Mask</span><span class="chron-dot" aria-hidden="true"></span>
+          </button>
+        </div>
 
-          <!-- Chronicle 2 / Game 04 -->
-          <article class="chronicle-card">
-            <div class="chronicle-thumb-wrap">
-              <img src="./assets/thumbnails/severed_sky.webp" alt="The Severed Sky" loading="eager" fetchpriority="high" width="760" height="320">
-            </div>
-            <div class="chronicle-body">
-              <div>
-                <div class="chronicle-step-tag">Game 04 · The Observatory Raid · Transmission 1 ✓</div>
-                <h3 class="chronicle-title">The Observatory Raid</h3>
-                <p class="chronicle-text">
-                  The aftermath of the raid. Masked assailants tear the sacred Astrolabe from its brass cradle. Transmission 1 broadcasts the urgent distress call (22.22 MHz) as the stars shatter into gravitational ripples.
-                </p>
-              </div>
-              <a href="./constellation/celestial-flower-2/index.html" class="btn-historical-web">
-                <span>Inspect Observatory Raid & Breach ➔</span>
-              </a>
-            </div>
-          </article>
+        <div class="chron-panel" role="tabpanel" id="chron-panel-letters" aria-labelledby="chron-tab-letters" hidden>
+          <!-- Aurelia's Letters: three letters of 1970 and 1971, back with her sketchbooks (hub/js/aurelia-letters.js) -->
+          <div class="aurelia-letters" id="aurelia-letters" hidden>
+            <header class="letters-head">
+              <div class="view-tagline">✦ Found in the lining of an old coat ✦</div>
+              <h3 class="letters-head-title">Aurelia’s Letters</h3>
+              <p class="letters-head-desc">Written at the Alpine Observatory in 1970 and 1971, and never given to Hermes.</p>
+            </header>
+            <div class="letters-list"></div>
+            <p class="letters-wait"></p>
+          </div>
+        </div>
 
-          <!-- Chronicle 3 / Game 05 -->
-          <article class="chronicle-card">
-            <div class="chronicle-thumb-wrap">
-              <img src="./assets/thumbnails/planisphere_preview.webp" alt="The Celestial Matrix" loading="eager" fetchpriority="high" width="760" height="320">
-            </div>
-            <div class="chronicle-body">
-              <div>
-                <div class="chronicle-step-tag">Game 06 · Calibrated & Stabilized · Transmission 3 ✓</div>
-                <h3 class="chronicle-title">The Celestial Matrix</h3>
-                <p class="chronicle-text">
-                  At the Observatory, Silvia aligned the sixteen celestial guides and harmonic mechanics of the page “The Planisphere”. Transmission 3 (142.85 MHz) confirmed stabilization, locking Vector I coordinates and projecting the southern beam.
-                </p>
-              </div>
-              <a href="./constellation/celestial-matrix/index.html" class="btn-historical-web">
-                <span>Inspect Calibrated Console ➔</span>
-              </a>
-            </div>
-          </article>
+        <div class="chron-panel" role="tabpanel" id="chron-panel-notebook" aria-labelledby="chron-tab-notebook" hidden>
+          <!-- Hermes's Field Notebook: one page per solved game, from the desert on (hub/js/field-journal.js) -->
+          <div class="field-notebook" id="field-notebook">
+            <header class="notebook-head">
+              <div class="view-tagline">✦ Kept by Hermes along the road ✦</div>
+              <h3 class="notebook-head-title">Hermes’s Field Notebook</h3>
+              <p class="notebook-head-desc">A page for every station since the desert, written the moment Silvia solves it.</p>
+            </header>
+            <div class="notebook-filter" role="group" aria-label="Show the pages of one path" hidden></div>
+            <p class="notebook-empty">The first page is still blank. It waits for the first stone of the desert.</p>
+            <div class="notebook-pages"></div>
+            <button type="button" class="notebook-all" hidden>Show all</button>
+          </div>
+        </div>
 
-          <!-- Chronicle 4 / Game 06 -->
-          <article class="chronicle-card" id="chronicle-card-7">
-            <div class="chronicle-thumb-wrap">
-              <img src="./assets/thumbnails/zodiac_journal_preview.webp" alt="The Zodiac Engine" loading="eager" fetchpriority="high" width="760" height="320">
-            </div>
-            <div class="chronicle-body">
-              <div>
-                <div class="chronicle-step-tag" id="chronicle-7-tag">Game 07 · Subterranean Cache Secured ✓</div>
-                <h3 class="chronicle-title" id="chronicle-7-title">The Zodiac Engine & Outpost Patrol</h3>
-                <p class="chronicle-text" id="chronicle-7-text">
-                  Calibrating the seven dials of the page “The Zodiacal Engine”, Silvia locked the emergency frequency (142.85 MHz) and breached the subterranean outpost beneath the dunes. Attuning the celestial obelisks of Sol, Luna, and Stella, she recovered the iron cipher chest and unmasked Letter K.
-                </p>
+        <div class="chron-panel" role="tabpanel" id="chron-panel-raid" aria-labelledby="chron-tab-raid" hidden>
+          <header class="raid-head">
+            <div class="view-tagline">✦ Before the desert ✦</div>
+            <h3 class="raid-head-title">The Constellation Path</h3>
+            <p class="raid-head-desc">The first rooms of the journey, from the night of the raid. Each one can be played again.</p>
+          </header>
+          <div class="chronicles-grid">
+            <!-- Station 03 -->
+            <article class="chronicle-card">
+              <div class="chronicle-thumb-wrap">
+                <img src="./assets/thumbnails/celestial_flower_preview.webp" alt="The Celestial Flower" loading="lazy" width="760" height="320">
               </div>
-              <a href="./constellation/zodiac-engine/index.html" class="btn-historical-web" id="chronicle-7-btn">
-                <span>↺ Revisit Outpost Patrol ➔</span>
-              </a>
-            </div>
-          </article>
-
-          <!-- Chronicle 5 / Station 08 · The Midnight Calibration -->
-          <article class="chronicle-card" id="chronicle-card-8">
-            <div class="chronicle-thumb-wrap">
-              <img id="chronicle-8-thumb" src="./assets/thumbnails/midnight_calibration_preview.webp" alt="The Midnight Calibration" loading="eager" width="760" height="320">
-            </div>
-            <div class="chronicle-body">
-              <div>
-                <div class="chronicle-step-tag" id="chronicle-8-tag" style="color:var(--brass-bright);">Station 08 · Meridian Open ✦</div>
-                <h3 class="chronicle-title" id="chronicle-8-title" style="letter-spacing:0.08em; color:var(--brass-bright);">The Midnight Calibration</h3>
-                <p class="chronicle-text" id="chronicle-8-text">
-                  The celestial meridian has aligned at astronomical midnight. The instruments of the Order and the reserve astrolabe rig are now calibrated and ready for observation against the guide stars.
-                </p>
-                <div class="chronicle-countdown-strip" id="chronicle-8-cd-strip" style="display:none;">
-                  <span class="chronicle-cd-unit"><strong id="chron-cd-hours">00</strong><small>h</small></span>
-                  <span style="color:var(--brass-base); font-weight:700;">:</span>
-                  <span class="chronicle-cd-unit"><strong id="chron-cd-mins">00</strong><small>m</small></span>
-                  <span style="color:var(--brass-base); font-weight:700;">:</span>
-                  <span class="chronicle-cd-unit"><strong id="chron-cd-secs">00</strong><small>s</small></span>
+              <div class="chronicle-body">
+                <div>
+                  <div class="chronicle-step-tag">Station 03 ✓</div>
+                  <h3 class="chronicle-title">The Celestial Flower</h3>
+                  <p class="chronicle-text">Twenty-two stars traced on the flower dial, at the gate of the mountains, before the raid.</p>
                 </div>
+                <a href="./constellation/celestial-flower/index.html" class="btn-historical-web">
+                  <span>↺ Play again ➔</span>
+                </a>
               </div>
-              <a href="./constellation/midnight-calibration/index.html" class="btn-historical-web" id="chron-btn-locked">
-                <span>✦ ENTER MERIDIAN ALIGNMENT ➔</span>
-              </a>
-            </div>
-          </article>
+            </article>
 
-          <!-- Chronicle 6 / Station 09 · The Celestial Cipher -->
-          <article class="chronicle-card chronicle-locked-card" id="chronicle-card-9" style="display:none;">
-            <div class="chronicle-thumb-wrap">
-              <img id="chronicle-9-thumb" src="./assets/thumbnails/desert_frontier_preview.webp" alt="The Celestial Cipher" loading="eager" width="760" height="320">
-            </div>
-            <div class="chronicle-body">
-              <div>
-                <div class="chronicle-step-tag" id="chronicle-9-tag" style="color:var(--brass-bright);">Game 09 · Active Objective ✦</div>
-                <h3 class="chronicle-title" id="chronicle-9-title" style="letter-spacing:0.08em; color:var(--brass-bright);">The Celestial Cipher</h3>
-                <p class="chronicle-text" id="chronicle-9-text">
-                  At the southern precipice where the Shifting Tempest begins to scour the mountain passes, Silvia reaches the final station of the Constellation Path. Here lies the page “The Celestial Cipher”: a 12-hour coordinate dial locking the ancient prophecy. Beyond this threshold, the stars give way to the shifting sands of the Desert Path.
-                </p>
+            <!-- Station 04 -->
+            <article class="chronicle-card">
+              <div class="chronicle-thumb-wrap">
+                <img src="./assets/thumbnails/severed_sky.webp" alt="The Observatory Raid" loading="lazy" width="760" height="320">
               </div>
-              <a href="./constellation/celestial-cipher/index.html" class="btn-historical-web" id="chronicle-9-btn">
-                <span>✦ ENTER CELESTIAL CIPHER ➔</span>
-              </a>
-            </div>
-          </article>
+              <div class="chronicle-body">
+                <div>
+                  <div class="chronicle-step-tag">Station 04 ✓</div>
+                  <h3 class="chronicle-title">The Observatory Raid</h3>
+                  <p class="chronicle-text">Masked raiders tear the Astrolabe from its brass cradle, and the first transmission calls for help.</p>
+                </div>
+                <a href="./constellation/celestial-flower-2/index.html" class="btn-historical-web">
+                  <span>↺ Play again ➔</span>
+                </a>
+              </div>
+            </article>
+
+            <!-- Station 06 -->
+            <article class="chronicle-card">
+              <div class="chronicle-thumb-wrap">
+                <img src="./assets/thumbnails/planisphere_preview.webp" alt="The Celestial Matrix" loading="lazy" width="760" height="320">
+              </div>
+              <div class="chronicle-body">
+                <div>
+                  <div class="chronicle-step-tag">Station 06 ✓</div>
+                  <h3 class="chronicle-title">The Celestial Matrix</h3>
+                  <p class="chronicle-text">Silvia set the sixteen guide stars of “The Planisphere”, and the third transmission came through clear.</p>
+                </div>
+                <a href="./constellation/celestial-matrix/index.html" class="btn-historical-web">
+                  <span>↺ Play again ➔</span>
+                </a>
+              </div>
+            </article>
+
+            <!-- Station 07 -->
+            <article class="chronicle-card" id="chronicle-card-7">
+              <div class="chronicle-thumb-wrap">
+                <img src="./assets/thumbnails/zodiac_journal_preview.webp" alt="The Zodiacal Engine" loading="lazy" width="760" height="320">
+              </div>
+              <div class="chronicle-body">
+                <div>
+                  <div class="chronicle-step-tag" id="chronicle-7-tag">Station 07 ✓</div>
+                  <h3 class="chronicle-title" id="chronicle-7-title">The Zodiacal Engine</h3>
+                  <p class="chronicle-text" id="chronicle-7-text">Silvia turned the seven dials of “The Zodiacal Engine”, opened the iron chest and found the glyph K.</p>
+                </div>
+                <a href="./constellation/zodiac-engine/index.html" class="btn-historical-web" id="chronicle-7-btn">
+                  <span>↺ Play again ➔</span>
+                </a>
+              </div>
+            </article>
+
+            <!-- Station 08 · The Midnight Calibration -->
+            <article class="chronicle-card" id="chronicle-card-8">
+              <div class="chronicle-thumb-wrap">
+                <img id="chronicle-8-thumb" src="./assets/thumbnails/midnight_calibration_preview.webp" alt="The Midnight Calibration" loading="lazy" width="760" height="320">
+              </div>
+              <div class="chronicle-body">
+                <div>
+                  <div class="chronicle-step-tag" id="chronicle-8-tag">Station 08 ✦</div>
+                  <h3 class="chronicle-title" id="chronicle-8-title">The Midnight Calibration</h3>
+                  <p class="chronicle-text" id="chronicle-8-text">At true midnight the sky lines up, and the instruments of the Order are ready.</p>
+                  <div class="chronicle-countdown-strip" id="chronicle-8-cd-strip" style="display:none;">
+                    <span class="chronicle-cd-unit"><strong id="chron-cd-hours">00</strong><small>h</small></span>
+                    <span style="color:var(--brass-base); font-weight:700;">:</span>
+                    <span class="chronicle-cd-unit"><strong id="chron-cd-mins">00</strong><small>m</small></span>
+                    <span style="color:var(--brass-base); font-weight:700;">:</span>
+                    <span class="chronicle-cd-unit"><strong id="chron-cd-secs">00</strong><small>s</small></span>
+                  </div>
+                </div>
+                <a href="./constellation/midnight-calibration/index.html" class="btn-historical-web" id="chron-btn-locked">
+                  <span>✦ Enter ➔</span>
+                </a>
+              </div>
+            </article>
+
+            <!-- Station 09 · The Celestial Cipher -->
+            <article class="chronicle-card chronicle-locked-card" id="chronicle-card-9" style="display:none;">
+              <div class="chronicle-thumb-wrap">
+                <img id="chronicle-9-thumb" src="./assets/thumbnails/desert_frontier_preview.webp" alt="The Celestial Cipher" loading="lazy" width="760" height="320">
+              </div>
+              <div class="chronicle-body">
+                <div>
+                  <div class="chronicle-step-tag" id="chronicle-9-tag">Station 09 ✦</div>
+                  <h3 class="chronicle-title" id="chronicle-9-title">The Celestial Cipher</h3>
+                  <p class="chronicle-text" id="chronicle-9-text">The last station of the Constellation Path: the Cartographer’s own words, carved in brass.</p>
+                </div>
+                <a href="./constellation/celestial-cipher/index.html" class="btn-historical-web" id="chronicle-9-btn">
+                  <span>✦ Enter ➔</span>
+                </a>
+              </div>
+            </article>
+          </div>
         </div>
 
-        <!-- Aurelia's Letters: three letters of 1970 and 1971, back with her sketchbooks (hub/js/aurelia-letters.js) -->
-        <div class="aurelia-letters" id="aurelia-letters" hidden>
-          <header class="letters-head">
-            <div class="view-tagline">✦ Found in the lining of an old coat ✦</div>
-            <h3 class="letters-head-title">Aurelia’s Letters</h3>
-            <p class="letters-head-desc">Written at the Alpine Observatory in 1970 and 1971, and never given to Hermes.</p>
-          </header>
-          <div class="letters-list"></div>
-          <p class="letters-wait"></p>
-        </div>
-
-        <!-- Hermes's Field Notebook: one page per solved game of the Desert Path (hub/js/field-journal.js) -->
-        <div class="field-notebook" id="field-notebook">
-          <header class="notebook-head">
-            <div class="view-tagline">✦ Kept by Hermes along the road ✦</div>
-            <h3 class="notebook-head-title">Hermes’s Field Notebook</h3>
-            <p class="notebook-head-desc">One page for every station of the desert, written the moment Silvia opens it.</p>
-          </header>
-          <p class="notebook-empty">The first page is still blank. It waits for the first stone of the desert.</p>
-          <div class="notebook-pages"></div>
+        <div class="chron-panel" role="tabpanel" id="chron-panel-mask" aria-labelledby="chron-tab-mask" hidden>
+          <!-- The Man in the Mask: the notebook's page of the reveal in Tower I, after Station 31 (hub/js/field-journal.js) -->
+          <div class="chronicles-mask" id="chron-mask-page"></div>
         </div>
       </section>
 
@@ -7831,6 +7857,7 @@
   <script src="./hub/js/cinematic.js"></script>
   <script src="./hub/js/mirror-speaker.js"></script>
   <script src="./hub/js/aurelia-letters.js"></script>
+  <script src="./hub/js/chronicles-tabs.js"></script>
   <script src="./hub/js/ledger-complete.js"></script>
   <script src="./hub/js/journey-profile.js"></script>
   <script src="./hub/js/a11y.js"></script>
