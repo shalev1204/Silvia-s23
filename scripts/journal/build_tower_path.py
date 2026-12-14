@@ -1105,12 +1105,388 @@ def render_art_28b_fourth_door(gc: tuple = GRAPHITE_COLOR) -> np.ndarray:
     return _clear_foot(c)
 
 
+# =========================================================================
+# V3 · the approved sketches with the engraved plates (14-12-2026)
+# The engraving paints the picture; the code draws everything the web rooms use (plan, studs, rings, dials, QR, text).
+# Swap a plate by changing one constant below (the 27B plate in particular).
+# =========================================================================
+
+PLATE_27A = "journal/page27/assets/v3_27a_volvelle_engraving.png"          # 27A-A_v2 (Apian volvelle)
+PLATE_27B = "journal/page27/assets/v3_27b_bridge_deck_engraving.png"       # ai_v3/fresh/I2b (the bridge deck from the tower gate)
+PLATE_28A = "journal/page28/assets/v3_28a_planisphere_engraving.png"       # 28A-A_v3 (Cellarius light table + astrolabe)
+PLATE_28B = "journal/page28/assets/v3_28b_through_mountain_engraving.png"  # 28B-C2_v1 (Kircher cut-away, the bridge broken)
+MAX_UPSCALE = 1.6
+_KEYED = {}
+
+
+def _paper_surface(lum):
+    """The paper of the engraving (its tone and vignette) as a smooth surface: a cubic fitted to the brightest pixels."""
+    h, w = lum.shape
+    s = 8
+    small = cv2.resize(lum, (w // s, h // s), interpolation=cv2.INTER_AREA).astype(np.float64)
+    yy, xx = np.mgrid[0:small.shape[0], 0:small.shape[1]]
+    X = (xx / small.shape[1] - 0.5).ravel()
+    Y = (yy / small.shape[0] - 0.5).ravel()
+    z = small.ravel()
+    A = np.stack([np.ones_like(X), X, Y, X * X, X * Y, Y * Y, X ** 3, Y ** 3, X * X * Y, X * Y * Y], 1)
+    keep = np.ones_like(z, bool)
+    for _ in range(8):   # refit on what is brighter than the fit: the ink falls away, the paper stays
+        coef, *_ = np.linalg.lstsq(A[keep], z[keep], rcond=None)
+        fit = A @ coef
+        keep = z > fit - 4
+    return cv2.resize(fit.reshape(small.shape).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
+
+
+def _keyed_alpha(rel_path):
+    """The engraving without its own paper: ink as alpha (0-1), so on white it prints as the plate multiplied onto paper."""
+    if rel_path not in _KEYED:
+        img = cv2.imread(os.path.join(PROJECT_ROOT, rel_path))
+        if img is None:
+            raise FileNotFoundError(f"Missing engraving: {rel_path}")
+        lum = img.astype(np.float32).mean(2)
+        norm = np.clip(lum / _paper_surface(lum), 0.0, 1.0)
+        a = np.clip((1.0 - norm) * (255.0 / (255.0 - GRAPHITE_COLOR[0])), 0.0, 1.0)
+        a[a < 0.035] = 0.0
+        _KEYED[rel_path] = a
+    return _KEYED[rel_path]
+
+
+def _plate(rel_path, crop, scale, veil=None, gc=GRAPHITE_COLOR):
+    """Crop the keyed engraving to its plate, scale it (never past 1.6x) and return it as graphite RGBA.
+    veil(alpha) may lighten the part where the code draws (a cream veil: less ink, same paper)."""
+    assert scale <= MAX_UPSCALE, f"{rel_path}: upscale {scale:.2f} > {MAX_UPSCALE}"
+    x0, y0, x1, y1 = crop
+    a = _keyed_alpha(rel_path)[y0:y1, x0:x1]
+    w, h = int(round((x1 - x0) * scale)), int(round((y1 - y0) * scale))
+    a = cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA if scale < 1 else cv2.INTER_CUBIC)
+    if veil is not None:
+        a = veil(a)
+    a = np.clip(a, 0.0, 1.0)
+    a[a < 0.035] = 0.0
+    out = np.zeros((h, w, 4), np.uint8)
+    out[:, :, 0], out[:, :, 1], out[:, :, 2] = gc
+    out[:, :, 3] = np.round(a * 255.0).astype(np.uint8)
+    return out
+
+
+def _radial_veil(cx, cy, r, keep=0.22, soft=14.0):
+    """Inside radius r (plate pixels) the ink is kept at `keep`: the engraving stays as a ghost under the code."""
+    def f(a):
+        h, w = a.shape
+        yy, xx = np.mgrid[0:h, 0:w]
+        d = np.hypot(xx - cx, yy - cy)
+        t = np.clip((d - (r - soft)) / soft, 0.0, 1.0)
+        return a * (keep + (1.0 - keep) * t)
+    return f
+
+
+# ---- 27A · The Cold Dome (27A-A, the Volvelle) ----
+V3_27A_S = 0.76                                     # engraving -> page
+V3_27A_ENG_C = (898.0, 1208.0)                      # centre of the volvelle in the engraving
+V3_27A_ENG_WALL = 540.0                             # inner edge of the frosted dome ring (engraving px) = the wall of the room
+V3_27A_CROP = (80, 290, 1720, 2125)
+V3_27A_ROUNDELS = {"smoke": (205.7, 390.4), "stone": (1587.2, 390.0), "iron": (187.7, 2024.1), "glass": (1603.0, 2023.8)}
+V3_27A_ROUNDEL_R = 92.0
+V3_27A_SLOT_TOP = 380.0
+V3_SEAL_27A_CX, V3_SEAL_27A_CY, V3_SEAL_27A_R = 1340, 2150, 196   # direct QR: 41 modules + quiet zone at 8 px (328 px of code)
+HERMES_27A = "Hermes: My dome is dark and every mirror faces the wall. One thread of Polaris is enough, if we carry it to the shelf."
+
+
+def render_v3_27a_cold_dome(gc: tuple = GRAPHITE_COLOR, record: dict = None) -> np.ndarray:
+    from scripts.journal import sheet_seal
+    data = _load_tower_data()["dome"]
+    c = _canvas()
+    X0, W = FRONT_X0, TEXT_W
+    s = V3_27A_S
+    cx, cy = float(DOME_CX), 1080.0                 # DOME_CX: the shelf's wall normal is measured from it
+    ex, ey = V3_27A_ENG_C
+    to_page = lambda px, py: (cx + (px - ex) * s, cy + (py - ey) * s)
+    r_wall = V3_27A_ENG_WALL * s
+    k = r_wall / data["radius"]
+
+    _text(c, "The Cold Dome", X0, 62, 64, 27001, gc)
+    _divider(c, X0, 142, W, 27003, gc)
+    _paragraph(c, HERMES_27A, X0, 174, W, size=35, lh=45, seed=27010, gc=gc)
+
+    # the plate: the turning dome ring with its slit over the floor; a veil where the plan is drawn
+    x0c, y0c, x1c, y1c = V3_27A_CROP
+    px0, py0 = to_page(x0c, y0c)
+    veil = _radial_veil((ex - x0c) * s, (ey - y0c) * s, r_wall - 8, keep=0.2)
+    blit_rgba(c, _plate(PLATE_27A, V3_27A_CROP, s, veil=veil, gc=gc), int(round(px0)), int(round(py0)))
+
+    # Polaris above the slit, and her thread down through it
+    slot_y = to_page(ex, V3_27A_SLOT_TOP)[1]
+    star_y = slot_y - 42
+    _engraved_star(c, cx, star_y, 16, gc)
+    _text(c, "Polaris", cx + 84, star_y - 34, 30, 27040, gc)
+
+    # the wall of the room (the slit open at north) and a few faint ribs of the floor
+    gap = 0.07
+    _pline(c, _circle_pts(cx, cy, r_wall, a0=-math.pi / 2 + gap, a1=1.5 * math.pi - gap, n=220), gc, alpha=235, seed=27052, thick=2, wob=0.3)
+    for sgn in (-1, 1):
+        a = -math.pi / 2 + sgn * gap
+        _pline(c, [(cx + (r_wall - 10) * math.cos(a), cy + (r_wall - 10) * math.sin(a)), (cx + (r_wall + 40) * math.cos(a), cy + (r_wall + 40) * math.sin(a))],
+               gc, alpha=245, seed=27095 + sgn, thick=3, wob=0.2)
+    for i in range(12):
+        a = math.radians(i * 30 - 90)
+        _pline(c, [(cx + 2.4 * k * math.cos(a), cy + 2.4 * k * math.sin(a)), (cx + (r_wall - 14) * math.cos(a), cy + (r_wall - 14) * math.sin(a))],
+               gc, alpha=40, seed=27120 + i, passes=1, wob=0.25)
+
+    plan = lambda e, n: (cx + e * k, cy - n * k)
+    blocks_px = {}
+    for bname, (be, bn, br) in data["blocks"].items():
+        bx, by = plan(be, bn)
+        blocks_px[bname] = [round(bx, 1), round(by, 1), round(br * k, 1)]
+        if bname == "pier":
+            _draw_telescope_pier(c, bx, by, br * k, gc=gc, seed=27200)
+        elif bname.startswith("brazier"):
+            _draw_iron_brazier(c, bx, by, br * k, gc=gc, seed=27300 + len(blocks_px))
+        else:
+            _draw_fallen_ladder(c, bx, by, br * k, gc=gc, seed=27400)
+
+    mirrors_px = {}
+    tag_at = {"I": (78, 0), "II": (0, 72), "III": (0, 74), "IV": (0, -74), "V": (78, 0), "VI": (-78, 0), "VII": (78, 0)}
+    for m_id, (me, mn) in data["mirrors"].items():
+        mx, my = plan(me, mn)
+        mirrors_px[m_id] = [round(mx, 1), round(my, 1)]
+        _draw_mirror_stand(c, mx, my, k * 1.8, cracked=(m_id in set(data.get("cracked", ["III"]))), gc=gc, seed=27500 + len(mirrors_px) * 19)
+        odx, ody = tag_at[m_id]
+        _numeral_tag(c, mx + odx, my + ody, m_id, gc, 27580 + len(mirrors_px))
+    sx, sy = plan(*data["shelf"])
+    _draw_chart_shelf_and_tube(c, sx, sy, *mirrors_px["V"], k, gc=gc, seed=27600)
+    _dotted(c, (cx, star_y + 30), (cx, mirrors_px["I"][1] - 32), gc)
+
+    # the four corner roundels hold the four things that stop the light
+    words = {"smoke": "smoke", "stone": "stone", "iron": "iron", "glass": "broken glass"}
+    rr = V3_27A_ROUNDEL_R * s
+    for kind, (rx_e, ry_e) in V3_27A_ROUNDELS.items():
+        rx, ry = to_page(rx_e, ry_e)
+        if kind == "smoke":
+            _draw_iron_brazier(c, rx, ry, 34, gc=gc, seed=27711)
+        elif kind == "stone":
+            _draw_telescope_pier(c, rx, ry, 36, gc=gc, seed=27712)
+        elif kind == "iron":
+            _draw_fallen_ladder(c, rx, ry, 34, gc=gc, seed=27713)
+        else:
+            _draw_mirror_stand(c, rx, ry, 78, cracked=True, gc=gc, seed=27714)
+        _text(c, words[kind], rx, ry + rr + 44, 30, 27720 + len(kind), gc, anchor="center")
+
+    # under the plate: the rule of the light, Aurelia, the seal
+    y = _paragraph(c, "Light stops at smoke, stone, iron and broken glass.", X0, 1880, 860, size=30, lh=40, seed=27760, gc=gc)
+    y = _paragraph(c, "The burning-glass sees one stand only.", X0, y + 4, 860, size=30, lh=40, seed=27765, gc=gc)
+    _paragraph(c, "Aurelia: A mirror gives back twice what you turn it. Turn gently.", X0, y + 56, 820, size=36, lh=48, seed=27780, gc=gc)
+    qx, qy, qr = V3_SEAL_27A_CX, V3_SEAL_27A_CY, V3_SEAL_27A_R
+    for half, th, al in ((qr + 30, 3, 245), (qr + 18, 1, 170)):   # the engraved plaque round the code
+        box = [(qx - half, qy - half), (qx + half, qy - half), (qx + half, qy + half), (qx - half, qy + half)]
+        _pline(c, box, gc, alpha=al, seed=27880 + half, thick=th, closed=True, wob=0.3)
+    for sxn in (-1, 1):
+        for syn in (-1, 1):
+            hx, hy = qx + sxn * (qr + 30), qy + syn * (qr + 30)
+            cv2.circle(c, (int(hx), int(hy)), 9, (*gc, 240), 2, cv2.LINE_AA)
+            cv2.circle(c, (int(hx), int(hy)), 3, (*gc, 240), -1, cv2.LINE_AA)
+    sheet_seal.draw_seal(c, qx, qy, qr, "27A", gc=gc, seed=27900, direct=True, mode="clean")
+
+    if record is not None:
+        record["27A"] = {"cx": cx, "cy": cy, "k": round(k, 3), "mirrors": mirrors_px, "blocks": blocks_px,
+                         "shelf": [round(sx, 1), round(sy, 1)], "seal": {"cx": qx, "cy": qy, "r": qr, "kind": "direct QR, 8 px modules"}}
+    return _clear_foot(c)
+
+
+# ---- 27B · The Bridge (Aurelia IV): one plate, chosen by the Operator 14-12 ----
+V3_27B_CROP = (30, 35, 1762, 2362)        # the plate with its own engraved border
+V3_27B_TOP, V3_27B_BOTTOM = 340, 1780
+
+
+def render_v3_27b_bridge(gc: tuple = GRAPHITE_COLOR) -> np.ndarray:
+    c = _canvas()
+    X0, W = BACK_X0, TEXT_W
+    _text(c, "The Bridge", X0, 58, 64, 27501, gc)
+    _divider(c, X0, 138, W, 27503, gc)
+    y = _paragraph(c, "Aurelia, spring 1971: I cross it running, the chart case at my side. He shouts. I shout back that charts are lighter than worries.",
+                   X0, 172, W, size=37, lh=52, seed=27510, gc=gc)
+    x0c, y0c, x1c, y1c = V3_27B_CROP
+    s = (V3_27B_BOTTOM - V3_27B_TOP) / float(y1c - y0c)
+    plate = _plate(PLATE_27B, V3_27B_CROP, s, gc=gc)
+    blit_rgba(c, plate, X0 + (W - plate.shape[1]) // 2, V3_27B_TOP)
+
+    yb = V3_27B_BOTTOM + 70
+    cw, ch = _place_asset(c, "journal/page27/assets/davinci_chart_case_alpha.png", X0 + 10, yb, target_w=470)
+    _text(c, "The chart case. It floats, he says.", X0 + 10, yb + ch + 44, 30, 27540, gc)
+    _paragraph(c, "Under the first arch, a door: six rings, no keyhole. It waits for someone.", X0 + 600, yb + 40, 700, size=30, lh=42, seed=27545, gc=gc)
+    yd = yb + ch + 44 + 40 + 46
+    _divider(c, X0, yd, W, 27580, gc)
+    _paragraph(c, "Hermes, this winter: She has not asked about the bridge. I have not dared to tell her.", X0, yd + 30, W, size=35, lh=48, seed=27590, gc=gc)
+    return _clear_foot(c)
+
+
+# ---- 28A · The Burnt Chart + The Alignment (28A-A, Cellarius planisphere) ----
+V3_28A_TABLE_CROP = (380, 160, 1412, 1195)
+V3_28A_ENG_C, V3_28A_ENG_RV = (896.5, 676.5), 335.0       # the vellum disc in the engraving
+V3_28A_ASTRO_CROP = (495, 1235, 1300, 2380)
+V3_28A_CX, V3_28A_CY, V3_28A_R = 885.0, 775.0, 270.0      # R = the rim of the sky (1 chart unit); the vellum is 1.13 (S30 RV)
+S30_RV = 1.13
+S30_DAY0 = 266
+S30_MONTH_START = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]
+S30_MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+CLUES_28A = [("Polaris", "bear", "alone at the centre"), ("Vega", "lyre", "beside a slanted box"), ("Deneb", "cross", "at the head of a cross"),
+             ("Altair", "eagle", "between two faint stars"), ("Arcturus", "kite", "at the foot of a kite"), ("Aldebaran", "bull", "the red eye of a V")]
+
+
+def _s30_day_angle(doy):
+    """S30 dayAngle: 23 September at the foot, the year running clockwise (screen angle, y down)."""
+    return math.radians(90.0 + (doy - S30_DAY0) * 360.0 / 365.0)
+
+
+def _v3_light_table(c, data, cx, cy, R, gc):
+    rv = R * S30_RV
+    _pline(c, _circle_pts(cx, cy, R, n=200), gc, alpha=55, seed=28054, passes=1, thick=1, closed=True, wob=0.25)   # the rim of the sky (a hairline)
+    for m, st in enumerate(S30_MONTH_START):
+        a = _s30_day_angle(st)
+        _pline(c, [(cx + R * math.cos(a), cy + R * math.sin(a)), (cx + rv * math.cos(a), cy + rv * math.sin(a))], gc, alpha=215, seed=28060 + m, passes=1, wob=0.15)
+        for dd in (10, 20):
+            ad = _s30_day_angle(st + dd)
+            cv2.line(c, (int(cx + (rv - 8) * math.cos(ad)), int(cy + (rv - 8) * math.sin(ad))),
+                     (int(cx + rv * math.cos(ad)), int(cy + rv * math.sin(ad))), (*gc, 200), 1, cv2.LINE_AA)
+        nxt = S30_MONTH_START[m + 1] if m < 11 else 366
+        _draw_rotated_label_on_rim(c, S30_MONTHS[m], cx, cy, R + 15, _s30_day_angle((st + nxt) / 2.0), size=22, gc=gc, seed=28100 + m)
+    # the brass needle, fixed at the foot, reaching over the ring of months
+    tri = [(cx, cy + rv + 2), (cx - 14, cy + rv + 40), (cx + 14, cy + rv + 40)]
+    cv2.fillPoly(c, [np.round(tri).astype(np.int32)], (*gc, 225), cv2.LINE_AA)
+    _pline(c, tri, gc, alpha=245, seed=28290, thick=1, closed=True, wob=0.2)
+    studs = {}
+    offs = {"Polaris": (-60, -16, "right"), "Vega": (60, -16, "left"), "Deneb": (-60, -16, "right"),
+            "Altair": (-60, -32, "right"), "Arcturus": (-44, -80, "center"), "Aldebaran": (60, -16, "left")}
+    for i, name in enumerate(["Polaris", "Vega", "Deneb", "Altair", "Arcturus", "Aldebaran"]):
+        ux, uy = data["stars_unit"][name]
+        sx, sy = cx + ux * R, cy + uy * R
+        studs[name] = [round(sx, 1), round(sy, 1)]
+        _draw_brass_stud(c, sx, sy, r=11, gc=gc, seed=28200 + i * 17)
+        dx, dy, anc = offs[name]
+        _text(c, name, sx + dx, sy + dy, 26, 28280 + i, gc, anchor=anc)
+    return studs
+
+
+def render_v3_28a_burnt_chart(gc: tuple = GRAPHITE_COLOR, record: dict = None) -> np.ndarray:
+    data = _load_tower_data()["chart"]
+    c = _canvas()
+    X0, W = FRONT_X0, TEXT_W
+    _text(c, "The Burnt Chart", X0, 58, 64, 28001, gc)
+    _divider(c, X0, 138, W, 28003, gc)
+    _paragraph(c, "Hermes: The sky of 23 September 1970, the night I gave her the disc. The fire broke it in eight.",
+               X0, 166, W, size=35, lh=44, seed=28010, gc=gc)
+
+    cx, cy, R = V3_28A_CX, V3_28A_CY, V3_28A_R
+    s = R * S30_RV / V3_28A_ENG_RV
+    ex, ey = V3_28A_ENG_C
+    x0c, y0c = V3_28A_TABLE_CROP[:2]
+    veil = _radial_veil((ex - x0c) * s, (ey - y0c) * s, R * S30_RV - 4, keep=0.3, soft=6.0)
+    blit_rgba(c, _plate(PLATE_28A, V3_28A_TABLE_CROP, s, veil=veil, gc=gc), int(round(cx - (ex - x0c) * s)), int(round(cy - (ey - y0c) * s)))
+    studs_px = _v3_light_table(c, data, cx, cy, R, gc)
+
+    # the two drawn rules beside the table
+    _rough_scrap(c, 300, 500, 86, 70, -8, gc, 28301)
+    _star_picture(c, "plough", 300, 500, 120, 80, 14, gc, 28305, hole=False)
+    _text(c, "no hole?", 300, 624, 28, 28310, gc, anchor="center")
+    _text(c, "join the lines", 300, 660, 28, 28311, gc, anchor="center")
+    _rough_scrap(c, 1470, 500, 86, 70, 7, gc, 28302)
+    _star_picture(c, "bear", 1470, 500, 120, 80, -22, gc, 28306, hole=True)
+    _text(c, "hole on", 1470, 624, 28, 28312, gc, anchor="center")
+    _text(c, "its stud", 1470, 660, 28, 28313, gc, anchor="center")
+
+    # the six pieces with a great star: know a star by its neighbours (turned, as a loose piece lies)
+    rots = [38, -64, 118, -26, 152, -108]
+    for i, (star, fig, clue) in enumerate(CLUES_28A):
+        x = 300 + i * 234
+        _rough_scrap(c, x, 1345, 98, 80, [-6, 7, -4, 5, 4, -7][i], gc, 28400 + i * 7)
+        _star_picture(c, fig, x, 1345, 130, 92, rots[i], gc, 28450 + i * 5, hole=True)
+        _text(c, star, x, 1478, 28, 28470 + i, gc, anchor="center")
+        _text(c, clue, x, 1516, 22, 28490 + i, gc, anchor="center")
+
+    # The Alignment
+    _divider(c, X0, 1584, W, 28500, gc)
+    _text(c, "The Alignment", X0, 1612, 50, 28510, gc)
+    def fade_foot(al):
+        h = al.shape[0]
+        ramp = np.clip((h - np.arange(h, dtype=np.float32)) / 70.0, 0.0, 1.0)[:, None]
+        return al * ramp
+    astro = _plate(PLATE_28A, V3_28A_ASTRO_CROP, 0.53, veil=fade_foot, gc=gc)
+    blit_rgba(c, astro, 214, 1716)
+    rcx, rcy = 905, 2036
+    _three_rings(c, rcx, rcy, gc)
+    lab_x = 1170
+    for i, (a, b, d) in enumerate([("Outer", "Sandstone Sanctuary", "its bearing is on the chart"), ("Middle", "Stage Tower", "354° North"),
+                                    ("Inner", "this tower", "the plumb line, first")]):
+        yy = 1826 + i * 120
+        _text(c, f"{a} · {b}", lab_x, yy, 30, 28600 + i, gc)
+        _text(c, d, lab_x, yy + 42, 30, 28610 + i, gc)
+    _text(c, "Aurelia: Three lines, one point.", lab_x, 2216, 32, 28620, gc)
+
+    if record is not None:
+        record["28A"] = {"cx": cx, "cy": cy, "R": R, "studs": studs_px, "day0_at_needle": S30_DAY0}
+    return _clear_foot(c)
+
+
+# ---- 28B · The Fourth Door (28B-C, through the mountain) ----
+V3_28B_CROP = (150, 148, 1645, 2260)
+V3_28B_W, V3_28B_TOP = 1000, 262
+V3_28B_VAULT_MARK = (455, 1840)            # the back wall of the dark chamber (engraving px): the half-lit disc, nothing else
+
+
+def render_v3_28b_fourth_door(gc: tuple = GRAPHITE_COLOR) -> np.ndarray:
+    c = _canvas()
+    X0, W = BACK_X0, TEXT_W
+    cx = X0 + W // 2
+    _text(c, "The Fourth Door", X0, 58, 64, 28701, gc)
+    _divider(c, X0, 138, W, 28703, gc)
+    _paragraph(c, "Below the first arch, a fourth chamber. Six rings, no keyhole. It opens to a name.", X0, 166, W, size=35, lh=44, seed=28710, gc=gc)
+
+    x0c, y0c, x1c, y1c = V3_28B_CROP
+    s = V3_28B_W / float(x1c - x0c)
+    px0 = cx - V3_28B_W // 2
+    plate = _plate(PLATE_28B, V3_28B_CROP, s, gc=gc)
+    blit_rgba(c, plate, px0, V3_28B_TOP)
+    plate_bot = V3_28B_TOP + plate.shape[0]
+    vx, vy = px0 + (V3_28B_VAULT_MARK[0] - x0c) * s, V3_28B_TOP + (V3_28B_VAULT_MARK[1] - y0c) * s
+    cv2.circle(c, (int(vx), int(vy)), 24, (0, 0, 0, 0), -1, cv2.LINE_AA)
+    _draw_small_order_disc(c, vx, vy, r=16, gc=gc)
+
+    # the six rings of the door, twenty-six notches each, and a box under each to write in
+    r = 62
+    step = (W - 2 * 96) / 5.0
+    yd = plate_bot + 40 + r
+    for i in range(6):
+        dx = X0 + 96 + i * step
+        _ring_dial(c, dx, yd, r, gc, 28760 + i * 7)
+        cv2.rectangle(c, (int(dx - 48), int(yd + r + 30)), (int(dx + 48), int(yd + r + 96)), (*gc, 190), 2, cv2.LINE_AA)
+    y = yd + r + 96 + 66
+    y = _paragraph(c, "Hermes: I thought the name was lost. Aurelia says it was waiting to be born.", X0, y, W, size=35, lh=45, seed=28750, gc=gc)
+
+    yh = y + 30
+    _text(c, "The Book of Seekers", X0, yh, 42, 28780, gc)
+    _text(c, "Hermes · Aurelia · 1970", X0, yh + 72, 30, 28785, gc)
+    _draw_small_order_disc(c, X0 + 18, yh + 184, r=14, gc=gc)
+    _pline(c, [(X0 + 52, yh + 196), (X0 + 820, yh + 196)], gc, alpha=200, seed=28790, passes=1, wob=0.4)
+
+    emblem = create_pencil_emblem(diameter=104, gc=gc)
+    eh, ew = emblem.shape[:2]
+    ex = X0 + W - 190
+    blit_rgba(c, emblem, ex - ew // 2, yh + 44)
+    _text(c, "The Order thanks its Keeper.", X0 + W, yh + eh + 84, 32, 28910, gc, anchor="right")
+    _text(c, "22:22", X0 + W, yh + eh + 132, 30, 28920, gc, anchor="right")
+    return _clear_foot(c)
+
+
 TOWER_SHEETS = [
-    (27, ("27A The Cold Dome", render_game_27a_cold_dome, "page27_front", False, False),
-         ("27B The Bridge", render_art_27b_bridge, "page27_back", True, False)),
-    (28, ("28A The Burnt Chart", render_game_28a_burnt_chart, "page28_front", False, False),
-         ("28B The Fourth Door", render_art_28b_fourth_door, "page28_back", True, False)),
+    (27, ("27A The Cold Dome", render_v3_27a_cold_dome, "page27_front", False, False),
+         ("27B The Bridge", render_v3_27b_bridge, "page27_back", True, False)),
+    (28, ("28A The Burnt Chart", render_v3_28a_burnt_chart, "page28_front", False, False),
+         ("28B The Fourth Door", render_v3_28b_fourth_door, "page28_back", True, False)),
 ]
+
+
+WEB_PAGE_SIZE = (1200, 1703)
+WEB_PAGES = {"page27_front": "page_27a_cold_dome.webp", "page27_back": "page_27b_the_bridge.webp",
+             "page28_front": "page_28a_burnt_chart.webp", "page28_back": "page_28b_fourth_door.webp"}
 
 
 def _watch_self():
@@ -1135,8 +1511,8 @@ def build(sheets=TOWER_SHEETS):
 
     # Record exact drawn puzzle coordinates for journal/tower_sheets.json
     coords_record = {}
-    render_game_27a_cold_dome(gc=GRAPHITE_COLOR, record=coords_record)
-    render_game_28a_burnt_chart(gc=GRAPHITE_COLOR, record=coords_record)
+    render_v3_27a_cold_dome(gc=GRAPHITE_COLOR, record=coords_record)
+    render_v3_28a_burnt_chart(gc=GRAPHITE_COLOR, record=coords_record)
 
     pdf_paths = []
     for num, *faces in sheets:
@@ -1164,6 +1540,9 @@ def build(sheets=TOWER_SHEETS):
                 a = (canvas[:, :, 3].astype(np.float32) / 255.0)[:, :, None]
                 out = (canvas[:, :, :3].astype(np.float32) * a + bg.astype(np.float32) * (1 - a)).astype(np.uint8)
                 cv2.imwrite(os.path.join(base, "mockups", f"{stem}_real_paper_mockup.jpg"), out, [cv2.IMWRITE_JPEG_QUALITY, 96])
+                # the page image the web rooms show (1200 x 1703, RGB, WebP q84)
+                web = cv2.resize(out, WEB_PAGE_SIZE, interpolation=cv2.INTER_AREA)
+                cv2.imwrite(os.path.join(PROJECT_ROOT, "web", "assets", "journal_pages", WEB_PAGES[stem]), web, [cv2.IMWRITE_WEBP_QUALITY, 84])
             print(f"  ✓ {label} ({notes})")
 
     # Write 4-page duplex A5 print bundle (27A, 27B, 28A, 28B)
