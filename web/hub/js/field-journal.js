@@ -29,7 +29,7 @@
         },
         chasm: {
           note: 'The Whispering Chasm. A maze of red walls that whispered at every fork. Silvia had the whole map on her sheet; I had only the next turn. Six relics, six runes, and I came out at the Oasis Gate with water in my skins.',
-          earned: ['The way through the gorge', 'The Nomad\'s Passphrase'], ledger: ['The Line of the Gate'], sketch: './assets/chat/sketch_chasm_mouth.webp'
+          earned: ['The way through the gorge', 'The Nomad\'s Passphrase', 'A new glyph: X'], ledger: ['The Line of the Gate'], sketch: './assets/chat/sketch_chasm_mouth.webp'
         },
         playa: {
           note: 'The Salt Playa. Every slab looked solid, and half of them were not. Silvia read the facets and I walked where she said: seven stones, the letters of CRYSTAL for the post of the Order, and then the Great Salt Sump at noon, where I was only her eyes. On the far shore a marker of the Order kept a line to check and a little brass balance.',
@@ -117,37 +117,37 @@
         s19: {
           note: 'The inner chamber of Tower II. Behind the door, humming, was Aurelia. Fifty-five years. And her disc gave Silvia the first truth.',
           quote: 'When she says my name she says it carefully, the way you carry something full to the brim.',
-          earned: ['The Gilded Star', 'The WHEN'], ledger: ['The Line of the Heart', 'The Line of the Shared Cell'], sketch: T + 'oracle_horizon_preview.webp'
+          earned: ['The Gilded Star', 'The WHEN', 'Two new glyphs: I and J'], ledger: ['The Line of the Heart', 'The Line of the Shared Cell'], sketch: T + 'oracle_horizon_preview.webp'
         },
         s20: {
           note: 'Tower III, the Gate of a Thousand Masks. The wall opened like a curtain, and the first piece of the Mirror Speaker’s mirror is in my hands.',
           quote: 'Cold, heavy, with a little moon in it that is not in the sky.',
-          earned: ['Fragment I of the mirror'], sketch: T + 'masks_gate_preview.webp'
+          earned: ['Fragment I of the mirror', 'A new glyph: W'], sketch: T + 'masks_gate_preview.webp'
         },
         s21: {
           note: 'Tower III, the Camera Obscura. A hole in a wall, and the whole city hanging upside down in the dark. Silvia knew which chimney was new.',
           quote: 'A fire like that is not lit by people who want to hide.',
-          earned: ['Fragment II of the mirror'], sketch: T + 'camera_obscura_preview.webp'
+          earned: ['Fragment II of the mirror', 'A new glyph: N'], sketch: T + 'camera_obscura_preview.webp'
         },
         s22: {
           note: 'Tower III, the Whispering Gallery. A bronze rose lost in the dark, a string of ten varas, and the Ashes whispering at the far end. Silvia knew where to stand.',
           quote: 'A mirror gives everything back, but the last thing first.',
-          earned: ['Fragment III of the mirror', 'Aurelia’s three words: “Listen, and answer.”'], sketch: T + 'whispering_gallery_preview.webp'
+          earned: ['Fragment III of the mirror', 'Aurelia’s three words: “Listen, and answer.”', 'A new glyph: S'], sketch: T + 'whispering_gallery_preview.webp'
         },
 s23: {
           note: 'Tower III, the Automaton Orchestra. Three clockwork players on a little stage, a drum with every pin pulled out, and six bolts on the door. Silvia read the old song from the opposite rim.',
           quote: 'Played the right way round, a song only remembers. Played from the end, it opens.',
-          earned: ['Fragment IV of the mirror', 'The Lutenist’s Key', 'A second note sealed with ash'], sketch: T + 'automaton_orchestra_preview.webp'
+          earned: ['Fragment IV of the mirror', 'The Lutenist’s Key', 'A second note sealed with ash', 'A new glyph: U'], sketch: T + 'automaton_orchestra_preview.webp'
         },
 s24: {
           note: 'Tower III, the Fly Tower. The Ashes were cutting the lines of the iron curtain over our heads, one by one. Silvia read the arc, settled the bob, and counted out the weight in the old numbers. The curtain went up like a breath.',
           quote: 'A still bob tells the truth. A swinging one only tells you that you are in a hurry.',
-          earned: ['Fragment V of the mirror', 'The brass plumb-bob', 'Aurelia’s tally on the cradle: III · III · III · V, 1970'], sketch: T + 'fly_tower_preview.webp'
+          earned: ['Fragment V of the mirror', 'The brass plumb-bob', 'Aurelia’s tally on the cradle: III · III · III · V, 1970', 'A new glyph: Y'], sketch: T + 'fly_tower_preview.webp'
         },
 s27: {
           note: 'Tower III, the Kaleidoscope Lantern. A round gallery thirty paces above the stage, and Aurelia’s iron pin still in the gears. Silvia rocked it free in time with the old drum, hung the weights where the page draws them, and turned the amber light north. Then the glass showed the terrace of 1970: cracked slabs, smoke, our people carrying the charts out of the fire, and Aurelia at the parapet. Far below, in the gorge, a small lamp looked up at the light. Last, the five prisms spelt their word on the passage dial.',
           quote: 'North. For once, the needle and the light agreed.',
-          earned: ['Fragment VIII of the mirror', 'Aurelia’s iron pin', 'A note under a stone: “The last door does not need me. Walk.”'], sketch: T + 'kaleidoscope_lantern_preview.webp'
+          earned: ['Fragment VIII of the mirror', 'Aurelia’s iron pin', 'A note under a stone: “The last door does not need me. Walk.”', 'A new glyph: M'], sketch: T + 'kaleidoscope_lantern_preview.webp'
         },
 s28: {
           note: 'Tower III, the stage at the top. The mirror of the tower in its great gilt frame, broken into nine. Silvia laid the pieces back from memory, each in the gap of its room, and answered the Mirror Speaker as her mirror, rose for rose, until the ninth was whole. Each piece laid gave one more line of the liturgy on her page. The whole glass showed a house in the snow; she counted the five arches of its loggia, it spoke its name, and she set the Meridian Dial true.',
@@ -157,27 +157,27 @@ s28: {
 s25: {
           note: 'Tower III, the Shadow Theatre. Three lamps on a rail, a linen screen, and brass figures the Ashes had thrown down. Silvia set the stage from the old engraving, and then she played the play in the prompter’s book, scene by scene, until a moon of brass sat its shadow on a tower and the linen wrote with light. ALWAYS. Aurelia did not say a word until the disc turned.',
           quote: 'A shadow is only light that has been refused. Refuse it carefully and it will write for you.',
-          earned: ['Fragment VI of the mirror', 'The Twin Disc · “A. · Autumn 1970”', 'Aurelia’s second letter'], sketch: T + 'shadow_theatre_preview.webp'
+          earned: ['Fragment VI of the mirror', 'The Twin Disc · “A. · Autumn 1970”', 'Aurelia’s second letter', 'A new glyph: L'], sketch: T + 'shadow_theatre_preview.webp'
         },
 s26: {
           note: 'Tower III, the Hall of Mirrors. Every pane gave me back another Hermes with another candle. Silvia counted me through it in Venetian paces, by lantern and by shadow, and where the raiders had taken the light she folded the hall in half. Twenty paces, and the twentieth on the threshold.',
           quote: 'Never trust the corridor that shows you your own face.',
-          earned: ['Fragment VII of the mirror', 'The twin of the golden feather', 'A man in the glass, walking ahead, who never turned round'], sketch: T + 'hall_of_mirrors_preview.webp'
+          earned: ['Fragment VII of the mirror', 'The twin of the golden feather', 'A man in the glass, walking ahead, who never turned round', 'A new glyph: H'], sketch: T + 'hall_of_mirrors_preview.webp'
         },
         s29: {
           note: 'Tower I, my own dome, dark and cold, with the braziers of the Ashes smoking on the floor and every mirror turned to the wall. Silvia pushed the dome round to the north and carried one thread of Polaris from glass to glass, past the broken one, into the burning-glass of the chart shelf.',
           quote: 'A mirror gives back twice what you turn it. So turn it gently.',
-          earned: ['The chart case, shut since 1971', 'A lamp still burning up the terrace stair'], sketch: T + 'cold_dome_preview.webp'
+          earned: ['The chart case, shut since 1971', 'A lamp still burning up the terrace stair', 'A new glyph: A'], sketch: T + 'cold_dome_preview.webp'
         },
         s30: {
           note: 'Tower I, the chart room. Eight burnt pieces of one round chart on the light table, six brass studs under them, and no names left on the vellum. Silvia knew each star by its neighbours.',
           quote: 'II looks to us at 41°. He never checks my sums.',
-          earned: ['The Vow Chart', 'Aurelia’s line in the margin: the bearing of Tower II'], sketch: T + 'burnt_chart_preview.webp'
+          earned: ['The Vow Chart', 'Aurelia’s line in the margin: the bearing of Tower II', 'A new glyph: E'], sketch: T + 'burnt_chart_preview.webp'
         },
         s31: {
           note: 'Tower I, the roof terrace, in snow. The Astrolabe on my pedestal, and across it a man in a mask who said nothing and moved one ring at a time. Silvia stilled the plumb line, set 354 and 41, and held one ring with Aurelia’s pin.',
           quote: 'Three lines, one point. He drew it for me once on a frosted window.',
-          earned: ['The Astrolabe', 'The Mask of Ash', 'Where the rule points: under the first arch'], sketch: T + 'alignment_preview.webp'
+          earned: ['The Astrolabe', 'The Mask of Ash', 'Where the rule points: under the first arch', 'Two new glyphs: O and T'], sketch: T + 'alignment_preview.webp'
         },
         s32: {
           note: 'Tower I, the foot of the gorge, under the first arch of the Southern Bridge. A door of bronze with six rings and no keyhole. Silvia knocked Aurelia’s call, turned the rings to her own name, and signed the last line of the Book of Seekers.',

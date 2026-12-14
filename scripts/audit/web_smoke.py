@@ -1866,7 +1866,7 @@ def test_profiles(browser):
     get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
     seals = lambda: sum(1 for i in range(1, 6) if get(f"order_seal_cairn_{i}") == "true")
     # Carles marks his own journey: a relic only he holds and a later step of the chat
-    page.evaluate("window.addRelicToInventory('ibis_figure'); localStorage.setItem('order_field_wire_step', '40')")
+    page.evaluate("window.addRelicToInventory('ibis_figure'); localStorage.setItem('order_field_wire_step', '40'); localStorage.setItem('order_glyph_h', 's26'); localStorage.setItem('order_glyph_h_noted', 'true')")
     page.reload()
     page.wait_for_timeout(2500)
     check(seals() == 5 and get("order_field_wire_step") == "40" and "ibis_figure" in page.evaluate("window.getOwnedRelicIds()"), "Carles keeps his own marks on the story point")
@@ -1875,13 +1875,19 @@ def test_profiles(browser):
     check(get("the_eclipse_active_seeker") == "Silvia" and seals() == 5 and get("order_field_wire_step") == "34"
           and get("order_masks_gate_completed") is None and "ibis_figure" not in page.evaluate("window.getOwnedRelicIds()"),
           "Silvia does not inherit Carles's inventory or chat")
-    page.evaluate("localStorage.setItem('seeker_silvia_cipher_ledger', JSON.stringify({O: 23, A: 7, R: 3}))")
+    check(get("order_glyph_h") is None and get("order_glyph_h_noted") is None and not page.evaluate("EclipseGlyphCard.owned('H')"),
+          "Silvia does not inherit Carles's glyphs or his journal marks")
+    page.evaluate("localStorage.setItem('seeker_silvia_cipher_ledger', JSON.stringify({O: 23, A: 7, R: 3})); localStorage.setItem('order_glyph_l', 's25'); localStorage.setItem('order_glyph_l_noted', 'true')")
     login(page, "Carles")
     check(seals() == 5 and get("order_field_wire_step") == "40" and get("order_dawn_step") == "3",
           "Carles's adventure comes back untouched")
+    check(get("order_glyph_h") == "s26" and get("order_glyph_h_noted") == "true" and get("order_glyph_l_noted") is None,
+          "Carles's glyphs come back, and none of Silvia's journal marks")
     login(page, "Silvia")
     check('"R":3' in (get("seeker_silvia_cipher_ledger") or "") and seals() == 5 and get("order_dawn_choices") == "[1,1]",
           "Silvia's own progress comes back")
+    check(get("order_glyph_l") == "s25" and get("order_glyph_l_noted") == "true" and get("order_glyph_h") is None,
+          "Silvia's glyphs and journal marks come back as hers")
     check(not errors, "no JS errors while switching seekers", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
 
@@ -2537,6 +2543,9 @@ def test_sheet_pages(browser):
 
 def test_notebook(browser):
     print("\n19. Hermes's Field Notebook in Chronicles: a dated page the moment a game is solved")
+    fj = open(os.path.join(WEB, "hub", "js", "field-journal.js"), encoding="utf-8").read()
+    named = set(re.findall(r"A new glyph: ([A-Z])", fj)) | {c for a, b in re.findall(r"Two new glyphs: ([A-Z]) and ([A-Z])", fj) for c in (a, b)}
+    check(set("QZXIJWNSUYLHMAEOT") <= named, "every glyph won in a room is named on its notebook page (X, I, J too)", sorted(set("QZXIJWNSUYLHMAEOT") - named))
     hours_ago = lambda h: str(int(time.time() * 1000) - h * 3600 * 1000)
     ctx, page, errors = new_page(browser, dict(DESERT_BASE, **{"order_hint_s12-lexicon_fails": "2",
                                  "order_monolith_march_start": hours_ago(14)}))
