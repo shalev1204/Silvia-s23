@@ -1755,7 +1755,7 @@
           rewardsTitle: 'REWARDS EARNED',
           rewards: [
             { icon: '📻', label: 'Transmission 1', desc: '22.22 MHz distress log' },
-            { icon: '🌌', label: 'Severed Sky Record', desc: 'Breach ripple anomalies saved' }
+            { icon: '🌌', label: 'Severed Sky Record', desc: 'The night sky of the raid, kept' }
           ],
           btnText: 'Inspect Observatory Raid & Breach ➔',
           url: './constellation/celestial-flower-2/index.html',
@@ -1785,11 +1785,11 @@
           phase: 'done',
           title: 'The Celestial Matrix',
           thumb: './assets/thumbnails/planisphere_preview.webp',
-          lore: 'Silvia aligned the sixteen celestial guides of the Planisphere, locking Vector I and projecting the southern beacon into the dunes.',
+          lore: 'Silvia set the sixteen guide stars of “The Planisphere”, and the first line toward the desert appeared.',
           rewardsTitle: 'REWARDS EARNED',
           rewards: [
             { get icon() { return glyphChip('P'); }, label: 'Secret Key P', desc: 'Primary cardinal guide decoded' },
-            { icon: '📐', label: 'Ancient Vector I', desc: 'Southern harmonic coordinates locked' }
+            { icon: '📐', label: 'The First Bearing', desc: 'A line pointing south, to the desert' }
           ],
           btnText: 'Inspect Calibrated Matrix ➔',
           url: './constellation/celestial-matrix/index.html',
@@ -1803,7 +1803,7 @@
           phase: 'done',
           title: 'The Zodiacal Engine',
           thumb: './assets/thumbnails/zodiac_journal_preview.webp',
-          lore: 'Silvia calibrated the seven dials to breach the outpost chambers, recovering the iron cipher chest abandoned by the raiders.',
+          lore: 'Silvia turned the seven dials of “The Zodiacal Engine” and opened the iron chest the raiders left behind.',
           rewardsTitle: 'REWARDS EARNED',
           rewards: [
             { get icon() { return glyphChip('K'); }, label: 'Secret Key K', desc: 'Secondary guide & [O]−[A]=16' },
@@ -1812,7 +1812,7 @@
           btnText: 'Inspect Secured Cache ➔',
           url: './constellation/zodiac-engine/index.html#victory',
           replayUrl: './constellation/zodiac-engine/index.html',
-          replayText: '↺ Replay Outpost Patrol'
+          replayText: '↺ Play again'
         },
         8: () => {
           const isMidnightDone = getSeekerMidnightCompleted();
@@ -1826,11 +1826,11 @@
               phase: 'done',
               title: 'The Midnight Calibration',
               thumb: './assets/thumbnails/midnight_calibration_preview.webp',
-              lore: 'At true astronomical midnight, Silvia calibrated the reserve astrolabe, endured the Shifting Tempest, and relayed the polar transit chords before blackout.',
+              lore: 'At true midnight, Silvia measured Vega with the spare astrolabe and sent her readings to the Cartographer before the storm cut the radio.',
               rewardsTitle: 'REWARDS EARNED',
               rewards: [
-                { icon: '★', label: 'Vega Meridian', desc: 'Optical alignment locked' },
-                { icon: '🧭', label: 'Polar Transit Chords', desc: 'Achernar–Polaris bridge relayed' },
+                { icon: '★', label: 'Vega Meridian', desc: 'The star measured at midnight' },
+                { icon: '🧭', label: 'Her Readings', desc: 'Sent before the radio went dark' },
                 { get icon() { return glyphChip('V'); }, label: 'The Glyph V', desc: 'The September 1st glyph, for the Cipher Ledger' }
               ],
               btnText: 'Inspect Secured Transit ➔',
@@ -1848,7 +1848,7 @@
               veiled: true,
               title: 'The Midnight Calibration',
               thumb: './assets/thumbnails/midnight_calibration_preview.webp',
-              lore: 'The cliffside observatory remains veiled until true astronomical midnight aligns the northern sky.',
+              lore: 'The cliffside observatory waits for true midnight, when the northern sky lines up.',
               rewards: [],
               btnText: '🔒 Awaiting Astronomical Midnight',
               btnDisabled: true,
@@ -1862,7 +1862,7 @@
             phase: 'open',
             title: 'The Midnight Calibration',
             thumb: './assets/thumbnails/midnight_calibration_preview.webp',
-            lore: 'At astronomical midnight, the cliffside observatory terrace opens beneath the winter sky. Step out to calibrate the reserve instruments.',
+            lore: 'At true midnight, the observatory terrace opens under the winter sky. Step out with the spare instruments.',
             rewards: [],
             btnText: '✦ ENTER MERIDIAN ALIGNMENT ➔',
             url: './constellation/midnight-calibration/index.html'
@@ -1881,7 +1881,7 @@
               phase: 'done',
               title: 'The Celestial Cipher',
               thumb: './assets/thumbnails/desert_frontier_preview.webp',
-              lore: 'Reading the folio of Deserti Limen, Silvia uncovered the Cartographer’s true name and sacred vow as the storm parted onto the dunes.',
+              lore: 'Silvia found the Cartographer’s true name and his vow, as the great sandstorm closed the path behind her.',
               rewardsTitle: 'REWARDS EARNED',
               rewards: [
                 { icon: '📜', label: 'Hermes’s Celestial Vow', desc: '“You were always the treasure”' },
@@ -1917,7 +1917,7 @@
             phase: 'open',
             title: 'The Celestial Cipher',
             thumb: './assets/thumbnails/desert_frontier_preview.webp',
-            lore: 'Where the alpine cliff meets the burning sands lies the brass threshold of Deserti Limen. Step forward to decipher the record left behind.',
+            lore: 'Where the mountain cliff meets the sands waits a brass door, the Threshold of the Desert. Step forward and read what was left there.',
             rewards: [],
             btnText: '✦ ENTER CELESTIAL CIPHER ➔',
             url: './constellation/celestial-cipher/index.html'
