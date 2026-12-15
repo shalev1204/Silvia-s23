@@ -25,19 +25,20 @@
   // pass 2 · game feel (JUICE_SPEC.md). Score = metres + coins × 10 × stride + bonuses.
   var JUICE = {
     STRIDE: [0, 10, 25, 45, 70],          // chain needed for x1…x5
-    PTS: { coin: 10, near: 25, perfect: 50, line: 100, spark: 500, cleanLeg: 250, catch: 1000, trick: 150 },
+    PTS: { coin: 10, near: 25, perfect: 50, line: 100, spark: 500, cleanLeg: 250, catch: 1000, trick: 150,
+      dodge: 40, bump: 250, duel: 750, duelClean: 500, fork: 200 },
     NEAR_SIDE: 0.35, NEAR_LOW: 0.25,      // metres to spare
     NEAR_ROLL_T: 0.2,                     // the rolling box always leaves 0.2 m under a hanging thing, so "by a hair" for a roll
                                           // means the roll had ≤ 0.2 s left as he came out from under it
     PERFECT: 0.22,                        // the jump/roll came within the last 0.22 s before the hit
-    LINE_MIN: 5, MILESTONE: 100, TOWER_AT: 0.8, SWIFT: 215,
+    LINE_MIN: 5, MILESTONE: 100, TOWER_AT: 0.8, SWIFT: 170,
     REACH: 0.25,                          // gap ≤ 25 % of the escape distance
     HITSTOP: 0.075, SLOWMO_T: 0.25, SLOWMO_K: 0.35, NEAR_CHAIN: 3, NEAR_CHAIN_WINDOW: 6,
     BANNER_AFTER_CLEAR: 2.4
   };
   var FEATS = [
     { id: 'first_bell', title: 'First Bell', desc: 'Find a lost sled-bell.' },
-    { id: 'all_bells', title: 'Five Bells', desc: 'Find all five lost sled-bells.' },
+    { id: 'all_bells', title: 'Three Bells', desc: 'Find all three lost sled-bells.' },
     { id: 'clean_leg', title: 'Fresh Snow', desc: 'Clear a leg without a stumble.' },
     { id: 'full_line', title: 'Full Purse', desc: 'Take every coin of a line.' },
     { id: 'airborne', title: 'First Air', desc: 'Land a trick clean.' },
@@ -47,16 +48,35 @@
     { id: 'x5', title: 'In Full Flow', desc: 'Reach flow ×5.' },
     { id: 'outrun', title: 'Outrun the White', desc: 'Never let the avalanche come within 10 m.' },
     { id: 'flawless', title: 'Untouched', desc: 'Catch the courier on the first try, without a stumble.' },
-    { id: 'swift', title: 'Swift as the Wind', desc: 'Catch the courier in under 3:35.' }
+    { id: 'swift', title: 'Swift as the Wind', desc: 'Win the bell in under 2:50.' },
+    { id: 'true_north', title: 'True North', desc: 'Take the branch toward Polaris at every fork in the whiteout.' },
+    { id: 'shoulder', title: 'Shoulder to Shoulder', desc: 'Win the duel without being shoved.' }
   ];
-  // spoken lines (sparse, one line each): [leg, metres into the leg, speaker, line]
+  // (15-12) the duel with the courier, side by side (the last stretch of the last leg). Seconds and metres.
+  //   approach: he drops back alongside; ride: he keeps to the lane next to hers; tell (0.8 s): he leans in, spray, a scrape;
+  //   lunge: he swerves into her lane (a hit if she is still there on the snow); wobble: after a miss, the window for her
+  //   bump (a swipe toward him); recover: back to his lane. Three bumps and his bell flies off. A shove costs ground to the
+  //   avalanche like a stumble; it never ends the run by itself.
+  var DUEL = { APPROACH: 2.0, TELL: 0.8, LUNGE: 0.24, WOBBLE: 1.0, RECOVER: 0.55, WAIT0: 1.1, WAIT: [1.2, 1.9], FOLLOW: 0.4,
+    REACH: 1.55, HIT_X: 1.1, HOP_Y: 0.25, BUMPS: 3, SHOVE_AVAL: 6, BUMP_AVAL: 2, CREEP: 0.3, SLOT_AHEAD: 2.0, OFF: 0.35, BELL_T: 0.6 };
+  // (15-12) phase 2, Polaris in the blizzard: before each fork the clouds open (LEAD s before it) for GLIMPSE[k] s; a right
+  // branch gives room (RIGHT m), a wrong one is rough (ROUGH × speed until the ridges end) and the snow gains (WRONG m, never
+  // below FLOOR by it alone). Easy mode and each wrong fork in a row lengthen the next glimpse (the hint ladder).
+  // (15-12 review, the Operator: easy and well explained beats hard and vague) longer glimpses, the pointer line always drawn,
+  // a paused lesson at the first fork, and a gold star kept over the right way once the clouds close
+  var FORK = { LEAD: 3.2, GLIMPSE: [2.4, 2.2, 2.1, 2.0, 1.9, 1.8], EASY: 0.8, LADDER: 0.4, LADDER_MAX: 0.8, RIGHT: 3, WRONG: 5, FLOOR: 6,
+    ROUGH: 0.8, GUIDE_AT: 1, LESSON_OPEN: 3.0 };
+  // spoken lines (sparse, one line each): [leg, metres into the leg or a named mark of the course, speaker, line, once?]
+  // (15-12) four legs; 'once' = only the first time in a descent (not on a retry)
   var LINES = [
-    [0, 4, 'Hermes', 'The old sled still runs. Go!'],
-    [1, 236, 'Hermes', 'A ramp! In the air, swipe to spin. Land straight.'],
-    [2, 6, 'Aurelia', 'Mind the icicles. Watch their shadows.'],
-    [3, 52, 'Aurelia', 'Keep to the middle stones. This bridge is older than all of us.'],
-    [3, 112, 'Hermes', 'Wind off the chasm. Watch where the snow blows.'],
-    [4, 40, 'Hermes', 'Don’t look back. Ride!']
+    [0, 4, 'Hermes', 'The old sled still runs. Go!', true],
+    [0, 'ramp', 'Hermes', 'A ramp! In the air, swipe to spin. Land straight.'],
+    [1, 6, 'Aurelia', 'Mind the icicles. Watch their shadows.'],
+    [1, 'bridge', 'Aurelia', 'Keep to the middle stones. This bridge is older than all of us.'],
+    [1, 'wind', 'Hermes', 'Wind off the chasm. Watch where the snow blows.'],
+    [2, 30, 'Hermes', 'Don’t look back. Ride!'],
+    [3, 'fork', 'Aurelia', 'Find the Plough. Follow its two pointer stars to Polaris, and ride toward it.', true],
+    [3, 'duel', 'Hermes', 'When he leans, slip away. When he wobbles, bump him. Three bumps and that bell comes home.']
   ];
 
   function reducedMotion() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
@@ -124,13 +144,14 @@
       });
     }
     var obstacles = C.obstacleList().map(function (o) {
-      var xa = LANES[o.lanes[0]] - o.width / 2, xb = LANES[o.lanes[o.lanes.length - 1]] + o.width / 2;
+      var xa = o.x != null ? o.x - o.width / 2 : LANES[o.lanes[0]] - o.width / 2, xb = o.x != null ? o.x + o.width / 2 : LANES[o.lanes[o.lanes.length - 1]] + o.width / 2;
       var m = new T.Mesh(new T.BoxGeometry(xb - xa, o.y1 - o.y0, o.depth), o.kind === 'barrel' ? mBarrel : o.cls === 'low' ? mLow : o.cls === 'high' ? mHigh : mFull);
       var ob = { id: o.id, kind: o.kind, lane: o.lane, x0: xa, x1: xb, y0: o.y0, y1: o.y1, z0: -(o.D + o.depth), z1: -o.D,
-        moving: o.moving, speed: o.speed, mesh: m,
+        moving: o.moving, speed: o.speed, mesh: m, D: o.D, leg: o.leg, duel: o.duel, slot: o.slot, fork: o.fork, hk: o.hk, hidden: !!o.duel || o.fork != null,
         update: function (dt) { ob.z0 += o.speed * dt; ob.z1 += o.speed * dt; m.position.z = (ob.z0 + ob.z1) / 2; m.rotation.x += dt * o.speed * 2; },
-        reset: function () { ob.z0 = -(o.D + o.depth); ob.z1 = -o.D; m.position.z = (ob.z0 + ob.z1) / 2; } };
+        reset: function () { ob.z0 = -(o.D + o.depth); ob.z1 = -o.D; m.position.z = (ob.z0 + ob.z1) / 2; if (ob.duel || ob.fork != null) { ob.hidden = true; m.visible = false; } } };
       m.position.set((xa + xb) / 2, (o.y0 + o.y1) / 2, (ob.z0 + ob.z1) / 2);
+      m.visible = !ob.hidden;
       grp.add(m);
       return ob;
     });
@@ -406,26 +427,27 @@
     var xa = p.x - PH.HW, xb = p.x + PH.HW, ya = p.y, yb = p.y + hgt, Da = p.D - PH.HD, Db = p.D + PH.HD;
     var boxes = env.boxes(p);
     for (var i = 0; i < boxes.length; i++) {
-      var o = boxes[i], hv = env.hit[o.id], again = false;
+      var o = boxes[i], hk = o.hk || o.id, hv = env.hit[hk], again = false;
       if (hv === true) continue;
       if (hv) {   // a side bump: no second hit while he bounces back out, armed again once clear of it or steered back into it
-        if ((xa < o.xb && xb > o.xa) && p.lane === hv.lane) continue;
-        delete env.hit[o.id]; again = true;
+        if (((xa < o.xb && xb > o.xa) || hv.lane != null && o.hk && p.laneT < (p.laneDur || PH.LANE_T)) && p.lane === hv.lane) continue;
+        delete env.hit[hk]; again = true;
       }
       if (!(xa < o.xb && xb > o.xa && ya < o.yb && yb > o.ya && Da < o.Db && Db > o.Da)) continue;
       // coming down onto the top of a low box (feet above it a step ago): a hop off it, not a stumble
       if (o.cls === 'low' && py >= o.yb - 0.05 && p.vy <= 0) {
-        env.hit[o.id] = true;
+        env.hit[hk] = true;
         p.y = o.yb; p.vy = 4.5; p.onGround = false; p.coyote = 0;
         if (ev) ev.push({ type: 'hop', ob: o });
         continue;
       }
-      env.hit[o.id] = true;
+      env.hit[hk] = true;
       var prevD = (pD - PH.HD) < o.Db + (o.vD || 0) && (pD + PH.HD) > o.Da + (o.vD || 0);
       var prevX = (px - PH.HW) < o.xb && (px + PH.HW) > o.xa;
       var kind;
       if (!prevD) {
-        kind = (o.cls === 'low' && p.y > o.yb - 0.3) ? 'clip' : 'front';
+        kind = (o.cls === 'low' && (p.y > o.yb - 0.3 || (o.ref && o.ref.fork != null))) ? 'clip' : 'front';   // (15-12) a drift on a fork's long way: a stumble, never a crash
+        if (kind === 'front' && o.kind === 'ridge') kind = 'side';   // (15-12) the nose of a fork's ridge: a side bump, not a crash
       } else if (!prevX || again) kind = 'side';
       else kind = 'clip';
       if (kind === 'front') {
@@ -436,7 +458,7 @@
       }
       if (kind === 'side') {
         var back = p.prevLane === p.lane ? laneOf(px) : p.prevLane;
-        env.hit[o.id] = { lane: back };
+        env.hit[hk] = { lane: back };
         p.prevLane = p.lane; p.lane = back; p.xFrom = p.x; p.laneT = 0;
       } else if (o.cls === 'low') {
         p.vy = Math.max(p.vy, 3.5); p.onGround = false;
@@ -452,11 +474,15 @@
   function create(shared) {
     var T = window.THREE;
     var C = window.FDCourse;
+    var NL = C.legs.length, NB = C.sparkList().length;   // (15-12) four legs, three bells: every per-leg / per-bell list is sized here
+    function fill(n, v) { var a = []; for (var i = 0; i < n; i++) a.push(v); return a; }
+    var FK = C.forks || [];
     var G = {
       open: false, phase: 'closed', fromQR: false, onDone: null, gl: false,
       p: null, leg: 0, t: 0, runTime: 0, gap: GAP.START, stumbleTimes: [], slowT: 0, shake: 0,
-      coins: 0, coinsAt: [0, 0, 0, 0, 0], sparks: [false, false, false, false, false], sparksAt: [], taken: {}, hit: {}, awake: {},
-      aval: null, avalMin: 99, avalAt: [], easy: false, legFails: [0, 0, 0, 0, 0], revealT: 0, said: {}, gustWarned: {}, tricksClean: 0,
+      coins: 0, coinsAt: fill(NL, 0), sparks: fill(NB, false), sparksAt: [], taken: {}, hit: {}, awake: {},
+      aval: null, avalMin: 99, avalAt: [], easy: false, legFails: fill(NL, 0), revealT: 0, said: {}, saidOnce: {}, gustWarned: {}, tricksClean: 0,
+      duel: null, duelWon: false, cp: null, fk: { res: {}, wrongRow: 0, g: null, rough: 0 }, bellFly: null,
       tries: 1, totals: { stumbles: 0, crashes: 0 }, combo: 0, comboT: 0, lastFail: null, failT: 0, winT: 0,
       god: false, auto: false, muted: false, pushed: false, stats: null, howtoSeen: false, paused: false,
       inputQ: [], events: [], counts: {}, fps: 0, dprCap: 2, lowPower: false, hermesState: '', scoutState: '', stepT: 0, footT: 0
@@ -550,7 +576,7 @@
       var handlers = {
         onStart: onStart, onHowto: function () { if (G.phase !== 'paused') G.howtoSeen = true; ui.show('howto', { back: G.phase === 'paused' ? 'pause' : 'title' }); },
         onRetrySync: function () { if (G.phase === 'end' && G.fromQR && !G.pushed) pushCloud(); },
-        onHowtoDone: onHowtoDone, onGo: onGo, onPause: pause, onResume: resume, onRetry: retry, onQuit: close,
+        onHowtoDone: onHowtoDone, onLessonDone: onLessonDone, onGo: onGo, onPause: pause, onResume: resume, onRetry: retry, onQuit: close,
         onFinish: finish, onReplay: replay, onMute: function (m) { G.muted = !!m; }, onInput: function (d) { input(d); },
         onEasy: function () { G.easy = true; log('easy'); },
         sound: function (n, o) { sfx(n, o); }
@@ -661,6 +687,7 @@
       var K = C.KINDS[o.kind] || {}, b = out || {};
       b.id = o.id; b.Da = -zb; b.Db = -za; b.xa = Math.min(o.x0, o.x1); b.xb = Math.max(o.x0, o.x1); b.ya = o.y0; b.yb = o.y1;
       b.cls = K.cls || 'full'; b.kind = o.kind; b.moving = !!o.moving; b.speed = o.speed || (o.moving ? 4 : 0); b.ref = o;
+      b.hk = o.hk || o.id;   // (15-12) the pieces of one ridge share one bump
       b.vD = (b.moving && G.awake[o.id]) ? b.speed * DT : 0;
       return b;
     }
@@ -670,8 +697,9 @@
       liveList.length = 0;
       for (var i = 0; i < obs.length; i++) {
         var o = obs[i];
-        var zc = -(o.z0 + o.z1) / 2;
-        if (zc < p.D - 6 || zc > p.D + 8) continue;
+        if (o.hidden) continue;   // (15-12) a duel or fork drift not slid in yet
+        var oa = -Math.max(o.z0, o.z1), ob2 = -Math.min(o.z0, o.z1);
+        if (ob2 < p.D - 6 || oa > p.D + 8) continue;
         liveList.push(boxOf(o, boxPool[o.id] || (boxPool[o.id] = {})));
       }
       return liveList;
@@ -704,7 +732,7 @@
     function hud(extra) {
       var p = G.p, i = G.leg, s = C.legStart(i);
       var recent = G.stumbleTimes.length ? clamp(1 - (G.t - G.stumbleTimes[G.stumbleTimes.length - 1]) / GAP.WINDOW, 0, 1) : 0;
-      var d = { gap: gapFrac(), stumble: recent, leg: i + 1, legProgress: clamp((p.D - s) / C.legs[i].length, 0, 1),
+      var d = { gap: gapFrac(), stumble: recent, leg: i + 1, legs: C.legs.length, legProgress: clamp((p.D - s) / C.legs[i].length, 0, 1),
         sparks: G.sparks.slice(), coins: G.coins, muted: isMuted(), aval: G.aval == null ? null : clamp(1 - G.aval / AVAL.START, 0, 1) };
       if (J) { var jh = juiceHud(); for (var jk in jh) d[jk] = jh[jk]; }
       if (extra) for (var k in extra) d[k] = extra[k];
@@ -735,14 +763,14 @@
     }
 
     // ================================================================ game feel (pass 2): score, stride, feats, pops
-    var coinInfo = {}, legCoinTotal = [0, 0, 0, 0, 0], runLeg = {};
+    var coinInfo = {}, legCoinTotal = fill(NL, 0), runLeg = {};
     C.coinList().forEach(function (c) { coinInfo[c.id] = c; legCoinTotal[c.leg] = (legCoinTotal[c.leg] || 0) + 1; runLeg[c.run] = c.leg; });
     var J = null;   // per-session juice state (resetJuice)
     function resetJuice() {
       J = {
-        pts: 0, ptsAt: [0, 0, 0, 0, 0], metres: 0, chain: 0, stride: 1, strideMax: 1, tricks: 0, airMax: 0,
+        pts: 0, ptsAt: fill(NL, 0), metres: 0, chain: 0, stride: 1, strideMax: 1, tricks: 0, airMax: 0,
         near: 0, perfect: 0, lines: 0, milestones: 0, mileNext: JUICE.MILESTONE, towerNear: false,
-        reachLeg: {}, heart: false, legSt: [0, 0, 0, 0, 0], legCoins: [0, 0, 0, 0, 0], legSparks: [false, false, false, false, false], stars: [null, null, null, null, null],
+        reachLeg: {}, heart: false, legSt: fill(NL, 0), legCoins: fill(NL, 0), legSparks: fill(NL, false), stars: fill(NL, null),
         runTaken: {}, track: {}, nearTimes: [], perfPend: null, featsNew: [], feats: loadFeats(), musK: -1,
         bannerAt: 0, bannerLeg: -1, newBest: false, best: loadBest(), markDone: {}, gateDone: {}
       };
@@ -836,7 +864,7 @@
       var xa = p.x - PH.HW, xb = p.x + PH.HW, Da = p.D - PH.HD, Db = p.D + PH.HD;
       for (var i = 0; i < boxes.length; i++) {
         var o = boxes[i], tr = J.track[o.id];
-        if (tr && tr.done) continue;
+        if (o.kind === 'ridge' || (tr && tr.done)) continue;   // (15-12) riding beside a fork's ridge is no close call
         if (Da < o.Db && Db > o.Da) {
           if (!tr) tr = J.track[o.id] = { side: 99, low: 99, roll: 99, xov: false, sliding: false };
           var xov = xa < o.xb && xb > o.xa;
@@ -850,7 +878,7 @@
           }
         } else if (tr && Da >= o.Db) {
           tr.done = true;
-          if (G.hit[o.id]) continue;
+          if (G.hit[o.hk || o.id]) continue;
           if (!tr.xov && tr.sliding && tr.side >= 0 && tr.side <= JUICE.NEAR_SIDE) nearMiss(o, 'side');
           else if (tr.xov && o.cls === 'low' && tr.low >= 0 && tr.low <= JUICE.NEAR_LOW) nearMiss(o, 'over');
           else if (tr.xov && o.cls === 'high' && tr.roll <= JUICE.NEAR_ROLL_T) nearMiss(o, 'under');
@@ -899,7 +927,7 @@
       if (wm) for (q = 0; q < wm.length; q++) if (!J.markDone[q] && p.D >= wm[q].D) { J.markDone[q] = true; burst('milestone', { x: p.x, y: wm[q].y + 0.05, z: wm[q].z }); }
       if (wg) for (q = 0; q < wg.length; q++) if (!J.gateDone[q] && p.D >= wg[q].D) { J.gateDone[q] = true; jcount('gate'); if (has(world, 'legGate')) { try { world.legGate(q); } catch (e) {} } }
       var last = C.legs.length - 1;
-      if (!J.towerNear && G.leg === last && (p.D - C.legStart(last)) / C.legs[last].length >= JUICE.TOWER_AT) {
+      if (!J.towerNear && G.leg === last && !G.duel && !(C.duel && p.D >= C.duel.D0) && (p.D - C.legStart(last)) / C.legs[last].length >= JUICE.TOWER_AT) {
         J.towerNear = true; jcount('tower');
         sfx('milestone');
         popAt('The hut is in sight', 'milestone', null, { edge: 'top', big: true });
@@ -939,24 +967,28 @@
     }
 
     function placeAtLeg(i, getUp) {
-      var D = restartD(i);
+      var cp = G.cp && G.cp.leg === i ? G.cp : null;   // (15-12) the duel has its own checkpoint (the forks are not run again)
+      var D = cp ? cp.D : restartD(i);
       clearBanner();
       G.leg = i;
       G.p = newBody(D, C);
       G.p.speed = legSpeed(D);
       stopBarrels();
       G.gap = GAP.START; G.stumbleTimes = []; G.slowT = 0; G.shake = 0; G.combo = 0; G.inputQ = [];
-      G.coins = G.coinsAt[i] || 0;
-      G.sparks = G.sparksAt[i] ? G.sparksAt[i].slice() : [false, false, false, false, false];
-      G.aval = i === C.legs.length - 1 ? AVAL.START : null;
+      G.coins = cp ? cp.coins : G.coinsAt[i] || 0;
+      G.sparks = cp ? cp.sparks.slice() : G.sparksAt[i] ? G.sparksAt[i].slice() : fill(NB, false);
+      G.aval = cp ? Math.max(cp.aval, 16) : C.legs[i].aval ? AVAL.START : null;
+      duelReset();
+      if (!cp) { G.fk.res = {}; G.fk.shown = {}; G.fk.rough = 0; }
+      skyOff();
       G.avalMin = G.avalAt[i] != null ? G.avalAt[i] : 99;
       G.revealT = 0; G.said = {}; G.gustWarned = {}; G.tricksClean = J ? J.tricks : 0;
       // coins, sparks, barrels of this leg and after come back (by leg, like world.resetLeg: the last coins of the leg
       // before stay taken, they are already counted in the checkpoint)
       Object.keys(G.taken).forEach(function (id) { var ci = coinInfo[id]; if (ci ? ci.leg >= i : G.taken[id] >= D - 0.5) delete G.taken[id]; });
       if (!J) resetJuice();
-      J.pts = J.ptsAt[i] || 0;
-      J.metres = i === 0 ? 0 : C.legStart(i);
+      J.pts = cp ? cp.pts : J.ptsAt[i] || 0;
+      J.metres = cp ? Math.floor(cp.D) : i === 0 ? 0 : C.legStart(i);
       breakChain();
       for (var li = i; li < C.legs.length; li++) { J.legSt[li] = 0; J.legCoins[li] = 0; J.legSparks[li] = !!G.sparks[li]; J.stars[li] = null; }
       Object.keys(J.runTaken).forEach(function (r) { if (runLeg[r] >= i) delete J.runTaken[r]; });
@@ -981,6 +1013,7 @@
       cam.x = 0; cam.y = G.p.y + CAM.up; cam.z = -D + CAM.back; cam.orbit = 0;
       try { if (scout && scout.reset) scout.reset('run'); } catch (e) {}
       G.scoutState = 'run';
+      if (scout && scout.group) scout.group.rotation.set(0, 0, 0);
       if (getUp && hermes && !hermes.fallback) { G.hermesState = ''; setH('getUp'); }
       else { try { if (hermes && hermes.reset) hermes.reset('idle'); } catch (e) {} G.hermesState = 'idle'; setH('idle'); }
       log('placeAtLeg', i);
@@ -1008,6 +1041,7 @@
       setH('run'); setS('run');
       try { audio.music('start'); } catch (e) {}
       J.musK = -1;   // juiceStep sets the intensity from progress and gap
+      if (G.fk.g) skyOn();   // a glimpse cut by the pause comes back
       if (J.heart) { J.heart = false; }
       log('go', G.leg);
     }
@@ -1017,6 +1051,7 @@
       G.slowmo = 0; G.hitstop = 0;
       try { if (has(audio, 'cancel')) audio.cancel('slowmo'); } catch (e) {}
       quiet();
+      skyOff(true);
       ui.show('pause', { leg: G.leg + 1, legName: C.legs[G.leg].name });
     }
     function resume() {
@@ -1035,8 +1070,9 @@
       startCountdown(3);
     }
     function resetSession() {
-      G.leg = 0; G.coins = 0; G.coinsAt = [0, 0, 0, 0, 0]; G.sparksAt = []; G.sparks = [false, false, false, false, false]; G.taken = {};
-      G.legFails = [0, 0, 0, 0, 0]; G.easy = false; G.avalAt = []; G.avalMin = 99; G.aval = null;
+      G.leg = 0; G.coins = 0; G.coinsAt = fill(NL, 0); G.sparksAt = []; G.sparks = fill(NB, false); G.taken = {};
+      G.legFails = fill(NL, 0); G.easy = false; G.saidOnce = {}; G.cp = null;
+      G.fk = { res: {}, shown: {}, wrongRow: 0, g: null, rough: 0, glimpses: 0 }; G.avalAt = []; G.avalMin = 99; G.aval = null;
       G.tries = 1; G.totals = { stumbles: 0, crashes: 0 }; G.runTime = 0; G.pushed = false; G.stats = null; G.lastFail = null;
       if (J && J.heart) { try { audio.music('heartbeat', false); } catch (e) {} }
       resetJuice();
@@ -1047,6 +1083,7 @@
       G.lastFail = kind;
       G.legFails[G.leg] = (G.legFails[G.leg] || 0) + 1;
       log('fail', kind);
+      skyOff(); northOff(); duelUI(null);
       if (kind === 'buried') {   // the white wall rolls over the track (no crash tumble: the snow covers the screen)
         breakChain(); J.perfPend = null;
         G.phase = 'crash'; G.failT = 0.2; G.failKind = 'buried';
@@ -1090,7 +1127,16 @@
       G.totals.stumbles += 1;
       G.stumbleTimes.push(G.t);
       G.stumbleTimes = G.stumbleTimes.filter(function (t) { return G.t - t <= GAP.WINDOW; });
-      if (G.aval != null) { G.aval -= AVAL.STUMBLE; G.stumbleTimes = []; }
+      if (G.aval != null) {
+        // (15-12) a shove costs ground like a stumble, but never buries her by itself
+        // (and a drift on the long way of a wrong fork neither: a wrong branch never ends the run by itself)
+        var soft = ev.kind === 'shove' || !!(ev.ob && ev.ob.ref && ev.ob.ref.fork != null);
+        // (15-12 review) on the long way of a wrong fork the snow never comes closer than the fork floor: she rejoins with room
+        var onLong = !!(ev.ob && ev.ob.ref && ev.ob.ref.fork != null);
+        if (soft) G.aval = Math.max(Math.min(G.aval, onLong ? FORK.FLOOR : 3), G.aval - (ev.cost != null ? ev.cost : AVAL.STUMBLE));
+        else G.aval -= AVAL.STUMBLE;
+        G.stumbleTimes = [];
+      }
       else G.gap += GAP.STUMBLE;
       G.slowT = 0.7;
       G.shake = Math.max(G.shake, 0.35);
@@ -1107,7 +1153,7 @@
       log('stumble', ev.kind + ':' + (ev.ob && ev.ob.kind));
       if (G.aval != null) {
         if (G.aval <= 0) { fail('buried'); return; }
-        try { ui.toast(ev.kind === 'trick' ? 'A crooked landing! The snow gains…' : 'Stumble! The snow gains…', 1200); } catch (e) {}
+        try { ui.toast(ev.kind === 'trick' ? 'A crooked landing! The snow gains…' : ev.kind === 'shove' ? 'Shoved! The snow gains…' : 'Stumble! The snow gains…', 1200); } catch (e) {}
         return;
       }
       if (G.stumbleTimes.length >= 2) { fail('escaped'); return; }
@@ -1126,6 +1172,14 @@
       J.metres = C.total;
       J.pts += JUICE.PTS.catch;
       if (G.sparks.every(Boolean)) unlockFeat('all_bells');
+      // (15-12) the forks and the duel
+      var fr = FK.filter(function (f) { return G.fk.res[f.id] === true; }).length;
+      if (FK.length && fr === FK.length) unlockFeat('true_north');
+      var dl = G.duel;
+      if (G.duelWon && dl) {
+        J.pts += JUICE.PTS.duel;
+        if (!dl.landed) { J.pts += JUICE.PTS.duelClean; unlockFeat('shoulder'); }
+      }
       if (G.tries === 1 && G.totals.stumbles === 0) unlockFeat('flawless');
       if (G.runTime < JUICE.SWIFT) unlockFeat('swift');
       if (G.avalMin >= AVAL.SAFE) unlockFeat('outrun');
@@ -1143,11 +1197,14 @@
         score: sc0, best: J.best ? J.best.score : sc0, newBest: J.newBest, strideMax: J.strideMax, nearMisses: J.near,
         perfects: J.perfect, fullLines: J.lines, stars: J.stars.map(function (s) { return s ? s.slice() : [false, false, false]; }),
         feats: J.feats.slice(), featsNew: J.featsNew.slice(), tricks: J.tricks, airMax: J.airMax,
-        avalMin: G.avalMin >= 99 ? null : +G.avalMin.toFixed(1), easy: G.easy
+        avalMin: G.avalMin >= 99 ? null : +G.avalMin.toFixed(1), easy: G.easy,
+        forks: { right: fr, total: FK.length }, duel: dl ? { bumps: dl.bumps, shoved: dl.landed, dodged: dl.dodged } : null
       };
       shared.saveLocalCompletion(G.stats);
-      setH('victory', { target: scout }); setS('caught');
-      sfx('catch'); sfx('win');
+      G.winD = G.p.D; G.winV = G.p.speed;
+      if (G.bellFly) sfx('win');   // the duel: the bell is still in the air (bellFlyStep plays the catch)
+      else { setH('victory', { target: scout }); setS('caught'); sfx('catch'); sfx('win'); }
+      duelUI(null); skyOff(); northOff();
       try { ui.flash('catch'); } catch (e) {}
       try { world.burst('win', { x: G.p.x, y: G.p.y + 1.4, z: -G.p.D - 1.2 }); } catch (e) {}
       quiet();
@@ -1199,12 +1256,13 @@
       if (G.auto) autopilot();
       while (G.inputQ.length) {
         var a = G.inputQ.shift(), pre = ((a === 'up' && !p.kicked) || a === 'down') ? cloneBody(p) : null;
+        if (duelInput(a)) continue;
         applyAction(p, a, stepEvents, C);
         if (pre && !J.perfPend) perfectCheck(pre, a);
       }
       var base = legSpeed(p.D);
       if (G.slowT > 0) G.slowT = Math.max(0, G.slowT - dt);
-      p.speed = base * (G.slowT > 0 ? lerp(1, 0.62, G.slowT / 0.7) : 1) * (G.easy ? EASY : 1);
+      p.speed = base * (G.slowT > 0 ? lerp(1, 0.62, G.slowT / 0.7) : 1) * (G.easy ? EASY : 1) * (p.D < G.fk.rough ? FORK.ROUGH : 1);
       wakeBarrels(dt);
       warnGusts(p);
       env.C = C; env.god = G.god; env.hit = G.hit; env.gusts = gustList;
@@ -1216,15 +1274,23 @@
       nearScan(p);
       // gap & courier (the last leg: the courier is caught by the hut, and the avalanche comes on behind)
       if (G.aval != null) {
-        var lk = clamp((p.D - C.legStart(G.leg)) / C.legs[G.leg].length, 0, 1);
-        G.gap = lerp(GAP.START, GAP.MIN - 1.5, lk);
-        if (!G.god) G.aval -= AVAL.CLOSE * dt * (G.easy ? 0.6 : 1);
+        // (15-12) the avalanche runs over the last two legs; in the whiteout the courier is lost ahead in the snow, and he
+        // drops back for the duel; the snow comes on slower in the whiteout and the duel (CREEP)
+        var white = inWhiteout(p.D), duelOn = G.duel && G.duel.phase !== 'won';
+        var lk = clamp((p.D - avalD0) / Math.max(1, (C.duel ? C.duel.D0 : C.total) - avalD0), 0, 1);
+        var gt = white ? 44 : lerp(GAP.START, GAP.MIN - 1.5, lk);
+        G.gap += (gt - G.gap) * damp(white ? 0.8 : 1.5, dt);
+        var longWay = G.fk.rough && p.D < G.fk.rough && G.aval <= FORK.FLOOR;   // (15-12 review) no creep below the floor on the long way
+        if (!G.god && !longWay) G.aval -= (white || duelOn ? DUEL.CREEP : AVAL.CLOSE) * dt * (G.easy ? 0.6 : 1);
         G.aval = Math.min(AVAL.MAX, G.aval);
         if (G.revealT <= 0) G.avalMin = Math.min(G.avalMin, G.aval);
         if (G.aval <= 0 && !G.god) { fail('buried'); return; }
         var rk = clamp(1 - G.aval / AVAL.START, 0, 1);
         if (Math.abs(rk - (G.rumble || 0)) > 0.08) { G.rumble = rk; }
       } else G.gap = Math.max(GAP.MIN, G.gap - GAP.CLOSE * dt);
+      forkStep(p, dt);
+      duelStep(p, dt);
+      if (G.phase !== 'run') return;
       speak(p);
       while (G.stumbleTimes.length && G.t - G.stumbleTimes[0] > GAP.WINDOW) G.stumbleTimes.shift();
       // legs & checkpoints
@@ -1237,14 +1303,20 @@
         G.sparksAt[li] = G.sparks.slice();
         J.ptsAt[li] = J.pts;
         G.gap = Math.min(G.gap, GAP.START);
-        if (li === C.legs.length - 1 && G.aval == null) startAvalanche();
+        if (C.legs[li].aval && G.aval == null) startAvalanche();
         G.avalAt[li] = G.aval != null ? G.avalMin : null;
         if (shown) { J.bannerAt = G.t + JUICE.BANNER_AFTER_CLEAR; J.bannerLeg = li; } else legBanner(li);
         sfx('legUp');
         log('leg', li);
       }
       juiceStep();
-      if (p.D >= endD() - 1.6) win();
+      if (!C.duel && p.D >= endD() - 1.6) win();
+    }
+    var avalD0 = (function () { for (var i = 0; i < C.legs.length; i++) if (C.legs[i].aval) return C.legStart(i); return C.total; })();
+    function inWhiteout(D) {   // from the top of the whiteout to 25 m before the duel
+      if (!FK.length) return false;
+      var w0 = C.legStart(FK[0].leg), w1 = C.duel ? C.duel.D0 - 25 : FK[FK.length - 1].D + 40;
+      return D >= w0 && D < w1;
     }
     var gustList = C.gustList();
     function warnGusts(p) {
@@ -1263,9 +1335,11 @@
       for (var i = 0; i < LINES.length; i++) {
         var L = LINES[i];
         if (L[0] !== G.leg || G.said[i]) continue;
-        if (p.D - C.legStart(L[0]) < L[1]) continue;
+        var at = typeof L[1] === 'string' ? C.legs[L[0]].marks && C.legs[L[0]].marks[L[1]] : L[1];
+        if (at == null || p.D - C.legStart(L[0]) < at) continue;
         G.said[i] = true;
-        if (L[0] === 0 && G.tries > 1) continue;   // the first line only on the first try
+        if (L[4] && G.saidOnce[i]) continue;   // a teaching line: once a descent
+        if (L[4]) G.saidOnce[i] = true;
         try { if (has(ui, 'say')) ui.say(L[3], L[2], 3400); else ui.toast(L[3], 2600); } catch (e) {}
         jcount('say');
       }
@@ -1317,6 +1391,7 @@
           case 'stumble': stumble(e); break;
           case 'crash':
             if (G.god) break;
+            log('hit', e.ob ? { kind: e.ob.kind, lane: e.ob.lane, D: e.ob.D } : e.kind);
             try { world.burst('chips', { x: p.x, y: p.y + 1, z: -p.D - 0.4 }); } catch (er) {}
             fail(e.kind);
             break;
@@ -1404,6 +1479,355 @@
       }
     }
 
+    // ================================================================ (15-12) phase 2: Polaris in the blizzard
+    // Before each fork the clouds open on the night sky for a moment: Polaris, the Plough whose two pointer stars lead to it,
+    // and a few bright stars that are not Polaris. The branch under Polaris is the true way.
+    function forkIndexAhead(D) { for (var k = 0; k < FK.length; k++) if (G.fk.res[FK[k].id] == null && FK[k].D > D - 0.5) return k; return -1; }
+    function glimpseFor(k) {
+      var g = FORK.GLIMPSE[Math.min(k, FORK.GLIMPSE.length - 1)];
+      if (G.easy) g += FORK.EASY;
+      return g + Math.min(FORK.LADDER_MAX, G.fk.wrongRow * FORK.LADDER);
+    }
+    function hash01(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+    // the sky of fork k, in a 1000 × 400 box (x = where it stands over the track, left to right; y down)
+    function skyOf(k) {
+      var f = FK[k], cx = function (br) { var s = 0; br.forEach(function (l) { s += LANES[l]; }); return 500 + (s / br.length) / 2.2 * 300; };
+      var P = { x: cx(f.branches[f.right]), y: 92 + hash01(k + 1) * 40 };
+      // the Plough: its two pointer stars (Dubhe nearer, Merak further) on a line through Polaris; bowl and handle beyond
+      var ang = (P.x < 450 ? 35 : P.x > 550 ? 145 : (k % 2 ? 60 : 120)) + (hash01(k + 7) - 0.5) * 24, a = ang * Math.PI / 180;
+      var u = { x: Math.cos(a), y: Math.sin(a) }, v = { x: -u.y, y: u.x };
+      if (P.x + v.x * 120 < 60 || P.x + v.x * 120 > 940) v = { x: -v.x, y: -v.y };
+      var R = 150, S = 1.05;   // (15-12 review) a bigger Plough: the shape to find first must stand out in the sky
+      var local = [[0, 0], [50, 0], [56, 58], [6, 52], [2, 104], [8, 150], [30, 196]];   // Dubhe, Merak, Phecda, Megrez, Alioth, Mizar, Alkaid
+      var plough = local.map(function (q) { var A = R + q[0] * S * 1.2, B = q[1] * S; return { x: P.x + u.x * A + v.x * B, y: P.y + u.y * A + v.y * B }; });
+      if (plough.some(function (q) { return q.y > 380 || q.y < 16; })) {   // keep it in the sky: mirror the handle the other way
+        v = { x: -v.x, y: -v.y };
+        plough = local.map(function (q) { var A = R + q[0] * S * 1.2, B = q[1] * S; return { x: P.x + u.x * A + v.x * B, y: P.y + u.y * A + v.y * B }; });
+      }
+      var decoys = [];
+      f.branches.forEach(function (br, bi) {
+        if (bi === f.right) return;
+        decoys.push({ x: cx(br) + (hash01(k * 3 + bi) - 0.5) * 60, y: 70 + hash01(k * 5 + bi) * 90 });
+      });
+      if (decoys.length < 2) decoys.push({ x: P.x < 500 ? 880 - hash01(k + 3) * 60 : 120 + hash01(k + 3) * 60, y: 60 + hash01(k + 9) * 60 });
+      // decoys keep clear of the Plough
+      decoys.forEach(function (d) { plough.forEach(function (q) { if (Math.abs(d.x - q.x) < 40 && Math.abs(d.y - q.y) < 40) d.y = Math.max(40, q.y - 60); }); });
+      var names = f.branches.length === 3 ? ['left', 'middle', 'right'] : ['left', 'right'];
+      var ways = f.branches.map(function (br, bi) { return { x: cx(br), name: names[bi] }; });
+      return { k: k, polaris: P, plough: plough, decoys: decoys, guide: (G.easy || G.fk.wrongRow >= FORK.GUIDE_AT) ? 'strong' : 'faint', ways: ways, right: f.right,
+        branches: f.branches.length, seed: k };
+    }
+    function skyOn() {
+      var g = G.fk.g;
+      if (!g) return;
+      if (has(ui, 'sky')) { try { ui.sky(Object.assign({ ms: Math.round(g.left * 1000), reduced: reducedMotion() }, g.sky)); } catch (e) {} }
+      else { try { ui.toast('The clouds open: Polaris shines ' + (g.sky.polaris.x < 430 ? 'to the left' : g.sky.polaris.x > 570 ? 'to the right' : 'straight ahead'), Math.round(g.left * 1000)); } catch (e) {} }
+    }
+    function skyOff(keep) {
+      if (!keep) G.fk.g = null;
+      try { if (has(ui, 'sky')) ui.sky(null); } catch (e) {}
+    }
+    function northOn(sky) { try { if (has(ui, 'north') && sky) ui.north({ x: sky.polaris.x }); } catch (e) {} }
+    function northOff() { try { if (has(ui, 'north')) ui.north(null); } catch (e) {} }
+    // (15-12 review) the first fork: the game waits on a card that explains the sky step by step, on this fork's own sky
+    function lessonOpen() {
+      var g = G.fk.g;
+      G.northTaught = true;   // once per opening of the game (a retry does not teach again)
+      G.phase = 'lesson';
+      G.slowmo = 0; G.hitstop = 0;
+      quiet();
+      skyOff(true);
+      try { ui.show('lesson', Object.assign({}, g.sky)); } catch (e) { onLessonDone(); }
+      sfx('glimpse');
+      log('lesson', g.k);
+    }
+    function onLessonDone() {
+      if (G.phase !== 'lesson') return;
+      if (G.fk.g) G.fk.g.left = Math.max(G.fk.g.left, FORK.LESSON_OPEN);   // after the countdown the sky stays open a while
+      startCountdown(3);
+    }
+    function forkStep(p, dt) {
+      if (!FK.length) return;
+      var g = G.fk.g;
+      if (g) { g.left -= dt; if (g.left <= 0) { var gs = g.sky, ahead = G.fk.res[FK[g.k].id] == null; skyOff(); if (ahead) northOn(gs); log('glimpseEnd', g.k); } }   // the star only while that fork is still ahead
+      for (var k = 0; k < FK.length; k++) {
+        var f = FK[k];
+        if (G.fk.res[f.id] != null) continue;
+        if (p.D > f.D + 3) { G.fk.res[f.id] = 'skip'; continue; }   // a debug jump past it
+        var ahead = f.D - p.D;
+        G.fk.shown = G.fk.shown || {};
+        if (!G.fk.shown[f.id] && ahead > 0 && ahead <= Math.max(8, p.speed) * FORK.LEAD) {
+          G.fk.shown[f.id] = true;
+          var dur = glimpseFor(k);
+          G.fk.g = { k: k, id: f.id, dur: dur, left: dur, sky: skyOf(k) };
+          G.fk.glimpses = (G.fk.glimpses || 0) + 1;
+          northOff();
+          if (k === 0 && !G.northTaught && !G.autoForks && !G.auto) {   // the bot never stops for a lesson
+            lessonOpen(); break; }
+          skyOn();
+          sfx('glimpse');
+          jcount('glimpse');
+          log('glimpse', { k: k, dur: +dur.toFixed(2) });
+        }
+        if (p.D >= f.D) forkResolve(f, k, p);
+        break;   // one fork at a time
+      }
+    }
+    function forkResolve(f, k, p) {
+      var lane = laneOf(p.x), bi = -1;
+      f.branches.forEach(function (br, i) { if (br.indexOf(lane) >= 0) bi = i; });
+      var right = bi === f.right;
+      G.fk.res[f.id] = right;
+      if (G.fk.g && G.fk.g.k === k) skyOff();
+      northOff();
+      if (right) {
+        G.fk.wrongRow = 0;
+        if (G.aval != null) G.aval = Math.min(AVAL.MAX, G.aval + FORK.RIGHT);
+        var gain = JUICE.PTS.fork * J.stride;
+        J.pts += gain; addChain(2);
+        sfx('forkRight');
+        popAt('True north! +' + gain, 'perfect', headPos());
+        burst('perfect', { x: p.x, y: p.y + 0.5, z: -p.D });
+        jcount('forkRight');
+      } else {
+        G.fk.wrongRow += 1;
+        if (G.aval != null && G.aval > FORK.FLOOR) G.aval = Math.max(FORK.FLOOR, G.aval - FORK.WRONG);   // never ends the run by itself
+        G.fk.rough = f.D + f.len;
+        // the long way: drifts slide in along this branch
+        var lanes = bi >= 0 ? f.branches[bi] : [lane];
+        (world.obstacles || []).forEach(function (o) {
+          if (o.fork !== f.k || o.leg !== f.leg) return;
+          if (lanes.indexOf(laneOf((o.x0 + o.x1) / 2)) >= 0) revealOb(o);
+        });
+        sfx('forkWrong');
+        popAt('The long way! The snow gains…', 'near', headPos());
+        try { world.burst('dust', { x: p.x, y: p.y + 0.4, z: -p.D - 2 }); } catch (e) {}
+        jcount('forkWrong');
+      }
+      log('fork', { k: k, lane: lane, branch: bi, right: right, aval: G.aval == null ? null : +G.aval.toFixed(1) });
+    }
+    function revealOb(o) {
+      if (!o.hidden) return;
+      o.hidden = false;
+      if (world.fallback) { if (o.mesh) o.mesh.visible = true; }
+      else o.rise = reducedMotion() ? 1 : 0;
+      try { world.burst('dust', { x: (o.x0 + o.x1) / 2, y: o.y0 + 0.2, z: o.z1 }); } catch (e) {}
+    }
+
+    // ================================================================ (15-12) phase 3: the duel with the courier
+    function duelUI(d) { try { if (has(ui, 'duel')) ui.duel(d); } catch (e) {} }
+    function duelReset() {
+      G.duel = null; G.duelWon = false; G.bellFly = null;
+      if (flyBell) flyBell.visible = false;
+      duelUI(null);
+    }
+    function duelSide(d) { return LANES[d.lane] < G.p.x ? -1 : 1; }   // where he is, seen from her: -1 left, 1 right
+    function duelBegin() {
+      var p = G.p, her = laneOf(p.x);
+      var his = her === 1 ? (sc.x < 0 ? 0 : 2) : 1;
+      G.duel = { phase: 'approach', t: 0, T: 0, lane: his, aim: -1, side: 0, bumps: 0, landed: 0, dodged: 0, shoves: 0, blocked: 0,
+        wait: DUEL.WAIT0, gap0: Math.max(2, sc.D - p.D), x0: sc.x, kick: 0, how: '', slots: {} };
+      // a checkpoint here: a lost duel starts again at the duel, not at the top of the whiteout
+      G.cp = { leg: G.leg, D: Math.max(C.legStart(G.leg), p.D - 14), coins: G.coins, sparks: G.sparks.slice(), pts: J.pts, aval: G.aval == null ? AVAL.START : G.aval };
+      duelUI({ on: true, bumps: 0, of: DUEL.BUMPS, side: 0, phase: 'approach' });
+      popAt('Side by side!', 'milestone', null, { edge: 'top', big: true });
+      sfx('duelStart');
+      jcount('duel');
+      log('duelStart', { her: her, his: his });
+      // (15-12 review) the first duel of this opening: the game waits on a card that shows the three moves
+      if (!G.duelTaught && !G.autoDuel && !G.auto) {
+        G.duelTaught = true;
+        G.phase = 'lesson'; G.slowmo = 0; G.hitstop = 0;
+        quiet();
+        try { ui.show('duelLesson', { touch: ('ontouchstart' in window) || navigator.maxTouchPoints > 0 }); } catch (e) { onLessonDone(); }
+        log('lesson', 'duel');
+      }
+    }
+    function duelSlotStep(p) {
+      // a drift slides in a moment ahead, in the lane neither of them is in (only one of each row)
+      var d = G.duel, obs = world.obstacles || [];
+      for (var i = 0; i < obs.length; i++) {
+        var o = obs[i];
+        if (!o.duel || !o.hidden || d.slots[o.slot] != null) continue;
+        var ahead = (-o.z1) - p.D;
+        if (ahead <= 0 || ahead > Math.max(8, p.speed) * DUEL.SLOT_AHEAD) continue;
+        var her = laneOf(p.x), free = 3 - her - d.lane;
+        if (free < 0 || free > 2 || free === her || free === d.lane) free = her === 0 ? 2 : 0;
+        d.slots[o.slot] = free;
+        obs.forEach(function (q) { if (q.duel && q.slot === o.slot && laneOf((q.x0 + q.x1) / 2) === free) revealOb(q); });
+        log('duelSlot', { slot: o.slot, lane: free });
+      }
+    }
+    function duelDriftSoon(p) {
+      var obs = world.obstacles || [];
+      for (var i = 0; i < obs.length; i++) {
+        var o = obs[i];
+        if (!o.duel || o.hidden) continue;
+        var tt = ((-o.z1) - p.D) / Math.max(6, p.speed);
+        if (tt > 0.25 && tt < 1.7) return true;
+      }
+      return false;
+    }
+    function duelBlocks(a) {   // a swipe toward him outside the wobble: his sled is there
+      var d = G.duel;
+      if (!d || d.phase === 'won' || G.phase !== 'run') return false;
+      if (a !== 'left' && a !== 'right') return false;
+      var dir = a === 'left' ? -1 : 1, to = G.p.lane + dir;
+      return to === d.lane || (d.phase === 'lunge' && to === d.aim);
+    }
+    function duelInput(a) {   // returns true when the duel takes the swipe
+      var d = G.duel;
+      if (!d || d.phase === 'won' || G.phase !== 'run' || (a !== 'left' && a !== 'right')) return false;
+      var dir = a === 'left' ? -1 : 1;
+      if (d.phase === 'wobble' && G.p.lane + dir === d.lane) { duelBump(); return true; }
+      if (duelBlocks(a)) {
+        d.blocked += 1; jcount('duelBlocked');
+        if (d.blocked === 1 || d.blocked % 4 === 0) popAt(d.phase === 'tell' || d.phase === 'lunge' ? 'Away from him!' : 'Wait for his wobble', 'near', headPos());
+        setH(dir < 0 ? 'laneLeft' : 'laneRight');
+        sfx('shoveTell', { dir: dir, soft: true });
+        return true;
+      }
+      return false;
+    }
+    function duelStep(p, dt) {
+      if (!C.duel || G.leg !== C.duel.leg) return;
+      if (!G.duel) { if (!G.duelWon && p.D >= C.duel.D0) duelBegin(); else return; }
+      var d = G.duel;
+      if (d.phase === 'won') return;
+      d.t += dt; d.T += dt;
+      if (d.kick > 0) d.kick = Math.max(0, d.kick - dt * 2.5);
+      duelSlotStep(p);
+      var her = laneOf(p.x);
+      switch (d.phase) {
+        case 'approach':
+          if (d.t >= DUEL.APPROACH) { d.phase = 'ride'; d.t = 0; d.wait = DUEL.WAIT0; duelUI({ on: true, bumps: d.bumps, of: DUEL.BUMPS, side: 0, phase: 'ride' }); }
+          break;
+        case 'ride':
+          // he keeps to the lane next to hers (after a moment, if she slips a lane further away)
+          if (Math.abs(her - d.lane) !== 1) {
+            d.follow = (d.follow || 0) + dt;
+            if (d.follow >= DUEL.FOLLOW) { d.lane = her === 1 ? (d.lane < 1 ? 0 : 2) : 1; d.follow = 0; setS(LANES[d.lane] < sc.x ? 'laneLeft' : 'laneRight'); }
+            break;
+          }
+          d.follow = 0;
+          if (d.t >= d.wait && p.onGround && !duelDriftSoon(p)) duelTell();
+          break;
+        case 'tell':
+          if (d.t - (d.tellFx || 0) > 0.3) { d.tellFx = d.t; setS(d.side > 0 ? 'laneRight' : 'laneLeft'); burst('dust', { x: sc.x + d.side * 0.6, y: sc.y + 0.2, z: -sc.D }); }
+          if (d.t >= DUEL.TELL) { d.phase = 'lunge'; d.t = 0; sfx('shove', { dir: d.side }); }
+          break;
+        case 'lunge':
+          if (d.t >= DUEL.LUNGE) duelResolve(p);
+          break;
+        case 'wobble':
+          if (d.t >= DUEL.WOBBLE * (G.easy ? 1.3 : 1)) { d.phase = 'recover'; d.t = 0; duelUI({ on: true, bumps: d.bumps, of: DUEL.BUMPS, side: 0, phase: 'recover' }); setS('run'); }
+          break;
+        case 'recover':
+          if (d.t >= DUEL.RECOVER) { d.phase = 'ride'; d.t = 0; d.wait = DUEL.WAIT[0] + Math.random() * (DUEL.WAIT[1] - DUEL.WAIT[0]); }
+          break;
+      }
+      if (p.D >= C.duel.D1 && G.duel && G.duel.phase !== 'won') fail('outrode');
+    }
+    function duelTell(side) {
+      var d = G.duel, her = laneOf(G.p.x);
+      d.phase = 'tell'; d.t = 0; d.tellFx = -1;
+      d.aim = her; d.side = side || (her > d.lane ? 1 : -1); d.shoves += 1;
+      duelUI({ on: true, bumps: d.bumps, of: DUEL.BUMPS, side: d.side, phase: 'tell' });
+      sfx('shoveTell', { dir: d.side });
+      jcount('duelTell');
+      log('duelTell', { his: d.lane, aim: d.aim });
+    }
+    function duelResolve(p) {
+      var d = G.duel, hop = (p.y - C.deckH(p.D, laneOf(p.x))) > DUEL.HOP_Y || !p.onGround && p.vy > 0;
+      var there = Math.abs(p.x - LANES[d.aim]) < DUEL.HIT_X;
+      if (there && !hop && !G.god) {
+        d.landed += 1; d.how = 'landed';
+        d.phase = 'recover'; d.t = 0;
+        stumble({ kind: 'shove', cost: DUEL.SHOVE_AVAL, ob: { xa: sc.x - 0.4, xb: sc.x + 0.4 } });
+        popAt('Shoved!', 'near', headPos());
+        sfx('shoveHit', { dir: d.side });
+        duelUI({ on: true, bumps: d.bumps, of: DUEL.BUMPS, side: 0, phase: 'recover', hit: true });
+        jcount('duelLanded');
+        log('duelShove', 'landed');
+        return;
+      }
+      d.dodged += 1; d.how = hop ? 'hop' : 'lane';
+      if (!hop && Math.abs(laneOf(p.x) - d.aim) === 1) d.lane = d.aim;   // he ends in the lane she just left
+      d.phase = 'wobble'; d.t = 0;
+      var gain = JUICE.PTS.dodge * J.stride;
+      J.pts += gain; addChain(1);
+      setS('stumble', { side: d.side, restart: true });
+      sfx('nearMiss');
+      popAt('Dodged! Now bump him!', 'perfect', headPos());
+      duelUI({ on: true, bumps: d.bumps, of: DUEL.BUMPS, side: duelSide(d), phase: 'wobble' });
+      jcount('duelDodged');
+      log('duelShove', d.how);
+    }
+    function duelBump() {
+      var d = G.duel, p = G.p, side = duelSide(d);
+      d.bumps += 1; d.kick = 1; d.kickSide = side;
+      if (G.aval != null) G.aval = Math.min(AVAL.MAX, G.aval + DUEL.BUMP_AVAL);
+      var gain = JUICE.PTS.bump * J.stride;
+      J.pts += gain; addChain(3);
+      setH(side < 0 ? 'laneLeft' : 'laneRight');
+      sfx('bump', { n: d.bumps });
+      burst('chips', { x: (p.x + sc.x) / 2, y: p.y + 0.6, z: -p.D - 0.3 });
+      burst('dust', { x: sc.x, y: sc.y + 0.2, z: -sc.D });
+      G.shake = Math.max(G.shake, 0.18);
+      vibrate(35);
+      popAt('Bump! ' + d.bumps + ' of ' + DUEL.BUMPS, 'perfect', { x: sc.x, y: sc.y + 2, z: -sc.D });
+      jcount('duelBump');
+      log('duelBump', d.bumps);
+      if (d.bumps >= DUEL.BUMPS) { duelWin(); return; }
+      d.phase = 'recover'; d.t = 0;
+      duelUI({ on: true, bumps: d.bumps, of: DUEL.BUMPS, side: 0, phase: 'recover' });
+      setS('run');
+    }
+    // the third bump: the silver sled-bell flies off his sled and she catches it in the air
+    var flyBell = null;
+    function makeFlyBell() {
+      if (flyBell || !T || !scene) return flyBell;
+      var g = new T.Group(), m = new T.MeshStandardMaterial({ color: 0xe8eef8, metalness: 0.85, roughness: 0.25, emissive: 0x3a4660, emissiveIntensity: 0.5 });
+      var body = new T.Mesh(new T.CylinderGeometry(0.07, 0.17, 0.24, 16, 1, true), m); body.position.y = -0.04; g.add(body);
+      var top = new T.Mesh(new T.SphereGeometry(0.07, 12, 8), m); top.position.y = 0.09; g.add(top);
+      var clap = new T.Mesh(new T.SphereGeometry(0.04, 8, 6), m); clap.position.y = -0.17; g.add(clap);
+      g.visible = false; scene.add(g);
+      flyBell = g;
+      return g;
+    }
+    function duelWin() {
+      var d = G.duel, p = G.p;
+      d.phase = 'won';
+      G.duelWon = true;
+      duelUI({ on: true, bumps: d.bumps, of: DUEL.BUMPS, side: 0, phase: 'won' });
+      setS('caught');
+      var fb = makeFlyBell(), T0 = reducedMotion() ? DUEL.BELL_T * 0.5 : DUEL.BELL_T;
+      G.bellFly = { t: 0, T: T0, from: { x: sc.x, y: sc.y + 1.1, z: -sc.D }, done: false };
+      if (fb) { fb.visible = true; fb.position.set(sc.x, sc.y + 1.1, -sc.D); }
+      sfx('bellFly');
+      log('duelWon', { bumps: d.bumps, landed: d.landed, dodged: d.dodged, t: +d.T.toFixed(1) });
+      win();
+    }
+    function bellFlyStep(dt) {
+      var b = G.bellFly, p = G.p;
+      if (!b || b.done) return;
+      b.t += dt;
+      var k = clamp(b.t / b.T, 0, 1), e = k * k * (3 - 2 * k);
+      var to = { x: p.x + 0.25, y: p.y + 1.75, z: -p.D - 0.35 };
+      if (flyBell) {
+        flyBell.position.set(lerp(b.from.x, to.x, e), lerp(b.from.y, to.y, e) + Math.sin(k * Math.PI) * 1.4, lerp(b.from.z, to.z, e));
+        flyBell.rotation.z = reducedMotion() ? 0 : k * Math.PI * 3;
+      }
+      if (k >= 1) {
+        b.done = true;
+        if (flyBell) flyBell.visible = false;
+        setH('victory', { target: null });   // the bell in her hand; 'grab' flashes it
+        sfx('catch');
+        jcount('bellCaught');
+        log('bellCaught');
+      }
+    }
+
     // ---------------------------------------------------------------- the scout (visual AI; the gap is the rule)
     function laneBlockedFor(l, D0, D1) {
       var list = C.obstacleList();
@@ -1419,8 +1843,35 @@
       }
       return 0;
     }
+    // (15-12) the duel: he rides at her shoulder in the next lane (the duel steps decide; this only places him)
+    function ease(k) { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }
+    function duelScout(dt) {
+      var d = G.duel, p = G.p;
+      var off = d.phase === 'approach' ? lerp(d.gap0, 0.45, ease(d.t / DUEL.APPROACH)) : 0.45;
+      var tx = LANES[d.lane];
+      if (d.phase === 'approach') tx = lerp(d.x0, LANES[d.lane], ease(d.t / (DUEL.APPROACH * 0.7)));
+      else if (d.phase === 'tell') tx = LANES[d.lane] + d.side * 0.22 * ease(d.t / DUEL.TELL);
+      else if (d.phase === 'lunge') tx = lerp(LANES[d.lane] + d.side * 0.22, LANES[d.aim] - d.side * 0.5, ease(d.t / DUEL.LUNGE));
+      else if (d.phase === 'wobble') tx = LANES[d.lane] + Math.sin(d.t * 20) * 0.18 * (1 - clamp(d.t / DUEL.WOBBLE, 0, 1));
+      if (d.kick > 0) tx += (d.kickSide || 1) * 0.6 * d.kick;
+      if (G.phase === 'run') sc.x += (tx - sc.x) * damp(d.phase === 'lunge' ? 30 : 10, dt);
+      sc.D = p.D + off - 0.6 * (d.kick || 0);
+      sc.lane = d.lane;
+      sc.y = C.deckH(sc.D, laneOf(sc.x)); sc.vy = 0; sc.onGround = true;
+      if (sc.stT > 0) sc.stT -= dt;
+      if ((d.phase === 'ride' || d.phase === 'recover' || d.phase === 'approach') && sc.stT <= 0) setS('run');
+    }
+    function wonScout(dt) {   // bumped off his line, the bell gone: he drifts away down the far side and is lost in the snow
+      var v = (G.winV || 12) * Math.exp(-G.winT * 0.45);
+      sc.D += v * dt;
+      sc.x += (sc.x < G.p.x ? -1 : 1) * 0.9 * dt;
+      sc.y = C.deckH(sc.D, laneOf(clamp(sc.x, -2.4, 2.4)));
+      if (G.winT > 1.7 || G.phase === 'end') { sc.flee += dt; setS('flee'); }
+    }
     function updateScout(dt) {
       var p = G.p;
+      if (G.duel && G.duel.phase !== 'won' && G.phase !== 'win' && G.phase !== 'end') { duelScout(dt); return; }
+      if (G.duelWon && (G.phase === 'win' || G.phase === 'end')) { wonScout(dt); return; }
       var target = Math.min(p.D + G.gap, endD());
       if (G.phase === 'win' || G.phase === 'end') target = endD();
       if (G.phase === 'crash' && (G.failKind === 'escaped' || G.failKind === 'lost')) target = sc.D + 14 * dt * 60;
@@ -1501,7 +1952,7 @@
     // ---------------------------------------------------------------- auto-pilot (plays perfectly; tests only)
     var ACTS = ['left', 'right', 'up', 'down'];
     function simBoxes(p0) {
-      var list = (world.obstacles || []).map(function (o) { return boxOf(o); }).filter(function (b) { return b.Db > p0.D - 3 && b.Da < p0.D + 40; });
+      var list = (world.obstacles || []).filter(function (o) { return !o.hidden; }).map(function (o) { return boxOf(o); }).filter(function (b) { return b.Db > p0.D - 3 && b.Da < p0.D + 40; });
       list.forEach(function (b) {
         if (!b.moving) return;
         b.awakeAt = G.awake[b.id] ? 0 : Math.max(0, (b.Da - C.BARREL_WAKE - p0.D) / Math.max(1, p0.speed));
@@ -1533,6 +1984,50 @@
       for (var i = 0; i < bl.length; i++) if (!G.sparks[i] && bl[i].D > D + 0.5) return bl[i].D < D + 70 ? bl[i] : null;
       return null;
     }
+    // (15-12) the pilot at a fork (rides for the branch under Polaris once the sky has shown; 'wrong' takes another one)
+    // and in the duel (slips away from a tell, hops when there is no lane, bumps in the wobble); react = a reaction time
+    function forkPilot(react) {
+      var p = G.p, mode = G.autoForks || 'right';
+      if (mode === 'off') return false;
+      var k = forkIndexAhead(p.D);
+      if (k < 0) return false;
+      var f = FK[k], g = G.fk.g;
+      if (!G.fk.shown || !G.fk.shown[f.id] || f.D < p.D) return false;
+      if (g && g.k === k && g.dur - g.left < (react || 0)) return false;
+      var want = mode === 'wrong' ? [0, 1, 2].filter(function (l) { return f.lanes.indexOf(l) < 0; }) : f.lanes;
+      if (want.indexOf(p.lane) >= 0) return false;
+      if (p.laneT < (p.laneDur || PH.LANE_T)) return true;
+      var to = want.slice().sort(function (a, b) { return Math.abs(a - p.lane) - Math.abs(b - p.lane); })[0];
+      G.inputQ.push(to < p.lane ? 'left' : 'right');
+      log('auto', 'fork-' + mode + ' ' + k);
+      return true;
+    }
+    function pilotAvoids(a) {   // the pilot never steers into his sled, nor back into the lane he is about to swerve into
+      var d = G.duel;
+      if (duelBlocks(a)) return true;
+      if (!d || (d.phase !== 'tell' && d.phase !== 'lunge') || (a !== 'left' && a !== 'right')) return false;
+      return G.p.lane + (a === 'left' ? -1 : 1) === d.aim;
+    }
+    function duelPilot(react) {
+      var d = G.duel, p = G.p, mode = G.autoDuel || 'on';
+      if (!d || d.phase === 'won' || mode === 'off') return false;
+      if (d.phase === 'tell' && mode !== 'stay' && Math.abs(p.x - LANES[d.aim]) < 0.5 && !d.piloted) {
+        var away = d.aim + d.side, tLane = Math.max(react || 0, DUEL.TELL - 0.42);
+        var hopOnly = mode === 'hop' || away < 0 || away > 2;
+        if (!hopOnly && d.t >= tLane) {
+          var dir = d.side < 0 ? 'left' : 'right', r = simulate(p, [{ t: 0, a: dir }], 1.2, simBoxes(p));
+          if (r.ok) { d.piloted = true; G.inputQ.push(dir); log('auto', 'duel-away'); return true; }
+          hopOnly = true;
+        }
+        if (hopOnly && d.t >= DUEL.TELL - 0.08 && p.onGround) { d.piloted = true; G.inputQ.push('up'); log('auto', 'duel-hop'); return true; }
+        return true;
+      }
+      if (d.phase !== 'tell') d.piloted = false;
+      if (d.phase === 'wobble' && mode !== 'nobump' && Math.abs(p.lane - d.lane) === 1 && d.t >= Math.max(0.08, react || 0) && p.laneT >= (p.laneDur || PH.LANE_T)) {
+        G.inputQ.push(d.lane < p.lane ? 'left' : 'right'); log('auto', 'duel-bump'); return true;
+      }
+      return false;
+    }
     // a human-like rider for the play audit (auto(true, 'human')): it sees what is coming like the pilot, but its hand
     // moves a reaction time later (0.22–0.38 s, seeded), so it only lives where a pattern leaves time to react
     function humanPilot() {
@@ -1541,6 +2036,8 @@
       G.autoT = (G.autoT || 0) - DT;
       if (G.autoT > 0 || G.inputQ.length || hq.length) return;
       G.autoT = 0.05;
+      var r0 = G.humanR || (0.22 + 0.16 * (((G.humanSeed || 7) * 9301 + 49297) % 233280) / 233280);
+      if (duelPilot(r0) || forkPilot(r0)) return;
       var H = 1.6, boxes = simBoxes(p);
       var r = G.humanR || (G.humanR = 0.22 + 0.16 * (((G.humanSeed || 7) * 9301 + 49297) % 233280) / 233280);   // one reaction time per rider
       if (p.kicked && !p.onGround && p.trickT <= 0 && G.autoTricks !== false && p.tricks < 1) {
@@ -1565,6 +2062,7 @@
           }
         }
       }
+      if (best && pilotAvoids(best)) best = 'up';
       if (best) { hq.push({ at: now + r, a: best }); log('auto', 'human-' + best + ' ' + bestScore.toFixed(1) + ' r' + r.toFixed(2) + ' base' + base.surv.toFixed(2)); }
     }
     function autopilot() {
@@ -1573,6 +2071,7 @@
       G.autoT = (G.autoT || 0) - DT;
       if (G.autoT > 0 || G.inputQ.length) return;
       G.autoT = 0.05;
+      if (duelPilot(0) || forkPilot(0)) return;
       var H = 1.5, boxes = simBoxes(p);
       var base = simulate(p, [], H, boxes);
       // in the air off a ramp: a trick whenever one still lands clean (and the rest of the plan survives)
@@ -1635,6 +2134,7 @@
         var late = simulate(p, [{ t: base.surv - 0.13, a: best }], H, boxes);
         if (late.ok || late.surv >= H - 0.01) return;   // still safe to wait: decide again next poll
       }
+      if (best && pilotAvoids(best)) best = 'up';
       if (best) { G.inputQ.push(best); log('auto', best); }
     }
 
@@ -1665,11 +2165,19 @@
           G.phase = 'fail';
           // what is kept: the coins and the score of the checkpoint this leg restarts from
           ui.show('fail', { kind: G.failKind, leg: G.leg + 1, legName: C.legs[G.leg].name, tries: G.tries,
-            offerEasy: (G.legFails[G.leg] || 0) >= 3 || G.easy, easy: G.easy,
-            kept: { coins: G.coinsAt[G.leg] || 0, score: (J.ptsAt[G.leg] || 0) + (G.leg === 0 ? 0 : C.legStart(G.leg)) } });
+            offerEasy: (G.legFails[G.leg] || 0) >= 3 || G.easy, easy: G.easy, checkpoint: !!(G.cp && G.cp.leg === G.leg),
+            kept: G.cp && G.cp.leg === G.leg ? { coins: G.cp.coins, score: G.cp.pts + Math.floor(G.cp.D) }
+              : { coins: G.coinsAt[G.leg] || 0, score: (J.ptsAt[G.leg] || 0) + (G.leg === 0 ? 0 : C.legStart(G.leg)) } });
         }
       }
-      if (G.phase === 'win') {
+      if (G.phase === 'win' && G.duelWon) {
+        // (15-12) the duel: she rides on, slowing, the bell flying to her hand; the snow behind dies down on the flat
+        G.winT += dt;
+        bellFlyStep(dt);
+        p.D += (G.winV || 12) * Math.exp(-G.winT * 0.8) * dt;
+        p.y = C.deckH(p.D, laneOf(p.x));
+        if (G.winT > 4.2) showEnd();
+      } else if (G.phase === 'win') {
         G.winT += dt;
         var stopAt = Math.min(endD() - 1.4, sc.D - 1.1);   // a hand's reach behind the cornered scout, never inside him
         if (p.D < stopAt) p.D = Math.min(stopAt, p.D + Math.max(1.5, p.speed * (1 - G.winT * 1.6)) * dt);
@@ -1698,14 +2206,24 @@
       if (scout) {
         scout.group.position.set(sc.x, sc.y, -sc.D);
         if (scout.fallback) scout.group.visible = !(sc.flee > 2.5);
-        var sSpeed = G.phase === 'run' ? p.speed : (G.phase === 'countdown' || G.phase === 'win' || G.phase === 'end' || G.phase === 'title' || G.phase === 'howto' || G.phase === 'paused') ? 0 : 6;
+        var sSpeed = G.phase === 'run' ? p.speed : (G.phase === 'countdown' || G.phase === 'win' || G.phase === 'end' || G.phase === 'title' || G.phase === 'howto' || G.phase === 'paused' || G.phase === 'lesson') ? 0 : 6;
         if (sc.flee > 0.3) sSpeed = 4;
+        // (15-12) the duel: he leans in on a tell, throws his weight on a lunge, wobbles after a miss
+        var dd = G.duel, rz = 0;
+        if (dd && dd.phase !== 'won' && G.phase === 'run') {
+          if (dd.phase === 'tell') rz = -dd.side * 0.2 * ease(dd.t / DUEL.TELL);
+          else if (dd.phase === 'lunge') rz = -dd.side * 0.32;
+          else if (dd.phase === 'wobble') rz = Math.sin(dd.t * 22) * 0.16 * (1 - clamp(dd.t / DUEL.WOBBLE, 0, 1));
+        }
+        scout.group.rotation.z += (rz - scout.group.rotation.z) * damp(reducedMotion() ? 30 : 14, dt);
         try { scout.update(dt, { speed: sSpeed, groundY: C.deckH(sc.D, laneOf(sc.x)), time: G.t, speedK: speedK, onGround: sc.onGround, vy: sc.vy, lane: sc.lane, x: sc.x, phase: G.phase }); } catch (e) {}
       }
       sparkMeshes.forEach(function (m) { m.rotation.y += dt * 2.5; });
       updateCamera(dt, speedK);
       wctx.D = p.D; wctx.z = -p.D; wctx.x = p.x; wctx.y = p.y; wctx.speed = p.speed; wctx.speedK = speedK; wctx.leg = G.leg; wctx.t = G.t;
       wctx.camera = camera; wctx.phase = G.phase; wctx.aval = G.aval; wctx.reveal = G.revealT; wctx.onGround = p.onGround; wctx.ducking = p.rollT > 0;
+      wctx.glimpse = G.fk.g ? clamp(Math.min(G.fk.g.dur - G.fk.g.left, G.fk.g.left) / 0.25, 0, 1) : 0;
+      wctx.avalSettle = !!G.duelWon;
       wctx.lane = p.lane; wctx.winT = G.winT; wctx.courierD = sc.D; wctx.courierX = sc.x; wctx.realDt = G.realDt || dt;
       try { world.update(dt, wctx); } catch (e) {}
       try { world.speedLines(G.phase === 'run' ? speedK : 0); } catch (e) {}
@@ -1809,7 +2327,7 @@
       G.timeScale = scale;
       var rdt = dt;
       dt *= scale;
-      if (G.phase !== 'paused' && G.phase !== 'title' && G.phase !== 'howto') {
+      if (G.phase !== 'paused' && G.phase !== 'title' && G.phase !== 'howto' && G.phase !== 'lesson') {
         acc += dt;
         var n = 0;
         while (acc >= DT && n < 14) { physicsStep(DT); acc -= DT; n++; }
@@ -1860,6 +2378,7 @@
       G.slowmo = 0; G.hitstop = 0;
       try { if (has(audio, 'cancel')) audio.cancel('slowmo'); if (has(audio, 'suspend')) audio.suspend(); } catch (e) {}
       try { ui.hide(); } catch (e) {}
+      skyOff(); northOff(); duelUI(null);
       if (overlay) overlay.hidden = true;
       try {
         document.documentElement.classList.remove('fd-open');
@@ -1903,6 +2422,12 @@
             feats: J.feats.slice(), featsNew: J.featsNew.slice(), best: J.best, newBest: J.newBest, legCoins: J.legCoins.slice(),
             hitstop: +(G.hitstop || 0).toFixed(3), slowmo: +(G.slowmo || 0).toFixed(3), punch: +(G.punch || 0).toFixed(3),
             fovPulse: +(G.fovPulse || 0).toFixed(3), timeScale: G.timeScale == null ? 1 : G.timeScale, reduced: reducedMotion() } : null,
+          // (15-12) the forks and the duel
+          forks: { res: Object.assign({}, G.fk.res), wrongRow: G.fk.wrongRow, rough: +(G.fk.rough || 0).toFixed(1), glimpses: G.fk.glimpses || 0,
+            glimpse: G.fk.g ? { k: G.fk.g.k, dur: +G.fk.g.dur.toFixed(2), left: +G.fk.g.left.toFixed(2), polaris: G.fk.g.sky.polaris, guide: G.fk.g.sky.guide } : null },
+          duel: G.duel ? { phase: G.duel.phase, t: +G.duel.t.toFixed(2), lane: G.duel.lane, aim: G.duel.aim, side: G.duel.side, bumps: G.duel.bumps,
+            landed: G.duel.landed, dodged: G.duel.dodged, shoves: G.duel.shoves, how: G.duel.how, blocked: G.duel.blocked } : null,
+          duelWon: G.duelWon, bellFly: G.bellFly ? { t: +G.bellFly.t.toFixed(2), done: G.bellFly.done } : null, checkpoint: G.cp ? +G.cp.D.toFixed(1) : null,
           actorShadowMeshes: (function () { var n = 0, all = 0; [hermes, scout].forEach(function (a) { if (a && a.group) a.group.traverse(function (m) { if (m.isMesh) { all++; if (m.castShadow) n++; } }); }); return [n, all]; })()
         };
       },
@@ -1925,9 +2450,13 @@
         var li = C.legAt(D);
         if (li !== G.leg) {
           G.leg = li; G.coinsAt[li] = G.coins; G.sparksAt[li] = G.sparks.slice(); legBanner(li);
-          if (li === C.legs.length - 1 && G.aval == null) { G.aval = AVAL.START; } else if (li !== C.legs.length - 1) G.aval = null;
+          if (C.legs[li].aval && G.aval == null) { G.aval = AVAL.START; } else if (!C.legs[li].aval) G.aval = null;
         }
         sc.D = D + G.gap; sc.y = C.deckH(sc.D, sc.lane);
+        // (15-12) the forks ahead of the new spot are fresh again (their sky not seen, their branch not taken)
+        FK.forEach(function (f) { if (f.D > D) { delete G.fk.res[f.id]; if (G.fk.shown) delete G.fk.shown[f.id]; } });
+        if (G.fk.g && FK[G.fk.g.k].D > D + 60) skyOff();
+        G.fk.rough = 0;
       },
       setLane: function (l) { var p = G.p; p.lane = p.prevLane = clamp(l | 0, 0, 2); p.x = p.xFrom = LANES[p.lane]; p.laneT = p.laneDur = PH.LANE_T; p.ice = false; },
       autoTricks: function (on) { G.autoTricks = on !== false; return G.autoTricks; },
@@ -1960,10 +2489,28 @@
       simPlan: function (plan, H) { return simulate(G.p, plan || [], H || 1.6, simBoxes(G.p)); },   // the pilot's look-ahead, from now
       crash: function (k) { fail(k || 'crash'); }, stumble: function () { stumble({ kind: 'debug' }); },
       lines: LINES, feats: FEATS, aval: AVAL,
-      winNow: function () { dbg.teleport(endD() - 2); },
+      // (15-12) the win is the duel's third bump: jump to the duel and take the bell
+      winNow: function () {
+        if (!C.duel) { dbg.teleport(endD() - 2); return; }
+        dbg.teleport(C.duel.D0 + 1);
+        if (!G.duel) duelBegin();
+        G.duel.bumps = DUEL.BUMPS - 1; G.duel.phase = 'wobble'; G.duel.t = 0.2;
+        duelBump();
+      },
+      forks: FK, duelZone: C.duel, duelRules: DUEL, forkRules: FORK,
+      // stand before fork k (a little before the sky opens), or at the start of the duel
+      forkGo: function (k) { var f = FK[k | 0]; dbg.teleport(f.D - Math.max(8, legSpeed(f.D)) * FORK.LEAD - 6); return f; },
+      duelGo: function () { dbg.teleport(C.duel.D0 - 3); return C.duel; },
+      // a tell now (side -1/1 = he leans toward her from that side); 'stay' / 'hop' / 'nobump' / 'off' steer the pilot in the duel
+      duelShove: function () { if (G.duel && G.duel.phase !== 'won') { G.duel.phase = 'ride'; duelTell(); } return G.duel && G.duel.phase; },
+      duelBump: function () { if (G.duel && G.duel.phase === 'wobble') { duelBump(); return true; } return false; },
+      autoDuel: function (m) { G.autoDuel = m || 'on'; return G.autoDuel; },
+      autoForks: function (m) { G.autoForks = m || 'right'; return G.autoForks; },
+      skyOf: function (k) { return skyOf(k | 0); },
       retry: retry, finish: finish, replay: replay, pause: pause, resume: resume, go: onGo,
       bridgeOpen: function () { return !!(window.EclipseS29Descent && window.EclipseS29Descent.bridgeOpen()); },
-      ui: function () { return ui; }, world: function () { return world; }, audio: function () { return audio; }, render: function () { if (renderer) renderer.render(scene, camera); }
+      ui: function () { return ui; }, world: function () { return world; }, audio: function () { return audio; }, render: function () { if (renderer) renderer.render(scene, camera); },
+      gl: function () { return renderer ? { tris: renderer.info.render.triangles, calls: renderer.info.render.calls, geos: renderer.info.memory.geometries } : null; }
     };
     // frame logic without the renderer (used by sim): actor states, crash/win timers, scout
     function frameLogic(dt) { frame(dt); }

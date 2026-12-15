@@ -15,8 +15,9 @@
   'use strict';
 
   var RELIC = { name: 'The Courier’s Silver Sled-Bell', image: './assets/items/item_courier_sled_bell.svg' };
-  var LEG_NAMES = ['The Observatory Slope', 'The Pine Forest', 'The Ice Cave', 'The Stone Bridge', 'The Avalanche'];
-  var NLEGS = 5;
+  // (15-12) four legs: the descent (forest, bridge, avalanche), then the whiteout with the forks and the duel
+  var LEG_NAMES = ['The Pine Forest', 'The Stone Bridge', 'The Avalanche', 'The Whiteout'];
+  var NLEGS = 4, NBELLS = 3;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -64,7 +65,7 @@
   var STRIDE_AT = [0, 10, 25, 45, 70];
   var FEATS = {
     first_bell: { title: 'First Bell', svg: '<path d="M12 3.5c-3.2 0-5.4 2.6-5.4 6v4.2L4.8 17h14.4l-1.8-3.3V9.5c0-3.4-2.2-6-5.4-6z"/><path d="M10 19.5a2 2 0 0 0 4 0M12 2v1.5"/>' },
-    all_bells: { title: 'Five Bells', svg: '<path d="M7 5c-1.8 0-3 1.4-3 3.4V11l-1 2h8l-1-2V8.4C10 6.4 8.8 5 7 5zM17 5c-1.8 0-3 1.4-3 3.4V11l-1 2h8l-1-2V8.4C20 6.4 18.8 5 17 5z"/><path d="M12 13c-1.8 0-3 1.4-3 3.4V18l-1 2h8l-1-2v-1.6c0-2-1.2-3.4-3-3.4z"/>' },
+    all_bells: { title: 'Three Bells', svg: '<path d="M7 5c-1.8 0-3 1.4-3 3.4V11l-1 2h8l-1-2V8.4C10 6.4 8.8 5 7 5zM17 5c-1.8 0-3 1.4-3 3.4V11l-1 2h8l-1-2V8.4C20 6.4 18.8 5 17 5z"/><path d="M12 13c-1.8 0-3 1.4-3 3.4V18l-1 2h8l-1-2v-1.6c0-2-1.2-3.4-3-3.4z"/>' },
     clean_leg: { title: 'Fresh Snow', svg: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"/><path d="m9.5 4 2.5 2.5L14.5 4M9.5 20l2.5-2.5 2.5 2.5"/>' },
     full_line: { title: 'Full Purse', svg: '<path d="M8.5 7.5h7l-1.6-3h-3.8z"/><path d="M8.5 7.5C5 10 4 13.5 4.6 16.2 5.3 19.4 8 21 12 21s6.7-1.6 7.4-4.8c.6-2.7-.4-6.2-3.9-8.7"/><circle cx="12" cy="14.5" r="2.6"/>' },
     airborne: { title: 'First Air', svg: '<path d="M3 18c4-1 7-4 9-9"/><path d="M12 9c1.5 3 4 5.5 9 6"/><circle cx="12" cy="5.5" r="2"/><path d="M5 21h14"/>' },
@@ -74,7 +75,9 @@
     x5: { title: 'In Full Flow', svg: '<path d="m4 6 5 6-5 6M10 6l5 6-5 6M16 6l5 6-5 6"/>' },
     outrun: { title: 'Outrun the White', svg: '<path d="M2.5 20c2-4 3.5-6 5.5-6s2.5 2 4.5 2 3-4 5-4 2.5 3 4 8z"/><path d="M14 4l4 3-4 3M6 7h12"/>' },
     flawless: { title: 'Untouched', svg: '<path d="M12 2.8 19.5 5.6v6c0 4.6-3.2 8.2-7.5 9.6-4.3-1.4-7.5-5-7.5-9.6v-6z"/><path d="M12 7v10M8 11.5h8"/>' },
-    swift: { title: 'Swift as the Wind', svg: '<path d="M3 9h11.5a3 3 0 1 0-3-3"/><path d="M3 13h15.5a3 3 0 1 1-3 3"/><path d="M3 17h7"/>' }
+    swift: { title: 'Swift as the Wind', svg: '<path d="M3 9h11.5a3 3 0 1 0-3-3"/><path d="M3 13h15.5a3 3 0 1 1-3 3"/><path d="M3 17h7"/>' },
+    true_north: { title: 'True North', svg: '<path d="m12 2.5 1.6 4.6 4.8.1-3.8 2.9 1.4 4.6L12 12l-4 2.7 1.4-4.6-3.8-2.9 4.8-.1z"/><path d="M5 21.5 9 17M19 21.5 15 17M12 15.5v6"/>' },
+    shoulder: { title: 'Shoulder to Shoulder', svg: '<path d="M3 20c.4-4 2.4-6.4 5.5-6.4S13.6 16 14 20"/><circle cx="8.5" cy="8.5" r="3"/><path d="M10 20c.4-4 2.4-6.4 5.5-6.4S20.6 16 21 20"/><circle cx="15.5" cy="8.5" r="3"/>' }
   };
 
   function featIcon(id) {
@@ -145,6 +148,18 @@
     return '<p class="fd-kept">Still yours: ' + parts.join(' and ') + '.</p>';
   }
 
+  // (15-12 review) two small pictures for the How to play: the Plough pointing to Polaris over a split track, and the duel
+  var PIC = {
+    north: '<div class="fd-gs fd-pic" aria-hidden="true"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#0b1430"/>'
+      + '<polyline points="14,40 26,36 30,48 18,52 14,40" fill="none" stroke="#9fb6e6" stroke-width="1.4"/><polyline points="18,52 8,62 4,74 2,86" fill="none" stroke="#9fb6e6" stroke-width="1.4"/>'
+      + '<line x1="26" y1="36" x2="66" y2="16" stroke="#ffd98a" stroke-width="1.6" stroke-dasharray="3 3"/>'
+      + '<circle cx="66" cy="16" r="4" fill="#fff"/><circle cx="66" cy="16" r="8" fill="none" stroke="#ffd98a" stroke-width="1.4"/><circle cx="86" cy="30" r="2.6" fill="#fff"/><circle cx="44" cy="62" r="2.6" fill="#fff"/>'
+      + '<path d="M50 100 L40 70 M50 100 L66 70" stroke="#dbe8f7" stroke-width="2" fill="none"/><path d="M66 70 l-4 6 h8 z" fill="#ffd98a"/></svg></div>',
+    duel: '<div class="fd-gs fd-pic" aria-hidden="true"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#1b2a44"/>'
+      + '<path d="M38 6 10 98M62 6l28 92M50 6v92" stroke="#dbe8f7" stroke-opacity=".5" stroke-width="1.2" fill="none"/>'
+      + '<rect x="24" y="62" width="16" height="22" rx="3" fill="#5b79c9"/><rect x="58" y="58" width="16" height="22" rx="3" fill="#8a8f99"/>'
+      + '<path d="M56 50 l-10 4 l10 4" fill="none" stroke="#e8645a" stroke-width="2.4"/><text x="66" y="44" font-size="13" fill="#ffd98a" text-anchor="middle">♪</text></svg></div>'
+  };
   function gestureStage(kind) {
     // a small framed "roof" with three lanes in perspective, a runner token and a hand that swipes
     return ''
@@ -184,8 +199,8 @@
       +     '<button type="button" class="fd-hbtn fd-hud-mute" aria-label="Sound off">' + ICON.soundOn + '</button>'
       +   '</div>'
       +   '<div class="fd-hud-sub">'
-      +     '<div class="fd-legs" aria-label="Leg 1 of 5"><span class="fd-leg-pip"></span><span class="fd-leg-pip"></span><span class="fd-leg-pip"></span><span class="fd-leg-pip"></span><span class="fd-leg-pip"></span><span class="fd-leg-word">Leg 1</span>'
-      +       '<span class="fd-sparkpips" aria-label="Sled-bells" hidden><span></span><span></span><span></span><span></span><span></span></span></div>'
+      +     '<div class="fd-legs" aria-label="Leg 1 of ' + NLEGS + '">' + new Array(NLEGS + 1).join('<span class="fd-leg-pip"></span>') + '<span class="fd-leg-word">Leg 1</span>'
+      +       '<span class="fd-sparkpips" aria-label="Sled-bells" hidden>' + new Array(NBELLS + 1).join('<span></span>') + '</span></div>'
       +     '<div class="fd-stride" data-level="1" aria-label="Flow x1"><b class="fd-stride-x">\u00d71</b><span class="fd-chain"><i class="fd-chain-fill"></i></span></div>'
       +     '<div class="fd-purse">'
       +       '<span class="fd-score" aria-label="Score"><span class="fd-score-n">0</span></span>'
@@ -200,6 +215,9 @@
       + '<div class="fd-toast" aria-live="polite"></div>'
       + '<div class="fd-say" aria-live="polite"></div>'
       + '<div class="fd-gust" aria-hidden="true"></div>'
+      + '<div class="fd-sky" aria-hidden="true"></div>'
+      + '<div class="fd-north" aria-hidden="true"><span>\u2605</span><b>Polaris</b><i>\u25BC</i></div>'
+      + '<div class="fd-duel" aria-live="polite" hidden></div>'
       + '<div class="fd-count" aria-live="assertive"></div>'
       + '<div class="fd-pads" hidden>'
       +   '<div class="fd-pad-grp"><button type="button" class="fd-pad" data-dir="left" aria-label="Move left">◀</button><button type="button" class="fd-pad" data-dir="right" aria-label="Move right">▶</button></div>'
@@ -216,7 +234,8 @@
       sparkpips: q('.fd-sparkpips'), coins: q('.fd-coins'), coinN: q('.fd-coin-n'), banner: q('.fd-banner'), toast: q('.fd-toast'),
       count: q('.fd-count'), pads: q('.fd-pads'), screen: q('.fd-screen'),
       stride: q('.fd-stride'), strideX: q('.fd-stride-x'), chainFill: q('.fd-chain-fill'), score: q('.fd-score'), scoreN: q('.fd-score-n'),
-      pops: q('.fd-pops'), legclear: q('.fd-legclear'), feat: q('.fd-feat'), say: q('.fd-say'), gust: q('.fd-gust'), gapAval: q('.fd-gap-aval')
+      pops: q('.fd-pops'), legclear: q('.fd-legclear'), feat: q('.fd-feat'), say: q('.fd-say'), gust: q('.fd-gust'), gapAval: q('.fd-gap-aval'),
+      sky: q('.fd-sky'), north: q('.fd-north'), duel: q('.fd-duel')
     };
     var st = { screen: 'none', muted: false, coins: 0, gap: -1, leg: 0, data: null, prevScreen: null, sync: null };
     var timers = { count: [], banner: 0, toast: 0, flash: 0, coin: 0, stride: 0, legclear: [], feat: 0, win: [] };
@@ -274,6 +293,7 @@
         else call('onHowtoDone');
       }
       else if (a === 'resume') call('onResume');
+      else if (a === 'lessonDone') call('onLessonDone');
       else if (a === 'retry') call('onRetry');
       else if (a === 'quit') call('onQuit');
       else if (a === 'finish') call('onFinish');
@@ -313,7 +333,7 @@
     }
     window.addEventListener('keydown', onKey, true);
 
-    function isModal() { return /^(title|howto|pause|fail|win)$/.test(st.screen); }
+    function isModal() { return /^(title|howto|pause|fail|win|lesson|duelLesson)$/.test(st.screen); }
 
     // a card taller than the screen scrolls inside .fd-scroll: a soft fade at its lower edge says there is more
     function markOverflow() {
@@ -376,8 +396,53 @@
           +   row('down', touch ? 'Swipe down' : 'Down', 'Duck flat under low branches and ice. In the air, it drops you fast.', '<kbd>↓</kbd> or <kbd>S</kbd>')
           +   row('trick', touch ? 'Swipe in the air' : 'Steer keys in the air', 'Off a snow ramp: left or right spins, up flips. Finish it before you land.', '<kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd>')
           + '</ul>'
-          + '<p class="fd-tip">Clip the side of something and the sled stumbles. Stumble twice in a row and the courier gets away. Gold coins close the gap.</p>',
+          + '<div class="fd-kicker fd-how-k">Then, near the end</div>'
+          + '<ul class="fd-hows">'
+          +   '<li class="fd-how">' + PIC.north + '<div class="fd-how-txt"><b>The whiteout: follow Polaris</b><span>The track splits six times. The clouds open: find the Plough (a pan of seven stars), follow its two end stars to Polaris, and steer into the way under it. The game shows you how the first time.</span></div></li>'
+          +   '<li class="fd-how">' + PIC.duel + '<div class="fd-how-txt"><b>The duel: three bumps</b><span>The courier rides beside you. When the red strip says <i>He leans in</i>, steer away or hop. Right after he misses, he wobbles: steer toward him to bump him. Three bumps and his bell is yours.</span></div></li>'
+          + '</ul>'
+          + '<p class="fd-tip">Clip the side of something and the sled stumbles. Stumble twice in a row and the courier gets away. Gold coins close the gap.</p>'
+          ,
           '<button type="button" class="fd-btn fd-main" data-act="howtoDone">' + (d.back === 'pause' ? 'Back' : 'I’m ready') + '</button>');
+      },
+      // (15-12 review) the first fork of the whiteout: the game waits while the sky is explained, step by step, on the real sky
+      // of this fork. d = the sky (as sky()) + right (the index of the way under Polaris)
+      lesson: function (d) {
+        var touch = isTouch();
+        var steps = [
+          ['Find the Plough', 'Seven stars shaped like a pan with a long handle. It is the biggest shape in this sky.'],
+          ['Follow its two pointer stars', 'The two stars at the end of the pan, away from the handle, point in a straight line to Polaris.'],
+          ['That star is Polaris, the North Star', 'The other bright stars are only there to fool you. Polaris is the one at the end of the line.'],
+          ['Ride the way under Polaris', 'Steer into the way that lies under it before the rocks split the track. This time: the ' + esc((d.ways && d.ways[d.right] && d.ways[d.right].name) || 'marked') + ' way, marked in gold.']
+        ];
+        var li = '';
+        steps.forEach(function (t, i) { li += '<li class="fd-les-step" style="--i:' + i + '"><b><span>' + (i + 1) + '</span>' + esc(t[0]) + '</b><em>' + t[1] + '</em></li>'; });
+        return frame('is-lesson',
+          '<div class="fd-kicker">The whiteout · how to find the way</div>'
+          + '<h2 class="fd-title">Follow Polaris</h2>'
+          + '<div class="fd-les-sky">' + skySvg(d, { lesson: true, right: d.right }) + '</div>'
+          + '<ol class="fd-les-steps">' + li + '</ol>'
+          + '<p class="fd-tip">Six times the track splits, and each time the clouds open for about two seconds. When they close, a gold star stays at the top of the screen over the right way. A wrong way never ends the ride: it is only longer, and the avalanche comes closer.</p>',
+          '<button type="button" class="fd-btn fd-main" data-act="lessonDone">' + (touch ? 'Got it. Ride!' : 'Got it. Ride! (Space)') + '</button>');
+      },
+      // (15-12 review) the duel, shown once before it starts
+      duelLesson: function (d) {
+        var touch = d.touch != null ? !!d.touch : isTouch();
+        var away = touch ? 'swipe away from him' : 'press the arrow away from him', toward = touch ? 'swipe toward him' : 'press the arrow toward him';
+        var steps = [
+          ['He leans in: get away', 'A red strip says <i>He leans in</i> and shows his side. Before he hits, ' + away + ', or hop.'],
+          ['He wobbles: bump him', 'When he misses, he wobbles and the strip turns gold: <i>Bump him!</i> Quick, ' + toward + '.'],
+          ['Three bumps win the bell', 'The three marks on the strip count your bumps. On the third, his silver bell flies and you catch it.']
+        ];
+        var li = '';
+        steps.forEach(function (t, i) { li += '<li class="fd-les-step" style="--i:' + i + '"><b><span>' + (i + 1) + '</span>' + esc(t[0]) + '</b><em>' + t[1] + '</em></li>'; });
+        return frame('is-lesson',
+          '<div class="fd-kicker">The last stretch · the duel</div>'
+          + '<h2 class="fd-title">Side by side</h2>'
+          + '<div class="fd-les-pic">' + PIC.duel + '</div>'
+          + '<ol class="fd-les-steps">' + li + '</ol>'
+          + '<p class="fd-tip">If he shoves you, the avalanche comes a little closer, but the ride goes on. Snow drifts still come in the free lane: hop them.</p>',
+          '<button type="button" class="fd-btn fd-main" data-act="lessonDone">' + (touch ? 'Got it. Ride!' : 'Got it. Ride! (Space)') + '</button>');
       },
       pause: function (d) {
         return frame('is-pause',
@@ -405,7 +470,9 @@
           buried: ['The snow caught up', 'The white wall rolls over the track. Silvia digs out, coughing snow. She has to go again.',
                    'Do not stop for anything. Gold coins and clean moves keep you ahead of it.'],
           trick: ['A crooked landing', 'The sled came down mid-spin and threw her off.',
-                  'Start a trick early in the jump, and only one more if there is air left.']
+                  'Start a trick early in the jump, and only one more if there is air left.'],
+          outrode: ['The courier rode clear', 'He kept his bell and pulled away toward the hut, out of reach.',
+                    'Three bumps win the bell. After he misses a shove he wobbles: swipe toward him then.']
         };
         if (kind === 'stumble') kind = 'escaped';
         var t = T[kind] || T.crash;
@@ -416,7 +483,7 @@
           + '<p class="fd-desc">' + esc(d.text || t[1]) + '</p>'
           + '<p class="fd-tip">' + esc(d.tip || t[2]) + '</p>'
           + keptLine(d.kept),
-          '<button type="button" class="fd-btn fd-main" data-act="retry">Ride this leg again</button>'
+          '<button type="button" class="fd-btn fd-main" data-act="retry">' + (d.checkpoint ? 'Ride the duel again' : 'Ride this leg again') + '</button>'
           + (d.offerEasy ? '<button type="button" class="fd-btn2 fd-easy" data-act="easy">' + (d.easy ? 'Gentle pace is on' : 'Take it at a gentler pace') + '</button>' : '')
           + tries
           + '<button type="button" class="fd-link" data-act="quit">Leave the descent</button>');
@@ -424,8 +491,8 @@
       win: function (d) {
         var relic = d.relic || RELIC;
         var ep = d.epilogue || [
-          'At the shepherds’ hut the courier’s sled hits the drift and spills him into the snow. The avalanche splits on the great boulder and roars past on both sides.',
-          'He runs off on foot through the powder, as the Ashes always do. His news is lost on the mountain. His silver bell stays in Silvia’s hand. It rings with the same note as the bells on the observatory door.'
+          'Above the shepherds’ hut the third bump shakes the silver bell from the courier’s sled, and Silvia catches it in the air. On the flat the avalanche slows and sinks into the snow.',
+          'He rides off into the dark without it. His news is lost on the mountain. The bell stays in Silvia’s hand. It rings with the same note as the bells on the observatory door.'
         ];
         var p = '';
         for (var i = 0; i < ep.length; i++) p += '<p class="fd-line" style="--i:' + i + '">' + esc(ep[i]) + '</p>';
@@ -468,7 +535,7 @@
         return frame('is-win' + (hasScore ? ' has-score' : '') + (d.newBest ? ' is-best' : ''),
           plate
           + '<div class="fd-kicker">' + esc(d.kicker || 'The shepherds’ hut') + '</div>'
-          + '<h2 class="fd-title">' + esc(d.title || 'Caught at the hut') + '</h2>'
+          + '<h2 class="fd-title">' + esc(d.title || 'The bell is hers') + '</h2>'
           + '<div class="fd-win-body">'
           +   '<div class="fd-lines">' + p + '</div>'
           +   '<div class="fd-relic"><div class="fd-relic-glow"><img src="' + esc(relic.image) + '" alt="" width="112" height="112"></div>'
@@ -692,7 +759,7 @@
           ui.pips[i].classList.toggle('is-now', i === d.leg - 1);
         }
         ui.legWord.textContent = 'Leg ' + d.leg;
-        ui.legs.setAttribute('aria-label', 'Leg ' + d.leg + ' of ' + NLEGS);
+        ui.legs.setAttribute('aria-label', 'Leg ' + d.leg + ' of ' + (d.legs || NLEGS));
       }
       if (d.legProgress != null) {
         var cur = ui.pips[(st.leg || 1) - 1];
@@ -920,6 +987,91 @@
       timers.gust = setTimeout(function () { ui.gust.className = 'fd-gust'; }, ms || 1500);
     }
 
+    // (15-12 review) the night sky of a fork, shared by the glimpse and the lesson. d = { polaris, plough[7], decoys[],
+    // guide: 'faint' | 'strong', ways: [{ x, name }], seed }; o.lesson = draw the lesson's labels (shown step by step by CSS),
+    // o.right = the index of the way under Polaris (lesson only)
+    function skySvg(d, o) {
+      var rnd = (function (n) { return function () { n = (n * 9301 + 49297) % 233280; return n / 233280; }; })(((d.seed || 0) + 3) * 7919);
+      var bg = '';
+      for (var i = 0; i < 46; i++) bg += '<circle cx="' + Math.round(rnd() * 1000) + '" cy="' + Math.round(rnd() * 400) + '" r="' + (0.8 + rnd() * 1.3).toFixed(1) + '" fill="#c9d6f2" opacity="' + (0.25 + rnd() * 0.4).toFixed(2) + '"/>';
+      var P = d.polaris, K = d.plough || [];
+      function pt(q) { return Math.round(q.x) + ',' + Math.round(q.y); }
+      var SZ = o.lesson ? 1.9 : 1;
+      function star(q, r, cls) { r *= SZ; return '<g class="' + cls + '"><circle cx="' + Math.round(q.x) + '" cy="' + Math.round(q.y) + '" r="' + (r * 3.2) + '" fill="url(#fdSkyGlow)"/><circle cx="' + Math.round(q.x) + '" cy="' + Math.round(q.y) + '" r="' + r + '" fill="#fbfdff"/></g>'; }
+      function label(x, y, t, cls, anchor) { return '<text class="fd-sky-lab ' + (cls || '') + '" x="' + Math.round(x) + '" y="' + Math.round(y) + '" text-anchor="' + (anchor || 'middle') + '">' + esc(t) + '</text>'; }
+      var lines = K.length === 7 ? '<polyline points="' + [K[0], K[1], K[2], K[3], K[0]].map(pt).join(' ') + '" /><polyline points="' + [K[3], K[4], K[5], K[6]].map(pt).join(' ') + '" />' : '';
+      // the pointer line: from the far pointer (Merak) through the near one (Dubhe) on to Polaris
+      var guide = K.length ? '<line class="fd-sky-guide is-' + (d.guide || 'faint') + '" x1="' + Math.round(K[1].x) + '" y1="' + Math.round(K[1].y) + '" x2="' + Math.round(P.x) + '" y2="' + Math.round(P.y) + '"/>' : '';
+      var ways = '';
+      (d.ways || []).forEach(function (w, wi) {
+        var on = o.lesson && wi === o.right;
+        ways += '<g class="fd-sky-way' + (on ? ' is-right' : '') + '"><path d="M' + Math.round(w.x) + ' 402 l-9 14 h18 z"/>' + label(w.x, 446, w.name, 'is-way') + '</g>';
+      });
+      var lab = '';
+      if (o.lesson && K.length === 7) {
+        var mid = { x: (K[2].x + K[4].x + K[5].x) / 3, y: (K[2].y + K[4].y + K[5].y) / 3 };
+        // the label beside the shape, on the side away from Polaris, never across its stars
+        var kx = K.map(function (q) { return q.x; }), kxMin = Math.min.apply(null, kx), kxMax = Math.max.apply(null, kx);
+        var plLeft = P.x > mid.x ? kxMin - 24 : kxMax + 24;
+        var plLab = label(plLeft, mid.y + 12, 'The Plough', 'is-gold', P.x > mid.x ? 'end' : 'start');
+        lab += '<g class="fd-les fd-les-1">' + '<polyline class="fd-les-pan" points="' + [K[0], K[1], K[2], K[3], K[0]].map(pt).join(' ') + '"/><polyline class="fd-les-pan" points="' + [K[3], K[4], K[5], K[6]].map(pt).join(' ') + '"/>' + plLab + '</g>';
+        lab += '<g class="fd-les fd-les-2"><circle class="fd-les-ring" cx="' + Math.round(K[0].x) + '" cy="' + Math.round(K[0].y) + '" r="15"/><circle class="fd-les-ring" cx="' + Math.round(K[1].x) + '" cy="' + Math.round(K[1].y) + '" r="15"/>'
+          + '<line class="fd-sky-guide is-strong fd-les-draw" x1="' + Math.round(K[1].x) + '" y1="' + Math.round(K[1].y) + '" x2="' + Math.round(P.x) + '" y2="' + Math.round(P.y) + '"/></g>';
+        lab += '<g class="fd-les fd-les-3"><circle class="fd-les-ring is-big" cx="' + Math.round(P.x) + '" cy="' + Math.round(P.y) + '" r="22"/>' + label(P.x, P.y - 32, 'Polaris', 'is-gold is-big', P.x > 760 ? 'end' : P.x < 240 ? 'start' : 'middle') + '</g>';
+        var wr = (d.ways || [])[o.right];
+        if (wr) lab += '<g class="fd-les fd-les-4"><line class="fd-les-down" x1="' + Math.round(P.x) + '" y1="' + Math.round(P.y + 26) + '" x2="' + Math.round(wr.x) + '" y2="396"/></g>';
+      }
+      var vb = '-40 -30 1080 500';
+      if (o.lesson) {   // the lesson zooms on what matters: the Plough, Polaris and the ways under them
+        var xs = K.map(function (q) { return q.x; }).concat([P.x]).concat((d.ways || []).map(function (w) { return w.x; }));
+        var ys = K.map(function (q) { return q.y; }).concat([P.y]);
+        var x0 = Math.max(-40, Math.min.apply(null, xs) - 110), x1 = Math.min(1040, Math.max.apply(null, xs) + 110), y0 = Math.max(-30, Math.min.apply(null, ys) - 90);
+        vb = Math.round(x0) + ' ' + Math.round(y0) + ' ' + Math.round(x1 - x0) + ' ' + Math.round(470 - y0);
+      }
+      return '<svg class="' + (o.lesson ? 'is-lesson' : 'is-glimpse') + '" viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The night sky: the Plough points to Polaris">'
+        + '<defs><radialGradient id="fdSkyGlow"><stop offset="0" stop-color="#e8f0ff" stop-opacity=".85"/><stop offset="1" stop-color="#e8f0ff" stop-opacity="0"/></radialGradient>'
+        + '<linearGradient id="fdSkyNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050b1f"/><stop offset="1" stop-color="#17264a"/></linearGradient></defs>'
+        + '<rect x="-40" y="-30" width="1080" height="500" fill="url(#fdSkyNight)"/>' + bg
+        + '<g class="fd-sky-lines">' + lines + '</g>' + guide
+        + K.map(function (q, j) { return star(q, j < 2 ? 4.6 : 4, 'fd-sky-plough'); }).join('')
+        + (d.decoys || []).map(function (q) { return star(q, 6.4, 'fd-sky-star'); }).join('')
+        + star(P, 6.4, 'fd-sky-star fd-sky-polaris')
+        + (d.guide === 'strong' && !o.lesson ? label(P.x, P.y - 24, 'Polaris', 'is-gold') : '')
+        + ways + lab
+        + '</svg>';
+    }
+    // (15-12 review) after the clouds close, a small gold star stays at the top over the way Polaris was above, until the fork
+    function north(d) {
+      if (!ui.north) return;
+      if (!d) { ui.north.classList.remove('is-on'); return; }
+      ui.north.style.left = (((d.x + 40) / 1080) * 100).toFixed(1) + '%';
+      ui.north.classList.add('is-on');
+    }
+    // (15-12) a glimpse of the night sky through the blizzard: Polaris, the Plough (its two pointer stars lead to Polaris)
+    // and bright stars that are not Polaris. d = { polaris, plough[7], decoys[], guide, seed, ms } in a 1000 × 400 box; null hides it
+    function sky(d) {
+      clearTimeout(timers.sky);
+      if (!d) { ui.sky.classList.remove('is-on'); return; }
+      var svg = skySvg(d, {});
+      ui.sky.innerHTML = svg + '<span class="fd-sky-cap">' + (d.guide === 'strong' ? 'Follow the dotted line to Polaris. Ride the way under it.' : 'Ride the way under Polaris') + '</span>';
+      ui.sky.classList.remove('is-on');
+      void ui.sky.offsetWidth;
+      ui.sky.classList.add('is-on');
+      if (d.ms) timers.sky = setTimeout(function () { ui.sky.classList.remove('is-on'); }, d.ms + 400);   // the core hides it on time; a safety net
+    }
+    // (15-12) the duel strip: three bell marks for the bumps; on a tell the side he leans in from, in the wobble the side to bump
+    function duel(d) {
+      if (!d || !d.on) { ui.duel.hidden = true; ui.duel.className = 'fd-duel'; return; }
+      ui.duel.hidden = false;
+      var pips = '';
+      for (var i = 0; i < (d.of || 3); i++) pips += '<i class="' + (i < (d.bumps || 0) ? 'is-on' : '') + '"></i>';
+      var msg = d.phase === 'tell' ? (d.side < 0 ? '\u2039\u2039 He leans in' : 'He leans in \u203a\u203a')
+        : d.phase === 'wobble' ? (d.side < 0 ? '\u2039 Bump him!' : 'Bump him! \u203a')
+        : d.phase === 'won' ? 'The bell!' : 'Side by side';
+      ui.duel.innerHTML = '<span class="fd-duel-msg">' + esc(msg) + '</span><span class="fd-duel-pips" aria-label="Bumps ' + (d.bumps || 0) + ' of ' + (d.of || 3) + '">' + pips + '</span>';
+      ui.duel.className = 'fd-duel is-' + (d.phase || 'ride') + (d.side < 0 ? ' is-left' : d.side > 0 ? ' is-right' : '') + (d.hit ? ' is-hit' : '');
+    }
+
     function controls(on) { ui.pads.hidden = !on; el.classList.toggle('has-pads', !!on); }
 
     function setSync(state, text, retry) {
@@ -938,7 +1090,7 @@
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('resize', onResize);
       clearCount(); clearTimeout(timers.banner); clearTimeout(timers.toast); clearTimeout(timers.flash); clearTimeout(timers.coin);
-      clearTimeout(timers.stride); clearTimeout(timers.feat); clearTimeout(timers.say); clearTimeout(timers.gust); clearWin(); cancelAnimationFrame(st.scoreRaf || 0);
+      clearTimeout(timers.stride); clearTimeout(timers.feat); clearTimeout(timers.say); clearTimeout(timers.gust); clearTimeout(timers.sky); clearWin(); cancelAnimationFrame(st.scoreRaf || 0);
       timers.legclear.forEach(clearTimeout);
       if (el.parentNode) el.parentNode.removeChild(el);
     }
@@ -946,7 +1098,7 @@
     return {
       el: el, show: show, hide: hide, hud: hud, toast: toast, flash: flash, controls: controls, setSync: setSync,
       setMuted: setMuted, screen: function () { return st.screen; }, isModal: isModal, destroy: destroy,
-      pop: pop, feat: feat, legClear: legClear, say: say, gust: gust
+      pop: pop, feat: feat, legClear: legClear, say: say, gust: gust, sky: sky, north: north, duel: duel
     };
   }
 

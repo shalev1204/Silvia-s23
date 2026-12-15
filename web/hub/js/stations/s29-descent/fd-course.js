@@ -33,6 +33,7 @@
   var RAMP_LEN = 6;
   var KICK_LEN = 5.5, KICK_H = 1.0;
   var BARREL_WAKE = 46;      // a tumbler starts rolling when the sled is this far from it
+  var FORK_LEN = 24;         // (15-12) how far the ridges split the branches of a fork (they end before the next sky opens)
   var COIN_STEP = 2.6;
   var COIN_Y = 0.75;
   var ARC_PEAK = 1.4;
@@ -49,7 +50,8 @@
     pine:     { cls: 'full', y0: 0, y1: 6, depth: 1.2, width: 1.5 },
     boulder:  { cls: 'full', y0: 0, y1: 3, depth: 2.0, width: 2.0 },
     icicle:   { cls: 'full', y0: 0, y1: 3, depth: 0.9, width: 1.4, falls: true },
-    iceWall:  { cls: 'full', y0: 0, y1: 4, depth: 8, width: 2.0 }
+    iceWall:  { cls: 'full', y0: 0, y1: 4, depth: 8, width: 2.0 },
+    ridge:    { cls: 'full', y0: -0.8, y1: 1.7, depth: 4, width: 0.5, side: true }   // (15-12) a fork's spine of rock between two lanes (in 4 m pieces that follow the slope)
   };
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -57,15 +59,16 @@
   // pattern always gives the same reading time whatever the speed.
   function Leg(name, length, speed) {
     this.leg = { name: name, length: length, speed: speed, roofs: [{ z0: 0, z1: length, h: 0 }], kickers: [], planks: [],
-      voids: [], ice: [], gusts: [], obstacles: [], coins: [], sparks: [] };
+      voids: [], ice: [], gusts: [], obstacles: [], coins: [], sparks: [], looks: [], marks: {}, duel: null, forks: [], aval: false };
     this.d = 0;
+    this.slots = 0;
   }
   Leg.prototype.v = function (d) { var L = this.leg; return L.speed[0] + (L.speed[1] - L.speed[0]) * Math.max(0, Math.min(1, d / L.length)); };
   Leg.prototype.wait = function (sec) { this.d += this.v(this.d) * sec; this.d = Math.round(this.d * 10) / 10; return this; };
   Leg.prototype.go = function (d) { this.d = d; return this; };
   Leg.prototype.ob = function (kind, lane, o) {
     var e = { d: this.d + ((o && o.dd) || 0), lane: lane, kind: kind };
-    if (o) { if (o.span) e.span = o.span; if (o.speed) e.speed = o.speed; if (o.len) e.len = o.len; }
+    if (o) { if (o.span) e.span = o.span; if (o.speed) e.speed = o.speed; if (o.len) e.len = o.len; if (o.duel) { e.duel = true; e.slot = o.slot; } }
     this.leg.obstacles.push(e);
     return this;
   };
@@ -76,6 +79,28 @@
   Leg.prototype.kick = function (lanes, o) { this.leg.kickers.push({ d: this.d, lanes: lanes, len: (o && o.len) || KICK_LEN, h: (o && o.h) || KICK_H }); return this; };
   Leg.prototype.gust = function (dir) { this.leg.gusts.push({ d: this.d, dir: dir }); return this; };
   Leg.prototype.voidLane = function (lane, dd0, len) { this.leg.voids.push({ d0: this.d + dd0, d1: this.d + dd0 + len, lane: lane }); return this; };
+  // (15-12) the look of the scenery from the cursor on (an index into FDWorld's LOOKS: 0 open slope, 1 forest, 2 ice cave,
+  // 3 the Chasm Pass, 4 the avalanche slope); a named point for the spoken lines; the duel stretch and its drift slots
+  Leg.prototype.look = function (k) { this.leg.looks.push({ d: this.d, look: k }); return this; };
+  Leg.prototype.mark = function (name) { this.leg.marks[name] = this.d; return this; };
+  Leg.prototype.aval = function () { this.leg.aval = true; return this; };
+  // a fork at the cursor: branches = lists of lanes ([[0], [1, 2]]), right = the index of the branch toward Polaris. Ridges of
+  // rock split the branches for FORK_LEN m; two drift slots per lane slide in only on a wrong branch (the core decides).
+  Leg.prototype.fork = function (branches, right) {
+    var L = this.leg, k = L.forks.length, d0 = this.d;
+    L.forks.push({ d: d0, branches: branches, right: right, len: FORK_LEN });
+    for (var i = 0; i < branches.length - 1; i++) {
+      var a = branches[i][branches[i].length - 1], c = branches[i + 1][0];
+      for (var sg = 0; sg < FORK_LEN / KINDS.ridge.depth - 0.01; sg++)
+        L.obstacles.push({ d: d0 + sg * KINDS.ridge.depth, lane: -1, x: (LANES[a] + LANES[c]) / 2, kind: 'ridge', hk: 'ridge' + L.forks.length + ':' + i });
+    }
+    [0.4, 0.78].forEach(function (u) { [0, 1, 2].forEach(function (l) { L.obstacles.push({ d: d0 + FORK_LEN * u, lane: l, kind: 'drift', fork: k }); }); });
+    return this;
+  };
+  Leg.prototype.duelFrom = function () { this.leg.duel = { d0: this.d, d1: null }; return this; };
+  Leg.prototype.duelTo = function () { if (this.leg.duel) this.leg.duel.d1 = this.d; return this; };
+  // one drift in each lane at the cursor; in the duel the core keeps only the one in the free lane and hides the others
+  Leg.prototype.duelSlot = function () { var n = this.slots++; return this.row('drift', [0, 1, 2], { duel: true, slot: n }); };
   // a crevasse (all lanes) w metres wide at the cursor; drop = how much lower the far side is
   Leg.prototype.gap = function (w, drop, plank) {
     var R = this.leg.roofs, last = R[R.length - 1], h = last.h, z0 = this.d, z1 = this.d + w;
@@ -100,132 +125,70 @@
   };
 
   // ---------------------------------------------------------------------------------------------------------------
-  // Leg 1 · The Observatory Slope — open snow under the dome. Rocks (change lane), drifts (jump), then sheet ice.
-  var b = new Leg('The Observatory Slope', 560, [12, 14]);
-  b.go(18).coin(0, 14, 1);
-  b.wait(1.6).ob('rock', 1).coin(4, 14, 0);
-  b.wait(1.9).ob('rock', 0).coin(4, 12, 1);
-  b.wait(1.9).row('drift', [0, 1, 2]).coin(-3, 3, 1, true);
-  b.wait(1.8).row('rock', [0, 2]).coin(-10, 6, 1);
-  b.wait(1.6).ob('drift', 1).ob('rock', 2).coin(4, 14, 0);
-  b.wait(1.6).row('drift', [0, 1, 2]).bell(0.7, 2, 2.0).coin(-3, 3, 0, true);
-  b.wait(1.5).ob('rock', 1).ob('rock', 2);
-  b.wait(1.4).ob('rock', 0).ob('drift', 1).coin(-8, 4, 2);
-  // the ice: first an open sheet to feel it (coins zig-zag), then rocks on the ice
-  b.wait(1.8).iceAt(0, 70).coin(4, 14, 1).coin(20, 30, 0).coin(36, 46, 2);
-  b.wait(4.2).ob('rock', 2).ob('rock', 1).coin(4, 14, 0);
-  b.wait(1.8).ob('rock', 0).coin(-6, 6, 1);
-  b.wait(1.6).row('drift', [0, 1, 2]).coin(-3, 3, 1, true);
-  b.wait(1.6).ob('rock', 1).iceAt(-4, 46, [0, 1, 2]).coin(4, 16, 2);
-  b.wait(1.5).ob('rock', 2).ob('drift', 0).coin(-6, 4, 1);
-  b.wait(1.4).ob('rock', 0).ob('rock', 1);
-  b.wait(1.5).row('drift', [0, 1, 2]);
-  b.wait(1.4).ob('rock', 1).ob('drift', 2).coin(3, 14, 0);
-  b.wait(1.4).ob('rock', 0).ob('rock', 2).coin(-8, 6, 1);
-  b.wait(1.3).ob('drift', 0).ob('drift', 1).ob('rock', 2);
-  b.wait(1.5).coin(0, 16, 1);
-  var leg1 = b.done();
-
-  // ---------------------------------------------------------------------------------------------------------------
-  // Leg 2 · The Pine Forest — pines, fallen logs (jump), low branches (duck: new), snow ramps with tricks (new).
-  b = new Leg('The Pine Forest', 640, [14, 16]);
-  b.go(20).coin(0, 12, 1);
-  b.wait(1.4).row('pine', [0, 2]).coin(-8, 4, 1);
+  // (15-12) Three legs instead of five (~35–40 s each): the best of the old five folded into three.
+  // Leg 1 · The Pine Forest — a short taste of sheet ice under the dome (the old Observatory Slope), then pines, fallen
+  // logs (jump), low branches (duck) and the snow ramps with tricks.
+  var b = new Leg('The Pine Forest', 600, [13, 15.5]);
+  b.look(0);
+  b.go(18).coin(0, 12, 1);
+  b.wait(1.5).ob('rock', 1).coin(4, 12, 0);                       // steer, taught alone
+  b.wait(1.8).row('drift', [0, 1, 2]).coin(-3, 3, 1, true);        // hop, taught alone
+  b.wait(1.6).ob('rock', 0).ob('drift', 1).coin(-8, 4, 2);
+  // the ice: an open sheet to feel it (coins zig-zag), then one rock on it
+  b.wait(1.8).iceAt(0, 56).coin(4, 12, 1).coin(18, 28, 0);
+  b.wait(3.2).ob('rock', 1).ob('rock', 2).coin(-4, 6, 0);
+  // into the pines
+  b.wait(1.8).look(1).row('pine', [0, 2]).coin(-8, 4, 1);
   b.wait(1.7).row('log', [0], { span: 3 }).coin(-3, 3, 1, true);
   // duck, taught alone
   b.wait(2.0).row('branch', [0], { span: 3 }).coin(-6, 2, 1);
   b.wait(1.9).ob('pine', 1).ob('branch', 0).coin(-6, 6, 2);
-  b.wait(1.7).ob('branch', 1, { span: 2 }).ob('pine', 0).coin(-4, 4, 2);
   // the first ramp: all three lanes, a long clear landing, coins in the air
-  b.wait(2.0).kick([0, 1, 2]).coin(1, 15, 1, true).wait(2.6);
+  b.wait(2.0).mark('ramp').kick([0, 1, 2]).coin(1, 15, 1, true).wait(2.6);
   b.wait(0.2).row('pine', [0, 2]);
   b.wait(1.5).row('log', [0], { span: 3 });
-  b.wait(1.6).row('branch', [0], { span: 3 }).coin(4, 14, 0);
-  b.wait(1.6).ob('pine', 1).ob('pine', 2);
   // a ramp in one lane, a lost bell high above it
   b.wait(1.6).kick([0]).bell(7, 0, 3.0).coin(1, 13, 0, true).row('pine', [1, 2], { dd: 3 }).wait(2.4);
   b.wait(0.4).ob('log', 1, { span: 2 }).ob('pine', 0);
   b.wait(1.5).ob('branch', 0, { span: 2 }).ob('pine', 2).coin(-5, 4, 1);
-  b.wait(1.5).ob('pine', 1).ob('log', 2).coin(3, 12, 0);
-  b.wait(1.4).ob('pine', 0).ob('branch', 1).ob('pine', 2);
-  b.wait(1.7).kick([0, 1, 2]).coin(1, 15, 2, true).wait(2.6);
-  b.wait(0.2).ob('pine', 1).ob('log', 0);
-  b.wait(1.4).row('branch', [0], { span: 3 });
-  b.wait(1.4).ob('pine', 0).ob('pine', 1).coin(-6, 6, 2);
-  b.wait(1.4).ob('log', 2).ob('branch', 1).ob('pine', 0);
-  b.wait(1.4).ob('pine', 2).ob('log', 0, { span: 2 });
-  b.wait(1.3).ob('branch', 0).ob('pine', 1).coin(3, 12, 2);
   b.wait(1.5).kick([1]).row('pine', [0, 2], { dd: -2 }).coin(1, 13, 1, true).wait(2.5);
   b.wait(0.3).row('log', [0], { span: 3 });
   b.wait(1.5).coin(0, 12, 1);
-  var leg2 = b.done();
+  var leg1 = b.done();
 
   // ---------------------------------------------------------------------------------------------------------------
-  // Leg 3 · The Ice Cave — blue ice; icicles that fall where their shadow grows (new), narrow passages, ice curtains,
-  // and the frozen waterfall.
-  b = new Leg('The Ice Cave', 640, [15, 17]);
-  b.go(22).coin(0, 12, 1);
-  b.wait(1.4).ob('iceBlock', 1).coin(3, 12, 0);
-  // icicles, one at a time
-  b.wait(2.0).ob('icicle', 0).coin(-8, 6, 1);
-  b.wait(1.9).ob('icicle', 1).coin(-8, 6, 2);
-  b.wait(1.8).ob('icicle', 2).ob('icicle', 1, { dd: 6 }).coin(-6, 10, 0);
-  // the first narrow passage: walls left and right, the middle only
-  b.wait(2.0).ob('iceWall', 0, { len: 26 }).ob('iceWall', 2, { len: 26 }).coin(0, 24, 1);
-  b.wait(0.6).ob('iceBlock', 1);
-  b.wait(1.0).iceAt(10, 40);
-  b.wait(1.3).ob('curtain', 0, { span: 3 }).coin(4, 14, 2);
-  b.wait(1.7).ob('icicle', 2).ob('iceBlock', 0).coin(-4, 6, 1);
-  b.wait(1.5).ob('icicle', 0).ob('icicle', 1);
-  b.wait(1.6).ob('curtain', 1, { span: 2 }).ob('iceWall', 0, { len: 10 }).coin(-2, 8, 2);
-  // the frozen waterfall: a wall of ice with one way through, a bell behind the curtain
-  b.wait(2.0).ob('iceWall', 0, { len: 18 }).ob('iceWall', 2, { len: 18 }).ob('curtain', 1, { dd: 9 }).bell(14, 1, 0.5).coin(0, 6, 1);
-  b.wait(2.0).iceAt(0, 50).ob('icicle', 1, { dd: 8 }).coin(0, 6, 1).coin(14, 24, 0);
-  b.wait(1.9).ob('iceBlock', 0).ob('iceBlock', 1).ob('icicle', 2);
-  b.wait(1.5).ob('icicle', 0).ob('curtain', 1).coin(3, 12, 2);
-  b.wait(1.5).ob('iceWall', 2, { len: 22 }).ob('icicle', 0, { dd: 4 }).ob('iceBlock', 1, { dd: 14 }).coin(16, 26, 0);
-  b.wait(2.0).ob('curtain', 0, { span: 3 });
-  b.wait(1.4).ob('icicle', 1).ob('icicle', 2).coin(-6, 6, 0);
-  b.wait(1.4).ob('iceWall', 0, { len: 12 }).ob('iceBlock', 1).coin(2, 10, 2);
-  b.wait(1.7).ob('icicle', 0).ob('icicle', 2).coin(-4, 10, 1);
-  b.wait(1.3).ob('curtain', 1).ob('iceBlock', 2).ob('icicle', 0, { dd: 2 });
-  b.wait(1.6).coin(0, 14, 1);
-  var leg3 = b.done();
-
-  // ---------------------------------------------------------------------------------------------------------------
-  // Leg 4 · The Stone Bridge — out of the cave onto the Chasm Pass: a cliff edge on the right, gusts of wind (new) that
-  // push the sled a lane, the narrow old stone bridge, and the gap jump over the chasm.
-  b = new Leg('The Stone Bridge', 700, [16, 18]);
+  // Leg 2 · The Stone Bridge — out under an overhang of ice (falling icicles, from the old Ice Cave), then the Chasm Pass:
+  // a cliff edge, gusts of wind that push the sled a lane, the narrow old stone bridge, and the jump over the chasm.
+  b = new Leg('The Stone Bridge', 640, [15.5, 17.5]);
+  b.look(2);
   b.go(20).coin(0, 12, 1);
-  b.wait(1.2).ob('boulder', 1).coin(4, 12, 0);
-  // the cliff: lane 2 falls away; a first gust pushes left, harmless, to teach it
-  b.wait(1.6).voidLane(2, 0, 120).gust(-1).coin(4, 16, 0);
+  // under the overhang: icicles fall where their shadow grows, one at a time
+  b.wait(1.5).ob('icicle', 0).coin(-6, 6, 1);
+  b.wait(1.8).ob('icicle', 2).coin(-6, 6, 0);
+  b.wait(1.7).ob('icicle', 1).ob('icicle', 0, { dd: 6 }).coin(-6, 10, 2);
+  // out onto the pass: the cliff (lane 2 falls away); a first gust pushes left, harmless, to teach it
+  b.wait(1.6).look(3).wait(0.6).ob('boulder', 1).coin(4, 12, 0);
+  b.wait(1.6).voidLane(2, 0, 100).gust(-1).coin(4, 16, 0);
   b.wait(2.2).ob('boulder', 0).coin(-6, 6, 1);
   b.wait(1.9).gust(1).coin(-14, -2, 0);
   b.wait(1.5).ob('drift', 0).ob('drift', 1);
-  b.wait(1.6).ob('arch', 0, { span: 2 }).coin(-4, 6, 0);
-  b.wait(1.4).ob('boulder', 1).coin(-6, 6, 0);
   // the stone bridge: the middle lane only, 52 m long, a drift of snow on its old stones half way across
-  b.wait(2.4).gap(52, 0, { lane: 1, kind: 'stone' }).coin(2, 22, 1).wait(1.5).ob('drift', 1).coin(8, 24, 1).wait(1.5);
+  b.wait(2.0).mark('bridge').gap(52, 0, { lane: 1, kind: 'stone' }).coin(2, 22, 1).wait(1.5).ob('drift', 1).coin(8, 24, 1).wait(1.5);
   b.wait(0.7).ob('drift', 1).coin(-3, 3, 1, true);
   b.wait(1.4).row('boulder', [0, 2]).coin(-4, 6, 1);
-  b.wait(1.5).voidLane(0, 0, 90).gust(-1).coin(4, 14, 2);
+  b.wait(1.5).mark('wind').voidLane(0, 0, 90).gust(-1).coin(4, 14, 2);
   b.wait(1.7).ob('boulder', 2).coin(-6, 4, 1);
-  b.wait(1.5).ob('arch', 1, { span: 2 });
   b.wait(1.4).gust(-1).ob('drift', 2, { dd: 8 }).coin(0, 12, 2);
-  b.wait(1.4).ob('boulder', 1);
   // the chasm: a ramp across the road and a gap that cannot be crossed without it; the bell above the gap
   b.wait(2.0).kick([0, 1, 2], { h: 1.2, len: 6 }).bell(8, 1, 3.4).gap(9, 2.5).coin(1, 15, 0, true).wait(2.8);
   b.wait(0.4).ob('boulder', 0).ob('drift', 1).coin(-4, 6, 2);
-  b.wait(1.4).ob('arch', 0, { span: 3 });
-  b.wait(1.4).ob('boulder', 1).ob('boulder', 2).coin(-6, 6, 0);
   b.wait(1.3).coin(0, 12, 1);
-  var leg4 = b.done();
+  var leg2 = b.done();
 
   // ---------------------------------------------------------------------------------------------------------------
-  // Leg 5 · The Avalanche — the courier's crossing wakes the mountain. Rolling snowballs (new), everything mixed, fast,
-  // down to the shepherds' hut.
-  b = new Leg('The Avalanche', 800, [17, 20.5]);
+  // Leg 3 · The Avalanche — the courier's crossing wakes the mountain. Rolling snowballs, everything mixed, fast.
+  b = new Leg('The Avalanche', 400, [17, 19]);
+  b.look(4).aval();
   b.go(26).coin(0, 14, 1);
   b.wait(1.4).ob('rock', 1).coin(4, 12, 0);
   b.wait(1.6).ob('tumbler', 1, { speed: 5 }).coin(-8, 4, 0);
@@ -237,26 +200,33 @@
   b.wait(0.3).ob('pine', 1).ob('drift', 2);
   b.wait(1.4).ob('tumbler', 2, { speed: 6 }).ob('pine', 0).coin(-6, 4, 1);
   b.wait(1.4).ob('branch', 1, { span: 2 }).ob('rock', 0).coin(-4, 6, 2);
-  b.wait(1.4).iceAt(0, 40).ob('rock', 1).coin(4, 14, 0);
-  b.wait(1.5).ob('rock', 0).ob('drift', 2).coin(-4, 8, 1);
-  b.wait(1.4).ob('tumbler', 1, { speed: 6 });
-  b.wait(1.3).row('log', [0], { span: 3 }).coin(-3, 3, 1, true);
-  b.wait(1.4).ob('pine', 2).ob('branch', 0, { span: 2 });
-  // (12-12 audit) a snowball rolls up the slope toward the sled: placed 20 m on, it meets her about 10 m after the boulder
-  // (at dd 10 it arrived beside the boulder, a wall across two lanes right after the duck)
-  b.wait(1.4).ob('boulder', 1).ob('tumbler', 0, { speed: 5, dd: 20 }).coin(4, 12, 2);
-  b.wait(1.5).kick([1]).row('rock', [0, 2], { dd: -1 }).coin(1, 13, 1, true).wait(2.4);
-  b.wait(0.3).row('drift', [0, 1, 2]);
-  b.wait(1.3).ob('pine', 0).ob('pine', 1).coin(-6, 6, 2);
-  b.wait(1.3).ob('tumbler', 2, { speed: 6 }).ob('log', 0, { span: 2 });
-  b.wait(1.4).row('branch', [0], { span: 3 }).coin(3, 12, 1);
-  b.wait(1.3).ob('rock', 1).ob('drift', 0).coin(-4, 6, 2);
-  b.wait(1.3).ob('pine', 2).ob('tumbler', 1, { speed: 5 });
-  b.wait(1.4).row('log', [0], { span: 3 });
-  b.wait(1.4).coin(0, 20, 1);
-  var leg5 = b.done();
+  b.wait(1.4).coin(0, 12, 1);
+  var leg3 = b.done();
 
-  var legs = [leg1, leg2, leg3, leg4, leg5];
+  // ---------------------------------------------------------------------------------------------------------------
+  // Leg 4 · The Whiteout — (15-12, phase 2 "Polaris in the Blizzard") a blizzard hides the track. Six times it forks into two
+  // or three branches split by ridges of rock; before each fork the clouds open for a moment on the night sky, and the branch
+  // that heads toward Polaris is the true way. A wrong branch is longer and rougher (drifts slide in, the sled slows) and
+  // the avalanche gains, but it never ends the run by itself. Then, above the shepherds' hut, the sky clears and the
+  // courier pulls alongside: the duel (only snow slides in: drift slots, one lane each, chosen by the core: the lane
+  // neither rider is in).
+  b = new Leg('The Whiteout', 1200, [17, 19]);
+  b.look(5).aval();
+  b.go(20).mark('fork').coin(0, 14, 1);
+  var FORKS = [
+    [[[0], [1], [2]], 2], [[[0], [1, 2]], 0], [[[0, 1], [2]], 1], [[[0], [1], [2]], 1], [[[0], [1, 2]], 1], [[[0], [1], [2]], 0]
+  ];
+  b.wait(4.4);
+  FORKS.forEach(function (f, k) { if (k) b.wait(4.6); b.fork(f[0], f[1]); });
+  b.wait(FORK_LEN / 18 + 0.6).look(6);   // (15-12 scenery) out of the blizzard into a clear dusk: stars, an aurora, lanterns to the hut
+  // the duel: about 26 s of open snow down to the hut (a clean duel takes about 12 s of it)
+  b.wait(1.4).mark('duel').duelFrom();
+  b.wait(4.0).coin(0, 30, 1);
+  for (var dk = 0; dk < 6; dk++) b.wait(dk === 0 ? 0.6 : 3.6).duelSlot().coin(8, 16, dk % 2 ? 0 : 2);
+  b.wait(2.4).duelTo();
+  var leg4 = b.done();
+
+  var legs = [leg1, leg2, leg3, leg4];
 
   // ---------------------------------------------------------------------------------------------------------------
   // Helpers (pure; no THREE)
@@ -371,10 +341,12 @@
       var s = STARTS[li];
       leg.obstacles.forEach(function (o) {
         var K = KINDS[o.kind] || KINDS.rock, span = o.span || 1, lanes = [];
-        for (var q = o.lane; q < o.lane + span && q < 3; q++) lanes.push(q);
-        var h = deckH(s + o.d + 0.01, o.lane);
+        for (var q = o.lane; q >= 0 && q < o.lane + span && q < 3; q++) lanes.push(q);
+        var h = deckH(s + o.d + 0.01, o.lane >= 0 ? o.lane : 1);
         _obs.push({ id: 'o' + _obs.length, leg: li, D: s + o.d, lane: o.lane, lanes: lanes, kind: o.kind, cls: K.cls, span: span,
-          speed: o.speed || 0, h: h, y0: h + K.y0, y1: h + K.y1, depth: o.len || K.depth, width: K.width, moving: !!K.moving, falls: !!K.falls });
+          speed: o.speed || 0, h: h, y0: h + K.y0, y1: h + K.y1, depth: o.len || K.depth, width: K.width, moving: !!K.moving, falls: !!K.falls,
+          duel: !!o.duel, slot: o.duel ? li + ':' + o.slot : null, x: o.x != null ? o.x : null, fork: o.fork != null ? o.fork : null,
+          hk: o.hk ? li + ':' + o.hk : null });
       });
     });
     _obs.sort(function (a, b2) { return a.D - b2.D; });
@@ -435,13 +407,32 @@
     return _kick;
   }
 
+  // (15-12) the looks as one list down the whole run: [{ D, look }] sorted (the runup takes the first leg's first look)
+  var LOOK_SEGS = [];
+  legs.forEach(function (leg, li) {
+    var L = leg.looks.length ? leg.looks : [{ d: 0, look: Math.min(li, 6) }];
+    L.forEach(function (q, k) { LOOK_SEGS.push({ D: k === 0 ? STARTS[li] : STARTS[li] + q.d, look: q.look }); });
+  });
+  // the duel stretch (global metres), from the last leg that has one
+  var DUEL = null;
+  legs.forEach(function (leg, li) { if (leg.duel) DUEL = { leg: li, D0: STARTS[li] + leg.duel.d0, D1: STARTS[li] + (leg.duel.d1 != null ? leg.duel.d1 : leg.length) }; });
+
+  // the forks as one list (global metres; the index k is the fork's number in its leg, as the drift slots carry it)
+  var FORK_LIST = [];
+  legs.forEach(function (leg, li) {
+    leg.forks.forEach(function (f, k) {
+      FORK_LIST.push({ id: 'f' + FORK_LIST.length, leg: li, k: k, D: STARTS[li] + f.d, len: f.len, branches: f.branches, right: f.right,
+        lanes: f.branches[f.right].slice() });
+    });
+  });
+
   window.FDCourse = {
-    version: 1,
+    version: 2,
     legs: legs,
     LANES: LANES, LANDING: LANDING, RUNUP: RUNUP, END_PAD: END_PAD, RAMP_LEN: RAMP_LEN, BARREL_WAKE: BARREL_WAKE,
     KICK_LEN: KICK_LEN, KICK_H: KICK_H, SLOPE: SLOPE, slopeAt: slopeAt,
     COIN_STEP: COIN_STEP, COIN_Y: COIN_Y, ARC_PEAK: ARC_PEAK, KINDS: KINDS,
-    total: TOTAL,
+    total: TOTAL, lookSegs: LOOK_SEGS, duel: DUEL, forks: FORK_LIST, FORK_LEN: FORK_LEN,
     legStart: legStart, legEnd: legEnd, legAt: legAt,
     surface: surface, deckH: deckH, groundH: groundH, iceAt: iceAt,
     obstacleList: obstacleList, coinList: coinList, sparkList: sparkList, gustList: gustList, iceList: iceList, kickerList: kickerList

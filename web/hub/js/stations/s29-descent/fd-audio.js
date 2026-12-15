@@ -542,6 +542,50 @@
         noise(t + 0.3, d - 0.3, 'bandpass', 900, 400, 0.6, 0.12, out, 0.8, 'lin');
         return n ? { stop: function () {} } : null;
       },
+      // ---------------- (15-12) the whiteout and the duel
+      glimpse: function (t, o, out) {                       // the clouds part: the wind drops, a high glassy shimmer of stars
+        noise(t, 0.6, 'bandpass', 1400, 4200, 0.8, 0.08, out, 0.15, 'lin');
+        var w = ctx.createGain(); w.gain.value = 0.5; w.connect(verb);
+        [86, 93, 98].forEach(function (m, i) { bell(t + 0.05 + i * 0.09, mtof(m), 1.1, 0.045, w); });
+      },
+      forkRight: function (t, o, out) {                     // the true way: a clean rising pair
+        bell(t, mtof(86), 0.5, 0.08, out);
+        bell(t + 0.08, mtof(91), 0.7, 0.08, out);
+        noise(t, 0.2, 'highpass', 3000, 6000, 0.7, 0.06, out, 0.01);
+      },
+      forkWrong: function (t, o, out) {                     // the long way: runners grind on rough snow, a low falling note
+        noise(t, 0.45, 'lowpass', 900, 300, 0.9, 0.22, out, 0.01);
+        tone('triangle', 196, 147, t, 0.35, 0.12, out);
+      },
+      duelStart: function (t, o, out) {                     // he drops back beside her: a whip of air and a low horn
+        noise(t, 0.35, 'bandpass', 600, 2400, 1.2, 0.18, out, 0.05);
+        tone('sawtooth', 110, 98, t + 0.05, 0.5, 0.06, out, 0.05);
+      },
+      shoveTell: function (t, o, out) {                     // he leans in: snow sprays off his runners on his side
+        var p = ctx.createStereoPanner ? ctx.createStereoPanner() : null, dest = out, dir = o.dir || 1;
+        if (p) { p.pan.setValueAtTime(-dir * 0.7, t); p.connect(out); dest = p; }
+        noise(t, o.soft ? 0.1 : 0.22, 'bandpass', 2600, 1200, 1.6, o.soft ? 0.08 : 0.2, dest, 0.01);
+        if (!o.soft) tone('square', 330, 300, t + 0.02, 0.09, 0.05, dest);
+      },
+      shove: function (t, o, out) {                         // the lunge: a hard swish across
+        var p = ctx.createStereoPanner ? ctx.createStereoPanner() : null, dest = out, dir = o.dir || 1;
+        if (p) { p.pan.setValueAtTime(-dir * 0.7, t); p.pan.linearRampToValueAtTime(dir * 0.4, t + 0.2); p.connect(out); dest = p; }
+        noise(t, 0.2, 'bandpass', 1800, 700, 1.2, 0.22, dest, 0.01);
+      },
+      shoveHit: function (t, o, out) {                      // the shove lands: wood on wood, a grunt of snow
+        tone('sine', 140, 60, t, 0.18, 0.35, out);
+        noise(t, 0.12, 'bandpass', 700, 300, 1.5, 0.3, out, 0.002);
+      },
+      bump: function (t, o, out) {                          // her bump: a solid knock, and a bell rattles on his sled
+        var n = clamp(o.n || 1, 1, 3);
+        tone('sine', 170, 70, t, 0.14, 0.32, out);
+        noise(t, 0.07, 'bandpass', 1100, 500, 1.4, 0.26, out, 0.002);
+        for (var i = 0; i < n + 1; i++) bell(t + 0.05 + i * 0.05, mtof(88 + i * 2), 0.35, 0.05, out);
+      },
+      bellFly: function (t, o, out) {                       // the silver bell flies free, ringing as it turns
+        var w = ctx.createGain(); w.gain.value = 0.6; w.connect(verb);
+        for (var i = 0; i < 4; i++) bell(t + i * 0.12, mtof(93 + (i % 2) * 5), 0.9, 0.07, i % 2 ? w : out);
+      },
       uiTap: function (t, o, out) {
         tone('sine', 1750, 1300, t, 0.035, 0.07, out, 0.001);
         noise(t, 0.015, 'highpass', 4200, 0, 0.7, 0.04, out);

@@ -37,11 +37,24 @@
   var P_DROP = [[3.3, 0], [4.0, -0.3], [4.6, -3], [5.2, -12], [6.5, -28], [8, -50], [10, -80]];
   var P_WIDE = [[3.3, 0], [6, 0.4], [10, 1.4], [16, 3.5], [24, 7], [34, 12], [50, 20]];
   var LOOKS = [
-    { sky: [0x5f86c4, 0xf3dcc8], fog: [0xd4e0ee, 40, 190], hemi: [0xdfeaff, 0x7a8aa6, 1.0], sun: [0xfff0dc, 1.15], L: P_OPEN, R: P_OPEN, snow: 0xf1f5fb },
-    { sky: [0x47658f, 0xc7d6e6], fog: [0xb4c6da, 26, 150], hemi: [0xcfdcf0, 0x4f5f78, 0.95], sun: [0xffe6c8, 0.95], L: P_FOREST, R: P_FOREST, snow: 0xe6edf5 },
-    { sky: [0x0c1a30, 0x1d3e66], fog: [0x163556, 8, 70], hemi: [0x8ec7ff, 0x0d2440, 1.1], sun: [0x9fd0ff, 0.35], L: P_CAVE, R: P_CAVE, snow: 0xcfe6fa },
-    { sky: [0x52637d, 0xbcc8d6], fog: [0xa3b1c3, 30, 170], hemi: [0xd5deea, 0x5a6578, 0.95], sun: [0xf2ecdf, 0.85], L: P_WALL, R: P_DROP, snow: 0xe9eef4 },
-    { sky: [0x3c4c84, 0xf2b98e], fog: [0xe2cbbd, 36, 180], hemi: [0xffe3cf, 0x6a6a8a, 1.0], sun: [0xffc896, 1.2], L: P_WIDE, R: P_WIDE, snow: 0xf6efea }
+    // (15-12 scenery) each look also has a sun disc in the sky (dir, strength), stars, an aurora, and a tint for the far peaks
+    { sky: [0x5f86c4, 0xf3dcc8], fog: [0xd4e0ee, 40, 190], hemi: [0xdfeaff, 0x7a8aa6, 1.0], sun: [0xfff0dc, 1.15], L: P_OPEN, R: P_OPEN, snow: 0xf1f5fb,
+      sd: [-0.45, 0.32, -1], sk: 1.0, sc: 0xfff2d8, star: 0, aur: 0, peak: 0xffffff, pa: 1 },
+    { sky: [0x47658f, 0xc7d6e6], fog: [0xb4c6da, 26, 150], hemi: [0xcfdcf0, 0x4f5f78, 0.95], sun: [0xffe6c8, 0.95], L: P_FOREST, R: P_FOREST, snow: 0xe6edf5,
+      sd: [-0.5, 0.26, -1], sk: 0.6, sc: 0xffe6c8, star: 0, aur: 0, peak: 0xe2e9f3, pa: 1 },
+    { sky: [0x0c1a30, 0x1d3e66], fog: [0x163556, 8, 70], hemi: [0x8ec7ff, 0x0d2440, 1.1], sun: [0x9fd0ff, 0.35], L: P_CAVE, R: P_CAVE, snow: 0xcfe6fa,
+      sd: [0, 1, 0], sk: 0, sc: 0xffffff, star: 0, aur: 0, peak: 0x6a86aa, pa: 1 },
+    { sky: [0x52637d, 0xbcc8d6], fog: [0xa3b1c3, 30, 170], hemi: [0xd5deea, 0x5a6578, 0.95], sun: [0xf2ecdf, 0.85], L: P_WALL, R: P_DROP, snow: 0xe9eef4,
+      sd: [0.5, 0.22, -1], sk: 0.45, sc: 0xf6efe2, star: 0, aur: 0, peak: 0xdde3ec, pa: 1 },
+    // the avalanche at sunset: a low orange sun straight down the run, alpenglow on the peaks
+    { sky: [0x3c4c84, 0xf2b98e], fog: [0xe2cbbd, 36, 180], hemi: [0xffe3cf, 0x6a6a8a, 1.0], sun: [0xffc896, 1.2], L: P_WIDE, R: P_WIDE, snow: 0xf6efea,
+      sd: [0.12, 0.07, -1], sk: 1.25, sc: 0xffb070, star: 0, aur: 0, peak: 0xffcdb4, pa: 1 },
+    // (15-12) the whiteout: a blizzard, the sky one grey-white, the track fades out some 30 m ahead
+    { sky: [0xaab4c2, 0xe4e9ef], fog: [0xe1e6ec, 3, 36], hemi: [0xeef2f8, 0x9aa4b2, 1.05], sun: [0xf4f6fa, 0.4], L: P_WIDE, R: P_WIDE, snow: 0xf2f5f9,
+      sd: [0, 1, 0], sk: 0, sc: 0xffffff, star: 0, aur: 0, peak: 0xe4e9ef, pa: 0.08 },
+    // (15-12 scenery) out of the blizzard: the clear dusk over the hut, the first stars and an aurora; lanterns down to the door
+    { sky: [0x16204e, 0xc98f8a], fog: [0x8a86a8, 40, 200], hemi: [0xd6dcff, 0x5a5a86, 1.05], sun: [0xe6e2ff, 0.8], L: P_WIDE, R: P_WIDE, snow: 0xe8eaf6,
+      sd: [0.1, -0.05, -1], sk: 0.5, sc: 0xff9a70, star: 0.9, aur: 1.0, peak: 0xb8b4d8, pa: 1 }
   ];
 
   // ---------------------------------------------------------------------------------------------------- geometry helpers
@@ -140,11 +153,37 @@
     root.add(caveLight);
     scene.fog = new T.Fog(0xd4e0ee, 40, 190);
 
-    var skyU = { uTop: { value: new T.Color(0x5f86c4) }, uHor: { value: new T.Color(0xf3dcc8) } };
+    var skyU = { uTop: { value: new T.Color(0x5f86c4) }, uHor: { value: new T.Color(0xf3dcc8) }, uSunD: { value: new T.Vector3(-0.45, 0.32, -1).normalize() },
+      uSunC: { value: new T.Color(0xfff2d8) }, uSunK: { value: 1 }, uStar: { value: 0 }, uAur: { value: 0 }, uTime: { value: 0 } };
     var sky = new T.Mesh(new T.SphereGeometry(240, 24, 12), new T.ShaderMaterial({
       uniforms: skyU, side: T.BackSide, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: 'uniform vec3 uTop; uniform vec3 uHor; varying vec3 vP; void main(){ float h = clamp(vP.y * 1.6 + 0.12, 0.0, 1.0); vec3 c = mix(uHor, uTop, pow(h, 0.8)); gl_FragColor = vec4(c, 1.0);\n#include <encodings_fragment>\n}'
+      fragmentShader: [
+        'uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uSunD; uniform vec3 uSunC; uniform float uSunK; uniform float uStar; uniform float uAur; uniform float uTime;',
+        'varying vec3 vP;',
+        'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+        'void main(){',
+        '  vec3 d = normalize(vP);',
+        '  float h = clamp(d.y * 1.6 + 0.12, 0.0, 1.0); vec3 c = mix(uHor, uTop, pow(h, 0.8));',
+        '  float sd = max(dot(d, uSunD), 0.0);',
+        '  c += uSunC * uSunK * (smoothstep(0.9993, 0.9997, sd) * 1.2 + pow(sd, 40.0) * 0.35 + pow(sd, 6.0) * 0.12);',
+        '  if (uStar > 0.001 && d.y > 0.0) {',
+        '    vec2 uv = vec2(atan(d.z, d.x) * 70.0, d.y * 110.0); vec2 cl = floor(uv); vec2 f = fract(uv) - 0.5;',
+        '    float r = h21(cl); vec2 o = vec2(h21(cl + 3.1), h21(cl + 7.7)) - 0.5;',
+        '    float st = step(0.955, r) * smoothstep(0.16, 0.0, length(f - o * 0.6)) * (0.65 + 0.35 * sin(uTime * 2.3 + r * 60.0));',
+        '    c += vec3(0.95, 0.97, 1.0) * st * uStar * smoothstep(0.03, 0.3, d.y);',
+        '  }',
+        '  if (uAur > 0.001) {',
+        '    float a = atan(d.z, d.x);',
+        '    float b = d.y - (0.30 + 0.06 * sin(a * 3.0 + uTime * 0.12) + 0.025 * sin(a * 8.0 - uTime * 0.21));',
+        '    float cur = exp(-b * b * 260.0) + 0.7 * exp(-(b - 0.06) * (b - 0.06) * 70.0) * step(0.0, b);',
+        '    float rays = 0.55 + 0.45 * sin(a * 55.0 + uTime * 0.5 + sin(a * 11.0 + uTime * 0.2) * 2.5);',
+        '    vec3 ac = mix(vec3(0.30, 1.0, 0.62), vec3(0.62, 0.42, 1.0), smoothstep(-0.01, 0.12, b));',
+        '    c += ac * cur * rays * uAur * 0.5 * smoothstep(-0.4, 0.2, -d.z);',
+        '  }',
+        '  gl_FragColor = vec4(c, 1.0);',
+        '#include <encodings_fragment>',
+        '}'].join('\n')
     }));
     sky.renderOrder = -10;
     sky.frustumCulled = false;
@@ -167,11 +206,30 @@
         A.quadG(m0, m1, t1, t0, cM, cT);
       }
       var g = A.build(T);
-      var m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide }));
+      var m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide, transparent: true }));
       m.frustumCulled = false; m.renderOrder = -9;
       return m;
     })();
     root.add(peaks);
+    // (15-12 scenery) the foothills: a ring of lower, forested ridges between the run and the peaks, snow on their crowns
+    var hills = (function () {
+      var A = new Arr(), N = 120, R = 128, base = -60, cF = new T.Color(), cS = new T.Color(), cD = new T.Color(0x324a48);
+      var hs = [];
+      for (var i = 0; i <= N; i++) { var k = i % N; hs.push(10 + 9 * Math.abs(Math.sin(k * 0.23 + 2) + 0.6 * Math.sin(k * 0.71)) + 5 * hash(k * 2.3)); }
+      for (var j = 0; j < N; j++) {
+        var a0 = j / N * Math.PI * 2, a1 = (j + 1) / N * Math.PI * 2, h0 = hs[j], h1 = hs[j + 1];
+        var x0 = Math.cos(a0) * R, z0 = Math.sin(a0) * R, x1 = Math.cos(a1) * R, z1 = Math.sin(a1) * R;
+        var tl = 0.72 + 0.1 * hash(j * 1.9);   // the tree line
+        cF.setHex(hash(j * 3.1) < 0.5 ? 0x3b5653 : 0x46605c); cS.setHex(0xe9eff6);
+        var b0 = [x0, base, z0], b1 = [x1, base, z1], m0 = [x0, h0 * tl, z0], m1 = [x1, h1 * tl, z1], t0 = [x0, h0, z0], t1 = [x1, h1, z1];
+        A.quadG(b0, b1, m1, m0, cD, cF);
+        A.quadG(m0, m1, t1, t0, cS, cS);
+      }
+      var m = new T.Mesh(A.build(T), new T.MeshBasicMaterial({ vertexColors: true, fog: true, side: T.DoubleSide }));
+      m.frustumCulled = false; m.renderOrder = -8;
+      return m;
+    })();
+    root.add(hills);
 
     // ---------------------------------------------------------------- materials
     var mBase = new T.MeshLambertMaterial({ vertexColors: true });
@@ -185,13 +243,16 @@
       return c[kind || 'base'];
     }
     var D_FROM = -C.RUNUP - 60, D_TO = C.total + C.END_PAD + 70;
+    // (15-12) the looks come from the course's look segments (a leg may change look part way: the ice overhang at the start
+    // of the Stone Bridge); blended over ±18 m round each change. Returns LOOKS indices.
+    var SEGS = (C.lookSegs && C.lookSegs.length) ? C.lookSegs : C.legs.map(function (L, i) { return { D: C.legStart(i), look: Math.min(i, LOOKS.length - 1) }; });
     function lookAt(D) {   // index blend: { a, b, t }
-      var i = D < 0 ? 0 : C.legAt(D), s = C.legStart(i), L = C.legs[i];
-      var t = 0, b = i;
-      var edge = 18;
-      if (i > 0 && D < s + edge) { b = i - 1; t = 1 - smooth((D - (s - edge)) / (2 * edge)); }
-      else if (i < NL - 1 && D > s + L.length + C.LANDING - edge) { b = i + 1; t = smooth((D - (s + L.length + C.LANDING - edge)) / (2 * edge)); }
-      LK.a = i; LK.b = b; LK.t = t;
+      var k = 0, edge = 18;
+      while (k < SEGS.length - 1 && D >= SEGS[k + 1].D) k++;
+      var a = SEGS[k].look, b = a, t = 0;
+      if (k > 0 && D < SEGS[k].D + edge) { b = SEGS[k - 1].look; t = 1 - smooth((D - (SEGS[k].D - edge)) / (2 * edge)); }
+      else if (k < SEGS.length - 1 && D > SEGS[k + 1].D - edge) { b = SEGS[k + 1].look; t = smooth((D - (SEGS[k + 1].D - edge)) / (2 * edge)); }
+      LK.a = a; LK.b = b; LK.t = t;
       return LK;
     }
     var LK = { a: 0, b: 0, t: 0 };
@@ -367,6 +428,133 @@
       { g: new T.ConeGeometry(0.15, 0.8, 5), c: 0x7fc8f5, y: 0.4, x: -0.25, rz: 0.5 }
     ]);
     LIB.icicleSmall = merged(T, [{ g: new T.ConeGeometry(0.16, 1.2, 5), c: 0xbfe6ff, rx: Math.PI, y: -0.6 }]);
+    // (15-12 scenery) a tall slim fir heavy with snow
+    LIB.fir = merged(T, [
+      { g: new T.CylinderGeometry(0.14, 0.22, 1.4, 6), c: 0x45301f, y: 0.7 },
+      { g: new T.ConeGeometry(1.15, 2.6, 7), c: 0x1d3a2c, y: 2.2, jit: 41, jitA: 0.06 },
+      { g: new T.ConeGeometry(0.95, 2.3, 7), c: 0x21412f, y: 3.5, jit: 42, jitA: 0.06 },
+      { g: new T.ConeGeometry(0.72, 2.0, 7), c: 0x254733, y: 4.7, jit: 43, jitA: 0.06 },
+      { g: new T.ConeGeometry(0.46, 1.7, 7), c: 0x294c37, y: 5.9 },
+      { g: new T.ConeGeometry(1.05, 0.7, 7), c: 0xf4f8fc, y: 2.75 },
+      { g: new T.ConeGeometry(0.86, 0.6, 7), c: 0xf4f8fc, y: 3.95 },
+      { g: new T.ConeGeometry(0.64, 0.55, 7), c: 0xf6f9fd, y: 5.1 },
+      { g: new T.ConeGeometry(0.4, 0.7, 7), c: 0xf8fbfe, y: 6.5 }
+    ]);
+    // a bare birch: white bark with dark marks, a few thin branches
+    LIB.birch = merged(T, [
+      { g: new T.CylinderGeometry(0.09, 0.14, 5.2, 6), c: 0xe8e4da, y: 2.6, jit: 44, jitA: 0.05 },
+      { g: new T.BoxGeometry(0.2, 0.06, 0.2), c: 0x2a2622, y: 1.3 }, { g: new T.BoxGeometry(0.2, 0.05, 0.2), c: 0x2a2622, y: 2.4, ry: 0.6 },
+      { g: new T.BoxGeometry(0.18, 0.05, 0.18), c: 0x2a2622, y: 3.5, ry: 1.1 },
+      { g: new T.CylinderGeometry(0.03, 0.05, 1.6, 4), c: 0xcfc9bd, y: 3.6, x: 0.45, rz: -0.9 },
+      { g: new T.CylinderGeometry(0.03, 0.05, 1.4, 4), c: 0xcfc9bd, y: 4.2, x: -0.4, rz: 0.8 },
+      { g: new T.CylinderGeometry(0.025, 0.04, 1.2, 4), c: 0xcfc9bd, y: 4.8, z: 0.35, rx: 0.8 },
+      { g: new T.CylinderGeometry(0.02, 0.035, 1.0, 4), c: 0xcfc9bd, y: 3.0, z: -0.35, rx: -0.9 }
+    ]);
+    // a snow-buried bush, twigs poking out
+    LIB.bush = merged(T, [
+      { g: new T.SphereGeometry(0.7, 8, 5), c: 0xf2f6fb, sy: 0.55, jit: 45, jitA: 0.03 },
+      { g: new T.SphereGeometry(0.5, 8, 5), c: 0xeef3f9, x: 0.6, y: 0.05, sy: 0.6 },
+      { g: new T.CylinderGeometry(0.02, 0.03, 0.8, 4), c: 0x4a3322, x: -0.2, y: 0.5, rz: 0.4 },
+      { g: new T.CylinderGeometry(0.02, 0.03, 0.7, 4), c: 0x4a3322, x: 0.3, y: 0.5, rz: -0.5 },
+      { g: new T.CylinderGeometry(0.02, 0.03, 0.6, 4), c: 0x4a3322, x: 0.7, y: 0.4, rz: -0.2 }
+    ]);
+    LIB.stump = merged(T, [
+      { g: new T.CylinderGeometry(0.42, 0.52, 0.6, 8), c: 0x5a3e28, y: 0.3, jit: 46, jitA: 0.06 },
+      { g: new T.CylinderGeometry(0.46, 0.44, 0.18, 8), c: 0xf4f8fc, y: 0.66 }
+    ]);
+    // a stretch of split-rail fence (2.6 m long, along the run)
+    LIB.fence = merged(T, [
+      { g: new T.CylinderGeometry(0.07, 0.08, 1.3, 5), c: 0x6e4a2c, y: 0.65, z: -1.3 },
+      { g: new T.CylinderGeometry(0.07, 0.08, 1.3, 5), c: 0x6e4a2c, y: 0.65, z: 1.3 },
+      { g: new T.BoxGeometry(0.08, 0.1, 2.8), c: 0x7a5434, y: 0.55 },
+      { g: new T.BoxGeometry(0.08, 0.1, 2.8), c: 0x7a5434, y: 1.0 },
+      { g: new T.BoxGeometry(0.14, 0.07, 2.8), c: 0xf4f8fc, y: 1.08 },
+      { g: new T.BoxGeometry(0.16, 0.05, 0.16), c: 0xf4f8fc, y: 1.32, z: -1.3 }, { g: new T.BoxGeometry(0.16, 0.05, 0.16), c: 0xf4f8fc, y: 1.32, z: 1.3 }
+    ]);
+    // a woodcutter's cabin: log walls, a deep snow roof, a stone chimney, a woodpile (its lit window is drawn apart, glowing)
+    LIB.cabin = merged(T, [
+      { g: new T.BoxGeometry(4.6, 2.4, 3.6), c: 0x6a4428, y: 1.2, jit: 47, jitA: 0.07 },
+      { g: new T.CylinderGeometry(0.01, 3.4, 1.9, 4), c: 0xf4f8fc, y: 3.35, ry: Math.PI / 4, sx: 1.25, sz: 0.95 },
+      { g: new T.BoxGeometry(0.7, 2.6, 0.7), c: 0x6e665a, y: 3.6, x: 1.4, jit: 48, jitA: 0.08 },
+      { g: new T.BoxGeometry(0.8, 0.14, 0.8), c: 0xf4f8fc, y: 4.95, x: 1.4 },
+      { g: new T.BoxGeometry(1.0, 1.8, 0.1), c: 0x3a2616, y: 0.9, z: 1.82, x: -1.2 },
+      { g: new T.BoxGeometry(1.6, 0.8, 0.7), c: 0x7a5434, y: 0.4, x: 3.0, z: 0.6, jit: 49, jitA: 0.1 },
+      { g: new T.BoxGeometry(1.7, 0.16, 0.8), c: 0xf4f8fc, y: 0.88, x: 3.0, z: 0.6 }
+    ]);
+    LIB.cabinWin = merged(T, [{ g: new T.BoxGeometry(0.9, 0.7, 0.1), c: 0xffc46a, y: 1.4, x: 0.9, z: 1.82 }]);
+    // a red deer, still, watching the run (head turned to the track)
+    LIB.deer = merged(T, [
+      { g: new T.BoxGeometry(0.5, 0.55, 1.4), c: 0x6b4a33, y: 1.15, jit: 50, jitA: 0.05 },
+      { g: new T.BoxGeometry(0.22, 0.7, 0.28), c: 0x6b4a33, y: 1.6, z: 0.62, rx: -0.4 },
+      { g: new T.BoxGeometry(0.22, 0.24, 0.5), c: 0x5e4029, y: 1.98, z: 0.84 },
+      { g: new T.CylinderGeometry(0.05, 0.06, 0.9, 4), c: 0x4a3322, y: 0.45, x: -0.17, z: 0.5 },
+      { g: new T.CylinderGeometry(0.05, 0.06, 0.9, 4), c: 0x4a3322, y: 0.45, x: 0.17, z: 0.5 },
+      { g: new T.CylinderGeometry(0.05, 0.06, 0.9, 4), c: 0x4a3322, y: 0.45, x: -0.17, z: -0.52 },
+      { g: new T.CylinderGeometry(0.05, 0.06, 0.9, 4), c: 0x4a3322, y: 0.45, x: 0.17, z: -0.52 },
+      { g: new T.CylinderGeometry(0.02, 0.03, 0.6, 4), c: 0xcbb38a, y: 2.35, x: -0.14, z: 0.74, rz: 0.4 },
+      { g: new T.CylinderGeometry(0.02, 0.03, 0.6, 4), c: 0xcbb38a, y: 2.35, x: 0.14, z: 0.74, rz: -0.4 },
+      { g: new T.CylinderGeometry(0.015, 0.02, 0.3, 4), c: 0xcbb38a, y: 2.5, x: -0.3, z: 0.8, rz: 1.1 },
+      { g: new T.CylinderGeometry(0.015, 0.02, 0.3, 4), c: 0xcbb38a, y: 2.5, x: 0.3, z: 0.8, rz: -1.1 },
+      { g: new T.BoxGeometry(0.16, 0.14, 0.1), c: 0xe8dcc8, y: 1.3, z: -0.72 }
+    ]);
+    // a lantern on a post (the flame drawn apart, glowing)
+    LIB.lantern = merged(T, [
+      { g: new T.CylinderGeometry(0.06, 0.08, 2.2, 5), c: 0x3a2a1c, y: 1.1 },
+      { g: new T.BoxGeometry(0.5, 0.06, 0.06), c: 0x3a2a1c, y: 2.15, x: 0.22 },
+      { g: new T.BoxGeometry(0.3, 0.06, 0.3), c: 0x2a2018, y: 2.05, x: 0.44 },
+      { g: new T.ConeGeometry(0.24, 0.2, 4), c: 0xf4f8fc, y: 2.18, x: 0.44, ry: Math.PI / 4 },
+      { g: new T.BoxGeometry(0.3, 0.05, 0.3), c: 0x2a2018, y: 1.66, x: 0.44 }
+    ]);
+    LIB.lanternGlow = merged(T, [{ g: new T.BoxGeometry(0.22, 0.36, 0.22), c: 0xffcf7a, y: 1.86, x: 0.44 }]);
+    // the stump of an old watchtower on the far side of the chasm
+    LIB.ruin = merged(T, [
+      { g: new T.CylinderGeometry(2.4, 2.8, 7, 10), c: 0x8a8173, y: 3.5, jit: 51, jitA: 0.08 },
+      { g: new T.BoxGeometry(1.2, 2.2, 1.2), c: 0x857c6e, y: 8.0, x: -1.5, jit: 52, jitA: 0.08 },
+      { g: new T.BoxGeometry(1.2, 1.4, 1.2), c: 0x857c6e, y: 7.6, x: 1.4, z: 0.6 },
+      { g: new T.BoxGeometry(1.0, 3.0, 1.0), c: 0x7c7466, y: 8.4, z: -1.6 },
+      { g: new T.CylinderGeometry(2.5, 2.5, 0.25, 10), c: 0xf4f8fc, y: 7.05 },
+      { g: new T.BoxGeometry(0.6, 1.2, 0.2), c: 0x23262e, y: 4.2, z: 2.6 },
+      { g: new T.BoxGeometry(1.3, 0.16, 1.3), c: 0xf4f8fc, y: 9.2, x: -1.5 }
+    ]);
+    // a frozen waterfall hanging down a cliff (ice)
+    LIB.icefall = merged(T, (function () {
+      var parts = [];
+      for (var i = 0; i < 7; i++) parts.push({ g: new T.ConeGeometry(0.5 + hash(i * 3) * 0.5, 10 + hash(i * 5) * 8, 6), c: i % 2 ? 0xc6ecff : 0x9fd6fa, x: -1.6 + i * 0.55, y: -(5 + hash(i * 5) * 4), rx: Math.PI, jit: 53 + i, jitA: 0.04 });
+      parts.push({ g: new T.BoxGeometry(4.4, 1.2, 1.0), c: 0xd8f1ff, y: 0.2 });
+      return parts;
+    })());
+    // a broken pine, snapped by the avalanche, its top lying in the snow
+    LIB.snag = merged(T, [
+      { g: new T.CylinderGeometry(0.2, 0.3, 2.6, 6), c: 0x4a3322, y: 1.3, rz: 0.12 },
+      { g: new T.ConeGeometry(0.3, 0.5, 6), c: 0xc79a62, y: 2.7, rz: 0.12, rx: Math.PI },
+      { g: new T.CylinderGeometry(0.06, 0.2, 4.4, 6), c: 0x4a3322, y: 0.3, x: 2.0, z: 0.5, rz: Math.PI / 2 - 0.1, ry: 0.4 },
+      { g: new T.ConeGeometry(0.9, 2.4, 7), c: 0x22402f, y: 0.6, x: 3.4, z: 1.0, rz: Math.PI / 2 - 0.1, ry: 0.4 },
+      { g: new T.SphereGeometry(0.9, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), c: 0xf4f8fc, x: 0.2, sy: 0.5 }
+    ]);
+    // a little mountain chapel with an open bell-cote (its window drawn apart, glowing)
+    LIB.chapel = merged(T, [
+      { g: new T.BoxGeometry(3.6, 3.0, 5.4), c: 0xcfc6b4, y: 1.5, jit: 60, jitA: 0.05 },
+      { g: new T.CylinderGeometry(0.01, 3.0, 1.8, 4), c: 0xf4f8fc, y: 3.9, ry: Math.PI / 4, sx: 0.85, sz: 1.35 },
+      { g: new T.BoxGeometry(1.2, 1.6, 1.2), c: 0xcfc6b4, y: 5.3, z: 2.2 },
+      { g: new T.BoxGeometry(0.7, 0.9, 1.3), c: 0x2a2622, y: 5.35, z: 2.2 },
+      { g: new T.CylinderGeometry(0.01, 0.95, 0.9, 4), c: 0xf4f8fc, y: 6.55, z: 2.2, ry: Math.PI / 4 },
+      { g: new T.SphereGeometry(0.26, 8, 6), c: 0xc9a050, y: 5.3, z: 2.2 },
+      { g: new T.BoxGeometry(1.1, 2.0, 0.1), c: 0x4a3322, y: 1.0, z: 2.72 }
+    ]);
+    LIB.chapelWin = merged(T, [{ g: new T.CylinderGeometry(0.35, 0.35, 0.1, 10), c: 0xffc46a, y: 2.4, z: 2.74, rx: Math.PI / 2 }]);
+    // a spire of black rock in the blizzard
+    LIB.spire = merged(T, [
+      { g: new T.ConeGeometry(1.6, 9, 6), c: 0x4d5462, y: 4.5, jit: 61, jitA: 0.1 },
+      { g: new T.ConeGeometry(1.0, 6, 5), c: 0x575e6c, y: 3, x: 1.4, z: 0.5, jit: 62, jitA: 0.1 },
+      { g: new T.ConeGeometry(0.9, 1.2, 6), c: 0xf2f6fb, y: 6.6, sx: 0.8, sz: 0.8 },
+      { g: new T.SphereGeometry(1.8, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), c: 0xf2f6fb, sy: 0.4 }
+    ]);
+    // a tall waymark pole with a rag of red cloth (the old shepherds' marks through the whiteout)
+    LIB.waymark = merged(T, [
+      { g: new T.CylinderGeometry(0.08, 0.1, 3.6, 5), c: 0x5a3e28, y: 1.8, rz: 0.06 },
+      { g: new T.BoxGeometry(0.04, 0.4, 0.6), c: 0xb8402e, y: 3.2, z: 0.3 },
+      { g: new T.BoxGeometry(0.16, 0.5, 0.16), c: 0xf4f8fc, y: 3.7 }
+    ]);
     LIB.cairn = merged(T, [
       { g: new T.DodecahedronGeometry(0.55, 0), c: 0x6e7480, y: 0.35, sy: 0.6 },
       { g: new T.DodecahedronGeometry(0.4, 0), c: 0x7d838e, y: 0.82, sy: 0.6 },
@@ -404,7 +592,7 @@
           continue;
         }
         // marker posts down the open slopes (speed cues), every 24 m
-        if ((leg === 0 || leg === 4) && Math.floor(D) % 24 < 4 && D > -C.RUNUP) {
+        if ((leg === 0 || leg === 4 || leg === 5) && Math.floor(D) % 24 < 4 && D > -C.RUNUP) {
           if (!voidL) place('base', LIB.post, -3.9, C.groundH(D), D, 0, 1);
           if (!voidR) place('base', LIB.post, 3.9, C.groundH(D), D, 0, 1);
         }
@@ -430,8 +618,9 @@
         }
         if (leg === 3 && r2 < 0.06) place('base', LIB.cairn, -4.4, C.groundH(D), D, r, 1);
       }
-      // the far side of the chasm (leg 4): a cliff face across the gorge to the right, and the gorge under the bridge
-      var s4 = C.legStart(3), e4 = C.legEnd(3);
+      // the far side of the chasm (the Chasm Pass look): a cliff face across the gorge to the right, and the gorge under the bridge
+      var s4 = 0, e4 = -1;
+      for (var si = 0; si < SEGS.length; si++) if (SEGS[si].look === 3) { s4 = SEGS[si].D; e4 = si + 1 < SEGS.length ? SEGS[si + 1].D : C.total; break; }
       for (var D2 = s4 - 20; D2 < e4 + 20; D2 += 6) {
         var y = C.groundH(D2), arr = chunkOf(D2, 'base');
         col.setHex(0x5d6676); colB.setHex(0x8a93a3);
@@ -481,6 +670,84 @@
         bridgeArr = { D0: D0, D1: D1 };
       });
     });
+
+    // (15-12 scenery) a second pass of scenery, one character per look: birches and fences under the dome, a deep fir
+    // forest with a woodcutter's cabin and deer, ice falls in the overhang, a ruined watchtower and frozen falls across the
+    // chasm, snapped pines and a chapel in the avalanche, black spires and waymarks in the whiteout, lanterns down to the hut
+    (function sceneryMore() {
+      var dens = low ? 0.5 : 1, cabin = 0, deer = 0, chapel = 0, ruin = 0, lastLamp = -99, lampSide = 1, lastMark = -99;
+      var lookStart = {};
+      SEGS.forEach(function (q) { if (lookStart[q.look] == null) lookStart[q.look] = q.D; });
+      function bank(x, D) { return bankY(x, D) - 0.15; }
+      for (var D = D_FROM + 2; D < D_TO; D += 3) {
+        var lk = lookAt(D), L = lk.a, g = inGap(D);
+        if (g && g.wide) continue;
+        var voidL = edgeX(D, -1) > -3, voidR = edgeX(D, 1) < 3;
+        var r = hash(D * 7.13 + 1), r2 = hash(D * 3.91 + 5), r3 = hash(D * 1.77 + 11), r4 = hash(D * 5.37 + 17);
+        var sd = r2 < 0.5 ? -1 : 1, ok = !((sd < 0 && voidL) || (sd > 0 && voidR)), x;
+        if (L === 0) {
+          if (ok && r < 0.2 * dens) { x = sd * (7 + r3 * 22); place('base', LIB.birch, x, bank(x, D), D, r4 * 6, 0.8 + r * 1.6); }
+          if (ok && r3 < 0.22 * dens) { x = sd * (5.4 + r4 * 9); place('base', LIB.bush, x, bank(x, D), D, r * 6, 0.7 + r2 * 0.8); }
+          if (!voidL && D < (lookStart[1] || 200) - 20 && D > -C.RUNUP - 20) place('base', LIB.fence, -5.6, bank(-5.6, D), D, (r - 0.5) * 0.08, 1, 0.9 + r4 * 0.2);
+        } else if (L === 1) {
+          if (ok && r < 0.62 * dens) { x = sd * (5.2 + r3 * 24); place('base', LIB.fir, x, bank(x, D), D, r4 * 6, 0.8 + r * 0.8); }
+          var sd2 = -sd, ok2 = !((sd2 < 0 && voidL) || (sd2 > 0 && voidR));
+          if (ok2 && r4 < 0.28 * dens) { x = sd2 * (6 + r * 18); place('base', LIB.fir, x, bank(x, D), D + 1.5, r3 * 6, 0.9 + r2 * 0.7); }
+          if (ok && r3 < 0.1 * dens) { x = sd * (8 + r * 14); place('base', LIB.birch, x, bank(x, D), D, r * 6, 0.9 + r4); }
+          if (ok && r4 > 0.86) { x = sd * (5.3 + r * 4); place('base', LIB.stump, x, bank(x, D), D, r * 6, 0.8 + r3 * 0.6); }
+          if (ok && r2 > 0.8) { x = sd * (5.4 + r3 * 6); place('base', LIB.bush, x, bank(x, D), D, r * 6, 0.7 + r4 * 0.6); }
+          if (!cabin && !voidR && D > (lookStart[1] || 0) + 110) {
+            cabin = 1; place('base', LIB.cabin, 17, bank(17, D) + 0.1, D, -Math.PI / 2, 1); place('glow', LIB.cabinWin, 17, bank(17, D) + 0.1, D, -Math.PI / 2, 1);
+            place('base', LIB.fence, 13.5, bank(13.5, D - 4), D - 4, 0, 1); place('base', LIB.fence, 13.5, bank(13.5, D + 4), D + 4, 0, 1);
+          }
+          if (deer < 2 && D > (lookStart[1] || 0) + (deer ? 260 : 40) && r < 0.5) {
+            var dx = deer ? 12.5 : -11.5;
+            if (!((dx < 0 && voidL) || (dx > 0 && voidR))) {
+              deer++;
+              place('base', LIB.deer, dx, bank(dx, D), D, dx < 0 ? Math.PI / 2 - 0.5 : -Math.PI / 2 + 0.5, 1);
+              place('base', LIB.deer, dx + (dx < 0 ? -2.2 : 2.4), bank(dx + (dx < 0 ? -2.2 : 2.4), D + 2.5), D + 2.5, dx < 0 ? 0.9 : -0.9, 0.85);
+            }
+          }
+        } else if (L === 2) {
+          if (r < 0.14 * dens) place('ice', LIB.icefall, sd * 4.7, C.groundH(D) + 8.2, D, Math.PI / 2, 0.32 + r3 * 0.1);
+        } else if (L === 3) {
+          if (!ruin && D > (lookStart[3] || 0) + 70) { ruin = 1; place('base', LIB.ruin, 47, C.groundH(D) + 15, D + 30, 0.4, 1.3); }
+          if (r < 0.07) place('ice', LIB.icefall, 36.6 + r3, C.groundH(D) + 14, D, Math.PI / 2, 1.4 + r4 * 0.8);
+          if (!voidL && r3 < 0.16 * dens) { x = -(5.2 + r * 10); place('base', LIB.rock, x, bank(x, D), D, r4 * 6, 0.5 + r2); }
+        } else if (L === 4) {
+          if (ok && r < 0.16 * dens) { x = sd * (6 + r3 * 16); place('base', LIB.snag, x, bank(x, D), D, r4 * 6, 0.8 + r2 * 0.5); }
+          if (ok && r3 < 0.1 * dens) { x = sd * (6 + r4 * 10); place('base', LIB.bush, x, bank(x, D), D, r * 6, 0.8 + r2 * 0.6); }
+          if (!chapel && !voidL && D > (lookStart[4] || 0) + 150) {
+            chapel = 1; place('base', LIB.chapel, -17, bank(-17, D), D, Math.PI / 2 + 0.25, 1.1); place('glow', LIB.chapelWin, -17, bank(-17, D), D, Math.PI / 2 + 0.25, 1.1);
+          }
+        } else if (L === 5) {
+          if (ok && r < 0.1 * dens) { x = sd * (11 + r3 * 20); place('base', LIB.spire, x, bank(x, D) - 0.4, D, r4 * 6, 0.8 + r2 * 0.9); }
+          if (D - lastMark > 21) { lastMark = D; var mx = (Math.floor(D / 21) % 2 ? 1 : -1) * 6.4; if (!((mx < 0 && voidL) || (mx > 0 && voidR))) place('base', LIB.waymark, mx, bank(mx, D), D, r * 6, 1); }
+        } else if (L === 6) {
+          if (ok && r < 0.3 * dens) { x = sd * (7 + r3 * 20); place('base', LIB.fir, x, bank(x, D), D, r4 * 6, 0.8 + r * 0.7); }
+          if (D - lastLamp > 15) {
+            lastLamp = D; lampSide = -lampSide; var lx = lampSide * 4.7;
+            if (!((lx < 0 && voidL) || (lx > 0 && voidR))) {
+              place('base', LIB.lantern, lx, bank(lx, D), D, lx < 0 ? 0 : Math.PI, 1);
+              place('glow', LIB.lanternGlow, lx, bank(lx, D), D, lx < 0 ? 0 : Math.PI, 1);
+            }
+          }
+        }
+      }
+      // two lanterns at each end of the stone bridge, on the banks beside the road
+      C.legs.forEach(function (leg, li) {
+        leg.planks.forEach(function (pk) {
+          var s0 = C.legStart(li);
+          [s0 + pk.z0 - 3, s0 + pk.z1 + 3].forEach(function (Db) {
+            [-3.95, 3.95].forEach(function (lx) {
+              if ((lx < 0 && edgeX(Db, -1) > -3) || (lx > 0 && edgeX(Db, 1) < 3)) return;
+              place('base', LIB.lantern, lx, C.groundH(Db), Db, lx < 0 ? 0 : Math.PI, 1);
+              place('glow', LIB.lanternGlow, lx, C.groundH(Db), Db, lx < 0 ? 0 : Math.PI, 1);
+            });
+          });
+        });
+      });
+    })();
 
     // kickers (snow ramps): a wedge across the lanes it covers
     C.kickerList().forEach(function (k) {
@@ -592,14 +859,16 @@
       })()),
       arch: LIB.stoneBeam,
       icicle: merged(T, [{ g: new T.ConeGeometry(0.42, 3.0, 6), c: 0xbfe6ff, rx: Math.PI, y: 1.5, jit: 33, jitA: 0.05 }, { g: new T.ConeGeometry(0.2, 1.4, 5), c: 0xe2f5ff, rx: Math.PI, y: 1.9, x: 0.28 }]),
-      iceWall: merged(T, [{ g: new T.BoxGeometry(1, 1, 1), c: 0x8fc6ee, y: 0.5, jit: 34, jitA: 0.06 }])
+      iceWall: merged(T, [{ g: new T.BoxGeometry(1, 1, 1), c: 0x8fc6ee, y: 0.5, jit: 34, jitA: 0.06 }]),
+      // (15-12) a fork's ridge: a spine of dark rock with snow along its top (unit box, scaled to its width, height and length)
+      ridge: merged(T, [{ g: new T.BoxGeometry(1, 0.86, 1, 1, 1, 6), c: 0x59606c, y: 0.43, jit: 35, jitA: 0.08 }, { g: new T.BoxGeometry(1.15, 0.16, 1.0), c: 0xf2f6fb, y: 0.92 }])
     };
     var TUMBLE_S = 0.8;   // the rolling snowball's size (radius 0.62 × this)
     var shadowTex = softTexture(T, 'rgba(8,20,40,0.85)', 'rgba(8,20,40,0)');
     var shadowGeo = new T.PlaneGeometry(1, 1);
     shadowGeo.rotateX(-Math.PI / 2);
     var obstacles = C.obstacleList().map(function (o) {
-      var xa = LANES[o.lanes[0]] - o.width / 2, xb = LANES[o.lanes[o.lanes.length - 1]] + o.width / 2, w = xb - xa;
+      var xa = o.x != null ? o.x - o.width / 2 : LANES[o.lanes[0]] - o.width / 2, xb = o.x != null ? o.x + o.width / 2 : LANES[o.lanes[o.lanes.length - 1]] + o.width / 2, w = xb - xa;
       var ice = o.kind === 'iceBlock' || o.kind === 'curtain' || o.kind === 'icicle' || o.kind === 'iceWall';
       var m = new T.Mesh(GEO[o.kind] || LIB.rock, ice ? mIce : mBase);
       m.castShadow = !low && o.kind !== 'curtain';
@@ -634,6 +903,7 @@
         case 'pine': m.scale.set(0.8, 1.05, 0.8); m.position.set(cx, h, zc); m.rotation.y = hash(o.D) * 6; break;
         case 'iceBlock': m.scale.set(w * 0.95, 0.68, o.depth); m.position.set(cx, h, zc); break;
         case 'iceWall': m.scale.set(w, 4.2, o.depth); m.position.set(cx, h, zc); break;
+        case 'ridge': m.scale.set(w, o.y1 - o.y0, o.depth * 1.02); m.position.set(cx, o.y0, zc); break;
         // (12-12 audit) the icicle tips come down to where the curtain hits (0.78 m: a seated rider cannot pass under them)
         case 'curtain': m.scale.set(w + 0.4, 1, 1); m.position.set(cx, h - 0.46, zc); break;
         // (12-12 audit) the beam's underside at 0.78 m, where it hits (a ducked rider passes cleanly under it)
@@ -658,7 +928,7 @@
       var ob = {
         id: o.id, kind: o.kind, lane: o.lane, lanes: o.lanes, x0: xa, x1: xb, y0: o.y0, y1: o.y1, z0: -(o.D + o.depth), z1: -o.D,
         moving: o.moving, speed: o.speed, mesh: m, extra: extra, shadow: shadow, D: o.D, leg: o.leg, fallen: false, cracked: false,
-        baseY: m.position.y, depth: o.depth,
+        baseY: m.position.y, depth: o.depth, duel: !!o.duel, slot: o.slot, fork: o.fork, hk: o.hk, hidden: !!o.duel || o.fork != null, rise: null,
         update: function (dt) {
           if (!o.moving) return;
           ob.z0 += o.speed * dt; ob.z1 += o.speed * dt;
@@ -672,6 +942,7 @@
           ob.z0 = -(o.D + o.depth); ob.z1 = -o.D; ob.y0 = o.y0; ob.y1 = o.y1;
           m.position.z = zc; m.position.y = ob.baseY; m.rotation.x = 0;
           ob.fallen = false; ob.cracked = false; ob.rolling = false;
+          ob.rise = null; if (ob.duel || ob.fork != null) ob.hidden = true;
         }
       };
       return ob;
@@ -837,6 +1108,13 @@
       var lk = lookAt(Math.max(0, D)), A = LOOKS[lk.a], B = LOOKS[lk.b], k = lk.t;
       skyT.setHex(A.sky[0]).lerp(colB.setHex(B.sky[0]), k); skyH.setHex(A.sky[1]).lerp(colB.setHex(B.sky[1]), k);
       skyU.uTop.value.copy(skyT); skyU.uHor.value.copy(skyH);
+      // (15-12 scenery) the sun, the stars, the aurora, the peaks' light
+      skyU.uSunD.value.set(lerp(A.sd[0], B.sd[0], k), lerp(A.sd[1], B.sd[1], k), lerp(A.sd[2], B.sd[2], k)).normalize();
+      skyU.uSunC.value.setHex(A.sc).lerp(colB.setHex(B.sc), k);
+      skyU.uSunK.value = lerp(A.sk, B.sk, k); skyU.uStar.value = lerp(A.star, B.star, k); skyU.uAur.value = lerp(A.aur, B.aur, k);
+      skyU.uTime.value = t;
+      peaks.material.color.setHex(A.peak).lerp(colB.setHex(B.peak), k); peaks.material.opacity = lerp(A.pa, B.pa, k);
+      hills.material.color.copy(peaks.material.color);
       fogC.setHex(A.fog[0]).lerp(colB.setHex(B.fog[0]), k);
       scene.fog.color.copy(fogC); scene.fog.near = lerp(A.fog[1], B.fog[1], k); scene.fog.far = lerp(A.fog[2], B.fog[2], k);
       if (renderer && renderer.setClearColor) renderer.setClearColor(fogC, 1);
@@ -847,13 +1125,25 @@
       var caveK = (lk.a === 2 ? 1 - k : 0) + (lk.b === 2 ? k : 0);
       caveLight.intensity = caveK * 1.6;
       caveLight.position.set(ctx.x, ctx.y + 3, -D - 4);
-      fallMat.opacity = 0.85 * (1 - caveK * 0.6);
+      var whiteK = (lk.a === 5 ? 1 - k : 0) + (lk.b === 5 ? k : 0);
+      fallMat.opacity = Math.min(1, 0.85 * (1 - caveK * 0.6) + 0.15 * whiteK);
+      fallMat.size = 0.16 + 0.08 * whiteK;
+      // (15-12) a glimpse (the clouds open on the stars before a fork): the snow thins and the track shows further ahead
+      var gk = clamp(ctx.glimpse || 0, 0, 1) * whiteK;
+      if (gk > 0) { scene.fog.far = lerp(scene.fog.far, 80, gk); scene.fog.near = lerp(scene.fog.near, 10, gk); fallMat.opacity *= 1 - 0.55 * gk; }
+      // (15-12) the blizzard: snow streams across the track, thick near the sled
+      if (whiteK > 0.05) {
+        var nb = Math.round(whiteK * (1 - 0.7 * gk) * (low ? 3 : 6));
+        for (var wb = 0; wb < nb; wb++) {
+          soft.emit(-14 + rnd() * 4, ctx.y + 0.2 + rnd() * 4.5, -D - 4 - rnd() * 26, 16 + rnd() * 8, (rnd() - 0.4) * 1.2, (ctx.speed || 0) * 0.3 * rnd(), 0.9, 0.45, 1.1, cPowder, 0.75, 0, 0.15);
+        }
+      }
       // sun & shadows follow the sled
       sun.position.set(ctx.x - 7, ctx.y + 16, -D + 6);
       sun.target.position.set(ctx.x, ctx.y, -D - 4);
       sun.target.updateMatrixWorld();
       // sky, peaks follow the camera
-      if (cam) { sky.position.copy(cam.position); peaks.position.set(cam.position.x, cam.position.y - 30, cam.position.z); }
+      if (cam) { sky.position.copy(cam.position); peaks.position.set(cam.position.x, cam.position.y - 30, cam.position.z); hills.position.set(cam.position.x, cam.position.y - 16, cam.position.z); }
       // chunks
       for (var i = 0; i < chunkList.length; i++) {
         var m = chunkList[i], c0 = m.userData.ci * CH;
@@ -862,9 +1152,15 @@
       // obstacles: show near ones; icicles fall as the sled comes; their shadows grow first
       var sp = Math.max(8, ctx.speed || 12);
       for (var j = 0; j < obstacles.length; j++) {
-        var o = obstacles[j], od = -o.z1, near = od > D - BEHIND && od < D + AHEAD;
+        var o = obstacles[j], od = -o.z1, near = od > D - BEHIND && od < D + AHEAD && !o.hidden;
         if (o.mesh.visible !== near) { o.mesh.visible = near; if (o.extra) o.extra.visible = near; }
         if (!near) { if (o.shadow) o.shadow.visible = false; continue; }
+        // (15-12) a duel drift slides in off the bank: it rises out of the snow in a third of a second
+        if (o.rise != null && o.rise < 1) {
+          o.rise = Math.min(1, o.rise + rdt / 0.35);
+          var re = 1 - (1 - o.rise) * (1 - o.rise);
+          o.mesh.position.y = o.baseY - 0.9 * (1 - re);
+        }
         if (o.kind === 'icicle') {
           var ahead = od - D, fallAt = sp * 1.45, landAt = sp * 0.75;
           var f = ahead > fallAt ? 0 : ahead < landAt ? 1 : 1 - (ahead - landAt) / (fallAt - landAt);
@@ -962,27 +1258,32 @@
       avMesh.visible = on; avCloud.visible = on;
       if (!on) { av.winSet = false; return; }
       var t = ctx.t || 0, Dw;
+      var settle = 0;
       if (ctx.phase === 'win' || ctx.phase === 'end') {
-        if (!av.winSet) { av.winSet = true; av.winD = ctx.D - Math.max(4, ctx.aval); av.winT = 0; }
+        if (!av.winSet) { av.winSet = true; av.winD = ctx.D - Math.max(4, ctx.aval); av.winT = 0; av.settle = !!ctx.avalSettle; }
         av.winT += rdt;
-        Dw = av.winD + av.winT * 16;   // it comes on, splits on the boulder and roars past the hut on both sides
+        // (15-12) won in the duel, above the hut: the white wall slows on the flat and dies down behind her;
+        // otherwise it comes on, splits on the boulder and roars past the hut on both sides
+        if (av.settle) { Dw = av.winD + 7 * (1 - Math.exp(-av.winT * 1.1)); settle = clamp(av.winT / 3.2, 0, 1); }
+        else Dw = av.winD + av.winT * 16;
       } else { av.winSet = false; Dw = ctx.D - Math.max(-3, ctx.aval); }
       var gy = C.groundH(Math.max(0, Dw)), hutD = C.total + C.END_PAD - 4, split = clamp((Dw - (hutD - 30)) / 20, 0, 1);
       for (var i = 0; i < AV_N; i++) {
         var s = avSeed[i], x = s.x;
         if (split > 0 && Math.abs(x) < 14) x = (x < 0 ? -1 : 1) * lerp(Math.abs(x), 14 + Math.abs(x) * 0.6, split);
         var wob = Math.sin(t * 2.3 + s.ph) * 0.6;
-        avDummy.position.set(x, gy + s.up + s.r * 0.6 + wob + Math.abs(x) * 0.18, -(Dw - s.back));
+        avDummy.position.set(x, gy + s.up + s.r * 0.6 + wob + Math.abs(x) * 0.18 - settle * (s.r + 3), -(Dw - s.back));
         avDummy.rotation.set(t * 0.8 + s.ph, t * 0.6, 0);
-        avDummy.scale.setScalar(s.r * (1 + Math.sin(t * 3 + s.ph) * 0.08));
+        avDummy.scale.setScalar(Math.max(0.001, s.r * (1 + Math.sin(t * 3 + s.ph) * 0.08) * (1 - 0.5 * settle)));
         avDummy.updateMatrix();
         avMesh.setMatrixAt(i, avDummy.matrix);
       }
       avMesh.instanceMatrix.needsUpdate = true;
-      avCloud.position.set(0, gy + 14, -(Dw - 12));
+      avCloud.position.set(0, gy + 14 - settle * 6, -(Dw - 12));
+      avCloud.material.opacity = 0.9 * (1 - 0.7 * settle);
       // powder thrown off the front, thick when it is close
       var close = clamp(1 - (ctx.aval || 0) / 30, 0, 1), n = (low ? 2 : 4) + Math.round(close * (low ? 3 : 8));
-      if (ctx.phase === 'win' || ctx.phase === 'end') n = low ? 4 : 10;
+      if (ctx.phase === 'win' || ctx.phase === 'end') n = Math.round((low ? 4 : 10) * (1 - 0.8 * settle));
       for (var k = 0; k < n; k++) {
         soft.emit((rnd() - 0.5) * (split > 0 ? 40 : 30) + (split > 0 ? (rnd() < 0.5 ? -16 : 16) : 0), gy + rnd() * 9, -(Dw + 1 + rnd() * 3),
           (rnd() - 0.5) * 3, 2 + rnd() * 3, -(6 + rnd() * 6), 1.3, 1.2, 3.4, cPowder, 0.8, -0.5, 0.5);
