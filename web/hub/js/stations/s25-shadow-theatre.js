@@ -2796,6 +2796,89 @@
         const top = Math.max(0, pr ? pr.top : 0), bottom = Math.min(window.innerHeight, pr ? pr.bottom : window.innerHeight);
         return r.width > 0 && r.top >= top - 2 && r.bottom <= bottom + 2 ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height } : null;
       };
+      // (15-12, phone) the words of a coach mark never lie on the Wire over the scene, on the numbers of the rail and the boards, or
+      //      on Hermes's line in the panel: they go to the other side; failing that, the ring takes in what lay under them (the
+      //      marks of the boards under the linen) and the words go past it. Each place is tried as clear-ui.js would lay it.
+      const tipSizes = new Map();
+      function tipSize(text) {
+        if (tipSizes.has(text)) return tipSizes.get(text);
+        const win = modal.querySelector('.chasm3d-window');
+        if (!win) return null;
+        const t = document.createElement('span');
+        t.className = 'cu-tip'; t.style.cssText = 'visibility:hidden;left:0;top:0;animation:none'; t.textContent = text;
+        win.appendChild(t);
+        const s = { w: t.offsetWidth, h: t.offsetHeight };
+        t.remove();
+        if (s.w) tipSizes.set(text, s);
+        return s.w ? s : null;
+      }
+      function coachRect(target) {
+        const t = typeof target === 'function' ? target() : target;
+        if (t && t.getBoundingClientRect) { const b = t.getBoundingClientRect(); return b.width ? { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height } : null; }
+        return t && t.x != null ? { x: t.x, y: t.y, w: t.w || (t.r || 30) * 2, h: t.h || (t.r || 30) * 2 } : null;
+      }
+      function tipBox(r, side, ts, wb) {
+        const w = r.w + 16, h = r.h + 16, gap = 16;
+        if (side === 'top' && r.y - h / 2 - ts.h - gap < wb.top + 6) side = 'bottom';
+        if (side === 'left' && r.x - w / 2 - ts.w - gap < wb.left + 6) side = 'right';
+        let x, y;
+        if (side === 'top') { x = r.x - ts.w / 2; y = r.y - h / 2 - ts.h - gap; }
+        else if (side === 'bottom') { x = r.x - ts.w / 2; y = r.y + h / 2 + gap; }
+        else if (side === 'left') { x = r.x - w / 2 - ts.w - gap; y = r.y - ts.h / 2; }
+        else { x = r.x + w / 2 + gap; y = r.y - ts.h / 2; }
+        x = Math.max(wb.left + 6, Math.min(wb.right - ts.w - 6, x)); y = Math.max(wb.top + 6, Math.min(wb.bottom - ts.h - 6, y));
+        return { left: x, top: y, right: x + ts.w, bottom: y + ts.h };
+      }
+      function coachObstacles() {
+        const out = [];
+        const add = (n, label) => {
+          if (!n || !n.getClientRects().length) return;
+          const cs = getComputedStyle(n);
+          if (cs.visibility === 'hidden' || +cs.opacity < 0.3) return;
+          const b = n.getBoundingClientRect();
+          if (b.width) out.push({ left: b.left, right: b.right, top: b.top, bottom: b.bottom, label: !!label });
+        };
+        const f = el.stage && el.stage.querySelector(':scope > .cu-wire');
+        const fb = f && f.getBoundingClientRect();
+        if (fb && fb.width) out.push({ left: fb.left, right: fb.right, top: fb.top, bottom: Math.max(fb.bottom, fb.top + 80) + 8 });   // room for a line of three rows
+        if (el.marks && el.marks.classList.contains('is-on')) Array.prototype.forEach.call(el.marks.querySelectorAll('.sm-hook, .sm-mark'), (n) => add(n, true));
+        add(el.dispatch);
+        return out;
+      }
+      const meets = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      let clearPick = null;
+      function clearOf(c) {
+        if (!c || window.innerWidth >= 700) return c;
+        const r0 = coachRect(c.target), ts = tipSize(c.text), win = modal.querySelector('.chasm3d-window');
+        if (!r0 || !ts || !win) return c;
+        const wb = win.getBoundingClientRect(), obs = coachObstacles();
+        const grown = (r, side, ext) => (side === 'bottom' ? { x: r.x, y: r.y + ext / 2, w: r.w, h: r.h + ext } : side === 'top' ? { x: r.x, y: r.y - ext / 2, w: r.w, h: r.h + ext } : r);
+        const clean = (p) => { const b = tipBox(grown(r0, p.side, p.ext), p.side, ts, wb); return obs.every((o) => !meets(b, o)) ? b : null; };
+        const want = c.side || 'top', other = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }[want];
+        let pick = clearPick && clearPick.id === c.id && clean(clearPick) ? clearPick : null;   // what was chosen stays while it is still clear
+        if (!pick) {
+          for (const side of [want, other]) { if (clean({ side, ext: 0 })) { pick = { id: c.id, side, ext: 0 }; break; } }
+        }
+        if (!pick) {
+          for (const side of [want, other].filter((s) => s === 'top' || s === 'bottom')) {
+            let ext = 0;
+            for (let k = 0; k < 4 && !pick; k++) {
+              const b = tipBox(grown(r0, side, ext), side, ts, wb), hit = obs.filter((o) => meets(b, o));
+              if (!hit.length) { pick = { id: c.id, side, ext }; break; }
+              if (hit.some((o) => !o.label)) break;   // only the numbers of the scene are taken into the ring, never the Wire or the panel
+              const edge = side === 'bottom' ? Math.max.apply(null, hit.map((o) => o.bottom)) - (r0.y + r0.h / 2) : (r0.y - r0.h / 2) - Math.min.apply(null, hit.map((o) => o.top));
+              if (!(edge > ext)) break;
+              ext = edge + 2;
+            }
+            if (pick) break;
+          }
+        }
+        if (!pick) return c;
+        clearPick = pick;
+        if (pick.side === want && !pick.ext) return c;
+        const raw = c.target, ext = pick.ext, side = pick.side;
+        return Object.assign({}, c, { id: c.id + '@' + side + (ext ? '+' : ''), side, target: ext ? () => { const r = coachRect(raw); return r && grown(r, side, ext); } : raw });
+      }
       let guideKey = '', partKey = '', idleSince = performance.now(), stepMoves = 0;
       function guideTick() {
         const CU = window.ClearUI;
@@ -2832,7 +2915,7 @@
           if (!typed) c = { id: 'type', text: 'Type the six letters here', side: PANEL_SIDE(), target: inSight(el.input) };
           else if (long) c = { id: 'speak', text: 'Then speak the word', side: PANEL_SIDE(), target: inSight(el.speak) };
         }
-        if (c) CU.coach(modal, c); else if (CU.coachId(modal)) CU.uncoach(modal);
+        if (c) CU.coach(modal, clearOf(c)); else if (CU.coachId(modal)) CU.uncoach(modal);
       }
       ['pointerdown', 'keydown'].forEach((ev) => modal.addEventListener(ev, () => { idleSince = performance.now(); }, { passive: true }));
       setInterval(guideTick, 250);

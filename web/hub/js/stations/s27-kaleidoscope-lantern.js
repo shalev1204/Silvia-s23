@@ -3779,23 +3779,7 @@
         else if (northSet() && !terraceDone()) resumeT = setTimeout(() => terraceOpen(), reduced() ? 100 : 600);
       }
       if (el.help) el.help.addEventListener('click', () => { eyeClose(true); showHowto(0); });
-      // the How to play gets its line about the eye-piece, and the fragment at the end is its photograph
-      const how0 = modal.querySelector('.chasm3d-howto-page[data-page="0"]');
-      if (how0 && !how0.querySelector('.lantern-howto-eye')) {
-        const p = document.createElement('p');
-        p.className = 'lantern-howto-eye';
-        p.innerHTML = '<strong>👁 Look through the lantern</strong> to turn it with your own hand: a twist anywhere on the glass turns the ring, and a drag on a petal turns its prism.';
-        how0.appendChild(p);
-      }
-      const HOWTO_TEXT = [
-        'Watch the little pendulum: a tick is when it reaches a side. On a tick press <span class="cu-key">⟲ Left</span>, on the next <span class="cu-key">Right ⟳</span>. Each push in time lights a bead; full beads raise the pin. Three stages, then <span class="cu-key">✋ Lift</span>.',
-        'Your page “The Kaleidoscope Lantern” draws four round blocks on the drum ropes. Tap the same hooks: big drum first, top down; small drum last. Then turn the light north with <span class="cu-key">⟲</span> <span class="cu-key">⟳</span> and press <span class="cu-key">✦ Let the light rest here</span>.',
-        'Move the light onto a slab beside the walkers and wait: it shows ✓ or a crack. On ✓, press <span class="cu-key">➜ Walk</span>. Then press <span class="cu-key">▲</span> <span class="cu-key">▼</span> under each prism until its dot sits on the gold band, and speak the word.'
-      ];
-      HOWTO_TEXT.forEach((html, i) => {
-        const p = modal.querySelector('.chasm3d-howto-page[data-page="' + i + '"] > p:not(.lantern-howto-eye)');
-        if (p) p.innerHTML = html;
-      });
+      // the fragment at the end is its photograph (the words of How to play are in index.html)
       const fragImg = modal.querySelector('img.lantern-fragment');
       if (fragImg) fragImg.src = './assets/items/item_mirror_fragment_8.png';
       const hb = $('btn-lantern-howto-back'), hn = $('btn-lantern-howto-next'), hs = $('btn-lantern-howto-skip');

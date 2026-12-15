@@ -246,7 +246,7 @@
       }
 
       // ---- I · The call ----
-      const knock = { down: 0, src: '', list: [], timer: 0, hold: 0, long: false, spent: 0 };
+      const knock = { down: 0, src: '', list: [], timer: 0, hold: 0, long: false, spent: 0, spentHeld: false };
       // (12-12) one wrong attempt is one failure: after a wrong call the knocks that keep coming without a pause (under
       // SPENT_MS apart) still sound on the bronze but belong to the attempt that failed; a pause, and the next knock starts anew
       const SPENT_MS = 900;
@@ -273,7 +273,9 @@
         if (view.phase !== 'call' || busy() || knock.down || modal.style.display === 'none') return;
         if (knock.spent) {
           const now = performance.now();
-          if (now - knock.spent < SPENT_MS) { knock.spent = now; view.knockT = now; knockSound(false); return; }
+          // (15-12) a knock held down still belongs to the failed attempt until she lets go: the pause is counted from its
+          //      release, so a run of holds after a wrong call (or one long hold) is never a second or third failure
+          if (now - knock.spent < SPENT_MS) { knock.spent = now; knock.spentHeld = true; knock.src = src; view.knockT = now; knockSound(false); return; }
           knock.spent = 0;
         }
         clearTimeout(knock.timer);
@@ -305,6 +307,7 @@
         return 'more';
       }
       function knockUp() {
+        if (knock.spentHeld) { knock.spentHeld = false; if (!knock.down) { knock.spent = performance.now(); return; } }
         if (!knock.down) return;
         const now = performance.now(), dur = now - knock.down;
         clearTimeout(knock.hold);
@@ -1719,7 +1722,7 @@
           g.last = [px, py];
         });
         const end = (e) => {
-          if (knock.down && knock.src === 'pointer' && (knock.pid == null || e.pointerId === knock.pid)) knockUp();
+          if ((knock.down || knock.spentHeld) && knock.src === 'pointer' && (knock.pid == null || e.pointerId === knock.pid)) knockUp();
           const g = view.grab;
           if (!g || e.pointerId !== g.id) return;
           const r = rings[g.i];
@@ -1772,7 +1775,7 @@
         ['pointerup', 'pointercancel'].forEach((n) => el.knock.addEventListener(n, () => { if (knock.src === 'btn') knockUp(); }));
         el.knock.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) knockDown('btnkey'); } });
         el.knock.addEventListener('keyup', (e) => { if ((e.key === ' ' || e.key === 'Enter') && knock.src === 'btnkey') { e.preventDefault(); knockUp(); } });
-        el.knock.addEventListener('blur', () => { if (knock.down && knock.src === 'btnkey') knockUp(); });
+        el.knock.addEventListener('blur', () => { if ((knock.down || knock.spentHeld) && knock.src === 'btnkey') knockUp(); });
         el.knock.addEventListener('click', (e) => e.preventDefault());
       }
       if (el.humBtn) el.humBtn.addEventListener('click', () => { if (!knock.down) hum(); });
@@ -2044,7 +2047,7 @@
         Object.assign(view, { openT: performance.now(), ringsT: performance.now(), film: '', shot: -1, shotT: 0, snapNext: true, doorK: isDone() ? 1 : 0, lampsK: isDone() ? 3 : 0, wakeT: 0, shiver: 0,
           bookK: get(KEYS.clasp) ? 1 : 0, skyK: isSigned() ? 1 : 0, skyT: 0, humOn: false, ghostT: -1, ghostRuns: 0, grab: null, knockT: 0, knockHeld: false });
         view.endTimers.forEach(clearTimeout); view.endTimers = [];
-        clearKnocks(); knock.spent = 0; wrongCalls = 0; knockedOnce = false; idleSince = performance.now();
+        clearKnocks(); knock.spent = 0; knock.spentHeld = false; wrongCalls = 0; knockedOnce = false; idleSince = performance.now();
         if (el.call) { el.call.hidden = true; el.call.classList.remove('is-hum', 'is-fade', 'is-right'); }
         if (!W && el.stage3d) { try { W = buildWorld(); } catch (e) { W = null; if (window.console) console.warn('The Fourth Door: no 3D', e); } }
         if (W) { bindPointer(); buildHud(); W.cam.p = null; W.skyDrawn = -1; W.drawBook(); }
@@ -2211,10 +2214,9 @@
       if (el.ledger) { const x = el.ledger.querySelector('.fdl-x'); if (x) x.addEventListener('click', () => closeLedger(true)); }
       document.addEventListener('ledger:changed', () => { if (ledgerOpen()) fillLedger(); });
 
-      // ---- (15-12, clear instructions) the panel and How to play, said plainly. The markup is the Hub's (index.html); these
-      //      few lines are rewritten here so that the room's own file carries its rules. Each lesson can be shown again ----
-      (function dressPanel() {
-        if (el.picker) el.picker.querySelectorAll('.fourthdoor-pick small').forEach((sm, i) => { sm.textContent = ROMAN[i] + ' · ' + NAME_LETTERS[i]; });
+      // ---- (15-12, clear instructions) the panel and How to play, said plainly: their words are in index.html. Each lesson can
+      //      be shown again, from a button under the step it teaches ----
+      (function lessonButtons() {
         const again = (step, label, fn) => {
           if (!step || step.querySelector('.fourthdoor-again')) return;
           const b = document.createElement('button');
@@ -2223,23 +2225,8 @@
           const where = step.querySelector('.chasm3d-where');
           if (where && where.nextSibling) step.insertBefore(b, where.nextSibling); else step.appendChild(b);
         };
-        const cw = el.callStep && el.callStep.querySelector('.chasm3d-where');
-        if (cw) cw.innerHTML = 'I · <strong>Knock Aurelia’s call</strong> on the door: <strong>three short taps</strong>, a pause, then <strong>two long knocks</strong>. Hold a long knock until the bronze hums.';
-        const rw = el.ringsStep && el.ringsStep.querySelector('.chasm3d-where');
-        if (rw) rw.innerHTML = 'II · Set the six rings to <strong>your name</strong>, S, I, L, V, I, A: each ring takes its letter’s number in your <strong>Cipher Ledger</strong>. Then press <strong>◐</strong> above the rings.';
         again(el.callStep, '? How to knock the call', () => { if (view.phase === 'call' && !busy()) showCallLesson(() => later(350, () => hum())); });
         again(el.ringsStep, '? How the six rings work', () => { if (view.phase === 'rings' && !busy()) showNameLesson(null); });
-        if (el.howto) {
-          const p0 = el.howto.querySelector('.chasm3d-howto-page[data-page="0"]'), p1 = el.howto.querySelector('.chasm3d-howto-page[data-page="1"]');
-          if (p0) {
-            const old = p0.querySelector('svg'); if (old) old.outerHTML = callArt().replace('class="fdk-art fdk-call-art"', 'class="cu-art fdk-art fdk-call-art is-howto"');
-            const t = p0.querySelector('p'); if (t) t.innerHTML = 'Aurelia’s call: three short, a pause, two long. <span class="cu-key">Tap</span> the door three times, wait a breath, then <span class="cu-key">hold</span> twice until it hums.';
-          }
-          if (p1) {
-            const h = p1.querySelector('h3'); if (h) h.textContent = '2 · Turn the rings to your name';
-            const t = p1.querySelector('p'); if (t) t.innerHTML = 'Ring I is S, then I, L, V, I, A. Carry each ring round to its letter’s number in your Cipher Ledger, then press <span class="cu-key">◐</span>.';
-          }
-        }
       })();
 
       // ---- Her figure of stars, for the dome on the Quest Map (tower-dome.js): only once the door is open and the book signed,

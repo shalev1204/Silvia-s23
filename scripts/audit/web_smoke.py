@@ -8212,7 +8212,10 @@ def test_alignment(browser):
     if not calmed:
         js(A + ".still(true)")
     check(st()["calms"] == 1 and st()["settle"] > 0 and st()["plumb"] == "swing", "a press as it crosses the centre: one calm, the bob dies away, the gust will come", str(st())[:200])
-    until(A + ".state().settle <= 0", 6)
+    # (15-12) the calm dies away in game time, not wall time: a loaded machine draws few frames, so the room's own frames are
+    # stepped here (90 × 1/30 s, past the 2.1 s of a calm) and the gust then comes through the same path as in play
+    js(A + ".frames(90, 1 / 30)")
+    check(until(A + ".state().settle <= 0", 10), "the calm dies away and the gust swings the bob again", str(st())[:200])
     check(st()["window"] < w0, "after the gust the centre is narrower")
     js(A + ".still(true)"); js(A + ".still(true)")
     check(st()["plumb"] == "still" and st()["phase"] == "rings" and get("order_alignment_plumb") == "still" and get("order_alignment_calms") == "3", "three calms: the plumb line is still, the inner ring level")
@@ -8328,6 +8331,8 @@ def test_alignment(browser):
     page.click("#btn-alignment-plumb"); page.wait_for_timeout(500)
     check(st()["plumb"] == "swing" and js("localStorage.getItem('order_alignment_lent')") == "brass_plumb_bob", "with no plumb-bob in the satchel Hermes lends his own: never a gate")
     js(A + ".still(true)"); js(A + ".still(true)"); js(A + ".still(true)"); js(A + ".seatDial(true)"); js(A + ".setRing(1, 354)"); js(A + ".setRing(2, 41)")
+    # (15-12) a ring's true click comes after a breath of game time: step the room's own frames, so a loaded machine is not a failure
+    js(A + ".frames(60, 1 / 30)")
     duel_on = False
     for _ in range(24):
         if st()["duelOn"]:
@@ -8434,10 +8439,21 @@ def test_fourth_door(browser):
     check(not st()["called"] and "short tap" in fb and fb.endswith("Aurelia hums it again."), "a wrong rhythm: nothing moves, the strip says what was wrong, and Aurelia hums again", fb)
     page.wait_for_timeout(3600)
     # (12-12) a long run of knocks with no pause is one wrong attempt, one failure (it counted two or three)
+    # (15-12) the run is knocked inside the page in one go: on a loaded machine Playwright's 60 ms taps arrived as 1.7 s holds 2.5 s
+    # apart (measured), which is not a run at all. Twelve quick knocks with no pause: the fourth is wrong, the rest belong to it
     w0 = st()["wrongCalls"]
-    for _ in range(12): kb.down(" "); page.wait_for_timeout(60); kb.up(" "); page.wait_for_timeout(140)
+    js("() => { for (let i = 0; i < 12; i++) window.__fourthdoor.knock(false); }")
     page.wait_for_timeout(2600)
     check(st()["wrongCalls"] == w0 + 1 and not st()["called"], "a long run of knocks counts as one wrong call", (w0, st()["wrongCalls"]))
+    page.wait_for_timeout(3600)
+    # (15-12) held knocks: a long hold is wrong; holds that follow it, each 0.3 s after the last was let go, are still that one attempt
+    # (the pause counts from her release, not from her press). Keys pressed and let go by the page's own timers
+    w0 = st()["wrongCalls"]
+    js("""async () => { const s = document.getElementById('fourthdoor3d-stage'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 3; i++) { s.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); await wait(1000);
+        s.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true })); await wait(300); } }""")
+    page.wait_for_timeout(2600)
+    check(st()["wrongCalls"] == w0 + 1 and not st()["called"], "long held knocks, one after another, count as one wrong call", (w0, st()["wrongCalls"]))
     page.wait_for_timeout(3600)
     # the call: three short, a pause, two long
     for _ in range(3): kb.down(" "); page.wait_for_timeout(90); kb.up(" "); page.wait_for_timeout(190)

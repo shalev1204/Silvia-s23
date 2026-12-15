@@ -2972,30 +2972,6 @@
         } catch (e) {}
       })();
 
-      // ---- (15-12, clear instructions) How to play and the rules in Notes say what to look at, what to do, and what shows when
-      //      it is right. The markup is shared (index.html); the room writes its own words into it ----
-      (function clearWords() {
-        try {
-          const pages = modal.querySelectorAll('#burntchart3d-howto .chasm3d-howto-page');
-          const HOWTO = [
-            ['1 · A pin-hole on a stud', ['Drag a burnt piece until its pin-hole drops onto a brass stud.', 'Light comes up through the hole and draws the stars on that piece.']],
-            ['2 · Match your page, turn it true', ['Find that drawing among the six pieces on your page. Its name must be the stud’s name.',
-              'Turn it until its lines run on into the glass: it glows gold. Two true neighbours hold.']],
-            ['3 · The night, then the dome', ['Turn the whole glass until the needle at its foot reads 23 September.',
-              'Then touch each star Hermes asks for, found by the company your page gives it.']]
-          ];
-          pages.forEach((pg, n) => {
-            const w = HOWTO[n]; if (!w) return;
-            const h = pg.querySelector('h3'), p = pg.querySelector('p');
-            if (h) h.textContent = w[0];
-            if (p) { p.textContent = w[1][0]; const q = document.createElement('p'); q.textContent = w[1][1]; p.insertAdjacentElement('afterend', q); }
-          });
-          const rules = modal.querySelectorAll('.chasm3d-laws:not(.burntchart-stars) .laby-rules li');
-          if (rules[2]) rules[2].textContent = 'A piece holds on the stud of its own name, turned till its lines run on into the glass (it glows gold), beside a true neighbour.';
-          if (rules[3]) rules[3].textContent = 'Whole, the glass turns. The needle at its foot reads the night; the panel writes the date.';
-        } catch (e) {}
-      })();
-
       // For the smoke tests: where every piece lies, where it belongs, where to press it on the screen, and a way to lay one without the mouse
       const r3 = (v) => +v.toFixed(4);
       window.__burntchart = {

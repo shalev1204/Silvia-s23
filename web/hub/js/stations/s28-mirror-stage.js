@@ -494,19 +494,6 @@
         im.src = at.href;
       }
       { const fr = modal.querySelector('.mstage-fragment'); if (fr) { fr.loading = 'lazy'; fr.src = './assets/items/item_mirror_fragment_9.png'; } }
-      // (15-12, clear instructions) the words of How to play and of the panel's steps, made concrete (the markup lives in index.html)
-      {
-        const HOWTO_TEXT = [
-          'The glowing gap shows a room, in the order you played them. Find the piece you won in that room, pick it up and carry it to the gap.',
-          'When the eight are in, she lights roses on the frame. Touch each one’s twin, across the frame at the same height, in her order.',
-          'In the whole glass, count the five arches of the loggia, the upper row. Then turn the dial’s needle to your page’s True Bearing, and let go.'
-        ];
-        if (el.howto) el.howto.querySelectorAll('.chasm3d-howto-page').forEach((pg) => { const t = HOWTO_TEXT[Number(pg.getAttribute('data-page'))], q = pg.querySelector('p'); if (t && q) q.textContent = t; });
-        const archLead = el.archStep && el.archStep.querySelector('.mstage-lead');
-        if (archLead) archLead.textContent = 'Count the five arches of the loggia: the upper row on the front of the house, above the doors. Touch each once, in the glass or below.';
-        const dialLead = $('mstage-dial-lead');
-        if (dialLead) dialLead.textContent = 'Set the needle to the True Bearing printed on your page, beside its little dial. The number under the dial shows the needle. Then let go.';
-      }
       const pieceButtons = [];
       if (el.pieces) {
         TRAY.forEach((pi) => {
@@ -2929,7 +2916,10 @@
         } else if (p === 3) {
           if ((!counted().length || idle) && (!W || healAmount() >= 1) && W && W.archMeshes) c = { id: 'count', text: 'Count the arches of the loggia', side: 'bottom', target: () => (b => b && { x: b.x, y: b.y, w: b.w + 70, h: b.h + 60 })(boxOf(W.archMeshes.map((m) => toPage(m.center[0], m.center[1], 0.02)))) };
         } else if (p === 4) {
-          if (dialReady() && el.dial && !el.dial.hidden && !dial.drag && dial.state !== 'listen' && (!view.dialTouched || idle)) c = { id: 'dial', text: 'Drag the needle, then let go', side: 'left', target: el.dialFace };
+          if (dialReady() && el.dial && !el.dial.hidden && !dial.drag && dial.state !== 'listen' && (!view.dialTouched || idle)) {
+            // (15-12, phone) no room beside the dial: the words went onto its face; they go under its ⟲ ⟳ row instead
+            c = window.innerWidth < 700 ? { id: 'dial', text: 'Drag the needle, then let go', side: 'bottom', target: el.dial } : { id: 'dial', text: 'Drag the needle, then let go', side: 'left', target: el.dialFace };
+          }
         }
         if (c) CU.coach(modal, clearOfWire(c)); else if (CU.coachId(modal)) CU.uncoach(modal);
       }

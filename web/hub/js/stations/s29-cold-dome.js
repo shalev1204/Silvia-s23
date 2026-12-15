@@ -2847,17 +2847,6 @@
         if (target && modal.style.display !== 'none') target.focus({ preventScroll: true });
       }
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
-      // (15-12, clear instructions) each page of How to play says what to look at, what to do, and what happens when it is right
-      // (written here, over the shared page's shorter lines: see the report of the pass for index.html)
-      (function clearHowto() {
-        if (!el.howto) return;
-        const pages = [
-          'Press on the dome and drag it sideways, or use Push west and Push east. Bring the slit to the gold N. Snow in the slit? Keep holding: the status counts down to clear sky, and then Polaris drops in.',
-          'Touch a white glass to clear its frost. Drag round a mirror to turn it: the beam swings twice as far. When it lands on a stand, that stand lights. Smoke, the pier and the ladders stop it. Mirror III is broken. The burning-glass takes light from Mirror V only.',
-          'Keep the light in the burning-glass for about 15 seconds, until its ring is full. A pale, pulsing numeral: touch that mirror. A creak and a white rim mean a gust: hands off until it passes, then wipe fast. A glass left to go white freezes, and the ring empties. Smoke passes: wait.'
-        ];
-        el.howto.querySelectorAll('.chasm3d-howto-page').forEach((pg) => { const i = Number(pg.getAttribute('data-page')), para = pg.querySelector('p'); if (para && pages[i]) para.textContent = pages[i]; });
-      })();
       const hb = $('btn-colddome-howto-back'), hn = $('btn-colddome-howto-next'), hs = $('btn-colddome-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
       if (hn) hn.addEventListener('click', () => { if (howtoPage >= howtoPages() - 1) hideHowto(); else showHowto(howtoPage + 1); });
