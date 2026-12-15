@@ -686,6 +686,10 @@ window.WIRE_SCRIPT = window.WIRE_SCRIPT || {};
           reply: ["Freezing. My coat is round her. She says it smells of camel, lamp oil and me.", "She means it as a compliment. I think."] }
       ] },
       "Under a stone on the parapet: the third note sealed with ash. The circle and the line. ‘The last door does not need me. Walk.’",
+      // (15-12, side quest «The copyist's hand», A-56) a nudge: the raiders' copy, shown to Hermes, reveals the margin line
+      (!clue('margin_hand') && typeof window.getOwnedRelicIds === 'function' && window.getOwnedRelicIds().indexOf('raiders_survey') >= 0)
+        ? "That slanted hand again. I’ve seen it somewhere else. Show me the raiders’ copy: Ask Hermes, then ‘Show Hermes something from the satchel’."
+        : null,
       "Fragment VIII was in the lantern’s base: a lamp-post with two globes, in falling snow. And her third letter, August 1971, now in your Chronicles.",
       "The iron pin came out in my fingers when the lantern turned. She says it is mine now. What do we do first?"
     ]),
