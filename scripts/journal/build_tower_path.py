@@ -1269,7 +1269,8 @@ def render_v3_27a_cold_dome(gc: tuple = GRAPHITE_COLOR, record: dict = None) -> 
             _draw_fallen_ladder(c, rx, ry, 34, gc=gc, seed=27713)
         else:
             _draw_mirror_stand(c, rx, ry, 78, cracked=True, gc=gc, seed=27714)
-        _text(c, words[kind], rx, ry + rr + 44, 30, 27720 + len(kind), gc, anchor="center")
+        inward = 1 if rx < cx else -1          # (15-12) the word beside its roundel, on the side toward the dome
+        _text(c, words[kind], rx + inward * (rr + 46), ry - 22, 30, 27720 + len(kind), gc, anchor="left" if inward > 0 else "right")
 
     # under the plate: the rule of the light, Aurelia, the seal
     y = _paragraph(c, "Light stops at smoke, stone, iron and broken glass.", X0, 1880, 860, size=30, lh=40, seed=27760, gc=gc)
@@ -1354,8 +1355,8 @@ def _v3_light_table(c, data, cx, cy, R, gc):
     cv2.fillPoly(c, [np.round(tri).astype(np.int32)], (*gc, 225), cv2.LINE_AA)
     _pline(c, tri, gc, alpha=245, seed=28290, thick=1, closed=True, wob=0.2)
     studs = {}
-    offs = {"Polaris": (-60, -16, "right"), "Vega": (60, -16, "left"), "Deneb": (-60, -16, "right"),
-            "Altair": (-60, -32, "right"), "Arcturus": (-44, -80, "center"), "Aldebaran": (60, -16, "left")}
+    offs = {"Polaris": (-50, -16, "right"), "Vega": (60, -16, "left"), "Deneb": (-50, -16, "right"),   # (15-12) names beside their studs, at the 40 px rule
+            "Altair": (-60, -32, "right"), "Arcturus": (-30, -84, "center"), "Aldebaran": (50, -16, "left")}
     for i, name in enumerate(["Polaris", "Vega", "Deneb", "Altair", "Arcturus", "Aldebaran"]):
         ux, uy = data["stars_unit"][name]
         sx, sy = cx + ux * R, cy + uy * R
@@ -1432,6 +1433,44 @@ V3_28B_W, V3_28B_TOP = 1000, 262
 V3_28B_VAULT_MARK = (455, 1840)            # the back wall of the dark chamber (engraving px): the half-lit disc, nothing else
 
 
+def _v3_vault_lit(c, vx, vy, gc):
+    """(15-12) The dark chamber shows what waits: a shaft of light from the Order's disc onto a stone plinth, and on it
+    a sealed envelope with the half-lit wax seal. Nothing is written on it: the gift stays inside."""
+    h, w = c.shape[:2]
+    mask = np.zeros((h, w), np.float32)
+    beam = [(vx - 22, vy - 10), (vx + 22, vy - 10), (vx + 78, vy + 132), (vx - 78, vy + 132)]
+    cv2.fillPoly(mask, [np.round(beam).astype(np.int32)], 1.0, cv2.LINE_AA)
+    cv2.ellipse(mask, (int(vx), int(vy + 132)), (86, 14), 0, 0, 360, 1.0, -1, cv2.LINE_AA)
+    mask = cv2.GaussianBlur(mask, (0, 0), 9)
+    c[..., 3] = (c[..., 3].astype(np.float32) * (1.0 - 0.62 * mask)).astype(np.uint8)
+    # the disc on the back wall, larger, on a clean ground
+    od_y = vy - 26
+    cv2.circle(c, (int(vx), int(od_y)), 26, (0, 0, 0, 0), -1, cv2.LINE_AA)
+    _draw_small_order_disc(c, vx, od_y, r=19, gc=gc)
+    # the stone plinth
+    p0, p1, pw = vy + 86, vy + 132, 34
+    cv2.rectangle(c, (int(vx - pw), int(p0)), (int(vx + pw), int(p1)), (0, 0, 0, 0), -1)
+    _pline(c, [(vx - pw - 6, p0), (vx + pw + 6, p0), (vx + pw + 6, p0 + 8), (vx - pw - 6, p0 + 8)], gc, alpha=235, seed=28731, thick=2, closed=True, wob=0.2)
+    _pline(c, [(vx - pw, p0 + 8), (vx - pw, p1), (vx + pw, p1), (vx + pw, p0 + 8)], gc, alpha=235, seed=28732, thick=2, wob=0.2)
+    for i in range(7):   # shade on the plinth's right side
+        xx = vx + pw - 3 - i * 4
+        cv2.line(c, (int(xx), int(p0 + 12)), (int(xx), int(p1 - 2)), (*gc, 120), 1, cv2.LINE_AA)
+    # the sealed envelope standing on it, leaning back a little
+    ew, eh = 84, 54
+    ex0, ey1 = vx - ew / 2, p0 - 1
+    ey0 = ey1 - eh
+    env = [(ex0 + 3, ey0), (ex0 + ew - 3, ey0), (ex0 + ew, ey1), (ex0, ey1)]
+    cv2.fillPoly(c, [np.round(env).astype(np.int32)], (0, 0, 0, 0), cv2.LINE_AA)
+    _pline(c, env, gc, alpha=245, seed=28741, thick=2, closed=True, wob=0.2)
+    _pline(c, [(ex0 + 3, ey0), (vx, ey0 + eh * 0.55), (ex0 + ew - 3, ey0)], gc, alpha=225, seed=28742, thick=1, wob=0.2)
+    _pline(c, [(ex0, ey1), (vx - 10, ey0 + eh * 0.62)], gc, alpha=150, seed=28743, passes=1, wob=0.2)
+    _pline(c, [(ex0 + ew, ey1), (vx + 10, ey0 + eh * 0.62)], gc, alpha=150, seed=28744, passes=1, wob=0.2)
+    sy = ey0 + eh * 0.55
+    cv2.circle(c, (int(vx), int(sy)), 12, (*gc, 235), -1, cv2.LINE_AA)            # the wax
+    cv2.circle(c, (int(vx), int(sy)), 8, (0, 0, 0, 0), -1, cv2.LINE_AA)
+    _draw_small_order_disc(c, vx, sy, r=7, gc=gc)
+
+
 def render_v3_28b_fourth_door(gc: tuple = GRAPHITE_COLOR) -> np.ndarray:
     c = _canvas()
     X0, W = BACK_X0, TEXT_W
@@ -1447,8 +1486,7 @@ def render_v3_28b_fourth_door(gc: tuple = GRAPHITE_COLOR) -> np.ndarray:
     blit_rgba(c, plate, px0, V3_28B_TOP)
     plate_bot = V3_28B_TOP + plate.shape[0]
     vx, vy = px0 + (V3_28B_VAULT_MARK[0] - x0c) * s, V3_28B_TOP + (V3_28B_VAULT_MARK[1] - y0c) * s
-    cv2.circle(c, (int(vx), int(vy)), 24, (0, 0, 0, 0), -1, cv2.LINE_AA)
-    _draw_small_order_disc(c, vx, vy, r=16, gc=gc)
+    _v3_vault_lit(c, vx, vy, gc)
 
     # the six rings of the door, twenty-six notches each, and a box under each to write in
     r = 62
