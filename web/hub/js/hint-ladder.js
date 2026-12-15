@@ -38,7 +38,13 @@
         announce(d, 'level', next);
       }
 
-      function visible(node) { return !!node && document.contains(node) && node.getClientRects().length > 0; }
+      // An empty feedback line is hidden in the Stage and Tower I panels (.calm-step .monolith-feedback:empty, since 6-12-2026):
+      // then the puzzle is on screen when the card that holds the line is, or the minutes would not count until her first miss
+      function visible(node) {
+        if (!node || !document.contains(node)) return false;
+        if (node.getClientRects().length > 0) return true;
+        return !node.textContent && !!node.parentElement && node.parentElement.getClientRects().length > 0;
+      }
       function solved(d) { try { return !!(d.solved && d.solved()); } catch (e) { return false; } }
       function active(d) { if (!d.active) return true; try { return !!d.active(); } catch (e) { return false; } }
       function playing(d) {

@@ -3862,12 +3862,12 @@ def test_tester_console(browser):
     after = page.evaluate(STATE)
     check(w["owned"].count("mirror_fragment_3") == 1 and [g for g in w["glyphs"] if g.endswith("=s22")] == ["order_glyph_s=s22"] and w["unread"] == "1" and after["step"] >= 43,
           "S22 just won: Fragment III once, glyph S once, the Wire unread at its door; opening it plays the debrief (43)", f"{w['step']}→{after['step']} unread {w['unread']}")
-    # Skip waits: off, the 3 h interval to S23 runs as for Silvia; on, the door opens at once
+    # Skip waits: off, the interval to S23 (one hour since the Operator's call of 14-12-2026) runs as for Silvia; on, the door opens at once
     off = page.evaluate("EclipseStagePause.remaining(43)")
     page.evaluate("TesterConsole.toggle(true)"); page.click("#tester-skip-waits")
     on = page.evaluate("EclipseStagePause.remaining(43)")
     page.click("#tester-skip-waits")
-    check(off > 2.9 * 3600e3 and on == 0 and page.evaluate("localStorage.getItem('eclipse_cloud_tester_skip_waits')") is None, "Skip waits: off the interval runs, on the next room opens at once", f"{off} {on}")
+    check(off > 0.9 * 3600e3 and on == 0 and page.evaluate("localStorage.getItem('eclipse_cloud_tester_skip_waits')") is None, "Skip waits: off the interval runs, on the next room opens at once", f"{off} {on}")
     check(all(c["path"] == "rpc/eclipse_latest_save" and c["body"] == {"p_seeker": "silvia"} for c in calls + calls2), "only Silvia's save is read, through the read-only RPC; nothing is written to the cloud")
     check(not errors and not errors2, "no JS errors, 404s or CSP violations in the console", "; ".join(sorted(set(errors + errors2))[:3]))
     ctx.close()
@@ -4050,7 +4050,7 @@ def test_camera_obscura(browser):
     seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, "order_oracle_horizon_completed": "true", "order_masks_gate_completed": "true",
             "order_masks_gate_awake": "true", "order_masks_carved": "3", "order_masks_march_bypassed": "true",
             "order_field_wire_step": "36", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 32),
-            "order_journal": json.dumps({"s20": {"at": now_ms - 3600 * 1000, "fails": 0, "notes": 0}})}
+            "order_journal": json.dumps({"s20": {"at": now_ms - 20 * 60 * 1000, "fails": 0, "notes": 0}})}
     ctx, page, errors = new_page(browser, seed)
     page.goto(f"{BASE}/index.html", wait_until="load")
     page.wait_for_timeout(2500)
@@ -4067,28 +4067,23 @@ def test_camera_obscura(browser):
         js("document.querySelector('[data-view=\"view-field-wire\"]').click()")
         page.wait_for_timeout(2200)
 
-    # 1 hour into the 3-hour pause: the door is shut and the chat says when it opens
+    # 20 minutes into the pause (one hour since the Operator's call of 14-12-2026, three before): the door is shut and the chat says when it opens
     open_wire()
     check("Fragment I Is Set" in bar() and "opens in" in bar_desc() and get("order_field_wire_step") == "36", "the pause after Fragment I keeps the chat at its bar, with the hours left", bar_desc())
     js("window.selectStageStation(41)"); page.wait_for_timeout(500)
     check(not modal_open() and "OPENS IN" in card(), "the card says when the door opens and the room stays shut")
 
-    # the pause is over: the seal of Sheet 20A is the key
+    # the pause is over. Since 6-12 (41b070c) the seal printed on “The Camera Obscura” is no key: its QR opens the bonus game
+    # The Rooftop Pursuit (hub/js/sheet-seals.js), so Hermes writes from the head of the stair at once
+    check(js("EclipseSheetSeals.SEALS[41]") is None and js("EclipseSheetSeals.accept('nobody')") is None
+          and js("EclipseSheetSeals.accept(%s)" % json.dumps(printed_code)) is None and get("order_sheet_seal_41") is None
+          and (js("EclipseSheetSeals.isBonus(%s)" % json.dumps(printed_code)) or {}).get("id") == "s21_pursuit",
+          "the page “The Camera Obscura” carries no key for its room: its printed code opens The Rooftop Pursuit and turns nothing")
     js("localStorage.setItem('order_journal', JSON.stringify({s20: {at: %d, fails: 0, notes: 0}}))" % (now_ms - 4 * 3600 * 1000))
     page.reload(wait_until="load"); page.wait_for_timeout(2500)
     open_wire()
-    check("seal printed on the page “The Camera Obscura”" in bar_desc() and get("order_field_wire_step") == "36", "after the pause the chat asks for the seal of the page “The Camera Obscura”", bar_desc())
-    js("window.selectStageStation(41)"); page.wait_for_timeout(500)
-    check(not modal_open() and ("SEAL OF THE PAGE “THE CAMERA OBSCURA”" in card() or "seal printed on the page “the camera obscura”" in card().lower()),
-          "the card asks for the seal and the room stays shut", card()[:300].replace("\n", " "))
-    check(js("EclipseSheetSeals.accept('nobody')") is None and js("EclipseSheetSeals.accept(%s)" % json.dumps(printed_code)) == 41,
-          "only the code printed on the sheet turns the key")
-
-    # the key is in: Hermes writes from the head of the stair
-    page.reload(wait_until="load"); page.wait_for_timeout(2500)
-    open_wire()
     check(get("order_field_wire_step") == "37" and "The Camera Obscura" in wire_text() and js("document.querySelectorAll('#wire-choices-grid button').length") == 3,
-          "with the seal turned the chat reaches step 37: the stair, the page “The Camera Obscura” and 3 replies")
+          "after the pause the chat reaches step 37: the stair, the page “The Camera Obscura” and 3 replies")
     js("document.querySelector('#wire-choices-grid button').click()"); page.wait_for_timeout(9000)
     check(get("order_field_wire_step") == "38" and "Station 21 Awaits" in bar() and "DARK ROOM" in wire_text(),
           "the answer takes him down to the dark room, and the bar waits for Station 21", bar())
@@ -4198,16 +4193,24 @@ def test_camera_obscura(browser):
             break
         page.wait_for_timeout(500)
     check(w.get("phase") == "end" and w.get("ghost") and not w.get("picture"), "3D: the camera turns to the dark glass, where the Mirror Speaker shows for a moment", w)
-    for _ in range(40):   # after the closing scene the reward rises by itself
-        if js("window.__camera.rewardOpen()"):
+    # since 6-12 (41b070c) the closing scene first offers the bonus chase (The Rooftop Pursuit, by the QR of the page); skipping it claims Fragment II
+    for _ in range(40):
+        if js("window.__camera.pursuitBridgeOpen()"):
             break
         page.wait_for_timeout(500)
+    check(js("window.__camera.pursuitBridgeOpen()") and not js("window.__camera.rewardOpen()") and js("!!document.querySelector('#s21-pursuit-bridge .rp-br-skip')"),
+          "after the closing scene the bonus chase is offered, with a way to skip it")
+    page.click("#s21-pursuit-bridge .rp-br-skip")
+    for _ in range(20):   # skipped, the reward rises by itself
+        if js("window.__camera.rewardOpen()"):
+            break
+        page.wait_for_timeout(250)
     reward = lambda: js("(r => r && !r.hidden ? r.innerText : '')(document.querySelector('#modal-camera-obscura .chasm3d-reward'))")
     rw = reward()
     check("The Hideout Is Found" in rw and "Fragment II" in rw and "sooty cloth" in rw and "A flag" in rw and "Sheet" not in rw
           and js("document.activeElement && document.activeElement.classList.contains('chasm3d-reward-wire')")
           and not js("document.getElementById('btn-camera-finish-station')"),
-          "the reward rises by itself: the eleven changes, the case, the numbers of her game, Fragment II and what lay under the house", rw[:200].replace("\n", " "))
+          "then the reward rises by itself: the eleven changes, the case, the numbers of her game, Fragment II and what lay under the house", rw[:200].replace("\n", " "))
     page.keyboard.press("Escape")
     for _ in range(20):   # the focus comes back to See your reward once the reward has gone
         page.wait_for_timeout(150)
@@ -4255,7 +4258,7 @@ def test_whispering_gallery(browser):
             "order_masks_gate_awake": "true", "order_masks_carved": "3", "order_masks_march_bypassed": "true",
             "order_camera_obscura_completed": "true", "order_sheet_seal_41": "true",
             "order_field_wire_step": "40", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 36), **WIRE_PASSED,
-            "order_journal": json.dumps({"s21": {"at": now_ms - 3600 * 1000, "fails": 0, "notes": 0}})}
+            "order_journal": json.dumps({"s21": {"at": now_ms - 20 * 60 * 1000, "fails": 0, "notes": 0}})}
     ctx, page, errors = new_page(browser, seed)
     page.goto(f"{BASE}/index.html", wait_until="load")
     page.wait_for_timeout(2500)
@@ -4273,9 +4276,9 @@ def test_whispering_gallery(browser):
         js("document.querySelector('[data-view=\"view-field-wire\"]').click()")
         page.wait_for_timeout(2200)
 
-    # 1 hour into the 6-hour pause: the door is shut and the chat says when it opens
+    # 20 minutes into the pause (one hour since the Operator's call of 14-12-2026, six before): the door is shut and the chat says when it opens
     open_wire()
-    check("Fragment II Is Set" in bar() and "opens in 5 h" in bar_desc().replace("\u00a0", " ") and get("order_field_wire_step") == "40", "the 6-hour pause after Fragment II keeps the chat at its bar", bar_desc())
+    check("Fragment II Is Set" in bar() and re.search(r"opens in (39|40) min", bar_desc().replace("\u00a0", " ")) and get("order_field_wire_step") == "40", "the one-hour pause after Fragment II keeps the chat at its bar", bar_desc())
     js("window.selectStageStation(42)"); page.wait_for_timeout(500)
     check(not modal_open() and "OPENS IN" in card(), "the card says when the door opens and the room stays shut")
 
@@ -5064,7 +5067,8 @@ def test_salt_playa(browser):
           "her reply, then the telemetry: CRYSTAL, the check line and the Surveyor's Balance", w[-260:].replace("\n", " "))
     js("window.selectMapNode(21, false)"); page.wait_for_timeout(300)
     card = js("document.getElementById('star-inspector').innerText")
-    check("CRYSTAL" in card and "Surveyor" in card, "the done card names CRYSTAL and the Surveyor's Balance", card[:240])
+    # since the card redesign of 6-12 (b9e3c64) a done card keeps two rewards; the Surveyor's Balance lives in the reward, the Wire and the Ledger
+    check("CRYSTAL" in card and "Glyph: Q" in card, "the done card names CRYSTAL and the glyph Q", card[:240])
 
     # The road to Station 12: three hours through the dunes, then Hermes calls from the Nomad Ruins at dusk
     js("window.selectMapNode(11, false)"); page.wait_for_timeout(300)
@@ -5086,7 +5090,7 @@ def test_salt_playa(browser):
           "her reply, and one way on: read the steles with Hermes", str(pills()))
     js("window.selectMapNode(11, false)"); page.wait_for_timeout(300)
     card = js("document.getElementById('star-inspector').innerText")
-    check("TRANSCRIBE" in card.upper() and "moonlight" in card, "the Station 12 card opens the steles", card[:200].replace("\n", " "))
+    check("ENTER THE NOMAD RUINS" in card.upper() and "stelae" in card and "HERMES IS CALLING" not in card.upper(), "the Station 12 card opens the steles", card[:200].replace("\n", " "))
 
     js("window.openSaltPlayaModal()"); page.wait_for_timeout(600)
     check(st()["phase"] == "done", "opened again, the salt shows the south shore")
@@ -5553,7 +5557,7 @@ def test_desert_road(browser):
     check(not errors, "no JS errors on the road", "; ".join(errors[:2]))
     # after the steles the road to Camp VIII is open, and the card does not give the key
     text = card(page, 12)
-    check("Camp VIII" in text and "XXX" not in text and "OPEN THE CLEPSYDRA" not in text.upper(), "after the Lexicon, Station 13 points at Camp VIII and does not give the key", text[:180].replace("\n", " "))
+    check("toward the oasis" in text and "XXX" not in text and "OPEN THE CLEPSYDRA" not in text.upper(), "after the Lexicon, Station 13 points at the oasis and does not give the key", text[:180].replace("\n", " "))
     page.evaluate("window.openOasisClepsydraModal()"); page.wait_for_timeout(500)
     check(page.evaluate("getComputedStyle(document.getElementById('modal-oasis-clepsydra')).display") == "none", "and the Clepsydra will not open")
     page.evaluate("window.activateHubView('view-field-wire')"); page.wait_for_timeout(1500)
@@ -6722,7 +6726,7 @@ def test_automaton_orchestra(browser):
             "order_orchestra_cine_intro": "seen", "order_orchestra_howto": "seen", "order_s23_restart_v1": "done",
             "order_field_wire_step": "44", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 40), **WIRE_PASSED,
             "order_journal": json.dumps({"s21": {"at": now_ms - 9 * 3600 * 1000, "fails": 0, "notes": 0},
-                                         "s22": {"at": now_ms - 3600 * 1000, "fails": 0, "notes": 0}})}
+                                         "s22": {"at": now_ms - 20 * 60 * 1000, "fails": 0, "notes": 0}})}
     ctx, page, errors = new_page(browser, seed)
     page.goto(f"{BASE}/index.html", wait_until="load")
     page.wait_for_timeout(2500)
@@ -6771,7 +6775,7 @@ def test_automaton_orchestra(browser):
     coach = lambda: js("window.ClearUI && window.ClearUI.coachId ? window.ClearUI.coachId(document.getElementById('modal-automaton-orchestra')) : ''")
     fb_text = lambda: text("orchestra-pin-feedback")
 
-    # 1 hour into the 3-hour pause after the Whispering Gallery: the door stays shut
+    # 20 minutes into the pause after the Whispering Gallery (one hour since the Operator's call of 14-12-2026, three before): the door stays shut
     check(js("typeof window.STAGE_OPENERS[43]") == "function" and js("typeof window.STAGE_CARDS[43]") == "function", "Station 23 registers its opener and its card on node 43")
     check(js("EclipseSheetSeals.SEALS[43]") is None, "the page “The Automaton Orchestra” carries no seal, so its room needs none")
     js("window.STAGE_OPENERS[43]()"); page.wait_for_timeout(500)
@@ -9324,7 +9328,7 @@ def test_stage_frame(browser):
 
     # The map of the Stage Path (block 2): the photograph in the glass, the programme of the night and the candle of the interval
     seed = stage_wire_seed(44, 3, [25, 33, 41])
-    seed["order_journal"] = json.dumps({"s22": {"at": int(time.time() * 1000) - 3600 * 1000, "fails": 0, "notes": 0}})
+    seed["order_journal"] = json.dumps({"s22": {"at": int(time.time() * 1000) - 20 * 60 * 1000, "fails": 0, "notes": 0}})   # 20 min into the one-hour interval (the Operator, 14-12-2026)
     ctx, page, errors = stage_page(browser, seed)
     js = page.evaluate
     cur = js("(() => { const c = document.querySelector('#stage-map-canvas-wrap > .stage-curtain'); return c ? getComputedStyle(c).pointerEvents : null; })()")
@@ -9334,8 +9338,8 @@ def test_stage_frame(browser):
               " candle: (() => { const c = b.querySelector('.sm-candle'); return c ? parseFloat(c.style.getPropertyValue('--left')) : null; })(), tall: b.getBoundingClientRect().height >= 44 }))")
     check(len(rows) == 9 and all(r["tall"] for r in rows) and [r["state"] for r in rows[:3]] == ["Set in the mirror"] * 3 and rows[3]["name"] == "The Automaton Orchestra"
           and rows[4]["state"] == "The door is closed", "beside the mirror, the programme of the night names the nine rooms and says what each is doing", str(rows[:5]))
-    check(rows[3]["state"].startswith("Interval · opens in 2 h") and rows[3]["candle"] is not None and 0.5 < rows[3]["candle"] < 0.75,
-          "the room that waits shows its interval and a candle as tall as the wait that is left (two of three hours)", str(rows[3]))
+    check(re.match(r"Interval · opens in (39|40) min", rows[3]["state"]) and rows[3]["candle"] is not None and 0.55 < rows[3]["candle"] < 0.75,
+          "the room that waits shows its interval and a candle as tall as the wait that is left (forty minutes of the hour)", str(rows[3]))
     glass = js("({ photo: document.querySelectorAll('.stage-mirror-svg .sm-photo').length, snow: document.querySelectorAll('.stage-mirror-svg .sm-snow').length, lights: document.querySelectorAll('.stage-mirror-svg .sm-light').length,"
                " xs: [...new Set([...document.querySelectorAll('.stage-mirror-svg .sm-photo')].map(i => i.getAttribute('href') + '@' + i.getAttribute('x') + ',' + i.getAttribute('y')))].length })")   # its own close-up (glimpse_N.webp), or its own part of the photo
     check(glass["photo"] == 3 and glass["xs"] == 3 and glass["snow"] > 20 and glass["lights"] == 0,
