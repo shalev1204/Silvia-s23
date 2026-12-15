@@ -1,0 +1,19 @@
+# gitleaks config for the secret scan (.github/workflows/secret-scan.yml): the default rules, plus two allowlisted kinds
+# of value that the generic-api-key rule mistakes for secrets (checked 15-12-2026, 27 findings, all of these two kinds):
+#   1. localStorage key NAMES of the Hub ('order_cairn4_howto', MUTE_KEY = 'order_s21_pursuit_muted', …): plain names
+#   2. the Supabase publishable key in web/hub/js/cloud-config.js: public by design (insert-only browser key)
+#   3. an ffmpeg option in a comment of scripts/audio/mix_alert_and_victory.py ('KEY: duration=longest'; gitleaks ≥ 8.30)
+# A real secret never matches either pattern, so every other finding still fails the scan.
+title = "Silvia's 23 secret scan"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "localStorage key names and the Supabase publishable browser key"
+regexTarget = "secret"
+regexes = [
+  '''^order_[a-z0-9_]+$''',
+  '''^sb_publishable_[A-Za-z0-9_-]+$''',
+  '''^duration=longest$''',
+]
