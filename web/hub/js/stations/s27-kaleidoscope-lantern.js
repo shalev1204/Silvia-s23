@@ -92,9 +92,9 @@
         { em: 'star', mark: '✦', name: 'an arch with a star' }
       ];
       const WRONG_REST = {
-        cross: 'The arch of the cross stays dark.',
-        stair: 'That is the stair we came up. It stays dark.',
-        star: 'An arch with a star stays dark.'
+        cross: 'The arch of the cross stays dark. The cross marks east.',
+        stair: 'That is the stair we came up: south. It stays dark.',
+        star: 'An arch with a star stays dark. North is marked with a lily ⚜.'
       };
 
       const el = {
@@ -199,11 +199,11 @@
       const PIN_HINT_TEXTS = [
         'The old drum still ticks. The ring gives only on a tick.',
         'Push one way, then the other, each on its own tick.',
-        'Push as the little pendulum clicks. Three rises, then lift the pin.'
+        'Press as the pendulum reaches a side: Left, then Right, then Left. Fill the beads three times, then Lift.'
       ], WEIGHT_HINT_TEXTS = [
         'Your page “The Kaleidoscope Lantern” draws the ropes. Compare them with these.',
-        'A weight holds only where the page draws a round block. There are four.',
-        'Big drum first, from its highest block down. The small drum last.'
+        'A weight holds only where the page draws a round block: four, ringed beside the rigging. Same rope, same height.',
+        'Big drum: the rope nearest the lantern high, the middle rope halfway, the far rope low. Then the small drum’s far rope, low.'
       ], ANGLE_HINT_TEXTS = [
         'Aurelia turned the glass to the northern angle. Which arch is north?',
         'Old wind-roses mark north with a lily, east with a cross. The stair is south.',
@@ -211,7 +211,7 @@
       ], TERRACE_HINT_TEXTS = [
         'Light a slab and wait a moment: the light shows its cracks.',
         'Smoke hides cracks. Wait for it to pass before you trust a stone.',
-        'The way is not always straight. Look to the sides, even back.'
+        'Try each slab beside them: light it, wait for ✓, then Walk. If all ahead are cracked, go sideways or step back.'
       ], WORD_HINT_TEXTS = [
         'Each prism throws one ray. Tilt each one until it sits on the gold band.',
         'No sound helps here. A ray on the band lights its letter faintly.',
@@ -302,7 +302,7 @@
       const pinPeriod = () => (keyMode() ? KEY_TICK : PIN_TICK[Math.min(2, pinStage())]);
       const pinNeed = () => (keyMode() ? KEY_NEED : PIN_NEED[Math.min(2, pinStage())]);
       const pinWin = () => (keyMode() ? KEY_WIN : PIN_WIN[Math.min(2, pinStage())]);
-      const tickLive = () => modal.style.display !== 'none' && !pinOut() && !loose() && !(cine && cine.active) && !(el.howto && !el.howto.hidden) && !noTimer();
+      const tickLive = () => modal.style.display !== 'none' && !pinOut() && !loose() && !(cine && cine.active) && !(el.howto && !el.howto.hidden) && !lessonOn() && !noTimer();
       function startTicks(delay) {
         clearTimeout(tickTimer);
         tickT0 = performance.now() + (delay || 0);
@@ -330,13 +330,13 @@
         if (on && view.tickT) { el.tick.classList.remove('is-beat'); void el.tick.offsetWidth; el.tick.classList.add('is-beat'); el.tick.dataset.side = view.tickN % 2 ? 'r' : 'l'; }
       }
       function rock(dir) {
-        if (pinOut() || view.whirlT) return;
+        if (pinOut() || view.whirlT || lessonOn()) return;
         dir = dir < 0 ? -1 : 1;
         if (loose()) { feedbackTo(el.pinFeedback, 'The pin is loose. Lift it out.', ''); return; }
         const now = performance.now();
         sceneRock(dir);
         if (!noTimer() && now < tickT0 - 120) {
-          feedbackTo(el.pinFeedback, 'Wait for the next tick.', '');
+          feedbackTo(el.pinFeedback, 'Wait for the first tick: when the pendulum reaches a side.', '');
           return;
         }
         const P = pinPeriod(), n = Math.round((now - tickT0) / P), off = Math.abs(now - (tickT0 + n * P));
@@ -371,7 +371,8 @@
         if (sank) set(KEYS.pinStage, String(st - 1));
         if (!cue('groan') && sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         const lead = why === 'same' ? 'Same way twice' : why === 'twice' ? 'Twice on one tick' : 'Out of time';
-        feedbackTo(el.pinFeedback, lead + (sank ? ': the pin sinks a stage.' : held ? '. The key holds it: start the last pushes again.' : '. Start again on the tick.'), 'error');
+        const fix = why === 'same' ? ' Change sides each push: Left, then Right.' : why === 'twice' ? ' One push per tick.' : ' Press just as the pendulum reaches a side.';
+        feedbackTo(el.pinFeedback, lead + (sank ? ': the pin sinks a stage.' : held ? '. The key holds it: start the last pushes again.' : '.') + fix, 'error');
         const n = addMiss('pin'), slips = addMiss('tick');
         if (n % 2 === 0) pinHints.fail();   // her slips climb the ladder at half speed: a rhythm takes a few tries
         if (slips === HELP_AFTER && !held) talk(has('lutenist_key') ? HERMES('These gears fight back. Anything in the satchel for gears?') : AURELIA('Breathe with the tick. Or let it go quiet, if you like.'));
@@ -392,7 +393,7 @@
         if (pinOut() || view.whirlT) return;
         const withKey = get(KEYS.key) === 'true';   // the key stays in the gears: the prisms unwind gently
         if (!loose()) {
-          feedbackTo(el.pinFeedback, 'Stuck fast. Rock it loose first.', 'error');
+          feedbackTo(el.pinFeedback, 'Stuck fast. Raise the pin three stages first: rock on the tick.', 'error');
           const n = addMiss('pin');
           if (n % 2 === 0) pinHints.fail();
           sceneMiss();
@@ -480,7 +481,7 @@
             ringHome = ringIdx;
             setTimeout(() => cue('archLock', { lock: false }), reduced() ? 0 : 900);
             say('Level! Now, which arch is north, Silvia?');
-            setTimeout(() => { if (rig.open) rigClose(); }, reduced() ? 400 : 2000);
+            setTimeout(() => { if (rig.open) rigClose(); setTimeout(lessonDue, reduced() ? 0 : 400); }, reduced() ? 400 : 2000);
           }
         } else {
           rigAnim(h, 'slip');
@@ -488,7 +489,11 @@
           const n = addMiss('weights');
           weightHints.fail();
           setTimeout(() => slipRing(), reduced() ? 0 : 750);
-          feedbackTo(el.weightsFeedback, drawn ? 'Right rope, but not yet. The weight falls.' : 'The page draws no block there. The weight falls.', 'error');
+          const rope = h.split('-')[0], ropeHas = HANG.some((x) => x.split('-')[0] === rope);
+          feedbackTo(el.weightsFeedback, drawn ? 'A block is drawn there, but not yet. Big drum first, from its highest block down; small drum last.'
+            : h === '3-2' ? 'The page draws no block there. On the small drum, the block hangs on the far rope, away from the lantern.'
+            : ropeHas ? 'The page draws no block at that height. Compare the height of the ringed block on that rope.'
+            : 'The page draws no block on that rope. Tap a rope with a ringed block.', 'error');
           if (WEIGHT_MISS_REACT[n]) talk(WEIGHT_MISS_REACT[n]);
           sceneMiss();
         }
@@ -939,15 +944,15 @@
         if (isDone()) return 'Done! The door to the terrace is open.';
         if (!pinOut()) return loose() ? 'The pin is loose: lift it out.' : keyMode() ? 'The key slows the gears. The last pushes' + (noTimer() ? ': Left, then Right.' : ', on each tick: Left, then Right.')
           : noTimer() ? 'Rock the ring: Left, then Right.' : 'Rock the ring on each tick: Left, then Right. ' + pinStage() + ' of 3.';
-        if (!weightsDone()) return 'Hang the four weights where your page draws them. ' + hung().length + ' of 4.';
-        if (!northSet()) return 'Turn the light to the northern angle, then let it rest.';
+        if (!weightsDone()) return 'Hang the weights on the hooks where your page draws round blocks. Big drum first, top down. ' + hung().length + ' of 4.';
+        if (!northSet()) return 'Turn the light to the north arch with ⟲ ⟳, then press ✦ Let the light rest here.';
         if (!terraceDone()) {
           if (!terr.open) return 'Look into the amber glass: the terrace of 1970.';
           if (terr.finale) return 'All across! Go back to the lantern.';
-          return 'Light a slab, wait a moment, then Walk. Crossing ' + (terr.leg + 1) + ' of 3.';
+          return 'Light a slab beside them, wait for ✓, then ➜ Walk. Crossing ' + (terr.leg + 1) + ' of 3.';
         }
-        if (!aligned()) return 'Tilt the prisms until all five rays sit on the gold band. ' + prisms.filter((v) => v === BAND).length + ' of 5.';
-        return 'Read the five letters, then speak the word.';
+        if (!aligned()) return 'Press ▲ ▼ under each prism until its dot sits on the gold band. ' + prisms.filter((v) => v === BAND).length + ' of 5.';
+        return 'Read the five letters left to right, type the word, then press Speak to the dial.';
       }
       const activeHints = () => (!pinOut() ? [pinHints, PIN_HINT_TEXTS] : !weightsDone() ? [weightHints, WEIGHT_HINT_TEXTS] : !northSet() ? [angleHints, ANGLE_HINT_TEXTS]
         : !terraceDone() ? [terraceHints, TERRACE_HINT_TEXTS] : [wordHints, WORD_HINT_TEXTS]);
@@ -962,7 +967,7 @@
         }
         const idle = performance.now() - idleSince > 12000;
         let c = null;
-        if (isDone() || (cine && cine.active) || E.open || view.whirlT || (window.RelicUse && window.RelicUse.isOpen())) c = null;
+        if (isDone() || (cine && cine.active) || E.open || view.whirlT || lessonOn() || (window.RelicUse && window.RelicUse.isOpen())) c = null;
         else if (!pinOut()) {
           const side = el.stage && el.stage.classList.contains('is-docked') ? 'top' : 'left';   // docked on the scene (a phone): above it
           if (loose()) c = { id: 'lift', text: 'Lift the pin out', side, target: el.lift };
@@ -2399,7 +2404,7 @@
       const eyeCalm = () => (isDone() ? 1 : raysOn() ? prisms.filter((v) => v === BAND).length / 5 : 0);
       function eyeOpen() {
         eyeBuild();
-        if (E.open || !E.node || modal.style.display === 'none' || (cine && cine.active) || (el.howto && !el.howto.hidden) || rig.open || terr.open) return false;
+        if (E.open || !E.node || modal.style.display === 'none' || (cine && cine.active) || (el.howto && !el.howto.hidden) || lessonOn() || rig.open || terr.open) return false;
         E.open = true; E.openAt = performance.now();
         clearTimeout(E.hideT);
         E.node.hidden = false;
@@ -2946,8 +2951,8 @@
         n.className = 'lantern-ov lantern-ov-rig'; n.hidden = true; n.tabIndex = -1;
         n.setAttribute('role', 'group');
         n.setAttribute('aria-label', 'The rigging over the lantern: five ropes with three hooks each. Hang the four weights where your page draws a block.');
-        n.innerHTML = '<div class="lantern-ov-cap"><b>The rigging over the lantern</b><span>Tap a hook to hang the next weight.</span></div>'
-          + '<div class="lantern-ov-art"></div>'
+        n.innerHTML = '<div class="lantern-ov-cap"><b>The rigging over the lantern</b><span>Tap the hook where your page draws a block. Big drum first, top down; small drum last.</span></div>'
+          + '<div class="lantern-ov-art"><figure class="lantern-ov-ref">' + pageCropSvg('lr-ref') + '<figcaption>From your page</figcaption></figure></div>'
           + '<div class="lantern-ov-bar"><span class="lantern-ov-count" aria-live="polite"></span>'
           + '<span class="journal-ref-pill lantern-ov-page" role="button" tabindex="0" data-sheet="25A" data-open="page" aria-haspopup="dialog" title="See the printed page The Kaleidoscope Lantern"><span class="pill-icon">📖</span> The Kaleidoscope Lantern</span>'
           + '<button type="button" class="chasm3d-btn lantern-ov-back">↩ Back to the gallery</button></div>';
@@ -2969,6 +2974,8 @@
           for (let x = x0 + 9; x < x1 - 6; x += 6) mk('line', { x1: x, y1: 34, x2: x + 4, y2: 30 + hh, class: 'lr-coil' }, svg);
           mk('ellipse', { cx: x0, cy: 32 + hh / 2, rx: 5, ry: hh / 2, class: 'lr-drum-end' }, svg);
           mk('ellipse', { cx: x1, cy: 32 + hh / 2, rx: 5, ry: hh / 2, class: 'lr-drum-end' }, svg);
+          // (15-12) the two drums named, as on the ringed page beside them
+          mk('text', { x: (x0 + x1) / 2, y: 36 + hh / 2, 'text-anchor': 'middle', class: 'lr-drum-name' }, svg).textContent = x0 < 100 ? 'BIG DRUM' : 'SMALL DRUM';
         });
         // the ropes, down to a knot over the catwalk
         RIG.X.forEach((x, r) => {
@@ -3058,6 +3065,7 @@
         rigPaint();
         if (!snd('lens_slide', { volume: 0.4, rate: 0.8 })) cue('whoosh', { dur: 0.5 });
         if (!said.rigSay) { said.rigSay = true; say('Four weights, five ropes. Your page shows where they hung.'); }
+        setTimeout(() => { if (rig.open) lessonDue(); }, reduced() ? 0 : 350);
         const first = rig.node.querySelector('.lr-hook:not(.is-full)');
         if (first) first.focus({ preventScroll: true });
         render();
@@ -3115,6 +3123,7 @@
         n.setAttribute('role', 'group');
         n.setAttribute('aria-label', 'The terrace in 1970, in the amber glass. The arrow keys move the light from slab to slab; Enter walks them onto the lit slab.');
         n.innerHTML = '<div class="lantern-ov-cap"><b></b><span></span></div>'
+          + '<div class="lantern-ov-rule" aria-hidden="true">① Light a slab beside them · ② wait for ✓ · ③ ➜ Walk</div>'
           + '<div class="lantern-ov-art"></div>'
           + '<div class="lantern-ov-pad">'
           + '<button type="button" class="chasm3d-btn lt-b" data-b="left" aria-label="Turn the light one slab to the left">⟲</button>'
@@ -3284,6 +3293,7 @@
           const k = (r * 7 + c * 13 + terr.leg * 5) % 4;   // a few tool marks, the same each time for the same stone
           mk('path', { d: 'M' + (x0 + w * (0.18 + k * 0.12)) + ' ' + (y0 + h * 0.22) + ' l' + (w * 0.1) + ' ' + (h * 0.05) + ' M' + (x0 + w * (0.55 - k * 0.06)) + ' ' + (y0 + h * 0.62) + ' l' + (w * 0.12) + ' ' + (-h * 0.04), class: 'lt-tool' }, g);
           const seen = terr.seen[key];
+          if (seen === 'o' && !(r === terr.at[0] && c === terr.at[1]) && !(terr.beam && r === terr.beam[0] && c === terr.beam[1])) mk('text', { x: x + w - 9, y: y + 17, 'text-anchor': 'end', class: 'lt-sound' }, g).textContent = '✓';
           if (seen === 'x') {
             const d = crackPath(r, c, x + 5, y + 5, w - 10, h - 10);
             mk('path', { d, class: 'lt-crack-lip', transform: 'translate(1 1.2)' }, g);
@@ -3309,6 +3319,16 @@
           mk('rect', { x: bx + 2.5, y: by + 2.5, width: terr.cw - 5, height: terr.ch - 5, rx: 3, class: 'lt-lit' }, lay.beam);
           const seen = terr.seen[sk(br, bc)];
           if (seen === 'x') mk('path', { d: crackPath(br, bc, bx + 5, by + 5, terr.cw - 10, terr.ch - 10), class: 'lt-crack is-lit' }, lay.beam);
+          // (15-12) what the light is doing, made visible: a bar fills while it reads the stone; then a big ✓ on sound stone
+          lay.read = null;
+          const here = br === terr.at[0] && bc === terr.at[1];
+          if (seen === 'o' && !here) mk('text', { x: cx, y: cy + Math.min(14, terr.ch * 0.28), 'text-anchor': 'middle', class: 'lt-sound is-lit' }, lay.beam).textContent = '✓';
+          else if (!seen && !isBroken(br, bc) && !here) {
+            const rw = terr.cw - 18, ry = by + terr.ch - 13;
+            mk('rect', { x: bx + 9, y: ry, width: rw, height: 6, rx: 3, class: 'lt-read' }, lay.beam);
+            lay.read = mk('rect', { x: bx + 9, y: ry, width: 0, height: 6, rx: 3, class: 'lt-read is-fill' }, lay.beam);
+            lay.readW = rw;
+          }
         }
         // the smoke, drawn each frame
         // kept inside the terrace: a bank that drifts past the edge thins out over the last stones instead of floating in the night
@@ -3358,6 +3378,7 @@
         terr.done.hidden = !terr.finale;
         terr.back.hidden = terr.finale;   // at the parapet both would lead back to the lantern: one way out is enough
         terr.node.querySelector('.lantern-ov-pad').hidden = terr.finale;
+        terr.node.querySelector('.lantern-ov-rule').hidden = terr.finale;
         terr.node.classList.toggle('is-finale', terr.finale);
         const lock = terr.walking || terr.finale;
         Object.keys(terr.btns).forEach((k) => { terr.btns[k].disabled = lock; });
@@ -3402,7 +3423,7 @@
         }
         if (isBroken(br, bc)) { terrMsg('That slab has fallen. Find another.', ''); return; }
         if (!terr.seen[sk(br, bc)]) {
-          terrMsg(smokeAt(br, bc) >= 0.4 ? 'Smoke hides that stone. Wait for it to pass.' : 'Give the light a moment on the stone.', '');
+          terrMsg(smokeAt(br, bc) >= 0.4 ? 'Smoke hides that stone. Wait for it to pass, then for ✓.' : 'Wait for the bar to fill: the light is still reading the stone.', '');
           return;
         }
         terr.walking = true;
@@ -3474,6 +3495,7 @@
         feedbackTo(el.wordFeedback, 'Five thin rays fall on the dial. The prisms make no sound.', 'ok');
         say('Five rays on the dial now. Set them on the gold band.');
         render();
+        if (!lessonSeen('prisms')) { setTimeout(lessonDue, reduced() ? 0 : 900); return; }
         if (prismBtns[0] && prismBtns[0].up) prismBtns[0].up.focus({ preventScroll: true });
       }
       function terrFrame(ts) {
@@ -3481,7 +3503,7 @@
         terr.raf = requestAnimationFrame(terrFrame);
         const now = ts || performance.now(), dt = terr.last ? Math.min(0.1, (now - terr.last) / 1000) : 0.016;
         terr.last = now;
-        if (terr.finale) return;
+        if (terr.finale || lessonOn()) return;
         if (terr.tw) {
           const tw = terr.tw, u = Math.min(1, (now - tw.t0) / tw.ms), e = ease(u);
           terr.pos = [tw.a[0] + (tw.b[0] - tw.a[0]) * e, tw.a[1] + (tw.b[1] - tw.a[1]) * e];
@@ -3491,7 +3513,9 @@
         terrSmoke(now);
         // the light shows the stone once it has rested on it a moment in clear air
         const [br, bc] = terr.beam, key = sk(br, bc);
-        if (smokeAt(br, bc, now) >= 0.4) terr.clear = 0; else terr.clear += dt;
+        const smoky = smokeAt(br, bc, now) >= 0.4;
+        if (smoky) terr.clear = 0; else terr.clear += dt;
+        if (terr.layer.read) { terr.layer.read.setAttribute('width', (terr.layer.readW * Math.min(1, terr.clear / LOOK_S)).toFixed(1)); terr.layer.read.classList.toggle('is-smoke', smoky); }
         if (!terr.seen[key] && !isBroken(br, bc) && terr.clear >= LOOK_S) {
           terr.seen[key] = cracked(br, bc) ? 'x' : 'o';
           if (cracked(br, bc)) cue('crack', { v: 0.06 }); else cue('tick', { f: 1900, v: 0.02 });
@@ -3523,6 +3547,7 @@
         terr.raf = requestAnimationFrame(terrFrame);
         terr.node.focus({ preventScroll: true });
         render();
+        if (!terr.finale) setTimeout(() => { if (terr.open) lessonDue(); }, reduced() ? 0 : 350);
         return true;
       }
       function terraceClose(quiet) {
@@ -3540,6 +3565,179 @@
         render();
         if (raysOn()) setTimeout(raysLeave, 0);
         return true;
+      }
+
+      // ---- (15-12, clear instructions) the lesson cards: the first time a rule matters, the room waits on a card that shows her
+      //      own situation, labelled, in numbered steps; one button and she plays. Each card is shown once (its key below) ----
+      const LESSON_KEY = (id) => 'order_kaleidoscope_lantern_lesson_' + id;
+      const PAGE_IMG = './assets/journal_pages/page_25a_kaleidoscope_lantern.webp';
+      // the rigging as the printed page draws it: a crop of the page (in page pixels), and its four round blocks on the drum ropes
+      const PAGE_CROP = { x: 630, y: 525, w: 180, h: 125 }, PAGE_BLOCKS = [[70, 40], [57.5, 62.5], [41.7, 100.8], [139, 103]];
+      const lesson = { node: null, id: '', after: null };
+      const lessonOn = () => !!(lesson.node && !lesson.node.hidden);
+      const lessonSeen = (id) => get(LESSON_KEY(id)) === 'seen';
+      // the crop of the printed page, with its four blocks ringed and the two drums named
+      function pageCropSvg(cls) {
+        const c = PAGE_CROP;
+        return '<svg class="' + cls + '" viewBox="0 0 ' + c.w + ' ' + c.h + '" role="img" aria-label="Your page draws the two rope drums over the lantern. Four round blocks hang on their ropes; they are ringed.">'
+          + '<image href="' + PAGE_IMG + '" x="' + (-c.x) + '" y="' + (-c.y) + '" width="1200" height="1703" preserveAspectRatio="none"/>'
+          + PAGE_BLOCKS.map(([x, y]) => '<circle class="lr-ref-ring" cx="' + x + '" cy="' + y + '" r="8"/>').join('')
+          + '<text class="lr-ref-name" x="48" y="9" text-anchor="middle">big drum</text>'
+          + '<text class="lr-ref-name" x="136" y="33" text-anchor="middle">small drum</text></svg>';
+      }
+      function lessonArt(id) {
+        const t = (x, y, s, cl, anchor) => '<text x="' + x + '" y="' + y + '" class="ll-t' + (cl ? ' ' + cl : '') + '" text-anchor="' + (anchor || 'middle') + '">' + s + '</text>';
+        const num = (x, y, n) => '<circle cx="' + x + '" cy="' + y + '" r="9" class="ll-num"/>' + t(x, y + 4, n, 'is-num');
+        if (id === 'pin') {
+          const st = pinStage(), need = pinNeed();
+          let beads = '';
+          for (let k = 0; k < need; k++) beads += '<circle cx="' + (250 - (need - 1) * 9 + k * 18) + '" cy="112" r="6" class="ll-bead' + (k < 2 ? ' is-on' : '') + '"/>';
+          let bars = '';
+          for (let k = 0; k < 3; k++) bars += '<rect x="' + (210 + k * 24) + '" y="150" width="20" height="9" rx="4" class="ll-bar' + (k < st ? ' is-on' : '') + '"/>';
+          return '<svg class="ll-art" viewBox="0 0 340 178" role="img" aria-label="The little pendulum ticks at each side; press Left on a tick and Right on the next; each push in time lights a bead; full beads raise the pin one of three stages.">'
+            + '<path d="M60 22 v6" class="ll-line"/><g class="ll-pend"><line x1="60" y1="26" x2="60" y2="82" class="ll-line is-gold"/><circle cx="60" cy="88" r="9" class="ll-bob"/></g>'
+            + '<circle cx="30" cy="80" r="13" class="ll-flash"/><circle cx="90" cy="80" r="13" class="ll-flash is-b"/>'
+            + t(60, 14, 'THE PENDULUM', 'is-lab') + t(60, 118, 'a side = a tick', 'is-gold') + num(18, 54, '1')
+            + '<rect x="154" y="34" width="82" height="34" rx="17" class="ll-btn is-a"/>' + t(195, 56, '⟲ LEFT', 'is-btn')
+            + '<rect x="250" y="34" width="82" height="34" rx="17" class="ll-btn is-b"/>' + t(291, 56, 'RIGHT ⟳', 'is-btn')
+            + num(154, 30, '2') + t(195, 86, 'on a tick', 'is-small') + t(291, 86, 'on the next', 'is-small')
+            + beads + t(250, 134, 'a bead for each push in time', 'is-small') + num(150, 112, '3')
+            + bars + t(166, 158, 'the pin', 'is-small', 'start') + t(282, 158, '→ ✋ Lift', 'is-gold', 'start') + num(150, 154, '4') + '</svg>';
+        }
+        if (id === 'weights') {
+          return '<figure class="ll-fig">' + pageCropSvg('ll-art is-page') + '<figcaption>On your page “The Kaleidoscope Lantern”: the four round blocks, ringed.</figcaption></figure>';
+        }
+        if (id === 'north') {
+          const k0 = mod8(ringIdx);
+          let s = '<svg class="ll-art is-plan" viewBox="-132 -128 264 262" role="img" aria-label="The gallery seen from above: the stair you came up is at the bottom, south; the lily arch is at the top, north; the cross arch is on the right, east.">'
+            + '<circle r="100" class="ll-wall"/><circle r="48" class="ll-void"/>'
+            + '<path d="M0 0 L-17 -88 A90 90 0 0 1 17 -88 Z" class="ll-beam" transform="rotate(' + (k0 * 45) + ')"/>';
+          BAYS.forEach((b, k) => {
+            const [x, y] = planXY(k, 93);
+            s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="12" class="ll-arch' + (k === k0 ? ' is-lit' : '') + '"/>'
+              + t(x.toFixed(1), (y + 5).toFixed(1), b.em === 'stair' ? '▼' : b.mark, 'is-mark');
+          });
+          const [lx, ly] = planXY(k0, 64);   // the label follows the beam to its arch
+          return s + '<circle r="11" class="ll-bob"/>' + t(lx.toFixed(1), (ly + 4).toFixed(1), 'the light', 'is-small') + t(0, -112, '⚜ NORTH', 'is-gold')
+            + t(0, 120, 'SOUTH · the stair you came up', 'is-lab') + t(131, 46, 'EAST', 'is-lab', 'end') + '</svg>';
+        }
+        if (id === 'terrace') {
+          const sl = (x, y, cl) => '<rect x="' + x + '" y="' + y + '" width="46" height="34" rx="3" class="ll-slab' + (cl ? ' ' + cl : '') + '"/>';
+          return '<svg class="ll-art" viewBox="0 0 340 176" role="img" aria-label="A lit slab beside the walkers: a bar fills while the light reads it; a sound slab shows a tick mark, a cracked one a crack; press Walk on a tick mark only.">'
+            + sl(20, 30) + sl(70, 30, 'is-lit') + sl(120, 30) + sl(20, 68) + sl(70, 68) + sl(120, 68)
+            + '<rect x="78" y="56" width="30" height="5" rx="2" class="ll-read"/><rect x="78" y="56" width="18" height="5" rx="2" class="ll-read is-fill"/>'
+            + '<g class="ll-who"><circle cx="93" cy="78" r="4"/><path d="M87 98 q6 -14 12 0 Z"/></g>'
+            + num(12, 22, '1') + t(93, 22, 'light a slab beside them', 'is-small') + num(186, 48, '2') + t(198, 52, 'wait: the bar fills', 'is-small', 'start')
+            + sl(196, 92, 'is-lit') + t(219, 115, '✓', 'is-ok') + t(219, 140, 'sound:', 'is-small') + t(219, 155, 'Walk', 'is-gold')
+            + sl(270, 92) + '<path d="M276 104 l8 4 l-3 6 l9 3 l-2 7 l9 4" class="ll-crack"/>' + t(293, 140, 'cracked:', 'is-small') + t(293, 155, 'never', 'is-gold')
+            + num(188, 86, '3') + '<rect x="40" y="128" width="96" height="30" rx="15" class="ll-btn is-a"/>' + t(88, 148, '➜ WALK', 'is-btn') + '</svg>';
+        }
+        if (id === 'prisms') {
+          let s = '<svg class="ll-art is-dial" viewBox="-120 -84 240 200" role="img" aria-label="The passage dial: five coloured dots on five tracks; the gold band across the middle; press the up or down button under a prism to move its dot onto the band.">'
+            + '<circle r="80" class="ll-dial"/><rect x="-72" y="-8" width="144" height="16" rx="5" class="ll-band"/>';
+          prisms.forEach((v, i) => {
+            const x = (i - 2) * 26, y = -(v - BAND) * 12;
+            s += '<line x1="' + x + '" y1="-44" x2="' + x + '" y2="44" class="ll-track"/><circle cx="' + x + '" cy="' + y + '" r="6" fill="' + COLORS[i] + '" class="ll-ray"/>'
+              + t(x, 57, ROMAN[i], 'is-roman');
+          });
+          s += t(-100, 4, 'gold', 'is-gold', 'middle') + t(-100, 16, 'band', 'is-gold', 'middle')
+            + '<rect x="-86" y="92" width="24" height="20" rx="5" class="ll-btn is-a"/>' + t(-74, 106, '▲', 'is-btn') + '<rect x="-58" y="92" width="24" height="20" rx="5" class="ll-btn is-a"/>' + t(-46, 106, '▼', 'is-btn')
+            + t(-26, 106, 'under each prism', 'is-small', 'start') + '</svg>';
+          return s;
+        }
+        return '';
+      }
+      const LESSONS = {
+        pin: { kicker: 'Part I · the iron pin', title: 'Rock in time with the drum', steps: [
+          ['Watch the little pendulum', 'It swings beside the buttons. Each time it reaches a side and flashes, that is a tick. You hear a click too.'],
+          ['Push on the tick, and change sides', 'On a tick press ⟲ Left. On the next tick press Right ⟳. Then Left again, and so on.'],
+          ['Fill the beads', 'Each push in time lights a bead. When all the beads glow, the pin rises one stage, and the ticks get a little quicker.'],
+          ['Three stages, then lift', 'After the third stage the pin is loose. Press ✋ Lift out the iron pin.']],
+          tip: 'Too early, too late, two pushes on one tick, or the same way twice: the pin sinks one stage. After three slips, help appears.' },
+        weights: { kicker: 'Part II · the counterweights', title: 'Hang them where the page draws them', steps: [
+          ['Find the four round blocks', 'Your page “The Kaleidoscope Lantern” draws them on the ropes of the two drums. Here they are ringed.'],
+          ['Tap the same hook on the rigging', 'Same drum, same rope counted from the left, and the same height: high, halfway or low.'],
+          ['Mind the order', 'The big drum first, from its highest block down. The small drum last.']],
+          tip: 'A weight in the wrong place falls back onto the catwalk. Nothing is lost: try again. The ringed page stays beside the rigging.' },
+        north: { kicker: 'Part II · the northern angle', title: 'Turn the light to the north', steps: [
+          ['What the page says', 'Aurelia turned the light “to the northern angle”. So the amber light must rest on the north arch.'],
+          ['Find the north', 'The stair you came up is south. On old compass roses a lily ⚜ marks north, and a cross ✚ marks east.'],
+          ['Turn, then rest', 'Press ⟲ or ⟳, or tap an arch on the plan. When the light lies on the north, press ✦ Let the light rest here.']],
+          tip: 'A wrong arch only stays dark: turn and try again. On a Mac, the arrow keys turn the plan and Enter lets the light rest.' },
+        terrace: { kicker: 'Part III · the terrace, 1970', title: 'Light the way, slab by slab', steps: [
+          ['Light a slab beside them', 'Use ▲ ▼ ⟲ ⟳, or tap a slab. They only step onto a lit slab right next to them.'],
+          ['Wait while the light reads it', 'A bar fills under the light. Then the slab shows ✓ if it is sound, or a crack if it is not.'],
+          ['Walk on ✓ only', 'Press ➜ Walk and they step onto it. Lead them to the name at the far end of the terrace.']],
+          tip: 'Smoke stops the light from reading: wait for it to drift away. The safe way can turn sideways, or even back.' },
+        prisms: { kicker: 'Part III · the passage dial', title: 'Set the five rays on the gold band', steps: [
+          ['Each dot is a ray', 'The five prisms, I to V, each throw one coloured dot onto the dial.'],
+          ['Move each dot onto the band', 'Press ▲ or ▼ under its prism, or tap its track. On the gold band, its letter shows faintly.'],
+          ['Read, then speak', 'With all five on the band, read the letters left to right. Type the word, then press Speak to the dial.']],
+          tip: 'No sound tells you when a ray sits true: watch the dots.' }
+      };
+      function lessonBuild() {
+        if (lesson.node) return;
+        const host = modal;   // over the whole room, even over the rigging and the terrace that take a phone's whole screen
+        const n = document.createElement('div');
+        n.className = 'lantern-lesson'; n.hidden = true;
+        n.setAttribute('role', 'dialog'); n.setAttribute('aria-modal', 'true'); n.setAttribute('aria-labelledby', 'lantern-lesson-title');
+        n.innerHTML = '<div class="lantern-lesson-card cu-guide"><div class="ll-kicker"></div><h3 class="ll-title" id="lantern-lesson-title"></h3>'
+          + '<div class="ll-pic"></div><ol class="ll-steps"></ol><p class="ll-tip"></p>'
+          + '<button type="button" class="chasm3d-btn is-way ll-go">Got it</button></div>';
+        host.appendChild(n);
+        lesson.node = n;
+        n.querySelector('.ll-go').addEventListener('click', () => lessonClose());
+        n.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); lessonClose(); } });
+      }
+      function lessonShow(id, after) {
+        const L = LESSONS[id];
+        if (!L || lessonOn() || modal.style.display === 'none') return false;
+        lessonBuild();
+        const n = lesson.node;
+        lesson.id = id; lesson.after = after || null;
+        n.querySelector('.ll-kicker').textContent = L.kicker;
+        n.querySelector('.ll-title').textContent = L.title;
+        n.querySelector('.ll-pic').innerHTML = lessonArt(id);
+        n.querySelector('.ll-steps').innerHTML = L.steps.map((s, i) => '<li style="--i:' + i + '"><b><span>' + (i + 1) + '</span>' + s[0] + '</b><em>' + s[1] + '</em></li>').join('');
+        n.querySelector('.ll-tip').textContent = L.tip || '';
+        n.querySelector('.ll-go').textContent = id === 'pin' ? 'Got it. Start the drum' : 'Got it';
+        n.dataset.lesson = id;
+        n.hidden = false;
+        n.scrollTop = 0;
+        void n.offsetWidth; n.classList.add('is-on');
+        if (window.ClearUI) window.ClearUI.uncoach(modal);
+        eyeClose(true);
+        const go = n.querySelector('.ll-go');
+        setTimeout(() => { if (lessonOn()) go.focus({ preventScroll: true }); }, 60);
+        return true;
+      }
+      function lessonClose() {
+        if (!lessonOn()) return false;
+        const id = lesson.id, after = lesson.after;
+        set(LESSON_KEY(id), 'seen');
+        lesson.node.classList.remove('is-on');
+        lesson.node.hidden = true;
+        lesson.id = ''; lesson.after = null;
+        idleSince = performance.now();
+        if (id === 'pin' && !pinOut() && !loose() && !noTimer()) startTicks(700);
+        if (id === 'terrace' && terr.open) { terr.t0 = performance.now(); terr.clear = 0; terr.last = 0; }
+        if (after) after();
+        guideKey = ''; render();
+        return true;
+      }
+      // the card that the room's state asks for now, if she has not seen it; true when one opened
+      function lessonDue() {
+        if (modal.style.display === 'none' || isDone() || lessonOn() || (cine && cine.active) || (el.howto && !el.howto.hidden)
+          || (reward && reward.isOpen()) || (window.RelicUse && window.RelicUse.isOpen()) || view.whirlT) return false;
+        const id = !pinOut() ? (loose() ? '' : 'pin')
+          : !weightsDone() ? (rig.open ? 'weights' : '')
+          : !northSet() ? (rig.open ? '' : 'north')
+          : !terraceDone() ? (terr.open && !terr.finale ? 'terrace' : '')
+          : !terr.open ? 'prisms' : '';
+        if (!id || lessonSeen(id)) return false;
+        const focus = { pin: () => el.rockL, weights: () => rig.node && rig.node.querySelector('.lr-hook:not(.is-full)'), north: () => el.turnR,
+          terrace: () => terr.node, prisms: () => prismBtns[0] && prismBtns[0].up }[id];
+        return lessonShow(id, () => { const f = focus && focus(); if (f && f.focus) f.focus({ preventScroll: true }); });
       }
 
       // ---- Open / close ----
@@ -3574,6 +3772,7 @@
       function resumeAct() {
         clearTimeout(resumeT);
         if (modal.style.display === 'none' || isDone() || (cine && cine.active) || (el.howto && !el.howto.hidden)) return;
+        if (lessonDue()) return;
         if (!pinOut()) {
           if (!loose() && !(window.ClearUI && window.ClearUI.on(modal))) talkLater(() => once('act1', AURELIA('Hear that? The old drum still ticks. Rock the ring with it, little bird.')), 1400);
         } else if (!weightsDone()) resumeT = setTimeout(() => rigOpen(), reduced() ? 100 : 600);
@@ -3588,6 +3787,15 @@
         p.innerHTML = '<strong>👁 Look through the lantern</strong> to turn it with your own hand: a twist anywhere on the glass turns the ring, and a drag on a petal turns its prism.';
         how0.appendChild(p);
       }
+      const HOWTO_TEXT = [
+        'Watch the little pendulum: a tick is when it reaches a side. On a tick press <span class="cu-key">⟲ Left</span>, on the next <span class="cu-key">Right ⟳</span>. Each push in time lights a bead; full beads raise the pin. Three stages, then <span class="cu-key">✋ Lift</span>.',
+        'Your page “The Kaleidoscope Lantern” draws four round blocks on the drum ropes. Tap the same hooks: big drum first, top down; small drum last. Then turn the light north with <span class="cu-key">⟲</span> <span class="cu-key">⟳</span> and press <span class="cu-key">✦ Let the light rest here</span>.',
+        'Move the light onto a slab beside the walkers and wait: it shows ✓ or a crack. On ✓, press <span class="cu-key">➜ Walk</span>. Then press <span class="cu-key">▲</span> <span class="cu-key">▼</span> under each prism until its dot sits on the gold band, and speak the word.'
+      ];
+      HOWTO_TEXT.forEach((html, i) => {
+        const p = modal.querySelector('.chasm3d-howto-page[data-page="' + i + '"] > p:not(.lantern-howto-eye)');
+        if (p) p.innerHTML = html;
+      });
       const fragImg = modal.querySelector('img.lantern-fragment');
       if (fragImg) fragImg.src = './assets/items/item_mirror_fragment_8.png';
       const hb = $('btn-lantern-howto-back'), hn = $('btn-lantern-howto-next'), hs = $('btn-lantern-howto-skip');
@@ -3693,6 +3901,7 @@
         if (window.RelicUse && window.RelicUse.isOpen()) window.RelicUse.close();
         eyeClose(true);
         rigClose(true); terraceClose(true);
+        if (lesson.node) { lesson.node.hidden = true; lesson.node.classList.remove('is-on'); lesson.id = ''; lesson.after = null; }
         stopTicks(); clearTimeout(slideT); clearTimeout(resumeT); clearInterval(guideTimer); guideTimer = 0;
         if (window.ClearUI) window.ClearUI.uncoach(modal);
         talkTimers.forEach(clearTimeout); talkTimers = [];
@@ -3727,6 +3936,7 @@
         if (window.RelicUse && window.RelicUse.isOpen()) return;
         if (cine && cine.active) { e.stopImmediatePropagation(); e.preventDefault(); cine.skip(); return; }
         if (el.howto && !el.howto.hidden) { e.stopImmediatePropagation(); hideHowto(); return; }
+        if (lessonOn()) { e.stopImmediatePropagation(); lessonClose(); return; }
         if (reward && reward.isOpen()) { if (reward.escape()) e.stopImmediatePropagation(); return; }
         if (E.open) { e.stopImmediatePropagation(); eyeClose(); if (E.toggle) E.toggle.focus({ preventScroll: true }); return; }
         if (rig.open) { e.stopImmediatePropagation(); rigClose(); return; }

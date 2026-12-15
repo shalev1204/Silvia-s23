@@ -127,16 +127,78 @@
 .burntchart-reward .burntchart-rw-line { stroke-dasharray: 60; stroke-dashoffset: 60; animation: burntchart-draw 1.1s var(--t, 1.2s) ease forwards; }
 @keyframes burntchart-draw { to { stroke-dashoffset: 0; } }
 
+/* (15-12, clear instructions) the request on the dome keeps the star's company beside it; the date at the needle; her sums */
+#modal-burnt-chart .burntchart-ask small { display: block; margin-top: 2px; font-style: normal; font-size: 0.92rem; color: #c8d4ea; letter-spacing: 0.02em; }
+#modal-burnt-chart .burntchart-month i { display: block; font-size: 0.92rem; color: #fde68a; }
+#modal-burnt-chart .burntchart-sums-btn { width: 100%; min-height: 44px; margin: 0 0 10px; color: #fde68a; border-color: rgba(253, 230, 138, 0.5); background: rgba(18, 30, 60, 0.7); }
+#modal-burnt-chart .chasm3d-howto-page p + p { margin-top: 8px; }
+
+/* the lesson cards: the room pauses the first time a rule matters; her own situation drawn, the rule in numbered steps */
+#modal-burnt-chart .burntchart-lesson { z-index: 40; }
+#modal-burnt-chart .burntchart-lesson-card { max-width: min(640px, 94%); padding: 18px 22px 16px; animation: burntchart-in 0.3s ease both; }
+#modal-burnt-chart .burntchart-lesson-kicker { font-family: 'Cinzel', serif; font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: #d4a853; text-align: center; }
+#modal-burnt-chart .burntchart-lesson-card h3 { margin: 4px 0 8px; font-size: 1.5rem; text-align: center; }
+#modal-burnt-chart .burntchart-lesson-art { margin: 0 auto 10px; max-width: 460px; }
+#modal-burnt-chart .burntchart-lesson-art svg { display: block; width: 100%; height: auto; }
+#modal-burnt-chart .burntchart-lesson-steps { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+#modal-burnt-chart .burntchart-lesson-steps li { display: grid; gap: 1px; opacity: 0; animation: burntchart-in 0.4s calc(0.25s + var(--i) * 0.35s) ease both; }
+#modal-burnt-chart .burntchart-lesson-steps b { display: flex; align-items: center; gap: 8px; font-family: 'Cinzel', serif; font-size: 1rem; color: #fde68a; }
+#modal-burnt-chart .burntchart-lesson-steps b span {
+  flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: #fde68a; color: #0a1020; font-size: 0.82rem; font-weight: 700;
+}
+#modal-burnt-chart .burntchart-lesson-steps em { display: block; padding-left: 32px; font-style: normal; font-size: 1.06rem; line-height: 1.38; color: #e6ecf8; }
+#modal-burnt-chart .burntchart-lesson-go { display: block; width: 100%; min-height: 48px; }
+/* the drawings of the cards */
+#modal-burnt-chart .bl-svg .bl-lab { font: 700 9px Cinzel, serif; fill: #d4a853; text-anchor: middle; letter-spacing: 0.04em; }
+#modal-burnt-chart .bl-svg .bl-lab.is-gold { fill: #fde68a; }
+#modal-burnt-chart .bl-svg .bl-lab.is-big { font-size: 13px; }
+#modal-burnt-chart .bl-svg .bl-dark { fill: #070b16; stroke: rgba(176, 141, 60, 0.55); stroke-width: 1.2; }
+#modal-burnt-chart .bl-svg .bl-fig { fill: none; stroke: #fde68a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(255, 200, 100, 0.8)); }
+#modal-burnt-chart .bl-svg .bl-star { fill: #fff3c4; }
+#modal-burnt-chart .bl-svg .bl-star.is-red { fill: #ff9a6c; }
+#modal-burnt-chart .bl-svg .bl-stud { fill: none; stroke: #d4a853; stroke-width: 2; stroke-dasharray: 3 3; }
+#modal-burnt-chart .bl-svg .bl-eq { font: 700 22px Cinzel, serif; fill: #fde68a; text-anchor: middle; }
+#modal-burnt-chart .bl-svg .bl-page { fill: #e9d9b4; stroke: #8a6220; stroke-width: 1.2; }
+#modal-burnt-chart .bl-svg .bl-piece { fill: #e6d3a8; stroke: #2a1608; stroke-width: 3; stroke-linejoin: round; }
+#modal-burnt-chart .bl-svg .bl-page .bl-piece, #modal-burnt-chart .bl-svg g .bl-piece.is-ask { stroke: #b7791f; stroke-width: 5; }
+#modal-burnt-chart .bl-svg .bl-piece.is-true { stroke: #fde68a; stroke-width: 3.4; filter: drop-shadow(0 0 7px rgba(253, 230, 138, 0.95)); }
+#modal-burnt-chart .bl-svg .bl-piece.is-ghost { fill: rgba(230, 211, 168, 0.75); stroke-dasharray: 5 4; }
+#modal-burnt-chart .bl-svg .bl-word { fill: #5a3a12; }
+#modal-burnt-chart .bl-svg .bl-q { font: italic 700 11px 'EB Garamond', Georgia, serif; fill: #8a3a12; text-anchor: middle; }
+#modal-burnt-chart .bl-svg .bl-glass { fill: rgba(233, 224, 198, 0.16); stroke: #b08d3c; stroke-width: 2.4; }
+#modal-burnt-chart .bl-svg .bl-rule { stroke: rgba(233, 224, 198, 0.28); stroke-width: 1; fill: none; }
+#modal-burnt-chart .bl-svg .bl-ring { fill: none; stroke: rgba(176, 141, 60, 0.6); stroke-width: 14; }
+#modal-burnt-chart .bl-svg .bl-mo { font: 700 7.5px Cinzel, serif; fill: #f3e2b8; text-anchor: middle; }
+#modal-burnt-chart .bl-svg .bl-mo.is-gold { fill: #fde68a; font-size: 9px; }
+#modal-burnt-chart .bl-svg .bl-mark { fill: #fde68a; filter: drop-shadow(0 0 4px rgba(253, 230, 138, 0.9)); }
+#modal-burnt-chart .bl-svg .bl-needle { fill: #f4d68c; stroke: #5a3a10; stroke-width: 1; }
+#modal-burnt-chart .bl-svg .bl-arrow { fill: none; stroke: #fde68a; stroke-width: 2.4; stroke-linecap: round; }
+#modal-burnt-chart .bl-svg .bl-head { fill: #fde68a; }
+#modal-burnt-chart .bl-svg .bl-faint { fill: rgba(255, 240, 212, 0.55); }
+#modal-burnt-chart .bl-svg .bl-tap { fill: rgba(253, 230, 138, 0.16); stroke: #fde68a; stroke-width: 2; }
+#modal-burnt-chart .bl-svg .bl-tri { fill: rgba(253, 230, 138, 0.06); stroke: #e9d9b4; stroke-width: 1.6; stroke-linejoin: round; }
+#modal-burnt-chart .bl-svg .bl-arc { fill: none; stroke: #fde68a; stroke-width: 2.2; }
+#modal-burnt-chart .bl-svg .bl-north { stroke: rgba(200, 212, 234, 0.7); stroke-width: 1.2; stroke-dasharray: 3 3; }
+#modal-burnt-chart .bl-svg .bl-tower { fill: #e9d9b4; }
+#modal-burnt-chart .bl-svg .bl-tower.is-gold { fill: #fde68a; }
+
 @media (max-width: 760px) {
   #modal-burnt-chart .burntchart-loupe { right: 8px; top: 8px; width: 104px; }
   #modal-burnt-chart .calm-toast { left: calc(50% - 58px); max-width: calc(100% - 136px); top: 8px; }
   #modal-burnt-chart .chasm3d-stage:not(.is-cine) .chasm3d-subtitle { bottom: 44px; max-width: 92%; font-size: 0.86rem; }
   #modal-burnt-chart .burntchart-loupe-tag { font-size: 0.56rem; }
   #modal-burnt-chart .burntchart-lines li { font-size: 0.94rem; }
+  #modal-burnt-chart .burntchart-lesson { padding: 8px; align-items: flex-start; }
+  #modal-burnt-chart .burntchart-lesson-card { padding: 14px 14px 12px; max-width: 100%; }
+  #modal-burnt-chart .burntchart-lesson-card h3 { font-size: 1.24rem; }
+  #modal-burnt-chart .burntchart-lesson-steps em { font-size: 0.98rem; padding-left: 0; }
+  #modal-burnt-chart .bl-svg .bl-lab { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #modal-burnt-chart .burntchart-loupe { animation: none; }
   #modal-burnt-chart .burntchart-count i { transition: none; }
   #modal-burnt-chart .burntchart-word.is-on { animation: none; opacity: 1; transform: translate(-50%, -118%); }
   .burntchart-reward .burntchart-rw-star, .burntchart-reward .burntchart-rw-line { animation: none; opacity: 1; stroke-dashoffset: 0; }
+  #modal-burnt-chart .burntchart-lesson-card, #modal-burnt-chart .burntchart-lesson-steps li { animation: none; opacity: 1; }
 }

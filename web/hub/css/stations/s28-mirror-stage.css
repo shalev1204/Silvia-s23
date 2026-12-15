@@ -161,3 +161,33 @@
   #modal-mirror-stage .mstage-rose, #modal-mirror-stage .mstage-ninth-fill rect { transition: none; }
   #modal-mirror-stage .mstage-rose.is-wrong { animation: none; }
 }
+
+/* ---- Clear instructions (15-12-2026): the lesson cards of Acts II to IV, and the last hints made visible ---- */
+#modal-mirror-stage .mstage-next-piece { display: block; margin-top: 3px; font-style: normal; color: #fff1c4; font-weight: 600; }
+#modal-mirror-stage .mstage-rose.is-next:not(.is-you):not(.is-wrong) { box-shadow: 0 0 0 2px #fde68a, 0 0 14px rgba(253, 230, 138, 0.85); animation: mstage-warm 1.4s ease-in-out infinite; }
+#modal-mirror-stage .mstage-arch.is-hinted:not(.is-counted) { box-shadow: 0 0 0 2px #fde68a, 0 0 12px rgba(253, 230, 138, 0.7); animation: mstage-warm 1.6s ease-in-out infinite; }
+#modal-mirror-stage .mstage-lesson { z-index: 7; }
+#modal-mirror-stage .mstage-les-card { width: min(100%, 620px); text-align: left; }
+#modal-mirror-stage .mstage-les-kicker { font-family: 'Cinzel', Georgia, serif; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: #d4a853; text-align: center; }
+#modal-mirror-stage .mstage-les-card h3 { margin: 4px 0 10px; text-align: center; font-size: 1.6rem; }
+#modal-mirror-stage .mstage-les-pic { margin: 0 auto 12px; max-width: 460px; }
+#modal-mirror-stage .mstage-les-art { display: block; width: 100%; height: auto; max-height: 34vh; border-radius: 12px; background: radial-gradient(ellipse at 50% 40%, #2c1c10, #120a06 75%); border: 1px solid rgba(212, 168, 83, 0.4); }
+#modal-mirror-stage .mstage-les-steps { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+#modal-mirror-stage .mstage-les-steps li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: rgba(40, 26, 12, 0.7); border: 1px solid rgba(212, 168, 83, 0.3); animation: mstage-les-in 0.4s ease both; animation-delay: calc(var(--i) * 0.12s); }
+#modal-mirror-stage .mstage-les-steps b { display: flex; align-items: center; gap: 8px; font-family: 'Cinzel', Georgia, serif; font-size: 1rem; color: #fde68a; }
+#modal-mirror-stage .mstage-les-steps b span { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #d4a853; color: #2a1808; font-size: 0.8rem; }
+#modal-mirror-stage .mstage-les-steps em { font-style: normal; font-size: 1.05rem; line-height: 1.4; color: #f3e6cc; padding-left: 32px; }
+#modal-mirror-stage .mstage-les-go { display: block; width: 100%; min-height: 48px; font-size: 1.02rem; }
+@keyframes mstage-les-in { 0% { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 600px) {
+  #modal-mirror-stage .mstage-lesson { padding: 8px; align-items: flex-start; }
+  #modal-mirror-stage .mstage-les-card { padding: 14px 14px 12px; }
+  #modal-mirror-stage .mstage-les-card h3 { font-size: 1.3rem; margin-bottom: 8px; }
+  #modal-mirror-stage .mstage-les-art { max-height: 26vh; }
+  #modal-mirror-stage .mstage-les-steps li { padding: 6px 8px; }
+  #modal-mirror-stage .mstage-les-steps b { font-size: 0.9rem; }
+  #modal-mirror-stage .mstage-les-steps em { font-size: 0.95rem; padding-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-mirror-stage .mstage-les-steps li, #modal-mirror-stage .mstage-rose.is-next, #modal-mirror-stage .mstage-arch.is-hinted { animation: none !important; }
+}

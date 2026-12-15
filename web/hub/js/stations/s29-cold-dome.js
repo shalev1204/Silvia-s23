@@ -259,17 +259,18 @@
       const NO_HINTS = { fail() {}, refresh() {}, level: () => 0 };
       // (11-12, clear game) the hint texts, short: 1 a nudge, 2 the method, 3 the near-answer
       const DOME_HINT_TEXTS = [
-          'Your page draws north at the top. Mirror I stands on the north side.',
-          'No star shows through snow. Between two squalls the sky clears for a while.',
-          'Hold the slit over Mirror I through the snow. When it clears, Polaris comes.'
+          // (15-12, clear instructions) the page “The Cold Dome” draws Polaris at the top, over the slit and Mirror I; the last hint makes the move certain
+          'Your page “The Cold Dome” draws Polaris at the top, over the slit and Mirror I. Turn the slit to the gold N.',
+          'No star shows through snow. Keep your finger on the dome, or press ✋ Hold it still, until the status says clear sky.',
+          'Drag the slit onto the gold N and keep holding it there. When the snow stops, Polaris drops into the slit by itself.'
         ], LIGHT_HINT_TEXTS = [
           'Touch a white glass to clear it. Light that reaches broken Mirror III dies.',
-          'The burning-glass looks at one stand only: Mirror V.',
-          'Mirror I to Mirror IV. Round the ladder, one more glass before VII, then down to V.'
+          'The burning-glass takes light from Mirror V only. Your last mirror must be V.',
+          'The way: Mirror I to IV, IV to VI, VI to VII, VII to V, and V into the burning-glass.'
         ], KEEP_HINT_TEXTS = [
-          'Frost creeps back on the glasses of the thread. Touch one before it turns white.',
+          'A pale, pulsing numeral means frost is coming back on that mirror. Touch that mirror to wipe it.',
           'A creak and a white rim mean a gust. Hands off while it blows: a touched glass only freezes more.',
-          'Wipe the rimmed glasses the moment the gust has passed. A glass left to go white freezes, and the ring goes cold.'
+          'When the gust has passed, touch each rimmed mirror at once. Or press 🕰 Play without the clock: no gusts, no smoke.'
         ];
       const domeHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's29-dome', station: 'Station 29', title: 'the slit of the dome', group: 'peaks',
@@ -333,11 +334,18 @@
         clearTimeout(subtitle.t);
         subtitle.t = setTimeout(() => el.subtitle.classList.remove('is-on'), (secs || 4.5) * 1000);
       }
+      // (15-12, clear instructions) the weather is no hidden clock: the status counts down to the next clear spell, and through it
+      function skyClock() {
+        if (calm() || slitDone()) return '';
+        const u = ((wxT % CYCLE_S) + CYCLE_S) % CYCLE_S, clearAt = SQUALL_S + 0.8 * RAMP_S, endAt = 0.2 * RAMP_S;
+        if (starOK()) return ' · ' + Math.max(1, Math.ceil((u < endAt ? endAt - u : CYCLE_S + endAt - u))) + ' s left';
+        return ' · clears in ' + Math.max(1, Math.ceil(u < clearAt ? clearAt - u : CYCLE_S + clearAt - u)) + ' s';
+      }
       function statusLine() {
         if (!el.status) return;
         const q = skyQ();
         const text = isDone() ? '✦ The shelf is open · the chart case'
-          : !slitDone() ? 'The slit looks ' + compass(slit) + (Math.abs(slit) < 12 ? ' · almost' : '') + (q > 0.5 ? ' · ❄ snow in the slit' : q < 0.2 ? ' · ✦ clear sky' : ' · the snow thins')
+          : !slitDone() ? 'The slit looks ' + compass(slit) + (Math.abs(slit) < 12 ? ' · almost' : '') + (q > 0.5 ? ' · ❄ snow in the slit' : q < 0.2 ? ' · ✦ clear sky' : ' · the snow thins') + skyClock()
           : view.homeT < HOME_S + 0.6 ? '✦ Polaris'
           : actNow() === 3 ? (keep.drain > 0 ? '❄ Frozen · the ring goes cold · ' : keep.gust && keep.gust.phase === 'warn' ? '❄ A gust is coming · ' : keep.gust ? '❄ The gust blows: hands off · '
             : L && L.end && L.end.type === 'glass' ? 'The glass is heating · ' : 'The glass is cooling · ') + Math.round(clamp(heat, 0, 1) * 100) + '%'
@@ -459,7 +467,7 @@
         if (!towerSound('dome_stop', { volume: 0.5 })) cue('thud');
         const dir = compass(slit);   // 6°–22° off still rounds to «north»: say «almost», not «the north, not the north»
         domeFeedback(dir === 'north' ? (skyQ() > 0.5 ? 'Only snow. Almost the north: a little further.' : 'A few cold stars. Almost the north: a little further.')
-          : (skyQ() > 0.5 ? 'Only snow. And this is the ' : 'A few cold stars. This is the ') + dir + ', not the north.', 'error');
+          : (skyQ() > 0.5 ? 'Only snow. And this is the ' : 'A few cold stars. This is the ') + dir + ', not the north. Turn it to the gold N.', 'error');
         domeHints.fail();
         render();
       }
@@ -636,17 +644,18 @@
         } else if (e.type === 'cracked') {
           if (!towerSound('light_dies', { volume: 0.6 })) cue('crack');
           bump('deaths');
-          lightFeedback('The light dies in the cracks of Mirror III.', 'error');
+          lightFeedback('The light dies in the cracks of Mirror III. Send it to another stand.', 'error');
           say('Mirror III. They put a hammer through it. I ground that glass myself.', true);
           lightHints.fail();
         } else if (e.type === 'tube') {
-          lightFeedback('On the brass of the tube. Its glass looks at another stand.', 'error');
+          lightFeedback('On the brass of the tube. The burning-glass takes light from Mirror V only.', 'error');
           say('On the side of the tube. That glass looks at one stand only.', true);
           lightHints.fail();
         } else if (e.type === 'block') {
           if (/brazier/.test(e.name) && !towerSound('brazier_hiss', { volume: 0.4 })) cue('flame', { dur: 0.5 });
           if (e.name === 'puff') { render(); return; }   // (a passing puff: Part III says it once, as it comes)
-          lightFeedback(e.name === 'pier' ? 'The beam breaks on the pier.' : e.name === 'fallen_ladder' ? 'The beam breaks on the fallen ladder.' : e.name === 'rolling_ladder' ? 'The beam breaks on the observing ladder. Carry the light round it.' : 'The smoke swallows the beam.', '');
+          const other = ' Turn Mirror ' + last + ' another way.';
+          lightFeedback(e.name === 'pier' ? 'The beam breaks on the stone pier.' + other : e.name === 'fallen_ladder' ? 'The beam breaks on the fallen iron ladder.' + other : e.name === 'rolling_ladder' ? 'The beam breaks on the observing ladder. Carry the light round it.' : 'The smoke swallows the beam.' + other, '');
         } else if (e.type === 'back') {
           lightFeedback('Mirror ' + e.name + ' shows the light its brass back. Turn it round.', '');
         } else if (e.type === 'glass') {
@@ -656,7 +665,7 @@
         render();
       }
       // the room waits while a page, a film, the reward or the satchel is in front of it: no weather, no rime, no smoke, no cooling
-      const paused = () => modal.style.display === 'none' || !!(cine && cine.active) || !!(el.howto && !el.howto.hidden) || !!(reward && reward.isOpen()) || !!pageView
+      const paused = () => modal.style.display === 'none' || !!(cine && cine.active) || !!(el.howto && !el.howto.hidden) || lessonOpen() || !!(reward && reward.isOpen()) || !!pageView
         || !!(window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen());
       const inGlass = () => !!(L && L.end && L.end.type === 'glass');
       // ---- Part II, the gust: the first time her light reaches Mirror VII, the west door bangs and the observing ladder rolls ----
@@ -1087,9 +1096,9 @@
         if (isDone()) return 'Done! The shelf is open: the chart case is yours.';
         const a = actNow();
         if (a === 1) {
-          if (get(DOME_KEY) !== 'true') return 'Press on the dome and push it round, toward the north.';
-          if (Math.abs(slit) < 12) return skyQ() > 0.5 ? 'Snow in the slit. Hold the dome over the north, and wait.' : 'Clear sky! Hold the slit over the north.';
-          return 'Push the dome until its slit faces north (N).';
+          if (get(DOME_KEY) !== 'true') return 'Press on the dome and drag it sideways: turn its slit to the gold N.';
+          if (Math.abs(slit) < 12) return skyQ() > 0.5 ? 'Snow in the slit. Keep holding the dome on the N until the sky clears.' : 'Clear sky! Hold the slit on the N: Polaris drops in.';
+          return 'Drag the dome round until its slit is on the gold N.';
         }
         const e = L && L.end, k = lastGlass();
         if (a === 3) {
@@ -1106,10 +1115,10 @@
         if (e.type === 'frost') return 'Touch Mirror ' + e.name + ' to clear its frost.';
         if (e.type === 'cracked') return 'Mirror III is broken. Send the light another way.';
         if (e.type === 'back') return 'Turn Mirror ' + e.name + ' round: the light hits its back.';
-        if (e.type === 'tube') return 'Wrong stand for the burning-glass. Try another way.';
+        if (e.type === 'tube') return 'The burning-glass takes light from Mirror V only. Bring the light to V, then turn V to it.';
         if (e.type === 'glass') return 'Hold it there.';
         if (e.type === 'block' && e.name === 'rolling_ladder') return 'The ladder blocks the light. Go round it.';
-        if (e.type === 'block') return 'Something blocks the beam. Turn Mirror ' + k + ' another way.';
+        if (e.type === 'block') return (e.name === 'puff' ? 'Smoke' : BLOCK_NAMES[e.name] ? BLOCK_NAMES[e.name].charAt(0).toUpperCase() + BLOCK_NAMES[e.name].slice(1) : 'Something') + ' blocks the beam. Turn Mirror ' + k + ' another way.';
         return 'Turn Mirror ' + k + ' until the next stand warms.';
       }
       function hintsNow() {
@@ -2242,7 +2251,7 @@
         });
         const mk = (cls, html) => { const s = document.createElement('span'); s.className = cls; s.innerHTML = html; s.setAttribute('aria-hidden', 'true'); box.appendChild(s); return s; };
         const north = mk('cd-north', 'N');
-        const glass = mk('cd-glass', '<svg viewBox="0 0 44 44"><circle class="cd-ring-bg" cx="22" cy="22" r="18"/><circle class="cd-ring" cx="22" cy="22" r="18" pathLength="1"/></svg><b>The burning-glass</b>');
+        const glass = mk('cd-glass', '<svg viewBox="0 0 44 44"><circle class="cd-ring-bg" cx="22" cy="22" r="18"/><circle class="cd-ring" cx="22" cy="22" r="18" pathLength="1"/></svg><b>The burning-glass · from V only</b>');
         const fnd = Object.keys(FINDS).map((id) => {
           const b = document.createElement('button');
           b.type = 'button'; b.className = 'cd-find'; b.setAttribute('aria-label', FINDS[id].label); b.title = FINDS[id].label;
@@ -2263,7 +2272,7 @@
       const HOME_S = 3.6;   // how long the eye stays on the star in the slit before it rises over the room
       function placeHud(now, dt, rm) {
         if (!marks || !W) return;
-        const busy = (cine && cine.active) || (el.howto && !el.howto.hidden) || (reward && reward.isOpen());
+        const busy = (cine && cine.active) || (el.howto && !el.howto.hidden) || lessonOpen() || (reward && reward.isOpen());
         const room = view.phase === 'room' && !busy, on = !busy && view.phase !== 'shelf';
         if (on !== marks.on) { marks.on = on; marks.box.classList.toggle('is-on', on); }
         marks.box.classList.toggle('is-room', room);
@@ -2425,6 +2434,7 @@
       }
       // the game itself, a frame at a time: it runs whether or not the room can be drawn (without 3D the panel plays it)
       function stepGame(dt) {
+        lessonTick();
         const hold = paused();
         if (!hold) playClock += dt;   // (the room's own clock, for the probes: seconds of play, not of a loaded machine)
         if (!slitDone() && !hold) wxT += dt;   // the weather of Part I runs only while the room is in front of her
@@ -2626,6 +2636,187 @@
         }
       }
 
+      // ---- (15-12, clear instructions) the lesson cards: the first time a rule matters, the room waits on a card that shows her
+      //      own room, labelled, in numbered steps; one button goes on. Each is shown once (its key), and How to play keeps the rest.
+      //      dome: Part I at the door · light: Polaris in the slit · ladder: the gust has rolled it · keep: the light is in the glass ----
+      const LESSON_KEY = (id) => 'order_cold_dome_lesson_' + id;
+      const lessonSeen = (id) => get(LESSON_KEY(id)) === 'seen';
+      const isTouch = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      let lessonEl = null, lessonId = '';
+      const lessonOpen = () => !!(lessonEl && !lessonEl.hidden);
+      const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      // the room from above, as the page draws it (north up): the stands, what stops the light, the shelf, and her light as it is now
+      const PS = 10.5, px = (x) => Math.round(x * PS * 10) / 10, py = (y) => Math.round(-y * PS * 10) / 10;   // (numbers, not strings: labels are placed by adding to them)
+      function lab(x, y, t, cls, anchor) { return '<text class="cdl-lab' + (cls ? ' ' + cls : '') + '" x="' + x + '" y="' + y + '" text-anchor="' + (anchor || 'middle') + '">' + esc(t) + '</text>'; }
+      function planSvg(o) {
+        let s = '<svg class="cdl-plan" viewBox="-140 -148 280 272" role="img" aria-label="' + esc(o.aria) + '">';
+        s += '<circle class="cdl-room" cx="0" cy="0" r="' + (D.R * PS) + '"/>';
+        s += '<rect class="cdl-slit" x="-6" y="' + (-D.R * PS - 8) + '" width="12" height="14" rx="2"/>';
+        s += '<circle class="cdl-star" cx="0" cy="-136" r="5"/>' + lab(12, -132, 'Polaris', 'is-sky', 'start');
+        // what stops the light: the stone pier, the smoke of three braziers, the iron of the fallen ladder (and the rolling ladder)
+        BLOCKS.forEach((b) => {
+          const x = px(b[1][0]), y = py(b[1][1]), r = (b[1][2] * PS).toFixed(1);
+          if (b[0] === 'pier') s += '<circle class="cdl-pier" cx="' + x + '" cy="' + y + '" r="' + r + '"/>' + lab(x, y + 4, 'pier', 'is-in');
+          else if (b[0] === 'fallen_ladder') s += '<g transform="rotate(-35 ' + x + ' ' + y + ')"><rect class="cdl-iron" x="' + (x - 13) + '" y="' + (y - 5) + '" width="26" height="10" rx="1.5"/></g>';
+          else s += '<circle class="cdl-smoke" cx="' + x + '" cy="' + y + '" r="' + (+r + 3) + '"/><circle class="cdl-brazier" cx="' + x + '" cy="' + y + '" r="' + (r * 0.55).toFixed(1) + '"/>';
+        });
+        s += lab(px(-3.6), py(5.9) - 16, 'smoke') + lab(38, py(1.9) - 16, 'smoke') + lab(px(-2.2), py(-6.9) + 26, 'smoke') + lab(30, py(-4.6) + 4, 'iron', '', 'end');
+        const lad = o.ladder === 'cut' ? LADDER_TO : LADDER_FROM;
+        s += '<g transform="rotate(' + (o.ladder === 'cut' ? 44 : 90) + ' ' + px(lad[0]) + ' ' + py(lad[1]) + ')"><rect class="cdl-ladder' + (o.ladder === 'cut' ? ' is-hot' : '') + '" x="' + (px(lad[0]) - 13) + '" y="' + (py(lad[1]) - 4.5) + '" width="26" height="9" rx="1.5"/></g>';
+        s += o.ladder === 'cut' ? lab(-76, 0, 'ladder:', 'is-warn') + lab(-76, 14, 'blocked', 'is-warn') : lab(px(lad[0]), py(lad[1]) - 20, 'ladder');
+        // the burning-glass on the shelf, and the one stand its tube looks at
+        const sx = px(D.shelf[0]), sy = py(D.shelf[1]);
+        if (o.sight) s += '<line class="cdl-sight" x1="' + sx + '" y1="' + sy + '" x2="' + px(M[D.tube][0]) + '" y2="' + py(M[D.tube][1]) + '"/>' + lab(78, 94, 'sees V only', 'is-gold');
+        s += '<rect class="cdl-shelf" x="' + (sx - 7) + '" y="' + (sy - 7) + '" width="14" height="14" rx="2"/>' + lab(136, 38, 'burning-glass', 'is-gold', 'end');
+        // her light: from the slit to Mirror I, and on along each leg it goes now
+        s += '<line class="cdl-beam" x1="0" y1="' + (-D.R * PS - 4) + '" x2="' + px(M.I[0]) + '" y2="' + py(M.I[1]) + '"/>';
+        (o.segs || []).forEach((g) => { s += '<line class="cdl-beam" x1="' + px(g.a[0]) + '" y1="' + py(g.a[1]) + '" x2="' + px(g.b[0]) + '" y2="' + py(g.b[1]) + '"/>'; });
+        if (o.cut) s += '<line class="cdl-cut" x1="' + px(M.IV[0]) + '" y1="' + py(M.IV[1]) + '" x2="' + px(M.VII[0]) + '" y2="' + py(M.VII[1]) + '"/>';
+        NAMES.forEach((k) => {
+          const x = px(M[k][0]), y = py(M[k][1]), lit = !!(o.lit && o.lit[k]);
+          s += '<circle class="cdl-stand' + (k === D.cracked ? ' is-cracked' : '') + (lit ? ' is-lit' : '') + (o.frost && o.frost[k] > FROST_HOLDS ? ' is-frost' : '') + '" cx="' + x + '" cy="' + y + '" r="8"/>';
+          if (k === D.cracked) s += '<path class="cdl-crack" d="M' + (x - 5) + ' ' + (y - 5) + 'l10 10M' + (x + 5) + ' ' + (y - 5) + 'l-10 10"/>';
+          s += lab(x, y - 13, k, 'is-num' + (k === D.tube && o.sight ? ' is-gold' : ''));
+        });
+        s += lab(80, -44, 'broken', 'is-warn', 'start');
+        (o.notes || []).forEach((n) => { s += lab(n[0], n[1], n[2], n[3], n[4]); });
+        return s + '</svg>';
+      }
+      // Part I: the dome seen from below, its slit where it is now, the gold N, and the way to drag it
+      function domeSvg() {
+        const a = clamp(norm180(slit), -150, 150), cx = 150, cy = 122, r = 76;
+        const at = (deg, rr) => [cx + Math.sin(deg * RAD) * rr, cy - Math.cos(deg * RAD) * rr];
+        const p0 = at(a, 20), p1 = at(a, r - 4), w = 7, n = [Math.cos(a * RAD) * w, Math.sin(a * RAD) * w];
+        const arcR = r + 14, A = at(a + (a < 0 ? 8 : -8), arcR), B = at(a < 0 ? -9 : 9, arcR);
+        let s = '<svg class="cdl-dome" viewBox="0 0 300 210" role="img" aria-label="The dome seen from below. Its slit looks ' + compass(a) + '; drag the dome round until the slit is on the gold N, where Polaris is.">';
+        s += '<circle class="cdl-room" cx="' + cx + '" cy="' + cy + '" r="' + r + '"/>';
+        for (let i = 0; i < 8; i++) { const e = at(i * 45 + 22.5, r); s += '<line class="cdl-rib" x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '"/>'; }
+        s += '<polygon class="cdl-slitw" points="' + [[p0[0] - n[0], p0[1] - n[1]], [p1[0] - n[0], p1[1] - n[1]], [p1[0] + n[0], p1[1] + n[1]], [p0[0] + n[0], p0[1] + n[1]]].map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '"/>';
+        for (let i = 0; i < 5; i++) { const q = at(a + (i % 2 ? 2 : -2), 28 + i * 10); s += '<circle class="cdl-snow" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="1.8"/>'; }
+        s += '<path class="cdl-arrow" d="M' + A[0].toFixed(1) + ' ' + A[1].toFixed(1) + ' A' + arcR + ' ' + arcR + ' 0 0 ' + (a < 0 ? 1 : 0) + ' ' + B[0].toFixed(1) + ' ' + B[1].toFixed(1) + '" marker-end="url(#cdl-head)"/>';
+        s += '<defs><marker id="cdl-head" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffd98a"/></marker></defs>';
+        s += '<circle class="cdl-n" cx="' + cx + '" cy="' + (cy - r) + '" r="11"/>' + lab(cx, cy - r + 4.5, 'N', 'is-n');
+        s += '<circle class="cdl-star" cx="' + cx + '" cy="' + (cy - r - 20) + '" r="4.5"/>' + lab(cx + 10, cy - r - 15, 'Polaris waits here', 'is-sky', 'start');
+        const t = at(a, r * 0.62);
+        s += lab(a < 0 ? Math.min(t[0], 92) : Math.max(t[0], 208), t[1] + 26, 'the slit, now', 'is-warn', a < 0 ? 'end' : 'start');
+        const mid = at(a / 2, arcR + 10);
+        s += lab(a < 0 ? mid[0] - 4 : mid[0] + 4, Math.max(mid[1], 50), 'drag it round', 'is-gold', a < 0 ? 'end' : 'start');
+        return s + '</svg>';
+      }
+      // Part III: the four signs to watch while the ring fills (the same marks as over the scene), in words that wrap
+      function keepSvg() {
+        const row = (badge, cls, text) => '<li><span class="cdl-sign ' + cls + '" aria-hidden="true">' + badge + '</span><span>' + text + '</span></li>';
+        return '<ul class="cdl-signs" aria-label="What the marks over the mirrors mean">'
+          + row('IV', 'is-lit', '<b>White:</b> the light passes through this mirror.')
+          + row('VI', 'is-rime', '<b>Pale and pulsing:</b> frost is coming. Touch this mirror now.')
+          + row('VII', 'is-gust', '<b>White rim:</b> a gust is coming. Wipe now, then hands off.')
+          + row('<svg viewBox="0 0 44 44"><circle class="cdl-rbg" cx="22" cy="22" r="16"/><circle class="cdl-ring" cx="22" cy="22" r="16" pathLength="1" transform="rotate(-90 22 22)"/></svg>', 'is-ring', '<b>The ring</b> on the burning-glass fills in about 15 seconds of light.')
+          + '</ul>';
+      }
+      function lessonFor(id) {
+        const touch = isTouch(), lit = L ? L.lit : {};
+        if (id === 'dome') return {
+          kicker: 'Part I · the dome', title: 'Bring Polaris into the slit', art: domeSvg(),
+          steps: [
+            ['Turn the dome', touch ? 'Press on the dome and drag sideways. Or use Push west and Push east in the panel.' : 'Press on the dome and drag sideways. Or use the ← → keys, or Push west and Push east.'],
+            ['Bring the slit to N', 'The gold N is the north. Polaris waits there, right over Mirror I.'],
+            ['Snow? Keep holding', touch ? 'No star shows through snow. Keep your finger on the dome, or press ✋ Hold it still. Let go, and the wind turns it away.' : 'No star shows through snow. Keep the mouse button down, or press Space to hold it. Let go, and the wind turns it away.'],
+            ['Clear sky: Polaris comes', 'The status at the bottom counts down to the next clear sky. Held on the N then, Polaris settles in the slit.']
+          ],
+          tip: 'Snow lasts about 18 seconds, then the sky stays clear for about 12.'
+        };
+        if (id === 'light') return {
+          kicker: 'Part II · the mirrors', title: 'Carry the light to the burning-glass',
+          art: planSvg({ aria: 'The room from above: seven mirrors, Polaris lighting Mirror I, the pier, three smoking braziers, the fallen ladder, and the burning-glass, which looks at Mirror V only.', sight: true, lit, frost: frost, segs: L ? L.segs : [],
+            notes: [[14, py(M.I[1]) + 5, 'frost: touch it', 'is-sky', 'start']] }),
+          steps: [
+            ['Touch a white glass', 'Every glass is white with frost. Touch Mirror I: the frost clears and the light can leave it.'],
+            ['Turn the mirror', (touch ? 'Press on the mirror and drag round it.' : 'Press on the mirror and drag round it, or press 1 to 7 and the ← → keys.') + ' The beam swings twice as far as you turn: go gently.'],
+            ['Land the beam on a stand', 'The next stand glows as the beam comes near. On it, that stand lights: then turn that mirror the same way.'],
+            ['What stops the light', 'Smoke, the stone pier and the iron ladders stop it. Mirror III is broken: light that reaches it dies.'],
+            ['End on Mirror V', 'The burning-glass takes light only from Mirror V, where its tube points. Turn V into the glass.']
+          ],
+          tip: '▽ Look from above shows the room like this plan.'
+        };
+        if (id === 'ladder') return {
+          kicker: 'Part II · the west door', title: 'The ladder is in the way',
+          art: planSvg({ aria: 'The room from above: the observing ladder now stands between Mirror IV and Mirror VII, and light cannot cross that span.', ladder: 'cut', cut: true, lit, segs: L ? L.segs : [],
+ }),
+          steps: [
+            ['IV to VII is blocked', 'The ladder stopped between Mirror IV and Mirror VII. Light cannot cross it, and it will not move again.'],
+            ['Carry the light round it', 'From Mirror IV, send the light to another stand that can still see Mirror VII. Then on to VII, and down to V.']
+          ],
+          tip: 'Look at the plan: which stand sees both IV and VII?'
+        };
+        return {
+          kicker: 'Part III · the burning-glass', title: 'Keep the light in the glass', art: keepSvg(),
+          steps: [
+            ['Let the ring fill', 'While the light stays in the burning-glass, its ring fills. About 15 seconds of light open the shelf.'],
+            ['Frost comes back: touch it', 'A pale, pulsing numeral means frost is creeping back on that mirror. Touch the mirror to wipe it.'],
+            ['A white rim: a gust is coming', 'Wipe what you can now. While it blows, hands off: touching a glass then only adds ice.'],
+            ['After the gust, wipe fast', 'A glass left to go fully white freezes and twists. The ring empties: wipe it, turn it back, try again.'],
+            ['Smoke: just wait', 'A puff of smoke may cross the beam. It passes, and the ring keeps most of what it had.']
+          ],
+          tip: 'Too fast? 🕰 Play without the clock, in the panel, takes away the gusts and the smoke.'
+        };
+      }
+      function buildLesson() {
+        if (lessonEl) return lessonEl;
+        const host = modal.querySelector('.colddome3d-window');
+        if (!host) return null;
+        lessonEl = document.createElement('div');
+        lessonEl.id = 'colddome-lesson';
+        lessonEl.className = 'chasm3d-howto colddome-lesson';
+        lessonEl.hidden = true;
+        lessonEl.setAttribute('role', 'dialog');
+        lessonEl.setAttribute('aria-labelledby', 'colddome-lesson-title');
+        lessonEl.innerHTML = '<div class="chasm3d-howto-card cu-guide cdl-card"><div class="cdl-kicker"></div><h3 id="colddome-lesson-title"></h3><div class="cdl-art"></div>'
+          + '<ol class="cdl-steps"></ol><p class="cdl-tip"></p><div class="chasm3d-howto-nav cdl-nav"><button type="button" class="chasm3d-btn chasm3d-howto-next" id="btn-colddome-lesson-go">Got it</button></div></div>';
+        host.appendChild(lessonEl);
+        lessonEl.querySelector('#btn-colddome-lesson-go').addEventListener('click', closeLesson);
+        return lessonEl;
+      }
+      function showLesson(id) {
+        if (lessonSeen(id) || lessonOpen() || !buildLesson()) return false;
+        const c = lessonFor(id);
+        lessonId = id;
+        lessonEl.setAttribute('data-lesson', id);
+        lessonEl.querySelector('.cdl-kicker').textContent = c.kicker;
+        lessonEl.querySelector('h3').textContent = c.title;
+        lessonEl.querySelector('.cdl-art').innerHTML = c.art;
+        lessonEl.querySelector('.cdl-steps').innerHTML = c.steps.map((t, i) => '<li style="--i:' + i + '"><b><span>' + (i + 1) + '</span>' + esc(t[0]) + '</b><em>' + esc(t[1]) + '</em></li>').join('');
+        lessonEl.querySelector('.cdl-tip').textContent = c.tip || '';
+        lessonEl.querySelector('#btn-colddome-lesson-go').textContent = isTouch() ? 'Got it' : 'Got it (Space)';
+        dropGrab(); brake = false; paintHold();
+        lessonEl.hidden = false;
+        lessonEl.scrollTop = 0;
+        cue('paper');
+        if (window.ClearUI && window.ClearUI.coachId && window.ClearUI.coachId(modal)) window.ClearUI.uncoach(modal);
+        setTimeout(() => { const b = lessonEl && !lessonEl.hidden && lessonEl.querySelector('#btn-colddome-lesson-go'); if (b) b.focus({ preventScroll: true }); }, 60);
+        return true;
+      }
+      function closeLesson(quiet) {
+        if (!lessonEl || lessonEl.hidden) return;
+        lessonEl.hidden = true;
+        if (quiet !== true && lessonId) set(LESSON_KEY(lessonId), 'seen');
+        lessonId = '';
+        view.openT = performance.now() - 1200; idleSince = performance.now();
+        if (quiet !== true) { cue('click'); if (el.stage && modal.style.display !== 'none') el.stage.focus({ preventScroll: true }); }
+      }
+      // which card is due now (called each frame): only while the room itself is in front of her
+      function lessonTick() {
+        if (lessonOpen() || isDone() || winning || modal.style.display === 'none' || (cine && cine.active) || (stillRun && !stillRun.done)
+          || (el.howto && !el.howto.hidden) || (reward && reward.isOpen()) || pageView || (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen())) return;
+        if (performance.now() - view.openT < 700) return;
+        const a = actNow();
+        if (a === 1) { if (!lessonSeen('dome') && slitMode !== 'settle') showLesson('dome'); return; }
+        if (W && view.phase !== 'room') return;
+        if (view.homeT < HOME_S + 1.6) return;
+        if (a === 2 && !lessonSeen('light')) { showLesson('light'); return; }
+        if (a === 2 && gustDone() && gustT < 0 && !lessonSeen('ladder')) { showLesson('ladder'); return; }
+        if (a === 3 && !lessonSeen('keep')) showLesson('keep');
+      }
+
       // ---- Open / close ----
       const watch = () => (window.EclipsePeakWatch && window.EclipsePeakWatch.remaining ? window.EclipsePeakWatch.remaining(NODE) : 0);
       const sealFace = () => (window.EclipseSheetSeals && window.EclipseSheetSeals.missing ? window.EclipseSheetSeals.missing(NODE) : '');
@@ -2656,6 +2847,17 @@
         if (target && modal.style.display !== 'none') target.focus({ preventScroll: true });
       }
       if (el.help) el.help.addEventListener('click', () => showHowto(0));
+      // (15-12, clear instructions) each page of How to play says what to look at, what to do, and what happens when it is right
+      // (written here, over the shared page's shorter lines: see the report of the pass for index.html)
+      (function clearHowto() {
+        if (!el.howto) return;
+        const pages = [
+          'Press on the dome and drag it sideways, or use Push west and Push east. Bring the slit to the gold N. Snow in the slit? Keep holding: the status counts down to clear sky, and then Polaris drops in.',
+          'Touch a white glass to clear its frost. Drag round a mirror to turn it: the beam swings twice as far. When it lands on a stand, that stand lights. Smoke, the pier and the ladders stop it. Mirror III is broken. The burning-glass takes light from Mirror V only.',
+          'Keep the light in the burning-glass for about 15 seconds, until its ring is full. A pale, pulsing numeral: touch that mirror. A creak and a white rim mean a gust: hands off until it passes, then wipe fast. A glass left to go white freezes, and the ring empties. Smoke passes: wait.'
+        ];
+        el.howto.querySelectorAll('.chasm3d-howto-page').forEach((pg) => { const i = Number(pg.getAttribute('data-page')), para = pg.querySelector('p'); if (para && pages[i]) para.textContent = pages[i]; });
+      })();
       const hb = $('btn-colddome-howto-back'), hn = $('btn-colddome-howto-next'), hs = $('btn-colddome-howto-skip');
       if (hb) hb.addEventListener('click', () => { if (howtoPage === 0) hideHowto(); else showHowto(howtoPage - 1); });
       if (hn) hn.addEventListener('click', () => { if (howtoPage >= howtoPages() - 1) hideHowto(); else showHowto(howtoPage + 1); });
@@ -2663,6 +2865,7 @@
 
       // the keys of the room: the arrows push the dome, then turn the chosen mirror; 1 to 7 choose one; P looks from above
       function keys(e) {
+        if (lessonOpen()) { if (e.key === ' ' || e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); closeLesson(); } return; }
         if ((cine && cine.active) || (el.howto && !el.howto.hidden) || e.altKey || e.ctrlKey || e.metaKey) return;
         const dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
         if (dir) {
@@ -2695,6 +2898,7 @@
         const panel = el.dispatch && el.dispatch.closest('.chasm3d-panel');
         if (panel && panel.contains(e.target) && (panel.scrollHeight > panel.clientHeight + 1 || panel.parentElement.scrollHeight > panel.parentElement.clientHeight + 1)) return;
         if (el.howto && el.howto.contains(e.target)) return;
+        if (lessonEl && lessonEl.contains(e.target)) return;   // (a lesson card taller than a phone scrolls)
         e.preventDefault();
       }
       function openDomeModal() {
@@ -2772,7 +2976,7 @@
         if (sfx && sfx.playMechanicalClick) sfx.playMechanicalClick();
         if (cine && cine.active) cine.skip();
         if (stillRun) { stillRun.drop(); stillRun = null; }
-        closePage();
+        closePage(); closeLesson(true);   // (a card she did not close comes again next time)
         if (window.RelicUse && window.RelicUse.isOpen()) window.RelicUse.close();
         view.grab = null; view.near = null;
         clearTimeout(domeHome.t); clearTimeout(completeStation.t); clearTimeout(turnBy.t); hush(false);
@@ -2809,6 +3013,7 @@
         if (cine && cine.active) { e.stopImmediatePropagation(); e.preventDefault(); cine.skip(); return; }
         if (stillRun && !stillRun.done) { e.stopImmediatePropagation(); e.preventDefault(); stillRun.end(); return; }
         if (el.howto && !el.howto.hidden) { e.stopImmediatePropagation(); hideHowto(); return; }
+        if (lessonOpen()) { e.stopImmediatePropagation(); e.preventDefault(); closeLesson(); return; }
         if (reward && reward.isOpen()) { if (reward.escape()) e.stopImmediatePropagation(); return; }
         closeDomeModal();
       }, true);
@@ -2896,6 +3101,7 @@
         domeUnder: (cx, cy) => (W ? domeAt(cx, cy) : null), mirrorUnder: (cx, cy) => mirrorUnder(cx, cy),
         glassAt: () => { if (!W) return null; const p = W.shelfPoint(0, HM, 0); return screenOf(p.x, p.y, p.z); },
         gestureSeen: () => get(GESTURE_KEY) === 'true',
+        lesson: () => (lessonOpen() ? lessonId : ''), closeLesson: () => closeLesson(),
         frames: (n) => { for (let i = 0; i < (n || 1); i++) drawFrame(performance.now() + i * 33, 1 / 30); },
         settle: () => { NAMES.forEach((k) => { face[k] = aim[k]; }); view.judgeT = 0; if (W) { W.cam.p = null; W.cam.yaw = W.cam.tYaw; W.cam.pitch = W.cam.tPitch; } if (slitDone()) { view.homeT = 9; view.threadT = 9; if (W) { W.threadK = 1; W.beamK = 1; } } },
         shots: () => ({ opening: openingShots(), ending: endingShots() }),

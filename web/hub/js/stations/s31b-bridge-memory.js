@@ -52,7 +52,7 @@ window.BridgeMemory = (function () {
     fire: 'A memory. Autumn 1971, at noon. The ground is shaking and a red sandstorm fills the sky. Behind her, smoke pours from the high turret of the observatory. Ahead runs the Southern Bridge, two rows of stone arches over the gorge, and Hermes is out on it, beyond the middle arch.',
     run: 'Press and hold, or hold Space, to run across. When the ground shakes, let go, and she steadies herself against the stone parapet.',
     'break': 'Three steps from him, the keystone of the middle arch breaks. The stones under her drop away. Time almost stops. The chart case is in her hand, the disc is held to her chest, and he is right there, both arms out.',
-    'throw': 'Draw back and let go to throw the case to him. On a keyboard, hold Space, then let go.',
+    'throw': 'Pull back and let go to throw the case to him. When the arc turns gold, it will reach him. On a keyboard, hold Space, then let go.',
     steady: 'The case falls short. The memory steadies, and the moment comes again.',
     fall: 'He has the case. He reaches for her and only brushes her coat. She falls with the disc in her arms; her loose maps whirl away in the red dust, and far above, a voice calls one name.'
   };
@@ -1132,13 +1132,13 @@ window.BridgeMemory = (function () {
   function drawGhost(dt) {
     var G = S.ghost, el = S.el, w = S.vw, h = S.vh, m = Math.min(w, h), x = w * 0.5, y = h * 0.74, press = 0, op = 0, text = '', sub = '', keys = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
     G.t += dt;
-    if (G.kind === 'run') { var c = G.t % 2.6; op = smooth(0, 0.35, G.t); press = smooth(0.3, 0.55, c) * (1 - smooth(2.2, 2.5, c)); y += (1 - press) * -10; text = 'Hold to run'; sub = keys ? 'or hold Space' : ''; }
-    else if (G.kind === 'letgo') { op = smooth(0, 0.25, G.t); press = 1 - smooth(0.2, 0.5, G.t % 1.4); y += (1 - press) * -26; text = 'Let go'; sub = ''; }
+    if (G.kind === 'run') { var c = G.t % 2.6; op = smooth(0, 0.35, G.t); press = smooth(0.3, 0.55, c) * (1 - smooth(2.2, 2.5, c)); y += (1 - press) * -10; text = 'Hold to run'; sub = keys ? 'or hold Space · let go when the ground shakes' : 'let go when the ground shakes'; }
+    else if (G.kind === 'letgo') { op = smooth(0, 0.25, G.t); press = 1 - smooth(0.2, 0.5, G.t % 1.4); y += (1 - press) * -26; text = 'Let go'; sub = 'the ground shakes: hold on to the wall'; }
     else if (G.kind === 'throw') {
       var c2 = G.t % 3.1, pull = (S.shortN ? 0.3 : 0.22) * m, k = smooth(0.5, 1.6, c2);
       op = smooth(0, 0.3, c2) * (1 - smooth(2.3, 2.8, c2)); press = smooth(0.2, 0.45, c2) * (1 - smooth(1.9, 2.0, c2));
       y = h * 0.5 + pull * k - (c2 > 2 ? smooth(2, 2.3, c2) * pull * 0.5 : 0); x = w * 0.5 - pull * 0.12 * k;
-      text = 'Draw back, then let go'; sub = keys ? 'or hold Space, then let go' : '';
+      text = S.shortN ? 'Pull back further, then let go' : 'Pull back, then let go'; sub = (keys ? 'or hold Space, then let go · ' : '') + 'a gold arc reaches him';
     }
     style(el.ghost, 'opacity', String(+op.toFixed(3)));
     if (op > 0) {
@@ -1378,7 +1378,7 @@ window.BridgeMemory = (function () {
   }
 
   // ---- the plates ----
-  var PLATE_SAY = [NARR.fire, 'She runs along the bridge with the chart case on her back and the disc held to her chest. The ground shakes, and she steadies herself against the stone parapet.', NARR['break'], NARR.fall];
+  var PLATE_SAY = [NARR.fire, 'She runs along the bridge with the chart case at her side and the disc held to her chest. The ground shakes, and she steadies herself against the stone parapet.', NARR['break'], NARR.fall];
   function setPlate(n) {
     var el = S.el;
     S.plate = n; S.stage = 'plate'; S.t = 0; S.blink = 1;

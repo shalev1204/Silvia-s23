@@ -180,3 +180,66 @@
 @media (max-width: 760px) {
   #modal-alignment[data-clear-ui] .calm-toast { bottom: 44px !important; left: 8px; max-width: calc(100% - 16px); }
 }
+
+/* (15-12, clear instructions) the lesson card: the first time a rule matters the room pauses on it (s31-alignment.js,
+   showLesson): a kicker, a title, a labelled drawing of her situation, numbered steps, one tip and one button. It stands
+   above the Wire strip and the coach marks, and scrolls inside itself on a short screen */
+#modal-alignment .alignment-lesson { z-index: 60; background: rgba(3, 6, 16, 0.86); opacity: 0; transition: opacity 0.3s ease; align-items: flex-start; }
+#modal-alignment .alignment-lesson.is-on { opacity: 1; }
+#modal-alignment .alignment-lesson-card { width: min(100%, 560px); max-width: 560px; padding: 18px 20px 16px; background: linear-gradient(180deg, #111a33, #0a1022); border-color: #b08d3c; color: #e6ecf8; }
+#modal-alignment .alignment-lesson-kicker { font-family: 'Cinzel', serif; font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: #c9a24a; text-align: center; }
+#modal-alignment .alignment-lesson-card h3 { margin: 4px 0 8px; font-family: 'Cinzel', serif; font-size: 1.45rem; line-height: 1.2; text-align: center; color: #fde68a; }
+#modal-alignment .alignment-lesson-pic { margin: 0 auto 10px; max-width: 420px; border-radius: 12px; background: rgba(4, 8, 20, 0.85); border: 1px solid rgba(176, 141, 60, 0.35); }
+#modal-alignment .alignment-lesson-pic svg { display: block; width: 100%; height: auto; }
+#modal-alignment .alignment-lesson-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+#modal-alignment .alignment-lesson-steps li { display: grid; gap: 1px; padding: 6px 10px 7px; border-radius: 10px; background: rgba(20, 32, 64, 0.55); border: 1px solid rgba(176, 141, 60, 0.22);
+  opacity: 0; animation: alignment-lesson-in 0.4s calc(0.15s + var(--i) * 0.16s) ease both; }
+#modal-alignment .alignment-lesson-steps b { display: flex; align-items: center; gap: 8px; font-family: 'Cinzel', serif; font-size: 0.95rem; font-weight: 600; color: #f6dc9a; line-height: 1.25; }
+#modal-alignment .alignment-lesson-steps b span { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #c9a24a; color: #0a1022; font-size: 0.78rem; font-weight: 700; }
+#modal-alignment .alignment-lesson-steps em { font-style: normal; font-family: 'EB Garamond', Georgia, serif; font-size: 1.04rem; line-height: 1.35; color: #dde5f4; padding-left: 30px; }
+#modal-alignment .alignment-lesson-tip { margin: 10px 0 0; font-family: 'EB Garamond', Georgia, serif; font-style: italic; font-size: 0.98rem; line-height: 1.35; color: rgba(214, 226, 246, 0.85); text-align: center; }
+#modal-alignment .alignment-lesson-go { display: block; width: 100%; min-height: 48px; margin-top: 12px; font-size: 1rem; }
+@keyframes alignment-lesson-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* the drawings */
+#modal-alignment .alignment-lesson-pic .al-l { fill: #e6ecf8; font: 600 11px 'Cinzel', serif; letter-spacing: 0.01em; }
+#modal-alignment .alignment-lesson-pic .al-l.is-big { fill: #fde68a; font-size: 20px; }
+#modal-alignment .alignment-lesson-pic .al-l.is-ok { fill: #8fd18a; font-size: 10.5px; }
+#modal-alignment .alignment-lesson-pic .al-l.is-box { fill: #fde68a; font-size: 11px; }
+#modal-alignment .alignment-lesson-pic .al-n { fill: #c9a24a; }
+#modal-alignment .alignment-lesson-pic .al-nt { fill: #0a1022; font: 700 10px 'Cinzel', serif; }
+#modal-alignment .alignment-lesson-pic .al-st { stroke: #d4a853; stroke-width: 1.6; fill: none; stroke-linecap: round; }
+#modal-alignment .alignment-lesson-pic .is-faint { opacity: 0.3; }
+#modal-alignment .alignment-lesson-pic .al-bob { fill: #fde68a; stroke: #8a6220; stroke-width: 1.2; }
+#modal-alignment .alignment-lesson-pic .al-glow { fill: #fde68a; opacity: 0.9; filter: drop-shadow(0 0 6px #fde68a); }
+#modal-alignment .alignment-lesson-pic .al-rg { fill: none; stroke: #8a7038; stroke-width: 9; opacity: 0.7; }
+#modal-alignment .alignment-lesson-pic ellipse.al-rg { stroke-width: 2.4; stroke: #d4a853; }
+#modal-alignment .alignment-lesson-pic .al-rg.is-ok { stroke: #5f9a62; opacity: 0.85; }
+#modal-alignment .alignment-lesson-pic .al-rg.is-hi { stroke: #e8c26a; opacity: 1; }
+#modal-alignment .alignment-lesson-pic .al-rg.is-lit { stroke: #fde68a; opacity: 1; filter: drop-shadow(0 0 4px rgba(253, 230, 138, 0.8)); }
+#modal-alignment .alignment-lesson-pic .al-mk { fill: #fff3c4; stroke: #8a6220; stroke-width: 1; }
+#modal-alignment .alignment-lesson-pic .al-mk.is-dim { opacity: 0.55; }
+#modal-alignment .alignment-lesson-pic .al-arw { fill: none; stroke: #fde68a; stroke-width: 2; }
+#modal-alignment .alignment-lesson-pic .al-arw.is-dash { stroke-dasharray: 5 4; }
+#modal-alignment .alignment-lesson-pic .al-arw.is-red { stroke: #f0a58a; }
+#modal-alignment .alignment-lesson-pic .al-lead { fill: none; stroke: rgba(230, 236, 248, 0.55); stroke-width: 1; }
+#modal-alignment .alignment-lesson-pic .al-box { fill: rgba(8, 12, 24, 0.9); stroke: #fde68a; stroke-width: 1.2; }
+#modal-alignment .alignment-lesson-pic .al-sand { fill: rgba(60, 70, 100, 0.6); stroke: #b08d3c; stroke-width: 1; }
+#modal-alignment .alignment-lesson-pic .al-sandk { fill: #e8c880; }
+#modal-alignment .alignment-lesson-pic .al-lightk { fill: #fff3c4; filter: drop-shadow(0 0 4px rgba(253, 230, 138, 0.9)); }
+#modal-alignment .alignment-lesson-pic .al-pin line { stroke: #c9d2e2; stroke-width: 4; stroke-linecap: round; }
+#modal-alignment .alignment-lesson-pic .al-pin circle { fill: #8d96a8; stroke: #dfe8ff; stroke-width: 1.2; }
+#modal-alignment .alignment-lesson-pic .al-frost { fill: rgba(207, 224, 244, 0.22); stroke: rgba(207, 224, 244, 0.6); stroke-width: 1.2; }
+#modal-alignment .alignment-lesson-pic .al-line { stroke: #fff3c4; stroke-width: 2.4; fill: none; filter: drop-shadow(0 0 4px rgba(255, 236, 170, 0.9)); }
+#modal-alignment .alignment-lesson-pic .al-line.is-dash { stroke-dasharray: 6 5; }
+#modal-alignment .alignment-lesson-pic .al-light { fill: #fde68a; filter: drop-shadow(0 0 6px #fde68a); }
+@media (max-width: 760px) {
+  #modal-alignment .alignment-lesson { padding: 10px; }
+  #modal-alignment .alignment-lesson-card { padding: 14px 14px 12px; }
+  #modal-alignment .alignment-lesson-card h3 { font-size: 1.2rem; }
+  #modal-alignment .alignment-lesson-steps em { font-size: 0.98rem; padding-left: 0; }
+  #modal-alignment .alignment-lesson-steps b { font-size: 0.88rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-alignment .alignment-lesson { transition: none; opacity: 1; }
+  #modal-alignment .alignment-lesson-steps li { animation: none; opacity: 1; }
+}

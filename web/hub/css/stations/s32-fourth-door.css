@@ -330,3 +330,54 @@
    just above the subtitle line, under the door, where she watches while she knocks */
 @media (min-width: 761px) { #modal-fourth-door[data-clear-ui] .fourthdoor-call { top: auto; bottom: 58px; } }
 @media (max-width: 760px) { #modal-fourth-door[data-clear-ui] .fourthdoor-call { top: auto; bottom: 88px; } }
+
+/* ---- (15-12, clear instructions) the two lessons, the reminders that stay on screen, and the panel's "show me again" ---- */
+#modal-fourth-door .fourthdoor-card.is-lesson-call, #modal-fourth-door .fourthdoor-card.is-lesson-name { background: rgba(4, 7, 16, 0.72); }
+#modal-fourth-door .is-lesson-call .fdc-card, #modal-fourth-door .is-lesson-name .fdc-card { width: min(600px, 100%); padding: 18px 20px 16px; }
+#modal-fourth-door .fdk-art { display: block; width: min(360px, 100%); height: auto; margin: 2px auto 6px; overflow: visible; }
+#modal-fourth-door .fdk-lab { fill: #d4a853; font: 700 10px 'Cinzel', serif; letter-spacing: 1px; }
+#modal-fourth-door .fdk-mark { fill: #fde68a; filter: drop-shadow(0 0 4px rgba(253, 230, 138, 0.7)); animation: fdk-mark 5.4s calc(var(--k) * 0.32s) ease-in-out infinite; }
+@keyframes fdk-mark { 0%, 4% { opacity: 0.25; } 8%, 80% { opacity: 1; } 92%, 100% { opacity: 0.25; } }
+#modal-fourth-door .fdk-gap { stroke: rgba(200, 214, 255, 0.55); stroke-width: 1.6; stroke-dasharray: 3 3; }
+#modal-fourth-door .fdk-cap { fill: #f2e6c8; font: 600 12px 'Cinzel', serif; text-anchor: middle; }
+#modal-fourth-door .fdk-cap.is-wait { fill: #c8d6ff; font-style: italic; }
+#modal-fourth-door .fdk-cap.is-roman { fill: rgba(246, 220, 154, 0.8); font-size: 10px; }
+#modal-fourth-door .fdk-small { fill: rgba(242, 230, 200, 0.72); font: italic 11px 'EB Garamond', Georgia, serif; text-anchor: middle; }
+#modal-fourth-door .fdk-ring { fill: #3a2c12; stroke: #c9a24a; stroke-width: 2.4; }
+#modal-fourth-door .fdk-ring-in { fill: none; stroke: rgba(201, 162, 74, 0.6); stroke-width: 1.2; }
+#modal-fourth-door .fdk-tick { fill: #fde68a; }
+#modal-fourth-door .fdk-letter { fill: #fde68a; font: 700 22px 'Cinzel', serif; text-anchor: middle; }
+#modal-fourth-door .fdk-box { fill: rgba(240, 226, 188, 0.08); stroke: rgba(240, 226, 188, 0.7); stroke-width: 1.4; }
+#modal-fourth-door .fdk-q { fill: rgba(240, 226, 188, 0.75); font: 700 15px 'EB Garamond', Georgia, serif; text-anchor: middle; }
+#modal-fourth-door .fdk-steps { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+#modal-fourth-door .fdk-steps li { display: grid; gap: 1px; padding: 6px 10px; border-radius: 9px; background: rgba(0, 0, 0, 0.22); border-left: 2px solid #c9a24a; animation: fourthdoor-in 0.4s calc(0.15s + var(--i) * 0.12s) ease both; }
+#modal-fourth-door .fdk-steps b { display: flex; align-items: center; gap: 8px; font: 600 0.86rem 'Cinzel', serif; letter-spacing: 0.03em; color: #fde68a; }
+#modal-fourth-door .fdk-steps b span { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #c9a24a; color: #1a1006; font-size: 0.72rem; }
+#modal-fourth-door .fdk-steps em { font-style: normal; font-size: 1.02rem; line-height: 1.32; color: #f2e6c8; padding-left: 28px; }
+#modal-fourth-door .fdk-tip { margin: 8px 0 0; font-size: 0.98rem; line-height: 1.35; font-style: italic; color: rgba(242, 230, 200, 0.86); }
+#modal-fourth-door .fdk-tip.is-warn { color: #ffd6a0; font-style: normal; }
+#modal-fourth-door .fdk-have { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+#modal-fourth-door .fdk-have span { display: flex; flex-direction: column; align-items: center; padding: 4px 2px; border-radius: 8px; font-size: 0.72rem; line-height: 1.15; text-align: center; border: 1px solid rgba(143, 209, 138, 0.5); color: #bfe6b8; background: rgba(40, 70, 36, 0.25); }
+#modal-fourth-door .fdk-have span.is-empty { border-style: dashed; border-color: rgba(255, 214, 160, 0.55); color: #ffd6a0; background: rgba(80, 50, 10, 0.2); }
+#modal-fourth-door .fdk-have b { font: 700 1rem 'Cinzel', serif; color: #fde68a; }
+#modal-fourth-door .fdk-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+#modal-fourth-door .fdk-row .chasm3d-btn { min-height: 44px; margin-top: 0; width: 100%; }
+#modal-fourth-door .fdk-art.is-howto { width: 100%; max-width: 320px; }
+@media (max-width: 600px), (max-height: 560px) {
+  #modal-fourth-door .is-lesson-call .fdc-card, #modal-fourth-door .is-lesson-name .fdc-card { padding: 14px 12px 12px; }
+  #modal-fourth-door .fdk-steps em { font-size: 0.95rem; padding-left: 0; }
+  #modal-fourth-door .fdk-tip { font-size: 0.92rem; }
+  #modal-fourth-door .fdc-card h3 { font-size: 1.18rem; margin-bottom: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-fourth-door .fdk-mark, #modal-fourth-door .fdk-steps li { animation: none; }
+}
+/* the strip keeps her call on screen, dim, between hums and knocks */
+#modal-fourth-door .fourthdoor-call.is-guide { opacity: 0.82; border-style: dashed; }
+#modal-fourth-door .fourthdoor-call.is-guide .fourthdoor-call-marks i { background: rgba(253, 230, 138, 0.55); box-shadow: none; }
+/* each plate names the letter its ring wants, above the number it gives */
+#modal-fourth-door .fourthdoor-plate i { display: block; font-style: normal; font-size: 0.72rem; line-height: 1; color: #c8d6ff; letter-spacing: 0.04em; }
+#modal-fourth-door .fourthdoor-plate b { display: block; }
+/* her Ledger at the door: the letters of her name framed in gold */
+#modal-fourth-door .fdl-cell.is-name { border-color: #fde68a; border-style: solid; box-shadow: 0 0 0 1px rgba(253, 230, 138, 0.5), 0 0 8px rgba(253, 230, 138, 0.35); }
+#modal-fourth-door .fourthdoor-again { min-height: 40px; font-size: 0.82rem; opacity: 0.92; }

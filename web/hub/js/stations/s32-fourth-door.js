@@ -43,6 +43,9 @@
         sky: 'order_vault_sky_seen', glass: 'order_vault_glass_seen', heard: 'order_vault_transmission', tone: 'order_vault_tone',
         opened: 'order_vault_opened', finished: 'order_game_finished_at', astro: 'order_vault_astrolabe'
       };
+      // (15-12, clear instructions) the two rules are taught once, on a paused card, before they are tested
+      const LESSON_CALL = 'order_fourth_door_lesson_call', LESSON_NAME = 'order_fourth_door_lesson_name';
+      const NAME_LETTERS = ['S', 'I', 'L', 'V', 'I', 'A'], ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];   // her name, one letter per ring (the letters only: the numbers are hers to find)
       const HOWTO_KEY = 'order_fourth_door_howto', CINE_INTRO = 'order_fourth_door_cine_intro', CINE_OPEN = 'order_fourth_door_cine_open', GESTURE_KEY = 'order_fourth_door_gesture_seen';
       const PAGE_IMG = './assets/journal_pages/page_28b_fourth_door.webp', PAGE_FRONT_IMG = './assets/journal_pages/page_28a_burnt_chart.webp';
       // Carles's own letter, photographed. Until the photograph is in place (ready: false) the Vault shows the letter folded
@@ -155,9 +158,9 @@
           'Three short knocks, a pause, then two long. Hold a long one until it hums.',
           'Tap, tap, tap. Wait a breath. Then press and hold, twice, until the bronze hums.'
         ], NAME_HINT_TEXTS = [
-          'Not a word. A name. Whose?',
-          'Yours. In the Order’s numbers.',
-          'Open your Cipher Ledger: each ring is one letter of your name, in order.'
+          'The name is yours: S, I, L, V, I, A. One letter for each ring, from left to right.',
+          'Each ring takes the number your Cipher Ledger gives its letter. Press 🔑 Your Ledger to see them.',
+          'Ring I is S, II is I, III is L, IV is V, V is I, VI is A. Set each to its Ledger number, then press ◐.'
         ];
       const callHints = window.EclipseHints ? window.EclipseHints.define({
         id: 's32-call', station: 'The Fourth Door', title: 'the call on the bronze', group: 'peaks',
@@ -225,13 +228,21 @@
         }
         view.humT = performance.now(); view.humOn = true;
         clearKnocks(true);
-        if (el.call) { el.call.hidden = false; el.call.classList.add('is-hum'); el.call.classList.remove('is-fade', 'is-right'); }
+        if (el.call) { el.call.hidden = false; el.call.classList.add('is-hum'); el.call.classList.remove('is-fade', 'is-right', 'is-guide'); }
         if (el.callWho) el.callWho.textContent = 'Aurelia hums';
         if (el.callMarks) {
           el.callMarks.innerHTML = '';
           CALL.forEach((n, k) => { const s = document.createElement('i'); s.className = k > 2 ? 'is-long' : ''; el.callMarks.appendChild(s); later(n[0] + 30, () => s.classList.add('is-on')); });
         }
-        later(3100, () => { if (view.humOn && !knock.down && !knock.list.length) { view.humOn = false; if (el.call) el.call.classList.remove('is-hum'); if (el.callWho) el.callWho.textContent = 'Your knocks'; if (el.callMarks) el.callMarks.innerHTML = ''; } });
+        const humAt = view.humT;   // (15-12) a hum's own end: an older hum's timer must not cut a newer one short
+        later(3100, () => { if (view.humOn && view.humT === humAt && !knock.down && !knock.list.length) { view.humOn = false; if (el.call) el.call.classList.remove('is-hum'); idleStrip(); } });
+      }
+      // (15-12) between hums and knocks the strip keeps her call on screen, dim: the reminder stays while the rule applies
+      function idleStrip() {
+        if (view.phase !== 'call' || isCalled() || view.humOn || knock.down || knock.list.length || !el.call) return;
+        el.call.hidden = false; el.call.classList.remove('is-hum', 'is-fade', 'is-right'); el.call.classList.add('is-guide');
+        if (el.callWho) el.callWho.textContent = 'Her call: tap ×3 · wait · hold ×2';
+        if (el.callMarks) el.callMarks.innerHTML = CALL.map((n, k) => '<i class="' + (k > 2 ? 'is-long ' : '') + 'is-on"></i>').join('');
       }
 
       // ---- I · The call ----
@@ -250,7 +261,7 @@
           el.knocks.setAttribute('aria-label', n ? n + (n === 1 ? ' knock: ' : ' knocks: ') + knock.list.map((k) => (k.long ? 'long' : 'short')).join(', ') : 'No knock yet');
         }
         if (el.callMarks && !view.humOn) el.callMarks.innerHTML = html;
-        if (el.call && (live || knock.list.length) && view.phase === 'call') { el.call.hidden = false; el.call.classList.remove('is-hum'); if (el.callWho) el.callWho.textContent = 'Your knocks'; }
+        if (el.call && (live || knock.list.length) && view.phase === 'call') { el.call.hidden = false; el.call.classList.remove('is-hum', 'is-guide'); if (el.callWho) el.callWho.textContent = 'Your knocks'; }
       }
       function clearKnocks(keepStrip) {
         clearTimeout(knock.timer); clearTimeout(knock.hold);
@@ -310,15 +321,29 @@
         1: { who: 'Aurelia', text: 'Listen to my call once more, then answer it.' },
         4: { who: 'Hermes', text: 'Slowly, Silvia. Watch her marks: dots are taps, dashes are held.' }
       };
+      // (15-12) a wrong call says what was wrong in her knocks, and what the call wants instead (never only "not quite")
+      function whatWentWrong(list) {
+        const n = list.length;
+        if (!n) return 'No knock reached the door.';
+        if (list[0].long) return 'Your first knock was long. The call starts with three short taps.';
+        let s = 0; while (s < n && !list[s].long) s++;
+        if (s > 3) return 'Too many short knocks. Three short taps only, then a pause, then two long.';
+        for (let i = 1; i < Math.min(s, 3); i++) if (list[i].t0 - list[i - 1].t1 > 950) return 'The three short taps must come close together, without a pause between them.';
+        if (s < 3) return 'Only ' + (s === 1 ? 'one short tap' : 'two short taps') + (n > s ? ' before the long ones' : '') + '. The call needs three short taps first.';
+        if (n === 3) return 'Three short taps, good. Then wait a breath and hold the door twice, until it hums.';
+        if (list[3].t0 - list[2].t1 < 200) return 'Wait a breath after the three taps, before the two long knocks.';
+        if (n === 4) return 'One long knock is not enough. The call ends with two long knocks.';
+        if (!list[4].long) return 'The last knock was short. Hold it until the bronze hums: the call ends with two long knocks.';
+        if (n > 5) return 'Too many knocks. The call is five: three short, a pause, two long.';
+        return 'Keep the two long knocks close together.';
+      }
       function wrongCall() {
         clearTimeout(knock.timer);
         knock.spent = performance.now();
         wrongCalls++;
         callHints.fail();
         if (el.call) el.call.classList.add('is-fade');
-        const said = wrongCalls === 1 ? 'Nothing moves. Listen: Aurelia hums it again.'
-          : wrongCalls % 3 === 2 ? 'Not quite. “Three, then wait, then two that last.”' : 'Still shut. Aurelia hums it once more.';
-        callFeedback(said, '');
+        callFeedback(whatWentWrong(knock.list) + ' Listen: Aurelia hums it again.', '');
         if (WRONG_CALL_TALK[wrongCalls]) talk(WRONG_CALL_TALK[wrongCalls]);
         later(700, () => { clearKnocks(); if (el.call) el.call.classList.remove('is-fade'); });
         later(1300, () => hum());
@@ -326,7 +351,7 @@
       function answered() {
         clearTimeout(knock.timer);
         set(KEYS.called, 'true');
-        if (el.call) { el.call.classList.add('is-right'); if (el.callWho) el.callWho.textContent = 'It heard you'; }
+        if (el.call) { el.call.classList.remove('is-guide'); el.call.classList.add('is-right'); if (el.callWho) el.callWho.textContent = 'It heard you'; }
         if (!towerSound('ring_true', { volume: 0.6 })) { if (!cue('reveal')) tone1(523, 0.12, 1.6); }
         callFeedback('It heard you! The six rings wake.', 'ok');
         view.wakeT = performance.now();
@@ -339,6 +364,7 @@
           if (el.call) el.call.hidden = true;
           render();
           if (el.stage) el.stage.focus({ preventScroll: true });
+          if (get(LESSON_NAME) !== 'seen') showNameLesson(() => { view.ringsT = performance.now(); });
         });
         render();
       }
@@ -369,6 +395,28 @@
         if (view.phase !== 'rings' || !allTrue()) return;
         openTimer = setTimeout(() => { if (view.phase === 'rings' && allTrue() && !rings.some((r) => r.held || Math.abs(r.vel) > 0.01)) openDoor(); }, quiet ? 700 : 500);
       }
+      // (15-12) what a shut door says: her rings against her own Cipher Ledger (her numbers, never the door's). It never says
+      // which ring is right; it says which ring differs from what she wrote, or which letter she has not worked out yet
+      function ledgerGaps() {
+        const off = [], missing = [];
+        NAME_LETTERS.forEach((ch, i) => {
+          const v = ledgerValue(ch);
+          if (v == null) { if (missing.indexOf(ch) < 0) missing.push(ch); }
+          else if (rings[i] && mod(rings[i].pos, N) + 1 !== v) off.push(i);
+        });
+        return { off, missing };
+      }
+      const andList = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '');
+      function shutLine() {
+        const g = ledgerGaps();
+        if (g.off.length) {
+          const rs = g.off.slice(0, 3), ls = rs.map((i) => NAME_LETTERS[i]).filter((c, k, a) => a.indexOf(c) === k);
+          return 'Still shut. ' + (rs.length > 1 ? 'Rings ' : 'Ring ') + andList(rs.map((i) => ROMAN[i] + ' (' + NAME_LETTERS[i] + ')')) + (rs.length > 1 ? ' do' : ' does')
+            + ' not show your Ledger’s number for ' + andList(ls) + '. Press 🔑 Your Ledger and check.';
+        }
+        if (g.missing.length) return 'Still shut. Your Cipher Ledger has no number yet for ' + andList(g.missing) + '. Work ' + (g.missing.length > 1 ? 'them' : 'it') + ' out from its equations first.';
+        return 'Still shut, though every ring matches your Ledger. One of S, I, L, V, A is wrong in your Ledger: check its equations again.';
+      }
       function tries() { return parseInt(get(KEYS.tries) || '0', 10) || 0; }
       function tryDoor() {
         if (view.phase !== 'rings' || busy()) return;
@@ -378,11 +426,8 @@
         nameHints.fail();
         view.shiver = 1;
         if (!towerSound('ring_nudged', { volume: 0.5 })) { cue('thud'); tone1(82, 0.12, 0.6); }
-        let line;
-        if (n === 3) { line = 'The door shivers and stays shut.'; say('Not a word. A name. Whose?'); }
-        else if (n === 6) { line = 'The door shivers and stays shut.'; say('Yours. In the Order’s numbers.'); }
-        else line = n === 1 ? 'Still shut. Aurelia: “The key is the one she answers to.”' : n % 2 ? 'Still shut. Your rings stay as you left them.' : 'Nothing gives. “The key is the one she answers to.”';
-        ringsFeedback(line, '');
+        ringsFeedback(shutLine(), '');
+        if (n === 3) say('Aurelia says the name is yours, Silvia. Six letters, six rings. Your Cipher Ledger has the numbers.');
         subtitle('The door shivers, and stays shut.', 2.6);
       }
 
@@ -555,7 +600,13 @@
         if (flag(KEYS.envelope)) voice('Aurelia ', AURELIA_LAST);
       }
       let card = null;
-      function closeCard() { if (!card) return; const back = card.__back; card.remove(); card = null; if (view.phase === 'vault' && !pad) view.camKey = 'room'; const b = back && document.contains(back) && back.offsetParent ? back : el.stage; if (b && b.focus) b.focus({ preventScroll: true }); }
+      function closeCard() {
+        if (!card) return;
+        const back = card.__back, after = card.__onClose; card.remove(); card = null;
+        if (view.phase === 'vault' && !pad) view.camKey = 'room';
+        const b = back && document.contains(back) && back.offsetParent ? back : el.stage; if (b && b.focus) b.focus({ preventScroll: true });
+        if (after) after();
+      }
       function showCard(kind, html, label) {
         closeCard();
         const c = document.createElement('div');
@@ -568,6 +619,80 @@
         const x = c.querySelector('.fdc-act') || c.querySelector('.fdc-x');
         setTimeout(() => { if (card === c && x) x.focus({ preventScroll: true }); }, 50);
         return c;
+      }
+      // ---- (15-12, clear instructions) the two lessons: the game waits on a card the first time each rule matters, shows her
+      //      own situation, in numbered steps, and goes on with one button. Seen once; the panel can show each again ----
+      const touchFirst = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      function lessonSteps(steps) {
+        return '<ol class="fdk-steps">' + steps.map((t, i) => '<li style="--i:' + i + '"><b><span>' + (i + 1) + '</span>' + t[0] + '</b><em>' + t[1] + '</em></li>').join('') + '</ol>';
+      }
+      // the call as marks: three dots, a gap, two bars; each mark is labelled with what the hand does
+      function callArt() {
+        const xs = [26, 60, 94], ls = [196, 266];
+        return '<svg class="fdk-art fdk-call-art" viewBox="0 0 320 112" role="img" aria-label="Aurelia’s call: three short dots, a pause, then two long bars. Tap, tap, tap, wait, hold, hold.">'
+          + '<text class="fdk-lab" x="12" y="20">AURELIA’S CALL</text>'
+          + xs.map((x, k) => '<circle class="fdk-mark" style="--k:' + k + '" cx="' + x + '" cy="48" r="9"/>').join('')
+          + ls.map((x, k) => '<rect class="fdk-mark" style="--k:' + (k + 3.6) + '" x="' + (x - 30) + '" y="39" width="60" height="18" rx="9"/>').join('')
+          + '<path class="fdk-gap" d="M112 48 H158"/>'
+          + xs.map((x) => '<text class="fdk-cap" x="' + x + '" y="84">tap</text>').join('')
+          + '<text class="fdk-cap is-wait" x="135" y="84">wait</text>'
+          + ls.map((x) => '<text class="fdk-cap" x="' + x + '" y="84">hold</text>').join('')
+          + '<text class="fdk-small" x="60" y="104">short</text><text class="fdk-small" x="231" y="104">long: until the bronze hums</text>'
+          + '</svg>';
+      }
+      function showCallLesson(after) {
+        if (view.phase !== 'call' || isCalled()) { if (after) after(); return; }
+        set(LESSON_CALL, 'seen');
+        const how = touchFirst() ? 'Tap the door' : 'Click the door (or press Space)';
+        const c = showCard('lesson-call', '<div class="fdc-kicker">The bronze door · how to knock</div><h3>Answer Aurelia’s call</h3>' + callArt()
+          + lessonSteps([
+            ['Listen first', 'Aurelia hums her call. Its marks light up at the top of the screen: a dot is short, a bar is long.'],
+            ['Three short taps', how + ' three times, quickly.'],
+            ['Wait a breath', 'About one second, hands still.'],
+            ['Two long knocks', 'Press and hold until the bronze hums, then let go. Do it twice.']
+          ])
+          + '<p class="fdk-tip">Your knocks appear beside her marks as you make them. A wrong call costs nothing: she simply hums it again.</p>'
+          + '<button type="button" class="chasm3d-btn is-way fdc-act">▶ Hear Aurelia’s call</button>', 'How to answer Aurelia’s call');
+        c.__onClose = after || null;
+        const go = c.querySelector('.fdc-act');
+        if (go) go.addEventListener('click', () => closeCard());
+      }
+      // the name: six rings, six letters of hers; whether her own Ledger already holds each one (yes or not yet; never the number)
+      function nameArt() {
+        return '<svg class="fdk-art fdk-name-art" viewBox="0 0 330 150" role="img" aria-label="Six rings in a row. Under them, the letters S, I, L, V, I, A, one for each ring, and an empty box for its number.">'
+          + NAME_LETTERS.map((ch, i) => {
+            const x = 30 + i * 54;
+            return '<text class="fdk-cap is-roman" x="' + x + '" y="14">' + ROMAN[i] + '</text>'
+              + '<circle class="fdk-ring" cx="' + x + '" cy="44" r="20"/><circle class="fdk-ring-in" cx="' + x + '" cy="44" r="12"/><path class="fdk-tick" d="M' + x + ' 20 l-4 -6 h8 z"/>'
+              + '<text class="fdk-letter" x="' + x + '" y="92">' + ch + '</text>'
+              + '<rect class="fdk-box" x="' + (x - 17) + '" y="104" width="34" height="26" rx="4"/><text class="fdk-q" x="' + x + '" y="123">?</text>';
+          }).join('')
+          + '<text class="fdk-small" x="165" y="146">each box: that letter’s number in your Cipher Ledger</text>'
+          + '</svg>';
+      }
+      function showNameLesson(after) {
+        if (view.phase !== 'rings' || isDone()) { if (after) after(); return; }
+        set(LESSON_NAME, 'seen');
+        const missing = NAME_LETTERS.filter((ch, k, a) => a.indexOf(ch) === k && ledgerValue(ch) == null);
+        const turnHow = touchFirst() ? 'Press a ring and carry it round with your finger' : 'Press a ring and carry it round with the mouse, or use the arrow keys';
+        const status = '<div class="fdk-have" aria-label="Your Cipher Ledger, for the letters of your name">'
+          + NAME_LETTERS.map((ch) => { const ok = ledgerValue(ch) != null; return '<span class="' + (ok ? 'is-ok' : 'is-empty') + '"><b>' + ch + '</b>' + (ok ? '✓ in your Ledger' : 'not yet') + '</span>'; }).join('') + '</div>'
+          + (missing.length ? '<p class="fdk-tip is-warn">Not in your Ledger yet: ' + esc(andList(missing)) + '. Work ' + (missing.length > 1 ? 'them' : 'it') + ' out from the Ledger’s equations first.</p>'
+            : '<p class="fdk-tip">Every letter of your name is in your Ledger. The numbers are yours: read them there.</p>');
+        const c = showCard('lesson-name', '<div class="fdc-kicker">The six rings · how the door opens</div><h3>The key is your name</h3>' + nameArt()
+          + lessonSteps([
+            ['One letter for each ring', 'From left to right: S, I, L, V, I, A.'],
+            ['Find its number in your Cipher Ledger', 'Press 🔑 Your Ledger. The number beside each letter is the number its ring needs.'],
+            ['Turn each ring to its number', turnHow + '. The number under the ring is the one it gives.'],
+            ['Press ◐ to try the door', 'The half-dark disc above the rings. When all six are right, the door opens by itself.']
+          ])
+          + status
+          + '<p class="fdk-tip">Your page “The Fourth Door” has six empty boxes under its rings: you can write the numbers there first.</p>'
+          + '<div class="fdk-row"><button type="button" class="chasm3d-btn fdk-ledger">🔑 Open my Ledger</button><button type="button" class="chasm3d-btn is-way fdc-act">Got it</button></div>', 'How the six rings open the door');
+        c.__onClose = after || null;
+        const go = c.querySelector('.fdc-act'), lb = c.querySelector('.fdk-ledger');
+        if (go) go.addEventListener('click', () => closeCard());
+        if (lb) lb.addEventListener('click', () => { c.__onClose = null; closeCard(); if (after) after(); openLedger(el.ledgerBtn); });
       }
       function showLetter() {
         if (view.phase !== 'vault') return;
@@ -759,16 +884,16 @@
       }
       // ---- (11-12, clear game) what to do now: one line in Notes, and a coach mark on the real thing to touch while that is
       //      what she has to do, or after a while without a touch. Nothing over a film, a card, the book or the end ----
-      const GOAL = 'Knock Aurelia’s call on the bronze door, turn its six rings to a name, and enter the Vault.';
+      const GOAL = 'Knock Aurelia’s call on the bronze door, set its six rings to your name in Cipher Ledger numbers, and enter the Vault.';
       const THINGS = [[KEYS.sky, 'the sky'], [KEYS.glass, 'the glass'], [KEYS.letter, 'the letter'], [KEYS.envelope, 'the envelope']];
       function nowLine() {
         const p = view.phase;
         if (p === 'call') {
           if (view.humOn) return 'Listen: Aurelia hums her call.';
-          if (knock.down || knock.list.length) return 'Knock the rhythm she hummed. Tap = short, hold = long.';
-          return 'Knock her call on the door. Tap = short, hold = long.';
+          if (knock.down || knock.list.length) return 'Three short taps, wait a breath, then hold twice until the bronze hums.';
+          return 'Knock her call on the door: tap, tap, tap, wait, then hold, hold.';
         }
-        if (p === 'rings') return 'Turn the six rings to the name. Then press ◐.';
+        if (p === 'rings') return 'Set rings I to VI to S, I, L, V, I, A: each letter’s number in your Cipher Ledger. Then press ◐.';
         if (p === 'opening') return 'The door swings in.';
         if (isFinished()) return 'The Vault is yours. Stay as long as you like.';
         if (!get(KEYS.clasp)) return 'Open the clasp of the book on the lectern.';
@@ -1677,7 +1802,8 @@
         ghostEl.className = 'fourthdoor-ghost'; ghostEl.hidden = true; ghostEl.setAttribute('aria-hidden', 'true');
         ghostEl.innerHTML = '<i></i><svg viewBox="0 0 48 58"><path d="M19 31V9a4 4 0 0 1 8 0v14l2.2-.5a3.6 3.6 0 0 1 4.4 2.4l.4 1.2 1.7-.3a3.4 3.4 0 0 1 3.9 2.6l.3 1.5h1a3.2 3.2 0 0 1 3.1 3.5l-.6 9.1C42.9 49.5 37.8 54 30.8 54h-3c-4.4 0-7.6-1.6-10.4-5.2L8.5 37.2a3.4 3.4 0 0 1 5.2-4.3L19 38z"/></svg><b>Carry a ring round</b>';
         hud.appendChild(ghostEl);
-        if (el.plates && !el.plates.children.length) for (let i = 0; i < 6; i++) { const s = document.createElement('span'); s.className = 'fourthdoor-plate'; el.plates.appendChild(s); }
+        // (15-12) each plate names the letter of her name that ring wants, above the number it gives: the reminder stays on screen
+        if (el.plates && !el.plates.children.length) for (let i = 0; i < 6; i++) { const s = document.createElement('span'); s.className = 'fourthdoor-plate'; s.innerHTML = '<i>' + NAME_LETTERS[i] + '</i><b></b>'; el.plates.appendChild(s); }
       }
       const GHOST_S = 3.4;
       function placeGhost(dt, now, rm) {
@@ -1707,7 +1833,8 @@
         Array.prototype.forEach.call(el.plates.children, (p, i) => {
           const q = screenOf(ringX(i), RING_Y - RING_R - 0.085, 0.08, W.doorG), v = String(ringValue(rings[i]));
           p.style.transform = 'translate(' + (q[0] - r.left).toFixed(1) + 'px,' + (q[1] - r.top).toFixed(1) + 'px)';
-          if (p.textContent !== v) p.textContent = v;
+          const num = p.querySelector('b');
+          if (num && num.textContent !== v) num.textContent = v;
           p.classList.toggle('is-sel', i === selected);
         });
         if (el.picker) el.picker.querySelectorAll('.fourthdoor-pick b').forEach((b, i) => { const v = String(ringValue(rings[i])); if (b.textContent !== v) b.textContent = v; });
@@ -1946,7 +2073,7 @@
           else say('It is warm in here, Silvia. Cedar, and the founders’ lamps. There is a book on the lectern, shut with a brass clasp.');
         } else if (view.phase === 'rings') {
           const n = tries();
-          say(n >= 6 ? 'Yours. In the Order’s numbers.' : n >= 3 ? 'Not a word. A name. Whose?' : 'The rings are awake, Silvia. Six of them, one to twenty-six each, and not a letter on them. The founders wrote that it opens to a name.');
+          say(n >= 3 ? 'Aurelia says the name is yours, Silvia. Six letters, six rings. Your Cipher Ledger has the numbers.' : 'The rings are awake, Silvia. Six of them, one to twenty-six each, and not a letter on them. The founders wrote that it opens to a name.');
         } else say('Silvia, we are down. The stair ends at the dry riverbed, right under the first arch of the bridge. He went down before us: he left his lamp on an iron hook beside a door, and went on. A door of bronze, six rings and no keyhole. Aurelia has her hand flat on it. She says it knows her call.');
         render();
         setTimeout(mood, 700);
@@ -1961,9 +2088,10 @@
           if (view.phase === 'call') {
             // the frame's iris hums the call itself the first time (at 1.3 s): then only show it
             const iris = !filmed && win && win.querySelector('.tower-iris.is-first');
-            if (iris) later(1300, () => hum(true)); else later(filmed ? 600 : 1500, () => hum());
+            if (get(LESSON_CALL) !== 'seen') later(filmed ? 600 : 1500, () => showCallLesson(() => later(350, () => hum())));
+            else if (iris) later(1300, () => hum(true)); else later(filmed ? 600 : 1500, () => hum());
           }
-          if (view.phase === 'rings') view.ringsT = performance.now();
+          if (view.phase === 'rings') { view.ringsT = performance.now(); if (get(LESSON_NAME) !== 'seen') later(500, () => showNameLesson(() => { view.ringsT = performance.now(); })); }
         };
         if (W && cine && view.phase === 'call' && get(CINE_INTRO) !== 'seen') {
           set(CINE_INTRO, 'seen');
@@ -2059,9 +2187,10 @@
         el.ledgerGrid.innerHTML = ABC.map((ch) => {
           const v = ledgerValue(ch);
           if (v != null) n++;
-          return '<li class="fdl-cell' + (v == null ? ' is-empty' : '') + '" aria-label="' + ch + (v == null ? ', not worked out yet' : ', ' + v) + '"><b aria-hidden="true">' + ch + '</b><span aria-hidden="true">' + (v == null ? '' : v) + '</span></li>';
+          return '<li class="fdl-cell' + (v == null ? ' is-empty' : '') + (NAME_LETTERS.indexOf(ch) >= 0 ? ' is-name' : '') + '" aria-label="' + ch + (v == null ? ', not worked out yet' : ', ' + v) + (NAME_LETTERS.indexOf(ch) >= 0 ? ', a letter of your name' : '') + '"><b aria-hidden="true">' + ch + '</b><span aria-hidden="true">' + (v == null ? '' : v) + '</span></li>';
         }).join('');
-        if (el.ledgerNote) el.ledgerNote.textContent = n ? 'As you wrote it. A letter you have not worked out stays empty.' : 'Your Cipher Ledger is still empty. Every number in it is one you work out yourself.';
+        if (el.ledgerNote) el.ledgerNote.textContent = (n ? 'As you wrote it. A letter you have not worked out stays empty.' : 'Your Cipher Ledger is still empty. Every number in it is one you work out yourself.')
+          + ' The letters of your name are framed in gold: ring I is S, then I, L, V, I, A.';
       }
       function openLedger(from) {
         if (!el.ledger || !(view.phase === 'call' || view.phase === 'rings')) return;
@@ -2081,6 +2210,37 @@
       [el.ledgerBtn, el.ledgerBtn2].forEach((b) => { if (b) b.addEventListener('click', () => (ledgerOpen() ? closeLedger(true) : openLedger(b))); });
       if (el.ledger) { const x = el.ledger.querySelector('.fdl-x'); if (x) x.addEventListener('click', () => closeLedger(true)); }
       document.addEventListener('ledger:changed', () => { if (ledgerOpen()) fillLedger(); });
+
+      // ---- (15-12, clear instructions) the panel and How to play, said plainly. The markup is the Hub's (index.html); these
+      //      few lines are rewritten here so that the room's own file carries its rules. Each lesson can be shown again ----
+      (function dressPanel() {
+        if (el.picker) el.picker.querySelectorAll('.fourthdoor-pick small').forEach((sm, i) => { sm.textContent = ROMAN[i] + ' · ' + NAME_LETTERS[i]; });
+        const again = (step, label, fn) => {
+          if (!step || step.querySelector('.fourthdoor-again')) return;
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'chasm3d-btn fourthdoor-wide fourthdoor-again'; b.textContent = label;
+          b.addEventListener('click', fn);
+          const where = step.querySelector('.chasm3d-where');
+          if (where && where.nextSibling) step.insertBefore(b, where.nextSibling); else step.appendChild(b);
+        };
+        const cw = el.callStep && el.callStep.querySelector('.chasm3d-where');
+        if (cw) cw.innerHTML = 'I · <strong>Knock Aurelia’s call</strong> on the door: <strong>three short taps</strong>, a pause, then <strong>two long knocks</strong>. Hold a long knock until the bronze hums.';
+        const rw = el.ringsStep && el.ringsStep.querySelector('.chasm3d-where');
+        if (rw) rw.innerHTML = 'II · Set the six rings to <strong>your name</strong>, S, I, L, V, I, A: each ring takes its letter’s number in your <strong>Cipher Ledger</strong>. Then press <strong>◐</strong> above the rings.';
+        again(el.callStep, '? How to knock the call', () => { if (view.phase === 'call' && !busy()) showCallLesson(() => later(350, () => hum())); });
+        again(el.ringsStep, '? How the six rings work', () => { if (view.phase === 'rings' && !busy()) showNameLesson(null); });
+        if (el.howto) {
+          const p0 = el.howto.querySelector('.chasm3d-howto-page[data-page="0"]'), p1 = el.howto.querySelector('.chasm3d-howto-page[data-page="1"]');
+          if (p0) {
+            const old = p0.querySelector('svg'); if (old) old.outerHTML = callArt().replace('class="fdk-art fdk-call-art"', 'class="cu-art fdk-art fdk-call-art is-howto"');
+            const t = p0.querySelector('p'); if (t) t.innerHTML = 'Aurelia’s call: three short, a pause, two long. <span class="cu-key">Tap</span> the door three times, wait a breath, then <span class="cu-key">hold</span> twice until it hums.';
+          }
+          if (p1) {
+            const h = p1.querySelector('h3'); if (h) h.textContent = '2 · Turn the rings to your name';
+            const t = p1.querySelector('p'); if (t) t.innerHTML = 'Ring I is S, then I, L, V, I, A. Carry each ring round to its letter’s number in your Cipher Ledger, then press <span class="cu-key">◐</span>.';
+          }
+        }
+      })();
 
       // ---- Her figure of stars, for the dome on the Quest Map (tower-dome.js): only once the door is open and the book signed,
       //      the same figure the ceiling of the Vault draws for her ----

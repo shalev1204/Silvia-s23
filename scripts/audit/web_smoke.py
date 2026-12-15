@@ -7030,9 +7030,10 @@ def test_kaleidoscope_lantern(browser):
             "order_automaton_orchestra_completed": "true", "order_fly_tower_completed": "true", "order_shadow_theatre_completed": "true",
             "order_sheet_seal_45": "true", "order_hall_of_mirrors_completed": "true",
             "order_kaleidoscope_lantern_cine_intro": "seen", "order_kaleidoscope_lantern_cine_outro": "seen", "order_kaleidoscope_lantern_howto": "seen",
+            **{"order_kaleidoscope_lantern_lesson_" + k: "seen" for k in ("pin", "weights", "north", "terrace", "prisms")},
             "order_field_wire_step": "60", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 56), **WIRE_PASSED,
             "order_journal": json.dumps({"s25": {"at": now_ms - 9 * 3600 * 1000, "fails": 0, "notes": 0},
-                                         "s26": {"at": now_ms - 2 * 3600 * 1000, "fails": 0, "notes": 0}})}
+                                         "s26": {"at": now_ms - 30 * 60 * 1000, "fails": 0, "notes": 0}})}   # half an hour into the one-hour pause (14-12)
     ctx, page, errors = new_page(browser, seed)
     page.goto(f"{BASE}/index.html", wait_until="load")
     page.wait_for_timeout(2500)
@@ -7140,7 +7141,8 @@ def test_kaleidoscope_lantern(browser):
     slab = lambda r, c: js(L + ".slabAt(%d, %d)" % (r, c))
     seen = lambda r, c: js(L + ".terrace().seen['%d-%d']" % (r, c))
     walking = lambda: js(L + ".terrace().walking")
-    tap(slab(1, 2)); tap(slab(1, 2))
+    s12 = slab(1, 2); js(L + ".beamTo(1, 1)")   # the light freshly on the stone (a slow machine may have read it while it waited)
+    tap(s12); tap(s12)
     check(js(L + ".terrace().at") == [0, 2], "they will not step onto a stone the light has not shown yet")
     check(wait_for(lambda: seen(1, 2) == "o", 4000), "a moment in the light shows the stone")
     tap(slab(1, 2)); wait_for(lambda: not walking(), 5000)
@@ -7204,7 +7206,8 @@ def test_kaleidoscope_lantern_key(browser):
             "order_camera_obscura_completed": "true", "order_whispering_gallery_completed": "true", "order_automaton_orchestra_completed": "true",
             "order_fly_tower_completed": "true", "order_shadow_theatre_completed": "true", "order_hall_of_mirrors_completed": "true",
             "order_stage_pause_skipped_47": "true", "order_inventory_relics": json.dumps(["lutenist_key"]),
-            "order_kaleidoscope_lantern_cine_intro": "seen", "order_kaleidoscope_lantern_howto": "seen", **WIRE_PASSED}
+            "order_kaleidoscope_lantern_cine_intro": "seen", "order_kaleidoscope_lantern_howto": "seen", **WIRE_PASSED,
+            **{"order_kaleidoscope_lantern_lesson_" + k: "seen" for k in ("weights", "north", "terrace", "prisms")}}
     ctx, page, errors = new_page(browser, seed)
     page.goto(f"{BASE}/index.html", wait_until="load")
     page.wait_for_timeout(2500)
@@ -7213,6 +7216,15 @@ def test_kaleidoscope_lantern_key(browser):
     st = lambda: js("window.__lantern.state()")
     shown = lambda i: js("getComputedStyle(document.getElementById('%s')).display" % i) != "none"
     js("window.STAGE_OPENERS[47]()"); page.wait_for_timeout(1200)
+    # (15-12) the first time, the room waits on a card that teaches the tick, in numbered steps, before the drum starts
+    card = lambda: js("(n => n && !n.hidden ? n.dataset.lesson + '|' + n.innerText : '')(document.querySelector('#modal-kaleidoscope-lantern .lantern-lesson'))")
+    c0 = card()
+    js("document.getElementById('btn-lantern-rock-left').click()")
+    check(c0.startswith("pin|") and "pendulum" in c0 and "Left" in c0 and st()["rocks"] == 0 and not st()["misses"],
+          "the first visit opens on the lesson card of the tick (a push behind it counts for nothing)", c0[:160])
+    page.click("#modal-kaleidoscope-lantern .lantern-lesson .ll-go"); page.wait_for_timeout(500)
+    check(card() == "" and get("order_kaleidoscope_lantern_lesson_pin") == "seen", "one button closes the card, and it is not shown again")
+    page.wait_for_timeout(800)
     check(not shown("btn-lantern-key") and not shown("btn-lantern-notimer"), "at first the panel offers neither the key nor the way without the tick")
     check(js("window.RelicUse.offer('lutenist_key')").get("used") and not st()["pin"] and not st()["key"] and "lutenist_key" not in js("window.RelicUse.spent()")
           and "Not yet" in js("document.getElementById('lantern-pin-feedback').innerText"), "the key from the satchel before she has tried the drum: not yet, and it stays hers")
@@ -7313,7 +7325,20 @@ def test_mirror_stage(browser):
           "eight pieces in the panel, each named by its drawing, none by its numeral")
     check(js("window.__mirrorstage.name()") is None and not any(b in said() for b in ("staats" + "oper", "vien" + "na", "wie" + "ner")), "the room says no name before the glass is whole")
 
-    # I · a wrong piece slides back, no penalty but a miss; the eight in the order she won them
+    # I · Gap I teaches the rule on her own first piece: its room named, and the piece it gave glowing on the velvet
+    check("first room" in text("mstage-next") and "a moon" in text("mstage-next") and js("document.querySelector('#mstage-pieces .mstage-piece[aria-label*=\"moon\"]').classList.contains('is-warm')"),
+          "Gap I names its room and its piece, and the moon glows on the velvet", text("mstage-next"))
+    lesson = lambda: js("(l => l && !l.hidden ? l.querySelector('.mstage-les-card').dataset.lesson : '')(document.querySelector('#modal-mirror-stage .mstage-lesson'))")
+    def take_lesson(name, words, ms=30000):
+        for _ in range(ms // 250):
+            if lesson():
+                break
+            page.wait_for_timeout(250)
+        card = js("(l => l ? l.innerText : '')(document.querySelector('#modal-mirror-stage .mstage-lesson'))")
+        check(lesson() == name and all(w in card for w in words) and "Sheet" not in card, "the lesson card «%s» waits over the game, in numbered steps" % name, card[:160].replace("\n", " "))
+        page.click("#modal-mirror-stage .mstage-les-go"); page.wait_for_timeout(400)
+        check(not lesson() and name in json.loads(get("order_mirror_stage_lessons") or "[]"), "«Got it» closes the card «%s», for good" % name)
+    # a wrong piece slides back, no penalty but a miss; the eight in the order she won them
     check(js("window.__mirrorstage.lay(3)") is False and st()["set"] == 0 and st()["misses"] == 1 and "slides back" in text("mstage-tray-feedback"),
           "a wrong piece for Gap I slides back onto the velvet")
     check(js("window.__mirrorstage.lay(8)") is False and st()["set"] == 0, "the ninth piece cannot be laid before the eight")
@@ -7324,6 +7349,8 @@ def test_mirror_stage(browser):
             page.wait_for_timeout(250)
     page.click("#mstage-pieces .mstage-piece[aria-label*='moon']"); page.wait_for_timeout(600); settle()
     check(st()["set"] == 1 and get("order_mirror_stage_set") == "1", "the moon from the panel goes into Gap I", str(st()))
+    check("played second" in text("mstage-next") and "Its piece" not in text("mstage-next") and not js("document.querySelectorAll('#mstage-pieces .mstage-piece.is-warm').length"),
+          "from Gap II on, the gap shows its room only: she lays the piece from memory", text("mstage-next"))
     for pi in range(1, 8):
         js("window.__mirrorstage.lay(%d)" % pi)
     check(st()["set"] == 8 and js("document.querySelectorAll('#mstage-liturgy-lines li:not(.is-veiled)').length") == 8, "eight in the frame, and eight lines of the ceremony read")
@@ -7340,6 +7367,7 @@ def test_mirror_stage(browser):
                 return js("window.__mirrorstage.sym()")
             page.wait_for_timeout(250)
         return js("window.__mirrorstage.sym()")
+    take_lesson("mirror", ("twin", "same height", "3, 5, then 7"))
     sy = her_turn()
     check(sy["phase"] == "turn" and sy["round"] == 0 and len(sy["seq"]) == 3, "round 1: she lights three roses, then it is your turn", str(sy))
     js("window.__mirrorstage.touchRose(%d)" % sy["seq"][0])
@@ -7359,6 +7387,7 @@ def test_mirror_stage(browser):
     check(js("window.__mirrorstage.name()") is None, "still no name while the arches are uncounted")
 
     # III · a door is not an arch of the loggia; the five arches speak the name
+    take_lesson("arches", ("loggia", "upper row", "five arches"))
     js("window.__mirrorstage.touchArch(7)")
     check(st()["arches"] == [] and "doors" in text("mstage-arches-feedback") and get("order_hint_s28-arches_fails") == "1", "a door touched by mistake is not counted, one slip")
     for i in range(4):
@@ -7375,10 +7404,12 @@ def test_mirror_stage(browser):
         if st()["dialReady"] and js("window.__mirrorstage.dialAt()"):
             break
         page.wait_for_timeout(250)
-    check(st()["dialReady"] and js("window.__mirrorstage.dialAt()") and st()["dial"] == 41, "the dial comes up once the name is read, its needle loose at 41 degrees", str(st()))
+    take_lesson("dial", ("True Bearing", "number under the dial", "Let go"))
+    check(st()["dialReady"] and js("window.__mirrorstage.dialAt()") and st()["dial"] == 41 and "41°" in text("mstage-dial-say"),
+          "the dial comes up once the name is read, its needle loose at 41 degrees, its bearing written under it", str(st()))
     js("window.__mirrorstage.turnDial(30)"); page.wait_for_timeout(2600)
     check(st()["dialState"] == "sag" and st()["dialMisses"] == 1 and st()["dial"] != 71 and not st()["done"] and get("order_hint_s28-dial_fails") == "1"
-          and "will not stay" in text("mstage-dial-feedback"), "left at the wrong bearing, the needle sinks, loose: one miss", str(st()))
+          and "is not the True Bearing" in text("mstage-dial-feedback"), "left at the wrong bearing, the needle sinks, loose: one miss, and the panel says what to do", str(st()))
     js("window.__mirrorstage.turnDial(((354 - window.__mirrorstage.needle() + 540) % 360) - 180)"); page.wait_for_timeout(2600)
     check(get("order_mirror_stage_completed") == "true" and st()["done"] and st()["dial"] == 354 and get("order_mirror_stage_dial") == "354",
           "set to 354 degrees and left alone, the needle clicks home: the room is won", str(st()))
@@ -8079,6 +8110,30 @@ def test_alignment(browser):
     check((not watch) or (js("getComputedStyle(document.getElementById('modal-alignment')).display") == "none" and js("window.PEAK_CARDS[51]().state") == "shut"), "while the watch runs the terrace stair stays shut")
     ctx.close()
 
+    # (15-12, clear instructions) the first time a rule matters the room pauses on a lesson card, once per save
+    ctx, page, errors = stage_page(browser, dict(base, order_peak_won_at_50=str(old), order_alignment_plumb="swing"))
+    js = page.evaluate
+    js("window.PEAK_OPENERS[51]()"); page.wait_for_timeout(4300)
+    card = lambda: js("(b => b ? { id: b.dataset.lesson, text: b.innerText, svg: !!b.querySelector('svg'), steps: b.querySelectorAll('ol li').length } : null)(document.querySelector('#modal-alignment .alignment-lesson'))")
+    c = card()
+    check(c and c["id"] == "plumb" and c["svg"] and c["steps"] == 4 and "gold light" in c["text"] and js("window.__alignment.state().busy"),
+          "the swinging bob: a lesson card with a labelled drawing and four steps, and the game waits", str(c)[:200])
+    swing = lambda: js("(a => a.bob[0] - a.centre[0])(window.__alignment.at())")
+    page.wait_for_timeout(400); bob0 = swing(); page.wait_for_timeout(1200)
+    check(abs(swing() - bob0) <= 2 and js("window.__alignment.state().calms") == 0, "while the card is open the bob does not swing on", str([bob0, swing()]))
+    js("document.querySelector('#modal-alignment .alignment-lesson-go').click()"); page.wait_for_timeout(400)
+    check(card() is None and "plumb" in (js("localStorage.getItem('order_alignment_lessons')") or "") and not js("window.__alignment.state().busy"), "Got it closes the card, marks it read, and the game goes on")
+    js("window.__alignment.still(true)"); js("window.__alignment.still(true)"); js("window.__alignment.still(true)"); page.wait_for_timeout(2600)
+    c = card()
+    check(c and c["id"] == "rings" and "354°" in c["text"] and "Read the chart under the rings" in c["text"] and "41" not in c["text"], "level: the card of the two bearings (354° from the page, the chart for the outer ring, never its number)", str(c)[:200])
+    js("document.querySelector('#modal-alignment .alignment-lesson-go').click()"); page.wait_for_timeout(300)
+    js("window.__alignment.seatDial(true)"); js("window.__alignment.setRing(1, 354)"); page.wait_for_timeout(1800)
+    c = card()
+    check(c and c["id"] == "duel" and "sand-glass" in c["text"] and "hold" in c["text"].lower() and "Without the clock" in c["text"], "the first true ring starts the duel: the card of his glove, with the way to play without the clock", str(c)[:200])
+    check(not errors, "no JS errors with the lesson cards", "; ".join(sorted(set(errors))[:3]))
+    ctx.close()
+    base["order_alignment_lessons"] = json.dumps(["plumb", "rings", "duel", "pin", "grip", "frost"])
+
     ctx, page, errors = stage_page(browser, dict(base, order_peak_won_at_50=str(old)))
     js = page.evaluate
     get = lambda key: js("k => localStorage.getItem(k)", key)
@@ -8344,7 +8399,8 @@ def test_fourth_door(browser):
     old = int(time.time() * 1000) - 9 * 3600 * 1000
     base = {**stage_wire_seed(68, 9, [25, 33, 41, 49, 57, 65]), "order_active_map_path": "peaks", "order_cold_dome_completed": "true",
             "order_burnt_chart_completed": "true", "order_alignment_completed": "true",
-            "order_fourth_door_cine_intro": "seen", "order_fourth_door_cine_open": "seen", "order_fourth_door_howto": "seen"}
+            "order_fourth_door_cine_intro": "seen", "order_fourth_door_cine_open": "seen", "order_fourth_door_howto": "seen",
+            "order_fourth_door_lesson_call": "seen", "order_fourth_door_lesson_name": "seen"}
     # the door: shut before the Alignment, shut while the watch after it runs, open once it is over
     ctx, page, errors = stage_page(browser, dict(base, order_alignment_completed="false"))
     js = page.evaluate
@@ -8373,7 +8429,9 @@ def test_fourth_door(browser):
     # a wrong call: two taps, then silence
     for _ in range(2): kb.down(" "); page.wait_for_timeout(80); kb.up(" "); page.wait_for_timeout(200)
     page.wait_for_timeout(2300)
-    check(not st()["called"] and js("document.getElementById('fourthdoor-call-feedback').innerText"), "a wrong rhythm: nothing moves, and Aurelia hums again")
+    fb = js("document.getElementById('fourthdoor-call-feedback').innerText")
+    # (which fault it names depends on how the keys were timed on a busy machine; that it names one does not)
+    check(not st()["called"] and "short tap" in fb and fb.endswith("Aurelia hums it again."), "a wrong rhythm: nothing moves, the strip says what was wrong, and Aurelia hums again", fb)
     page.wait_for_timeout(3600)
     # (12-12) a long run of knocks with no pause is one wrong attempt, one failure (it counted two or three)
     w0 = st()["wrongCalls"]
@@ -8485,6 +8543,35 @@ def test_fourth_door(browser):
           and [r["shows"] for r in js("window.__fourthdoor.rings()")] == before, "Escape closes the Ledger, not the room, and the rings are where she left them")
     check(not [e for e in errors if "page_28b_fourth_door.webp" not in e and "letter.jpg" not in e], "no errors in the descent and the Ledger", errors[:3])
     ctx.close()
+    # (15-12) the two lessons: the first time, the call and the name are each taught on a paused card before they are tested
+    taught = {k: v for k, v in base.items() if not k.startswith("order_fourth_door_lesson_")}
+    ctx, page, errors = stage_page(browser, dict(taught, order_peak_won_at_51=str(old)))
+    js = page.evaluate
+    st = lambda: js("window.__fourthdoor.state()")
+    js("window.PEAK_OPENERS[52]()"); page.wait_for_timeout(4200)
+    card = js("(document.querySelector('.fourthdoor-card.is-lesson-call') || {innerText: ''}).innerText")
+    check(st()["card"] == "is-lesson-call" and "Three short taps" in card and "Two long knocks" in card and js("document.querySelectorAll('.is-lesson-call .fdk-steps li').length") == 4,
+          "the first time at the door, the call is taught on a card, in four steps, before any knock", card[:120])
+    js("window.__fourthdoor.knock(false)")
+    check(st()["knocks"] == "", "while the lesson is open, the door takes no knock")
+    js("document.querySelector('.is-lesson-call .fdc-act').click()"); page.wait_for_timeout(700)   # (a 3D frame can hold page.click past the hum)
+    check(not st()["card"] and st()["humming"] and get("order_fourth_door_lesson_call") == "seen", "its one button closes it and Aurelia hums the call")
+    page.wait_for_timeout(3200)
+    check("Her call" in js("document.getElementById('fourthdoor-call-who').textContent") and not js("document.getElementById('fourthdoor-call').hidden"),
+          "after the hum her call stays on screen as a reminder")
+    js("window.__fourthdoor.call()"); page.wait_for_timeout(3400)
+    card = js("(document.querySelector('.fourthdoor-card.is-lesson-name') || {innerText: ''}).innerText")
+    check(st()["phase"] == "rings" and st()["card"] == "is-lesson-name" and "The key is your name" in card and "Cipher Ledger" in card
+          and js("document.querySelectorAll('.is-lesson-name .fdk-have span').length") == 6 and not re.search(r"\b(1[0-3]|[1-9])\b", js("document.querySelector('.is-lesson-name .fdk-have').innerText")),
+          "the rings wake on a card: her name, one letter per ring, numbers from her own Ledger, and no number shown", card[:140])
+    page.click(".is-lesson-name .fdc-act"); page.wait_for_timeout(600)
+    plates = js("[...document.querySelectorAll('.fourthdoor-plate i')].map(i => i.textContent).join('')")
+    check(not st()["card"] and plates == "SILVIA", "each ring's plate names its letter, the reminder that stays", plates)
+    js("window.__fourthdoor.tryDoor()"); page.wait_for_timeout(500)
+    fb = js("document.getElementById('fourthdoor-rings-feedback').innerText")
+    check("Ledger" in fb and st()["tries"] == 1, "a shut door says what to check in her Ledger", fb)
+    check(not [e for e in errors if "page_28b_fourth_door.webp" not in e and "letter.jpg" not in e], "no errors in the lessons", errors[:3])
+    ctx.close()
     # reduced motion: one still frame of the stair, two lines, Skip
     ctx, page, errors = new_page(browser, {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, **fresh, "order_peak_won_at_51": str(old)}, reduced_motion=True)
     page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
@@ -8524,7 +8611,9 @@ def test_cold_dome(browser):
     seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **stage_won, "order_masks_carved": "3", "order_active_map_path": "stage",
             "order_field_wire_step": "68", "order_field_wire_choices": json.dumps([2, 0, 1, 0] + [0] * 64), **WIRE_PASSED,
             "order_journal": json.dumps({"s28": {"at": now_ms - 30 * 3600 * 1000, "fails": 0, "notes": 0}}),
-            "order_s29_descent_completed": "true"}   # the QR bonus card after the win has its own section (qrdescent)
+            "order_s29_descent_completed": "true",   # the QR bonus card after the win has its own section (qrdescent)
+            # (15-12) the four lesson cards wait for her once each: the walk below finds them seen; they are checked at the end
+            **{"order_cold_dome_lesson_" + k: "seen" for k in ("dome", "light", "ladder", "keep")}}
     ctx, page, errors = new_page(browser, seed)
     page.goto(f"{BASE}/index.html", wait_until="load")
     page.wait_for_timeout(2500)
@@ -8718,7 +8807,7 @@ def test_cold_dome(browser):
     # the other trap: Mirror VI sees the shelf, but the burning-glass does not look at it
     js(D + ".aimAt('IV', 'VI')"); js(D + ".aimAt('VI', 'shelf')"); page.wait_for_timeout(900)
     s = S()
-    check(s["end"]["type"] == "tube" and s["heat"] == 0 and "another stand" in text("colddome-light-feedback") and get("order_hint_s29-light_fails") == "2",
+    check(s["end"]["type"] == "tube" and s["heat"] == 0 and "Mirror V only" in text("colddome-light-feedback") and get("order_hint_s29-light_fails") == "2",
           "from Mirror VI the light only warms the brass of the tube: a second miss, and nothing heats", s["chain"])
     check(js(D + ".aimAt('VI', 'VII')") and js(D + ".aimAt('VII', 'V')"), "round the ladder: Mirror VI sees Mirror VII, and Mirror VII sends the light down to Mirror V")
     page.wait_for_timeout(500)
@@ -8861,6 +8950,33 @@ def test_cold_dome(browser):
     check(not real, "no page or console errors in the Cold Dome", "; ".join(real[:3]))
     ctx.close()
 
+    # (15-12, clear instructions) the lesson cards: the first time a rule matters the room waits on a card of her own room
+    seed2 = {k: v for k, v in seed.items() if not k.startswith("order_cold_dome_lesson_")}
+    seed2.update({"order_mirror_stage_completed": "true", "order_peaks_march_bypassed": "true", "order_cold_dome_cine_intro": "seen"})
+    ctx, page, errors = new_page(browser, seed2)
+    page.goto(f"{BASE}/index.html", wait_until="load"); page.wait_for_timeout(2500)
+    js = page.evaluate; S = lambda: js(D + ".state()"); get = lambda key: page.evaluate("k => localStorage.getItem(k)", key)
+    js("window.PEAK_OPENERS[49]()"); page.wait_for_timeout(2000)
+    wx0 = S()["wx"]; page.wait_for_timeout(1200)
+    check(js(D + ".lesson()") == "dome" and S()["paused"] and S()["wx"] == wx0 and js("document.querySelectorAll('#colddome-lesson .cdl-steps li').length") == 4
+          and js("!!document.querySelector('#colddome-lesson .cdl-dome')"),
+          "Part I opens on its card: the dome drawn with its slit, four numbered steps, and the weather waits")
+    page.focus("#btn-colddome-lesson-go"); page.keyboard.press("Space"); page.wait_for_timeout(400)
+    check(js(D + ".lesson()") == "" and get("order_cold_dome_lesson_dome") == "seen" and not S()["paused"], "one button goes on, and the card is not shown again")
+    page.wait_for_timeout(600)
+    check("clears in" in js("document.getElementById('colddome3d-status').textContent") or "s left" in js("document.getElementById('colddome3d-status').textContent"),
+          "the status counts down the weather", js("document.getElementById('colddome3d-status').textContent"))
+    js(D + ".sky('clear')"); js(D + ".setDome(0.5)")
+    for _ in range(60):
+        if js(D + ".lesson()"): break
+        page.wait_for_timeout(250)
+    check(js(D + ".lesson()") == "light" and js("!!document.querySelector('#colddome-lesson .cdl-plan .cdl-sight')") and "Mirror V" in js("document.getElementById('colddome-lesson').textContent"),
+          "Polaris in the slit: the mirrors' card shows the room from above, and that the burning-glass sees Mirror V only")
+    js(D + ".closeLesson()"); page.wait_for_timeout(300)
+    check(get("order_cold_dome_lesson_light") == "seen" and "Mirror V only" in js("document.querySelector('#colddome3d-howto [data-page=\"1\"] p').textContent"), "How to play says it too")
+    check(not errors, "no page or console errors with the lesson cards", "; ".join(errors[:3]))
+    ctx.close()
+
 
 def test_burnt_chart(browser):
     print("\n75. Station 30 · The Burnt Chart: I the eight pieces on the light table, II the night at the needle, III the six stars on the dome")
@@ -8873,7 +8989,9 @@ def test_burnt_chart(browser):
 
     old = int(time.time() * 1000) - 9 * 3600 * 1000
     base = {**stage_wire_seed(68, 9, [25, 33, 41, 49, 57, 65]), "order_active_map_path": "peaks", "order_cold_dome_completed": "true",
-            "order_burnt_chart_cine_intro": "seen", "order_burnt_chart_howto": "seen"}
+            "order_burnt_chart_cine_intro": "seen", "order_burnt_chart_howto": "seen",
+            # (15-12) the lesson cards are seen here; the reduced-motion run below meets two of them
+            **{"order_burnt_chart_lesson_" + k: "seen" for k in ("light", "true", "edges", "night", "dome", "sums")}}
     # the door: shut while the watch after Station 29 runs, open once it is over
     ctx, page, errors = stage_page(browser, dict(base, order_peak_won_at_49=str(int(time.time() * 1000) - 60000)))
     js = page.evaluate
@@ -9104,7 +9222,16 @@ def test_burnt_chart(browser):
     js("document.getElementById('btn-close-burntchart').click()"); page.wait_for_timeout(500)
     check(not chart_open(), "the ✕ closes the room")
     js("window.PEAK_OPENERS[50]()"); page.wait_for_timeout(1200)
-    for pid in ("polaris", "vega", "deneb", "altair", "arcturus", "aldebaran", "cass", "plough", "cass", "plough"):
+    # (15-12, clear instructions) the first pin-hole on a stud pauses the room on the card of the light: her own stud named
+    js("['light', 'sums'].forEach(k => localStorage.removeItem('order_burnt_chart_lesson_' + k))")
+    js("window.__burntchart.lay('polaris')"); page.wait_for_timeout(1200)
+    card = js("(() => { const n = document.getElementById('burntchart-lesson'); return n && !n.hidden ? n.innerText : ''; })()")
+    check(js("window.__burntchart.lesson()") == "light" and "This stud is Polaris" in card and "The Burnt Chart" in card and card.count("\n") >= 4,
+          "the first pin-hole on a stud: the card of the light names her stud and the page, in numbered steps", card[:200])
+    page.keyboard.press("Escape"); page.wait_for_timeout(400)
+    check(not js("window.__burntchart.lesson()") and js("localStorage.getItem('order_burnt_chart_lesson_light')") == "seen" and chart_open(),
+          "Escape (or Got it) closes the card, once for good, and the room stays open")
+    for pid in ("vega", "deneb", "altair", "arcturus", "aldebaran", "cass", "plough", "cass", "plough"):
         js("id => window.__burntchart.lay(id)", pid); page.wait_for_timeout(150)
     page.wait_for_timeout(1200)
     check(js("window.__burntchart.state().act") == 2 and not js("window.__burntchart.night().spinning"), "whole, the glass is simply on its spring night, with no spin")
@@ -9114,6 +9241,16 @@ def test_burnt_chart(browser):
         js("n => window.__burntchart.find(n)", n); page.wait_for_timeout(200)
     page.wait_for_timeout(1500)
     check(js("window.__burntchart.state().done") and not js("window.__burntchart.cine()") and js("window.__burntchart.world().marginK") == 1, "and the chart still ends whole, with her line simply there")
+    # (15-12) before the reward, her sums: how the leagues of “Back to the Peaks” give the bearing in her line
+    for _ in range(20):
+        if js("window.__burntchart.lesson()") == "sums":
+            break
+        page.wait_for_timeout(300)
+    card = js("(() => { const n = document.getElementById('burntchart-lesson'); return n && !n.hidden ? n.innerText : ''; })()")
+    check(js("window.__burntchart.lesson()") == "sums" and "Back to the Peaks" in card and "240" in card and "401°" in card and not js("window.__burntchart.rewardOpen()"),
+          "whole, the card of her sums: the three roads of “Back to the Peaks”, 354° and the corner at Tower I, once round", card[:200])
+    js("document.getElementById('btn-burntchart-lesson-go').click()"); page.wait_for_timeout(1200)
+    check(js("window.__burntchart.rewardOpen()") and js("!!document.getElementById('btn-burntchart-sums')"), "then the reward; the sums stay one button away in the panel")
     ctx.close()
 
 
@@ -9540,7 +9677,7 @@ def test_mirror_stage_gesture(browser):
             "order_automaton_orchestra_completed": "true", "order_fly_tower_completed": "true", "order_shadow_theatre_completed": "true",
             "order_hall_of_mirrors_completed": "true", "order_kaleidoscope_lantern_completed": "true", "order_active_map_path": "stage",
             "order_mirror_stage_cine_intro": "seen", "order_mirror_stage_howto": "seen",
-            "order_mirror_stage_wax_seal": "declined",   # Hermes does not ask for the Order's seal after a miss: this section is about the hand
+            "order_mirror_stage_wax_seal": "declined", "order_mirror_stage_lessons": json.dumps(["mirror", "arches", "dial"]),   # Hermes does not ask for the Order's seal after a miss: this section is about the hand
             "order_inventory_relics": json.dumps(["mirror_fragment_%d" % i for i in range(1, 9)])}
     ctx, page, errors = new_page(browser, seed)
     page.goto(f"{BASE}/index.html", wait_until="load")
@@ -10145,7 +10282,8 @@ def test_kaleidoscope_lantern_gesture(browser):
             "order_automaton_orchestra_completed": "true", "order_fly_tower_completed": "true", "order_shadow_theatre_completed": "true",
             "order_hall_of_mirrors_completed": "true", "order_sheet_seal_45": "true", "order_stage_pause_skipped_47": "true", "order_active_map_path": "stage",
             "order_kaleidoscope_lantern_cine_intro": "seen", "order_kaleidoscope_lantern_cine_outro": "seen", "order_kaleidoscope_lantern_howto": "seen",
-            "order_kaleidoscope_lantern_pin_stage": "2", "order_kaleidoscope_lantern_notimer": "true"}
+            "order_kaleidoscope_lantern_pin_stage": "2", "order_kaleidoscope_lantern_notimer": "true",
+            **{"order_kaleidoscope_lantern_lesson_" + k: "seen" for k in ("pin", "weights", "north", "terrace", "prisms")}}
     ctx, page, errors = new_page(browser, seed)
     page.goto(f"{BASE}/index.html", wait_until="load")
     page.wait_for_timeout(2500)
@@ -10488,15 +10626,17 @@ CHROMIUM_ARGS = os.environ.get("SMOKE_CHROMIUM_ARGS", "--use-angle=metal --enabl
 # ---- QR games 2 and 3: the seals of “The Shadow Theatre” and “The Cold Dome” open a bonus game once their room is won ----
 QR_BONUS = {
     "qrchase": dict(title="The Backstage Chase", code="YCIJNQSR", node=45, room="order_shadow_theatre_completed", api="EclipseS25Chase",
-                    dbg="__chase", key="order_s25_chase", bridge="s25-chase-bridge", modal="modal-shadow-theatre", page="The Shadow Theatre"),
+                    dbg="__chase", key="order_s25_chase", bridge="s25-chase-bridge", modal="modal-shadow-theatre", page="The Shadow Theatre", legs=5),
     "qrdescent": dict(title="The Frozen Descent", code="KKMKJGMV", node=49, room="order_cold_dome_completed", api="EclipseS29Descent",
-                      dbg="__descent", key="order_s29_descent", bridge="s29-descent-bridge", modal="modal-cold-dome", page="The Cold Dome"),
+                      dbg="__descent", key="order_s29_descent", bridge="s29-descent-bridge", modal="modal-cold-dome", page="The Cold Dome", legs=4),
 }
 
 
 def test_qr_bonus(browser, which):
     q = QR_BONUS[which]
-    print(f"\nQR. {q['title']}: the seal of the page “{q['page']}” is its room's key until the room is won, then a 5-leg chase on the phone")
+    nl = q.get("legs", 5)
+    words = {3: "three", 4: "four", 5: "five"}.get(nl, str(nl))
+    print(f"\nQR. {q['title']}: the seal of the page “{q['page']}” is its room's key until the room is won, then a {nl}-leg chase on the phone")
     base = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA}
     P = "window." + q["dbg"]
     # before the room is won, the seal still turns the key of its door and no game opens
@@ -10529,7 +10669,7 @@ def test_qr_bonus(browser, which):
     check(f"“{q['page']}”" in card and "Sheet" not in card, "the card asks for the seal printed on the page by its title", card[:160])
     js(f"document.querySelector('#{q['bridge']} [class$=\"-br-skip\"]').click()")
     check(js("window.__skipped") and js(f"document.getElementById('{q['bridge']}').hidden"), "Skip closes the card and goes on to the reward")
-    # five legs with the auto-pilot (the physics run without the screen)
+    # every leg with the auto-pilot (the physics run without the screen)
     js(f"(() => {{ const p = {P}; p.start(0); p.auto(true, 'late'); }})()")
     fails, legs = 0, set()
     for _ in range(400):
@@ -10544,7 +10684,7 @@ def test_qr_bonus(browser, which):
             continue
         if st["phase"] in ("win", "end"):
             break
-    check(st["phase"] in ("win", "end") and legs >= {0, 1, 2, 3, 4}, "the auto-pilot rides all five legs to the catch",
+    check(st["phase"] in ("win", "end") and legs >= set(range(nl)), f"the auto-pilot rides all {words} legs to the catch",
           f"phase {st['phase']}, legs {sorted(legs)}, fails {fails}")
     for _ in range(12):
         if js(f"{P}.state().phase") == "end":
@@ -10728,11 +10868,12 @@ def test_frozen_descent(browser):
       return out; })()""")
     check(not geo, "every obstacle is drawn where it hits: no trunk in an open lane, ice curtains and arches hang to their boxes, the snowball no taller than its hop", "; ".join(geo[:4]))
     # the snowball of the last leg no longer meets her beside the boulder
-    tb = js("(() => { const C = window.__descent.course, L = C.legs[4], s = C.legStart(4), os = C.obstacleList(); const t = os.filter(o => o.kind === 'tumbler' && o.leg === 4); const v = D => L.speed[0] + (L.speed[1] - L.speed[0]) * (D - s) / L.length;"
-            " return t.map(o => { const meet = o.D - C.BARREL_WAKE * o.speed / (v(o.D) + o.speed); return os.filter(q => q !== o && q.cls !== 'low' && q.leg === 4 && Math.abs(q.D - meet) < 3).map(q => q.kind + '@' + q.D.toFixed(0)); }).filter(a => a.length); })()")
+    # (15-12) four legs: the snowballs roll in the third, The Avalanche
+    tb = js("(() => { const C = window.__descent.course, A = C.legs.findIndex(L => L.name === 'The Avalanche'), L = C.legs[A], s = C.legStart(A), os = C.obstacleList(); const t = os.filter(o => o.kind === 'tumbler' && o.leg === A); const v = D => L.speed[0] + (L.speed[1] - L.speed[0]) * (D - s) / L.length;"
+            " return t.map(o => { const meet = o.D - C.BARREL_WAKE * o.speed / (v(o.D) + o.speed); return os.filter(q => q !== o && q.cls !== 'low' && q.leg === A && Math.abs(q.D - meet) < 3).map(q => q.kind + '@' + q.D.toFixed(0)); }).filter(a => a.length); })()")
     check(not tb, "no rolling snowball meets the sled right beside a boulder or a rock", str(tb))
-    # the HUD's second row fits a 390 px phone with a long score and five bells
-    hudfit = js("""(() => { const P = window.__descent; P.start(2); P.sim(3); P.ui().hud({ score: 24605, coins: 187, stride: 5, sparks: [true, true, true, true, true], leg: 5 });
+    # the HUD's second row fits a 390 px phone with a long score and the three bells
+    hudfit = js("""(() => { const P = window.__descent; P.start(2); P.sim(3); P.ui().hud({ score: 24605, coins: 187, stride: 5, sparks: [true, true, true], leg: 4, legs: 4 });
       return new Promise(r => setTimeout(() => r(['.fd-legs', '.fd-stride', '.fd-purse'].map(q => { const b = document.querySelector('#s29-descent-overlay ' + q).getBoundingClientRect(); return [q, Math.round(b.left), Math.round(b.right)]; })), 1500)); })()""")
     check(all(b[1] >= 0 and b[2] <= 390 for b in hudfit), "on a 390 px phone the HUD (legs, flow, score and coins) stays on screen", str(hudfit))
     # on a landscape phone the WIND! warning does not print over the subtitle
@@ -10748,13 +10889,39 @@ def test_frozen_descent(browser):
       const c1 = st.totals.coins; P.auto(false); P.crash('crash'); P.sim(2); P.retry(); const s2 = P.state(); return [c0, c1, [s2.totals.coins, s2.totals.sparks], s2.leg, s2.phase]; })()""")
     check(ck[0] is not None and ck[1] > ck[0][0] and ck[2] == ck[0] and ck[3] == 1 and ck[4] == "countdown", "a crash in leg 2 restarts it with the coins and bells held at its checkpoint", str(ck))
     # three fails on a leg: the gentler pace is offered, and it is slower
-    ez = js("""(() => { const P = window.__descent, out = []; P.start(4); P.auto(false);
+    ez = js("""(() => { const P = window.__descent, out = []; P.start(3); P.auto(false);
       for (let k = 0; k < 3; k++) { P.go(); P.crash('crash'); P.sim(2); out.push(P.state().ui); if (k < 2) P.retry(); }
       const btn = document.querySelector('#s29-descent-overlay [data-act=easy]'); out.push(!!btn);
-      if (btn) btn.click(); P.retry(); P.go(); P.auto(true); const st = P.sim(3.0); const C = P.course, s = C.legStart(4), L = C.legs[4];
+      if (btn) btn.click(); P.retry(); P.go(); P.auto(true); const st = P.sim(3.0); const C = P.course, s = C.legStart(3), L = C.legs[3];
       const base = L.speed[0] + (L.speed[1] - L.speed[0]) * Math.max(0, Math.min(1, (st.D - s) / L.length));
       out.push(+(st.speed / base).toFixed(2)); return out; })()""")
     check(ez[:3] == ["fail", "fail", "fail"] and ez[3] and ez[4] < 0.92, "after three fails on a leg the gentler pace is offered, and the sled runs slower with it", str(ez))
+    # (15-12) phase 2, Polaris in the blizzard: the sky opens before a fork; the branch toward Polaris gives room on the
+    # avalanche, a wrong one lets it gain (and the run goes on)
+    fk = js("""(() => { const P = window.__descent; P.replay(); P.start(3); P.auto(true); P.autoForks('right'); P.forkGo(0); P.setAval(20);
+      let st, g = null; for (let k = 0; k < 80; k++) { st = P.sim(0.1); if (st.forks.glimpse && !g) g = st.forks.glimpse; if (st.forks.res.f0 != null) break; }
+      const right = [st.forks.res.f0, st.aval];
+      P.autoForks('wrong'); P.forkGo(1); P.setAval(20);
+      for (let k = 0; k < 80; k++) { st = P.sim(0.1); if (st.forks.res.f1 != null) break; }
+      const wrong = [st.forks.res.f1, st.aval, st.phase]; st = P.sim(3); wrong.push(st.phase);
+      P.autoForks('right'); return [g, right, wrong, P.forks.length]; })()""")
+    check(fk[3] == 6 and fk[0] and fk[0]["dur"] >= 1.0 and fk[0]["polaris"]["x"] > 0, "six forks in the whiteout; the clouds open on Polaris before each", str(fk[0]))
+    check(fk[1][0] is True and fk[1][1] > 21, "the branch toward Polaris: True north, and room on the avalanche", str(fk[1]))
+    check(fk[2][0] is False and fk[2][1] < 16 and fk[2][2] == "run" and fk[2][3] == "run", "a wrong branch: the snow gains, but the run goes on", str(fk[2]))
+    # (15-12) phase 3, the duel: a shove dodged, a bump in his wobble, a landed shove costs ground but not the run, three
+    # bumps and the silver bell flies to her hand
+    du = js("""(() => { const P = window.__descent; P.replay(); P.start(3); P.auto(true); P.autoDuel('on'); P.setLane(1); P.duelGo(); P.setAval(30);
+      let st = P.sim(2.6); const out = { side: st.duel && Math.abs(st.duel.lane - st.lane) };
+      P.duelShove(); st = P.sim(1.2); out.dodge = [st.duel.dodged, st.duel.landed, st.duel.how];
+      st = P.sim(1.0); out.bump = st.duel.bumps;
+      P.autoDuel('stay'); const a = st.aval; P.duelShove(); st = P.sim(1.3); out.shove = [st.duel.landed, +(a - st.aval).toFixed(1), st.phase];
+      P.autoDuel('on'); for (let k = 0; k < 80 && st.phase === 'run'; k++) st = P.sim(0.25);
+      st = P.sim(1.2); out.win = [st.phase, st.duelWon, st.duel && st.duel.bumps, !!(st.bellFly && st.bellFly.done)]; return out; })()""")
+    check(du["side"] == 1, "the courier pulls alongside in the lane next to hers", str(du))
+    check(du["dodge"][0] >= 1 and du["dodge"][1] == 0, "a shove dodged (a lane away or a hop)", str(du["dodge"]))
+    check(du["bump"] >= 1, "a swipe toward him in his wobble is a bump", str(du["bump"]))
+    check(du["shove"][0] >= 1 and du["shove"][1] >= 4 and du["shove"][2] == "run", "a landed shove costs ground to the avalanche, never the run", str(du["shove"]))
+    check(du["win"][0] in ("win", "end") and du["win"][1] and du["win"][2] == 3 and du["win"][3], "three bumps: the silver bell flies off his sled and she catches it", str(du["win"]))
     # close mid-run and open again: one fresh title, no second loop
     re = js("""(() => { const P = window.__descent; P.start(1); P.auto(false); P.sim(2); window.EclipseS29Descent.close(); const shut = !P.state().open;
       window.EclipseS29Descent.open({ fromQR: false }); return new Promise(r => setTimeout(() => { const s = P.state(); r([shut, s.open, s.phase, document.querySelectorAll('#s29-descent-overlay').length]); }, 2500)); })()""")

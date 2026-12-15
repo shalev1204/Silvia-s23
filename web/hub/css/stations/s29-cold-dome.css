@@ -180,3 +180,81 @@
 @media (max-width: 760px) {
   body:has(#modal-cold-dome .colddome-reward:not([hidden])) .egc-card[data-glyph="A"] { display: none; }
 }
+
+/* ---- (15-12, clear instructions) the lesson cards: the room waits, her own room is drawn and labelled, the steps are numbered ---- */
+#modal-cold-dome .colddome-lesson { z-index: 60; align-items: flex-start; }
+#modal-cold-dome .cdl-card { width: min(600px, 100%); margin: auto; text-align: left; }
+#modal-cold-dome .cdl-kicker { font-family: 'Cinzel', serif; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: #9db8f2; text-align: center; }
+#modal-cold-dome .cdl-card h3 { margin: 4px 0 8px; text-align: center; font-size: 1.45rem; line-height: 1.2; }
+#modal-cold-dome .cdl-art { margin: 4px auto 10px; max-width: min(380px, 100%); border-radius: 12px; background: rgba(3, 6, 16, 0.7); box-shadow: inset 0 0 0 1px rgba(255, 217, 138, 0.3); }
+#modal-cold-dome .cdl-art svg { display: block; width: 100%; height: auto; }
+#modal-cold-dome .cdl-steps { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+#modal-cold-dome .cdl-steps li { opacity: 0; animation: cdlIn 0.45s ease-out forwards; animation-delay: calc(0.25s + var(--i) * 0.5s); }
+#modal-cold-dome .cdl-steps b { display: flex; align-items: center; gap: 8px; font-family: 'Cinzel', Georgia, serif; font-size: 1rem; line-height: 1.25; color: #ffd98a; letter-spacing: 0.03em; }
+#modal-cold-dome .cdl-steps b span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #ffd98a; color: #0b1430; font-size: 0.85rem; flex: none; }
+#modal-cold-dome .cdl-steps em { display: block; font-style: normal; font-size: 1.06rem; line-height: 1.38; color: #eef1fa; margin: 2px 0 0 32px; }
+#modal-cold-dome .cdl-tip { margin: 4px 0 10px; font-size: 0.98rem; line-height: 1.35; color: #b8c6e6; text-align: center; }
+#modal-cold-dome .cdl-tip:empty { display: none; }
+#modal-cold-dome .cdl-nav { display: flex; justify-content: center; }
+#modal-cold-dome .cdl-nav .chasm3d-btn { min-width: 160px; min-height: 48px; font-size: 1.05rem; }
+@keyframes cdlIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #modal-cold-dome .cdl-steps li { animation: none; opacity: 1; } }
+@media (max-width: 760px) {
+  #modal-cold-dome .colddome-lesson { padding: 10px; }
+  #modal-cold-dome .cdl-card { padding: 16px 14px 14px; }
+  #modal-cold-dome .cdl-card h3 { font-size: 1.2rem; }
+  #modal-cold-dome .cdl-steps em { font-size: 1rem; }
+}
+/* the drawings: the room from above (north up), the dome from below, the four signs of Part III */
+#modal-cold-dome .cdl-room { fill: #0b1226; stroke: #c9a24a; stroke-width: 2; }
+#modal-cold-dome .cdl-rib { stroke: rgba(201, 162, 74, 0.25); stroke-width: 1; }
+#modal-cold-dome .cdl-slit { fill: #03050c; stroke: #d4b46a; stroke-width: 1.2; }
+#modal-cold-dome .cdl-slitw { fill: #1c2a52; stroke: #e8d7a2; stroke-width: 1.4; }
+#modal-cold-dome .cdl-snow { fill: #eef4ff; }
+#modal-cold-dome .cdl-star { fill: #ffffff; filter: drop-shadow(0 0 4px #cfe1ff); }
+#modal-cold-dome .cdl-n { fill: #0b1226; stroke: #ffd98a; stroke-width: 2; }
+#modal-cold-dome .cdl-arrow { fill: none; stroke: #ffd98a; stroke-width: 3; stroke-dasharray: 6 5; }
+#modal-cold-dome .cdl-pier { fill: #39415c; stroke: #8a93b0; stroke-width: 1; }
+#modal-cold-dome .cdl-smoke { fill: rgba(150, 150, 160, 0.35); stroke: rgba(200, 200, 210, 0.5); stroke-width: 1; stroke-dasharray: 2 2; }
+#modal-cold-dome .cdl-brazier { fill: #7a3a1c; stroke: #e0904a; stroke-width: 1; }
+#modal-cold-dome .cdl-iron { fill: #3a3f4c; stroke: #9aa3b8; stroke-width: 1; }
+#modal-cold-dome .cdl-ladder { fill: #5a3d22; stroke: #c9a24a; stroke-width: 1; }
+#modal-cold-dome .cdl-ladder.is-hot { stroke: #ff8a7a; stroke-width: 2; }
+#modal-cold-dome .cdl-shelf { fill: #fde68a; stroke: #7a5a1c; stroke-width: 1.2; }
+#modal-cold-dome .cdl-sight { stroke: #ffd98a; stroke-width: 2.4; stroke-dasharray: 5 4; }
+#modal-cold-dome .cdl-beam { stroke: #eaf2ff; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 3px #9ec0ff); }
+#modal-cold-dome .cdl-cut { stroke: #ff8a7a; stroke-width: 2.6; stroke-dasharray: 4 4; }
+#modal-cold-dome .cdl-stand { fill: #232a44; stroke: #c9a24a; stroke-width: 1.6; }
+#modal-cold-dome .cdl-stand.is-lit { fill: #eaf2ff; stroke: #ffffff; }
+#modal-cold-dome .cdl-stand.is-frost { stroke: #dbe8ff; stroke-dasharray: 2 2; }
+#modal-cold-dome .cdl-stand.is-cracked { stroke: #8a93b0; stroke-dasharray: 3 2; }
+#modal-cold-dome .cdl-crack { stroke: #ff8a7a; stroke-width: 1.6; }
+#modal-cold-dome .cdl-lab { font-family: 'Cinzel', Georgia, serif; font-size: 12.5px; font-weight: 700; fill: #e6dcc0; paint-order: stroke; stroke: #050914; stroke-width: 3px; stroke-linejoin: round; }
+#modal-cold-dome .cdl-lab.is-num { font-size: 14px; fill: #f1dca4; }
+#modal-cold-dome .cdl-lab.is-gold { fill: #ffd98a; }
+#modal-cold-dome .cdl-lab.is-sky { fill: #cfe1ff; }
+#modal-cold-dome .cdl-lab.is-warn { fill: #ffb4a8; }
+#modal-cold-dome .cdl-lab.is-in { font-size: 10px; fill: #c8cfe2; stroke-width: 0; }
+#modal-cold-dome .cdl-lab.is-n { font-size: 13px; fill: #ffe2a0; stroke-width: 0; }
+#modal-cold-dome .cdl-keep .cdl-lab { font-size: 10px; }
+#modal-cold-dome .cdl-badge { stroke-width: 1.6; }
+#modal-cold-dome .cdl-badge.is-lit { fill: #eaf2ff; stroke: #ffffff; }
+#modal-cold-dome .cdl-badge.is-rime { fill: #5c76aa; stroke: #dbe8ff; animation: cdlPulse 0.9s ease-in-out infinite; }
+#modal-cold-dome .cdl-badge.is-gust { fill: #1c2a52; stroke: #ffffff; stroke-width: 4; }
+#modal-cold-dome .cdl-lab.is-badge { font-size: 13px; stroke-width: 0; fill: #f1dca4; }
+#modal-cold-dome .cdl-lab.is-badge.is-lit { fill: #0a1024; }
+#modal-cold-dome .cdl-lab.is-badge.is-rime { fill: #ffffff; }
+#modal-cold-dome .cdl-rbg { fill: none; stroke: rgba(255, 226, 160, 0.45); stroke-width: 2; stroke-dasharray: 2.5 3; }
+#modal-cold-dome .cdl-ring { fill: none; stroke: #fff2c8; stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0.4; }
+@keyframes cdlPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+#modal-cold-dome .cdl-art:has(.cdl-signs) { background: rgba(3, 6, 16, 0.55); }
+#modal-cold-dome .cdl-signs { list-style: none; margin: 0; padding: 10px 12px; display: grid; gap: 8px; }
+#modal-cold-dome .cdl-signs li { display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: center; font-size: 1rem; line-height: 1.3; color: #eef1fa; }
+#modal-cold-dome .cdl-signs b { color: #ffd98a; font-weight: 700; }
+#modal-cold-dome .cdl-sign { display: grid; place-items: center; height: 30px; border-radius: 15px; border: 1.5px solid rgba(214, 178, 96, 0.8); background: rgba(7, 11, 26, 0.82); color: #f1dca4; font-family: 'Cinzel', serif; font-weight: 700; font-size: 0.86rem; }
+#modal-cold-dome .cdl-sign.is-lit { color: #0a1024; background: radial-gradient(circle at 40% 30%, #ffffff, #cfe1ff 72%); border-color: #eaf2ff; box-shadow: 0 0 12px rgba(170, 204, 255, 0.8); }
+#modal-cold-dome .cdl-sign.is-rime { color: #eef4ff; border-color: #dbe8ff; background: linear-gradient(160deg, rgba(120, 146, 196, 0.95), rgba(44, 60, 104, 0.92)); animation: cdlPulse 0.9s ease-in-out infinite; }
+#modal-cold-dome .cdl-sign.is-gust { border: 3px solid #ffffff; box-shadow: 0 0 10px rgba(255, 255, 255, 0.7); }
+#modal-cold-dome .cdl-sign.is-ring { border: 0; background: none; height: 44px; }
+#modal-cold-dome .cdl-sign.is-ring svg { width: 44px; height: 44px; }
+@media (prefers-reduced-motion: reduce) { #modal-cold-dome .cdl-sign.is-rime { animation: none; } }

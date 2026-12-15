@@ -216,3 +216,6 @@
 @media (min-width: 761px) { #modal-mirror-stage .cu-wire { left: 12px; transform: none; width: min(290px, 31%); } }
 /* while the Meridian Dial is up it holds the right of the glass: the (larger) notices of a clear game stand on the left, under the Wire */
 @media (min-width: 1100px) { #modal-mirror-stage[data-clear-ui] .chasm3d-stage:has(.mstage-dial:not([hidden])) .calm-toast { left: 14px; top: 34%; } }
+/* (15-12) the glowing gap's label names the piece when the rule is taught (Gap I) or the last hint is given: kept on a phone too */
+#modal-mirror-stage .ms-next .ms-next-piece { color: #fff1c4; font-weight: 600; }
+@media (max-width: 760px) { #modal-mirror-stage .ms-next.has-piece .ms-next-piece { display: block; } }

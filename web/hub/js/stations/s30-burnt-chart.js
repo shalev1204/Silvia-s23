@@ -87,6 +87,11 @@
       const CLEAN_PIECE = 'polaris';   // (13-12, the man in the mask) the piece he pulled from the fire himself: no soot on it, and it lay apart under his stone
       const STONE = [1.95, -1.09];     // where it lay: beside the mouth of the case (no loose piece is ever dealt this close to the case)
       const MARGIN = 'II looks to us at 41°. He never checks my sums. A.';
+      // (15-12, clear instructions) her sums, as “Back to the Peaks” prints them: the three roads in leagues and the Stage Tower's
+      // bearing. The corner at Tower I (law of cosines, 240 · 210 · 180) is 46.6°, so the Sanctuary looks to Tower I at
+      // 354 + 46.6 − 360. The bearing itself is read from her line, so it is written once only in this script
+      const BEARING = MARGIN.replace(/^\D*(\d+)°.*$/, '$1');
+      const SUMS = { II_I: 240, III_I: 210, II_III: 180, stage: 354, corner: 47 };
       // the day of the year round the rim: the 23rd of September at the foot, the year running clockwise (as right ascension does)
       const DAY0 = 266, MONTH_START = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
       const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -112,6 +117,9 @@
         ['Alderamin', -0.0222, 0.2732, 2.5, ''], ['Kochab', 0.1583, -0.0064, 2.1, 'y']];
       const SIX_MAG = { Polaris: 2.0, Vega: 0.03, Deneb: 1.25, Altair: 0.77, Arcturus: -0.05, Aldebaran: 0.85 };
       const ASK = ['Polaris', 'Vega', 'Deneb', 'Altair', 'Arcturus', 'Aldebaran'];   // the order Hermes asks for them
+      // (15-12) each star's company, in the words printed under its piece on “The Burnt Chart”: kept beside Hermes's request
+      const ASK_CUE = { Polaris: 'alone at the centre', Vega: 'beside a slanted box', Deneb: 'at the head of a cross', Altair: 'between two faint stars',
+        Arcturus: 'at the foot of a kite', Aldebaran: 'the red eye of a V' };
       // found: a memory of that night, in the voice of the one who remembers it
       const FOUND = {
         Polaris: { who: 'Hermes', text: 'Polaris, the one that never moves. She said, “Good. Neither do I.”' },
@@ -381,20 +389,20 @@
       const halfFail = (h) => { let n = 0; return { fail() { n++; if (n % 2 === 0) h.fail(); }, level: () => h.level(), refresh: () => h.refresh() }; };
       // (11-12, clear game) the hint texts, short: 1 a nudge, 2 the method, 3 the near-answer (the ghost outlines, Aurelia's turn, her lamp)
       const STARS_HINT_TEXTS = [
-          'Put a pin-hole on a stud. Does the light’s drawing match your page?',
-          'A piece holds only on its own stud, turned true, beside a true neighbour.',
-          'Aurelia breathed on the glass. The frost shows where each piece lay.'
+          'Find the light’s drawing among the six pieces on your page. The name under it is the stud it belongs on.',
+          'On its own stud, turn it until its lines run on into the glass. It glows gold. Then lay a touching piece true.',
+          'Aurelia breathed on the glass: the frost shows each piece’s outline. Slide a piece into its outline and turn it to fit.'
         ], EDGES_HINT_TEXTS = [
-          'Two pieces hold no star. Lay them last, against pieces that hold.',
-          'Seven stars like a ladle: the Plough, its handle to Arcturus. The W lies across Polaris.',
-          'Slide each of the two into the frost outline of its shape, and turn it.'
+          'Two pieces have no pin-hole. They fill the two gaps left in the chart.',
+          'The Plough is seven stars like a pan, its handle toward Arcturus. The W of five stars fills the other gap.',
+          'Slide each of the two into the frost outline of its shape, and turn it till the edges meet.'
         ], NIGHT_HINT_TEXTS = [
-          'Find SEPTEMBER on the brass ring and bring it down to the needle.',
-          'The longest tick starts a month. Long ticks: the 11th and 21st. Small ones: each day.',
+          'Drag the glass round until the panel reads 23 September at the needle.',
+          'Each small tick is one day. Long ticks start a month, and mark the 11th and the 21st.',
           'Aurelia turns the glass to 1 September. From there, one click a day.'
         ], DOME_HINT_TEXTS = [
-          'Know each star by its neighbours, not its brightness. Your page gives each one’s company.',
-          'Polaris never moves. The sky wheels round it, and every star keeps its neighbours.',
+          'Know each star by its neighbours, not its brightness. Under Hermes’s request: the company your page gives it.',
+          'The six figures you mended are up there as dots. Find the figure first, then touch its bright star.',
           'Aurelia’s lamp lights the part of the dome where the star waits. Find it there.'
         ];
       const starsHints = halfFail(window.EclipseHints ? window.EclipseHints.define({
@@ -524,9 +532,10 @@
         if (!p || p.placed || p.caught < 0) return;
         feedback('At ' + STAR_NAMES[p.caught] + ' the light draws ' + FIG_SAY[p.fig] + '.', '', true);
       }
-      // does it lie true? a star piece on its own stud, turned within TURN_TOL; a piece without a star in its own place (16 px, 8°)
+      // does it lie true? a star piece on its own stud, turned within TURN_TOL; a piece without a star in its own place
+      // (15-12: a kinder target, about 24 px and 12°: it has no stud to catch it, and on a phone 16 px was a hidden difficulty)
       const lieTrue = (p) => (p.hole ? p.caught === p.i && Math.abs(angDiff(p.trot)) <= TURN_TOL
-        : Math.hypot(p.tx - p.c[0], p.ty - p.c[1]) <= tolU() * 1.6 && Math.abs(angDiff(p.trot)) <= TURN_TOL + 1);
+        : Math.hypot(p.tx - p.c[0], p.ty - p.c[1]) <= tolU() * 2.4 && Math.abs(angDiff(p.trot)) <= TURN_TOL + 5);
       const lockedNext = (p) => FIELD.adj[p.i].some((n) => pcs[n].placed);
       const trueMate = (p) => FIELD.adj[p.i].map((n) => pcs[n]).find((q) => !q.placed && q.hole && q !== p && lieTrue(q)) || null;
       // what the table would do with it now: 'yes' (it holds) · 'true' (true, with no true neighbour yet) · 'wait' (a piece without
@@ -578,7 +587,7 @@
       }
       function settle(p, mate) {
         if (!p || p.placed) return;
-        p.placed = true; p.caught = p.hole ? p.i : -1; p.dwell = 0; p.vx = p.vy = 0; p.lightK = 1;
+        p.placed = true; p.caught = p.hole ? p.i : -1; p.dwell = 0; p.vx = p.vy = 0; p.lightK = 1; lastSettleT = performance.now();
         p.tx = p.c[0]; p.ty = p.c[1]; p.trot -= angDiff(p.trot);
         if (reduced()) { p.x = p.tx; p.y = p.ty; p.rot = p.trot; }
         p.stack = -8 + p.i;   // a piece that holds lies under every loose one
@@ -755,9 +764,18 @@
         const base = night.aim != null ? night.aim : Math.round(night.g / DAY_DEG) * DAY_DEG;
         night.v = 0; night.aim = base + n * DAY_DEG; view.touched = true; night.handled = true; seen();
       }
+      // (15-12) the date at the needle, day and month, in the panel: the day ticks are too fine to count on a phone
+      const dateOf = (doy) => { const m = monthOf(doy); return (doy - MONTH_START[m] + 1) + ' ' + MONTHS[m]; };
+      function showDate(d) {
+        if (!el.nightMonth) return;
+        const t = dateOf(d);
+        if (el.nightMonth.dataset.d === t) return;
+        el.nightMonth.dataset.d = t; el.nightMonth.dataset.m = MONTHS[monthOf(d)];
+        el.nightMonth.innerHTML = 'At the needle: <b>' + t + '</b>' + (d === DAY0 ? ' <i>✦ the night of the vow</i>' : '');
+      }
       function clickDay(d) {
         const m = monthOf(d), dom = d - MONTH_START[m] + 1, now = performance.now();
-        if (el.nightMonth && el.nightMonth.dataset.m !== MONTHS[m]) { el.nightMonth.dataset.m = MONTHS[m]; el.nightMonth.innerHTML = 'At the needle: <b>' + MONTHS[m] + '</b>'; }
+        showDate(d);
         if (night.spin && night.spin.dur > 1 || now - night.clickT < 30) return;
         night.clickT = now;
         const big = dom === 1, mid = dom === 11 || dom === 21;
@@ -850,7 +868,7 @@
       function ask() {
         const t = target();
         if (!t || act !== 3) return;
-        if (el.ask) el.ask.innerHTML = 'Hermes asks for <b>' + t + '</b>';
+        if (el.ask) el.ask.innerHTML = 'Hermes asks for <b>' + t + '</b><small>' + t + ' · ' + ASK_CUE[t] + '</small>';
         say(ASK_LINE[t]);
         talk({ who: 'Hermes', text: ASK_LINE[t] }, 's30-ask-' + t);
         if (W) W.figKey = '';
@@ -901,8 +919,10 @@
         dome.gutter = 2.5;
         const text = st.six ? 'One of our six, but not the one I asked for.' : st.name && DECOY[st.name] ? DECOY[st.name]
           : st.fig ? 'One of the small stars of a figure. Not the one I asked for.' : 'A small star with no name on our chart. Not the one.';
-        subtitle(text, 3.6);
-        feedback(text, '', true);
+        // (15-12) what to do instead: the company of the star he asked for, as the page prints it
+        const instead = text + ' Find ' + want + ': ' + ASK_CUE[want] + '.';
+        subtitle(instead, 4.4);
+        feedback(instead, '', true);
         blip(170, 0.1, 0.35, 'triangle');
         if (!view.saidGutter) { view.saidGutter = true; later(2900, () => talk({ who: 'Aurelia', text: 'The lamp gutters when we guess. Take your time.' }, 's30-gutter')); }
         render();
@@ -978,7 +998,7 @@
         }
         render();
         clearTimeout(rewardTimer);
-        if (modal.style.display !== 'none') { if (!film) rewardTimer = setTimeout(showReward, 2600); }
+        if (modal.style.display !== 'none') { if (!film) rewardTimer = setTimeout(() => sumsThen(showReward), 2600); }
       }
       const WHOLE_LINE = 'She wrote that I never check her sums. She was right, Silvia. I never did.';
       function endOfClosing() {
@@ -989,7 +1009,7 @@
         if (isDone()) say(WHOLE_LINE, true);
         render();
         clearTimeout(rewardTimer);
-        rewardTimer = setTimeout(showReward, 900);
+        rewardTimer = setTimeout(() => sumsThen(showReward), 900);
       }
       // looking up again at the sky on the dome, as often as she likes (with reduced motion too: then without the climb)
       function enterLook() {
@@ -1014,6 +1034,13 @@
       }
       function applyVictory() {
         if (el.margin) el.margin.textContent = '“' + MARGIN + '”';
+        // (15-12) her sums, on a card, as often as she likes: how “Back to the Peaks” gives the bearing in her line
+        if (el.margin && !$('btn-burntchart-sums')) {
+          const b = document.createElement('button');
+          b.type = 'button'; b.id = 'btn-burntchart-sums'; b.className = 'chasm3d-btn burntchart-sums-btn'; b.textContent = '✦ Check her sums';
+          b.addEventListener('click', () => { if (!lessonOpen && isDone()) showLesson('sums', sumsCard()); });
+          el.margin.insertAdjacentElement('afterend', b);
+        }
         if (el.victoryText) el.victoryText.textContent = 'The chart Aurelia carried out of the fire is whole: the sky of the night of 23 September 1970.';
       }
       // the relic, with its card for as long as the satchel does not know it yet (and the chart itself for a picture while the photograph is missing)
@@ -1048,7 +1075,7 @@
       }
       function showReward() {
         clearTimeout(rewardTimer);
-        if (!reward || !isDone() || modal.style.display === 'none' || (cine && cine.active)) return;
+        if (!reward || !isDone() || modal.style.display === 'none' || (cine && cine.active) || lessonOpen) return;
         const num = (k) => parseInt(get(k) || '0', 10) || 0;
         const rests = num(KEYS.rests), stray = num(KEYS.misses), notes = starsHints.level() + edgesHints.level() + nightHints.level() + domeHints.level();
         if (window.EclipseGlyphCard) { try { window.EclipseGlyphCard.grant('E', 's30'); } catch (e) {} }
@@ -1061,7 +1088,8 @@
           glyph: 'E',
           relics: [{ id: 'vow_chart', img: relicPicture(), name: 'The Vow Chart', desc: 'The mended chart · her line in the margin', isNew: justWon }],
           blocks: [
-            { label: 'In the margin, in Aurelia’s hand', lines: ['“' + MARGIN + '”', 'The bearing the outer ring of the Astrolabe is waiting for.'] },
+            { label: 'In the margin, in Aurelia’s hand', lines: ['“' + MARGIN + '”', 'The bearing the outer ring of the Astrolabe is waiting for.',
+              'Her sums, from “Back to the Peaks”: ' + SUMS.stage + '° + the ' + SUMS.corner + '° corner at Tower I = ' + (SUMS.stage + SUMS.corner) + '°, less one full turn: ' + BEARING + '°.'] },
             { label: 'Under a stone sealed ⊖', lines: ['The Polaris piece lay apart, clean of soot.', 'Someone pulled it from the fire, and kept it for her.'] },
             { label: 'Hermes', lines: ['He never checked her sums. He trusted them more than his own.'] }
           ],
@@ -1121,19 +1149,28 @@
       function nowLine() {
         if (isDone()) return 'Done! The chart is whole.';
         if (act === 3) { const t = target(); return t ? 'Find ' + t + ' on the dome and touch it.' : 'All six found.'; }
-        if (act === 2) return 'Turn the glass until 23 September sits at the needle.';
+        if (act === 2) return 'Turn the whole glass until the needle at its foot reads 23 September.';
         const n = placedCount();
         if (n >= 8) return 'The chart is whole.';
-        if (litLoose().length) return 'Does the light’s drawing match your page? Then turn the piece true.';
-        if (pcs.length && pcs.slice(0, 6).every((p) => p.placed)) return 'Two pieces have no star. Fit them by their lines.';
+        // (15-12) what the light asks of her now, on the piece in front of her
+        const waiting = pcs.find((p) => !p.placed && fits(p) === 'true');
+        if (waiting) return 'It lies true and glows gold. Now lay a piece that touches it true, and both hold.';
+        const lit = litLoose().sort((a, b) => (selected === b.i) - (selected === a.i))[0];
+        if (lit) return 'On your page, is this drawing named ' + STAR_NAMES[lit.caught] + '? If so, turn it till its lines run on into the glass. If not, try another stud.';
+        if (pcs.length && pcs.slice(0, 6).every((p) => p.placed)) return 'Two pieces have no pin-hole. Slide each into a gap and turn it till its edges meet.';
         if (!n) return 'Drag a piece until its pin-hole sits on a brass stud.';
-        return n + ' of 8 hold. Put the next pin-hole on a stud.';
+        return n + ' of 8 hold. Lay the next piece true beside one that holds.';
       }
       function hintsNow() {
         const take = (h, t) => t.slice(0, h.level());
         if (act === 1) return take(starsHints, STARS_HINT_TEXTS).concat(take(edgesHints, EDGES_HINT_TEXTS));
         if (act === 2) return take(nightHints, NIGHT_HINT_TEXTS);
-        if (act === 3) return take(domeHints, DOME_HINT_TEXTS);
+        if (act === 3) {
+          // (15-12) the last note names the very place and company of the star asked for, so the next touch is certain
+          const t = target(), out = take(domeHints, DOME_HINT_TEXTS);
+          if (t && out.length >= 3) out[2] = 'Aurelia’s lamp lights the part of the dome where ' + t + ' waits: the bright star there, ' + ASK_CUE[t] + '.';
+          return out;
+        }
         return [];
       }
       const notesTab = () => modal.querySelector('.calm-tab:nth-child(2)');
@@ -1172,6 +1209,7 @@
         return Object.assign({}, c, { id: side === want ? c.id : c.id + '@' + side, side, target: box });
       }
       function guideTick() {
+        lessonTick();
         const CU = window.ClearUI;
         if (!CU || !CU.on(modal) || modal.style.display === 'none') return;
         const line = nowLine(), hints = hintsNow(), key = line + '|' + act + '|' + hints.length;
@@ -1182,11 +1220,11 @@
         }
         const idle = performance.now() - idleSince, film = (cine && cine.active) || !!view.film;
         let c = null;
-        if (isDone() || film || busy()) c = null;
+        if (isDone() || film || busy() || lessonOpen) c = null;
         else if (act === 1 && !view.grab && !view.ghostOn) {
           const lit = litLoose()[0];
-          if (lit && !notesSeen) c = { id: 'notes', text: 'Your page’s six lines are in Notes', side: 'left', target: notesTab };
-          else if (lit && idle > 12000) c = { id: 'turn' + lit.i, text: 'Turn it: drag its burnt edge, or the wheel', side: 'top', target: pieceSpot(lit) };
+          if (lit && !notesSeen) c = { id: 'notes', text: 'Each star’s neighbours are in Notes', side: 'left', target: notesTab };
+          else if (lit && idle > 12000) c = { id: 'turn' + lit.i, text: touchy() ? 'Turn it: twist with two fingers, or ↺ Turn ↻ below' : 'Turn it: drag its burnt edge, or the wheel', side: 'top', target: pieceSpot(lit) };
           else if (!lit && W && (idle > 12000 || (!placedCount() && !view.touched && (view.ghostRuns >= 1 || get(GESTURE_KEY) === 'true')))) {
             const p = nextLoose();
             if (p) { const on = Math.hypot(p.x, p.y) < GLASS_R; c = { id: (on ? 'slide' : 'drag') + p.i, text: on ? 'Slide its pin-hole onto a brass stud' : 'Drag a piece onto the glass', side: 'top', target: pieceSpot(p) }; }
@@ -1206,6 +1244,224 @@
         if (t && ev === 'pointerdown' && t === notesTab()) notesSeen = true;
       }, { passive: true }));
       modal.addEventListener('click', (e) => { const t = e.target && e.target.closest ? e.target.closest('.calm-tab') : null; if (t && t === notesTab()) notesSeen = true; });
+
+      // ---- (15-12, clear instructions) The first time a rule matters, the room pauses on a card: her own situation drawn and
+      //      labelled, the rule in numbered steps, one button to go on (as the Frozen Descent's Polaris lesson). Each card comes
+      //      once; the panel's line (nowLine) keeps the rule in sight while it applies. Five cards: the light, a true piece, the two
+      //      pieces without a star, the night, the dome; and at the end her sums (how “Back to the Peaks” gives the bearing) ----
+      const LESSON_KEY = (id) => 'order_burnt_chart_lesson_' + id;
+      const lessonSeen = (id) => get(LESSON_KEY(id)) === 'seen';
+      const touchy = () => { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints || 0) > 1; } catch (e) { return false; } };
+      let lessonEl = null, lessonOpen = '', lessonThen = null, lastSettleT = 0;
+      function lessonHost() {
+        if (lessonEl) return lessonEl;
+        const win = modal.querySelector('.burntchart3d-window') || modal;
+        lessonEl = document.createElement('div');
+        lessonEl.className = 'chasm3d-howto burntchart-lesson'; lessonEl.id = 'burntchart-lesson'; lessonEl.hidden = true;
+        lessonEl.setAttribute('role', 'dialog'); lessonEl.setAttribute('aria-modal', 'true'); lessonEl.setAttribute('aria-labelledby', 'burntchart-lesson-title');
+        lessonEl.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#btn-burntchart-lesson-go')) closeLesson(); });
+        win.appendChild(lessonEl);
+        return lessonEl;
+      }
+      function showLesson(id, card, then) {
+        if (!card || modal.style.display === 'none') { if (then) then(); return; }
+        const host = lessonHost();
+        if (view.grab) { const p = view.grab.p; dropGrab(); putDown(p); }
+        lessonOpen = id; lessonThen = then || null;
+        host.setAttribute('data-lesson', id);
+        const steps = card.steps.map((s, i) => '<li style="--i:' + i + '"><b><span>' + (i + 1) + '</span>' + s[0] + '</b><em>' + s[1] + '</em></li>').join('');
+        host.innerHTML = '<div class="chasm3d-howto-card cu-guide burntchart-lesson-card">'
+          + '<div class="burntchart-lesson-kicker">' + card.kicker + '</div>'
+          + '<h3 id="burntchart-lesson-title">' + card.title + '</h3>'
+          + (card.art ? '<div class="burntchart-lesson-art">' + card.art + '</div>' : '')
+          + '<ol class="burntchart-lesson-steps">' + steps + '</ol>'
+          + '<button type="button" class="chasm3d-btn chasm3d-howto-next burntchart-lesson-go" id="btn-burntchart-lesson-go">' + (card.go || 'Got it') + '</button></div>';
+        host.hidden = false; host.scrollTop = 0;
+        if (window.ClearUI && window.ClearUI.uncoach) window.ClearUI.uncoach(modal);
+        if (sfx && sfx.playPaperRustle) { try { sfx.playPaperRustle(); } catch (e) {} }
+        setTimeout(() => { const b = $('btn-burntchart-lesson-go'); if (b && !host.hidden) b.focus({ preventScroll: true }); }, 80);
+      }
+      function closeLesson() {
+        if (!lessonOpen) return;
+        set(LESSON_KEY(lessonOpen), 'seen');
+        lessonOpen = '';
+        if (lessonEl) { lessonEl.hidden = true; lessonEl.innerHTML = ''; }
+        idleSince = performance.now(); view.openT = performance.now();
+        const then = lessonThen; lessonThen = null;
+        if (modal.style.display !== 'none') { const t = isDone() ? el.done : el.stage; if (t && !then) t.focus({ preventScroll: true }); }
+        if (then) then();
+      }
+
+      // the small drawings of the cards (SVG strings): a figure of the chart from its own numbers, its great star larger
+      function figMarks(f, cx, cy, size, o) {
+        o = o || {};
+        const pts = FIGS[f], xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+        const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+        const sc = size / Math.max(x1 - x0, y1 - y0, 0.05), at = (q) => [cx + (q[0] - (x0 + x1) / 2) * sc, cy + (q[1] - (y0 + y1) / 2) * sc];
+        let s = '';
+        if (!o.dots) LINES[f].forEach((run) => { s += '<polyline class="bl-fig" points="' + run.map((k) => at(pts[k]).map((v) => v.toFixed(1)).join(',')).join(' ') + '"/>'; });
+        pts.forEach((q, k) => {
+          const great = k === 0 && f !== 'plough' && f !== 'cass', c = at(q);
+          s += '<circle class="bl-star' + (great ? ' is-great' : '') + (great && f === 'bull' ? ' is-red' : '') + '" cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + (great ? (o.big || 4.2) : (o.small || 2)) + '"/>';
+        });
+        return { s, great: at(pts[0]) };
+      }
+      const artOpen = (label) => '<svg viewBox="0 0 320 170" role="img" aria-label="' + label + '" class="bl-svg">';
+      const lab = (x, y, t, cls) => '<text class="bl-lab' + (cls ? ' ' + cls : '') + '" x="' + x + '" y="' + y + '">' + t + '</text>';
+      const BLOB = 'M-30 -14 L-12 -28 L14 -26 L30 -8 L26 16 L6 28 L-20 24 L-32 6 Z';
+      const turnWords = () => (touchy() ? 'Twist it with two fingers, or tap ↺ Turn ↻ in the panel.' : 'Drag its burnt edge, roll the wheel, or press Q / E.');
+
+      // 1 · the light: the figure the light draws on the stud she chose, and the row of six pieces on her page
+      function lightCard(p) {
+        const stud = STAR_NAMES[p.caught], f = figMarks(p.fig, 82, 78, 74);
+        const art = artOpen('On the stud ' + stud + ' the light draws the stars of this piece. On your page, six burnt pieces are drawn, each with its star’s name under it.')
+          + '<rect class="bl-dark" x="8" y="10" width="148" height="132" rx="10"/>' + f.s
+          + '<circle class="bl-stud" cx="' + f.great[0].toFixed(1) + '" cy="' + f.great[1].toFixed(1) + '" r="9"/>'
+          + lab(82, 160, 'THE LIGHT DRAWS') + lab(82, 28, 'STUD · ' + stud.toUpperCase(), 'is-gold')
+          + '<text class="bl-eq" x="166" y="84">=</text>'
+          + '<rect class="bl-page" x="178" y="10" width="134" height="132" rx="4"/>'
+          + [0, 1, 2].map((k) => '<g transform="translate(' + (210 + k * 36) + ' 52) scale(0.46)"><path class="bl-piece' + (k === 1 ? ' is-ask' : '') + '" d="' + BLOB + '"/></g>'
+            + '<rect class="bl-word" x="' + (197 + k * 36) + '" y="70" width="26" height="3" rx="1.5"/>').join('')
+          + [0, 1, 2].map((k) => '<g transform="translate(' + (210 + k * 36) + ' 104) scale(0.46)"><path class="bl-piece" d="' + BLOB + '"/></g>'
+            + '<rect class="bl-word" x="' + (197 + k * 36) + '" y="122" width="26" height="3" rx="1.5"/>').join('')
+          + '<text class="bl-q" x="246" y="91">name?</text>'
+          + lab(245, 160, 'YOUR PAGE · SIX PIECES') + '</svg>';
+        return {
+          kicker: 'The light table · read the light', title: 'Which star is this piece?', art,
+          steps: [
+            ['Read the light', 'Light comes up through the pin-hole and draws the stars on this piece. Left: what it draws now.'],
+            ['Find it on your page', 'On “The Burnt Chart”, six burnt pieces are drawn under the light table, each with its star’s name. 📖 Page shows it.'],
+            ['Same name as the stud?', 'This stud is ' + stud + '. If your page gives this drawing another name, slide the piece to that star’s stud.'],
+            ['Then turn it true', turnWords() + ' Its lines must run on into the glass. Then it glows gold.']
+          ],
+          go: 'Got it'
+        };
+      }
+      // 2 · a true piece waits for a true neighbour
+      function trueCard(p) {
+        const art = artOpen('A piece that lies true glows gold and waits on its stud. Its neighbour, laid true beside it, closes the seam and both hold.')
+          + '<circle class="bl-glass" cx="160" cy="84" r="78"/><path class="bl-rule" d="M160 6 V162 M82 84 H238 M105 29 L215 139 M215 29 L105 139"/><circle class="bl-rule" cx="160" cy="84" r="40" fill="none"/>'
+          + '<g transform="translate(120 84)"><path class="bl-piece is-true" d="' + BLOB + '"/></g>'
+          + '<g transform="translate(198 80) rotate(-24)"><path class="bl-piece is-ghost" d="' + BLOB + '"/></g>'
+          + '<path class="bl-arrow" d="M234 48 A40 40 0 0 1 244 98"/><path class="bl-head" d="M244 98 l-6 -9 l10 1 z"/>'
+          + lab(66, 26, 'TRUE · GLOWS', 'is-gold') + lab(66, 40, 'IT WAITS') + lab(266, 140, 'ITS NEIGHBOUR') + lab(266, 154, 'TURN IT TRUE TOO') + '</svg>';
+        return {
+          kicker: 'The light table · it lies true', title: (PIECES[p.i].word) + ' lies true',
+          art,
+          steps: [
+            ['A true piece glows gold', 'It sits on its own stud, turned right. It stays there and waits.'],
+            ['Lay a neighbour true', 'Take a piece whose burnt edge touches this one. Put it on its own stud and turn it until it glows too.'],
+            ['Two true neighbours hold', 'The seam closes and both hold for good. After that, a true piece beside one that holds holds at once.']
+          ]
+        };
+      }
+      // 3 · the two pieces without a star
+      function edgesCard() {
+        const plough = figMarks('plough', 82, 80, 56, { big: 2.6, small: 2.6 }), cass = figMarks('cass', 236, 80, 52, { big: 2.6, small: 2.6 });
+        const art = artOpen('Two pieces have no pin-hole: the Plough and the W. Each fills one of the two gaps left in the chart.')
+          + '<g transform="translate(82 80) scale(1.6)"><path class="bl-piece" d="' + BLOB + '"/></g>' + plough.s
+          + '<g transform="translate(236 80) scale(1.6)"><path class="bl-piece" d="' + BLOB + '"/></g>' + cass.s
+          + lab(82, 150, 'THE PLOUGH · SEVEN STARS') + lab(236, 150, 'THE W · FIVE STARS') + lab(160, 22, 'NO PIN-HOLE', 'is-gold') + '</svg>';
+        return {
+          kicker: 'The light table · the last two pieces', title: 'No hole? Join the lines', art,
+          steps: [
+            ['Two pieces have no pin-hole', 'The Plough and the W. No stud will catch them. Your page says: no hole? join the lines.'],
+            ['Find the two gaps', 'Six pieces hold. Two gaps are left in the chart, one for each piece.'],
+            ['Slide it in and turn it', 'Turn it until its burnt edges meet the edges round the gap. When it fits, it holds.']
+          ]
+        };
+      }
+      // 4 · the night: the ring of months as it stands now, the needle at the foot
+      function nightCard() {
+        const now = night.lastDay || dayAt(night.g), cx = 96, cy = 82, R = 60;
+        let ring = '<circle class="bl-glass" cx="' + cx + '" cy="' + cy + '" r="' + R + '"/><circle class="bl-ring" cx="' + cx + '" cy="' + cy + '" r="' + (R + 12) + '"/>';
+        MONTHS.forEach((m, k) => {
+          const mid = MONTH_START[k] + 14, a = dayAngle(mid) + night.g * DEG, x = cx + Math.cos(a) * (R + 6), y = cy + Math.sin(a) * (R + 6) + 3;
+          ring += '<text class="bl-mo' + (k === 8 ? ' is-gold' : '') + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '">' + m.slice(0, 3).toUpperCase() + '</text>';
+        });
+        const s = dayAngle(DAY0) + night.g * DEG, sx = cx + Math.cos(s) * (R - 6), sy = cy + Math.sin(s) * (R - 6);
+        ring += '<circle class="bl-mark" cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="5"/>';
+        ring += '<path class="bl-needle" d="M' + (cx - 5) + ' ' + (cy + R + 26) + ' L' + cx + ' ' + (cy + R - 2) + ' L' + (cx + 5) + ' ' + (cy + R + 26) + ' Z"/>';
+        const art = artOpen('The ring of months on the glass. The brass needle at its foot reads ' + dateOf(now) + '. Turn the whole glass until it reads 23 September.')
+          + ring + '<path class="bl-arrow" d="M' + (cx + 52) + ' ' + (cy - 52) + ' A72 72 0 0 1 ' + (cx + 74) + ' ' + (cy + 10) + '"/>'
+          + lab(238, 46, 'THE NEEDLE NOW READS') + lab(238, 66, dateOf(now).toUpperCase(), 'is-big') + lab(238, 104, 'TURN THE GLASS UNTIL') + lab(238, 124, '23 SEPTEMBER', 'is-big is-gold')
+          + lab(238, 142, 'SITS AT THE NEEDLE') + '</svg>';
+        return {
+          kicker: 'Whole, the glass turns', title: 'Bring back their night', art,
+          steps: [
+            ['The needle reads the date', 'The brass needle at the foot of the glass points to a day on the ring of months. The panel writes it.'],
+            ['Turn the whole glass', touchy() ? 'Drag round the glass with one finger, or tap ↺ A day and A day ↻ in the panel.' : 'Drag the glass round, roll the wheel (a day a notch), or press ← and →.'],
+            ['Stop on 23 September', 'Rest on that day and the light passes. Your page shows the table set right: September at the needle.']
+          ]
+        };
+      }
+      // 5 · the dome: the star asked for, among its neighbours, as dots
+      function domeCard() {
+        const t = target() || 'Polaris', piece = PIECES.find((p) => p.star === t), f = figMarks(piece.fig, 112, 84, 92, { dots: true, big: 5.2, small: 2.4 });
+        const r = rngOf(23); let dots = '';
+        for (let i = 0; i < 46; i++) { const x = 14 + r() * 292, y = 10 + r() * 140; if (Math.hypot(x - 112, y - 84) > 58) dots += '<circle class="bl-faint" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (0.8 + r() * 1.6).toFixed(1) + '"/>'; }
+        const art = artOpen('The dome shows that night as points of light. Hermes asks for ' + t + ': find its neighbours, then touch the bright star itself.')
+          + '<rect class="bl-dark" x="4" y="4" width="312" height="150" rx="12"/>' + dots + f.s
+          + '<circle class="bl-tap" cx="' + f.great[0].toFixed(1) + '" cy="' + f.great[1].toFixed(1) + '" r="13"/>'
+          + lab(236, 56, 'HERMES ASKS FOR', '') + lab(236, 76, t.toUpperCase(), 'is-big is-gold') + lab(236, 98, ASK_CUE[t].toUpperCase()) + lab(236, 128, 'TOUCH THE BRIGHT STAR') + '</svg>';
+        return {
+          kicker: 'The dome · the sky of that night', title: 'Find each star by its company', art,
+          steps: [
+            ['Hermes asks for one star', 'His request is in the panel, with the company your page gives that star.'],
+            ['Find its neighbours', 'The six figures you mended are up there as dots: the box, the cross, the kite. Notes draws each one.'],
+            ['Touch the star itself', (touchy() ? 'Drag to look round, pinch to come closer.' : 'Drag to look round, the wheel comes closer.') + ' Touch the bright star of the figure.'],
+            ['A wrong star costs nothing', 'The lamp dims for a breath and Hermes says which star it was. Try again.']
+          ]
+        };
+      }
+      // 6 · her sums: how “Back to the Peaks” gives the bearing in her margin (only once the chart is whole: the number is hers)
+      function sumsCard() {
+        // the triangle to scale (0.6 px a league): Tower I at the top, the Stage Tower 210 leagues at 174°, the Sanctuary 240 at 220.6°
+        const I = [150, 22], k = 0.6, pt = (deg, d) => [I[0] + Math.sin(deg * DEG) * d * k, I[1] - Math.cos(deg * DEG) * d * k];
+        const III = pt(174, SUMS.III_I), II = pt(220.6, SUMS.II_I), f = (q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1);
+        const arcI = 'M' + f(pt(174, 34)) + ' A20.4 20.4 0 0 1 ' + f(pt(220.6, 34));
+        const art = artOpen('The three towers as “Back to the Peaks” prints them: 240, 210 and 180 leagues. The Stage Tower looks to Tower I at 354 degrees; the corner at Tower I is about 47 degrees.')
+          + '<path class="bl-tri" d="M' + f(I) + ' L' + f(III) + ' L' + f(II) + ' Z"/>'
+          + '<path class="bl-arc" d="' + arcI + '"/>'
+          + '<path class="bl-north" d="M' + f(III) + ' V' + (III[1] - 34).toFixed(1) + ' M' + f(II) + ' V' + (II[1] - 34).toFixed(1) + '"/>'
+          + '<circle class="bl-tower" cx="' + I[0] + '" cy="' + I[1] + '" r="4"/><circle class="bl-tower" cx="' + III[0].toFixed(1) + '" cy="' + III[1].toFixed(1) + '" r="4"/><circle class="bl-tower is-gold" cx="' + II[0].toFixed(1) + '" cy="' + II[1].toFixed(1) + '" r="5"/>'
+          + lab(I[0] + 40, I[1] + 4, 'TOWER I') + lab(III[0] + 18, III[1] + 16, 'STAGE TOWER') + lab(II[0] - 6, II[1] + 16, 'SANCTUARY', 'is-gold')
+          + lab(84, 70, String(SUMS.II_I)) + lab(176, 86, String(SUMS.III_I)) + lab(116, 154, String(SUMS.II_III))
+          + lab(150, 70, SUMS.corner + '°', 'is-gold') + lab(III[0] + 22, III[1] - 22, SUMS.stage + '°') + lab(II[0] - 22, II[1] - 22, BEARING + '°', 'is-big is-gold')
+          + lab(262, 40, SUMS.stage + '° + ' + SUMS.corner + '°') + lab(262, 60, '= ' + (SUMS.stage + SUMS.corner) + '°') + lab(262, 84, '− 360° (once round)') + lab(262, 108, '= ' + BEARING + '°', 'is-big is-gold') + '</svg>';
+        return {
+          kicker: 'In the margin · Aurelia’s sums', title: 'Where her ' + BEARING + '° comes from', art,
+          steps: [
+            ['Open “Back to the Peaks”', 'Its map joins the three towers: 240, 210 and 180 leagues. Under the Stage Tower: 354° North, toward Tower I.'],
+            ['The corner at Tower I', 'Draw the triangle to scale with those leagues and measure the corner at Tower I: about ' + SUMS.corner + '°.'],
+            ['Add, then go once round', SUMS.stage + '° + ' + SUMS.corner + '° = ' + (SUMS.stage + SUMS.corner) + '°. A full turn is 360°, so the Sanctuary looks to Tower I at ' + BEARING + '°.'],
+            ['Keep it for the Astrolabe', 'Your page: “Outer · Sandstone Sanctuary · its bearing is on the chart.” Now you have it: ' + BEARING + '°.']
+          ],
+          go: 'Got it'
+        };
+      }
+      // a card comes when its rule first matters, never over a film, a page, the reward or her hand on a piece
+      function lessonTick() {
+        if (lessonOpen || modal.style.display === 'none' || isDone() || busy() || view.film || view.grab || night.grab || dome.grab) return;
+        const now = performance.now();
+        if (act === 1 && pcs.length) {
+          const lit = litLoose().find((p) => (p.lightK || 0) >= 1 && Math.hypot(p.x - p.tx, p.y - p.ty) < 0.03);
+          if (lit && !lessonSeen('light')) { showLesson('light', lightCard(lit)); return; }
+          const waiting = pcs.find((p) => !p.placed && fits(p) === 'true');
+          if (waiting) { waiting.trueT = waiting.trueT || now; if (now - waiting.trueT > 700 && lessonSeen('light') && !lessonSeen('true')) { showLesson('true', trueCard(waiting)); return; } }
+          pcs.forEach((p) => { if (p !== waiting) p.trueT = 0; });
+          if (pcs.slice(0, 6).every((p) => p.placed) && placedCount() < 8 && now - lastSettleT > 2400 && !lessonSeen('edges')) { showLesson('edges', edgesCard()); return; }
+        } else if (act === 2) {
+          if (!night.spin && !night.passing && !night.dragging && !lessonSeen('night')) { showLesson('night', nightCard()); return; }
+        } else if (act === 3) {
+          if (view.domeCam && !dome.look && target() && !lessonSeen('dome')) { showLesson('dome', domeCard()); return; }
+        }
+      }
+      // at the end: her sums once (then the reward), and again whenever she asks from the panel
+      function sumsThen(fn) {
+        if (lessonSeen('sums') || !isDone() || modal.style.display === 'none') { fn(); return; }
+        showLesson('sums', sumsCard(), fn);
+      }
 
       // ---- The chart room in 3D. The glass of the table is the plane y = 0; one chart unit is K metres; the chart's x is the
       // world's x, the chart's y (down the page) is the world's z (toward her) ----
@@ -1823,7 +2079,7 @@
       }
       const onRim = (p, ux, uy) => { const q = toChart(p, ux, uy); return edgeAt(q[0], q[1]) < 0.12; };
       const pivotOf = (p) => (p.caught >= 0 ? STUDS[p.caught] : [p.tx, p.ty]);
-      const busy = () => (cine && cine.active) || (el.howto && !el.howto.hidden) || (reward && reward.isOpen()) || (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen()) || !!pageView;   // (the printed page in front: the ghost hand and the idle hints wait)
+      const busy = () => !!lessonOpen || (cine && cine.active) || (el.howto && !el.howto.hidden) || (reward && reward.isOpen()) || (window.RelicUse && window.RelicUse.isOpen && window.RelicUse.isOpen()) || !!pageView;   // (the printed page in front: the ghost hand and the idle hints wait)
       function dropGrab() {
         view.grab = null;
         if (el.stage3d) el.stage3d.classList.remove('is-held', 'is-turning');
@@ -2330,7 +2586,12 @@
           o.shadow.position.set(c * wx + s * wz, -0.0006 - p.lift * 0.012, -s * wx + c * wz);
           o.shadow.material.opacity = p.placed ? 0 : 0.2 + 0.14 * p.lift;
           const base = held ? 0.5 : selected === p.i ? 0.34 + (rm ? 0 : 0.08 * Math.sin(t * 4)) : view.hover === p.i ? 0.2 : 0;
-          o.halo.material.opacity = p.placed ? 0 : Math.max(base, 0.5 * Math.sin(Math.PI * Math.min(1, p.hello)));
+          // (15-12) true, and waiting for a true neighbour: it glows gold and keeps glowing (said once, with a soft bell, when it comes)
+          const isTrue = !p.placed && act === 1 && p.intro >= 1 && (p.hole ? p.caught === p.i : true) && lieTrue(p);
+          if (isTrue && !p.wasTrue) { chime(PIECES[p.i].hz || 392, 0.07); try { if (navigator.vibrate && !rm) navigator.vibrate(10); } catch (e) {} if (!held) feedback('It lies true and glows gold. It holds beside a true neighbour.', 'ok', true); }
+          p.wasTrue = isTrue;
+          const trueGlow = isTrue ? 0.42 + (rm ? 0 : 0.14 * Math.sin(t * 3)) : 0;
+          o.halo.material.opacity = p.placed ? 0 : Math.max(base, trueGlow, 0.5 * Math.sin(Math.PI * Math.min(1, p.hello)));
           if (o.glint) {
             // a pin-hole over open glass is a bright point (the same for every piece: it warms for none)
             let op = 0;
@@ -2547,7 +2808,7 @@
         const tv = parseFloat(get(KEYS.turn));
         Object.assign(night, { grab: null, dragging: false, spin: null, v: 0, aim: null, passing: false, rest: 0, saved: true, wheel: 0, handled: false, g: act === 2 ? (isFinite(tv) ? tv : glassFor(NIGHT0)) : 0 });
         night.lastDay = dayAt(night.g);
-        if (el.nightMonth) { const m = MONTHS[monthOf(night.lastDay)]; el.nightMonth.dataset.m = m; el.nightMonth.innerHTML = 'At the needle: <b>' + m + '</b>'; }
+        if (el.nightMonth) { el.nightMonth.dataset.d = ''; showDate(night.lastDay); }
         if (el.ask) el.ask.textContent = '';
         view.saidLight = view.saidSeams = view.saidGutter = false;
         buildField();
@@ -2653,6 +2914,7 @@
         if (cine && cine.active) { e.stopImmediatePropagation(); e.preventDefault(); cine.skip(); return; }
         if (stillRun && !stillRun.done) { e.stopImmediatePropagation(); e.preventDefault(); stillRun.end(); return; }
         if (el.howto && !el.howto.hidden) { e.stopImmediatePropagation(); hideHowto(); return; }
+        if (lessonOpen) { e.stopImmediatePropagation(); e.preventDefault(); closeLesson(); return; }
         if (reward && reward.isOpen()) { if (reward.escape()) e.stopImmediatePropagation(); return; }
         // (12-12) nothing open to close: Escape does nothing in the scene (a film that has just ended must not take the room with
         //      it); the ✕ closes the room, as in Station 28
@@ -2707,6 +2969,30 @@
             rule.getAttribute('data-figs').split(' ').forEach((f) => { const d = svgOf(f); if (d) box.appendChild(d); });
             rule.insertBefore(box, rule.firstChild);
           }
+        } catch (e) {}
+      })();
+
+      // ---- (15-12, clear instructions) How to play and the rules in Notes say what to look at, what to do, and what shows when
+      //      it is right. The markup is shared (index.html); the room writes its own words into it ----
+      (function clearWords() {
+        try {
+          const pages = modal.querySelectorAll('#burntchart3d-howto .chasm3d-howto-page');
+          const HOWTO = [
+            ['1 · A pin-hole on a stud', ['Drag a burnt piece until its pin-hole drops onto a brass stud.', 'Light comes up through the hole and draws the stars on that piece.']],
+            ['2 · Match your page, turn it true', ['Find that drawing among the six pieces on your page. Its name must be the stud’s name.',
+              'Turn it until its lines run on into the glass: it glows gold. Two true neighbours hold.']],
+            ['3 · The night, then the dome', ['Turn the whole glass until the needle at its foot reads 23 September.',
+              'Then touch each star Hermes asks for, found by the company your page gives it.']]
+          ];
+          pages.forEach((pg, n) => {
+            const w = HOWTO[n]; if (!w) return;
+            const h = pg.querySelector('h3'), p = pg.querySelector('p');
+            if (h) h.textContent = w[0];
+            if (p) { p.textContent = w[1][0]; const q = document.createElement('p'); q.textContent = w[1][1]; p.insertAdjacentElement('afterend', q); }
+          });
+          const rules = modal.querySelectorAll('.chasm3d-laws:not(.burntchart-stars) .laby-rules li');
+          if (rules[2]) rules[2].textContent = 'A piece holds on the stud of its own name, turned till its lines run on into the glass (it glows gold), beside a true neighbour.';
+          if (rules[3]) rules[3].textContent = 'Whole, the glass turns. The needle at its foot reads the night; the panel writes the date.';
         } catch (e) {}
       })();
 
@@ -2767,6 +3053,7 @@
         find: (name) => { const st = skyStars().find((q) => q.name === name); if (!st || act !== 3) return false; chooseStar(st); return dome.found.indexOf(name) >= 0; },
         pan: (dx, dy) => panBy(dx, dy), zoom: (k) => zoomBy(k), fitFov: () => (W ? r3(fitFov()) : 0), still: (on) => { dome.still = !!on; },
         lookUp: () => lookUp(), overture: () => overture(),
+        lesson: () => lessonOpen, closeLesson: () => closeLesson(),
         gestureSeen: () => get(GESTURE_KEY) === 'true',
         cine: () => !!(cine && cine.active), skipCine: () => { if (cine) cine.skip(); },
         showReward: () => showReward(), rewardOpen: () => !!(reward && reward.isOpen()),

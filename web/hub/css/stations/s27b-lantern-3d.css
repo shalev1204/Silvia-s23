@@ -274,3 +274,116 @@
 /* (11-12) the word card moves up when the dial's answer shows; a button that lifts on hover could then flicker under a
    resting pointer at its edge (lift, lose the hover, drop, hover again): here the buttons stay put under the hand */
 #modal-kaleidoscope-lantern .chasm3d-btn:hover:not(:disabled) { transform: none; }
+
+/* ---- (15-12, clear instructions) the lesson cards: the room waits while the rule is shown on her own situation ---- */
+#modal-kaleidoscope-lantern .lantern-lesson {
+  position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; overflow-y: auto; overscroll-behavior: contain;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: rgba(6, 4, 3, 0.78); opacity: 0; transition: opacity 0.3s ease;
+}
+#modal-kaleidoscope-lantern .lantern-lesson.is-on { opacity: 1; }
+#modal-kaleidoscope-lantern .lantern-lesson-card {
+  width: min(560px, 100%); margin: auto; padding: 18px 20px 16px; border-radius: 16px; text-align: left;
+  background: radial-gradient(ellipse at 50% 0%, rgba(62, 42, 22, 0.98), rgba(16, 11, 7, 0.99) 70%); border: 1.5px solid rgba(212, 168, 83, 0.7);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), inset 0 0 30px rgba(0, 0, 0, 0.4); color: #e8dcc0;
+}
+#modal-kaleidoscope-lantern .ll-kicker { font-family: 'Cinzel', Georgia, serif; font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: #c9a86a; }
+#modal-kaleidoscope-lantern .ll-title { margin: 2px 0 10px; font-family: 'Cinzel', Georgia, serif; font-size: 1.25rem; line-height: 1.25; color: #fde68a; }
+#modal-kaleidoscope-lantern .ll-pic { margin: 0 0 12px; padding: 8px; border-radius: 12px; background: rgba(10, 7, 5, 0.75); box-shadow: inset 0 0 0 1px rgba(253, 230, 138, 0.28); }
+#modal-kaleidoscope-lantern .ll-pic svg { display: block; width: 100%; height: auto; max-height: 34vh; margin: 0 auto; }
+#modal-kaleidoscope-lantern .ll-pic svg.is-plan, #modal-kaleidoscope-lantern .ll-pic svg.is-dial { max-width: 300px; }
+#modal-kaleidoscope-lantern .ll-fig { margin: 0; }
+#modal-kaleidoscope-lantern .ll-fig figcaption { margin-top: 6px; text-align: center; font-size: 0.86rem; color: #d6c3a0; font-style: italic; }
+#modal-kaleidoscope-lantern .ll-pic svg.is-page { border-radius: 8px; max-height: 30vh; }
+#modal-kaleidoscope-lantern .ll-steps { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 9px; }
+#modal-kaleidoscope-lantern .ll-steps li { opacity: 0; animation: ll-in 0.45s ease-out forwards; animation-delay: calc(0.25s + var(--i) * 0.7s); }
+#modal-kaleidoscope-lantern .ll-steps b { display: flex; align-items: center; gap: 8px; font-family: 'Cinzel', Georgia, serif; font-size: 0.98rem; color: #fde68a; letter-spacing: 0.02em; }
+#modal-kaleidoscope-lantern .ll-steps b span { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: #fde68a; color: #1a1006; font-size: 0.82rem; }
+#modal-kaleidoscope-lantern .ll-steps em { display: block; margin: 2px 0 0 32px; font-style: normal; font-size: 1rem; line-height: 1.4; color: #f1e7cf; }
+#modal-kaleidoscope-lantern .ll-tip { margin: 0 0 14px; padding: 8px 12px; border-radius: 10px; background: rgba(253, 230, 138, 0.08); border-left: 3px solid rgba(253, 230, 138, 0.6); font-size: 0.92rem; line-height: 1.4; color: #e8dcc0; }
+#modal-kaleidoscope-lantern .ll-tip:empty { display: none; }
+#modal-kaleidoscope-lantern .ll-go { display: block; width: 100%; min-height: 50px; font-size: 1rem; }
+@keyframes ll-in { to { opacity: 1; } }
+/* the drawings inside the cards */
+#modal-kaleidoscope-lantern .ll-t { font-family: 'Cinzel', Georgia, serif; font-size: 12px; fill: #e8dcc0; }
+#modal-kaleidoscope-lantern .ll-t.is-lab { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; fill: #d4a853; }
+#modal-kaleidoscope-lantern .ll-t.is-gold { font-weight: 700; fill: #fde68a; }
+#modal-kaleidoscope-lantern .ll-t.is-small { font-family: Georgia, serif; font-size: 12px; fill: #e8dcc0; }
+#modal-kaleidoscope-lantern .ll-t.is-btn { font-size: 12px; font-weight: 700; fill: #fde68a; }
+#modal-kaleidoscope-lantern .ll-t.is-num { font-size: 11px; font-weight: 700; fill: #1a1006; }
+#modal-kaleidoscope-lantern .ll-t.is-mark { font-family: Georgia, serif; font-size: 14px; fill: #f3d48a; }
+#modal-kaleidoscope-lantern .ll-t.is-roman { font-size: 11px; font-weight: 700; fill: #e8c878; }
+#modal-kaleidoscope-lantern .ll-t.is-ok { font-family: Georgia, serif; font-size: 22px; font-weight: 700; fill: #9be29b; }
+#modal-kaleidoscope-lantern .ll-num { fill: #fde68a; }
+#modal-kaleidoscope-lantern .ll-line { stroke: #8a6a3a; stroke-width: 3; stroke-linecap: round; }
+#modal-kaleidoscope-lantern .ll-line.is-gold { stroke: #c99a3b; stroke-width: 2.4; }
+#modal-kaleidoscope-lantern .ll-bob { fill: #e0b04a; stroke: #fff1c4; stroke-width: 1.4; }
+#modal-kaleidoscope-lantern .ll-pend { transform-box: view-box; transform-origin: 60px 26px; animation: ll-swing 1.5s ease-in-out infinite alternate; }
+#modal-kaleidoscope-lantern .ll-flash { fill: none; stroke: #fde68a; stroke-width: 2; opacity: 0; animation: ll-flash 3s linear infinite; }
+#modal-kaleidoscope-lantern .ll-flash.is-b { animation-delay: 1.5s; }
+@keyframes ll-swing { from { transform: rotate(28deg); } to { transform: rotate(-28deg); } }
+@keyframes ll-flash { 0%, 2% { opacity: 1; } 16%, 100% { opacity: 0; } }
+#modal-kaleidoscope-lantern .ll-btn { fill: rgba(212, 168, 83, 0.14); stroke: #d4a853; stroke-width: 1.4; }
+#modal-kaleidoscope-lantern .ll-btn.is-a { animation: ll-press 3s linear infinite; }
+#modal-kaleidoscope-lantern .ll-btn.is-b { animation: ll-press 3s linear 1.5s infinite; }
+@keyframes ll-press { 0%, 8% { fill: rgba(253, 230, 138, 0.5); } 14%, 100% { fill: rgba(212, 168, 83, 0.14); } }
+#modal-kaleidoscope-lantern .ll-bead { fill: #2a1e14; stroke: rgba(201, 154, 59, 0.7); stroke-width: 1; }
+#modal-kaleidoscope-lantern .ll-bead.is-on, #modal-kaleidoscope-lantern .ll-bar.is-on { fill: #f0c060; stroke: #fff1c4; }
+#modal-kaleidoscope-lantern .ll-bar { fill: #2a1e14; stroke: rgba(201, 154, 59, 0.7); stroke-width: 1; }
+#modal-kaleidoscope-lantern .ll-wall { fill: #3a3036; stroke: #8a7868; stroke-width: 3; }
+#modal-kaleidoscope-lantern .ll-void { fill: #0a080c; stroke: #8a7868; stroke-width: 1.5; stroke-dasharray: 2 3; }
+#modal-kaleidoscope-lantern .ll-beam { fill: rgba(255, 184, 96, 0.42); }
+#modal-kaleidoscope-lantern .ll-arch { fill: #1a1418; stroke: #a8987f; stroke-width: 1.5; }
+#modal-kaleidoscope-lantern .ll-arch.is-lit { fill: #8a5a20; stroke: #fff1c4; }
+#modal-kaleidoscope-lantern .ll-slab { fill: #3d3530; stroke: #120d0a; stroke-width: 1.4; }
+#modal-kaleidoscope-lantern .ll-slab.is-lit { fill: rgba(255, 196, 100, 0.28); stroke: #ffd27a; stroke-width: 1.8; }
+#modal-kaleidoscope-lantern .ll-read { fill: rgba(10, 7, 5, 0.8); stroke: rgba(253, 230, 138, 0.5); stroke-width: 0.8; }
+#modal-kaleidoscope-lantern .ll-read.is-fill { fill: #fde68a; stroke: none; }
+#modal-kaleidoscope-lantern .ll-who { fill: #fde68a; }
+#modal-kaleidoscope-lantern .ll-crack { fill: none; stroke: #070403; stroke-width: 2.4; stroke-linejoin: round; }
+#modal-kaleidoscope-lantern .ll-dial { fill: #3a2614; stroke: #c99a3b; stroke-width: 2; }
+#modal-kaleidoscope-lantern .ll-band { fill: rgba(247, 220, 140, 0.2); stroke: #f7dc8c; stroke-width: 1.2; }
+#modal-kaleidoscope-lantern .ll-track { stroke: #140a04; stroke-width: 6; stroke-linecap: round; }
+@media (max-width: 600px) {
+  #modal-kaleidoscope-lantern .lantern-lesson-card { padding: 14px 14px 12px; }
+  #modal-kaleidoscope-lantern .ll-title { font-size: 1.08rem; margin-bottom: 8px; }
+  #modal-kaleidoscope-lantern .ll-steps { gap: 7px; }
+  #modal-kaleidoscope-lantern .ll-steps em { font-size: 0.95rem; }
+  #modal-kaleidoscope-lantern .ll-tip { font-size: 0.86rem; }
+  #modal-kaleidoscope-lantern .ll-pic svg { max-height: 26vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-kaleidoscope-lantern .lantern-lesson { transition: none; }
+  #modal-kaleidoscope-lantern .ll-steps li { animation: none; opacity: 1; }
+  #modal-kaleidoscope-lantern .ll-pend, #modal-kaleidoscope-lantern .ll-flash, #modal-kaleidoscope-lantern .ll-btn { animation: none; }
+}
+
+/* the rigging: the ringed page beside it (above it on a phone), the drums named; the rule stays in the caption */
+#modal-kaleidoscope-lantern .lantern-ov-rig .lantern-ov-art { gap: 10px; }
+#modal-kaleidoscope-lantern .lantern-ov-rig .lantern-ov-art > svg { flex: 1 1 0; min-width: 0; min-height: 0; }
+#modal-kaleidoscope-lantern .lantern-ov-ref { flex: 0 0 auto; width: clamp(150px, 30%, 280px); margin: 0; }
+#modal-kaleidoscope-lantern .lantern-ov-ref svg { display: block; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 0 0 1px rgba(253, 230, 138, 0.45), 0 4px 14px rgba(0, 0, 0, 0.5); }
+#modal-kaleidoscope-lantern .lantern-ov-ref figcaption { margin-top: 4px; text-align: center; font-family: 'Cinzel', Georgia, serif; font-size: 0.74rem; letter-spacing: 0.05em; color: #fde68a; }
+#modal-kaleidoscope-lantern .lr-ref-ring { fill: none; stroke: #c0392b; stroke-width: 2.2; }
+#modal-kaleidoscope-lantern .lr-ref-name { font-family: 'Cinzel', Georgia, serif; font-size: 9px; font-weight: 700; fill: #3a1606; paint-order: stroke; stroke: rgba(246, 226, 186, 0.95); stroke-width: 3px; }
+#modal-kaleidoscope-lantern .lantern-rig .lr-drum-name { font-family: 'Cinzel', Georgia, serif; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; fill: #fff1c4; paint-order: stroke; stroke: #2a1a0c; stroke-width: 3.5px; pointer-events: none; }
+#modal-kaleidoscope-lantern .lantern-ov-rig .lantern-ov-cap span { display: block; max-width: 36em; margin: 2px auto 0; }
+@media (max-width: 767px) {
+  #modal-kaleidoscope-lantern .lantern-ov-rig .lantern-ov-art { flex-direction: column; }
+  #modal-kaleidoscope-lantern .lantern-ov-ref { width: min(300px, 82%); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #modal-kaleidoscope-lantern .lantern-ov-rig .lantern-ov-art { flex-direction: row; }
+  #modal-kaleidoscope-lantern .lantern-ov-ref { width: min(200px, 34%); }
+}
+
+/* the terrace: the rule in one line, the light's reading bar, the tick mark on sound stone */
+#modal-kaleidoscope-lantern .lantern-ov-rule { text-align: center; font-size: 0.86rem; line-height: 1.3; color: #fde68a; }
+#modal-kaleidoscope-lantern .lantern-terrace .lt-read { fill: rgba(10, 7, 5, 0.85); stroke: rgba(253, 230, 138, 0.55); stroke-width: 0.8; pointer-events: none; }
+#modal-kaleidoscope-lantern .lantern-terrace .lt-read.is-fill { fill: #fde68a; stroke: none; }
+#modal-kaleidoscope-lantern .lantern-terrace .lt-read.is-fill.is-smoke { fill: #8a8078; }
+#modal-kaleidoscope-lantern .lantern-terrace .lt-sound { font-family: Georgia, serif; font-size: 14px; font-weight: 700; fill: #9be29b; paint-order: stroke; stroke: #0b0810; stroke-width: 3px; pointer-events: none; }
+#modal-kaleidoscope-lantern .lantern-terrace .lt-sound.is-lit { font-size: 22px; }
+@media (max-height: 500px) and (orientation: landscape) {
+  #modal-kaleidoscope-lantern .lantern-ov-rule { grid-column: 1; grid-row: 1; align-self: end; font-size: 0.74rem; }
+}
