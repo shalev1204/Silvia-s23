@@ -8505,7 +8505,7 @@ def test_fourth_door(browser):
           and js("document.querySelector('.fdc-raise').textContent") == "Raise the Astrolabe again", "the sky remembers it, and it can be raised again")
     page.keyboard.press("Escape"); page.wait_for_timeout(400)
     page.click("#btn-fourthdoor-letter"); page.wait_for_timeout(600)
-    check("It is waiting for you in his." in js("document.querySelector('.fourthdoor-card').innerText"), "the letter is folded and waiting (no picture asked of the server)")
+    check("he will put it in your hands." in js("document.querySelector('.fourthdoor-card').innerText"), "the letter is folded and waiting (no picture asked of the server)")
     page.keyboard.press("Escape"); page.wait_for_timeout(300)
     page.click("#btn-fourthdoor-envelope"); page.wait_for_timeout(600)
     check("To be opened on the day." in js("document.querySelector('.fourthdoor-card').innerText"), "the envelope stays sealed")

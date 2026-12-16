@@ -48,7 +48,7 @@
       const NAME_LETTERS = ['S', 'I', 'L', 'V', 'I', 'A'], ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];   // her name, one letter per ring (the letters only: the numbers are hers to find)
       const HOWTO_KEY = 'order_fourth_door_howto', CINE_INTRO = 'order_fourth_door_cine_intro', CINE_OPEN = 'order_fourth_door_cine_open', GESTURE_KEY = 'order_fourth_door_gesture_seen';
       const PAGE_IMG = './assets/journal_pages/page_28b_fourth_door.webp', PAGE_FRONT_IMG = './assets/journal_pages/page_28a_burnt_chart.webp';
-      // Carles's own letter, photographed. Until the photograph is in place (ready: false) the Vault shows the letter folded
+      // Carles's own letter (16-12): she reads it ONLY in person, never here; keep ready: false, the Vault shows it folded
       // and asks nothing of the server; with it, the photograph and, if text is set, a button to read it as text
       const LETTER = { img: './assets/vault/letter.jpg', ready: false, text: '' };
       // The door's six rings, in the Order's numbers (the only place they are written; never shown, never said)
@@ -707,7 +707,7 @@
             + (LETTER.text ? '<button type="button" class="chasm3d-btn fdc-act fdc-read">Read as text</button><div class="fdc-letter-text" hidden></div>' : '');
         } else {
           html = '<div class="fdc-kicker">On the cedar shelf</div><h3>The letter</h3><div class="fdc-folded" aria-hidden="true"><span class="fdc-wax">◐</span></div>'
-            + '<p class="fdc-line">A letter in a hand you know. It is waiting for you in his.</p>';
+            + '<p class="fdc-line">A letter in a hand you know. It is not for a screen: he will put it in your hands.</p>';
         }
         const c = showCard('letter', html, 'The letter');
         const rb = c.querySelector('.fdc-read');
