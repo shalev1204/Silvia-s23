@@ -49,7 +49,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
         silviaMsg: "“Back to the Peaks” is open. North on 354°, Hermes. Let’s go get your observatory back.",
         hermesReply: [
           "Turning north! Aurelia is already ten boot-lengths ahead, glaring at my winter coat as if it were the one dawdling.",
-          "One hour up the pass. Keep the wire warm. I don’t think the mountain is done leaving things in the snow."
+          "Up the pass. Keep the wire warm. I don’t think the mountain is done leaving things in the snow."
         ]
       },
       {
@@ -57,7 +57,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
         silviaMsg: "It’s still your house up there, Hermes. Boots in front. You lead.",
         hermesReply: [
           "‘My house.’ Nobody has called that frozen dome mine since 1971. Least of all me.",
-          "Very well, I lead. Slowly, with Aurelia behind me correcting my pace, and enjoying it. One hour, Silvia."
+          "Very well, I lead. Slowly, with Aurelia behind me correcting my pace, and enjoying it. Stay close, Silvia."
         ]
       },
       {
@@ -65,7 +65,7 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
         silviaMsg: "That slope is pure frost, Hermes. Keep Aurelia on your arm all the way to the cairn.",
         hermesReply: [
           "I offered my elbow. She took it at once and said she was only holding on so I wouldn’t slide into the gorge.",
-          "Arm in arm up the Chasm Pass, two stubborn conspirators. One hour to the dome, Silvia."
+          "Arm in arm up the Chasm Pass, two stubborn conspirators. The dome is waiting, Silvia."
         ]
       }
     ]
@@ -76,11 +76,11 @@ window.WIRE_MARCH_EVENTS = window.WIRE_MARCH_EVENTS || {};
       W.chose(69, 2) ? "Arm in arm into the pass. Fresh snow to the ankle, and so quiet you can hear it settle on the rock."
         : "Into the Chasm Pass. Fresh snow to the ankle, untrodden except for one line of prints ahead.",
       "Long, steady bootprints, a night ahead of us. Not one slip. Somebody knows this mountain in the dark.",
-      "One hour to the dome. Keep the wire close, Silvia. That dove didn’t fly north for nothing."
+      "The dome is close. Keep the wire close, Silvia. That dove didn’t fly north for nothing."
     ])
   };
 
-  // The climb (march leg 70, one hour since 14-12-2026): the dove comes back, and a package waits under a stone on the last cairn.
+  // The climb (march leg 70, no wait since 17-12-2026): the dove comes back, and a package waits under a stone on the last cairn.
   // One variant in each slot: this road is the story, not the weather. The package is the moment the four new pages reach her.
   window.WIRE_MARCH_EVENTS[70] = [
     { at: 0.3, pool: [

@@ -2820,7 +2820,7 @@
       // ---- Open / close ----
       const watch = () => (window.EclipsePeakWatch && window.EclipsePeakWatch.remaining ? window.EclipsePeakWatch.remaining(NODE) : 0);
       const sealFace = () => (window.EclipseSheetSeals && window.EclipseSheetSeals.missing ? window.EclipseSheetSeals.missing(NODE) : '');
-      // the climb up the Chasm Pass (Field Wire 69–70): Hermes sets out when she answers him, and arrives an hour later
+      // the climb up the Chasm Pass (Field Wire 69–70): Hermes sets out when she answers him, and arrives at once since 17-12-2026
       const notSetOut = () => !!(window.EclipsePeakWatch && window.EclipsePeakWatch.notSetOut && window.EclipsePeakWatch.notSetOut());
       function canOpen() {
         if (isDone()) return true;

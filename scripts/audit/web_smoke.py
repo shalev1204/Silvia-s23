@@ -155,7 +155,17 @@ def start_server(port=PORT, override=None):
     return server
 
 
-def new_page(browser, seed=None, reduced_motion=False, cine_seen=True):
+# (17-12-2026) The Operator removed every wait between the games left (stage-pause.js HOURS 41–48, peak-watch.js HOURS 50–52 and CLIMB_HOURS = 0).
+# The tests of the pause machinery (the candle, "Opens in …", Skip waits, the Mirror Speaker's wait, the climb) put the old one-hour waits back
+# inside the page before any script reads them; a page opened with waits=False has the shipped values (section stageframe checks nothing waits).
+WAITS_BACK_JS = """(() => {
+  const trap = (name, fn) => { let v; Object.defineProperty(window, name, { configurable: true, get() { return v; }, set(x) { v = x; try { fn(x); } catch (e) {} } }); };
+  trap('EclipseStagePause', o => Object.assign(o.HOURS, { 41: 1, 42: 1, 43: 1, 44: 0, 45: 1, 46: 1, 47: 1, 48: 1 }));
+  trap('EclipsePeakWatch', o => { o.CLIMB_HOURS = 1; Object.assign(o.HOURS, { 50: 1, 51: 1, 52: 1 }); });
+})()"""
+
+
+def new_page(browser, seed=None, reduced_motion=False, cine_seen=True, waits=True):
     ctx = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce" if reduced_motion else "no-preference")
     ctx.set_default_timeout(60000); ctx.set_default_navigation_timeout(120000)   # a busy machine loads the Hub slowly: a slow load is not a failure
     page = ctx.new_page()
@@ -164,6 +174,8 @@ def new_page(browser, seed=None, reduced_motion=False, cine_seen=True):
     page.on("console", lambda m: errors.append("console: " + m.text[:200]) if m.type == "error" else None)
     page.on("response", lambda r: errors.append(f"HTTP {r.status}: {r.url}") if r.status >= 400 else None)
     page.add_init_script("window.__wireFast = true; window.__wireAllChapters = true")   # the Field Wire types slowly for a person; a test does not wait for it (section 47 tests the pace)
+    if waits:
+        page.add_init_script(WAITS_BACK_JS)
     page.add_init_script("document.addEventListener('securitypolicyviolation', e => console.error('CSP blocked ' + e.violatedDirective + ' ' + e.blockedURI))")
     if seed:
         # the openings and endings of the Salt Playa and the Desert Lexicon play once: the tests that are not about them find them seen
@@ -2114,9 +2126,9 @@ MIRROR_JS = """() => ({
     text: document.getElementById('view-trail').innerText })"""
 
 
-def stage_page(browser, extra):
+def stage_page(browser, extra, waits=True):
     seed = {**DESERT_BASE, **DESERT_DONE, **ORACLE_SEED_EXTRA, **WIRE_PASSED, "order_field_wire_step": "32", **extra}
-    ctx, page, errors = new_page(browser, seed)
+    ctx, page, errors = new_page(browser, seed, waits=waits)
     page.goto(f"{BASE}/index.html", wait_until="load")
     page.wait_for_timeout(2500)
     return ctx, page, errors
@@ -7873,6 +7885,17 @@ def test_peaks_wire(browser):
           "her reply starts the climb of one hour, and the Cold Dome waits for Hermes", str(st))
     check("THE CHASM PASS" in js(bar).upper() or "354" in js(bar) or "Tower I" in js(bar), "the bar shows the climb with its hours", js(bar)[:160])
     ctx.close()
+    # (17-12) With the shipped values the climb takes no time: her answer at Wire 69 starts it and it is over at once, so she can walk straight into the Cold Dome
+    ctx, page, errors = stage_page(browser, dict(stage_wire_seed(68, 9, closed), order_mirror_stage_completed="true"), waits=False)
+    js = page.evaluate
+    js(open_wire); page.wait_for_timeout(2500)
+    js("document.getElementById('btn-wire-ceremony').click()"); page.wait_for_timeout(4500)
+    js("document.querySelector('#wire-choices-grid button').click()"); page.wait_for_timeout(4500)
+    st = js("""(() => ({ start: localStorage.getItem('order_peaks_march_start'), step: localStorage.getItem('order_field_wire_step'), over: window.isPeaksMarchOver(),
+      left: EclipsePeakWatch.remaining(49), climb: EclipsePeakWatch.CLIMB_HOURS, opens: EclipsePeakWatch.opensIn(49) }))()""")
+    check(bool(st["start"]) and st["step"] == "70" and st["climb"] == 0 and st["left"] == 0 and st["opens"] == "",
+          "with the shipped values her answer at Wire 69 starts a climb that waits for nothing: remaining(49) is 0", str(st))
+    ctx.close()
     # halfway up: the dove came back; at the last cairn, the package and her choice
     ctx, page, errors = stage_page(browser, dict(stage_wire_seed(70, 9, closed + [69]), order_mirror_stage_completed="true",
                                                  order_peaks_march_start=str(now - int(0.7 * 3600 * 1000))))
@@ -9413,6 +9436,44 @@ def test_stage_frame(browser):
     check(len(echo) == 1 and echo[0]["text"].strip() == "We are at the West gate of the hall." and js("getComputedStyle(document.querySelector('#wire-messages-stream .wire-voice-echo .chat-bubble-text')).transform").startswith("matrix(-1"),
           "in the Hall of Mirrors the glass sends one of Hermes's lines back, written backwards", str(echo))
     check(js(mood) == "prism", "the chat takes the colours of the lantern", str(js(mood)))
+    ctx.close()
+
+    # (17-12) With the shipped values nothing waits: each room of Tower III and of Tower I opens the moment the room before it is won
+    # (the Operator removed every wait between the games left, so she can play them back to back)
+    ctx, page, errors = stage_page(browser, {}, waits=False)
+    js = page.evaluate
+    st = js("""(() => {
+      const out = { stage: [], peaks: [], hours: [JSON.stringify(EclipseStagePause.HOURS), JSON.stringify(EclipsePeakWatch.HOURS), EclipsePeakWatch.CLIMB_HOURS] };
+      const set = (L, i, flagKeys) => { L.forEach(r => localStorage.removeItem(r.flag)); for (let j = 0; j < i; j++) localStorage.setItem(L[j].flag, 'true'); };
+      const L = StageMirror.stations, games = TesterDesert.games;
+      for (let i = 1; i < L.length; i++) {
+        const n = L[i].node;
+        if (n < 41 || n > 48) continue;
+        set(L, i);
+        const g = games.find(x => x.flag === L[i - 1].flag), journal = {};
+        journal[g.id] = { at: Date.now(), fails: 0, notes: 0 };
+        localStorage.setItem('order_journal', JSON.stringify(journal));   // the room before was won just now
+        out.stage.push([n, EclipseStagePause.remaining(n), EclipseStagePause.opensIn(n)]);
+      }
+      // the guard: the same save, with a one-hour wait put back on the first room, does wait (so the zeros above are the shipped values and not an empty save)
+      set(L, 1); EclipseStagePause.HOURS[41] = 1; out.guardStage = EclipseStagePause.remaining(41); EclipseStagePause.HOURS[41] = 0;
+      const R = TowerDome.rooms;
+      Object.keys(localStorage).filter(k => k.indexOf('order_peak_won_at_') === 0).forEach(k => localStorage.removeItem(k));
+      for (let i = 1; i < R.length; i++) {
+        const n = R[i].node;
+        set(R, i);
+        localStorage.setItem('order_peak_won_at_' + R[i - 1].node, String(Date.now()));   // the room before was won just now
+        out.peaks.push([n, EclipsePeakWatch.remaining(n), EclipsePeakWatch.opensIn(n)]);
+      }
+      set(R, 1); EclipsePeakWatch.HOURS[50] = 1; out.guardPeaks = EclipsePeakWatch.remaining(50); EclipsePeakWatch.HOURS[50] = 0;
+      return out;
+    })()""")
+    check([x[0] for x in st["stage"]] == [41, 42, 43, 44, 45, 46, 47, 48] and all(x[1] == 0 and x[2] == "" for x in st["stage"]),
+          "with the shipped hours no room of Tower III (S21 to S28) waits after the one before it: remaining is 0 and opensIn is empty", str(st["stage"]) + " " + st["hours"][0])
+    check([x[0] for x in st["peaks"]] == [50, 51, 52] and all(x[1] == 0 and x[2] == "" for x in st["peaks"]) and st["hours"][2] == 0,
+          "with the shipped hours no room of Tower I (S30 to S32) waits either, and the climb to the dome takes no time", str(st["peaks"]) + " " + str(st["hours"]))
+    check(st["guardStage"] > 3000000 and st["guardPeaks"] > 3000000, "the same save does wait when a one-hour wait is put back, so the zeros are real", str((st["guardStage"], st["guardPeaks"])))
+    check(not errors, "no JS errors with the shipped waits", "; ".join(sorted(set(errors))[:3]))
     ctx.close()
 
 

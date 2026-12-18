@@ -11818,7 +11818,7 @@
       // Station 20: the 18-hour crossing of the plateau from Tower II to the gate of Tower III (wire step 33 starts it)
       const masksMarch = makeMarch(18, { start: 'order_masks_march_start', bypassed: 'order_masks_march_bypassed', done: 'order_masks_gate_completed' });
       // Tower I: the climb up the Chasm Pass, three hours from her answer at step 69 (hub/js/peak-watch.js reads the same keys)
-      const peaksMarch = makeMarch(() => (window.EclipsePeakWatch && window.EclipsePeakWatch.CLIMB_HOURS) || 3,
+      const peaksMarch = makeMarch(() => (window.EclipsePeakWatch && typeof window.EclipsePeakWatch.CLIMB_HOURS === 'number' ? window.EclipsePeakWatch.CLIMB_HOURS : 0),
         { start: 'order_peaks_march_start', bypassed: 'order_peaks_march_bypassed', done: 'order_cold_dome_completed', onStart: () => { if (window.TowerDome && window.TowerDome.refresh) setTimeout(window.TowerDome.refresh, 0); } });
       window.isPeaksMarchOver = peaksMarch.over;
       window.skipPeaksMarch = peaksMarch.skip;
